@@ -53,5 +53,40 @@ class GuideWindowLogicTest {
     @Test fun labelOfBrokenEntryStays() {
         assertEquals(0L, GuideWindowLogic.labelShiftMin(day + 18 * 3600, day + 17 * 3600, day + 17 * 3600))
     }
+
+    @Test fun runningShowKeepsWindowAtNow() {
+        val now = day + 18 * 3600 + 30 * 60 // 18:30, film 17:30–20:30
+        val start = GuideWindowLogic.startForShow(day + 17 * 3600 + 1800, day + 20 * 3600 + 1800, now, 150, 0L, Long.MAX_VALUE)
+        assertEquals(day + 18 * 3600 + 30 * 60, start)
+    }
+
+    @Test fun runningNewsAt1840StaysAt1830() {
+        val now = day + 18 * 3600 + 40 * 60 // ABC NEWS 18:00–19:30
+        assertEquals(day + 18 * 3600 + 30 * 60, GuideWindowLogic.startForShow(day + 18 * 3600, day + 19 * 3600 + 1800, now, 150, 0L, Long.MAX_VALUE))
+    }
+
+    @Test fun laterShowIsCentredAsBefore() {
+        val now = day + 18 * 3600 + 40 * 60
+        val s = day + 19 * 3600 + 1800
+        val e = day + 20 * 3600
+        // centre 19:45 minus half of 150 min = 18:30
+        assertEquals(day + 18 * 3600 + 30 * 60, GuideWindowLogic.startForShow(s, e, now, 150, 0L, Long.MAX_VALUE))
+    }
+
+    @Test fun startForShowRespectsLimits() {
+        val now = day + 18 * 3600
+        assertEquals(day + 17 * 3600, GuideWindowLogic.startForShow(day + 10 * 3600, day + 11 * 3600, now, 150, day + 17 * 3600, day + 30 * 3600))
+    }
+
+    @Test fun leftFromShowAtWindowEdgeGoesToChannel() {
+        val win = day + 18 * 3600 + 1800
+        assertEquals(true, GuideWindowLogic.leftGoesToChannel(day + 17 * 3600 + 1800, win)) // started before the window
+        assertEquals(true, GuideWindowLogic.leftGoesToChannel(win, win))                      // starts exactly at the edge
+    }
+
+    @Test fun leftFromLaterShowGoesToPreviousShow() {
+        val win = day + 18 * 3600 + 1800
+        assertEquals(false, GuideWindowLogic.leftGoesToChannel(day + 19 * 3600, win))
+    }
 }
 

@@ -133,7 +133,8 @@ fun Guide(
     var viewMin by remember { mutableIntStateOf(150) }
     var winStart by remember { mutableLongStateOf(base) }
     var infoE by remember { mutableStateOf<EpgEntry?>(null) }
-    var infoItem by remember { mutableStateOf<Item?>(null) }
+    // Starts on the playing channel, so the panel shows it at once instead of the help text
+    var infoItem by remember { mutableStateOf(list.firstOrNull { it.id == curId }) }
     var inBlock by remember { mutableStateOf(false) }
     var inCats by remember { mutableStateOf(false) }
     var rowReq by remember { mutableStateOf<FocusRequester?>(null) }
@@ -162,8 +163,7 @@ fun Guide(
     }
 
     fun shiftFor(e: EpgEntry) {
-        val center = e.start + minOf(e.end - e.start, viewMin * 60L) / 2
-        winStart = (center - viewMin * 30L).coerceIn(minStart, base + maxSpan - viewMin * 60L)
+        winStart = GuideWindowLogic.startForShow(e.start, e.end, nowSec, viewMin, minStart, base + maxSpan - viewMin * 60L)
     }
 
     fun jumpNow() {
@@ -462,13 +462,27 @@ private fun GuideHint(key: String?, text: String, vararg keys: AIcon) {
  * what OK does (watch / from the archive / remind) and the next shows of the channel.
  */
 @Composable
-private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier) {
+private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier) {
     val shape = RoundedCornerShape(DS.RadiusL)
+    // Channel focused but no show picked (its program was not loaded yet at focus time): show what runs now,
+    // or the channel name with "no guide data" instead of the general help text
+    val loaded by produceState(if (sel == null && ch != null) EpgFull.peek(ch) else null, ch, sel == null) {
+        // Reset for the new channel first: the state keeps the previous channel's list when the keys change
+        value = if (sel == null && ch != null) EpgFull.peek(ch) else null
+        if (sel == null && ch != null && value == null) value = EpgFull.get(ch)
+    }
+    val e: EpgEntry? = sel ?: loaded?.let { Epg.current(it) }
     Row(
         modifier.clip(shape).background(Color(0x0FFFFFFF)).border(1.dp, DS.Overlay1, shape).padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (ch != null && e == null) {
+                Text(raw = true, text = ch.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (loaded == null) "lädt …" else "Kein Programm verfügbar", color = PT.T2, fontSize = 14.sp)
+                Text("Zurück: zum Sender, dann zur Kategorie, dann schließen.", color = Muted, fontSize = 13.sp)
+                return@Column
+            }
             if (e == null || ch == null) {
                 Text("TV-Guide", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Text("Wähle eine Sendung mit den Pfeiltasten, OK schaltet auf den Sender.", color = PT.T2, fontSize = 14.sp)
@@ -575,7 +589,14 @@ private fun GuideRow(
                     }
                 }
                 .onPreviewKeyEvent { ev ->
-                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onClose(); true } else false
+                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onClose(); true }
+                    // Right: to the running show (or the next one). The search by position skipped a show that began
+                    // before the window, because its block starts under the channel column.
+                    else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) {
+                        val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }
+                        val r = target?.let { blockReqs[it.start] }
+                        r != null && runCatching { r.requestFocus() }.isSuccess
+                    } else false
                 }
                 .clickable(onClick = onPick)
                 .padding(horizontal = 10.dp),
@@ -639,7 +660,9 @@ private fun GuideRow(
                                 if (ev.type == KeyEventType.KeyDown && (ev.key == Key.DirectionRight || ev.key == Key.DirectionLeft)) {
                                     val i = entries.indexOfFirst { it.start == e.start }
                                     val ni = i + (if (ev.key == Key.DirectionRight) 1 else -1)
-                                    if (ni < 0) { runCatching { cellReq.requestFocus() } }
+                                    if (ni < 0 || (ev.key == Key.DirectionLeft && GuideWindowLogic.leftGoesToChannel(e.start, winStart()))) {
+                                        runCatching { cellReq.requestFocus() }
+                                    }
                                     else if (ni <= entries.lastIndex) {
                                         val target = entries[ni]
                                         onShift(target)

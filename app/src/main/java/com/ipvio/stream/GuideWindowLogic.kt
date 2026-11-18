@@ -22,4 +22,23 @@ object GuideWindowLogic {
         val max = ((end - start) / 60L - minLabelMin).coerceAtLeast(0L)
         return wanted.coerceAtMost(max)
     }
+
+    /**
+     * Window start when a show gets the focus. A show that is running now keeps the window at "now" (see [nowAnchor]):
+     * a film 17:30–20:30 selected at 18:30 must not pull the guide back to 17:30. Other shows are centred, as before.
+     */
+    fun startForShow(start: Long, end: Long, nowSec: Long, viewMin: Int, minStart: Long, maxStart: Long): Long {
+        if (nowSec in start until end) return nowAnchor(nowSec, minStart, maxStart)
+        val center = start + minOf(end - start, viewMin * 60L) / 2
+        val s = center - viewMin * 30L
+        return if (maxStart < minStart) minStart else s.coerceIn(minStart, maxStart)
+    }
+
+    /**
+     * Left on a show: back to the channel name when the show already touches the left edge of the window (e.g. the
+     * running film 17:30–20:30 in a window from 18:30). Earlier shows lie outside the window then; before, Left jumped
+     * to one of them and the channel name needed a second press. Shows further right still go to their left neighbour.
+     */
+    fun leftGoesToChannel(showStart: Long, winStart: Long): Boolean = showStart <= winStart
 }
+
