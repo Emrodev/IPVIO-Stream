@@ -1193,7 +1193,13 @@ object PlaylistStore {
         }
         val head = runCatching { got.first.inputStream().use { s -> val b = ByteArray(512); val k = s.read(b); if (k > 0) String(b, 0, k, got.second) else "" } }.getOrDefault("")
         if (XtreamLogic.looksLikeM3u(head)) {
-            if (!lastUnsized || !missesCategories(acct, got.first, got.second)) return vodViaApi(c, u, acct, got)
+            if (!lastUnsized || !missesCategories(acct, got.first, got.second)) {
+                val r = vodViaApi(c, u, acct, got)
+                // get.php list kept (no switch to the API): its series have no IDs, so their "last modified" comes from
+                // the API's series list, matched by name. After a switch, downloadApi saved it by series ID.
+                if (!useApi(c, u)) SeriesMod.fetchByName(c, key(u), XtreamApi(client, uaFor(c, u)), acct)
+                return r
+            }
             // Most of the provider's live categories are missing: the list arrived only in part
             got.first.delete(); infoFile(c, u).delete()
             return apiInstead(c, u, acct, PlaylistError(MSG_INCOMPLETE))
@@ -1328,6 +1334,7 @@ object PlaylistStore {
         }
         info.writeText(LoadLogic.PartInfo(key(u), null, null, "UTF-8").encode())
         if (!part.renameTo(raw)) throw IOException("Datei konnte nicht umbenannt werden")
+        SeriesMod.save(c, key(u), acct.base, api.seriesMod)
         return raw to Charsets.UTF_8
     }
 
