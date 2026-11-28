@@ -36,7 +36,14 @@ interface PhoneEditBridge {
 internal fun phoneEditBridge(ctx: Context): PhoneEditBridge = object : PhoneEditBridge {
     override fun rows(): List<PhoneEditLogic.Row> =
         PlaylistStore.lists.mapIndexed { i, pl ->
-            PhoneEditLogic.Row(i, pl.name, pl.url, PlaylistMode.get(ctx, pl.url), PlaylistStore.backups(ctx, pl.url), XtreamLogic.fromUrl(pl.url) != null)
+            PhoneEditLogic.Row(
+                i, pl.name, pl.url, PlaylistMode.get(ctx, pl.url), PlaylistStore.backups(ctx, pl.url),
+                when {
+                    StalkerLogic.isSource(pl.url) -> PhoneEditLogic.KIND_STALKER
+                    XtreamLogic.fromUrl(pl.url) != null -> PhoneEditLogic.KIND_XTREAM
+                    else -> PhoneEditLogic.KIND_M3U
+                }
+            )
         }
 
     override fun save(s: PhoneEditLogic.Save): String? {

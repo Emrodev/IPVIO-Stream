@@ -5,16 +5,22 @@ import java.net.URLDecoder
 // T-082: pure logic of editing playlists on the phone (no Android imports, see CLAUDE.md section 17).
 
 /**
- * T-082: playlists edited on the phone. The phone page is opened from the TV ("Mit Handy bearbeiten") and lists all
+ * T-082: playlists edited on the phone. The phone page is opened from the TV ("Edit with phone") and lists all
  * playlists; each one can be renamed, given another main server or backup servers, and get another content mode.
+ * Stalker portals are edited with their portal address, MAC address and optional serial number and device IDs.
  * Access uses the four-digit code of [PhoneImport], checked on every step.
  */
 object PhoneEditLogic {
     /** Shown when the address of the edit dialog is not valid (German key, see DictT082). */
     const val ADDRESS_INVALID = "Adresse ist ungültig. Beginnt mit http:// oder https://."
 
+    /** Kinds of playlist as the phone page knows them. */
+    const val KIND_M3U = "m3u"
+    const val KIND_XTREAM = "xtream"
+    const val KIND_STALKER = "stalker"
+
     /** One playlist as shown on the phone page. */
-    data class Row(val index: Int, val name: String, val url: String, val mode: Int, val backups: List<String>, val xtream: Boolean)
+    data class Row(val index: Int, val name: String, val url: String, val mode: Int, val backups: List<String>, val kind: String)
 
     /** A save request from the phone page, checked. */
     data class Save(val index: Int, val name: String, val url: String, val mode: Int, val backups: List<String>)
@@ -28,19 +34,32 @@ object PhoneEditLogic {
     /** The value of one field (first occurrence), empty if missing. */
     fun field(body: String, key: String): String = pairs(body).firstOrNull { it.first == key }?.second.orEmpty()
 
+    /**
+     * Stalker address from the form fields portal, mac, sn, id1, id2 and model (optional ones may be empty).
+     * Null = portal address or MAC address invalid (same check as the TV add screen, see [StalkerLogic.source]).
+     */
+    fun stalkerUrl(f: Map<String, String>): String? =
+        StalkerLogic.source(
+            f["portal"].orEmpty(), f["mac"].orEmpty(), f["sn"].orEmpty(), f["id1"].orEmpty(), f["id2"].orEmpty(), f["model"].orEmpty()
+        )?.encode()
+
     /** Same rule as [HostFailoverLogic] for backup servers: http(s) address with a host, no spaces. */
     private val backupRule = Regex("""^https?://[^\s/?#]+(?:/[^\s?#]*)?$""", RegexOption.IGNORE_CASE)
 
     /**
-     * Checks a save request. Null = invalid: no index, empty name, address that is not http(s) (or a stalker/file address
-     * as the app accepts them), content mode outside 0..2, or an invalid backup server.
+     * Checks a save request. Null = invalid: no index, empty name, no valid address (an http(s) address, or a Stalker
+     * portal with a valid MAC address), content mode outside 0..2, or an invalid backup server.
      */
     fun parseSave(body: String): Save? {
         val index = field(body, "i").trim().toIntOrNull() ?: return null
         val name = field(body, "name").trim()
-        val url = field(body, "url").trim()
         val mode = field(body, "mode").trim().toIntOrNull() ?: return null
         if (name.isEmpty() || mode !in 0..2) return null
+        val url = if (field(body, "kind") == KIND_STALKER) {
+            stalkerUrl(pairs(body).toMap()) ?: return null
+        } else {
+            field(body, "url").trim()
+        }
         if (PlaylistLogic.normalizeUrl(url) == null) return null
         val backups = pairs(body).filter { it.first == "b" }.map { it.second.trim() }.filter { it.isNotEmpty() }
         if (backups.any { !backupRule.matches(it) }) return null
@@ -65,6 +84,18 @@ p{color:#c8ccd8}"""
         """<form method="post" action="/edit"><p>Enter the four-digit code shown on the TV.</p>
 <input name="code" inputmode="numeric" maxlength="4" placeholder="Code" required><button type="submit">Open</button></form>""")
 
+    /** The address part of one row: a Stalker portal has its own fields, other playlists one address field. */
+    private fun addressFields(r: Row): String {
+        if (r.kind != KIND_STALKER) return "<label>Address (main server)</label><input name=\"url\" value=\"${esc(r.url)}\" required>"
+        val s = StalkerLogic.parse(r.url) ?: return "<label>Address (main server)</label><input name=\"url\" value=\"${esc(r.url)}\" required>"
+        return "<label>Portal address</label><input name=\"portal\" value=\"${esc(s.portal)}\" required>" +
+            "<label>MAC address</label><input name=\"mac\" value=\"${esc(s.mac)}\" required>" +
+            "<label>Serial number (optional)</label><input name=\"sn\" value=\"${esc(s.sn)}\">" +
+            "<label>Device ID (optional)</label><input name=\"id1\" value=\"${esc(s.id1)}\">" +
+            "<label>Device ID 2 (optional)</label><input name=\"id2\" value=\"${esc(s.id2)}\">" +
+            "<input type=\"hidden\" name=\"model\" value=\"${esc(s.model)}\">"
+    }
+
     /** The playlists with an edit form each. [code] is repeated in every form (checked again on save). */
     fun editPage(rows: List<Row>, code: String, modes: List<String>): String {
         if (rows.isEmpty()) return page("Edit playlists", "<p>No playlist is saved on the TV.</p>")
@@ -73,14 +104,16 @@ p{color:#c8ccd8}"""
                 "<option value=\"$i\"${if (i == r.mode) " selected" else ""}>${esc(label)}</option>"
             }
             // Backup servers belong to Xtream playlists only (the app ignores them for M3U); one empty field for a new one
-            val backupFields = if (!r.xtream) "" else
+            val backupFields = if (r.kind != KIND_XTREAM) "" else
                 r.backups.joinToString("") { b -> "<input name=\"b\" value=\"${esc(b)}\" placeholder=\"Backup server\">" } +
                     "<input name=\"b\" value=\"\" placeholder=\"Another backup server (optional)\">"
-            val backupLabel = if (r.xtream) "<label>Backup servers</label>" else ""
-            val hidden = "<input type=\"hidden\" name=\"code\" value=\"${esc(code)}\"><input type=\"hidden\" name=\"i\" value=\"${r.index}\">"
-            "<form method=\"post\" action=\"/edit/save\"><h2>${esc(r.name)}</h2>$hidden" +
+            val backupLabel = if (r.kind != KIND_XTREAM) "" else "<label>Backup servers</label>"
+            val hidden = "<input type=\"hidden\" name=\"code\" value=\"${esc(code)}\">" +
+                "<input type=\"hidden\" name=\"i\" value=\"${r.index}\"><input type=\"hidden\" name=\"kind\" value=\"${r.kind}\">"
+            val title = "${esc(r.name)} <small>(${r.kind})</small>"
+            "<form method=\"post\" action=\"/edit/save\"><h2>$title</h2>$hidden" +
                 "<label>Name</label><input name=\"name\" value=\"${esc(r.name)}\" required>" +
-                "<label>Address (main server)</label><input name=\"url\" value=\"${esc(r.url)}\" required>" +
+                addressFields(r) +
                 "<label>Content</label><select name=\"mode\">$modeOptions</select>$backupLabel$backupFields" +
                 "<button type=\"submit\">Save</button></form>"
         }
@@ -91,4 +124,3 @@ p{color:#c8ccd8}"""
 
     fun failedPage(text: String): String = page("Not saved", "<p>${esc(text)}</p>")
 }
-

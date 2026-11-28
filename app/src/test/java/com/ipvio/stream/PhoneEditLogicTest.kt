@@ -63,7 +63,7 @@ class PhoneEditLogicTest {
 
     @Test
     fun editPageEscapesNamesAndKeepsCode() {
-        val row = PhoneEditLogic.Row(0, "<b>x</b>", "http://a.tld/p", 0, emptyList(), false)
+        val row = PhoneEditLogic.Row(0, "<b>x</b>", "http://a.tld/p", 0, emptyList(), PhoneEditLogic.KIND_M3U)
         val html = PhoneEditLogic.editPage(listOf(row), "4321", listOf("All", "Live only", "Movies only"))
         assertFalse(html.contains("<b>x</b>"))
         assertTrue(html.contains("&lt;b&gt;x&lt;/b&gt;"))
@@ -72,9 +72,45 @@ class PhoneEditLogicTest {
 
     @Test
     fun backupFieldsOnlyForXtreamPlaylists() {
-        val m3u = PhoneEditLogic.Row(0, "A", "http://a.tld/p", 0, emptyList(), false)
+        val m3u = PhoneEditLogic.Row(0, "A", "http://a.tld/p", 0, emptyList(), PhoneEditLogic.KIND_M3U)
         assertFalse(PhoneEditLogic.editPage(listOf(m3u), "1", listOf("a", "b", "c")).contains("Backup servers"))
-        val xt = m3u.copy(xtream = true)
+        val xt = m3u.copy(kind = PhoneEditLogic.KIND_XTREAM)
         assertTrue(PhoneEditLogic.editPage(listOf(xt), "1", listOf("a", "b", "c")).contains("Backup servers"))
+    }
+
+    private val stalkerForm = mapOf(
+        "portal" to "http://portal.tld:8080/c/", "mac" to "00:1a:79:12:34:56", "sn" to "", "id1" to "", "id2" to "", "model" to ""
+    )
+
+    @Test
+    fun buildsStalkerAddressFromFields() {
+        val url = PhoneEditLogic.stalkerUrl(stalkerForm)
+        assertNotNull(url)
+        assertTrue(url!!.startsWith("stalker:"))
+        assertTrue(url.contains("#mac=00:1A:79:12:34:56"))
+    }
+
+    @Test
+    fun rejectsStalkerWithInvalidMac() {
+        assertNull(PhoneEditLogic.stalkerUrl(stalkerForm + ("mac" to "not-a-mac")))
+    }
+
+    @Test
+    fun parsesStalkerSaveWithoutUrlField() {
+        val body = "i=1&name=Portal&kind=stalker&mode=0&portal=http%3A%2F%2Fportal.tld%3A8080%2Fc%2F" +
+            "&mac=00%3A1A%3A79%3A12%3A34%3A56&sn=&id1=&id2=&model="
+        val s = PhoneEditLogic.parseSave(body)
+        assertNotNull(s)
+        assertTrue(s!!.url.startsWith("stalker:"))
+        assertEquals("Portal", s.name)
+    }
+
+    @Test
+    fun editPageShowsStalkerFieldsInsteadOfAddress() {
+        val row = PhoneEditLogic.Row(0, "Portal", "stalker:http://portal.tld:8080/c/#mac=00:1A:79:12:34:56", 0, emptyList(), PhoneEditLogic.KIND_STALKER)
+        val html = PhoneEditLogic.editPage(listOf(row), "1", listOf("a", "b", "c"))
+        assertTrue(html.contains("name=\"portal\""))
+        assertTrue(html.contains("00:1A:79:12:34:56"))
+        assertFalse(html.contains("name=\"url\""))
     }
 }

@@ -94,6 +94,10 @@ when the address changes; everything is done in one task.
 - Syntax check of the changed Android files (`PhoneEdit.kt`, `PhoneImport.kt`, `PlaylistEditDialog.kt`, `SettingsHub.kt`, `PlaylistStore.kt`, `DictT082.kt`): no parse errors. Type check not possible without the Android SDK.
 - Device tests: not run (test steps are in the register entries B-021 and B-022)
 
+## Stalker portals (added 28 Nov 2026)
+
+The phone send page takes a Stalker portal (portal address, MAC address, optional serial number and device IDs), and the phone edit page edits Stalker playlists with their own fields. Stored address format unchanged (`stalker:` + portal + `#mac=`). JVM tests `PhoneEditLogicTest` 14/14 passed.
+
 ## Status
 
 implemented, not device tested (28 Nov 2026). Needs the maintainer's build and device steps (B-021, B-022).
