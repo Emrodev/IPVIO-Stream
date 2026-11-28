@@ -262,6 +262,8 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     var traktStart: (() -> String?)? = null
     /** Trakt sign-in (T-031): finishes it with the code and state from the phone. Runs on the server thread (network). */
     var traktFinish: ((String, String) -> TraktAuth.Outcome)? = null
+    /** T-082: playlists of the TV for editing on the phone (the /edit pages); set = the pages are active. */
+    var playlistEdit: PhoneEditBridge? = null
 
     fun start(): Boolean {
         if (server != null) return true
@@ -421,6 +423,34 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
             }
             // API keys typed on the phone (same code check as the other pages)
             "GET /keys" -> if (onKeys != null) html(200, PhoneImportLogic.keysPage(li)) else html(404, PhoneImportLogic.message(li, "bad"))
+            // T-082: edit the playlists of the TV (the code is checked on every step)
+            "GET /edit" -> html(200, PhoneEditLogic.loginPage())
+            "POST /edit" -> {
+                val f = readSmall(ins, h.len) ?: ""
+                val code = PhoneEditLogic.field(f, "code")
+                val b = playlistEdit
+                when (val c = codeOk(code)) {
+                    200 -> if (b == null) html(404, PhoneEditLogic.failedPage("Not available on the TV.")) else {
+                        val modes = PlaylistMode.labels
+                        html(200, PhoneEditLogic.editPage(b.rows(), code, modes))
+                    }
+                    403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
+                    else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
+            "POST /edit/save" -> {
+                val f = readSmall(ins, h.len) ?: ""
+                val b = playlistEdit
+                when (val c = codeOk(PhoneEditLogic.field(f, "code"))) {
+                    200 -> {
+                        val s = PhoneEditLogic.parseSave(f)
+                        if (b == null || s == null) html(400, PhoneEditLogic.failedPage("Input incomplete or invalid. Check the name, the address, the content and the backup servers."))
+                        else b.save(s)?.let { html(400, PhoneEditLogic.failedPage(it)) } ?: html(200, PhoneEditLogic.savedPage())
+                    }
+                    403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
+                    else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
             "POST /keys" -> {
                 val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
                 val cb = onKeys

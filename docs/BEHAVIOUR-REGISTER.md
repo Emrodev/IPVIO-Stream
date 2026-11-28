@@ -177,3 +177,21 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: one switch "Live results" on the Sports Hub settings page (25 Nov 2026).
 - Marker: `ToggleRow("Live-Ergebnisse"` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
 - Test steps: Settings > Sports Hub: the switch appears once.
+
+### B-021 Playlist edit: the main server (address, Xtream login) can be changed; the settings move with it (T-082)
+
+- Expected: in the edit window of a playlist the address can be changed. The new address is checked first (its list is loaded);
+  if that fails, nothing changes and the message stays in the playlist settings. On success the content mode, refresh plan,
+  backup servers, "shown additionally" state, user-agent option and sublists stay as they were. An active playlist is shown from the new address.
+- Marker: `if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `multi = (multi - key(old)) + (if (shown) setOf(key(u)) else emptySet())` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: Settings > Playlists > Edit: change the address of the active playlist to a working one: the list reloads from the new address, the name, content mode and backup servers stay. Enter an invalid address: a message appears and the playlist stays. Enter an address that does not answer: the message "The new address could not be loaded" appears and the old list stays.
+- Status: not device tested.
+
+### B-022 Playlist settings: "Edit with phone" edits all playlists on the phone (T-082)
+
+- Expected: "Edit with phone" appears next to "Reload active playlist" and below "Reload playlist from scratch". It shows an address and a four-digit code. On the phone the page "/edit" lists all playlists; name, address, content and backup servers can be saved with the code. Saving applies the change on the TV.
+- Marker: `PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `"POST /edit/save" -> {` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps: Settings > Playlists: "Edit with phone", scan or type the address on the phone, enter the code: all playlists are listed. Change the name and the content of one playlist and save: the TV shows the new name after a moment. A wrong code is refused.
+- Status: not device tested. Phone page texts are English only (as on the other phone pages).

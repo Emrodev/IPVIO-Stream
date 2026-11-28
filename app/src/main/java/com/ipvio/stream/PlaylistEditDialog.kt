@@ -51,6 +51,9 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
         PlaylistManageLogic.Draft(pl.name, PlaylistMode.get(ctx, url), PlaylistStore.isShown(index) && !isActive, PlaylistStore.backups(ctx, url), PlaylistRefresh.get(ctx, url))
     }
     var name by remember(url) { mutableStateOf(orig.name) }
+    // T-082: the main server (address, Xtream login) can be changed; the settings move to the new address
+    var address by remember(url) { mutableStateOf(url) }
+    var addressErr by remember { mutableStateOf<String?>(null) }
     var mode by remember(url) { mutableStateOf(orig.mode) }
     var shown by remember(url) { mutableStateOf(orig.shown) }
     var refresh by remember(url) { mutableStateOf(orig.refresh) }
@@ -74,6 +77,8 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first))
+                Field(address, { address = it; addressErr = null }, "Adresse der Playlist")
+                StatusLine(addressErr, color = Color(0xFFFF8A80), fontSize = 15.sp)
                 SelectRow("Inhalt der Playlist", PlaylistMode.labels[mode], PlaylistMode.labels, mode, active = mode != PlaylistMode.ALL) { mode = it }
                 // T-051 (23 Nov 2026): can be switched on again; the section menus load playlists the same way
                 if (!isActive) {
@@ -111,6 +116,9 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     val now = PlaylistManageLogic.Draft(name, mode, shown, backups.toList(), refresh)
                     val ch = PlaylistManageLogic.changes(orig, now)
                     if (ch.backups && !backupsValid(backups)) { backupErr = BACKUP_INVALID; return@PillButton }
+                    val newAddress = PlaylistLogic.normalizeUrl(address)
+                    if (newAddress == null) { addressErr = PhoneEditLogic.ADDRESS_INVALID; return@PillButton }
+                    val addressChanged = newAddress != PlaylistLogic.normalizeUrl(url)
                     if (ch.rename) PlaylistStore.rename(ctx, index, name)
                     if (ch.backups) PlaylistStore.setBackups(ctx, url, backups.toList())
                     if (ch.mode) PlaylistMode.set(ctx, url, mode)
@@ -127,6 +135,8 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     }
                     // Switched on: loaded in a scope that outlives this window (stored copy first, otherwise the server)
                     if (ch.shown && shown) PlaylistStore.showAsync(ctx, listOf(index))
+                    // T-082: new main server: checked and loaded in the background, the settings above move with it
+                    if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)
                     onClose()
                 }
                 PillButton("Abbrechen", light = false) { onClose() }

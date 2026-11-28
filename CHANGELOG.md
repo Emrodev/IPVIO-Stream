@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Playlists: the main server (address, Xtream login) can be changed in the playlist edit window. The new address is checked first; the content mode, refresh plan, backup servers and other settings move with it. If the new address does not load, nothing changes (T-082). Not device tested yet
+- Playlists: "Edit with phone" (Settings > Playlists, below "Reload active playlist" and "Reload playlist from scratch") opens a phone page with all playlists: name, address, backup servers and content can be changed with the four-digit code shown on the TV. The phone page is in English (T-082, B-021, B-022). Not device tested yet
 - Detail pages of movies and series: the page no longer moves to keep the focused button or episode in the middle (the T-074 centring is switched off there; lists elsewhere are unchanged). Not device tested yet (B-007)
 - Movies and Series, list view: going back from the titles grid to the category list no longer makes the list jump once when the category is on screen (B-001). Not device tested yet
 - Settings: holding Down at the last control stops there instead of jumping to the top; a new press of Down goes to the Back arrow (B-014). Not device tested yet
