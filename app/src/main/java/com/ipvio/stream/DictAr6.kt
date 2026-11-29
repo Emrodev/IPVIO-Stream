@@ -58,4 +58,6 @@ Kürzel am Anfang eines Titels („NF - “, „A+ | “) gehören nicht zum Nam
 Kommentare¦التعليقات
 Für diesen Titel gibt es bei TMDB noch keine Kommentare.¦لا توجد تعليقات لهذا العنوان على TMDB بعد.
 OK = mehr¦OK = المزيد
+Filmweb-Bewertung¦تقييم Filmweb
+Auf der Detailseite erscheint zusätzlich die Bewertung von filmweb.pl. Die Seite bietet dafür keine offizielle Schnittstelle an: die App fragt nur den geöffneten Titel ab, merkt sich jede Antwort und kann jederzeit nichts mehr finden, wenn die Seite sich ändert.¦تعرض صفحة التفاصيل أيضًا تقييم filmweb.pl. لا يوفر الموقع واجهة رسمية لذلك: يسأل التطبيق عن العنوان المفتوح فقط، ويحفظ كل إجابة، وقد لا يجد شيئًا إذا تغير الموقع.
 """

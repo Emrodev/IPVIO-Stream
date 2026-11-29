@@ -498,6 +498,14 @@ private fun DetailScreenFull(
                         } else if (!trailerVisible) Text(raw = true, text = ShowName.of(item.title), color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (!trailerVisible) HeroMetaLine(item, meta, dots = false)
+                        // Rating from filmweb.pl (optional, unofficial source): fetched when the page opens
+                        if (General.filmwebRatings && showActions && item.kind != Kind.LIVE) {
+                            val fwYear = meta?.year?.toIntOrNull() ?: item.year
+                            LaunchedEffect(item.id, fwYear, General.filmwebRatings) { Filmweb.fetch(ctx, item, fwYear) }
+                            val fw = remember(item.id, fwYear, Filmweb.version) { Filmweb.cached(ctx, item, fwYear) }
+                            if (fw != null && !trailerVisible) Text(raw = true, text = "Filmweb " + fw, color = Accent2,
+                                fontSize = spx(17), fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
                         // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
                         if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
                         // Movie started: small progress bar with remaining time

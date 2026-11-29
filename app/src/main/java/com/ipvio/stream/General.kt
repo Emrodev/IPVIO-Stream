@@ -38,6 +38,8 @@ object General {
     var titleLogo by mutableStateOf(true)
     /** Channel and category names without a leading country tag ("PL: TVN" → "TVN"), display only (default off). */
     var hidePrefix by mutableStateOf(false)
+    /** Rating from filmweb.pl on the detail page (unofficial source, default off). */
+    var filmwebRatings by mutableStateOf(false)
     /** The user's own texts removed from channel and category names, comma or line separated (display only). */
     var removeTexts by mutableStateOf("")
     /** The user's own provider tags, added to the built-in ones (comma separated, e.g. "SKYS, CNL"). */
@@ -151,6 +153,7 @@ object General {
         trailerBehind = p.getBoolean("trailer_behind", false)
         titleLogo = p.getBoolean("title_logo", true)
         hidePrefix = p.getBoolean("hide_prefix", false)
+        filmwebRatings = p.getBoolean("filmweb_ratings", false)
         removeTexts = p.getString("remove_texts", "").orEmpty()
         ownTags = p.getString("own_tags", "").orEmpty()
         ProviderTags.apply(ownTags)
@@ -208,6 +211,7 @@ object General {
     fun setConfirmExit(c: Context, v: Boolean) { confirmExit = v; prefs(c).edit().putBoolean("confirm_exit", v).apply() }
     fun setKeepAwakeBrowse(c: Context, v: Boolean) { keepAwakeBrowse = v; prefs(c).edit().putBoolean("keep_awake_browse", v).apply() }
     fun setTrailerPreview(c: Context, v: Boolean) { trailerPreview = v; prefs(c).edit().putBoolean("trailer_preview", v).apply() }
+    fun setFilmwebRatings(c: Context, v: Boolean) { filmwebRatings = v; prefs(c).edit().putBoolean("filmweb_ratings", v).apply() }
     fun setHidePrefix(c: Context, v: Boolean) { hidePrefix = v; prefs(c).edit().putBoolean("hide_prefix", v).apply() }
     fun setRemoveTexts(c: Context, v: String) { removeTexts = v.take(500); prefs(c).edit().putString("remove_texts", removeTexts).apply() }
     fun setOwnTags(c: Context, v: String) { ownTags = v.take(300); prefs(c).edit().putString("own_tags", ownTags).apply(); ProviderTags.apply(ownTags) }

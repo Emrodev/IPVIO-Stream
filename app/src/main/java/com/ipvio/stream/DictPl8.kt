@@ -316,4 +316,6 @@ Kürzel am Anfang eines Titels („NF - “, „A+ | “) gehören nicht zum Nam
 Kommentare¦Komentarze
 Für diesen Titel gibt es bei TMDB noch keine Kommentare.¦Dla tego tytułu nie ma jeszcze komentarzy w TMDB.
 OK = mehr¦OK = więcej
+Filmweb-Bewertung¦Ocena Filmweb
+Auf der Detailseite erscheint zusätzlich die Bewertung von filmweb.pl. Die Seite bietet dafür keine offizielle Schnittstelle an: die App fragt nur den geöffneten Titel ab, merkt sich jede Antwort und kann jederzeit nichts mehr finden, wenn die Seite sich ändert.¦Na stronie szczegółów pojawia się dodatkowo ocena z filmweb.pl. Serwis nie udostępnia do tego oficjalnego interfejsu: aplikacja pyta tylko o otwarty tytuł, zapamiętuje każdą odpowiedź i może przestać cokolwiek znajdować, gdy serwis się zmieni.
 """
