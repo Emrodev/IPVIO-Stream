@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Playlists: a Stalker playlist is edited with its portal address, MAC address, serial number and device IDs in the edit window (T-083). Not device tested yet
+- Diagnostics log: the playlist load steps (cache, parsed, stored list, load failed) are written to Settings > Diagnostics > Log, not only to the system log (T-083). Not device tested yet
+- Stalker portals: after a load, the app asks the portal once for its programme guide and writes the answer shape to the diagnostics log. The guide is not shown yet (T-083). Not device tested yet
 - Playlists: the main server (address, Xtream login) can be changed in the playlist edit window. The new address is checked first; the content mode, refresh plan, backup servers and other settings move with it. If the new address does not load, nothing changes (T-082). Not device tested yet
 - Playlists: "Edit with phone" (Settings > Playlists, below "Reload active playlist" and "Reload playlist from scratch") opens a phone page with all playlists: name, address, backup servers and content can be changed with the four-digit code shown on the TV. The phone page is in English (T-082, B-021, B-022). Not device tested yet
 - Phone page: a Stalker portal (portal address, MAC address, optional serial number and device IDs) can be sent from the phone, and Stalker playlists can be edited there (T-082). Not device tested yet

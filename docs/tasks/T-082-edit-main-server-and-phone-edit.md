@@ -98,6 +98,11 @@ when the address changes; everything is done in one task.
 
 The phone send page takes a Stalker portal (portal address, MAC address, optional serial number and device IDs), and the phone edit page edits Stalker playlists with their own fields. Stored address format unchanged (`stalker:` + portal + `#mac=`). JVM tests `PhoneEditLogicTest` 14/14 passed.
 
+## Follow-up (29 Nov 2026, T-083)
+
+- Stalker in the TV edit window (own fields); diagnostics lines in the in-app log; Stalker EPG probe (diagnostics only). See B-023.
+- Open: Stalker EPG display and catch-up (needs the probe answer from a real portal).
+
 ## Status
 
 implemented, not device tested (28 Nov 2026). Needs the maintainer's build and device steps (B-021, B-022).

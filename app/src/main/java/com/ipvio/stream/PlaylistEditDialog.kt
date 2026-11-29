@@ -54,6 +54,13 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
     // T-082: the main server (address, Xtream login) can be changed; the settings move to the new address
     var address by remember(url) { mutableStateOf(url) }
     var addressErr by remember { mutableStateOf<String?>(null) }
+    // T-083: a Stalker portal is edited with its own fields; the stored address is built from them
+    val stalker = remember(url) { StalkerLogic.parse(url) }
+    var portal by remember(url) { mutableStateOf(stalker?.portal.orEmpty()) }
+    var mac by remember(url) { mutableStateOf(stalker?.mac.orEmpty()) }
+    var sn by remember(url) { mutableStateOf(stalker?.sn.orEmpty()) }
+    var id1 by remember(url) { mutableStateOf(stalker?.id1.orEmpty()) }
+    var id2 by remember(url) { mutableStateOf(stalker?.id2.orEmpty()) }
     var mode by remember(url) { mutableStateOf(orig.mode) }
     var shown by remember(url) { mutableStateOf(orig.shown) }
     var refresh by remember(url) { mutableStateOf(orig.refresh) }
@@ -77,7 +84,14 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first))
-                Field(address, { address = it; addressErr = null }, "Adresse der Playlist")
+                if (stalker == null) Field(address, { address = it; addressErr = null }, "Adresse der Playlist")
+                else {
+                    Field(portal, { portal = it; addressErr = null }, "Portal-Adresse (z. B. http://portal.tld:8080/c/)")
+                    Field(mac, { mac = it; addressErr = null }, "MAC-Adresse")
+                    Field(sn, { sn = it; addressErr = null }, "Seriennummer (optional)")
+                    Field(id1, { id1 = it; addressErr = null }, "Device ID (optional)")
+                    Field(id2, { id2 = it; addressErr = null }, "Device ID 2 (optional)")
+                }
                 StatusLine(addressErr, color = Color(0xFFFF8A80), fontSize = 15.sp)
                 SelectRow("Inhalt der Playlist", PlaylistMode.labels[mode], PlaylistMode.labels, mode, active = mode != PlaylistMode.ALL) { mode = it }
                 // T-051 (23 Nov 2026): can be switched on again; the section menus load playlists the same way
@@ -116,8 +130,9 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     val now = PlaylistManageLogic.Draft(name, mode, shown, backups.toList(), refresh)
                     val ch = PlaylistManageLogic.changes(orig, now)
                     if (ch.backups && !backupsValid(backups)) { backupErr = BACKUP_INVALID; return@PillButton }
-                    val newAddress = PlaylistLogic.normalizeUrl(address)
-                    if (newAddress == null) { addressErr = PhoneEditLogic.ADDRESS_INVALID; return@PillButton }
+                    val newAddress = if (stalker != null) StalkerLogic.source(portal, mac, sn, id1, id2, stalker.model)?.encode()
+                        else PlaylistLogic.normalizeUrl(address)
+                    if (newAddress == null) { addressErr = if (stalker != null) STALKER_INVALID else PhoneEditLogic.ADDRESS_INVALID; return@PillButton }
                     val addressChanged = newAddress != PlaylistLogic.normalizeUrl(url)
                     if (ch.rename) PlaylistStore.rename(ctx, index, name)
                     if (ch.backups) PlaylistStore.setBackups(ctx, url, backups.toList())
@@ -144,6 +159,9 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
         }
     }
 }
+
+/** T-083: shown when a Stalker portal or MAC address is not valid (German key, see DictT082). */
+private const val STALKER_INVALID = "Portal-Adresse oder MAC-Adresse ungültig."
 
 /** T-048b: refresh plan of one playlist (draft). Same choices as the general setting, plus "General setting". */
 @Composable
