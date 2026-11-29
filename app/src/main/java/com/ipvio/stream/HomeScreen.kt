@@ -1012,7 +1012,7 @@ private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifi
             if (img != null) ArtImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xDD000000))))
             AppIcon(AIcon.Play, Color.White, Modifier.align(Alignment.Center), 30.dp)
-            Text(raw = true, text = item.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(raw = true, text = ShowName.of(item.title), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 12.dp, bottom = if (progress > 0f) 14.dp else 10.dp))
             if (progress > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(5.dp).background(Color(0x66FFFFFF))) {
                 Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Accent2))
@@ -1069,8 +1069,14 @@ private fun Hero(
                 Column(verticalArrangement = Arrangement.spacedBy(dpx(if (home) 10 else 8))) {
                     // Only the picture quality: the filter above already says movie or series
                     qualityOf(c)?.let { Kicker(it.uppercase()) }
-                    Text(
-                        raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(if (home) 80 else 72), lineHeight = spx(if (home) 80 else 72),
+                    // Title logo from TMDB (like on the detail page); the text title stays as fallback when there is none
+                    val logoUrl = m?.logo?.takeIf { General.titleLogo }?.let { u -> "https://image.tmdb.org/t/p/w500$u" }
+                    var logoFailed by remember(logoUrl) { mutableStateOf(false) }
+                    if (logoUrl != null && !logoFailed) {
+                        coil.compose.AsyncImage(logoUrl, ShowName.of(c.title), Modifier.height(dpx(if (home) 104 else 92)).widthIn(max = dpx(620)),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit, alignment = Alignment.CenterStart, onError = { logoFailed = true })
+                    } else Text(
+                        raw = true, text = ShowName.of(c.title), color = Tok.TextHi, fontSize = spx(if (home) 80 else 72), lineHeight = spx(if (home) 80 else 72),
                         fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                     )
                     HeroMetaLine(c, m, dots = !home)
