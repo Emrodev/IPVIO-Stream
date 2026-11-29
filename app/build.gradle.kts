@@ -14,6 +14,10 @@ val secrets = Properties().apply {
 fun secret(name: String): String =
     (secrets.getProperty(name) ?: System.getenv(name) ?: "").trim().filter { it.isLetterOrDigit() }
 // Google sign-in for the optional Google Drive backup (see docs/GOOGLE_DRIVE.md); client IDs contain '-' and '.'
+// Repository of the update check ("owner/name"): letters, digits and - . _ /
+fun secretRepo(name: String): String =
+    (secrets.getProperty(name) ?: System.getenv(name) ?: "").trim().filter { it.isLetterOrDigit() || it == '-' || it == '.' || it == '_' || it == '/' }
+
 fun secretId(name: String): String =
     (secrets.getProperty(name) ?: System.getenv(name) ?: "").trim().filter { it.isLetterOrDigit() || it == '-' || it == '.' || it == '_' }
 
@@ -36,7 +40,8 @@ android {
         minSdk = 24
         targetSdk = 37
         // Raise both for every release; the GitHub release tag must match versionName (e.g. tag "v1.1").
-        versionCode = 18
+        // Personal build: VERSION_CODE from the release workflow, so every build counts as newer (empty = the project's)
+        versionCode = (secret("VERSION_CODE").toIntOrNull() ?: 18)
         versionName = "1.5.2"
         // Name under the icon; the debug build overrides it (see buildTypes)
         manifestPlaceholders["appLabel"] = "IPVIO Stream"
@@ -47,6 +52,8 @@ android {
         buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"${secretId("GOOGLE_CLIENT_SECRET")}\"")
         // Trakt API application (T-031, PKCE: no client secret is issued): empty until set in secrets.properties or as an environment variable
         buildConfigField("String", "TRAKT_CLIENT_ID", "\"${secretId("TRAKT_CLIENT_ID")}\"")
+        // Update check of a personal build: own fork instead of the project (empty = the project)
+        buildConfigField("String", "UPDATE_REPO", "\"${secretRepo("UPDATE_REPO")}\"")
     }
 
     signingConfigs {

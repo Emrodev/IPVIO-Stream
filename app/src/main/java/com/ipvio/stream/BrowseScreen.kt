@@ -74,7 +74,7 @@ class BrowseState(req0: BrowseReq) {
 }
 
 internal data class BrowseKey(val sort: Int, val minRi: Int, val year: String, val genre: String?, val country: String?, val ver: Int, val source: Int = -1, val lang: String? = null,
-    val tracks: Boolean = false, val scanVer: Int = 0, val notGenres: Set<String> = emptySet())
+    val tracks: Boolean = false, val scanVer: Int = 0, val notGenres: Set<String> = emptySet(), val bundleVod: Boolean = false)
 
 /** Choices for the filters (genres, countries, years) – from the titles of the list. */
 internal class Facets(val genres: List<String>, val countries: List<Pair<String, String>>, val years: List<String>)
@@ -153,7 +153,9 @@ private fun ofSource(items: List<Item>, k: Int): List<Item> {
 
 private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Boolean)? = null): List<Item> {
     val minR = RATING_VALUES[k.minRi]
-    val f = ofSource(items, k.source).filter { i ->
+    // The same movie in several qualities: only the best one is listed (VodBundle keeps the others for the detail page)
+    val src = if (k.bundleVod) VodBundle.of(ofSource(items, k.source)) else ofSource(items, k.source)
+    val f = src.filter { i ->
         if (keep != null && !keep(i)) return@filter false
         val m = MetaRepo.cached(i)
         val r = m?.score() ?: 0.0
@@ -235,7 +237,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         // Track languages (movies only): the app language as audio or subtitles, from the language check
     val uiLang = Lang.code()
     val key = BrowseKey(state.sort, state.minRi, state.year, state.genre, state.country, ver, state.source, state.lang,
-        state.tracks, if (state.tracks) LangScan.version else 0, state.notGenres)
+        state.tracks, if (state.tracks) LangScan.version else 0, state.notGenres, General.bundleVod)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
         val keep: ((Item) -> Boolean)? = if (key.tracks) { i -> LangScan.result(ctx, i)?.has(uiLang) == true } else null
         value = withContext(Dispatchers.Default) { filterAndSort(req.items, key, keep) }.also { state.lastKey = key; state.lastList = it }

@@ -51,4 +51,11 @@ Titel-Infos holen ({0})¦جلب معلومات العناوين ({0})
 Holen anhalten¦إيقاف الجلب
 „Titel-Infos holen“ lädt Genres, Bilder, Beschreibungen und Trailer der angezeigten Titel – auch bei großen Bibliotheken. Blende zuerst unter „Kategorien ein- und ausblenden“ und „Sprachen der Inhalte“ aus, was du nicht brauchst, dann geht es schneller. Läuft im Hintergrund und pausiert während der Wiedergabe.¦«جلب معلومات العناوين» يحمّل الأنواع والصور والأوصاف والإعلانات الترويجية للعناوين المعروضة، حتى مع المكتبات الكبيرة. أخفِ أولًا ما لا تحتاجه في «إظهار الفئات وإخفاؤها» و«لغات المحتوى»، فيصبح أسرع. يعمل في الخلفية ويتوقف مؤقتًا أثناء التشغيل.
 Filme und Serien werden noch geladen¦الأفلام والمسلسلات ما زالت قيد التحميل
+Film-Qualitäten bündeln¦تجميع جودات الأفلام
+Derselbe Film in 4K, FHD und HD erscheint als ein Eintrag mit dem besten Bild. Die anderen Fassungen wählst du auf der Detailseite unter „Qualität“.¦يظهر الفيلم نفسه بدقة 4K وFHD وHD كإدخال واحد بأفضل صورة. تختار النسخ الأخرى في صفحة التفاصيل ضمن «الجودة».
+Eigene Anbieter-Kürzel, z. B. SKYS, CNL¦رموز مزوّد خاصة، مثل SKYS, CNL
+Kürzel am Anfang eines Titels („NF - “, „A+ | “) gehören nicht zum Namen. Die bekannten (Netflix, Amazon, Apple TV+, Disney+, HBO/Max, Sky …) kennt die App; hier ergänzt du weitere. Sie werden im Namen ausgeblendet und bei der TMDB-Suche weggelassen, damit der Titel Beschreibung und Bilder bekommt.¦الرموز في بداية العنوان («NF - »، «A+ | ») ليست جزءًا من الاسم. يعرف التطبيق الشائعة (Netflix وAmazon وApple TV+ وDisney+ وHBO/Max وSky …)؛ هنا تضيف غيرها. تُخفى في الاسم وتُستبعد من بحث TMDB ليحصل العنوان على الوصف والصور.
+Kommentare¦التعليقات
+Für diesen Titel gibt es bei TMDB noch keine Kommentare.¦لا توجد تعليقات لهذا العنوان على TMDB بعد.
+OK = mehr¦OK = المزيد
 """

@@ -264,6 +264,20 @@ object MetaRepo {
     private suspend fun getNow(url: String): String? = withContext(Dispatchers.IO) { httpGet(url) }
 
     private val collections = ConcurrentHashMap<Int, List<TmdbExtraLogic.Part>>()
+    private val reviews = ConcurrentHashMap<String, List<ReviewsLogic.Review>>()
+
+    /** Reviews of a title from TMDB (English, as written there); kept in memory for this session. */
+    suspend fun reviews(item: Item): List<ReviewsLogic.Review> {
+        val m = cached(item) ?: return emptyList()
+        val id = m.tmdbId.takeIf { it > 0 } ?: return emptyList()
+        val key = (if (m.isTv) "tv" else "movie") + id
+        reviews[key]?.let { return it }
+        if (!enabled()) return emptyList()
+        val body = getNow("https://api.themoviedb.org/3/" + (if (m.isTv) "tv" else "movie") + "/$id/reviews?api_key=${Config.TMDB_KEY}")
+        val r = ReviewsLogic.parse(body)
+        if (r.isNotEmpty()) reviews[key] = r
+        return r
+    }
 
     /** Movies of a TMDB collection (saga), in the app language; kept in memory for this session. */
     suspend fun collectionParts(id: Int): List<TmdbExtraLogic.Part> {

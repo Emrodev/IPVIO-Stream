@@ -51,4 +51,13 @@ class MatchLogicTest {
         assertTrue(MatchLogic.seasonsFit(0, 1))     // unknown
         assertTrue(MatchLogic.seasonsFit(3, 0))
     }
+
+    @Test
+    fun searchTitle_dropsProviderTags() {
+        assertEquals("Barbie in the Nutcracker", MatchLogic.searchTitle("NF - Barbie in the Nutcracker"))
+        assertEquals("Severance", MatchLogic.searchTitle("A+ - Severance"))
+        assertEquals("Dune", MatchLogic.searchTitle("4K - Dune"))
+        assertEquals("Mission: Impossible", MatchLogic.searchTitle("Mission: Impossible"))
+        assertEquals("The NF Files", MatchLogic.searchTitle("The NF Files"))
+    }
 }

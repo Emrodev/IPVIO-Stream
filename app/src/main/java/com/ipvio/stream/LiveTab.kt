@@ -121,13 +121,15 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val live = remember(liveAll, srcK, PrivateCats.version) {
         LiveListCache.live.get(liveAll, srcK to PrivateCats.version) { PrivateCats.filter(if (srcK.isEmpty()) liveAll else liveAll.filter { it.src in srcK }) }
     }
-    val groups = remember(groupsAll, srcK) {
+    // Categories that differ only by picture quality ("… HD", "… UHD") become one, with the same setting as the channels
+    val groups0 = remember(groupsAll, srcK) {
         if (srcK.isEmpty()) groupsAll else LiveListCache.groups.get(groupsAll, srcK) {
             LinkedHashMap<String, List<Item>>().also { m ->
                 for ((g, l) in groupsAll) { val f = l.filter { it.src in srcK }; if (f.isNotEmpty()) m[g] = f }
             }
         }
     }
+    val groups = remember(groups0, General.bundleLive) { if (General.bundleLive) CatBundleLogic.merge(groups0) else groups0 }
     // Genres (sports, movies, documentary, kids, news, music) – detected by category and channel name
     val genres = remember(live, AppSettings.ipvioFilter) { LiveGenre.listed(live, AppSettings.ipvioFilter) }
     val favs = remember(favsAll, srcK) { if (srcK.isEmpty()) favsAll else favsAll.filter { it.src in srcK } }

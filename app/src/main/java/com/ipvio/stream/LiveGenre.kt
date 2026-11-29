@@ -45,8 +45,11 @@ object LiveGenre {
 
     fun isGenreKey(k: String) = k.startsWith("GEN:")
 
-    fun matches(g: Genre, i: Item): Boolean =
-        if (g.re == null) SportLogic.isSportChannel(i) else g.re.containsMatchIn(i.group) || g.re.containsMatchIn(i.title)
+    fun matches(g: Genre, i: Item): Boolean {
+        // Well-known channels whose name says nothing ("Zoom TV", "Metro", "Stopklatka") come from the table
+        PlChannelGenres.of(i)?.let { return it == g.key }
+        return if (g.re == null) SportLogic.isSportChannel(i) else g.re.containsMatchIn(i.group) || g.re.containsMatchIn(i.title)
+    }
 
     /** Channels per genre; empty genres are missing. */
     fun split(live: List<Item>): LinkedHashMap<String, List<Item>> {

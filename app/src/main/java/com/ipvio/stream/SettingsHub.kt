@@ -528,12 +528,15 @@ private fun GeneralPage(ctx: Context) {
     SelectRow("Geräteleistung", perfNames[DevicePerf.mode], perfNames, DevicePerf.mode) { DevicePerf.set(ctx, it) }
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
-    ToggleRow("Trailer in der Vorschau", "In der Vorschau unter den Kategorie-Bildern startet der Trailer nach 6 Sekunden auf dem ausgewählten Titel. Braucht einen TMDB-Schlüssel.", General.trailerBrowse) { General.setTrailerBrowse(ctx, it) }
+    ToggleRow("Trailer hinter der Seite", "Der Trailer läuft wie das Hintergrundbild hinter Titel, Text und Knöpfen (wie in Prime Video). Aus: der Trailer füllt die Seite, Text und Dateiinfos treten zur Seite.", General.trailerBehind) { General.setTrailerBehind(ctx, it) }
+    ToggleRow("Trailer in der Vorschau", "In der Vorschau unter den Kategorie-Bildern startet der Trailer nach 6 Sekunden auf dem ausgewählten Titel – ohne den Titel zu öffnen. Braucht einen TMDB-Schlüssel.", General.trailerBrowse) { General.setTrailerBrowse(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
     ToggleRow("Länderkürzel in Namen ausblenden", "Zeigt Sender und Kategorien ohne Kürzel am Anfang, z. B. „PL: TVN HD“ als „TVN HD“. Nur die Anzeige ändert sich, Favoriten, Verlauf und Suche bleiben gleich.", General.hidePrefix) { General.setHidePrefix(ctx, it) }
     // Own texts to remove: saved while typing; the preview shows the effect on a sample name
     Field(General.removeTexts, { General.setRemoveTexts(ctx, it) }, "Eigene Texte entfernen, z. B. PL VIP:, VIP |, RAW")
     Hint("Mit Komma trennen. Ein Text wird am Anfang oder am Ende eines Namens entfernt (Groß- und Kleinschreibung egal). Nur die Anzeige ändert sich.")
+    Field(General.ownTags, { General.setOwnTags(ctx, it) }, "Eigene Anbieter-Kürzel, z. B. SKYS, CNL")
+    Hint("Kürzel am Anfang eines Titels („NF - “, „A+ | “) gehören nicht zum Namen. Die bekannten (Netflix, Amazon, Apple TV+, Disney+, HBO/Max, Sky …) kennt die App; hier ergänzt du weitere. Sie werden im Namen ausgeblendet und bei der TMDB-Suche weggelassen, damit der Titel Beschreibung und Bilder bekommt.")
     ToggleRow("Titel als Logo", "Auf der Detailseite erscheint der Titel als Logo des Films (von TMDB), wenn es eines gibt. Braucht einen TMDB-Schlüssel.", General.titleLogo) { General.setTitleLogo(ctx, it) }
     // Phone/tablet: landscape (the UI is built for the TV)
     if (MobilePrefs.isMobile(ctx)) {
@@ -1389,6 +1392,7 @@ private fun LivePage(ctx: Context) {
     Text("Programm bei $xtream von ${counts.first} Sendern möglich", color = Muted, fontSize = 15.sp)
     Text("XMLTV: ${Xmltv.status}", color = Accent2, fontSize = 15.sp)
     ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
+    ToggleRow("Film-Qualitäten bündeln", "Derselbe Film in 4K, FHD und HD erscheint als ein Eintrag mit dem besten Bild. Die anderen Fassungen wählst du auf der Detailseite unter „Qualität“.", General.bundleVod) { General.setBundleVod(ctx, it) }
     ToggleRow("Sender-Qualitäten bündeln", "Derselbe Sender in 8K, 4K, FHD, HD und SD erscheint als eine Zeile. OK startet die beste Qualität, die anderen wählst du im Menü des Senders (OK gedrückt halten).", General.bundleLive) { General.setBundleLive(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")
     SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize) { General.setChannelRowSize(ctx, it) }

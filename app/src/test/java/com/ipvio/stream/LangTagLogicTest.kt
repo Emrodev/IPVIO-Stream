@@ -75,4 +75,11 @@ class LangTagLogicTest {
         assertEquals("VIP: TVN", LangTagLogic.stripLeadingTag("VIP: TVN"))
         assertEquals("PL VIP:", LangTagLogic.stripLeadingTag("PL VIP:"))
     }
+
+    @Test
+    fun stripLeadingTag_providerTags() {
+        assertEquals("Barbie in the Nutcracker", LangTagLogic.stripLeadingTag("NF - Barbie in the Nutcracker"))
+        assertEquals("Severance", LangTagLogic.stripLeadingTag("A+ | Severance"))
+        assertEquals("UP", LangTagLogic.stripLeadingTag("UP"))
+    }
 }

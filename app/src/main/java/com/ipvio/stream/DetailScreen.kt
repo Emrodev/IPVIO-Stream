@@ -436,21 +436,27 @@ private fun DetailScreenFull(
     var trailerMenu by remember { mutableStateOf(false) }
     var trailerInApp by remember { mutableStateOf(false) }
     // Preview under a category grid (embedded): only with "Trailer in the preview", and later, so browsing stays calm
-    val trailerOk = (!embedded || General.trailerBrowse) && showActions && item.kind != Kind.LIVE && !DemoMode.active &&
+    val trailerOk = (if (embedded) General.trailerBrowse else showActions) && item.kind != Kind.LIVE && !DemoMode.active &&
         General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
-    val previewActive = trailerOk && !trailerPaused && (if (touchInput) headerTop else heroFocused)
+    // In the preview under a grid nothing has focus in the header (the poster keeps it), so the trailer runs as soon as
+    // the preview shows that title; on the detail page as before (focus on the buttons, or the header on screen)
+    val previewActive = trailerOk && !trailerPaused && (if (embedded) true else if (touchInput) headerTop else heroFocused)
     // T-080: the trailer is really on the screen (the WebView has reported playback)
-    val trailerVisible = TrailerHole.rect != null
+    // "Trailer behind the page": the page stays as it is, the video takes the backdrop's place (top right)
+    val behind = General.trailerBehind || embedded
+    val trailerVisible = TrailerHole.rect != null && !behind
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
         // While the trailer plays under the page the picture steps aside (TrailerHole)
-        meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (trailerVisible) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+        meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
         // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
         if (trailerOk) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
-            TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f),
-                trailerLang = meta?.trailerLang, delayMs = if (embedded) TrailerLogic.BROWSE_DELAY_MS else TrailerLogic.PREVIEW_DELAY_MS)
+            TrailerPreview(meta?.trailerKey, active = previewActive, trailerLang = meta?.trailerLang,
+                delayMs = if (embedded) TrailerLogic.BROWSE_DELAY_MS else TrailerLogic.PREVIEW_DELAY_MS,
+                modifier = if (behind) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.78f).aspectRatio(16f / 9f)
+                    else Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f))
         }
         // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
         if (!trailerVisible) {
@@ -577,6 +583,21 @@ private fun DetailScreenFull(
                                     if (i == 0) trailerInApp = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
                                 if (trailerInApp) TrailerDialog(meta?.trailerKey, onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
+                                // Other qualities of this movie (bundled entries, see VodBundle)
+                                val qVariants = remember(item.id, General.bundleVod) { if (General.bundleVod) VodBundle.variants(item) else emptyList() }
+                                var qMenu by remember { mutableStateOf(false) }
+                                if (qVariants.size > 1) {
+                                    HeroButton(Lang.tr("Qualität") + ": " + (qualityOf(item) ?: Lang.tr("Standard")), AIcon.Tag, false, Modifier, bh) { qMenu = true }
+                                    if (qMenu) OptionPopup(qVariants.map { v -> (qualityOf(v) ?: Lang.tr("Standard")) + "  ·  " + ShowName.of(v.title) },
+                                        qVariants.indexOfFirst { it.id == item.id }, { qMenu = false }) { i ->
+                                        qMenu = false
+                                        qVariants.getOrNull(i)?.let { v -> onPlay(v.url, ShowName.of(v.title), 0L) }
+                                    }
+                                }
+                                // Reviews of this title from TMDB (T-083)
+                                var reviews by remember(item.id) { mutableStateOf(false) }
+                                if (MetaRepo.enabled() && (meta?.tmdbId ?: 0) > 0) HeroButton("Kommentare", AIcon.Info, false, Modifier, bh) { reviews = true }
+                                if (reviews) ReviewsDialog(item) { reviews = false }
                                 HeroButton("Extern", AIcon.External, false, Modifier, bh) { playUrl?.let { openExternal(ctx, it, item.title) } }
                                 // T-052a: download of a movie file (step 1)
                                 playUrl?.let { VodDownloadButton(item, it, bh) }

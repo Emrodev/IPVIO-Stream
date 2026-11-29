@@ -309,4 +309,11 @@ Titel-Infos holen ({0})¦Pobierz informacje o tytułach ({0})
 Holen anhalten¦Zatrzymaj pobieranie
 „Titel-Infos holen“ lädt Genres, Bilder, Beschreibungen und Trailer der angezeigten Titel – auch bei großen Bibliotheken. Blende zuerst unter „Kategorien ein- und ausblenden“ und „Sprachen der Inhalte“ aus, was du nicht brauchst, dann geht es schneller. Läuft im Hintergrund und pausiert während der Wiedergabe.¦„Pobierz informacje o tytułach” wczytuje gatunki, obrazy, opisy i zwiastuny wyświetlanych tytułów, także przy dużych bibliotekach. Najpierw ukryj to, czego nie potrzebujesz, w „Pokaż i ukryj kategorie” oraz „Języki treści” – wtedy pójdzie szybciej. Działa w tle i wstrzymuje się podczas odtwarzania.
 Filme und Serien werden noch geladen¦filmy i seriale jeszcze się wczytują
+Film-Qualitäten bündeln¦Grupuj jakości filmów
+Derselbe Film in 4K, FHD und HD erscheint als ein Eintrag mit dem besten Bild. Die anderen Fassungen wählst du auf der Detailseite unter „Qualität“.¦Ten sam film w 4K, FHD i HD pojawia się jako jedna pozycja z najlepszym obrazem. Pozostałe wersje wybierzesz na stronie szczegółów w „Jakość”.
+Eigene Anbieter-Kürzel, z. B. SKYS, CNL¦Własne skróty dostawcy, np. SKYS, CNL
+Kürzel am Anfang eines Titels („NF - “, „A+ | “) gehören nicht zum Namen. Die bekannten (Netflix, Amazon, Apple TV+, Disney+, HBO/Max, Sky …) kennt die App; hier ergänzt du weitere. Sie werden im Namen ausgeblendet und bei der TMDB-Suche weggelassen, damit der Titel Beschreibung und Bilder bekommt.¦Skróty na początku tytułu („NF - ”, „A+ | ”) nie należą do nazwy. Znane (Netflix, Amazon, Apple TV+, Disney+, HBO/Max, Sky…) aplikacja rozpoznaje sama; tutaj dodajesz kolejne. Są ukrywane w nazwie i pomijane przy wyszukiwaniu w TMDB, żeby tytuł dostał opis i obrazy.
+Kommentare¦Komentarze
+Für diesen Titel gibt es bei TMDB noch keine Kommentare.¦Dla tego tytułu nie ma jeszcze komentarzy w TMDB.
+OK = mehr¦OK = więcej
 """

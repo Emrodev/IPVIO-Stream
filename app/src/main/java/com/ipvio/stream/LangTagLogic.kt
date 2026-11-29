@@ -116,7 +116,7 @@ object LangTagLogic {
     }
 
     // Tag at the start ("DE | Title", "[DE] Title", "DE: Title", "DE - Title") or at the end ("Title [DE]", "Title (GER)")
-    private val TAG_START = Regex("""^\W*([A-Za-z]{2,4})\s*([|:\]]|[-–]\s)""")
+    private val TAG_START = Regex("""^\W*([A-Za-z0-9+]{2,4})\s*([|:\]]|[-–]\s)""")
     private val TAG_END = Regex("""[\[(|]\s*([A-Za-z]{2,4})\s*[\])|]?\s*$""")
     /** Abbreviations that are also English words ("IT – Welcome to Derry", "Us - …"): valid only with | : or brackets. */
     private val WORDLIKE = setOf("IT", "US", "AT", "UK", "DE", "ES")
@@ -141,6 +141,13 @@ object LangTagLogic {
      * Removes a leading country / language tag for display ("PL: TVN HD", "|PL| TVN", "[PL] TVN", "PL | TVN", "PL - TVN" → "TVN HD"/"TVN").
      * Only known codes; with a dash not the codes that are also words ("IT – Welcome to Derry" stays). Never returns an empty name.
      */
+    /** Provider tags at the start of a name ("NF - Barbie", "A+ | Severance"); removed with the country prefix. */
+    val PROVIDER_DEFAULTS = listOf("NF", "NFX", "NTFX", "AMZ", "AMZN", "A+", "APPL", "ATV", "DSNP", "DSN", "HBO", "HMAX",
+        "MAX", "SKY", "PMNT", "PCK", "PLUT", "CRAV", "HULU", "PEAC", "STAN", "VIKI", "CRU", "ZEE5", "SONY")
+
+    /** The defaults plus the user's own tags (Settings: "Own provider tags"); set by [ProviderTags]. */
+    @Volatile var providerTags: Set<String> = PROVIDER_DEFAULTS.toSet()
+
     fun stripLeadingTag(name: String): String {
         // "PL VIP: TVN", "PL RAW | TVN", "|PL HD| TVN": the code may carry words of the provider before the separator
         PACK_START.find(name)?.let { m ->
@@ -151,7 +158,7 @@ object LangTagLogic {
         }
         val m = TAG_START.find(name) ?: return name
         val code = m.groupValues[1].uppercase()
-        if (code !in CODES) return name
+        if (code !in CODES && code !in providerTags) return name
         val dash = m.groupValues[2].trim().let { it == "-" || it == "–" }
         if (dash && code in WORDLIKE) return name
         val rest = name.substring(m.range.last + 1).trimStart(' ', '|', ':', '-', '–', ']', ')')

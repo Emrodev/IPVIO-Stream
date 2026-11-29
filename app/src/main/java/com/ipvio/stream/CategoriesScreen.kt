@@ -132,19 +132,21 @@ fun CategoriesScreen(
     // #96: provider categories with a shared pattern ("FR - SPORTS", "FR - AMAZON") are shown as one folder row
     // T-069: folders and the folder view are kept per category map (CatFolderCache), so the way back from a title list
     // does not repeat the pattern pass over all category names and the copy of every folder's titles
-    val folderView = remember(req.provider) { CatFolderCache.v.get(req.provider) { folderViewOf(req.provider) } }
+    // Categories that differ only by picture quality ("… HD", "… UHD") become one (setting "Bundle movie qualities")
+    val provider = remember(req.provider, General.bundleVod) { if (General.bundleVod) CatBundleLogic.merge(req.provider) else req.provider }
+    val folderView = remember(provider) { CatFolderCache.v.get(provider) { folderViewOf(provider) } }
     val folders = folderView.first
     val folderByLabel = remember(folders) { folders.associateBy { folderLabel(it.prefix) } }
     val providerView: Map<String, List<Item>> = folderView.second
     val openFolder = folder?.let { p -> folders.firstOrNull { it.prefix == p } }
-    val map = if (mode == 0) req.ipvio else if (openFolder != null) openFolder.subs.associate { it.second to req.provider[it.second].orEmpty() } else providerView
+    val map = if (mode == 0) req.ipvio else if (openFolder != null) openFolder.subs.associate { it.second to provider[it.second].orEmpty() } else providerView
     // A folder row opens the folder; every other row works as before
     val pickOrOpen: (String, List<Item>, Int) -> Unit = { name, items, s ->
         val f = folderByLabel[name]
         if (mode == 1 && f != null) { folder = f.prefix } else { onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
     }
     // Christmas titles of the whole area (provider categories hold every title once or more)
-    val xmas = remember(req.provider) { if (SeasonLogic.isXmasSeason()) SeasonLogic.xmas(req.provider.values.asSequence().flatten().asIterable()) { MetaRepo.cached(it)?.xmasKw == true } else emptyList() }
+    val xmas = remember(provider) { if (SeasonLogic.isXmasSeason()) SeasonLogic.xmas(provider.values.asSequence().flatten().asIterable()) { MetaRepo.cached(it)?.xmasKw == true } else emptyList() }
     val entries = remember(map, az, saved, CatOrder.version, req.recent, req.watch, xmas) {
         val l = map.entries.map { it.key to it.value }
         val base = if (saved && area != null) CatOrder.sorted(area, map.keys.toList()).mapNotNull { k -> map[k]?.let { k to it } }
