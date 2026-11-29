@@ -528,6 +528,7 @@ private fun GeneralPage(ctx: Context) {
     SelectRow("Geräteleistung", perfNames[DevicePerf.mode], perfNames, DevicePerf.mode) { DevicePerf.set(ctx, it) }
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
+    ToggleRow("Trailer in der Vorschau", "In der Vorschau unter den Kategorie-Bildern startet der Trailer nach 6 Sekunden auf dem ausgewählten Titel. Braucht einen TMDB-Schlüssel.", General.trailerBrowse) { General.setTrailerBrowse(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
     ToggleRow("Länderkürzel in Namen ausblenden", "Zeigt Sender und Kategorien ohne Kürzel am Anfang, z. B. „PL: TVN HD“ als „TVN HD“. Nur die Anzeige ändert sich, Favoriten, Verlauf und Suche bleiben gleich.", General.hidePrefix) { General.setHidePrefix(ctx, it) }
     // Own texts to remove: saved while typing; the preview shows the effect on a sample name

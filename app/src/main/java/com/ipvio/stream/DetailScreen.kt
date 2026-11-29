@@ -435,7 +435,9 @@ private fun DetailScreenFull(
     var trailerPaused by remember(item.id) { mutableStateOf(false) }
     var trailerMenu by remember { mutableStateOf(false) }
     var trailerInApp by remember { mutableStateOf(false) }
-    val trailerOk = !embedded && showActions && item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
+    // Preview under a category grid (embedded): only with "Trailer in the preview", and later, so browsing stays calm
+    val trailerOk = (!embedded || General.trailerBrowse) && showActions && item.kind != Kind.LIVE && !DemoMode.active &&
+        General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
     val previewActive = trailerOk && !trailerPaused && (if (touchInput) headerTop else heroFocused)
     // T-080: the trailer is really on the screen (the WebView has reported playback)
     val trailerVisible = TrailerHole.rect != null
@@ -443,11 +445,12 @@ private fun DetailScreenFull(
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
         // While the trailer plays under the page the picture steps aside (TrailerHole)
-        meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null && !embedded) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+        meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (trailerVisible) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
         // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
         if (trailerOk) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
-            TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f), trailerLang = meta?.trailerLang)
+            TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f),
+                trailerLang = meta?.trailerLang, delayMs = if (embedded) TrailerLogic.BROWSE_DELAY_MS else TrailerLogic.PREVIEW_DELAY_MS)
         }
         // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
         if (!trailerVisible) {

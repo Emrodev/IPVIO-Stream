@@ -79,7 +79,7 @@ fun Modifier.holeBackground(color: Color): Modifier = composed {
  * way plays within 10 s each. Never opens YouTube outside the app and never takes focus.
  */
 @Composable
-fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null) {
+fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null, delayMs: Long = TrailerLogic.PREVIEW_DELAY_MS) {
     if (!TrailerLogic.validKey(key)) return
     val ctx = LocalContext.current
     val activity = remember(ctx) { activityOf(ctx) }
@@ -105,7 +105,7 @@ fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier,
     var done by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key, run) {
         if (!run || done) return@LaunchedEffect
-        delay(TrailerLogic.PREVIEW_DELAY_MS)
+        delay(delayMs)
         started = true
     }
     LaunchedEffect(key, run, started, attempt) {

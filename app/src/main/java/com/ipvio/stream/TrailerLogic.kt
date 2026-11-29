@@ -41,6 +41,9 @@ object TrailerLogic {
     /** Delay before the trailer starts behind the detail page header, like Prime Video. */
     const val PREVIEW_DELAY_MS = 2_000L
 
+    /** Longer wait under a category grid: there the selection moves from poster to poster (see General.trailerBrowse). */
+    const val BROWSE_DELAY_MS = 6_000L
+
     /**
      * Page for the WebView, or null if the id is not valid. Default: the privacy-enhanced embed host (way 0).
      * [preview]: background trailer of the detail page: no player controls, no keyboard, no fullscreen, no annotations.
