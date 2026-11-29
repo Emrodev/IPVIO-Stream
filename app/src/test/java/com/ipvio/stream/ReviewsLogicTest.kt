@@ -23,7 +23,11 @@ class ReviewsLogicTest {
 
     @Test fun short_cutsAtAWordBoundary() {
         val t = "word ".repeat(400)
-        assertTrue(ReviewsLogic.short(t).length <= ReviewsLogic.SHORT + 2)
-        assertEquals(t.trim(), ReviewsLogic.short(t.take(100)).let { t.take(100) })
+        val cut = ReviewsLogic.short(t)
+        assertTrue(cut.length.toString(), cut.length <= ReviewsLogic.SHORT + 2)
+        assertTrue(cut, cut.endsWith(" …"))
+        // Short texts are returned unchanged
+        val shortText = "A short review."
+        assertEquals(shortText, ReviewsLogic.short(shortText))
     }
 }
