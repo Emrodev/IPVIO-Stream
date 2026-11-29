@@ -42,6 +42,8 @@ jobs:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           # Optional own API keys built in (repository secrets); empty = enter them in the app as before
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          # Personal build: the update check looks at this fork's releases ("owner/name")
+          UPDATE_REPO: ${{ secrets.UPDATE_REPO }}
           OMDB_KEY: ${{ secrets.OMDB_KEY }}
         run: ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v7
