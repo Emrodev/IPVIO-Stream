@@ -36,6 +36,8 @@ object PhoneImportLogic {
         if (url.isNotEmpty()) return if (url.startsWith("http://") || url.startsWith("https://")) PhoneInput(
             url, "", "", ""
         ) else null
+        // T-082: Stalker portal (portal address and MAC address): sent as its stored address, like a list link
+        if (f["portal"].orEmpty().isNotBlank()) return PhoneEditLogic.stalkerUrl(f)?.let { PhoneInput(it, "", "", "") }
         val host = f["host"].orEmpty().trim()
         val user = f["user"].orEmpty().trim()
         val pass = f["pass"].orEmpty().trim()
@@ -101,6 +103,14 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <input name="host" placeholder="${t("Server (z. B. http://server.tld:8080)", "Server (e.g. http://server.tld:8080)")}">
 <input name="user" placeholder="${t("Benutzername", "Username")}" autocapitalize="off">
 <input name="pass" placeholder="${t("Passwort", "Password")}" autocapitalize="off">
+<button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>
+<form method="post" action="/send"><h2>${t("oder Stalker-Portal", "or Stalker portal")}</h2>
+<input name="code" inputmode="numeric" maxlength="4" placeholder="${t("Code vom Fernseher", "Code from the TV")}" required>
+<input name="portal" placeholder="${t("Portal-Adresse (z. B. http://portal.tld:8080/c/)", "Portal address (e.g. http://portal.tld:8080/c/)")}" autocapitalize="off">
+<input name="mac" placeholder="${t("MAC-Adresse (z. B. 00:1A:79:12:34:56)", "MAC address (e.g. 00:1A:79:12:34:56)")}" autocapitalize="off">
+<input name="sn" placeholder="${t("Seriennummer (optional)", "Serial number (optional)")}" autocapitalize="off">
+<input name="id1" placeholder="${t("Device ID (optional)", "Device ID (optional)")}" autocapitalize="off">
+<input name="id2" placeholder="${t("Device ID 2 (optional)", "Device ID 2 (optional)")}" autocapitalize="off">
 <button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>""" +
             (if (feats.upload) """<h2>${t("oder Playlist-Datei vom Handy", "or a playlist file from your phone")}</h2>
 <input id="uc" inputmode="numeric" maxlength="4" placeholder="${t("Code vom Fernseher", "Code from the TV")}">
@@ -193,18 +203,27 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
             """<p>1. Tap the button and sign in to Trakt.</p>
 <p><a href="$href" target="_blank" rel="noopener">Sign in to Trakt</a></p>
 <p>2. Trakt sends you to a page with a code. Copy the whole text shown there (code|state) and paste it below.</p>
-<form method="post" action="/trakt"><input type="hidden" name="code" value="${code.filter { it.isDigit() }}">
+<form method="post" action="/trakt" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Sending...'"><input type="hidden" name="code" value="${code.filter { it.isDigit() }}">
 <textarea name="cb" rows="3" style="width:100%" placeholder="code|state" required></textarea>
-<button type="submit">Send to TV</button></form>""")
+<button type="submit">Send to TV</button></form>
+<p>Paste the text exactly as shown. The address of that page works as well. Tap the button once and wait: it can take up to half a minute.</p>""")
     }
 
     fun traktResult(text: String): String = traktWrap("Trakt", "<p>" + text.replace("&", "&amp;").replace("<", "&lt;") + "</p>")
 
+    /** Result page of a failed Trakt sign-in: the text and, where another try can work, a link back to the sign-in step. */
+    fun traktFailure(text: String, tvCode: String, retry: Boolean): String = traktWrap("Trakt",
+        "<p>" + text.replace("&", "&amp;").replace("<", "&lt;") + "</p>" +
+            if (retry) """<p><a href="/trakt?code=${tvCode.filter { it.isDigit() }}">Try again</a></p>""" else "")
+
     fun traktOutcomeText(o: TraktAuth.Outcome): String = when (o) {
         TraktAuth.Outcome.OK -> "Signed in to Trakt. You can go back to the TV."
         TraktAuth.Outcome.NO_KEYSTORE -> "This device cannot store the sign-in securely, so nothing was saved."
-        TraktAuth.Outcome.NETWORK -> "Trakt could not be reached. Try again on the TV page."
-        TraktAuth.Outcome.REJECTED -> "The sign-in was not accepted. Start again from the TV page."
+        TraktAuth.Outcome.NETWORK -> "Trakt could not be reached or is busy. Wait a moment and send the same text again, or tap Try again."
+        TraktAuth.Outcome.REJECTED -> "Trakt did not accept this code. Tap Try again, sign in to Trakt once more and send the new text."
+        TraktAuth.Outcome.NO_ATTEMPT -> "No sign-in is open on the TV (the app may have been restarted). Tap Try again."
+        TraktAuth.Outcome.EXPIRED -> "The sign-in on the TV ran out after 10 minutes. Tap Try again."
+        TraktAuth.Outcome.WRONG_STATE -> "This text belongs to an older sign-in. Tap Try again, sign in to Trakt once more and send the new text."
     }
 
     fun message(li: Int, kind: String): String {
@@ -262,6 +281,8 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     var traktStart: (() -> String?)? = null
     /** Trakt sign-in (T-031): finishes it with the code and state from the phone. Runs on the server thread (network). */
     var traktFinish: ((String, String) -> TraktAuth.Outcome)? = null
+    /** T-082: playlists of the TV for editing on the phone (the /edit pages); set = the pages are active. */
+    var playlistEdit: PhoneEditBridge? = null
 
     fun start(): Boolean {
         if (server != null) return true
@@ -421,6 +442,34 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
             }
             // API keys typed on the phone (same code check as the other pages)
             "GET /keys" -> if (onKeys != null) html(200, PhoneImportLogic.keysPage(li)) else html(404, PhoneImportLogic.message(li, "bad"))
+            // T-082: edit the playlists of the TV (the code is checked on every step)
+            "GET /edit" -> html(200, PhoneEditLogic.loginPage())
+            "POST /edit" -> {
+                val f = readSmall(ins, h.len) ?: ""
+                val code = PhoneEditLogic.field(f, "code")
+                val b = playlistEdit
+                when (val c = codeOk(code)) {
+                    200 -> if (b == null) html(404, PhoneEditLogic.failedPage("Not available on the TV.")) else {
+                        val modes = PhoneEditLogic.MODE_LABELS
+                        html(200, PhoneEditLogic.editPage(b.rows(), code, modes))
+                    }
+                    403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
+                    else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
+            "POST /edit/save" -> {
+                val f = readSmall(ins, h.len) ?: ""
+                val b = playlistEdit
+                when (val c = codeOk(PhoneEditLogic.field(f, "code"))) {
+                    200 -> {
+                        val s = PhoneEditLogic.parseSave(f)
+                        if (b == null || s == null) html(400, PhoneEditLogic.failedPage("Input incomplete or invalid. Check the name, the address, the content and the backup servers."))
+                        else b.save(s)?.let { html(400, PhoneEditLogic.failedPage(it)) } ?: html(200, PhoneEditLogic.savedPage())
+                    }
+                    403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
+                    else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
             "POST /keys" -> {
                 val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
                 val cb = onKeys
@@ -537,8 +586,13 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                 else when (val c = codeOk(f["code"])) {
                     200 -> {
                         val parsed = TraktLogic.parseCallback(f["cb"].orEmpty())
-                        if (parsed == null) html(400, PhoneImportLogic.traktResult("Paste the text from the helper page exactly: code|state."))
-                        else html(200, PhoneImportLogic.traktResult(PhoneImportLogic.traktOutcomeText(fin(parsed.first, parsed.second))))
+                        if (parsed == null) html(400, PhoneImportLogic.traktResult("Paste the text from the helper page exactly (code|state), or the whole address of that page."))
+                        else {
+                            val o = fin(parsed.first, parsed.second)
+                            val text = PhoneImportLogic.traktOutcomeText(o)
+                            if (o == TraktAuth.Outcome.OK) html(200, PhoneImportLogic.traktResult(text))
+                            else html(200, PhoneImportLogic.traktFailure(text, f["code"].orEmpty(), o != TraktAuth.Outcome.NO_KEYSTORE))
+                        }
                     }
                     403 -> html(403, PhoneImportLogic.message(li, "code"))
                     else -> html(c, PhoneImportLogic.message(li, "lock"))

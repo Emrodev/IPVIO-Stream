@@ -99,6 +99,13 @@ object AppSettings {
         val p = prefs(c)
         // Default: provider categories; automatic genres only if chosen (setting or view "Categories")
         ipvioFilter = p.getBoolean("ipvio_filter", false)
+        // #151: "Combine seasons" is on for new installs only. Users with a saved playlist keep off (their series ids stay).
+        // The first start decides and stores the value once, so it does not change when a playlist is added later.
+        if (!p.contains("merge_seasons")) {
+            val old = c.getSharedPreferences("ipvio", Context.MODE_PRIVATE)
+            val existingUser = old.contains("lists_enc") || old.contains("lists")
+            p.edit().putBoolean("merge_seasons", !existingUser).apply()
+        }
         mergeSeasons = p.getBoolean("merge_seasons", false)
         gridCols = p.getInt("grid_cols", 6).coerceIn(3, 10)
         gridRows = p.getInt("grid_rows", 3).coerceIn(2, 8)

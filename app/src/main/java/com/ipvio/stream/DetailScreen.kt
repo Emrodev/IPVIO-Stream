@@ -90,6 +90,11 @@ fun DetailScreen(
     showActions: Boolean = true
 ) {
     val ctx = LocalContext.current
+    // Full detail page of a movie or series: no focus centring, the page does not jump while moving (see SmoothSpec)
+    DisposableEffect(embedded) {
+        if (!embedded) FocusScrollMode.off = true
+        onDispose { if (!embedded) FocusScrollMode.off = false }
+    }
     var tryNo by remember(item.id) { mutableIntStateOf(0) }
     // Cinema preview without buttons (info only) does not need the episodes
     val need = LazySeries.isStub(item) && showActions
@@ -171,7 +176,9 @@ private fun DetailScreenFull(
     val resume = WatchStore.entries.firstOrNull { it.itemId == item.id }
     val resumeSE = remember(resume) { resume?.let { r -> if (r.season > 0 || r.ep > 0) r.season to r.ep else ResumeLogic.seasonEp(r.title) } }
     // Back from the player: open at exactly the episode that played last (once), otherwise at the resume point
-    val retSE = remember(item.id) { DetailReturn.take(item.id)?.takeIf { it.first > 0 || it.second > 0 } }
+    // T-085: read again on every return from the player (the page stays composed under the player)
+    val retVer = DetailReturn.version
+    val retSE = remember(item.id, retVer) { DetailReturn.take(item.id)?.takeIf { it.first > 0 || it.second > 0 } }
     val startSE = retSE ?: resumeSE
     var season by remember(item.id) { mutableIntStateOf(startSE?.first?.takeIf { it in seasons } ?: seasons.firstOrNull() ?: 1) }
     val eps = remember(item, season) { item.episodes.filter { it.season == season } }
@@ -385,11 +392,18 @@ private fun DetailScreenFull(
 
     LaunchedEffect(jumpOpen) { if (jumpOpen) { delay(80); runCatching { jumpReq.requestFocus() } } }
 
-    // Back from the player: highlight the episode that played last (list and section already stand there)
+    // Back from the player: open the season that played last, then highlight its episode (once per return)
+    var retDone by remember(retSE) { mutableStateOf(false) }
     LaunchedEffect(retSE) {
-        if (retSE == null) return@LaunchedEffect
+        val want = retSE?.first ?: return@LaunchedEffect
+        if (want in seasons && want != season) season = want
+    }
+    LaunchedEffect(retSE, season, eps.size) {
+        val r = retSE ?: return@LaunchedEffect
+        if (retDone || season != r.first) return@LaunchedEffect
+        retDone = true
         delay(120)
-        val idx = EpisodeLogic.indexOfNum(eps, retSE.second)
+        val idx = EpisodeLogic.indexOfNum(eps, r.second)
         if (idx >= 0 && eps.isNotEmpty()) { targetIdx[0] = idx; refocusEp = true; focusTick++ }
         else runCatching { playFocus.requestFocus() }
     }
