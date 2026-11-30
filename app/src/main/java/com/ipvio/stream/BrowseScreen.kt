@@ -165,34 +165,41 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
     var pTo by remember { mutableIntStateOf(toV) }
     var more by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<Boolean?>(null) }   // true = choosing "from", false = "to", null = none
-    val yrs = years.mapNotNull { it.toIntOrNull() }
+    // Always the full range (this year down to 1950 or the oldest year in the list), so 2025 can be picked even when
+    // the titles of this list carry no year. Titles without a year are not matched by a year filter.
+    val yrs = remember(years) {
+        val known = years.mapNotNull { it.toIntOrNull() }
+        val top = maxOf(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR), known.maxOrNull() ?: 0)
+        val bottom = minOf(1950, known.minOrNull() ?: 1950)
+        (top downTo bottom).toList()
+    }
     val shape = RoundedCornerShape(DS.RadiusM)
     Popup(alignment = Alignment.Center, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
-            Modifier.width(600.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            Modifier.width(440.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Einzelnes Jahr", color = Muted, fontSize = 13.sp)
-                    yrs.take(if (more) yrs.size else 7).forEach { y ->
-                        FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, modifier = Modifier.fillMaxWidth()) { pFrom = y; pTo = y }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Einzelnes Jahr", color = Muted, fontSize = 12.sp)
+                    yrs.take(if (more) yrs.size else 8).forEach { y ->
+                        FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, compact = true, modifier = Modifier.fillMaxWidth()) { pFrom = y; pTo = y; pick = null }
                     }
-                    if (!more && yrs.size > 7) FocusButton("Weitere Jahre", modifier = Modifier.fillMaxWidth()) { more = true }
+                    if (!more && yrs.size > 8) FocusButton("Weitere Jahre", compact = true, modifier = Modifier.fillMaxWidth()) { more = true }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Zeitraum", color = Muted, fontSize = 13.sp)
-                    FocusButton("Alle Jahre", modifier = Modifier.fillMaxWidth()) { pFrom = 0; pTo = 0; pick = null }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FocusButton(if (pFrom == 0) "20xx" else "$pFrom", modifier = Modifier.weight(1f)) { pick = true }
-                        Text("–", color = Muted, fontSize = 16.sp)
-                        FocusButton(if (pTo == 0) "20xx" else "$pTo", modifier = Modifier.weight(1f)) { pick = false }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Zeitraum", color = Muted, fontSize = 12.sp)
+                    FocusButton("Alle Jahre", compact = true, modifier = Modifier.fillMaxWidth()) { pFrom = 0; pTo = 0; pick = null }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FocusButton(if (pFrom == 0) "20xx" else "$pFrom", compact = true, modifier = Modifier.weight(1f)) { pick = true }
+                        Text("–", color = Muted, fontSize = 14.sp)
+                        FocusButton(if (pTo == 0) "20xx" else "$pTo", compact = true, modifier = Modifier.weight(1f)) { pick = false }
                     }
                     pick?.let { isFrom ->
                         val opts = if (isFrom) yrs else yrs.filter { pFrom == 0 || it >= pFrom }
-                        Column(Modifier.height(160.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.height(170.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             opts.forEach { y ->
-                                FocusButton("$y", modifier = Modifier.fillMaxWidth()) {
+                                FocusButton("$y", compact = true, modifier = Modifier.fillMaxWidth()) {
                                     if (isFrom) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y } else pTo = y
                                     pick = null
                                 }
@@ -200,13 +207,13 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
                         }
                     }
                     DECADE_CHOICES.forEach { (label, r) ->
-                        FocusButton(label, modifier = Modifier.fillMaxWidth()) { pFrom = r.first; pTo = r.second; pick = null }
+                        FocusButton(label, compact = true, modifier = Modifier.fillMaxWidth()) { pFrom = r.first; pTo = r.second; pick = null }
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.End)) {
-                FocusButton("Abbrechen") { onDismiss() }
-                FocusButton("Anwenden", primary = true) { onApply(pFrom, pTo) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
+                FocusButton("Abbrechen", compact = true) { onDismiss() }
+                FocusButton("Anwenden", compact = true, primary = true) { onApply(pFrom, pTo) }
             }
         }
     }
