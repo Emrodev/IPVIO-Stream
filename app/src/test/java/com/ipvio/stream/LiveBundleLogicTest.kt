@@ -19,6 +19,21 @@ class LiveBundleLogicTest {
         assertEquals(listOf(raw, other), LiveBundleLogic.withVariant(bundled.list, uhd, raw))
     }
 
+    @Test fun providerSuperscriptsAndChannelNumberSpacingDoNotSplitQualityVariants() {
+        val raw = channel("raw", "PL: TVN24 ᴿᴬᵂ", "PL| INFORMACYJNE ᴴᴰ/ᴿᴬᵂ").copy(lang = "pl")
+        val hd = channel("hd", "PL: TVN24ᴴᴰ", "PL| INFORMACYJNE ᴴᴰ/ᴿᴬᵂ").copy(lang = "pl")
+        val uhd = channel("uhd", "TVN 24 ᵁᴴᴰ", "PL| INFORMACYJNE ᵁᴴᴰ")
+        val bis = channel("bis", "TVN24 BIS ᴴᴰ", "PL| INFORMACYJNE ᴴᴰ/ᴿᴬᵂ").copy(lang = "pl")
+        val groups = CatBundleLogic.merge(listOf(raw, hd, uhd, bis).groupBy { it.group })
+        assertEquals(listOf("PL| INFORMACYJNE"), groups.keys.toList())
+        val bundled = LiveBundleLogic.bundle(groups.values.single())
+        assertEquals(listOf(uhd, bis), bundled.list)
+        assertEquals(listOf("UHD", "HD", "RAW"), bundled.variants.getValue(uhd.id).map(LiveBundleLogic::variantLabel))
+        assertEquals("TVN24", LiveBundleLogic.displayName("TVN24ᴴᴰ"))
+        assertEquals("TVN24 BIS", LiveBundleLogic.displayName("TVN24 BIS ᴴᴰ"))
+        assertEquals("KANAŁY TVN PLAYER", LangTagLogic.stripLeadingTag(CatBundleLogic.display("PL| KANAŁY TVN PLAYER ᵁᴴᴰ")))
+    }
+
     private fun channel(id: String, title: String, group: String): Item =
         Item(id, Kind.LIVE, title, null, "https://example.org/live/$id", null, group)
 }

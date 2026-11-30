@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Live TV groups provider variants with superscript quality labels and recognises channel numbers with or without a space. Channel and category names in the player use the same display settings as the guide.
+- The player's channel list opens the highlighted programme description with Right, then OK. The channel name appears beside Read more, and the list stays open while the description is being read.
+- Holding Play/Pause during live playback opens the current programme description. A short press retains the playback control.
+- Settings: the donation page shows the NexoTV BuyCoffee.to profile address and QR code. The Polish label is “Postaw mi kawę”.
 - Xtream: the very first load of a login fetches only the channels, so the app opens after the short part of the download; movies and series follow right afterwards in the background. If the provider does not allow the shortcut, the usual full load runs (from the nxsreto fork, "TV first")
 - TV guide (EPG): the read guide (shows, channel matches, logos) is stored on the device and shown at once after a restart, for up to 36 hours. It is read again every 12 hours, also while the app keeps running (checked every 30 minutes), and when the channel list changes. The guide on screen stays until the new one is complete, so shows and logos no longer disappear during an update; a failed update keeps the old guide. Not device tested yet
 - TV guide (EPG): a downloaded guide file is kept and read again for 12 hours, so the app no longer downloads the whole guide at every start. "Reload" and "Save & load" in the EPG settings always download it fresh. If a download fails, a stored copy up to 7 days old is used. Not device tested yet

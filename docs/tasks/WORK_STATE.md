@@ -7,6 +7,10 @@ The former log is kept unchanged in `docs/tasks/WORK_STATE-history.md`. Do not a
 
 ## Current task
 
+Last update: 2026-11-30. T-092 ([TV channel labels and programme descriptions](T-092-tv-provider-names-and-read-more.md)) recognises superscript quality suffixes and optional spaces in channel numbers. The player's channel list respects displayed country prefixes and groups, and Read more follows the highlighted channel. Verified grouping, the full second-row description and short/long Play/Pause on the Android TV emulator with synthetic data.
+
+Last update: 2026-11-30. T-091 ([BuyCoffee.to QR code and Polish donation label](T-091-polish-donation-label.md)) adds the supplied QR image and public profile address to the donation page and updates the Polish label to “Postaw mi kawę”. Both resources are in the debug APK. All 14 translation tests and 59 behaviour markers passed.
+
 Last update: 2026-11-30. T-090 ([NexoTV 1.5.5 review and release](T-090-nexotv-1.5.5-release.md)) prepares version 1.5.5 with code 21. XMLTV skips unused programme details, publishes one refresh snapshot and clears stale programme caches. The guide warms only nearby rows. The debug APK built, all 847 JVM tests passed, Android Lint reported 0 errors and all 59 behaviour markers were present. An Android TV emulator loaded the test schedule and showed the complete long description.
 
 Last update: 2026-11-30. T-088 ([Read programme descriptions](T-088-programme-descriptions.md)) and T-089 ([Channel quality choices](T-089-guide-channel-qualities.md)) are implemented locally. Full programme descriptions are scrollable from the guide and the player channel list. The guide combines resolution groups and lets the viewer choose alternate qualities. Verified both features on an Android TV emulator. The debug APK built, all 845 JVM tests passed and all 57 behaviour markers were present.

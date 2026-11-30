@@ -312,7 +312,7 @@ Baue dir deine Startseite: Schalte Reihen und Widgets ein oder aus und schiebe s
 Startseite anpassen¦Dostosuj ekran główny
 Reihen und Widgets wählen und ordnen¦Wybierz i ułóż wiersze i widżety
 Ganz einfach: große Kacheln zum Auswählen¦Super prosto: duże kafelki do wyboru
-Spende¦Wesprzyj
+Spende¦Postaw mi kawę
 Hallo, ich bin der nigerianische Prinz und brauche dringend deine Hilfe! Spaß beiseite: Die App kostet dich nichts, mich aber ein paar Nächte Schlaf und sehr viel Kaffee. Wenn du mir ein paar Euro schicken möchtest, tanzt mein Kontostand vor Freude. Kein Zwang: Die App bleibt kostenlos, werbefrei und GPL-lizenziert.¦Dzień dobry, jestem nigeryjskim księciem i pilnie potrzebuję Twojej pomocy! A tak serio: aplikacja nic Cię nie kosztuje, ale mnie kosztowała kilka nieprzespanych nocy i MNÓSTWO kawy. Jeśli chcesz podesłać mi kilka euro, moje konto bankowe zatańczy z radości. Bez presji: aplikacja pozostaje darmowa, bez reklam i na licencji GPL.
 Mit der Handy-Kamera scannen¦Zeskanuj aparatem telefonu
 Folgen werden geladen …¦Wczytywanie odcinków …

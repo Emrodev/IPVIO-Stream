@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name" translatable="false">NexoTV</string>
+    <string name="buycoffee_profile_url" translatable="false">https://buycoffee.to/seba882</string>
     <string name="vod_download_channel">Downloads</string>
 </resources>

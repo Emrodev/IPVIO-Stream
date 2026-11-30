@@ -119,6 +119,7 @@ On the first start you can continue without a playlist. The app opens a demo mod
 | **Left** | Opens the channel list |
 | **Up / Down** | Zap to the previous / next channel |
 | **Right** | Opens the TV guide |
+| **Hold Play/Pause** | Opens the current programme description when available |
 | **Number keys** | Type a channel number and press OK |
 | **0** | Jumps back to the last channel |
 | **Red button** | Records the current show (until its end in the TV guide) |

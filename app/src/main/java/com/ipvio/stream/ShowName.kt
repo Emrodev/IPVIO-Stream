@@ -21,4 +21,7 @@ object ShowName {
         val n = NameCleanLogic.apply(name, own())
         return if (General.hidePrefix) LangTagLogic.stripLeadingTag(n) else n
     }
+
+    fun liveChannel(item: Item, grouped: Boolean): String =
+        of(item.title).let { if (grouped) LiveBundleLogic.displayName(it) else it }
 }

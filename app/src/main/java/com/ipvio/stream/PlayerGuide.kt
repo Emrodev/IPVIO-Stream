@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -150,6 +151,7 @@ fun Guide(
     var rowReq by remember { mutableStateOf<FocusRequester?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
+    val readFocus = remember { FocusRequester() }
     var reading by remember { mutableStateOf<Pair<Item, EpgEntry>?>(null) }
     fun readProgramme(channel: Item? = infoItem, programme: EpgEntry? = infoE): Boolean {
         if (channel == null || programme == null || programme.desc.isBlank()) return false
@@ -185,6 +187,7 @@ fun Guide(
     var focusedIdx by remember(selectedKey) { mutableIntStateOf(-1) }
     val wrapStartReq = remember { FocusRequester() }
     val wrapEndReq = remember { FocusRequester() }
+    val readButtonModifier = Modifier.focusRequester(readFocus).focusProperties { down = if (idx == 0) focus else wrapStartReq }
 
     // The standalone guide requests the rows as they become visible. Warm nearby channels only in the player overlay.
     LaunchedEffect(shown, standalone) {
@@ -362,18 +365,18 @@ fun Guide(
                     val programme = infoE
                     Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        infoItem?.let { Text(ShowName.of(it.title), raw = true, color = Accent1, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1) }
+                        infoItem?.let { Text(ShowName.liveChannel(it, it.id in selected.variants), raw = true, color = Accent1, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1) }
                         if (programme != null) {
                             Text("${hhmm(programme.start)} – ${hhmm(programme.end)}", raw = true, color = Muted, fontSize = 14.sp, maxLines = 1)
                             Text(programme.title, raw = true, color = Tok.TextHi, fontSize = 15.sp, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            if (programme.desc.isNotBlank()) SmallPill("Mehr lesen", icon = AIcon.Info) { readProgramme() }
+                            if (programme.desc.isNotBlank()) SmallPill("Mehr lesen", readButtonModifier, icon = AIcon.Info) { readProgramme() }
                         } else Spacer(Modifier.weight(1f))
                         infoItem?.takeIf { selected.qualityChoices[it.id].orEmpty().size > 1 }?.let { channel ->
                             SmallPill("Qualität", onClick = { choosingQuality = channel })
                         }
                     }
-                } else GuideDetailPanel(infoE, infoItem, nowSec, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) { readProgramme() }
+                } else GuideDetailPanel(infoE, infoItem, nowSec, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp), readButtonModifier) { readProgramme() }
             }
             if (!standalone) Spacer(Modifier.width(400.dp))
         }
@@ -412,7 +415,7 @@ fun Guide(
                 SideEffect { if (viewMin != vm) viewMin = vm }
                 Column(Modifier.fillMaxSize()) {
                     Row(Modifier.height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(raw = true, text = cats[catIdx].name.let { Lang.tr(it) }, color = Muted, fontSize = 13.sp,
+                        Text(raw = true, text = selected.displayName(), color = Muted, fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(208.dp).padding(start = 6.dp))
                         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
                             // only the visible time marks (with archive the grid reaches days back)
@@ -451,6 +454,9 @@ fun Guide(
                         // Held Up/Down: at most ~9 steps per second (as in the Live TV list), and rows wait with loading
                         modifier = Modifier.weight(1f).onPreviewKeyEvent { e ->
                             if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount == 0) {
+                                if (e.key == Key.DirectionUp && focusedIdx == 0 && inBlock && infoE?.desc?.isNotBlank() == true && request(readFocus)) {
+                                    return@onPreviewKeyEvent true
+                                }
                                 val target = GuideWrapLogic.wrapTarget(focusedIdx, shown.size, e.key == Key.DirectionDown)
                                 if (target != null) { wrapTo(target); return@onPreviewKeyEvent true }
                             }
@@ -497,6 +503,7 @@ fun Guide(
             // What OK does on the selected show (before a button in the detail field that was dropped for long texts)
             val okText = guideOkAction(infoE, infoItem, nowSec)
             GuideHint("OK", okText)
+            if (inBlock && infoE?.desc?.isNotBlank() == true) GuideHint("OK halten", "Mehr lesen")
             if (pastDays > 0) GuideHint(null, "1 Tag", AIcon.Rewind, AIcon.FastForward)
             GuideHint("Zurück", "Sender, Kategorie, schließen")
         }
@@ -514,6 +521,12 @@ private class GuideCat(val key: String, val name: String, private val channels: 
     val items get() = bundle?.list ?: channels
     val variants get() = bundle?.variants.orEmpty()
     val qualityChoices by lazy(LazyThreadSafetyMode.NONE) { variants.mapValues { (_, options) -> options.distinctBy(LiveBundleLogic::variantLabel) } }
+
+    fun displayName(): String = when (icon) {
+        null -> ShowName.of(name)
+        AIcon.Lists -> name
+        else -> Lang.tr(name)
+    }
 }
 
 /**
@@ -572,9 +585,8 @@ private fun GuideCatRow(c: GuideCat, selected: Boolean, modifier: Modifier, onFo
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (c.icon != null) AppIcon(c.icon, if (c.icon == AIcon.Star) DS.Gold else if (selected) Accent1 else Muted, size = 15.dp)
-        // Provider names stay as they are; the app's own labels are translated
-        Text(ShowName.of(c.name), color = Color.White, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), raw = c.icon == null || c.icon == AIcon.Lists)
+        Text(c.displayName(), color = Color.White, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), raw = true)
         Text(raw = true, text = c.items.size.toString(), color = Muted, fontSize = 13.sp)
     }
 }
@@ -598,7 +610,7 @@ private fun GuideHint(key: String?, text: String, vararg keys: AIcon) {
  * what OK does (watch / from the archive / remind) and the next shows of the channel.
  */
 @Composable
-private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier, onRead: () -> Unit) {
+private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier, readButton: Modifier, onRead: () -> Unit) {
     val shape = RoundedCornerShape(DS.RadiusL)
     Row(
         modifier.clip(shape).background(Color(0x0FFFFFFF)).border(1.dp, Color(0x14FFFFFF), shape).padding(horizontal = 18.dp, vertical = 12.dp),
@@ -635,7 +647,7 @@ private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Mo
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(raw = true, text = e.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (e.desc.isNotBlank()) SmallPill("Mehr lesen", icon = AIcon.Info, onClick = onRead)
+                if (e.desc.isNotBlank()) SmallPill("Mehr lesen", readButton, icon = AIcon.Info, onClick = onRead)
             }
             if (isNow) {
                 val frac = ((nowSec - e.start).toFloat() / (e.end - e.start).coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -722,8 +734,8 @@ private fun GuideRow(
                 if (ch.logo != null) AsyncImage(ch.logo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
             }
             Text(
-                ShowName.of(ch.title).let { if (grouped) LiveBundleLogic.displayName(it) else it }, color = Color.White, fontSize = 14.sp,
-                fontWeight = if (current || f) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis
+                ShowName.liveChannel(ch, grouped), color = Color.White, fontSize = 14.sp,
+                fontWeight = if (current || f) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, raw = true
             )
         }
         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
