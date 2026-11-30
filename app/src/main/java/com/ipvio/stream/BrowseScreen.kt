@@ -12,6 +12,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
@@ -158,10 +161,25 @@ private fun yearLabel(from: Int, to: Int): String {
     }
 }
 
+/** Compact button of the year popup: same colours and focus state as [FocusButton], smaller text and height. */
+@Composable
+private fun YearChip(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier.height(30.dp).clip(shape)
+            .background(if (f) SolidColor(DS.FocusFill) else if (primary) SolidColor(lerp(DS.Overlay3, Look.accent1, 0.32f)) else SolidColor(DS.Overlay3))
+            .onFocusChanged { f = it.isFocused }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = if (f) DS.FocusInk else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+}
+
 /**
- * Year filter popup, layout B of the mock-up: "All years", the newest years in a grid, "Older" (a grid from 1950 up
- * to the years above it), then "From" / "To" (number pad, applied with "Apply") and the decades. Years and decades
- * apply at once.
+ * Year filter popup, layout B: "All years", the newest years in a grid, "Older" (grid from 1950), then "From" / "To"
+ * (number pad) and the decades. Years and decades apply at once. Confirming "To" applies the range and closes.
+ * After "From" or "To" the focus returns to that button.
  */
 @Composable
 private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, Int) -> Unit, onDismiss: () -> Unit) {
@@ -169,6 +187,13 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
     var pTo by remember { mutableIntStateOf(toV) }
     var older by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<Boolean?>(null) }   // true = number pad for "From", false = "To", null = none
+    var lastPick by remember { mutableStateOf<Boolean?>(null) }
+    val fromFr = remember { FocusRequester() }
+    val toFr = remember { FocusRequester() }
+    LaunchedEffect(pick) {
+        if (pick != null) lastPick = pick
+        else lastPick?.let { isFrom -> runCatching { (if (isFrom) fromFr else toFr).requestFocus() }; lastPick = null }
+    }
     // Full range (this year down to 1950 or the oldest year in the list), so 2025 can be picked even when the
     // titles carry no year. Titles without a year are not matched by a year filter.
     val yrs = remember(years) {
@@ -177,53 +202,51 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
         val bottom = minOf(1950, known.minOrNull() ?: 1950)
         (top downTo bottom).toList()
     }
-    val newest = yrs.take(8)                 // newest years in the grid
-    val rest = yrs.drop(8)                   // the "Older" list
+    val newest = yrs.take(8)
+    val rest = yrs.drop(8)
     val shape = RoundedCornerShape(DS.RadiusM)
-    val cell = Modifier.fillMaxWidth().height(34.dp)
+    val full = Modifier.fillMaxWidth()
     Popup(alignment = Alignment.Center, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
-            Modifier.width(380.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.width(300.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             val p = pick
             if (p != null) {
                 YearNumPad(if (p) "Von" else "Bis", onSubmit = { y ->
-                    if (p) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y }
-                    else pTo = if (pFrom != 0 && y < pFrom) pFrom else y   // "To" is never before "From"
-                    pick = null
+                    if (p) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y; pick = null }
+                    else {
+                        // "To" is never before "From"; confirming "To" applies the range and closes the popup
+                        val to = if (pFrom != 0 && y < pFrom) pFrom else y
+                        pTo = to
+                        onApply(pFrom, to)
+                    }
                 }, onCancel = { pick = null })
             } else {
-                FocusButton(Lang.tr("Alle Jahre"), compact = true, modifier = cell) { onApply(0, 0) }
+                YearChip(Lang.tr("Alle Jahre"), full) { onApply(0, 0) }
                 if (!older) {
-                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(80.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(newest) { y ->
-                            FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, compact = true, modifier = cell) { onApply(y, y) }
-                        }
+                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(64.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(newest) { y -> YearChip((if (pFrom == y && pTo == y) "✓ " else "") + y, full) { onApply(y, y) } }
                     }
-                    FocusButton(Lang.tr("Älter"), compact = true, modifier = cell) { older = true }
+                    YearChip(Lang.tr("Älter"), full) { older = true }
                 } else {
-                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(170.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(rest) { y ->
-                            FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, compact = true, modifier = cell) { onApply(y, y) }
-                        }
+                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(150.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(rest) { y -> YearChip((if (pFrom == y && pTo == y) "✓ " else "") + y, full) { onApply(y, y) } }
                     }
-                    FocusButton(Lang.tr("Neuere Jahre"), compact = true, modifier = cell) { older = false }
+                    YearChip(Lang.tr("Neuere Jahre"), full) { older = false }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FocusButton(Lang.tr("Von") + (if (pFrom == 0) "" else " $pFrom"), compact = true, modifier = Modifier.weight(1f).height(34.dp)) { pick = true }
-                    FocusButton(Lang.tr("Bis") + (if (pTo == 0) "" else " $pTo"), compact = true, modifier = Modifier.weight(1f).height(34.dp)) { pick = false }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    YearChip(Lang.tr("Von") + (if (pFrom == 0) "" else " $pFrom"), Modifier.weight(1f).focusRequester(fromFr)) { pick = true }
+                    YearChip(Lang.tr("Bis") + (if (pTo == 0) "" else " $pTo"), Modifier.weight(1f).focusRequester(toFr)) { pick = false }
                 }
                 DECADE_CHOICES.chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        row.forEach { (label, r) ->
-                            FocusButton(Lang.tr(label), compact = true, modifier = Modifier.weight(1f).height(34.dp)) { onApply(r.first, r.second) }
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        row.forEach { (label, r) -> YearChip(Lang.tr(label), Modifier.weight(1f)) { onApply(r.first, r.second) } }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
-                    FocusButton(Lang.tr("Abbrechen"), compact = true, modifier = Modifier.height(34.dp)) { onDismiss() }
-                    FocusButton(Lang.tr("Anwenden"), compact = true, primary = true, modifier = Modifier.height(34.dp)) { onApply(pFrom, pTo) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.align(Alignment.End)) {
+                    YearChip(Lang.tr("Abbrechen")) { onDismiss() }
+                    YearChip(Lang.tr("Anwenden"), primary = true) { onApply(pFrom, pTo) }
                 }
             }
         }
