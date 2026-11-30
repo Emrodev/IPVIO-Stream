@@ -33,3 +33,9 @@ Active filters show as chips under the tiles (`ActiveChip` in `Dropdown.kt`): OK
 3. Open a filter pill, change it, press Reset.
 4. Switch to Grid view: card and grid look fine.
 5. Back from a movie: the previous category and position are kept.
+
+## Round 2 (after the first device test)
+- Removing a chip: focus goes to the last remaining chip, or to the first filter tile when none is left (before: the sidebar).
+- A changed filter or sort resets the list to title 1 (`filterSig` effect in `BrowseScreen.kt`); the focus stays on the filters.
+- `origin/dev` merged into this branch: the year filter is now the year popup from dev (shown as a tile, the chip shows its range).
+- Test: change a filter at title 30, the list starts at 1; remove chips one by one; open the year popup and pick a range.

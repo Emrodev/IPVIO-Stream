@@ -13,6 +13,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -42,16 +48,32 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 
 /** [genre]: set when the view was opened from an IPVIO genre category; the Genre pill then shows it (#27). */
-data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0, val genre: String? = null)
+/** [category]: set when the view was opened from a category tile (#27): the Genre pill shows it; the list already is that category. */
+data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0, val genre: String? = null, val category: String? = null,
+    /** #27: the categories of the page the view was opened from; the "Category" pill switches between them (replaces the list). */
+    val siblings: List<Pair<String, List<Item>>>? = null)
+
+/** #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed). */
+object BrowseSiblings {
+    @Volatile var entries: List<Pair<String, List<Item>>> = emptyList()
+}
 
 class BrowseState(req0: BrowseReq) {
     /** Titles of the view; grows when a Stalker category is loaded further on opening ([StalkerMore]). */
     var req by mutableStateOf(req0)
     var sort by mutableIntStateOf(defaultSort(req.sort))
     var minRi by mutableIntStateOf(0)
-    var year by mutableStateOf("Alle")
+    /** Year range: from/to, 0 = no limit ("Alle"). #27 UX: "Ab" and "Bis" pills; "2025 – 2025" = only 2025. */
+    var yearFrom by mutableIntStateOf(0)
+    var yearTo by mutableIntStateOf(0)
+    var yearOpen by mutableStateOf(false)
     var genre by mutableStateOf<String?>(null)
     var country by mutableStateOf<String?>(null)
     /** Language filter (code from [LangTagLogic], "?" = untagged), null = all. Saved per type in [BrowseLangPrefs]. */
@@ -101,7 +123,6 @@ internal fun defaultSort(tabSort: Int): Int =
     if (AppSettings.browseSort in SORTS.indices) AppSettings.browseSort else tabSort.coerceIn(0, SORTS.lastIndex)
 private val RATING_LABELS = listOf("Alle", "≥ 5", "≥ 6", "≥ 7", "≥ 8", "≥ 9")
 private val RATING_VALUES = listOf(0.0, 5.0, 6.0, 7.0, 8.0, 9.0)
-private val DECADES = listOf("2020er", "2010er", "2000er", "1990er", "vor 1990")
 
 /** Sorts by a key computed only ONCE per title (not on every comparison). */
 private fun <K : Comparable<K>> List<Item>.sortedByCached(descending: Boolean, key: (Item) -> K): List<Item> {
@@ -112,33 +133,126 @@ private fun <K : Comparable<K>> List<Item>.sortedByCached(descending: Boolean, k
 
 private fun yearOf(i: Item): Int = MetaRepo.cached(i)?.year?.toIntOrNull() ?: i.year ?: 0
 
-private fun yearMatches(label: String, y: Int): Boolean = when (label) {
-    "Alle" -> true
-    "2020er" -> y in 2020..2029
-    "2010er" -> y in 2010..2019
-    "2000er" -> y in 2000..2009
-    "1990er" -> y in 1990..1999
-    "vor 1990" -> y in 1..1989
-    else -> y == label.toIntOrNull()
+/** Key of the year range for [BrowseKey]: "from-to", 0 = no limit. */
+private fun yearKey(from: Int, to: Int): String = "$from-$to"
+
+/** Does the year [y] lie in the range key "from-to"? With a limit, a title without a year does not match. */
+private fun yearInRange(key: String, y: Int): Boolean {
+    val p = key.split("-")
+    val from = p.getOrNull(0)?.toIntOrNull() ?: 0
+    val to = p.getOrNull(1)?.toIntOrNull() ?: 0
+    if (from == 0 && to == 0) return true
+    if (y <= 0) return false
+    return (from == 0 || y >= from) && (to == 0 || y <= to)
 }
 
-private fun countryName(code: String): String =
-    Locale.Builder().setRegion(code).build().getDisplayCountry(Lang.locale()).ifBlank { code }
+/** Decades of the year filter, as in the layout: the range each one stands for (0 = no limit). */
+private val DECADE_CHOICES: List<Pair<String, Pair<Int, Int>>> = listOf(
+    "2020s" to (2020 to 2029), "2010s" to (2010 to 2019), "2000s" to (2000 to 2009), "1990s" to (1990 to 1999), "vor 1990" to (0 to 1989),
+)
 
-private fun facetsOf(items: List<Item>): Facets {
-    val g = HashSet<String>(); val c = HashSet<String>(); val y = HashSet<Int>()
-    for (i in items) {
-        val m = MetaRepo.cached(i)
-        if (m != null) { g.addAll(Genres.categoriesOf(m)); c.addAll(m.countries) }
-        val yr = yearOf(i)
-        if (yr > 0) y.add(yr)
+/** Label of the year filter in the pill. */
+private fun yearLabel(from: Int, to: Int): String {
+    if (from == 0 && to == 0) return "Alle Jahre"
+    DECADE_CHOICES.firstOrNull { it.second.first == from && it.second.second == to }?.let { return it.first }
+    return when {
+        from == to -> "$from"
+        from == 0 -> "bis $to"
+        to == 0 -> "ab $from"
+        else -> "$from – $to"
     }
-    c.remove("--")
-    return Facets(
-        g.sortedWith(String.CASE_INSENSITIVE_ORDER),
-        c.map { it to countryName(it) }.sortedBy { it.second.lowercase() },
-        y.sortedDescending().map { it.toString() }
-    )
+}
+
+/** Compact button of the year popup: same colours and focus state as [FocusButton], smaller text and height. */
+@Composable
+private fun YearChip(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier.height(30.dp).clip(shape)
+            .background(if (f) SolidColor(DS.FocusFill) else if (primary) SolidColor(lerp(DS.Overlay3, Look.accent1, 0.32f)) else SolidColor(DS.Overlay3))
+            .onFocusChanged { f = it.isFocused }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = if (f) DS.FocusInk else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+}
+
+/**
+ * Year filter popup, layout B: "All years", the newest years in a grid, "Older" (grid from 1950), then "From" / "To"
+ * (number pad) and the decades. Years and decades apply at once. Confirming "To" applies the range and closes.
+ * After "From" or "To" the focus returns to that button.
+ */
+@Composable
+private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, Int) -> Unit, onDismiss: () -> Unit) {
+    var pFrom by remember { mutableIntStateOf(fromV) }
+    var pTo by remember { mutableIntStateOf(toV) }
+    var older by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf<Boolean?>(null) }   // true = number pad for "From", false = "To", null = none
+    var lastPick by remember { mutableStateOf<Boolean?>(null) }
+    val fromFr = remember { FocusRequester() }
+    val toFr = remember { FocusRequester() }
+    LaunchedEffect(pick) {
+        if (pick != null) lastPick = pick
+        else lastPick?.let { isFrom -> runCatching { (if (isFrom) fromFr else toFr).requestFocus() }; lastPick = null }
+    }
+    // Full range (this year down to 1950 or the oldest year in the list), so 2025 can be picked even when the
+    // titles carry no year. Titles without a year are not matched by a year filter.
+    val yrs = remember(years) {
+        val known = years.mapNotNull { it.toIntOrNull() }
+        val top = maxOf(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR), known.maxOrNull() ?: 0)
+        val bottom = minOf(1950, known.minOrNull() ?: 1950)
+        (top downTo bottom).toList()
+    }
+    val newest = yrs.take(8)
+    val rest = yrs.drop(8)
+    val shape = RoundedCornerShape(DS.RadiusM)
+    val full = Modifier.fillMaxWidth()
+    Popup(alignment = Alignment.Center, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+        Column(
+            Modifier.width(300.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            val p = pick
+            if (p != null) {
+                YearNumPad(if (p) "Von" else "Bis", onSubmit = { y ->
+                    if (p) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y; pick = null }
+                    else {
+                        // "To" is never before "From"; confirming "To" applies the range and closes the popup
+                        val to = if (pFrom != 0 && y < pFrom) pFrom else y
+                        pTo = to
+                        onApply(pFrom, to)
+                    }
+                }, onCancel = { pick = null })
+            } else {
+                YearChip(Lang.tr("Alle Jahre"), full) { onApply(0, 0) }
+                if (!older) {
+                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(64.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(newest) { y -> YearChip((if (pFrom == y && pTo == y) "✓ " else "") + y, full) { onApply(y, y) } }
+                    }
+                    YearChip(Lang.tr("Älter"), full) { older = true }
+                } else {
+                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(150.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(rest) { y -> YearChip((if (pFrom == y && pTo == y) "✓ " else "") + y, full) { onApply(y, y) } }
+                    }
+                    YearChip(Lang.tr("Neuere Jahre"), full) { older = false }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    YearChip(Lang.tr("Von") + (if (pFrom == 0) "" else " $pFrom"), Modifier.weight(1f).focusRequester(fromFr)) { pick = true }
+                    YearChip(Lang.tr("Bis") + (if (pTo == 0) "" else " $pTo"), Modifier.weight(1f).focusRequester(toFr)) { pick = false }
+                }
+                DECADE_CHOICES.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        row.forEach { (label, r) -> YearChip(Lang.tr(label), Modifier.weight(1f)) { onApply(r.first, r.second) } }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.align(Alignment.End)) {
+                    YearChip(Lang.tr("Abbrechen")) { onDismiss() }
+                    YearChip(Lang.tr("Anwenden"), primary = true) { onApply(pFrom, pTo) }
+                }
+            }
+        }
+    }
 }
 
 /** Only titles of one source; duplicate movies are replaced by the version of this source. */
@@ -154,7 +268,7 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
         val m = MetaRepo.cached(i)
         val r = m?.score() ?: 0.0
         r >= minR &&
-            (k.year == "Alle" || yearMatches(k.year, yearOf(i))) &&
+            yearInRange(k.year, yearOf(i)) &&
             (k.genre == null || (m != null && Genres.categoriesOf(m).contains(k.genre))) &&
             (k.country == null || (m != null && m.countries.contains(k.country))) &&
             (k.lang == null || i.lang == k.lang)
@@ -215,18 +329,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         }
     }
     val countries = facets?.countries.orEmpty()
-    val yearOptions = listOf("Alle") + DECADES + facets?.years.orEmpty()
-
-    val browseKind = remember(req) { req.items.firstOrNull()?.kind }
-    // Restore the saved language once, before the first list is computed
-    remember(state) { if (!state.langInit) { state.langInit = true; state.lang = BrowseLangPrefs.get(ctx, browseKind) }; 0 }
-    // T-069: counted in the background ("All movies" can have 60,000 titles), like the other filter choices; the pill appears with the result
-    val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req) {
-        val items = req.items
-        state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
-        value = withContext(Dispatchers.Default) { BrowseLangPrefs.available(items) }.also { state.lastLangs = items to it }
-    }
-    val key = BrowseKey(state.sort, state.minRi, state.year, state.genre, state.country, ver, state.source, state.lang)
+    val years = facets?.years.orEmpty()
+    val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
         value = withContext(Dispatchers.Default) { filterAndSort(req.items, key) }.also { state.lastKey = key; state.lastList = it }
     }
@@ -250,6 +354,18 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     // Stalker portal: near the end of the list fetch the next titles of the category (like IPTVnator when scrolling)
     LaunchedEffect(state.focused, list.size) {
         if (ready && list.isNotEmpty() && state.focused >= list.size - StalkerMore.AHEAD) StalkerMore.wantMore(state)
+    }
+
+    // T-079: a changed filter or sort starts the list at the first title again (the focus stays on the filters)
+    val filterSig = listOf(state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang)
+    var sigSeen by remember { mutableStateOf(filterSig) }
+    LaunchedEffect(filterSig) {
+        if (sigSeen == filterSig) return@LaunchedEffect
+        sigSeen = filterSig
+        state.focused = 0; restoreIdx = 0; jumpTick++
+        var w = 0
+        while (state.lastKey != key && w < 5000) { delay(50); w += 50 }
+        if (BrowsePrefs.cinema) { listState.scrollToItem(0) } else { runCatching { gridState.scrollToItem(0) } }
     }
 
     LaunchedEffect(jumpFirst) {
@@ -308,8 +424,19 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         DropdownTile("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
-                        DropdownTile("Jahr", state.year, yearOptions, yearOptions.indexOf(state.year).coerceAtLeast(0), active = state.year != "Alle", icon = FIcon.Year) { state.year = yearOptions[it] }
+                        FilterTile(yearLabel(state.yearFrom, state.yearTo), "Jahr", state.yearFrom != 0 || state.yearTo != 0, icon = FIcon.Year, caret = true) { state.yearOpen = true }
+                        if (state.yearOpen) YearPopup(years, state.yearFrom, state.yearTo,
+                            onApply = { f, t -> state.yearFrom = f; state.yearTo = t; state.yearOpen = false },
+                            onDismiss = { state.yearOpen = false })
                     }
+                    // #27: opened from a category: this pill shows the category and picking another one replaces the list
+                    req.siblings?.let { sibs -> item {
+                        val names = sibs.map { it.first }
+                        DropdownPill("Kategorie", req.category ?: "", names, names.indexOf(req.category).coerceAtLeast(0), active = true, icon = FIcon.Genre) { i ->
+                            state.req = req.copy(title = names[i], items = sibs[i].second, category = names[i], siblings = sibs)
+                            state.genre = null
+                        }
+                    } }
                     if (genres.isNotEmpty()) item {
                         val go = listOf("Alle") + genres
                         DropdownTile("Genre", state.genre ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null, icon = FIcon.Genre) {
@@ -341,7 +468,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     }
                     item {
                         FilterTile("Zurücksetzen", null, false, icon = FIcon.Reset) {
-                            state.minRi = 0; state.year = "Alle"; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                         }
                     }
                     // View and grid: rarely needed, hence at the very end
@@ -367,26 +494,36 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             val chips = buildList<Pair<String, () -> Unit>> {
                 if (state.sort != req.sort) add(SORTS[state.sort] to { state.sort = req.sort })
                 if (state.minRi != 0) add(RATING_LABELS[state.minRi] to { state.minRi = 0 })
-                if (state.year != "Alle") add(state.year to { state.year = "Alle" })
+                if (state.yearFrom != 0 || state.yearTo != 0) add(yearLabel(state.yearFrom, state.yearTo) to { state.yearFrom = 0; state.yearTo = 0 })
                 state.genre?.let { g -> add(g to { state.genre = null }) }
                 countries.firstOrNull { it.first == state.country }?.let { c -> add(c.second to { state.country = null }) }
                 if (state.lang != null) add((if (state.lang == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(state.lang!!)) to
                     { state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null) })
                 if (state.source >= 0) PlaylistStore.sourceNames.getOrNull(state.source)?.let { n -> add(n to { state.source = -1 }) }
             }
-            var chipFocused by remember { mutableStateOf(false) }
-            // The focused chip disappears with its filter: hand the focus back to the filters when the last one is gone
-            LaunchedEffect(chips.isEmpty()) { if (chips.isEmpty() && chipFocused) runCatching { filterFocus.requestFocus() } }
+            // After a chip is removed the focus goes to the last remaining chip, or to the first filter tile when none is left
+            val lastChipFocus = remember { FocusRequester() }
+            var chipPending by remember { mutableStateOf(false) }
+            LaunchedEffect(chips.size) {
+                if (!chipPending) return@LaunchedEffect
+                chipPending = false
+                withFrameNanos { }
+                withFrameNanos { }
+                runCatching { if (chips.isEmpty()) filterFocus.requestFocus() else lastChipFocus.requestFocus() }
+            }
             if (chips.isNotEmpty()) {
                 LazyRow(
-                    Modifier.fillMaxWidth().onFocusChanged { chipFocused = it.hasFocus },
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     contentPadding = PaddingValues(bottom = 10.dp, top = 2.dp, start = 2.dp, end = 2.dp)
                 ) {
-                    items(chips.size) { i -> ActiveChip(chips[i].first) { chips[i].second() } }
+                    items(chips.size) { i ->
+                        ActiveChip(chips[i].first, modifier = if (i == chips.lastIndex) Modifier.focusRequester(lastChipFocus) else Modifier) { chipPending = true; chips[i].second() }
+                    }
                     item {
                         ActiveChip("Zurücksetzen", close = false) {
-                            state.minRi = 0; state.year = "Alle"; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
+                            chipPending = true
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                         }
                     }
                 }
@@ -397,7 +534,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 if (ready && list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(AIcon.Sliders, "Keine Treffer", "Mit diesen Filtern gibt es hier keine Titel.", action = "Filter zurücksetzen") {
                         runCatching { filterFocus.requestFocus() }
-                        state.minRi = 0; state.year = "Alle"; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
+                        state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                     }
                 }
                 if (!ready) {

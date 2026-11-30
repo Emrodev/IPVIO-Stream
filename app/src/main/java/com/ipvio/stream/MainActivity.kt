@@ -142,6 +142,8 @@ class MainActivity : ComponentActivity() {
 /** T-077: set by the settings page while it is open (read by [SmoothSpec] on every focus step). */
 object FocusScrollMode {
     var edgeOnly = false
+    /** Detail page of a movie or series (full page, not embedded): no centring, Compose's default scroll (before T-074). */
+    var off = false
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -150,8 +152,10 @@ val SmoothSpec = object : BringIntoViewSpec {
     override val scrollAnimationSpec get() = tween<Float>(ThemeMath.scrollMs(DevicePerf.reduceVisuals), easing = FastOutSlowInEasing)
     // T-074 (focus): focused item kept in the middle; at the end of a list the scroll stops and the focus moves on
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+        // Detail pages of movies and series: move only as far as needed, no centring (switched off by DetailScreen)
+        if (FocusScrollMode.off) FocusCenterLogic.stockDistance(offset, size, containerSize)
         // T-077: on the settings page the page moves only when a control is cut off (edge mode), no centring
-        if (FocusScrollMode.edgeOnly) FocusCenterLogic.edgeDistance(offset, size, containerSize)
+        else if (FocusScrollMode.edgeOnly) FocusCenterLogic.edgeDistance(offset, size, containerSize)
         else FocusCenterLogic.scrollDistance(offset, size, containerSize)
 }
 
@@ -583,7 +587,11 @@ private fun AppContent() {
             ) }
             c != null -> Box(Modifier.fillMaxSize().screenEnter()) { CategoriesScreen(
                 c, tab,
-                onPick = { name, list, sort, genre -> browse = BrowseState(BrowseReq(name, list, sort, genre)) },
+                onPick = { name, list, sort, genre ->
+                    // #27: a provider category keeps the categories of its page, so the Category pill can switch between them
+                    val sibs = BrowseSiblings.entries.takeIf { genre == null && it.any { e -> e.first == name } }
+                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null, siblings = sibs))
+                },
                 onOpen = open,
                 onBack = { cats = null },
                 onGoTab = { if (it != MenuLogic.EPG) cats = null; goTab(it) }

@@ -2,6 +2,25 @@
 
 ## Unreleased
 - Movies and Series (Cinema view): title, counter and filters now sit together in one card, and the filters are tiles (value with the setting name below) instead of round pills, and active filters appear as chips that can be removed with OK, the cover row is a little smaller so the detail area below has more room. The detail area itself is unchanged. Test branch, not device tested yet (T-079)
+- Movies and Series: the Year filter popup is compact (300 dp, smaller buttons). After "From" or "To" the focus returns to that button. Confirming "To" applies the range and closes the popup. "To" can no longer be earlier than "From". Not device tested yet
+- Movies: a category opened from the category page shows its name in a "Category" pill. Picking another category there replaces the list (it no longer narrows the first one). The Genre pill is unchanged (#27). Not device tested yet
+- Live TV and Settings: "Combine seasons" is on for new installs; existing installs keep their setting (#151). Not device tested yet
+- Diagnostics: the playlist load report has a second line with the memory side of the size check (Java heap, budget, size per language). Numbers only. Helps with "content too large" reports (#73). Not device tested yet
+- Downloads: finished downloads stay in the Downloads list after an app restart, can be played and deleted. The app keeps its own list of finished downloads; a download whose file is gone shows "Datei fehlt" (T-086, B-027). Not device tested yet
+- Settings: holding Down at the end of a settings page stops there (B-014 fixed for remotes without a repeat count). Not device tested yet
+- Downloads page: one row per series with its episodes below ("Show episodes"), and movies play from the row. Pausing and resuming is one button, so the focus stays on it and the label changes at once (B-025, T-085). Not device tested yet
+- Series: back from the player opens the season and episode that played last (B-026, T-085). Not device tested yet
+- Phone page: the content modes are in English (B-022). Not device tested yet
+- Downloads: Settings > Storage > "Download location" chooses where the downloads are stored: internal storage or an SD card / USB stick, with the free space shown. Moving the downloads copies them, then the app restarts; if the copy fails, they stay where they were. Refused while something plays or downloads (T-084, B-024). Not device tested yet
+- Playlists: a Stalker playlist is edited with its portal address, MAC address, serial number and device IDs in the edit window (T-083). Not device tested yet
+- Diagnostics log: the playlist load steps (cache, parsed, stored list, load failed) are written to Settings > Diagnostics > Log, not only to the system log (T-083). Not device tested yet
+- Stalker portals: after a load, the app asks the portal once for its programme guide and writes the answer shape to the diagnostics log. The guide is not shown yet (T-083). Not device tested yet
+- Playlists: the main server (address, Xtream login) can be changed in the playlist edit window. The new address is checked first; the content mode, refresh plan, backup servers and other settings move with it. If the new address does not load, nothing changes (T-082). Not device tested yet
+- Playlists: "Edit with phone" (Settings > Playlists, below "Reload active playlist" and "Reload playlist from scratch") opens a phone page with all playlists: name, address, backup servers and content can be changed with the four-digit code shown on the TV. The phone page is in English (T-082, B-021, B-022). Not device tested yet
+- Phone page: a Stalker portal (portal address, MAC address, optional serial number and device IDs) can be sent from the phone, and Stalker playlists can be edited there (T-082). Not device tested yet
+- Detail pages of movies and series: the page no longer moves to keep the focused button or episode in the middle (the T-074 centring is switched off there; lists elsewhere are unchanged). Not device tested yet (B-007)
+- Movies and Series, list view: going back from the titles grid to the category list no longer makes the list jump once when the category is on screen (B-001). Not device tested yet
+- Settings: holding Down at the last control stops there instead of jumping to the top; a new press of Down goes to the Back arrow (B-014). Not device tested yet
 
 ## 1.5.2 (versionCode 18)
 - Profiles: "Add profile" asks for an optional 4-digit PIN (entered twice). A profile with a PIN is locked: its PIN is asked when it is opened, and adult content is hidden there (B-018, T-078). Not device tested yet
