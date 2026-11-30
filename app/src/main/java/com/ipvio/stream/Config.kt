@@ -19,6 +19,13 @@ import androidx.compose.runtime.setValue
  * Without keys the app works normally and only hides the extra information.
  */
 object Config {
+    /**
+     * GitHub repository the update check looks at ("owner/name"). Set at build time with UPDATE_REPO (a repository
+     * secret or secrets.properties); empty = the project itself. A personal build points this at its own fork, so its
+     * own releases are offered.
+     */
+    val UPDATE_REPO: String = BuildConfig.UPDATE_REPO.trim().ifBlank { "Emrodev/IPVIO-Stream" }
+
     @Volatile var TMDB_KEY: String = clean(BuildConfig.TMDB_KEY)
         private set
     @Volatile var OMDB_KEY: String = clean(BuildConfig.OMDB_KEY)

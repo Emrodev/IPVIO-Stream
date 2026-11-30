@@ -174,3 +174,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: one switch "Live results" on the Sports Hub settings page (25 Nov 2026).
 - Marker: `ToggleRow("Live-Ergebnisse"` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
 - Test steps: Settings > Sports Hub: the switch appears once.
+
+### B-021 NexoTV branding in the launcher and app
+
+- Expected: the launcher shows NexoTV with the NexoTV icon and TV banner. Startup, setup and the sidebar show the NexoTV logo. About and the phone pages use the NexoTV name.
+- Marker: `android:label="@string/app_name"` in `app/src/main/AndroidManifest.xml`
+- Marker: `android:banner="@drawable/banner"` in `app/src/main/AndroidManifest.xml`
+- Marker: `painterResource(R.drawable.ic_brand_mark)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
+- Test steps: on Android TV, check the app name and banner in the launcher. Open NexoTV and check the startup logo, sidebar and About screen. Open the playlist setup page and scan its phone QR code to check the heading and browser tab.
+- Status: not device tested.

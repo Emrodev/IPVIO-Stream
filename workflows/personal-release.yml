@@ -1,0 +1,97 @@
+# Personal build as a release: APK plus update.json, so the app's own update check finds it.
+# Needs the signing secrets for the key used by the previous NexoTV release.
+name: Personal release
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: What's new in this build (one line)
+        required: false
+        default: Personal build
+
+permissions:
+  contents: write
+
+concurrency:
+  group: personal-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Write signing configuration
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No signing secrets: the update would not install over the old version" >&2; exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > ipvio-release.jks
+          printf 'storeFile=ipvio-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+      - name: Build debug APK
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          OMDB_KEY: ${{ secrets.OMDB_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          UPDATE_REPO: ${{ github.repository }}
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Collect APK, version and update.json
+        id: pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: |
+          APK_DIR=app/build/outputs/apk/debug
+          META="$APK_DIR/output-metadata.json"
+          APK=$(jq -er '.elements | select(length == 1) | .[0].outputFile' "$META")
+          APP_ID=$(jq -er '.applicationId' "$META")
+          NAME=$(jq -er '.elements[0].versionName' "$META")
+          VC=$(jq -er '.elements[0].versionCode' "$META")
+          if [ "$APP_ID" != com.ipvio.stream.test ]; then
+            echo "::error::Unexpected application ID $APP_ID. Existing NexoTV installs use com.ipvio.stream.test."
+            exit 1
+          fi
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          CERTIFICATES=$("$APKSIGNER" verify --print-certs "$APK_DIR/$APK")
+          DIGEST=$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' <<< "$CERTIFICATES")
+          # Signing certificate from the published pl-1.5.2-2 APK.
+          EXPECTED=18663ab0bbdf45192108433f003cf339bbd9aaf7ad7d5a56fddfd54e2666710e
+          if [ "$DIGEST" != "$EXPECTED" ]; then
+            echo "::error::The APK signing certificate differs from the published NexoTV APK."
+            exit 1
+          fi
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern update.json --output "$RUNNER_TEMP/previous-update.json"
+          PREVIOUS_CODE=$(jq -er '.versionCode | select(type == "number")' "$RUNNER_TEMP/previous-update.json")
+          if (( VC <= PREVIOUS_CODE )); then
+            echo "::error::versionCode $VC must be greater than the published versionCode $PREVIOUS_CODE."
+            exit 1
+          fi
+          cp "$APK_DIR/$APK" ipvio-stream.apk
+          SHA=$(sha256sum ipvio-stream.apk | cut -d' ' -f1)
+          TAG="pl-$NAME-$VC"
+          jq -n --argjson code "$VC" --arg name "$NAME" --arg sha "$SHA" --arg notes "$RELEASE_NOTES" \
+            '{versionCode: $code, versionName: $name, apk: "ipvio-stream.apk", sha256: $sha, notes: $notes}' > update.json
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          cat update.json
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+          RELEASE_TAG: ${{ steps.pack.outputs.tag }}
+        run: |
+          gh release create "$RELEASE_TAG" ipvio-stream.apk update.json \
+            --target "$GITHUB_SHA" --title "$RELEASE_TAG" --notes "$RELEASE_NOTES" --latest

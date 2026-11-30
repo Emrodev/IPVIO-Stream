@@ -29,7 +29,7 @@ object MatchLogic {
     }
 
     // Language/country tag at the start: "DE - ", "DE: ", "|DE| ", "[DE] ", "(GER) ", "DE | "
-    private val LEAD = Regex("""^\s*[\[(|]?\s*([A-Za-z]{2,4})\s*(?:[\])|]\s*[-–|:]?|\s*[-–|:])\s*""")
+    private val LEAD = Regex("""^\s*[\[(|]?\s*([A-Za-z0-9+]{2,4})\s*(?:[\])|]\s*[-–|:]?|\s*[-–|:])\s*""")
 
     /**
      * Title for the TMDB search: without the provider's language tag at the start (also "DE - ", which stays in the displayed title).
@@ -42,12 +42,18 @@ object MatchLogic {
         var t = title.trim().replace(COUNTRY_END, "").ifEmpty { title.trim() }
         repeat(2) {
             val m = LEAD.find(t) ?: return@repeat
-            if (LangTagLogic.detect(m.groupValues[1]) == null) return@repeat
+            val tag = m.groupValues[1]
+            // Language tag ("DE - ") or a provider tag ("NF - ", "A+ - ", "HBO: "): both are not part of the title, so
+            // without removing them TMDB finds nothing and the title keeps the provider's English description
+            if (LangTagLogic.detect(tag) == null && tag.uppercase() !in LangTagLogic.providerTags && tag.uppercase() !in QUALITY_TAGS) return@repeat
             val rest = t.substring(m.range.last + 1).trim()
             if (rest.isNotEmpty()) t = rest
         }
         return t
     }
+
+    /** Quality words at the start of a title; the provider tags themselves come from [LangTagLogic.providerTags]. */
+    private val QUALITY_TAGS = setOf("4K", "UHD", "FHD", "HD", "SD", "VIP", "RAW", "H264", "H265", "HEVC")
 
     /**
      * Best hit: exactly the same name (for movies with a matching year preferred), among several equal ones the one with the most

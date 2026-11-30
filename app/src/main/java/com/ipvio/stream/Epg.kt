@@ -140,6 +140,11 @@ object Xmltv {
     private fun parseTime(s: String?): Long? = xmltvTime(s)
 
     private const val MAX_PER_CHANNEL = 80
+
+    /** Keeps the first [cap] shows per channel: on memory shortage the depth goes, not the channels. */
+    private fun trim(out: MutableMap<String, MutableList<EpgEntry>>, cap: Int) {
+        for (l in out.values) if (l.size > cap) l.subList(cap, l.size).clear()
+    }
     private const val MAX_DESC = 400
     @Volatile private var truncated = false
 
@@ -154,6 +159,8 @@ object Xmltv {
         val guide = HashMap<String, List<String>>()
         var wanted: Set<String> = wantedIds
         var matched = false
+        // Shows kept per channel; halved when memory gets tight, so every channel keeps at least the next hours
+        var cap = MAX_PER_CHANNEL
         client.newCall(Request.Builder().url(url).build()).execute().use { r ->
             if (!r.isSuccessful) throw PlaylistError("HTTP ${r.code}")
             var ins: InputStream = BufferedInputStream((r.body ?: throw PlaylistError("leer")).byteStream())
@@ -213,10 +220,14 @@ object Xmltv {
                         e > now - (if (pd > 0) pd * 86400L else 3600L) && s < now + 129600 && epgSane(s, e)
                     ) {
                         val l = out.getOrPut(ch) { ArrayList() }
-                        if (l.size < MAX_PER_CHANNEL + pd * 48) l.add(EpgEntry(pool.of(title), shortDesc(desc), s, e))
+                        if (l.size < cap + pd * 48) l.add(EpgEntry(pool.of(title), shortDesc(desc), s, e))
                     }
-                    // Memory is getting tight: stop and keep what has been read so far (better gaps in the program than a crash)
-                    if (++seen % 5000 == 0 && Mem.heapTight(0.70)) { truncated = true; return }
+                    // Memory is getting tight: first keep fewer shows per channel (the next hours stay), only then stop.
+                    // Before, parsing stopped at once and the channels further down in the file had no program at all.
+                    if (++seen % 5000 == 0 && Mem.heapTight(0.70)) {
+                        if (cap > 12) { cap = maxOf(12, cap / 2); truncated = true; trim(out, cap) }
+                        else { truncated = true; return }
+                    }
                 }
                 ev = p.next()
             }

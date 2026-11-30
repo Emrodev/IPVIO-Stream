@@ -266,6 +266,14 @@ private fun DetailScreenFull(
     val restoreReq = remember { FocusRequester() }
     val castState = rememberLazyListState()
     val simState = rememberLazyListState()
+    val colState = rememberLazyListState()
+    val collection by produceState(emptyList<Item>(), meta?.collectionId, all) {
+        val id = meta?.collectionId
+        value = if (id == null || item.kind != Kind.MOVIE) emptyList() else {
+            val parts = MetaRepo.collectionParts(id)
+            withContext(Dispatchers.Default) { TmdbExtraLogic.inPlaylist(parts, all) { MetaRepo.cached(it)?.tmdbId?.takeIf { t -> t > 0 } }.map { it.second } }
+        }
+    }
     LaunchedEffect(autoFocus) { if (autoFocus && memKey == null && retSE == null) runCatching { playFocus.requestFocus() } }
     LaunchedEffect(memKey, similar, credits) {
         if (memKey == null || restored) return@LaunchedEffect
@@ -427,19 +435,28 @@ private fun DetailScreenFull(
     var trailerPaused by remember(item.id) { mutableStateOf(false) }
     var trailerMenu by remember { mutableStateOf(false) }
     var trailerInApp by remember { mutableStateOf(false) }
-    val trailerOk = !embedded && showActions && item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
-    val previewActive = trailerOk && !trailerPaused && (if (touchInput) headerTop else heroFocused)
+    // Preview under a category grid (embedded): only with "Trailer in the preview", and later, so browsing stays calm
+    val trailerOk = (if (embedded) General.trailerBrowse else showActions) && item.kind != Kind.LIVE && !DemoMode.active &&
+        General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
+    // In the preview under a grid nothing has focus in the header (the poster keeps it), so the trailer runs as soon as
+    // the preview shows that title; on the detail page as before (focus on the buttons, or the header on screen)
+    val previewActive = trailerOk && !trailerPaused && (if (embedded) true else if (touchInput) headerTop else heroFocused)
     // T-080: the trailer is really on the screen (the WebView has reported playback)
-    val trailerVisible = TrailerHole.rect != null
+    // "Trailer behind the page": the page stays as it is, the video takes the backdrop's place (top right)
+    val behind = General.trailerBehind || embedded
+    val trailerVisible = TrailerHole.rect != null && !behind
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
         // While the trailer plays under the page the picture steps aside (TrailerHole)
-        meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null && !embedded) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+        meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
         // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
         if (trailerOk) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
-            TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f), trailerLang = meta?.trailerLang)
+            TrailerPreview(meta?.trailerKey, active = previewActive, trailerLang = meta?.trailerLang, inFront = embedded,
+                delayMs = if (embedded) TrailerLogic.BROWSE_DELAY_MS else TrailerLogic.PREVIEW_DELAY_MS,
+                modifier = if (behind) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.78f).aspectRatio(16f / 9f)
+                    else Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f))
         }
         // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
         if (!trailerVisible) {
@@ -472,9 +489,23 @@ private fun DetailScreenFull(
                             Kicker(kindLabel(item.kind), raw = false)
                             qualityOf(item)?.let { PreviewQualityBadge(it) }
                         }
-                        if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
+                        // Title logo from TMDB (like Prime Video / Netflix); the text title stays as fallback when there is none or it fails
+                        val logoUrl = meta?.logo?.takeIf { General.titleLogo }?.let { "https://image.tmdb.org/t/p/w500$it" }
+                        var logoFailed by remember(logoUrl) { mutableStateOf(false) }
+                        if (!trailerVisible && logoUrl != null && !logoFailed) {
+                            AsyncImage(logoUrl, ShowName.of(item.title), Modifier.height(110.dp).widthIn(max = 620.dp).padding(vertical = 6.dp),
+                                contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, onError = { logoFailed = true })
+                        } else if (!trailerVisible) Text(raw = true, text = ShowName.of(item.title), color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (!trailerVisible) HeroMetaLine(item, meta, dots = false)
+                        // Rating from filmweb.pl (optional, unofficial source): fetched when the page opens
+                        if (General.filmwebRatings && showActions && item.kind != Kind.LIVE) {
+                            val fwYear = meta?.year?.toIntOrNull() ?: item.year
+                            LaunchedEffect(item.id, fwYear, General.filmwebRatings) { Filmweb.fetch(ctx, item, fwYear) }
+                            val fw = remember(item.id, fwYear, Filmweb.version) { Filmweb.cached(ctx, item, fwYear) }
+                            if (fw != null && !trailerVisible) Text(raw = true, text = "Filmweb " + fw, color = Accent2,
+                                fontSize = spx(17), fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
                         // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
                         if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
                         // Movie started: small progress bar with remaining time
@@ -560,6 +591,21 @@ private fun DetailScreenFull(
                                     if (i == 0) trailerInApp = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
                                 if (trailerInApp) TrailerDialog(meta?.trailerKey, onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
+                                // Other qualities of this movie (bundled entries, see VodBundle)
+                                val qVariants = remember(item.id, General.bundleVod) { if (General.bundleVod) VodBundle.variants(item) else emptyList() }
+                                var qMenu by remember { mutableStateOf(false) }
+                                if (qVariants.size > 1) {
+                                    HeroButton(Lang.tr("Qualität") + ": " + (qualityOf(item) ?: Lang.tr("Standard")), AIcon.Tag, false, Modifier, bh) { qMenu = true }
+                                    if (qMenu) OptionPopup(qVariants.map { v -> (qualityOf(v) ?: Lang.tr("Standard")) + "  ·  " + ShowName.of(v.title) },
+                                        qVariants.indexOfFirst { it.id == item.id }, { qMenu = false }) { i ->
+                                        qMenu = false
+                                        qVariants.getOrNull(i)?.let { v -> onPlay(v.url, ShowName.of(v.title), 0L) }
+                                    }
+                                }
+                                // Reviews of this title from TMDB (T-083)
+                                var reviews by remember(item.id) { mutableStateOf(false) }
+                                if (MetaRepo.enabled() && (meta?.tmdbId ?: 0) > 0) HeroButton("Kommentare", AIcon.Info, false, Modifier, bh) { reviews = true }
+                                if (reviews) ReviewsDialog(item) { reviews = false }
                                 HeroButton("Extern", AIcon.External, false, Modifier, bh) { playUrl?.let { openExternal(ctx, it, item.title) } }
                                 // T-052a: download of a movie file (step 1)
                                 playUrl?.let { VodDownloadButton(item, it, bh) }
@@ -786,6 +832,11 @@ private fun DetailScreenFull(
             }
             if (credits == null && (meta?.tmdbId ?: 0) > 0 && CreditsRepo.lastError != null) item(key = "cerr") {
                 Text("Besetzung nicht verfügbar: ${CreditsRepo.lastError}", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 24.dp))
+            }
+            // TMDB collection (saga): the other parts that are in the playlist, in the order of the saga
+            if (collection.size > 1) item(key = "collection") {
+                SimilarRow("Aus der Sammlung „" + (meta?.collectionName ?: "") + "“", collection.filter { it.id != item.id }, colState,
+                    if (memKey?.startsWith("k:") == true) memKey.drop(2) else null, restoreReq) { i -> DetailFocus.last[item.id] = "k:" + i.id; onOpenItem(i) }
             }
             if (similar.isNotEmpty()) item(key = "similar") { SimilarRow("Ähnliche Titel in deiner Playlist", similar, simState, if (memKey?.startsWith("s:") == true) memKey.drop(2) else null, restoreReq) { i -> DetailFocus.last[item.id] = "s:" + i.id; onOpenItem(i) } }
             if (MetaRepo.enabled()) item {

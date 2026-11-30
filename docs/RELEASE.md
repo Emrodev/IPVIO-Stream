@@ -1,6 +1,6 @@
 # Releasing a new version
 
-IPVIO Stream checks the latest GitHub release once a day and offers the update in the bell at the top right.
+NexoTV checks the latest GitHub release once a day and offers the update in the bell at the top right.
 It reads `update.json`, a small file you attach to every release (section 3). Without that file it falls back to the GitHub API.
 Android installs an update **over** the old app (and keeps playlists, favorites, history and settings) only if
 both APKs are signed with **the same key**. Lose the key and every user has to uninstall and start from scratch.
@@ -37,6 +37,14 @@ Users of an APK signed with a different key have to uninstall once (Settings > S
 **Never commit the key or `keystore.properties`.** Both are already in `.gitignore`.
 
 ## 2. Every release
+
+### NexoTV personal releases
+
+After merging changes into `main` in the NexoTV fork, run **Actions → Personal release → Run workflow** on `main`. This publishes the `com.ipvio.stream.test` APK to the fork's update feed. The automatic upstream workflow is limited to the upstream repository.
+
+For each new release, increment `versionCode` in `app/build.gradle.kts` above all distributed builds of this app and set the user-facing `versionName`. README-only changes before publication can ship under the version already prepared. Version `1.5.3` uses code `19`. **Personal release** checks the package ID, signing certificate and version code before it builds the GitHub tag and `update.json` from the build metadata.
+
+### Upstream release workflow
 
 Since 15 Nov 2026, `.github/workflows/release.yml` does steps 1 to 6 after a merge from `dev` into `main`. It runs the tests first and publishes only if they pass. It refuses to overwrite an existing tag, and it writes `update.json` with the SHA-256 itself. If `docs/release-notes/v<versionName>.md` exists, it is the release text and its first four highlight lines become the `notes` in `update.json`; without it, GitHub lists the merged pull requests and the update dialog shows no notes. The manual steps below are the fallback and still define the file format.
 
@@ -116,7 +124,7 @@ Rules:
 
 - Within a day the bell shows a red dot and "Update available: version 1.2". One click downloads and opens the installer.
 - Settings > About > App update: check now, install, or turn off the automatic check.
-- The first time, Android asks to allow "Install unknown apps" for IPVIO Stream.
+- The first time, Android asks to allow "Install unknown apps" for NexoTV.
 
 Version 1.0 has no update check yet, so 1.0 users install 1.1 once by hand (Downloader code or link). From 1.1 on it works from inside the app.
 

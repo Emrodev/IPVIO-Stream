@@ -30,10 +30,26 @@ object General {
     var trailerPreview by mutableStateOf(true)
     /** Home screen: the trailer of the selected title plays behind the big picture (default off). */
     var trailerHome by mutableStateOf(false)
+    /** Preview under a category grid: the trailer starts after 6 s on the selected title (default off). */
+    var trailerBrowse by mutableStateOf(false)
+    /** Trailer behind the page like the backdrop picture (text and buttons stay) instead of the centred big view. */
+    var trailerBehind by mutableStateOf(false)
+    /** Detail page: the title as the movie's logo from TMDB instead of text (default on). */
+    var titleLogo by mutableStateOf(true)
+    /** Channel and category names without a leading country tag ("PL: TVN" → "TVN"), display only (default off). */
+    var hidePrefix by mutableStateOf(false)
+    /** Rating from filmweb.pl on the detail page (unofficial source, default off). */
+    var filmwebRatings by mutableStateOf(false)
+    /** The user's own texts removed from channel and category names, comma or line separated (display only). */
+    var removeTexts by mutableStateOf("")
+    /** The user's own provider tags, added to the built-in ones (comma separated, e.g. "SKYS, CNL"). */
+    var ownTags by mutableStateOf("")
     /** W-002: "Movies" / "Series" in the sidebar open the categories screen right away instead of their home page. */
     var vodCats by mutableStateOf(false)
     /** Live TV: show the quality variants of one channel (8K/4K/FHD/HD/SD) as a single row. */
     var bundleLive by mutableStateOf(true)
+    /** The same movie in several qualities appears once, with the best picture (default on). */
+    var bundleVod by mutableStateOf(true)
     /** Live TV channel row size: 0 = small, 1 = normal (default), 2 = large. */
     var channelRowSize by mutableIntStateOf(1)
     /** Playlist refresh: 0 = at every start, 1 = every X hours, 2 = daily, 3 = weekly, 4 = by hand only */
@@ -133,8 +149,17 @@ object General {
         keepAwakeBrowse = p.getBoolean("keep_awake_browse", false)
         trailerPreview = p.getBoolean("trailer_preview", true)
         trailerHome = p.getBoolean("trailer_home", false)
+        trailerBrowse = p.getBoolean("trailer_browse", false)
+        trailerBehind = p.getBoolean("trailer_behind", false)
+        titleLogo = p.getBoolean("title_logo", true)
+        hidePrefix = p.getBoolean("hide_prefix", false)
+        filmwebRatings = p.getBoolean("filmweb_ratings", false)
+        removeTexts = p.getString("remove_texts", "").orEmpty()
+        ownTags = p.getString("own_tags", "").orEmpty()
+        ProviderTags.apply(ownTags)
         vodCats = p.getBoolean("vod_cats", false)
         bundleLive = p.getBoolean("bundle_live", true)
+        bundleVod = p.getBoolean("bundle_vod", true)
         channelRowSize = p.getInt("channel_row_size", 1).coerceIn(0, 2)
         // Users who never chose a mode get "daily": the first start still loads the list once (lastRefresh = 0),
         // later starts use the cache. Before 1.4 the default was "at every start", which re-downloaded the whole line each time.
@@ -180,11 +205,19 @@ object General {
     fun setResumeLive(c: Context, v: Boolean) { resumeLive = v; prefs(c).edit().putBoolean("resume_live", v).apply() }
     fun setResumeVod(c: Context, v: Boolean) { resumeVod = v; prefs(c).edit().putBoolean("resume_vod", v).apply() }
     fun setBundleLive(c: Context, v: Boolean) { bundleLive = v; prefs(c).edit().putBoolean("bundle_live", v).apply() }
+    fun setBundleVod(c: Context, v: Boolean) { bundleVod = v; prefs(c).edit().putBoolean("bundle_vod", v).apply() }
     fun setChannelRowSize(c: Context, v: Int) { channelRowSize = v.coerceIn(0, 2); prefs(c).edit().putInt("channel_row_size", channelRowSize).apply() }
     fun setVodCats(c: Context, v: Boolean) { vodCats = v; prefs(c).edit().putBoolean("vod_cats", v).apply() }
     fun setConfirmExit(c: Context, v: Boolean) { confirmExit = v; prefs(c).edit().putBoolean("confirm_exit", v).apply() }
     fun setKeepAwakeBrowse(c: Context, v: Boolean) { keepAwakeBrowse = v; prefs(c).edit().putBoolean("keep_awake_browse", v).apply() }
     fun setTrailerPreview(c: Context, v: Boolean) { trailerPreview = v; prefs(c).edit().putBoolean("trailer_preview", v).apply() }
+    fun setFilmwebRatings(c: Context, v: Boolean) { filmwebRatings = v; prefs(c).edit().putBoolean("filmweb_ratings", v).apply() }
+    fun setHidePrefix(c: Context, v: Boolean) { hidePrefix = v; prefs(c).edit().putBoolean("hide_prefix", v).apply() }
+    fun setRemoveTexts(c: Context, v: String) { removeTexts = v.take(500); prefs(c).edit().putString("remove_texts", removeTexts).apply() }
+    fun setOwnTags(c: Context, v: String) { ownTags = v.take(300); prefs(c).edit().putString("own_tags", ownTags).apply(); ProviderTags.apply(ownTags) }
+    fun setTitleLogo(c: Context, v: Boolean) { titleLogo = v; prefs(c).edit().putBoolean("title_logo", v).apply() }
+    fun setTrailerBehind(c: Context, v: Boolean) { trailerBehind = v; prefs(c).edit().putBoolean("trailer_behind", v).apply() }
+    fun setTrailerBrowse(c: Context, v: Boolean) { trailerBrowse = v; prefs(c).edit().putBoolean("trailer_browse", v).apply() }
     fun setTrailerHome(c: Context, v: Boolean) { trailerHome = v; prefs(c).edit().putBoolean("trailer_home", v).apply() }
     fun setPlan(c: Context, mode: Int = refreshMode, interval: Int = refreshInterval, hour: Int = refreshHour, minute: Int = refreshMinute, dow: Int = refreshDow) {
         refreshMode = mode.coerceIn(0, 4); refreshInterval = interval.coerceIn(1, 168)
