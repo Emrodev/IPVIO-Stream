@@ -36,6 +36,8 @@ object PhoneImportLogic {
         if (url.isNotEmpty()) return if (url.startsWith("http://") || url.startsWith("https://")) PhoneInput(
             url, "", "", ""
         ) else null
+        // T-082: Stalker portal (portal address and MAC address): sent as its stored address, like a list link
+        if (f["portal"].orEmpty().isNotBlank()) return PhoneEditLogic.stalkerUrl(f)?.let { PhoneInput(it, "", "", "") }
         val host = f["host"].orEmpty().trim()
         val user = f["user"].orEmpty().trim()
         val pass = f["pass"].orEmpty().trim()
@@ -101,6 +103,14 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <input name="host" placeholder="${t("Server (z. B. http://server.tld:8080)", "Server (e.g. http://server.tld:8080)")}">
 <input name="user" placeholder="${t("Benutzername", "Username")}" autocapitalize="off">
 <input name="pass" placeholder="${t("Passwort", "Password")}" autocapitalize="off">
+<button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>
+<form method="post" action="/send"><h2>${t("oder Stalker-Portal", "or Stalker portal")}</h2>
+<input name="code" inputmode="numeric" maxlength="4" placeholder="${t("Code vom Fernseher", "Code from the TV")}" required>
+<input name="portal" placeholder="${t("Portal-Adresse (z. B. http://portal.tld:8080/c/)", "Portal address (e.g. http://portal.tld:8080/c/)")}" autocapitalize="off">
+<input name="mac" placeholder="${t("MAC-Adresse (z. B. 00:1A:79:12:34:56)", "MAC address (e.g. 00:1A:79:12:34:56)")}" autocapitalize="off">
+<input name="sn" placeholder="${t("Seriennummer (optional)", "Serial number (optional)")}" autocapitalize="off">
+<input name="id1" placeholder="${t("Device ID (optional)", "Device ID (optional)")}" autocapitalize="off">
+<input name="id2" placeholder="${t("Device ID 2 (optional)", "Device ID 2 (optional)")}" autocapitalize="off">
 <button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>""" +
             (if (feats.upload) """<h2>${t("oder Playlist-Datei vom Handy", "or a playlist file from your phone")}</h2>
 <input id="uc" inputmode="numeric" maxlength="4" placeholder="${t("Code vom Fernseher", "Code from the TV")}">
@@ -262,6 +272,8 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     var traktStart: (() -> String?)? = null
     /** Trakt sign-in (T-031): finishes it with the code and state from the phone. Runs on the server thread (network). */
     var traktFinish: ((String, String) -> TraktAuth.Outcome)? = null
+    /** T-082: playlists of the TV for editing on the phone (the /edit pages); set = the pages are active. */
+    var playlistEdit: PhoneEditBridge? = null
 
     fun start(): Boolean {
         if (server != null) return true
@@ -421,6 +433,34 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
             }
             // API keys typed on the phone (same code check as the other pages)
             "GET /keys" -> if (onKeys != null) html(200, PhoneImportLogic.keysPage(li)) else html(404, PhoneImportLogic.message(li, "bad"))
+            // T-082: edit the playlists of the TV (the code is checked on every step)
+            "GET /edit" -> html(200, PhoneEditLogic.loginPage())
+            "POST /edit" -> {
+                val f = readSmall(ins, h.len) ?: ""
+                val code = PhoneEditLogic.field(f, "code")
+                val b = playlistEdit
+                when (val c = codeOk(code)) {
+                    200 -> if (b == null) html(404, PhoneEditLogic.failedPage("Not available on the TV.")) else {
+                        val modes = PhoneEditLogic.MODE_LABELS
+                        html(200, PhoneEditLogic.editPage(b.rows(), code, modes))
+                    }
+                    403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
+                    else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
+            "POST /edit/save" -> {
+                val f = readSmall(ins, h.len) ?: ""
+                val b = playlistEdit
+                when (val c = codeOk(PhoneEditLogic.field(f, "code"))) {
+                    200 -> {
+                        val s = PhoneEditLogic.parseSave(f)
+                        if (b == null || s == null) html(400, PhoneEditLogic.failedPage("Input incomplete or invalid. Check the name, the address, the content and the backup servers."))
+                        else b.save(s)?.let { html(400, PhoneEditLogic.failedPage(it)) } ?: html(200, PhoneEditLogic.savedPage())
+                    }
+                    403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
+                    else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
             "POST /keys" -> {
                 val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
                 val cb = onKeys
