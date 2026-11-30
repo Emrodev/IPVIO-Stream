@@ -1,12 +1,15 @@
 # Changelog
 
 ## Unreleased
+
+## 1.5.3 (versionCode 19)
+- Translations: the texts added after 1.5.2 (editing playlists on the phone, download location and moving the downloads, the year filter, the Stalker fields) only repeated the English text in every language except German and English; they now have real translations in all other languages (Turkish, Bosnian, Croatian, Serbian, Spanish, French, Italian, Dutch, Arabic, Polish, Chinese, Portuguese). Two texts had no row at all and showed German in every language (the "file is missing" label of a download and the instruction on the phone-edit screen). "Device ID 2 (optional)" showed English since the Stalker edit window was added because a draft row replaced its translations; the draft row is removed. Drafts, not checked by a native speaker
 - Movies and Series (Cinema view): title, counter and filters now sit together in one card, and the filters are tiles (value with the setting name below) instead of round pills, and active filters appear as chips that can be removed with OK, the cover row is a little smaller so the detail area below has more room. The detail area itself is unchanged. Test branch, not device tested yet (T-079)
 - Movies and Series: the Year filter popup is compact (300 dp, smaller buttons). After "From" or "To" the focus returns to that button. Confirming "To" applies the range and closes the popup. "To" can no longer be earlier than "From". Not device tested yet
 - Movies: a category opened from the category page shows its name in a "Category" pill. Picking another category there replaces the list (it no longer narrows the first one). The Genre pill is unchanged (#27). Not device tested yet
 - Live TV and Settings: "Combine seasons" is on for new installs; existing installs keep their setting (#151). Not device tested yet
 - Diagnostics: the playlist load report has a second line with the memory side of the size check (Java heap, budget, size per language). Numbers only. Helps with "content too large" reports (#73). Not device tested yet
-- Downloads: finished downloads stay in the Downloads list after an app restart, can be played and deleted. The app keeps its own list of finished downloads; a download whose file is gone shows "Datei fehlt" (T-086, B-027). Not device tested yet
+- Downloads: finished downloads stay in the Downloads list after an app restart, can be played and deleted. The app keeps its own list of finished downloads; a download whose file is gone is marked as missing (T-086, B-027). Not device tested yet
 - Settings: holding Down at the end of a settings page stops there (B-014 fixed for remotes without a repeat count). Not device tested yet
 - Downloads page: one row per series with its episodes below ("Show episodes"), and movies play from the row. Pausing and resuming is one button, so the focus stays on it and the label changes at once (B-025, T-085). Not device tested yet
 - Series: back from the player opens the season and episode that played last (B-026, T-085). Not device tested yet
@@ -21,6 +24,7 @@
 - Detail pages of movies and series: the page no longer moves to keep the focused button or episode in the middle (the T-074 centring is switched off there; lists elsewhere are unchanged). Not device tested yet (B-007)
 - Movies and Series, list view: going back from the titles grid to the category list no longer makes the list jump once when the category is on screen (B-001). Not device tested yet
 - Settings: holding Down at the last control stops there instead of jumping to the top; a new press of Down goes to the Back arrow (B-014). Not device tested yet
+- Trakt sign-in on the phone (T-090): a failed try no longer ends the sign-in. A typing mistake, a busy Trakt or a lost connection can be retried with "Try again" without starting on the TV again; a second tap on "Send to TV" after a successful sign-in says "Signed in" instead of "not accepted"; the pasted text may have spaces or quotes or be the whole address of the helper page; the page names the reason (no open sign-in, ran out after 10 minutes, text from an older sign-in, Trakt refused or busy) and the log in Settings > Diagnostics shows the Trakt answer number. Not built, not device tested yet
 
 ## 1.5.2 (versionCode 18)
 - Profiles: "Add profile" asks for an optional 4-digit PIN (entered twice). A profile with a PIN is locked: its PIN is asked when it is opened, and adult content is hidden there (B-018, T-078). Not device tested yet
