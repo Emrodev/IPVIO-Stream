@@ -40,6 +40,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 
 /** [genre]: set when the view was opened from an IPVIO genre category; the Genre pill then shows it (#27). */
 /** [category]: set when the view was opened from a category tile (#27): the Genre pill shows it; the list already is that category. */
@@ -60,6 +65,7 @@ class BrowseState(req0: BrowseReq) {
     /** Year range: from/to, 0 = no limit ("Alle"). #27 UX: "Ab" and "Bis" pills; "2025 – 2025" = only 2025. */
     var yearFrom by mutableIntStateOf(0)
     var yearTo by mutableIntStateOf(0)
+    var yearOpen by mutableStateOf(false)
     var genre by mutableStateOf<String?>(null)
     var country by mutableStateOf<String?>(null)
     /** Language filter (code from [LangTagLogic], "?" = untagged), null = all. Saved per type in [BrowseLangPrefs]. */
@@ -132,33 +138,78 @@ private fun yearInRange(key: String, y: Int): Boolean {
     return (from == 0 || y >= from) && (to == 0 || y <= to)
 }
 
-/** Decades of the year filter: the range each one stands for (0 = no limit). */
+/** Decades of the year filter, as in the layout: the range each one stands for (0 = no limit). */
 private val DECADE_CHOICES: List<Pair<String, Pair<Int, Int>>> = listOf(
-    "2020er" to (2020 to 2029), "2010er" to (2010 to 2019), "2000er" to (2000 to 2009), "1990er" to (1990 to 1999), "vor 1990" to (0 to 1989),
+    "2020s" to (2020 to 2029), "2010s" to (2010 to 2019), "2000s" to (2000 to 2009), "1990s" to (1990 to 1999), "vor 1990" to (0 to 1989),
 )
 
-/** "Since" choices: from that year on. */
-private val SINCE_CHOICES: List<Pair<String, Pair<Int, Int>>> = listOf(
-    "seit 2000" to (2000 to 0), "seit 2010" to (2010 to 0), "seit 2020" to (2020 to 0),
-)
-
-private fun countryName(code: String): String =
-    Locale.Builder().setRegion(code).build().getDisplayCountry(Lang.locale()).ifBlank { code }
-
-private fun facetsOf(items: List<Item>): Facets {
-    val g = HashSet<String>(); val c = HashSet<String>(); val y = HashSet<Int>()
-    for (i in items) {
-        val m = MetaRepo.cached(i)
-        if (m != null) { g.addAll(Genres.categoriesOf(m)); c.addAll(m.countries) }
-        val yr = yearOf(i)
-        if (yr > 0) y.add(yr)
+/** Label of the year filter in the pill. */
+private fun yearLabel(from: Int, to: Int): String {
+    if (from == 0 && to == 0) return "Alle Jahre"
+    DECADE_CHOICES.firstOrNull { it.second.first == from && it.second.second == to }?.let { return it.first }
+    return when {
+        from == to -> "$from"
+        from == 0 -> "bis $to"
+        to == 0 -> "ab $from"
+        else -> "$from – $to"
     }
-    c.remove("--")
-    return Facets(
-        g.sortedWith(String.CASE_INSENSITIVE_ORDER),
-        c.map { it to countryName(it) }.sortedBy { it.second.lowercase() },
-        y.sortedDescending().map { it.toString() }
-    )
+}
+
+/**
+ * Year filter popup (layout of the mock-up, no colours): left single years with "Weitere Jahre", right "Alle Jahre",
+ * a "from – to" pair with a year list, and the decades. Nothing applies until "Anwenden".
+ */
+@Composable
+private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, Int) -> Unit, onDismiss: () -> Unit) {
+    var pFrom by remember { mutableIntStateOf(fromV) }
+    var pTo by remember { mutableIntStateOf(toV) }
+    var more by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf<Boolean?>(null) }   // true = choosing "from", false = "to", null = none
+    val yrs = years.mapNotNull { it.toIntOrNull() }
+    val shape = RoundedCornerShape(DS.RadiusM)
+    Popup(alignment = Alignment.Center, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+        Column(
+            Modifier.width(600.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Einzelnes Jahr", color = Muted, fontSize = 13.sp)
+                    yrs.take(if (more) yrs.size else 7).forEach { y ->
+                        FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, modifier = Modifier.fillMaxWidth()) { pFrom = y; pTo = y }
+                    }
+                    if (!more && yrs.size > 7) FocusButton("Weitere Jahre", modifier = Modifier.fillMaxWidth()) { more = true }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Zeitraum", color = Muted, fontSize = 13.sp)
+                    FocusButton("Alle Jahre", modifier = Modifier.fillMaxWidth()) { pFrom = 0; pTo = 0; pick = null }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FocusButton(if (pFrom == 0) "20xx" else "$pFrom", modifier = Modifier.weight(1f)) { pick = true }
+                        Text("–", color = Muted, fontSize = 16.sp)
+                        FocusButton(if (pTo == 0) "20xx" else "$pTo", modifier = Modifier.weight(1f)) { pick = false }
+                    }
+                    pick?.let { isFrom ->
+                        val opts = if (isFrom) yrs else yrs.filter { pFrom == 0 || it >= pFrom }
+                        Column(Modifier.height(160.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            opts.forEach { y ->
+                                FocusButton("$y", modifier = Modifier.fillMaxWidth()) {
+                                    if (isFrom) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y } else pTo = y
+                                    pick = null
+                                }
+                            }
+                        }
+                    }
+                    DECADE_CHOICES.forEach { (label, r) ->
+                        FocusButton(label, modifier = Modifier.fillMaxWidth()) { pFrom = r.first; pTo = r.second; pick = null }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.End)) {
+                FocusButton("Abbrechen") { onDismiss() }
+                FocusButton("Anwenden", primary = true) { onApply(pFrom, pTo) }
+            }
+        }
+    }
 }
 
 /** Only titles of one source; duplicate movies are replaced by the version of this source. */
@@ -235,12 +286,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         }
     }
     val countries = facets?.countries.orEmpty()
-    // One pill: all, single years (newest first), decades and "since" ranges. Each choice is a range (from, to); 0 = no limit.
     val years = facets?.years.orEmpty()
-    val yearChoices: List<Pair<String, Pair<Int, Int>>> = listOf("Alle" to (0 to 0)) +
-        years.map { it to ((it.toIntOrNull() ?: 0) to (it.toIntOrNull() ?: 0)) } +
-        DECADE_CHOICES + SINCE_CHOICES
-    val yearIdx = yearChoices.indexOfFirst { it.second == (state.yearFrom to state.yearTo) }.coerceAtLeast(0)
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
         value = withContext(Dispatchers.Default) { filterAndSort(req.items, key) }.also { state.lastKey = key; state.lastList = it }
@@ -318,9 +364,10 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         DropdownPill("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
-                        DropdownPill("Jahr", yearChoices[yearIdx].first, yearChoices.map { it.first }, yearIdx, active = state.yearFrom != 0 || state.yearTo != 0, icon = FIcon.Year) { i ->
-                            state.yearFrom = yearChoices[i].second.first; state.yearTo = yearChoices[i].second.second
-                        }
+                        FilterPill(yearLabel(state.yearFrom, state.yearTo), active = state.yearFrom != 0 || state.yearTo != 0, icon = FIcon.Year) { state.yearOpen = true }
+                        if (state.yearOpen) YearPopup(years, state.yearFrom, state.yearTo,
+                            onApply = { f, t -> state.yearFrom = f; state.yearTo = t; state.yearOpen = false },
+                            onDismiss = { state.yearOpen = false })
                     }
                     // #27: opened from a category: this pill shows the category and picking another one replaces the list
                     req.siblings?.let { sibs -> item {
