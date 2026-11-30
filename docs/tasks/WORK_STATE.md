@@ -7,6 +7,8 @@ The former log is kept unchanged in `docs/tasks/WORK_STATE-history.md`. Do not a
 
 ## Current task
 
+Last update: 2026-11-30. T-084 ([category trailers and Filmweb](T-084-category-trailers-filmweb.md)) is included in the prepared NexoTV 1.5.4 release (version code 20). Category autoplay waits for the artwork and plays the trailer under the interface. Filmweb ratings work for movies and series. Both paths were checked on an Android TV emulator. The fixes are covered by 834 JVM tests and 44 behaviour markers. Playback on a physical TV remains untested.
+
 Last update: 2026-11-30. NexoTV 1.5.3 (version code 19) debug APK built and verified. All 832 JVM tests passed. The personal release workflow generates its tag and update manifest from the built APK metadata. Local generation was tested. The connected emulator had a copy signed with the personal GitHub release key. The local APK uses the Mac debug key.
 
 Last update: 2026-11-30, branch `feature/1.5.2-pl`. T-082 ([NexoTV branding](T-082-nexotv-branding.md)) replaced the launcher icons, TV banner, in-app logo and visible app name. The debug APK built successfully, all 832 JVM tests passed and all 39 behaviour markers were found. The APK label, TV banner and the debug signing certificate were verified. Next: check the launcher and screens on an Android TV device using B-021.

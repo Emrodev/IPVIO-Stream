@@ -183,3 +183,20 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `painterResource(R.drawable.ic_brand_mark)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
 - Test steps: on Android TV, check the app name and banner in the launcher. Open NexoTV and check the startup logo, sidebar and About screen. Open the playlist setup page and scan its phone QR code to check the heading and browser tab.
 - Status: not device tested.
+
+### B-022 Category artwork precedes the trailer (T-084)
+
+- Expected: the six-second countdown in the category preview starts when the selected title's artwork finishes loading. The artwork stays visible while YouTube loads. The video plays behind the title, gradients and cards.
+- Marker: `TrailerLogic.previewDelayMs(embedded, artworkReady)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `Modifier.fillMaxSize().holeBackground(Bg)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `content.addView(this, 0, lp)` in `app/src/main/java/com/ipvio/stream/TrailerPreview.kt`
+- Test steps: enable "Trailer in the preview" and use Cinema view in a movie category. Select a title with a trailer and a slow-loading background. Check that the artwork appears first and stays visible for at least six seconds. Check that the film plays under the gradients and the entire title and card row stay visible. Move the selection and check the order again. Open the separate detail page and check its two-second trailer delay.
+- Status: `TrailerLogicTest` covers the countdown rule. On an Android TV emulator, a background delayed by nine seconds appeared first. The player attached more than six seconds after the image arrived and played under the title and cards, with its edges fading into the background. Real TV hardware remains untested.
+
+### B-023 Filmweb ratings for movies and series (T-084)
+
+- Expected: Filmweb ratings appear on the details of matching movies and series when "Filmweb rating" is enabled. A title with a previously unsuccessful lookup can be retried.
+- Marker: `listOf("matchedTitle", "title", "name")` in `app/src/main/java/com/ipvio/stream/FilmwebLogic.kt`
+- Marker: `fun ratingUrl(id: Int): String = "$BASE/film/$id/rating"` in `app/src/main/java/com/ipvio/stream/FilmwebLogic.kt`
+- Test steps: enable "Filmweb rating" under Settings > General and open Matrix (1999) and Game of Thrones (2011) from a playlist. Check the Filmweb line on both pages. Repeat on a title opened before the fix without clearing app data.
+- Status: `FilmwebLogicTest` covers title matching and endpoints. The Android TV emulator displayed Filmweb 7.6 for Matrix and 8.7 for Game of Thrones. Matrix had a cached miss before the fix.

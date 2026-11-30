@@ -40,8 +40,8 @@ android {
         minSdk = 24
         targetSdk = 37
         // Increase versionCode for every published APK that should install as an update.
-        versionCode = 19
-        versionName = "1.5.3"
+        versionCode = 20
+        versionName = "1.5.4"
 
         buildConfigField("String", "TMDB_KEY", "\"${secret("TMDB_KEY")}\"")
         buildConfigField("String", "OMDB_KEY", "\"${secret("OMDB_KEY")}\"")

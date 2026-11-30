@@ -284,7 +284,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     }
 
     Box(
-        Modifier.fillMaxSize().background(Bg)
+        Modifier.fillMaxSize().holeBackground(Bg)
             .onPreviewKeyEvent { e ->
                 if (e.type == KeyEventType.KeyDown && e.key == Key.Menu) { runCatching { filterFocus.requestFocus() }; true } else false
             }
