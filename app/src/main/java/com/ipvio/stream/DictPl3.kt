@@ -119,6 +119,8 @@ Fertig¦Gotowe
 Live TV · Jetzt und in den nächsten Stunden¦TV na żywo · teraz i w najbliższych godzinach
 Zurück: Sendung, Sender, Kategorie, dann schließen¦Wstecz: audycja, kanał, kategoria, potem zamknij
 OK = ansehen  ·  halten = Favorit  ·  Links = Kategorien¦OK = oglądaj  ·  przytrzymaj = ulubiony  ·  Lewo = kategorie
+OK = ansehen  ·  halten = Menü  ·  Links = Kategorien¦OK = oglądaj  ·  przytrzymaj = menu  ·  Lewo = kategorie
+OK halten¦Przytrzymaj OK
 Anzeigen¦Pokaż
 Schrift: Deckkraft¦Tekst: krycie
 Hintergrund: Deckkraft¦Tło: krycie

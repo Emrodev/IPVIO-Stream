@@ -269,3 +269,18 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `schedule = Schedule(programmes, red, bi)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Test steps: load XMLTV with listed and unlisted channels and entries outside the time window. Confirm the listed channels' current shows and open a long description. Change the XMLTV guide and check that the new schedule appears after reloading it.
 - Status: the emulator loaded the listed channels after skipping unwanted and expired entries with nested markup and showed a complete retained description. JVM tests cover the time window and nearby row order.
+
+### B-033 Provider channel variants and the in-player description (T-092)
+
+- Expected: stylised HD, UHD and RAW variants are grouped in the guide and player's channel list. With Hide country prefix enabled, the displayed channel and provider group names omit the country prefix. Read more follows the highlighted channel and remains open while the viewer reads.
+- Marker: `internal fun normalizeQualityLabels` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
+- Marker: `if (showChannels && !channelDescriptionOpen)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: use a local playlist with TVN24 and TVN 24 variants, stylised quality suffixes and a separate TVN24 BIS. Compare the guide and the player's channel list. Highlight the second channel, press Right and OK, then wait 15 seconds and scroll.
+- Status: verified on an Android TV emulator. The guide and player grouped the variants and kept TVN24 BIS separate. The player showed UHD, HD and RAW in the channel menu. Read more opened the TVN24 BIS description from the second row and stayed open while scrolling after the timer.
+
+### B-034 Play shortcut for live programme information (T-092)
+
+- Expected: during live playback, holding Play or Play/Pause opens the current programme description. A short press keeps the media key's playback action.
+- Marker: `showLiveProgramme()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: play a channel with an EPG description. Press Play/Pause briefly and check pause and resume. Hold Play/Pause and verify that the current programme's description appears while the stream keeps playing.
+- Status: verified on the Android TV emulator with short and long media key events. AudioTrack reported paused, then started, and remained started after both long Play and long Play/Pause opened the description.

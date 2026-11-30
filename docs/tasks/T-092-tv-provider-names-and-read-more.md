@@ -1,0 +1,8 @@
+# T-092 TV channel labels and programme descriptions
+
+- Group the variants shown in the maintainer's TV screenshots, including superscript quality labels and channel numbers with optional spaces.
+- Apply the guide's naming and genre settings to the player's channel list. Keep channel IDs and provider groups for playback and saved settings. Offer the quality choices from the channel menu.
+- Keep the Read more button reachable from the selected channel and show that channel's name. Suspend the player list timeout while the description is open. The guide allows Up from a first-row programme to reach Read more and shows the long-OK shortcut while a programme with a description is focused.
+- During live playback, hold Play or Play/Pause to open the current programme description. A short press keeps the action of the corresponding media key. If the guide has no description, show the current channel information.
+- Verify against a local playlist with multiple TVN24 variants and a distinct TVN24 BIS channel. In the player, open the list with Left and move down to TVN24 BIS. Press Right, then OK, and check that the description shows the selected channel. Wait past the list timeout and scroll to the end. Hold OK on TVN24 to check the quality choices.
+- Verified on the Android TV emulator with a synthetic playlist. The guide and the player showed one TVN24 row and a separate TVN24 BIS. The player menu offered UHD, HD and RAW. Read more followed TVN24 BIS, stayed open past the list timeout and scrolled to the last line. Short Play/Pause paused and resumed the audio track. Long Play and Play/Pause displayed the playing channel's description while the track remained active.

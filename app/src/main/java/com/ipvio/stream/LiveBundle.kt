@@ -1,5 +1,7 @@
 package com.ipvio.stream
 
+import java.text.Normalizer
+
 /**
  * Bundles the quality variants of one live channel ("Das Erste 8K", "Das Erste 4K", "Das Erste FHD", "Das Erste HD", "Das Erste SD")
  * into a single list row. Pure logic, no Android.
@@ -15,15 +17,25 @@ object LiveBundleLogic {
     private val SEPARATORS = Regex("""[^\p{L}0-9]+""")
     private val EMPTY_BRACKETS = Regex("""\(\s*\)|\[\s*\]""")
     private val SPACES = Regex("""\s+""")
+    private val CHANNEL_NUMBER_SPACE = Regex("""(?<=\p{L}) (?=[0-9])""")
+    private val STYLED_LABEL = Regex("""(?:[48](?=[ᴷᵏ]))?[\u02B0-\u02FF\u1D2C-\u1DBF\u2070-\u209F\u00B2\u00B3\u00B9]+""")
+    private val CATEGORY_LABELS = setOf("VIP", "HQ", "LQ")
 
-    fun displayName(title: String): String = QUALITY.replace(title, " ").replace(EMPTY_BRACKETS, "")
+    /** Recognize suffixes such as TVNᴴᴰ and TVN24 ᴿᴬᵂ without changing the provider's other text. */
+    internal fun normalizeQualityLabels(title: String): String = STYLED_LABEL.replace(title) {
+        val label = Normalizer.normalize(it.value, Normalizer.Form.NFKC)
+        if (QUALITY.matches(label) || label.uppercase() in CATEGORY_LABELS) " $label" else it.value
+    }
+
+    fun displayName(title: String): String = QUALITY.replace(normalizeQualityLabels(title), " ").replace(EMPTY_BRACKETS, "")
         .replace(SPACES, " ").trim(' ', '|', '/', '–', '—', '-', '_', ':').ifBlank { title }
 
     private fun isRaw(title: String): Boolean = QUALITY.findAll(title).any { it.value.equals("RAW", ignoreCase = true) }
 
     fun variantLabel(item: Item): String {
-        val raw = isRaw(item.title)
-        val resolution = resolutionRank(item.title)
+        val title = normalizeQualityLabels(item.title)
+        val raw = isRaw(title)
+        val resolution = resolutionRank(title)
         val label = when (resolution ?: if (raw) null else resolutionRank(item.quality.orEmpty())) {
             8 -> "8K"
             7 -> "UHD"
@@ -55,10 +67,10 @@ object LiveBundleLogic {
     private fun baseNameNow(title: String): String {
         // "DE - Das Erste" only for known language codes (a plain 3-letter prefix like "ZDF - neo" is part of the name)
         // "PL VIP: Cinemax RAW", "PL | Cinemax": country code with provider words first (same rule as the display option)
-        var t = LangTagLogic.stripDashTag(LangTagLogic.stripLeadingTag(title))
+        var t = LangTagLogic.stripDashTag(LangTagLogic.stripLeadingTag(normalizeQualityLabels(title)))
         PREFIX.find(t)?.let { m -> if (m.range.last + 1 < t.length) t = t.substring(m.range.last + 1) }
         t = QUALITY.replace(t, " ")
-        return t.lowercase().replace(SEPARATORS, " ").trim()
+        return CHANNEL_NUMBER_SPACE.replace(t.lowercase().replace(SEPARATORS, " ").trim(), "")
     }
 
     private val R8K = Regex("""(?<![\p{L}0-9])(8k|4320p?)(?![\p{L}0-9])""")
@@ -68,8 +80,10 @@ object LiveBundleLogic {
     private val RSD = Regex("""(?<![\p{L}0-9])(sd|480p?|576p?)(?![\p{L}0-9])""")
 
     /** The channel's own label takes precedence. RAW alone does not inherit a resolution from a mixed category. */
-    fun rank(title: String, quality: String?): Int =
-        resolutionRank(title) ?: if (isRaw(title)) 3 else resolutionRank(quality.orEmpty()) ?: 3
+    fun rank(title: String, quality: String?): Int {
+        val normalized = normalizeQualityLabels(title)
+        return resolutionRank(normalized) ?: if (isRaw(normalized)) 3 else resolutionRank(quality.orEmpty()) ?: 3
+    }
 
     private fun resolutionRank(text: String): Int? {
         val t = text.lowercase()

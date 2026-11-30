@@ -117,6 +117,7 @@ private fun digitOf(k: Key): Int = when (k) {
 private const val STALKER_NO_ADDRESS = "Das Portal hat keine Abspiel-Adresse geliefert. Später erneut versuchen."
 
 private val SLEEP_MIN = listOf(0, 15, 30, 45, 60, 90, 120)
+private const val LIVE_PLAY_INFO_HOLD_MS = 550L
 
 private enum class Panel { NONE, TRACKS, SUBSEARCH, SUBSTYLE, QUALITY, SPEED, ASPECT, MENU, STEP, EPISODES, SLEEP, ARCHIVE, CLOCK, SUBDELAY, AVDELAY }
 
@@ -203,6 +204,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var lastPanel by remember { mutableStateOf(Panel.NONE) }
     var menuSel by remember { mutableIntStateOf(0) }
     var showChannels by remember { mutableStateOf(false) }
+    var channelDescriptionOpen by remember { mutableStateOf(false) }
     // Second stream (round 22): live player with a second picture; splitMode 0 = picture-in-picture, 1 = split
     var second by remember { mutableStateOf<Item?>(null) }
     var pickSecond by remember { mutableStateOf(false) }
@@ -213,7 +215,12 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val audioOnSecond = DualPrefs.audioSecond
     val dualSplit = second != null && splitMode == 1
     LaunchedEffect(second, audioOnSecond) { player.volume = if (second != null && audioOnSecond) 0f else 1f }
-    LaunchedEffect(showChannels) { if (!showChannels) pickSecond = false }
+    LaunchedEffect(showChannels) {
+        if (!showChannels) {
+            pickSecond = false
+            channelDescriptionOpen = false
+        }
+    }
     var showCats by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
     // Started from Live TV via "TV guide": show the guide immediately
@@ -251,6 +258,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var epg by remember { mutableStateOf<List<EpgEntry>>(emptyList()) }
     var banner by remember { mutableStateOf(false) }
     var bannerTick by remember { mutableIntStateOf(0) }
+    var livePlayHeld by remember { mutableStateOf(false) }
+    var programmeInfo by remember { mutableStateOf<Pair<Item, EpgEntry>?>(null) }
     // Boomer mode: channel permanently unplayable → big friendly message, then back to the tiles
     var boomerFail by remember { mutableStateOf(false) }
     var miniBar by remember { mutableStateOf(false) }
@@ -324,6 +333,17 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     fun openChannels() { focusedCh = curItem; showCats = false; chanCat = playCat; showChannels = true }
 
     fun togglePlay() { if (player.isPlaying) player.pause() else player.play() }
+
+    fun showLiveProgramme() {
+        val channel = curItem
+        if (channel == null) { controls = true; return }
+        scope.launch {
+            val programme = Epg.current(EpgFull.get(channel))
+            if (cur.itemId != channel.id || showGuide || showChannels || panel != Panel.NONE) return@launch
+            if (programme != null && programme.desc.isNotBlank()) programmeInfo = channel to programme
+            else controls = true
+        }
+    }
 
     // Seeking: single press = configured jump size. Holding speeds up in levels (fast seeking).
     // Several jumps are collected and executed only after a short pause.
@@ -1018,8 +1038,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
     }
     // Channel list and TV guide close themselves when no key is pressed for a while.
-    LaunchedEffect(showChannels) {
-        if (showChannels) snapshotFlow { interact }.collectLatest { delay(15_000); showChannels = false }
+    LaunchedEffect(showChannels, channelDescriptionOpen) {
+        if (showChannels && !channelDescriptionOpen) snapshotFlow { interact }.collectLatest { delay(15_000); showChannels = false }
     }
     LaunchedEffect(showGuide) {
         if (showGuide) snapshotFlow { interact }.collectLatest { delay(180_000); showGuide = false }
@@ -1068,6 +1088,19 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             .focusRequester(rootFocus)
             .onPreviewKeyEvent { e ->
                 interact = System.currentTimeMillis()
+                val isPlayKey = e.key == Key.MediaPlayPause || e.key == Key.MediaPlay
+                if (isPlayKey && cur.live && !Boomer.enabled && panel == Panel.NONE && !showChannels && !showGuide) {
+                    val native = e.nativeKeyEvent
+                    if (e.type == KeyEventType.KeyDown) {
+                        if (native.repeatCount == 0) livePlayHeld = false
+                        if (native.isLongPress) livePlayHeld = true
+                    } else if (e.type == KeyEventType.KeyUp && !native.isCanceled) {
+                        if (livePlayHeld || native.eventTime - native.downTime >= LIVE_PLAY_INFO_HOLD_MS) showLiveProgramme()
+                        else if (e.key == Key.MediaPlay) player.play()
+                        else togglePlay()
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 // Handle back ourselves: otherwise Compose first only removes the focus and the menu stays open
                 if (e.key == Key.Back) {
                     if (e.type == KeyEventType.KeyUp) handleBack()
@@ -1666,6 +1699,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 focusedCh, { focusedCh = it },
                 inHeader, { inHeader = it },
                 chanFocus, catsFocus, headerFocus,
+                { channelDescriptionOpen = it },
                 { showChannels = false }
             ) { item, list ->
                 playCat = chanCat
@@ -1679,6 +1713,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 zapSrc, cur.itemId, guideFocus, onClose = { showGuide = false }, onArchive = { ch, e, _ -> playArchive(ch, e) },
                 all = liveAll.ifEmpty { zapSrc }, onPickIn = { ch, src -> switchTo(ch, src) }
             ) { switchTo(it, zapSrc) }
+        }
+        programmeInfo?.let { (channel, programme) ->
+            ProgrammeDescriptionDialog(channel, programme) { programmeInfo = null }
         }
 
         // ---------------------------------------------------------------- Menus

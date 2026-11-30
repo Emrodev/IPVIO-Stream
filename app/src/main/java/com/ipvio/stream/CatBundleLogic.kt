@@ -12,11 +12,12 @@ object CatBundleLogic {
 
     /** Name without quality words and separators at the edges; "" when nothing is left. */
     fun baseName(group: String): String =
-        QUALITY.replace(group, " ").lowercase().replace(SEPARATORS, " ").trim()
+        QUALITY.replace(LiveBundleLogic.normalizeQualityLabels(group), " ").lowercase().replace(SEPARATORS, " ").trim()
 
     /** The name as shown: the quality words removed, the provider's spelling kept. */
     fun display(group: String): String {
-        val t = QUALITY.replace(group, " ").replace(Regex("""\s{2,}"""), " ").trim().trim('|', '/', '-', '–', ':', '+', '_', ' ')
+        val t = QUALITY.replace(LiveBundleLogic.normalizeQualityLabels(group), " ")
+            .replace(Regex("""\s{2,}"""), " ").trim().trim('|', '/', '-', '–', ':', '+', '_', ' ')
         return t.ifBlank { group }
     }
 
