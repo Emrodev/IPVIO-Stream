@@ -109,7 +109,6 @@ internal fun defaultSort(tabSort: Int): Int =
     if (AppSettings.browseSort in SORTS.indices) AppSettings.browseSort else tabSort.coerceIn(0, SORTS.lastIndex)
 private val RATING_LABELS = listOf("Alle", "≥ 5", "≥ 6", "≥ 7", "≥ 8", "≥ 9")
 private val RATING_VALUES = listOf(0.0, 5.0, 6.0, 7.0, 8.0, 9.0)
-private val DECADES = listOf("2020er", "2010er", "2000er", "1990er", "vor 1990")
 
 /** Sorts by a key computed only ONCE per title (not on every comparison). */
 private fun <K : Comparable<K>> List<Item>.sortedByCached(descending: Boolean, key: (Item) -> K): List<Item> {
@@ -133,15 +132,15 @@ private fun yearInRange(key: String, y: Int): Boolean {
     return (from == 0 || y >= from) && (to == 0 || y <= to)
 }
 
-/** Decades in the "Ab" list: the range they stand for. */
-private fun decadeRange(label: String): Pair<Int, Int>? = when (label) {
-    "2020er" -> 2020 to 2029
-    "2010er" -> 2010 to 2019
-    "2000er" -> 2000 to 2009
-    "1990er" -> 1990 to 1999
-    "vor 1990" -> 0 to 1989
-    else -> null
-}
+/** Decades of the year filter: the range each one stands for (0 = no limit). */
+private val DECADE_CHOICES: List<Pair<String, Pair<Int, Int>>> = listOf(
+    "2020er" to (2020 to 2029), "2010er" to (2010 to 2019), "2000er" to (2000 to 2009), "1990er" to (1990 to 1999), "vor 1990" to (0 to 1989),
+)
+
+/** "Since" choices: from that year on. */
+private val SINCE_CHOICES: List<Pair<String, Pair<Int, Int>>> = listOf(
+    "seit 2000" to (2000 to 0), "seit 2010" to (2010 to 0), "seit 2020" to (2020 to 0),
+)
 
 private fun countryName(code: String): String =
     Locale.Builder().setRegion(code).build().getDisplayCountry(Lang.locale()).ifBlank { code }
@@ -236,20 +235,12 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         }
     }
     val countries = facets?.countries.orEmpty()
-    // "Ab" (from) and "Bis" (to): newest years first. The "Bis" list starts at the "Ab" year. Decades only in "Ab" (they set both).
+    // One pill: all, single years (newest first), decades and "since" ranges. Each choice is a range (from, to); 0 = no limit.
     val years = facets?.years.orEmpty()
-    val fromOpts = listOf("Alle") + years + DECADES
-    val toOpts = listOf("Alle") + years.filter { state.yearFrom == 0 || (it.toIntOrNull() ?: 0) >= state.yearFrom }
-
-    val browseKind = remember(req) { req.items.firstOrNull()?.kind }
-    // Restore the saved language once, before the first list is computed
-    remember(state) { if (!state.langInit) { state.langInit = true; state.lang = BrowseLangPrefs.get(ctx, browseKind) }; 0 }
-    // T-069: counted in the background ("All movies" can have 60,000 titles), like the other filter choices; the pill appears with the result
-    val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req) {
-        val items = req.items
-        state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
-        value = withContext(Dispatchers.Default) { BrowseLangPrefs.available(items) }.also { state.lastLangs = items to it }
-    }
+    val yearChoices: List<Pair<String, Pair<Int, Int>>> = listOf("Alle" to (0 to 0)) +
+        years.map { it to ((it.toIntOrNull() ?: 0) to (it.toIntOrNull() ?: 0)) } +
+        DECADE_CHOICES + SINCE_CHOICES
+    val yearIdx = yearChoices.indexOfFirst { it.second == (state.yearFrom to state.yearTo) }.coerceAtLeast(0)
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
         value = withContext(Dispatchers.Default) { filterAndSort(req.items, key) }.also { state.lastKey = key; state.lastList = it }
@@ -327,19 +318,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         DropdownPill("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
-                        val fromLabel = if (state.yearFrom == 0) "Alle" else state.yearFrom.toString()
-                        val toLabel = if (state.yearTo == 0) "Alle" else state.yearTo.toString()
-                        DropdownPill("Ab", fromLabel, fromOpts, fromOpts.indexOf(fromLabel).coerceAtLeast(0), active = state.yearFrom != 0, icon = FIcon.Year) { i ->
-                            val o = fromOpts[i]
-                            val dec = decadeRange(o)
-                            when {
-                                i == 0 -> state.yearFrom = 0
-                                dec != null -> { state.yearFrom = dec.first; state.yearTo = dec.second }
-                                else -> { state.yearFrom = o.toInt(); if (state.yearTo != 0 && state.yearTo < state.yearFrom) state.yearTo = 0 }
-                            }
-                        }
-                        DropdownPill("Bis", toLabel, toOpts, toOpts.indexOf(toLabel).coerceAtLeast(0), active = state.yearTo != 0, icon = FIcon.Year) { i ->
-                            state.yearTo = if (i == 0) 0 else toOpts[i].toInt()
+                        DropdownPill("Jahr", yearChoices[yearIdx].first, yearChoices.map { it.first }, yearIdx, active = state.yearFrom != 0 || state.yearTo != 0, icon = FIcon.Year) { i ->
+                            state.yearFrom = yearChoices[i].second.first; state.yearTo = yearChoices[i].second.second
                         }
                     }
                     // #27: opened from a category: this pill shows the category and picking another one replaces the list
