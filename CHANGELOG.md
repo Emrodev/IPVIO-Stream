@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Movies and Series: the Year filter opens a popup with two columns, as in the layout sketch (no colours taken over). Left: single years, "Weitere Jahre" for older ones. Right: "Alle Jahre", a "from – to" pair with a year list, and the decades (2020s, 2010s, …). "Anwenden" applies, "Abbrechen" closes. Not device tested yet
+- Movies and Series: the Year filter opens a popup with two columns (single years on the left, "Alle Jahre", "from – to" and the decades on the right). "from – to" open a number pad for typing the year (1900 to 2100). "Anwenden" applies, "Abbrechen" closes. Not device tested yet
 - Movies: a category opened from the category page shows its name in a "Category" pill. Picking another category there replaces the list (it no longer narrows the first one). The Genre pill is unchanged (#27). Not device tested yet
 - Live TV and Settings: "Combine seasons" is on for new installs; existing installs keep their setting (#151). Not device tested yet
 - Diagnostics: the playlist load report has a second line with the memory side of the size check (Java heap, budget, size per language). Numbers only. Helps with "content too large" reports (#73). Not device tested yet

@@ -161,12 +161,74 @@ private fun yearLabel(from: Int, to: Int): String {
  * Year filter popup (layout of the mock-up, no colours): left single years with "Weitere Jahre", right "Alle Jahre",
  * a "from – to" pair with a year list, and the decades. Nothing applies until "Anwenden".
  */
+/** Number pad for a year (1900 to 2100), same keys as the PIN pad. Four digits set the year. */
+@Composable
+private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> Unit) {
+    var digits by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf<String?>(null) }
+    val start = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { start.requestFocus() } }
+    LaunchedEffect(digits) {
+        if (digits.length == 4) {
+            val y = digits.toIntOrNull() ?: 0
+            if (y in 1900..2100) onSubmit(y) else { err = "1900 bis 2100"; digits = "" }
+        }
+    }
+    BackHandler { onCancel() }
+    fun add(d: Char) { if (digits.length < 4) digits += d }
+    Column(
+        Modifier.height(320.dp).onPreviewKeyEvent { e ->
+            val ne = e.nativeKeyEvent
+            if (ne.action != android.view.KeyEvent.ACTION_DOWN) false
+            else {
+                val kc = ne.keyCode
+                val d = when {
+                    kc in android.view.KeyEvent.KEYCODE_0..android.view.KeyEvent.KEYCODE_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_0)
+                    kc in android.view.KeyEvent.KEYCODE_NUMPAD_0..android.view.KeyEvent.KEYCODE_NUMPAD_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_NUMPAD_0)
+                    else -> null
+                }
+                if (d != null) { add(d); true } else false
+            }
+        },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(title, color = Muted, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(4) { i ->
+                Text(digits.getOrNull(i)?.toString() ?: "–", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(30.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+        err?.let { Text(it, color = DS.Danger, fontSize = 11.sp) }
+        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "ESC").chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { k ->
+                    val ic = when (k) { "DEL" -> AIcon.Backspace; "ESC" -> AIcon.Close; else -> null }
+                    SmallPill(if (ic != null) "" else k, Modifier.width(64.dp).then(if (k == "1") Modifier.focusRequester(start) else Modifier), icon = ic) {
+                        when (k) {
+                            "DEL" -> digits = digits.dropLast(1)
+                            "ESC" -> onCancel()
+                            else -> add(k[0])
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Year filter popup (layout from the sketch, no colours). Left: single years, "Weitere Jahre" for older ones.
+ * Right: "Alle Jahre", "from – to" (opens the number pad), and the decades. Both columns have the same height.
+ * Nothing applies until "Anwenden".
+ */
 @Composable
 private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, Int) -> Unit, onDismiss: () -> Unit) {
     var pFrom by remember { mutableIntStateOf(fromV) }
     var pTo by remember { mutableIntStateOf(toV) }
     var more by remember { mutableStateOf(false) }
-    var pick by remember { mutableStateOf<Boolean?>(null) }   // true = choosing "from", false = "to", null = none
+    var pick by remember { mutableStateOf<Boolean?>(null) }   // true = number pad for "from", false = "to", null = none
     // Full range (this year down to 1950 or the oldest year in the list), so 2025 can be picked even when the
     // titles carry no year. Titles without a year are not matched by a year filter.
     val yrs = remember(years) {
@@ -176,53 +238,43 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
         (top downTo bottom).toList()
     }
     val shape = RoundedCornerShape(DS.RadiusM)
-    val listH = 260.dp          // both columns have the same height, so the popup never grows off the screen
-    val btnH = Modifier.fillMaxWidth().height(34.dp)
+    val colH = 320.dp
+    val rowH = Modifier.fillMaxWidth().height(34.dp)
+    fun pickYear(y: Int) { pFrom = y; pTo = y }
     Popup(alignment = Alignment.Center, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
-            Modifier.width(380.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.width(370.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Einzelnes Jahr", color = Muted, fontSize = 11.sp)
-                    if (!more) {
-                        LazyColumn(Modifier.height(listH), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            items(yrs.take(8)) { y ->
-                                FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, compact = true, modifier = btnH) { pFrom = y; pTo = y; pick = null }
-                            }
-                            item { FocusButton("Weitere Jahre", compact = true, modifier = btnH) { more = true } }
-                        }
-                    } else {
-                        LazyColumn(Modifier.height(listH), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            items(yrs) { y ->
-                                FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, compact = true, modifier = btnH) { pFrom = y; pTo = y; pick = null }
-                            }
-                        }
-                    }
+            val p = pick
+            if (p != null) {
+                YearNumPad(if (p) "Von" else "Bis", onSubmit = { y ->
+                    if (p) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y } else pTo = y
+                    pick = null
+                }, onCancel = { pick = null })
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Einzelnes Jahr", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text("Zeitraum", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 }
-                Column(Modifier.weight(1f).height(listH + 20.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Zeitraum", color = Muted, fontSize = 11.sp)
-                    FocusButton("Alle Jahre", compact = true, modifier = btnH) { pFrom = 0; pTo = 0; pick = null }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FocusButton(if (pFrom == 0) "20xx" else "$pFrom", compact = true, modifier = Modifier.weight(1f).height(34.dp)) { pick = true }
-                        Text("–", color = Muted, fontSize = 13.sp)
-                        FocusButton(if (pTo == 0) "20xx" else "$pTo", compact = true, modifier = Modifier.weight(1f).height(34.dp)) { pick = false }
-                    }
-                    val p = pick
-                    if (p != null) {
-                        val opts = if (p) yrs else yrs.filter { pFrom == 0 || it >= pFrom }
-                        LazyColumn(Modifier.height(listH - 80.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            items(opts) { y ->
-                                FocusButton("$y", compact = true, modifier = btnH) {
-                                    if (p) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y } else pTo = y
-                                    pick = null
-                                }
-                            }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Left column: single years, scrolls when "Weitere Jahre" is pressed
+                    LazyColumn(Modifier.weight(1f).height(colH), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(if (more) yrs else yrs.take(7)) { y ->
+                            FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, compact = true, modifier = rowH) { pickYear(y) }
                         }
-                    } else {
+                        if (!more) item { FocusButton("Weitere Jahre", compact = true, modifier = rowH) { more = true } }
+                    }
+                    // Right column: all years, from – to, decades
+                    Column(Modifier.weight(1f).height(colH), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FocusButton("Alle Jahre", compact = true, modifier = rowH) { pFrom = 0; pTo = 0 }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FocusButton(if (pFrom == 0) "20xx" else "$pFrom", compact = true, modifier = Modifier.weight(1f).height(34.dp)) { pick = true }
+                            Text("–", color = Muted, fontSize = 13.sp)
+                            FocusButton(if (pTo == 0) "20xx" else "$pTo", compact = true, modifier = Modifier.weight(1f).height(34.dp)) { pick = false }
+                        }
                         DECADE_CHOICES.forEach { (label, r) ->
-                            FocusButton(label, compact = true, modifier = btnH) { pFrom = r.first; pTo = r.second; pick = null }
+                            FocusButton(label, compact = true, modifier = rowH) { pFrom = r.first; pTo = r.second }
                         }
                     }
                 }
