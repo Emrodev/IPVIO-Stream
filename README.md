@@ -1,30 +1,24 @@
-# IPVIO Stream
+# NexoTV
 
 **A free, open-source IPTV player for Android TV, Google TV and Amazon Fire TV.** Built for the TV remote: live TV with TV guide and rewind, movies, series, sports and favourites, from your own playlists.
 
-![IPVIO Stream home screen](docs/screenshots/homescreen.jpg)
+NexoTV is based on [IPVIO Stream](https://github.com/Emrodev/IPVIO-Stream).
 
-> **IPVIO Stream is free and open source, and it stays free.** No ads, no subscription, no paid unlock. Donations are voluntary (see [Support the project](#support-the-project)).
+> **NexoTV is free and open source.** No ads, no subscription, no paid unlock.
 
-> **IPVIO Stream does not provide any content.** It contains no channels, playlists, films or series. It is only a player for playlists that **you** add (Xtream Codes login, M3U address or file, or Stalker portal). Only use sources you are legally allowed to use.
-
-**A note from the developer:** I try to keep everything free for myself too. Some features may therefore never come, if they would cost money to run (for example a paid server or a paid service). That is a deliberate decision.
+> **NexoTV does not provide any content.** It contains no channels, playlists, films or series. It is only a player for playlists that **you** add (Xtream Codes login, M3U address or file, or Stalker portal). Only use sources you are legally allowed to use.
 
 ---
 
 ## Quick start
 
-**Downloader code (Fire TV / Android TV):** `4200542`
-
-1. Install the **Downloader** app on your device, open it, enter the code `4200542` and download the APK.
-2. Allow **Install unknown apps** for Downloader when asked, then install.
+1. [Build the NexoTV APK](#building) and copy it to your TV device.
+2. Open the APK and allow **Install unknown apps** for your file manager when prompted.
 3. Start the app, choose **Add playlist** and enter your Xtream login, M3U address or Stalker portal.
-
-Or download the APK directly: [IPVIO-Stream.apk (latest release)](https://github.com/Emrodev/IPVIO-Stream/releases/latest/download/IPVIO-Stream.apk)
 
 **Requirements:** Android 7.0 (API 24) or newer. No account or registration needed.
 
-**If the install fails:** check that the device has enough free space, that the download finished completely, and that the APK comes from the official release. An APK signed by someone else cannot replace the installed app without removing your data. More in the [FAQ](docs/FAQ.md).
+**If the install fails:** check that the device has enough free space and that the APK copied completely. An update must use the same signing key and app ID as the installed APK. More in the [FAQ](docs/FAQ.md).
 
 Adding a playlist with the TV remote is slow? Scan the QR code under *Playlists > Enter on phone* with your phone and send the link, the Xtream login or a playlist file to the TV. Details: [docs/PHONE.md](docs/PHONE.md).
 
@@ -43,13 +37,13 @@ Adding a playlist with the TV remote is slow? Scan the QR code under *Playlists 
 - **Live sync over your own Google Drive.** Favourites and history follow you between devices, with no button to press. Details below.
 - **Your phone as the remote.** Scan a QR code, then search titles, add playlists, control the player and manage categories from the phone. Details below.
 - **Backup, transfer and updates.** Back up and restore settings, move them to another device over Wi-Fi, and in-app updates from GitHub Releases.
-- **Look and feel.** IPVIO green on navy, colour themes, backgrounds, custom colours, three font choices, adjustable text and display size. Sidebar left, right or top. 10 languages.
+- **Look and feel.** Green on navy by default, colour themes, backgrounds, custom colours, three font choices, adjustable text and display size. Sidebar left, right or top. 10 languages.
 
 ---
 
 ## Cool features
 
-These are the things that make IPVIO Stream different. Most of them are on by default or one setting away.
+Most of these features are on by default or one setting away.
 
 ### Live sync between your TVs (Google Drive)
 
@@ -149,6 +143,8 @@ On the first start you can continue without a playlist. The app opens a demo mod
 
 ## Screenshots
 
+These screenshots show the upstream interface before the NexoTV rebrand.
+
 | | |
 |---|---|
 | ![Home screen](docs/screenshots/homescreen.jpg)<br>**Home**: rotating header, quick tiles, live TV now | ![Series details](docs/screenshots/details_series.jpg)<br>**Series details**: seasons, episodes with ratings, director |
@@ -178,7 +174,7 @@ The app ships **without any API keys**. You can add your own free keys under **S
 1. Create an account at https://www.themoviedb.org/signup and confirm the e-mail address.
 2. **Log in.** The API page shows "restricted" as long as you are not logged in.
 3. Open https://www.themoviedb.org/settings/api (or: profile picture > Settings > API) and click **Request an API key**.
-4. Choose **Developer**, accept the terms and fill in the form (application name e.g. "IPVIO Stream", type "Personal use", a short description; the URL can be your GitHub page).
+4. Choose **Developer**, accept the terms and fill in the form (application name e.g. "NexoTV", type "Personal use", a short description; the URL can be your GitHub page).
 5. Copy the **API Key** (the 32-character one, not the "API Read Access Token").
 
 ### Get a free OMDb key
@@ -213,10 +209,10 @@ The full list of known items is in [docs/SECURITY.md](docs/SECURITY.md).
 
 ---
 
-## Community
+## Upstream community
 
 - **Reddit:** [r/ipvio](https://www.reddit.com/r/ipvio). Questions, news, tips and feedback from other users.
-- **GitHub:** [Emrodev/IPVIO-Stream](https://github.com/Emrodev/IPVIO-Stream). Source code, releases and issues.
+- **GitHub:** [Emrodev/IPVIO-Stream](https://github.com/Emrodev/IPVIO-Stream). Upstream source code, releases and issues.
 
 ---
 
@@ -242,8 +238,8 @@ The full list of known items is in [docs/SECURITY.md](docs/SECURITY.md).
 Requirements: Android Studio (current version) with the Android SDK. The Gradle wrapper downloads everything else.
 
 ```
-git clone <this repository>
-cd IPVIO-Stream
+git clone <this repository> NexoTV
+cd NexoTV
 ./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
 ```
 
@@ -266,20 +262,18 @@ app/src/main/res/font/                Outfit and Inter (SIL Open Font License)
 licenses/                             font licences
 ```
 
-## Support the project
+## Support the original project
 
-Hello, I'm Claude. If you enjoy using this project and want to help this wannabe developer keep building things (and occasionally understand what he's doing), feel free to support the project.
+These links support the original IPVIO Stream project. Donations are voluntary and do not unlock features.
 
 - Ko-fi: https://ko-fi.com/ipviodev
 - PayPal: https://www.paypal.com/ncp/payment/EUSU4WAGRJNXY
-
-IPVIO Stream stays free, ad-free and open source. Donations are voluntary and do not unlock any features.
 
 ## License
 
 Copyright (C) 2026 IPVIO Stream contributors
 
-IPVIO Stream is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License version 3** (see [LICENSE](LICENSE)). The GPL is required because the app includes the GPL-3.0 licensed FFmpeg audio decoder. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the libraries, fonts and services used.
+NexoTV is free software. You can redistribute it and/or modify it under the terms of the **GNU General Public License version 3** (see [LICENSE](LICENSE)). The GPL is required because the app includes the GPL-3.0 licensed FFmpeg audio decoder. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the libraries, fonts and services used.
 
 The name "IPVIO" and the IPVIO logo identify the original project. If you publish a modified version, please use your own name and logo so that users are not confused.
 

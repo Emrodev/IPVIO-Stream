@@ -4,8 +4,8 @@ Short answers to common questions. For the settings themselves see [SETTINGS.md]
 
 ## General
 
-**Is IPVIO Stream free?**
-Yes. It is free and open source (GPL-3.0). It is ad-free, and donations are voluntary and unlock nothing. The developer tries to keep everything free for himself too. Some features may therefore not come at all, if they would cost money to run (for example a paid service). That is a deliberate decision, not an oversight.
+**Is NexoTV free?**
+Yes. It is free and open source (GPL-3.0). It is ad-free, and donations are voluntary and unlock nothing.
 
 **Does the app include channels, films or series?**
 No. It is only a player. You add your own legal playlist (Xtream Codes, M3U or Stalker portal).
@@ -14,7 +14,7 @@ No. It is only a player. You add your own legal playlist (Xtream Codes, M3U or S
 The app is designed for TV and the remote. On phones and tablets it runs in landscape: tap the video to show the controls, double-tap left or right to skip, double-tap in the middle to pause.
 
 **Where can I ask questions or get news?**
-On Reddit: [r/ipvio](https://www.reddit.com/r/ipvio). The source code and issues are on GitHub: [Emrodev/IPVIO-Stream](https://github.com/Emrodev/IPVIO-Stream).
+The original IPVIO Stream project has a community on [r/ipvio](https://www.reddit.com/r/ipvio) and its own [GitHub repository](https://github.com/Emrodev/IPVIO-Stream).
 
 **Why is the app GPL-3.0?**
 It includes the Jellyfin FFmpeg audio decoder (GPL-3.0), which is needed for AC3/E-AC3/DTS sound. Derived works must stay open source under the same license.
@@ -25,7 +25,7 @@ For your own modified version, please choose another name and logo.
 ## Installing and updating
 
 **How do I install the APK on Fire TV / Android TV?**
-Use the Downloader app with the code **4200542**, or enable "Install unknown apps" for a file manager and open the APK from the Releases page.
+Build the NexoTV APK using the [README](../README.md#building), copy it to your TV and open it in a file manager. Allow "Install unknown apps" for the file manager if prompted.
 
 **Which Android version do I need?**
 Android 7.0 (API 24) or newer.
@@ -34,7 +34,7 @@ Android 7.0 (API 24) or newer.
 No, as long as the new APK is signed with the same key as the installed one (see [RELEASE.md](RELEASE.md)). The app offers updates itself, from the GitHub release.
 
 **The update does not install and says the signature does not match.**
-Install the APK from the official release. An APK signed by someone else cannot replace the installed app without removing your data.
+Use an APK signed with the same key as the installed app. An APK signed by someone else cannot replace it in place.
 
 ## Playlists
 

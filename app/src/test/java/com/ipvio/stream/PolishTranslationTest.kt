@@ -18,4 +18,11 @@ class PolishTranslationTest {
         I18nCore.loadColumn(pl, DictPl9)
         assertEquals("Pobierz kopię zapasową", I18nCore.translate("Sicherung herunterladen", pl))
     }
+
+    @Test fun aboutNexoTvKeepsItsPolishTranslation() {
+        I18nCore.load(DictC, DictD)
+        I18nCore.loadColumn(pl, DictPl1)
+        assertEquals("O NexoTV", I18nCore.translate("Über NexoTV", pl))
+        assertEquals("NexoTV · wersja", I18nCore.translate("NexoTV · Version", pl))
+    }
 }

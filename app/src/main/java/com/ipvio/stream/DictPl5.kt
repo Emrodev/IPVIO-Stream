@@ -8,7 +8,7 @@ Heute keine Spiele deiner Favoriten.¦Dziś brak meczów Twoich ulubionych.
 Noch keine Teams gemerkt. Im Team Center gibt es „Team merken“.¦Brak zapisanych drużyn. Użyj „Zapisz drużynę” w Centrum drużyny.
 Design und Farbe¦Wygląd i kolor
 Berechtigung erteilt. Der Autostart ist bereit.¦Uprawnienie przyznane. Autostart jest gotowy.
-Berechtigung fehlt noch. Bitte „Einstellung öffnen“ wählen und IPVIO Stream erlauben.¦Nadal brak uprawnienia. Wybierz „Otwórz ustawienie” i zezwól IPVIO Stream.
+Berechtigung fehlt noch. Bitte „Einstellung öffnen“ wählen und NexoTV erlauben.¦Nadal brak uprawnienia. Wybierz „Otwórz ustawienie” i zezwól NexoTV.
 Hauptliste¦lista główna
 zusätzlich angezeigt¦pokazywana też
 Nicht mehr zusätzlich anzeigen¦Przestań pokazywać dodatkowo

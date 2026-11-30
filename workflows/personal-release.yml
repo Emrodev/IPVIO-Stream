@@ -45,28 +45,29 @@ jobs:
           OMDB_KEY: ${{ secrets.OMDB_KEY }}
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           UPDATE_REPO: ${{ secrets.UPDATE_REPO }}
-          # Build number of this run: the APK itself must carry the version code that update.json announces
-          VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew --no-daemon assembleDebug
       - name: Collect APK, version and update.json
         id: pack
+        env:
+          RELEASE_NOTES: ${{ inputs.notes }}
         run: |
-          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
-          cp "$APK" ipvio-stream.apk
-          NAME=$(grep -oE 'versionName *= *"[^"]+"' app/build.gradle.kts | sed 's/.*"\(.*\)"/\1/')
+          APK_DIR=app/build/outputs/apk/debug
+          META="$APK_DIR/output-metadata.json"
+          APK=$(jq -er '.elements | select(length == 1) | .[0].outputFile' "$META")
+          NAME=$(jq -er '.elements[0].versionName' "$META")
+          VC=$(jq -er '.elements[0].versionCode' "$META")
+          cp "$APK_DIR/$APK" ipvio-stream.apk
           SHA=$(sha256sum ipvio-stream.apk | cut -d' ' -f1)
-          # The build number keeps every personal build apart, also within one app version
-          TAG="pl-$NAME-${{ github.run_number }}"
-          # Every build counts as newer than the last one, also within the same app version
-          VC=${{ github.run_number }}
-          NOTES=$(printf '%s' "${{ inputs.notes }}" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().strip()))')
-          printf '{"versionCode": %s, "versionName": "%s-pl.%s", "apk": "ipvio-stream.apk", "sha256": "%s", "notes": %s}\n' \
-            "$VC" "$NAME" "${{ github.run_number }}" "$SHA" "$NOTES" > update.json
+          TAG="pl-$NAME-$VC"
+          jq -n --argjson code "$VC" --arg name "$NAME" --arg sha "$SHA" --arg notes "$RELEASE_NOTES" \
+            '{versionCode: $code, versionName: $name, apk: "ipvio-stream.apk", sha256: $sha, notes: $notes}' > update.json
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           cat update.json
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+          RELEASE_TAG: ${{ steps.pack.outputs.tag }}
         run: |
-          gh release create "${{ steps.pack.outputs.tag }}" ipvio-stream.apk update.json \
-            --title "${{ steps.pack.outputs.tag }}" --notes "${{ inputs.notes }}" --latest
+          gh release create "$RELEASE_TAG" ipvio-stream.apk update.json \
+            --target "$GITHUB_SHA" --title "$RELEASE_TAG" --notes "$RELEASE_NOTES" --latest

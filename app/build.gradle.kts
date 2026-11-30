@@ -39,12 +39,9 @@ android {
         applicationId = "com.ipvio.stream"
         minSdk = 24
         targetSdk = 37
-        // Raise both for every release; the GitHub release tag must match versionName (e.g. tag "v1.1").
-        // Personal build: VERSION_CODE from the release workflow, so every build counts as newer (empty = the project's)
-        versionCode = (secret("VERSION_CODE").toIntOrNull() ?: 18)
-        versionName = "1.5.2"
-        // Name under the icon; the debug build overrides it (see buildTypes)
-        manifestPlaceholders["appLabel"] = "IPVIO Stream"
+        // Increase versionCode for every published APK that should install as an update.
+        versionCode = 19
+        versionName = "1.5.3"
 
         buildConfigField("String", "TMDB_KEY", "\"${secret("TMDB_KEY")}\"")
         buildConfigField("String", "OMDB_KEY", "\"${secret("OMDB_KEY")}\"")
@@ -66,11 +63,9 @@ android {
     }
 
     buildTypes {
-        // Test build (Run in Android Studio / debug APK): own app ID, so the private IPVIO app on the TV
-        // is not overwritten. Both apps can be installed side by side (own data, own name).
+        // Debug and release builds have separate app IDs and can be installed side by side with their own data.
         debug {
             applicationIdSuffix = ".test"
-            manifestPlaceholders["appLabel"] = "IPVIO Stream"
             // Personal build: with a keystore (GitHub secrets, see build.yml) every test build is signed with the same
             // key, so a new build installs over the old one and keeps its data. Without one: the usual debug key.
             if (hasKeystore) signingConfig = signingConfigs.getByName("release")

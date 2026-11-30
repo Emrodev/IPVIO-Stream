@@ -24,6 +24,10 @@
 - Polish: every dictionary text has a Polish translation, including the phone pages
 - CI: GitHub Actions on Node 24 (checkout v7, setup-java v6, setup-gradle v6, upload-artifact v7)
 
+## 1.5.3 (versionCode 19)
+- The app is now called NexoTV, with a new launcher icon, TV banner and logo on the startup and setup screens.
+- Personal releases use the version code of the built APK in the update manifest.
+
 ## 1.5.2 (versionCode 18)
 - Profiles: "Add profile" asks for an optional 4-digit PIN (entered twice). A profile with a PIN is locked: its PIN is asked when it is opened, and adult content is hidden there (B-018, T-078). Not device tested yet
 - Sports Hub: the games of each league appear as soon as that league answers, instead of waiting for all leagues (B-017, T-077). Not device tested yet
