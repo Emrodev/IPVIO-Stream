@@ -183,6 +183,67 @@ private fun yearLabel(from: Int, to: Int): String {
     }
 }
 
+/** Number pad for a year (1900 to 2100), same keys as the PIN pad. Four digits set the year. */
+@Composable
+private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> Unit) {
+    var digits by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf<String?>(null) }
+    val start = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { start.requestFocus() } }
+    LaunchedEffect(digits) {
+        if (digits.length == 4) {
+            val y = digits.toIntOrNull() ?: 0
+            if (y in 1900..2100) onSubmit(y) else { err = Lang.tr("1900 bis 2100"); digits = "" }
+        }
+    }
+    BackHandler { onCancel() }
+    fun add(d: Char) { if (digits.length < 4) digits += d }
+    Column(
+        Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+            val ne = e.nativeKeyEvent
+            if (ne.action != android.view.KeyEvent.ACTION_DOWN) false
+            else {
+                val kc = ne.keyCode
+                val d = when {
+                    kc in android.view.KeyEvent.KEYCODE_0..android.view.KeyEvent.KEYCODE_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_0)
+                    kc in android.view.KeyEvent.KEYCODE_NUMPAD_0..android.view.KeyEvent.KEYCODE_NUMPAD_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_NUMPAD_0)
+                    else -> null
+                }
+                if (d != null) { add(d); true } else false
+            }
+        },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(Lang.tr(title), color = Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            repeat(4) { i ->
+                Text(digits.getOrNull(i)?.toString() ?: "–", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(26.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            Spacer(Modifier.weight(1f))
+        }
+        err?.let { Text(it, color = DS.Danger, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "ESC").chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                row.forEach { k ->
+                    val ic = when (k) { "DEL" -> AIcon.Backspace; "ESC" -> AIcon.Close; else -> null }
+                    SmallPill(if (ic != null) "" else k, Modifier.width(60.dp).then(if (k == "1") Modifier.focusRequester(start) else Modifier), icon = ic) {
+                        when (k) {
+                            "DEL" -> digits = digits.dropLast(1)
+                            "ESC" -> onCancel()
+                            else -> add(k[0])
+                        }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
 /** Compact button of the year popup: same colours and focus state as [FocusButton], smaller text and height. */
 @Composable
 private fun YearChip(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
