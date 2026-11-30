@@ -12,6 +12,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -165,8 +167,8 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
     var pTo by remember { mutableIntStateOf(toV) }
     var more by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<Boolean?>(null) }   // true = choosing "from", false = "to", null = none
-    // Always the full range (this year down to 1950 or the oldest year in the list), so 2025 can be picked even when
-    // the titles of this list carry no year. Titles without a year are not matched by a year filter.
+    // Full range (this year down to 1950 or the oldest year in the list), so 2025 can be picked even when the
+    // titles carry no year. Titles without a year are not matched by a year filter.
     val yrs = remember(years) {
         val known = years.mapNotNull { it.toIntOrNull() }
         val top = maxOf(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR), known.maxOrNull() ?: 0)
@@ -174,46 +176,60 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
         (top downTo bottom).toList()
     }
     val shape = RoundedCornerShape(DS.RadiusM)
+    val listH = 260.dp          // both columns have the same height, so the popup never grows off the screen
+    val btnH = Modifier.fillMaxWidth().height(34.dp)
     Popup(alignment = Alignment.Center, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
-            Modifier.width(440.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(12.dp),
+            Modifier.width(380.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Einzelnes Jahr", color = Muted, fontSize = 12.sp)
-                    yrs.take(if (more) yrs.size else 8).forEach { y ->
-                        FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, compact = true, modifier = Modifier.fillMaxWidth()) { pFrom = y; pTo = y; pick = null }
+                    Text("Einzelnes Jahr", color = Muted, fontSize = 11.sp)
+                    if (!more) {
+                        LazyColumn(Modifier.height(listH), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            items(yrs.take(8)) { y ->
+                                FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, compact = true, modifier = btnH) { pFrom = y; pTo = y; pick = null }
+                            }
+                            item { FocusButton("Weitere Jahre", compact = true, modifier = btnH) { more = true } }
+                        }
+                    } else {
+                        LazyColumn(Modifier.height(listH), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            items(yrs) { y ->
+                                FocusButton((if (pFrom == y && pTo == y) "✓ " else "") + y, compact = true, modifier = btnH) { pFrom = y; pTo = y; pick = null }
+                            }
+                        }
                     }
-                    if (!more && yrs.size > 8) FocusButton("Weitere Jahre", compact = true, modifier = Modifier.fillMaxWidth()) { more = true }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Zeitraum", color = Muted, fontSize = 12.sp)
-                    FocusButton("Alle Jahre", compact = true, modifier = Modifier.fillMaxWidth()) { pFrom = 0; pTo = 0; pick = null }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FocusButton(if (pFrom == 0) "20xx" else "$pFrom", compact = true, modifier = Modifier.weight(1f)) { pick = true }
-                        Text("–", color = Muted, fontSize = 14.sp)
-                        FocusButton(if (pTo == 0) "20xx" else "$pTo", compact = true, modifier = Modifier.weight(1f)) { pick = false }
+                Column(Modifier.weight(1f).height(listH + 20.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Zeitraum", color = Muted, fontSize = 11.sp)
+                    FocusButton("Alle Jahre", compact = true, modifier = btnH) { pFrom = 0; pTo = 0; pick = null }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FocusButton(if (pFrom == 0) "20xx" else "$pFrom", compact = true, modifier = Modifier.weight(1f).height(34.dp)) { pick = true }
+                        Text("–", color = Muted, fontSize = 13.sp)
+                        FocusButton(if (pTo == 0) "20xx" else "$pTo", compact = true, modifier = Modifier.weight(1f).height(34.dp)) { pick = false }
                     }
-                    pick?.let { isFrom ->
-                        val opts = if (isFrom) yrs else yrs.filter { pFrom == 0 || it >= pFrom }
-                        Column(Modifier.height(170.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            opts.forEach { y ->
-                                FocusButton("$y", compact = true, modifier = Modifier.fillMaxWidth()) {
-                                    if (isFrom) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y } else pTo = y
+                    val p = pick
+                    if (p != null) {
+                        val opts = if (p) yrs else yrs.filter { pFrom == 0 || it >= pFrom }
+                        LazyColumn(Modifier.height(listH - 80.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            items(opts) { y ->
+                                FocusButton("$y", compact = true, modifier = btnH) {
+                                    if (p) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y } else pTo = y
                                     pick = null
                                 }
                             }
                         }
-                    }
-                    DECADE_CHOICES.forEach { (label, r) ->
-                        FocusButton(label, compact = true, modifier = Modifier.fillMaxWidth()) { pFrom = r.first; pTo = r.second; pick = null }
+                    } else {
+                        DECADE_CHOICES.forEach { (label, r) ->
+                            FocusButton(label, compact = true, modifier = btnH) { pFrom = r.first; pTo = r.second; pick = null }
+                        }
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
-                FocusButton("Abbrechen", compact = true) { onDismiss() }
-                FocusButton("Anwenden", compact = true, primary = true) { onApply(pFrom, pTo) }
+                FocusButton("Abbrechen", compact = true, modifier = Modifier.height(34.dp)) { onDismiss() }
+                FocusButton("Anwenden", compact = true, primary = true, modifier = Modifier.height(34.dp)) { onApply(pFrom, pTo) }
             }
         }
     }
