@@ -1,4 +1,6 @@
-Last update: 2026-11-26 (T-069 screen opening, start and search typing speed). Read `CLAUDE.md` first, then this file.
+Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
+
+Last update: 2026-11-30, T-082 (`docs/tasks/T-082-open-issues-triage.md`). All 28 open issues checked against the code on `main` 1.5.2. Nine have a fix in the code that is not device tested (#152, #67, #109, #112, #125, #10, #25, #145, #151), one needs a check (#96, #27). Seven need a maintainer decision (#69 security, #68 CI, #129, #131, #130, #118, plus the feature plans in section C). Nothing closed or commented on GitHub. Next: maintainer answers the questions in T-082 section B; device test steps 2 to 7 in the file. Next free task ID: T-083.
 Last update: 2026-11-25 (T-067 missing content and EPG matching, T-068 playlist switch and parser speed). Read `CLAUDE.md` first, then this file.
 Last update: 2026-11-23 (T-051 to T-054, analysis and plans for four user issues). Read `CLAUDE.md` first, then this file.
 Last update: 2026-11-23 (T-051 stage 3, fixes after the test build). Read `CLAUDE.md` first, then this file.
