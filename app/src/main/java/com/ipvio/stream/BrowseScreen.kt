@@ -389,6 +389,20 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             }
     ) {
         Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = 32.dp, vertical = DS.PageY)) {
+            // T-079: chips for the active filters (OK removes one), "Zurücksetzen" removes all; only shown while a filter is on
+            val chips = buildList<Triple<String, String, () -> Unit>> {
+                if (state.sort != req.sort) add(Triple("sort", SORTS[state.sort]) { state.sort = req.sort })
+                if (state.minRi != 0) add(Triple("rating", RATING_LABELS[state.minRi]) { state.minRi = 0 })
+                if (state.yearFrom != 0 || state.yearTo != 0) add(Triple("year", yearLabel(state.yearFrom, state.yearTo)) { state.yearFrom = 0; state.yearTo = 0 })
+                state.genre?.let { g -> add(Triple("genre", g) { state.genre = null }) }
+                countries.firstOrNull { it.first == state.country }?.let { c -> add(Triple("country", c.second) { state.country = null }) }
+                if (state.lang != null) add(Triple("lang", if (state.lang == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(state.lang!!))
+                    { state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null) })
+                if (state.source >= 0) PlaylistStore.sourceNames.getOrNull(state.source)?.let { n -> add(Triple("source", n) { state.source = -1 }) }
+            }
+            // The focus moves to its new place BEFORE the chip is removed (otherwise Compose briefly picks the sidebar):
+            // to the last other chip, or to the first filter tile when no other chip is left.
+            val chipReq = remember { mutableMapOf<String, FocusRequester>() }
             // T-071: title, counter and filters in one card (title next to the filters, no extra title line above)
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusM)).background(Surf2.copy(alpha = 0.55f))
@@ -491,20 +505,6 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     }
                 }
             }
-            // T-079: chips for the active filters (OK removes one), "Zurücksetzen" removes all; only shown while a filter is on
-            val chips = buildList<Triple<String, String, () -> Unit>> {
-                if (state.sort != req.sort) add(Triple("sort", SORTS[state.sort]) { state.sort = req.sort })
-                if (state.minRi != 0) add(Triple("rating", RATING_LABELS[state.minRi]) { state.minRi = 0 })
-                if (state.yearFrom != 0 || state.yearTo != 0) add(Triple("year", yearLabel(state.yearFrom, state.yearTo)) { state.yearFrom = 0; state.yearTo = 0 })
-                state.genre?.let { g -> add(Triple("genre", g) { state.genre = null }) }
-                countries.firstOrNull { it.first == state.country }?.let { c -> add(Triple("country", c.second) { state.country = null }) }
-                if (state.lang != null) add(Triple("lang", if (state.lang == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(state.lang!!))
-                    { state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null) })
-                if (state.source >= 0) PlaylistStore.sourceNames.getOrNull(state.source)?.let { n -> add(Triple("source", n) { state.source = -1 }) }
-            }
-            // The focus moves to its new place BEFORE the chip is removed (otherwise Compose briefly picks the sidebar):
-            // to the last other chip, or to the first filter tile when no other chip is left.
-            val chipReq = remember { mutableMapOf<String, FocusRequester>() }
             if (chips.isNotEmpty()) {
                 LazyRow(
                     Modifier.fillMaxWidth(),
