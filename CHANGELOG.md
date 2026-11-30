@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Settings: holding Down at the end of a settings page stops there (B-014 fixed for remotes without a repeat count). Not device tested yet
+- Downloads page: one row per series with its episodes below ("Show episodes"), and movies play from the row. Pausing and resuming is one button, so the focus stays on it and the label changes at once (B-025, T-085). Not device tested yet
+- Series: back from the player opens the season and episode that played last (B-026, T-085). Not device tested yet
+- Phone page: the content modes are in English (B-022). Not device tested yet
 - Downloads: Settings > Storage > "Download location" chooses where the downloads are stored: internal storage or an SD card / USB stick, with the free space shown. Moving the downloads copies them, then the app restarts; if the copy fails, they stay where they were. Refused while something plays or downloads (T-084, B-024). Not device tested yet
 - Playlists: a Stalker playlist is edited with its portal address, MAC address, serial number and device IDs in the edit window (T-083). Not device tested yet
 - Diagnostics log: the playlist load steps (cache, parsed, stored list, load failed) are written to Settings > Diagnostics > Log, not only to the system log (T-083). Not device tested yet

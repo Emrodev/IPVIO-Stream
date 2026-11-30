@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.media3.datasource.DataSpec
 import androidx.media3.common.MimeTypes
@@ -48,6 +49,10 @@ object DownloadStore {
 
     /** Progress per download id (observable). */
     val progress = mutableStateMapOf<String, Int>()
+
+    /** T-085: raised on every change of a download (pause, resume, finish, removal); screens read it to redraw. */
+    var version by mutableIntStateOf(0)
+        private set
 
     private var manager: DownloadManager? = null
     private var store: SimpleCache? = null
@@ -173,6 +178,7 @@ object DownloadStore {
         m.addListener(object : DownloadManager.Listener {
             override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) = update(download)
             override fun onDownloadRemoved(manager: DownloadManager, download: Download) {
+                version++
                 progress.remove(download.request.id)
                 doneIds.remove(download.request.uri.toString())
             }
@@ -184,6 +190,7 @@ object DownloadStore {
     }
 
     private fun update(d: Download) {
+        version++
         val addr = d.request.uri.toString()
         if (d.state == Download.STATE_COMPLETED) doneIds[addr] = d.request.id
         else if (d.state != Download.STATE_DOWNLOADING) doneIds.remove(addr)

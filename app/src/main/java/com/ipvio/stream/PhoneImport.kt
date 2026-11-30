@@ -441,7 +441,7 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                 val b = playlistEdit
                 when (val c = codeOk(code)) {
                     200 -> if (b == null) html(404, PhoneEditLogic.failedPage("Not available on the TV.")) else {
-                        val modes = PlaylistMode.labels
+                        val modes = PhoneEditLogic.MODE_LABELS
                         html(200, PhoneEditLogic.editPage(b.rows(), code, modes))
                     }
                     403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))

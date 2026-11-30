@@ -14,6 +14,9 @@ object PhoneEditLogic {
     /** Shown when the address of the edit dialog is not valid (German key, see DictT082). */
     const val ADDRESS_INVALID = "Adresse ist ungültig. Beginnt mit http:// oder https://."
 
+    /** Content modes on the phone page (English, the phone pages are English); same order as PlaylistMode 0..2. */
+    val MODE_LABELS = listOf("Live TV + movies & series", "Live TV only", "Movies & series only")
+
     /** Kinds of playlist as the phone page knows them. */
     const val KIND_M3U = "m3u"
     const val KIND_XTREAM = "xtream"

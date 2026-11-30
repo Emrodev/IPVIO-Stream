@@ -281,35 +281,68 @@ fun DownloadsSettings(ctx: Context) {
 /** The list of all downloads with queue actions (used by the settings page and by the Downloads tab). */
 @Composable
 fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) {
-    // Reading the progress map makes the list update while a download runs
+    // T-085: reading the version redraws the list on every change (pause, resume, finish) – not only when the count changes
+    run { DownloadStore.version }
     val rows = run { DownloadStore.progress.size; DownloadStore.entries(ctx) }
     if (rows.isEmpty()) {
         Text("Keine Downloads.", color = Muted, fontSize = 16.sp)
         return
     }
     Text("Gesamt: " + SettingsLogic.fmtBytes(rows.sumOf { it.bytes }), color = Accent2, fontSize = 15.sp)
-    rows.forEach { r ->
-        val status = when (r.state) {
-            DownloadState.COMPLETED -> "Fertig"
-            DownloadState.FAILED -> "Fehlgeschlagen"
-            DownloadState.STOPPED -> "Pausiert"
-            DownloadState.QUEUED -> "Wartet"
-            else -> Lang.tr("Lädt {0} %").replace("{0}", (DownloadStore.progress[r.id] ?: 0).toString())
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.width(420.dp)) {
-                Text(raw = true, text = r.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(status + "  ·  " + SettingsLogic.fmtBytes(r.bytes), color = Muted, fontSize = 13.sp)
+    if (onPlay == null) {
+        rows.forEach { DownloadRow(ctx, it, null) }
+    } else {
+        // T-085: one row per series (its episodes open below it) and one row per movie
+        var openKey by remember { mutableStateOf<String?>(null) }
+        val groups = DownloadGroupLogic.group(rows) { it.title }
+        val open = openKey?.let { k -> groups.firstOrNull { it.first == k } }
+        if (open == null) {
+            groups.forEach { (key, list) ->
+                if (DownloadGroupLogic.seriesName(list.first().title) != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Column(Modifier.width(420.dp)) {
+                            Text(raw = true, text = key, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(list.size.toString() + " · " + SettingsLogic.fmtBytes(list.sumOf { it.bytes }), color = Muted, fontSize = 13.sp)
+                        }
+                        PillButton("Folgen anzeigen", light = true) { openKey = key }
+                    }
+                } else {
+                    list.forEach { DownloadRow(ctx, it, onPlay) }
+                }
             }
-            // Queue actions: pause or continue, retry after a failure, delete
-            if (r.state == DownloadState.COMPLETED && onPlay != null) PillButton("Abspielen", light = true) { onPlay(r) }
-            if (r.state == DownloadState.STOPPED) PillButton("Fortsetzen", light = true) { DownloadStore.resume(ctx, r.id) }
-            else if (r.state == DownloadState.DOWNLOADING || r.state == DownloadState.QUEUED) PillButton("Pausieren", light = true) { DownloadStore.pause(ctx, r.id) }
-            if (r.state == DownloadState.FAILED) PillButton("Wiederholen", light = true) { DownloadStore.retry(ctx, r.id) }
-            ConfirmPill("Löschen") { DownloadStore.removeId(ctx, r.id) }
+        } else {
+            PillButton("Zurück", light = true) { openKey = null }
+            Text(raw = true, text = open.first, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            open.second.sortedBy { DownloadGroupLogic.order(it.title) }.forEach { DownloadRow(ctx, it, onPlay) }
         }
     }
     Text("Die Dateien liegen auf diesem Gerät. Löschen gibt den Speicher frei.", color = Muted, fontSize = 13.sp)
+}
+
+/** One download: title, state and size, with its actions. */
+@Composable
+private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((DownloadStore.Entry) -> Unit)?) {
+    val status = when (r.state) {
+        DownloadState.COMPLETED -> "Fertig"
+        DownloadState.FAILED -> "Fehlgeschlagen"
+        DownloadState.STOPPED -> "Pausiert"
+        DownloadState.QUEUED -> "Wartet"
+        else -> Lang.tr("Lädt {0} %").replace("{0}", (DownloadStore.progress[r.id] ?: 0).toString())
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.width(420.dp)) {
+            Text(raw = true, text = r.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(status + "  ·  " + SettingsLogic.fmtBytes(r.bytes), color = Muted, fontSize = 13.sp)
+        }
+        // Queue actions. Pause and resume are one button (same place in the row), so the focus stays on it when the label changes
+        if (r.state == DownloadState.COMPLETED && onPlay != null) PillButton("Abspielen", light = true) { onPlay(r) }
+        if (r.state == DownloadState.STOPPED || r.state == DownloadState.DOWNLOADING || r.state == DownloadState.QUEUED) {
+            val paused = r.state == DownloadState.STOPPED
+            PillButton(if (paused) "Fortsetzen" else "Pausieren", light = true) { if (paused) DownloadStore.resume(ctx, r.id) else DownloadStore.pause(ctx, r.id) }
+        }
+        if (r.state == DownloadState.FAILED) PillButton("Wiederholen", light = true) { DownloadStore.retry(ctx, r.id) }
+        ConfirmPill("Löschen") { DownloadStore.removeId(ctx, r.id) }
+    }
 }
 
 /** Episode as download item (T-052a): id from the series, season and number. */

@@ -137,11 +137,17 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             }
             // T-077: Down at the last control goes to the Back arrow (no wrap, no page jump); the page only moves when a control is cut off
             val fm = LocalFocusManager.current
+            // T-085: some remotes send a held key as separate presses without a repeat count, so a Down within 350 ms of
+            // the previous one counts as a repeat too
+            var lastDownAt by remember { mutableLongStateOf(0L) }
             Column(
                 Modifier.onKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) {
-                        // Holding Down stops at the last control (key repeat); a new press goes on to the Back arrow
-                        if (!fm.moveFocus(FocusDirection.Down) && e.nativeKeyEvent.repeatCount == 0) runCatching { backFocus.requestFocus() }
+                        val now = android.os.SystemClock.uptimeMillis()
+                        val repeat = e.nativeKeyEvent.repeatCount > 0 || now - lastDownAt < 350L
+                        lastDownAt = now
+                        // Holding Down stops at the last control; a new press (after releasing the key) goes on to the Back arrow
+                        if (!fm.moveFocus(FocusDirection.Down) && !repeat) runCatching { backFocus.requestFocus() }
                         true
                     } else false
                 }.fillMaxWidth().clip(RoundedCornerShape(dpx(18))).background(Color(0x0DFFFFFF))
