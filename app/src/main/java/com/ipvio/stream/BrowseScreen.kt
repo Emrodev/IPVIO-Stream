@@ -134,6 +134,25 @@ private fun <K : Comparable<K>> List<Item>.sortedByCached(descending: Boolean, k
 
 private fun yearOf(i: Item): Int = MetaRepo.cached(i)?.year?.toIntOrNull() ?: i.year ?: 0
 
+private fun countryName(code: String): String =
+    Locale.Builder().setRegion(code).build().getDisplayCountry(Lang.locale()).ifBlank { code }
+
+private fun facetsOf(items: List<Item>): Facets {
+    val g = HashSet<String>(); val c = HashSet<String>(); val y = HashSet<Int>()
+    for (i in items) {
+        val m = MetaRepo.cached(i)
+        if (m != null) { g.addAll(Genres.categoriesOf(m)); c.addAll(m.countries) }
+        val yr = yearOf(i)
+        if (yr > 0) y.add(yr)
+    }
+    c.remove("--")
+    return Facets(
+        g.sortedWith(String.CASE_INSENSITIVE_ORDER),
+        c.map { it to countryName(it) }.sortedBy { it.second.lowercase() },
+        y.sortedDescending().map { it.toString() }
+    )
+}
+
 /** Key of the year range for [BrowseKey]: "from-to", 0 = no limit. */
 private fun yearKey(from: Int, to: Int): String = "$from-$to"
 
@@ -331,6 +350,15 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     }
     val countries = facets?.countries.orEmpty()
     val years = facets?.years.orEmpty()
+    val browseKind = remember(req) { req.items.firstOrNull()?.kind }
+    // Restore the saved language once, before the first list is computed
+    remember(state) { if (!state.langInit) { state.langInit = true; state.lang = BrowseLangPrefs.get(ctx, browseKind) }; 0 }
+    // T-069: counted in the background ("All movies" can have 60,000 titles), like the other filter choices; the pill appears with the result
+    val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req) {
+        val items = req.items
+        state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
+        value = withContext(Dispatchers.Default) { BrowseLangPrefs.available(items) }.also { state.lastLangs = items to it }
+    }
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
         value = withContext(Dispatchers.Default) { filterAndSort(req.items, key) }.also { state.lastKey = key; state.lastList = it }
