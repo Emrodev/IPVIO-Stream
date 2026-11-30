@@ -174,3 +174,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: one switch "Live results" on the Sports Hub settings page (25 Nov 2026).
 - Marker: `ToggleRow("Live-Ergebnisse"` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
 - Test steps: Settings > Sports Hub: the switch appears once.
+
+### B-030 Trakt sign-in on the phone: a failed try can be repeated, the reason is named (T-090)
+
+- Expected: a wrong or late paste does not end the sign-in on the TV; "Try again" on the phone page reuses it. A second send after a successful sign-in says "Signed in". The pasted text may be `code|state` or the whole helper page address. The page names the reason.
+- Marker: `TraktLogic.checkAttempt(p, returnedState, nowMs)` in `app/src/main/java/com/ipvio/stream/TraktSignIn.kt`
+- Marker: `TraktLogic.isTemporaryHttp(r.code)` in `app/src/main/java/com/ipvio/stream/TraktAuth.kt`
+- Marker: `fun traktFailure(` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps: see `docs/tasks/T-090-trakt-sign-in-robustness.md`.
+- Status: not device tested.

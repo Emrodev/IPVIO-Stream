@@ -7,6 +7,8 @@ The former log is kept unchanged in `docs/tasks/WORK_STATE-history.md`. Do not a
 
 ## Current task
 
+Last update: 2026-11-30. T-090 (`docs/tasks/T-090-trakt-sign-in-robustness.md`), branch `claude/busy-wright-a03ot6`: two users get "The sign-in was not accepted" on the Trakt phone sign-in, the maintainer does not. Cause not found in the code. Built a more robust sign-in (attempt stays open after a failed try, double send answers OK, tolerant paste, one text per reason, log lines with the HTTP status, "Try again" link). Changed: `TraktLogic.kt`, `TraktSignIn.kt`, `TraktAuth.kt`, `PhoneImport.kt`, `TraktLogicTest.kt`, CHANGELOG, behaviour register B-030. JVM `TraktLogicTest` 17/17. Not built, not device tested. Next: maintainer builds, runs the 6 steps, tests with a second Trakt account, asks the two users for the "Trakt sign-in" log lines. The branch is based on `main`; `dev` already has T-079..T-086 and B-027, so IDs T-090 and B-030 were chosen to avoid a clash.
+
 Last update: 2026-11-26, fourth round. T-070 (`docs/tasks/T-070-device-performance-setting.md`): setting "Device performance" (Automatic / Weak device / Strong device) in Settings > General, maintainer's choices recorded in the task file. New files `DevicePerfLogic.kt`, `DevicePerf.kt`, `DictT070.kt`; `Look.motion` is now the level in use (stored choice `Look.motionChoice`, same key). New key `device_perf` in `ipvio_general`. JVM tests 15/15 (with T-069d/e). Not built, not device tested. Next: maintainer runs the 7 steps in the task file.
 
 Last update: 2026-11-26. Branch `claude/nifty-pasteur-ubd26z` (from `dev` bc952a1). Maintainer's request: start, screen changes and scrolling as fast and smooth as possible without breaking anything.

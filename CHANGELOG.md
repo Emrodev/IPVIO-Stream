@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Trakt sign-in on the phone (T-090): a failed try no longer ends the sign-in. A typing mistake, a busy Trakt or a lost connection can be retried with "Try again" without starting on the TV again; a second tap on "Send to TV" after a successful sign-in says "Signed in" instead of "not accepted"; the pasted text may have spaces or quotes or be the whole address of the helper page; the page names the reason (no open sign-in, ran out after 10 minutes, text from an older sign-in, Trakt refused or busy) and the log in Settings > Diagnostics shows the Trakt answer number. Not built, not device tested yet
 
 ## 1.5.2 (versionCode 18)
 - Profiles: "Add profile" asks for an optional 4-digit PIN (entered twice). A profile with a PIN is locked: its PIN is asked when it is opened, and adult content is hidden there (B-018, T-078). Not device tested yet
