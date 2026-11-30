@@ -43,7 +43,14 @@ import java.util.Locale
 
 /** [genre]: set when the view was opened from an IPVIO genre category; the Genre pill then shows it (#27). */
 /** [category]: set when the view was opened from a category tile (#27): the Genre pill shows it; the list already is that category. */
-data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0, val genre: String? = null, val category: String? = null)
+data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0, val genre: String? = null, val category: String? = null,
+    /** #27: the categories of the page the view was opened from; the "Category" pill switches between them (replaces the list). */
+    val siblings: List<Pair<String, List<Item>>>? = null)
+
+/** #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed). */
+object BrowseSiblings {
+    @Volatile var entries: List<Pair<String, List<Item>>> = emptyList()
+}
 
 class BrowseState(req0: BrowseReq) {
     /** Titles of the view; grows when a Stalker category is loaded further on opening ([StalkerMore]). */
@@ -304,9 +311,17 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     item {
                         DropdownPill("Jahr", state.year, yearOptions, yearOptions.indexOf(state.year).coerceAtLeast(0), active = state.year != "Alle", icon = FIcon.Year) { state.year = yearOptions[it] }
                     }
+                    // #27: opened from a category: this pill shows the category and picking another one replaces the list
+                    req.siblings?.let { sibs -> item {
+                        val names = sibs.map { it.first }
+                        DropdownPill("Kategorie", req.category ?: "", names, names.indexOf(req.category).coerceAtLeast(0), active = true, icon = FIcon.Genre) { i ->
+                            state.req = req.copy(title = names[i], items = sibs[i].second, category = names[i], siblings = sibs)
+                            state.genre = null
+                        }
+                    } }
                     if (genres.isNotEmpty()) item {
                         val go = listOf("Alle") + genres
-                        DropdownPill("Genre", state.genre ?: req.category ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null || req.category != null, icon = FIcon.Genre) {
+                        DropdownPill("Genre", state.genre ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null, icon = FIcon.Genre) {
                             state.genre = if (it == 0) null else go[it]
                         }
                     }

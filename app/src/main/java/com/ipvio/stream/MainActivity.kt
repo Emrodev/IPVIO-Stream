@@ -587,7 +587,11 @@ private fun AppContent() {
             ) }
             c != null -> Box(Modifier.fillMaxSize().screenEnter()) { CategoriesScreen(
                 c, tab,
-                onPick = { name, list, sort, genre -> browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null)) },
+                onPick = { name, list, sort, genre ->
+                    // #27: a provider category keeps the categories of its page, so the Category pill can switch between them
+                    val sibs = BrowseSiblings.entries.takeIf { genre == null && it.any { e -> e.first == name } }
+                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null, siblings = sibs))
+                },
                 onOpen = open,
                 onBack = { cats = null },
                 onGoTab = { if (it != MenuLogic.EPG) cats = null; goTab(it) }

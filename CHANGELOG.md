@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Movies: when a movie category is open, the Genre pill shows that category instead of "All" (#27). The list does not change. Not device tested yet
+- Movies: a category opened from the category page shows its name in a "Category" pill. Picking another category there replaces the list (it no longer narrows the first one). The Genre pill is unchanged (#27). Not device tested yet
 - Live TV and Settings: "Combine seasons" is on for new installs; existing installs keep their setting (#151). Not device tested yet
 - Diagnostics: the playlist load report has a second line with the memory side of the size check (Java heap, budget, size per language). Numbers only. Helps with "content too large" reports (#73). Not device tested yet
 - Downloads: finished downloads stay in the Downloads list after an app restart, can be played and deleted. The app keeps its own list of finished downloads; a download whose file is gone shows "Datei fehlt" (T-086, B-027). Not device tested yet
