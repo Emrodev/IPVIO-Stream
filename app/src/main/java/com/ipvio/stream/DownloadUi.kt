@@ -1,5 +1,7 @@
 package com.ipvio.stream
 
+import androidx.compose.ui.focus.focusRequester
+import kotlinx.coroutines.delay
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -313,7 +315,12 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         } else {
             PillButton("Zurück", light = true) { openKey = null }
             Text(raw = true, text = open.first, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            open.second.sortedBy { DownloadGroupLogic.order(it.title) }.forEach { DownloadRow(ctx, it, onPlay) }
+            // The cursor lands on the first episode (not on a button): OK on its title plays it
+            val firstEpisode = remember(openKey) { FocusRequester() }
+            LaunchedEffect(openKey) { delay(150); runCatching { firstEpisode.requestFocus() } }
+            open.second.sortedBy { DownloadGroupLogic.order(it.title) }.forEachIndexed { i, r ->
+                DownloadRow(ctx, r, onPlay, if (i == 0) firstEpisode else null)
+            }
         }
     }
     Text("Die Dateien liegen auf diesem Gerät. Löschen gibt den Speicher frei.", color = Muted, fontSize = 13.sp)
@@ -321,7 +328,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
 
 /** One download: title, state and size, with its actions. */
 @Composable
-private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((DownloadStore.Entry) -> Unit)?) {
+private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((DownloadStore.Entry) -> Unit)?, focus: FocusRequester? = null) {
     val status = when (r.state) {
         DownloadState.COMPLETED -> "Fertig"
         DownloadState.FAILED -> "Fehlgeschlagen"
@@ -330,7 +337,11 @@ private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((Download
         else -> Lang.tr("Lädt {0} %").replace("{0}", (DownloadStore.progress[r.id] ?: 0).toString())
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.width(420.dp)) {
+        val playable = r.state == DownloadState.COMPLETED && onPlay != null
+        var titleMod = Modifier.width(420.dp)
+        if (focus != null) titleMod = titleMod.focusRequester(focus)
+        if (playable) titleMod = titleMod.clickable { onPlay?.invoke(r) }
+        Column(titleMod) {
             Text(raw = true, text = r.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(status + "  ·  " + SettingsLogic.fmtBytes(r.bytes), color = Muted, fontSize = 13.sp)
         }
