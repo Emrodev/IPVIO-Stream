@@ -300,32 +300,32 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     item {
-                        DropdownPill("Sortierung", SORTS[state.sort], SORTS, state.sort,
+                        DropdownTile("Sortierung", SORTS[state.sort], SORTS, state.sort,
                             active = state.sort != req.sort, modifier = Modifier.focusRequester(filterFocus), icon = FIcon.Sort) { state.sort = it }
                     }
                     item {
-                        DropdownPill("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
+                        DropdownTile("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
-                        DropdownPill("Jahr", state.year, yearOptions, yearOptions.indexOf(state.year).coerceAtLeast(0), active = state.year != "Alle", icon = FIcon.Year) { state.year = yearOptions[it] }
+                        DropdownTile("Jahr", state.year, yearOptions, yearOptions.indexOf(state.year).coerceAtLeast(0), active = state.year != "Alle", icon = FIcon.Year) { state.year = yearOptions[it] }
                     }
                     if (genres.isNotEmpty()) item {
                         val go = listOf("Alle") + genres
-                        DropdownPill("Genre", state.genre ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null, icon = FIcon.Genre) {
+                        DropdownTile("Genre", state.genre ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null, icon = FIcon.Genre) {
                             state.genre = if (it == 0) null else go[it]
                         }
                     }
                     if (countries.isNotEmpty()) item {
                         val co = listOf("Alle") + countries.map { it.second }
                         val idx = countries.indexOfFirst { it.first == state.country } + 1
-                        DropdownPill("Land", countries.firstOrNull { it.first == state.country }?.second ?: "Alle", co, idx, active = state.country != null, icon = FIcon.Country) {
+                        DropdownTile("Land", countries.firstOrNull { it.first == state.country }?.second ?: "Alle", co, idx, active = state.country != null, icon = FIcon.Country) {
                             state.country = if (it == 0) null else countries[it - 1].first
                         }
                     }
                     // Language of the titles (saved per type)
                     if (langOptions.size > 1) item {
                         val lo = listOf("Alle") + langOptions.map { if (it == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(it) }
-                        DropdownPill("Sprache", lo.getOrElse(langOptions.indexOf(state.lang) + 1) { "Alle" }, lo, langOptions.indexOf(state.lang) + 1,
+                        DropdownTile("Sprache", lo.getOrElse(langOptions.indexOf(state.lang) + 1) { "Alle" }, lo, langOptions.indexOf(state.lang) + 1,
                             active = state.lang != null, icon = FIcon.Language) {
                             state.lang = if (it == 0) null else langOptions[it - 1]
                             BrowseLangPrefs.set(ctx, browseKind, state.lang)
@@ -335,18 +335,18 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     val srcNames = PlaylistStore.sourceNames
                     if (srcNames.size > 1) item {
                         val so = listOf("Alle") + srcNames
-                        DropdownPill("Quelle", if (state.source < 0) "Alle" else srcNames.getOrElse(state.source) { "Alle" }, so, state.source + 1,
+                        DropdownTile("Quelle", if (state.source < 0) "Alle" else srcNames.getOrElse(state.source) { "Alle" }, so, state.source + 1,
                             active = state.source >= 0, icon = FIcon.Grid) { state.source = it - 1 }
                     }
                     item {
-                        FilterPill("Zurücksetzen", false, icon = FIcon.Reset) {
+                        FilterTile("Zurücksetzen", null, false, icon = FIcon.Reset) {
                             state.minRi = 0; state.year = "Alle"; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                         }
                     }
                     // View and grid: rarely needed, hence at the very end
                     item {
                         val views = listOf("Raster", "Kino")
-                        DropdownPill("Ansicht", views[if (BrowsePrefs.cinema) 1 else 0], views, if (BrowsePrefs.cinema) 1 else 0, icon = FIcon.View) { BrowsePrefs.set(ctx, it == 1) }
+                        DropdownTile("Ansicht", views[if (BrowsePrefs.cinema) 1 else 0], views, if (BrowsePrefs.cinema) 1 else 0, icon = FIcon.View) { BrowsePrefs.set(ctx, it == 1) }
                     }
                     item {
                         // Titles per row: applies only here (grid and cinema) and in the categories list, not on the home screen
@@ -356,7 +356,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         val prl = pr.map { if (it == 0) "Auto" else "$it" }
                         val curV = if (kino) General.kinoPerRow else General.perRow
                         val ci = pr.indexOf(curV).coerceAtLeast(0)
-                        DropdownPill(if (kino) "Titel pro Zeile (Kino)" else "Titel pro Zeile", prl[ci], prl, ci, icon = FIcon.View) {
+                        DropdownTile(if (kino) "Titel pro Zeile (Kino)" else "Titel pro Zeile", prl[ci], prl, ci, icon = FIcon.View) {
                             if (kino) General.setKinoPerRow(ctx, pr[it]) else General.setPerRow(ctx, pr[it])
                         }
                     }

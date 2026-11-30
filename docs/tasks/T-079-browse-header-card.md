@@ -6,7 +6,7 @@ Status: implemented on a test branch, not built, not device tested.
 Redesign the upper part of the Movies and Series screen (Cinema view): title, title count, "Back = Filters" hint, position counter and filter pills in one card. The detail area below the cover row stays exactly as it is and gets more room.
 
 ## Affected files
-- `BrowseScreen.kt`: header and filter row wrapped in one card (`Column` with background and border); title font 34 sp to 26 sp; cover row cap 40 % to 34 % of the screen height.
+- `BrowseScreen.kt`: header and filter row wrapped in one card (`Column` with background and border); title font 34 sp to 26 sp; filter pills replaced by filter tiles (`FilterTile`, `DropdownTile` in `Dropdown.kt`: icon, value, small setting name; `FilterPill` and `DropdownPill` unchanged for other screens); cover row cap 40 % to 34 % of the screen height.
 - `CHANGELOG.md`.
 
 ## Not changed
