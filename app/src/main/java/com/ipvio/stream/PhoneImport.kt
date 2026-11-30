@@ -203,18 +203,27 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
             """<p>1. Tap the button and sign in to Trakt.</p>
 <p><a href="$href" target="_blank" rel="noopener">Sign in to Trakt</a></p>
 <p>2. Trakt sends you to a page with a code. Copy the whole text shown there (code|state) and paste it below.</p>
-<form method="post" action="/trakt"><input type="hidden" name="code" value="${code.filter { it.isDigit() }}">
+<form method="post" action="/trakt" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Sending...'"><input type="hidden" name="code" value="${code.filter { it.isDigit() }}">
 <textarea name="cb" rows="3" style="width:100%" placeholder="code|state" required></textarea>
-<button type="submit">Send to TV</button></form>""")
+<button type="submit">Send to TV</button></form>
+<p>Paste the text exactly as shown. The address of that page works as well. Tap the button once and wait: it can take up to half a minute.</p>""")
     }
 
     fun traktResult(text: String): String = traktWrap("Trakt", "<p>" + text.replace("&", "&amp;").replace("<", "&lt;") + "</p>")
 
+    /** Result page of a failed Trakt sign-in: the text and, where another try can work, a link back to the sign-in step. */
+    fun traktFailure(text: String, tvCode: String, retry: Boolean): String = traktWrap("Trakt",
+        "<p>" + text.replace("&", "&amp;").replace("<", "&lt;") + "</p>" +
+            if (retry) """<p><a href="/trakt?code=${tvCode.filter { it.isDigit() }}">Try again</a></p>""" else "")
+
     fun traktOutcomeText(o: TraktAuth.Outcome): String = when (o) {
         TraktAuth.Outcome.OK -> "Signed in to Trakt. You can go back to the TV."
         TraktAuth.Outcome.NO_KEYSTORE -> "This device cannot store the sign-in securely, so nothing was saved."
-        TraktAuth.Outcome.NETWORK -> "Trakt could not be reached. Try again on the TV page."
-        TraktAuth.Outcome.REJECTED -> "The sign-in was not accepted. Start again from the TV page."
+        TraktAuth.Outcome.NETWORK -> "Trakt could not be reached or is busy. Wait a moment and send the same text again, or tap Try again."
+        TraktAuth.Outcome.REJECTED -> "Trakt did not accept this code. Tap Try again, sign in to Trakt once more and send the new text."
+        TraktAuth.Outcome.NO_ATTEMPT -> "No sign-in is open on the TV (the app may have been restarted). Tap Try again."
+        TraktAuth.Outcome.EXPIRED -> "The sign-in on the TV ran out after 10 minutes. Tap Try again."
+        TraktAuth.Outcome.WRONG_STATE -> "This text belongs to an older sign-in. Tap Try again, sign in to Trakt once more and send the new text."
     }
 
     fun message(li: Int, kind: String): String {
@@ -577,8 +586,13 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                 else when (val c = codeOk(f["code"])) {
                     200 -> {
                         val parsed = TraktLogic.parseCallback(f["cb"].orEmpty())
-                        if (parsed == null) html(400, PhoneImportLogic.traktResult("Paste the text from the helper page exactly: code|state."))
-                        else html(200, PhoneImportLogic.traktResult(PhoneImportLogic.traktOutcomeText(fin(parsed.first, parsed.second))))
+                        if (parsed == null) html(400, PhoneImportLogic.traktResult("Paste the text from the helper page exactly (code|state), or the whole address of that page."))
+                        else {
+                            val o = fin(parsed.first, parsed.second)
+                            val text = PhoneImportLogic.traktOutcomeText(o)
+                            if (o == TraktAuth.Outcome.OK) html(200, PhoneImportLogic.traktResult(text))
+                            else html(200, PhoneImportLogic.traktFailure(text, f["code"].orEmpty(), o != TraktAuth.Outcome.NO_KEYSTORE))
+                        }
                     }
                     403 -> html(403, PhoneImportLogic.message(li, "code"))
                     else -> html(c, PhoneImportLogic.message(li, "lock"))
