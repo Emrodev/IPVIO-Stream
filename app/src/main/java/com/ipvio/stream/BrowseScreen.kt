@@ -57,7 +57,9 @@ class BrowseState(req0: BrowseReq) {
     var req by mutableStateOf(req0)
     var sort by mutableIntStateOf(defaultSort(req.sort))
     var minRi by mutableIntStateOf(0)
-    var year by mutableStateOf("Alle")
+    /** Year range: from/to, 0 = no limit ("Alle"). #27 UX: "Ab" and "Bis" pills; "2025 – 2025" = only 2025. */
+    var yearFrom by mutableIntStateOf(0)
+    var yearTo by mutableIntStateOf(0)
     var genre by mutableStateOf<String?>(null)
     var country by mutableStateOf<String?>(null)
     /** Language filter (code from [LangTagLogic], "?" = untagged), null = all. Saved per type in [BrowseLangPrefs]. */
@@ -118,14 +120,27 @@ private fun <K : Comparable<K>> List<Item>.sortedByCached(descending: Boolean, k
 
 private fun yearOf(i: Item): Int = MetaRepo.cached(i)?.year?.toIntOrNull() ?: i.year ?: 0
 
-private fun yearMatches(label: String, y: Int): Boolean = when (label) {
-    "Alle" -> true
-    "2020er" -> y in 2020..2029
-    "2010er" -> y in 2010..2019
-    "2000er" -> y in 2000..2009
-    "1990er" -> y in 1990..1999
-    "vor 1990" -> y in 1..1989
-    else -> y == label.toIntOrNull()
+/** Key of the year range for [BrowseKey]: "from-to", 0 = no limit. */
+private fun yearKey(from: Int, to: Int): String = "$from-$to"
+
+/** Does the year [y] lie in the range key "from-to"? With a limit, a title without a year does not match. */
+private fun yearInRange(key: String, y: Int): Boolean {
+    val p = key.split("-")
+    val from = p.getOrNull(0)?.toIntOrNull() ?: 0
+    val to = p.getOrNull(1)?.toIntOrNull() ?: 0
+    if (from == 0 && to == 0) return true
+    if (y <= 0) return false
+    return (from == 0 || y >= from) && (to == 0 || y <= to)
+}
+
+/** Decades in the "Ab" list: the range they stand for. */
+private fun decadeRange(label: String): Pair<Int, Int>? = when (label) {
+    "2020er" -> 2020 to 2029
+    "2010er" -> 2010 to 2019
+    "2000er" -> 2000 to 2009
+    "1990er" -> 1990 to 1999
+    "vor 1990" -> 0 to 1989
+    else -> null
 }
 
 private fun countryName(code: String): String =
@@ -160,7 +175,7 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
         val m = MetaRepo.cached(i)
         val r = m?.score() ?: 0.0
         r >= minR &&
-            (k.year == "Alle" || yearMatches(k.year, yearOf(i))) &&
+            yearInRange(k.year, yearOf(i)) &&
             (k.genre == null || (m != null && Genres.categoriesOf(m).contains(k.genre))) &&
             (k.country == null || (m != null && m.countries.contains(k.country))) &&
             (k.lang == null || i.lang == k.lang)
@@ -221,8 +236,10 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         }
     }
     val countries = facets?.countries.orEmpty()
-    // Single years first (newest first, "2025" is the second entry); decades stay at the end. Same choices, only the order changed.
-    val yearOptions = listOf("Alle") + facets?.years.orEmpty() + DECADES
+    // "Ab" (from) and "Bis" (to): newest years first. The "Bis" list starts at the "Ab" year. Decades only in "Ab" (they set both).
+    val years = facets?.years.orEmpty()
+    val fromOpts = listOf("Alle") + years + DECADES
+    val toOpts = listOf("Alle") + years.filter { state.yearFrom == 0 || (it.toIntOrNull() ?: 0) >= state.yearFrom }
 
     val browseKind = remember(req) { req.items.firstOrNull()?.kind }
     // Restore the saved language once, before the first list is computed
@@ -233,7 +250,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
         value = withContext(Dispatchers.Default) { BrowseLangPrefs.available(items) }.also { state.lastLangs = items to it }
     }
-    val key = BrowseKey(state.sort, state.minRi, state.year, state.genre, state.country, ver, state.source, state.lang)
+    val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
         value = withContext(Dispatchers.Default) { filterAndSort(req.items, key) }.also { state.lastKey = key; state.lastList = it }
     }
@@ -310,7 +327,20 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         DropdownPill("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
-                        DropdownPill("Jahr", state.year, yearOptions, yearOptions.indexOf(state.year).coerceAtLeast(0), active = state.year != "Alle", icon = FIcon.Year) { state.year = yearOptions[it] }
+                        val fromLabel = if (state.yearFrom == 0) "Alle" else state.yearFrom.toString()
+                        val toLabel = if (state.yearTo == 0) "Alle" else state.yearTo.toString()
+                        DropdownPill("Ab", fromLabel, fromOpts, fromOpts.indexOf(fromLabel).coerceAtLeast(0), active = state.yearFrom != 0, icon = FIcon.Year) { i ->
+                            val o = fromOpts[i]
+                            val dec = decadeRange(o)
+                            when {
+                                i == 0 -> state.yearFrom = 0
+                                dec != null -> { state.yearFrom = dec.first; state.yearTo = dec.second }
+                                else -> { state.yearFrom = o.toInt(); if (state.yearTo != 0 && state.yearTo < state.yearFrom) state.yearTo = 0 }
+                            }
+                        }
+                        DropdownPill("Bis", toLabel, toOpts, toOpts.indexOf(toLabel).coerceAtLeast(0), active = state.yearTo != 0, icon = FIcon.Year) { i ->
+                            state.yearTo = if (i == 0) 0 else toOpts[i].toInt()
+                        }
                     }
                     // #27: opened from a category: this pill shows the category and picking another one replaces the list
                     req.siblings?.let { sibs -> item {
@@ -351,7 +381,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     }
                     item {
                         FilterPill("Zurücksetzen", false, icon = FIcon.Reset) {
-                            state.minRi = 0; state.year = "Alle"; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                         }
                     }
                     // View and grid: rarely needed, hence at the very end
@@ -378,7 +408,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 if (ready && list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(AIcon.Sliders, "Keine Treffer", "Mit diesen Filtern gibt es hier keine Titel.", action = "Filter zurücksetzen") {
                         runCatching { filterFocus.requestFocus() }
-                        state.minRi = 0; state.year = "Alle"; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
+                        state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                     }
                 }
                 if (!ready) {
