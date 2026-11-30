@@ -1387,9 +1387,10 @@ private fun LivePage(ctx: Context) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PillButton("Speichern & laden", light = true) {
             Xmltv.setCustom(ctx, url)
-            Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels)
+            Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
         }
-        PillButton("Neu laden") { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels) }
+        // T-093: a reload by hand always downloads the guide again (the stored copy is skipped)
+        PillButton("Neu laden") { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
     }
     Spacer(Modifier.height(4.dp))
     Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = 17.sp)

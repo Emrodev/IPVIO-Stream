@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- TV guide: the guide is stored on the device and shown right after a start; the guide file is downloaded again only when the stored copy is older than 12 hours, the guide address or the channels changed, or "Reload" is pressed in Settings > Live TV & guide. Before, the whole file was downloaded and read again at every start. A failed download keeps the shown guide (T-093, B-031). Not built, not device tested yet
+- Live TV: short drop-outs are retried at once and quietly (only the loading circle); "Connection lost – retrying" appears from the third try. Falling behind the live picture jumps back without a message. A channel whose provider ends the stream regularly keeps reconnecting in long sessions (before: it stopped after 30 ends). A frozen live picture reconnects after 10 s instead of 15 s. Movies and episodes are unchanged (T-093, B-032). Not built, not device tested yet
+- Start: covers, ratings and genre rows from the stored movie and series data appear a few seconds after the start instead of after up to a minute (T-093, B-033). Not built, not device tested yet
+- Screens: a new screen is visible from its first frame with a short settle instead of fading in from black (T-093, B-033). Not built, not device tested yet
+- Smoother use while loading: the playlist refresh at the start, the TV guide, the genre detection, the search index and the archive list run at a lower priority, and genres, search index and movie sources wait for a running playlist refresh instead of running twice. An error in such background work is written to Settings > Diagnostics instead of closing the app; a TV guide too large for the memory no longer closes the app (T-093). Not built, not device tested yet
+- Google Drive: the stored sign-in is checked off the main thread at the start (T-093). Not built, not device tested yet
 - Internal: project documentation brought in line with the code (feature register version, measured file sizes, next task ID). T-091. No app change.
 - Internal: pre-release check (`/pre-release-check`): translations of new texts, signing digests, documentation, menu paths in the release notes. T-092. No app change.
 

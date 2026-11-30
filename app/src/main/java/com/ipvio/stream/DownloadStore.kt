@@ -60,7 +60,7 @@ object DownloadStore {
     private var store: SimpleCache? = null
     /** Addresses of finished downloads (address → download id): the player reads these from the cache (cache key = address). */
     private val doneIds: MutableMap<String, String> = ConcurrentHashMap()
-    private val bg = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val bg = CoroutineScope(SupervisorJob() + Dispatchers.IO + BgWork.guard)   // T-093: errors logged, no app crash
 
     /**
      * T-084: the places the downloads can be stored: the app folder on the internal storage and on each SD card or USB stick

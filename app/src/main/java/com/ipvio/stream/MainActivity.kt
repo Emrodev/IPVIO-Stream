@@ -203,6 +203,15 @@ fun Modifier.fitScreenInset(on: Boolean): Modifier = if (!on || (General.fitX ==
     layout(c.maxWidth, c.maxHeight) { pl.place(dx, dy) }
 }
 
+/**
+ * T-093: waits while a playlist load or refresh runs (at most [BgWorkLogic.LIST_WAIT_MAX_MS]). Background jobs that are
+ * restarted by a new list then do their work once, after the load, instead of twice and at the same time as the load.
+ */
+private suspend fun awaitListIdle() {
+    var waited = 0L
+    while (BgWorkLogic.keepWaiting(PlaylistStore.loading, waited)) { delay(500); waited += 500 }
+}
+
 private val SE_RE = Regex("""S(\d+)E(\d+)""")
 
 /**
@@ -264,6 +273,10 @@ private fun AppContent() {
 
     // W-004: "What's new" once after an update to a new version
     LaunchedEffect(Unit) { runCatching { WhatsNew.check(ctx) } }
+    // T-093: the stored covers, ratings and genres of the titles (TMDB index) are read right at the start, at the same time
+    // as the playlist. Before, only the genre detection read them, 8 s after the start, and the home screen took them over
+    // at its next 45 s step, so top lists and genre rows filled in late.
+    LaunchedEffect(Unit) { runCatching { MetaRepo.loadIndex(ctx.applicationContext) } }
     // T-056: the search index is built in the background as soon as the list is there (and again after every list change),
     // so opening the search does not wait for it. Same list object as the search screen uses, so the cache is hit.
     val searchList = PlaylistStore.channels
@@ -272,7 +285,8 @@ private fun AppContent() {
         val perf = DevicePerf.profile
         if (perf.searchOnDemand) return@LaunchedEffect
         delay(perf.searchDelayMs)   // T-069: the home rows and the first scrolling get the CPU first
-        withContext(Dispatchers.Default) { runCatching { SearchCache.build(PrivateCats.visible(searchList)) } }
+        awaitListIdle()   // T-093: a running refresh brings a new list (and a new index) anyway
+        withContext(BgWork.io) { runCatching { SearchCache.build(PrivateCats.visible(searchList)) } }
     }
     // T-031: Trakt history and watchlist into the app once the playlist is there (at most every 6 hours, needs a sign-in).
     // Waits 8 s so the first screens and the playlist refresh get the CPU and the network first.
@@ -327,7 +341,8 @@ private fun AppContent() {
     KeepScreenOn("playlist", PlaylistStore.loading)
     // Genre detection in the background; restarts cleanly with every new list (reload, language filter, parental control)
     // T-070: 30 s instead of 8 s on weak devices and with little memory (DevicePerfLogic)
-    LaunchedEffect(all) { kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); if (!DemoMode.active) Classifier.restart(ctx, all) }
+    // T-093: not while a playlist load is running (its new list would restart the detection anyway)
+    LaunchedEffect(all) { kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); if (!DemoMode.active) Classifier.restart(ctx, all) }
     // Private categories (T-028): ids of their titles, so history and resume can skip them
     LaunchedEffect(all) { PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
     // T-069: lists kept for the next screen visit belong to one playlist; a new list must not keep the old titles in memory.
@@ -336,8 +351,9 @@ private fun AppContent() {
         ScreenCaches.clear()
         if (all.isEmpty()) return@LaunchedEffect
         delay(StartupLogic.SOURCES_INDEX_DELAY_MS)
+        awaitListIdle()   // T-093
         // Assigned only if this list is still the current one (a list change cancels the effect, and the result is dropped)
-        val idx = withContext(Dispatchers.Default) { runCatching { Sources.buildIndex(all) }.getOrNull() } ?: return@LaunchedEffect
+        val idx = withContext(BgWork.io) { runCatching { Sources.buildIndex(all) }.getOrNull() } ?: return@LaunchedEffect
         Sources.use(idx)
     }
 
