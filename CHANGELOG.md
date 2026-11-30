@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Movies and Series: the Year filter is a compact popup. A single year, "Alle Jahre" or a decade applies at once. "Von" and "Bis" open a number pad (1900 to 2100), then "Anwenden" applies the range. Texts are translated (new dictionary DictT084, English in all columns until translated). Not device tested yet
+- Movies and Series: the Year filter popup has one list: "All years", the newest years in a grid, "Older" (a grid from 1950 up), then "From" and "To" (number pad, applied with "Apply") and the decades. A year or decade applies at once. "To" can no longer be earlier than "From". Not device tested yet
 - Movies: a category opened from the category page shows its name in a "Category" pill. Picking another category there replaces the list (it no longer narrows the first one). The Genre pill is unchanged (#27). Not device tested yet
 - Live TV and Settings: "Combine seasons" is on for new installs; existing installs keep their setting (#151). Not device tested yet
 - Diagnostics: the playlist load report has a second line with the memory side of the size check (Java heap, budget, size per language). Numbers only. Helps with "content too large" reports (#73). Not device tested yet

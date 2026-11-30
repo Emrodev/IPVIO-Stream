@@ -15,4 +15,6 @@ Anwenden¦Apply¦Apply¦Apply¦Apply¦Apply¦Apply¦Apply¦Apply
 2000s¦2000s¦2000s¦2000s¦2000s¦2000s¦2000s¦2000s¦2000s
 1990s¦1990s¦1990s¦1990s¦1990s¦1990s¦1990s¦1990s¦1990s
 1900 bis 2100¦1900 to 2100¦1900 to 2100¦1900 to 2100¦1900 to 2100¦1900 to 2100¦1900 to 2100¦1900 to 2100¦1900 to 2100
+Älter¦Older¦Older¦Older¦Older¦Older¦Older¦Older¦Older
+Neuere Jahre¦Newer years¦Newer years¦Newer years¦Newer years¦Newer years¦Newer years¦Newer years¦Newer years
 """
