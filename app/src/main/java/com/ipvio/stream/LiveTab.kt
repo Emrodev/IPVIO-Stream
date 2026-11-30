@@ -101,7 +101,7 @@ private fun FocusedBackdrop(focused: State<Item?>, modifier: Modifier) { LiveBac
 private fun FocusedNowPanel(focused: State<Item?>, fallback: Item?, compact: Boolean = false) { LiveNowPanel(focused.value ?: fallback, compact = compact) }
 
 @Composable
-fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: List<Item>, onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit = onOpen) {
+fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: List<Item>, onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit, onGuide: () -> Unit) {
     val ctx = LocalContext.current
     // Several playlists: switch source with one press (All → Playlist 1 → Playlist 2 → …)
     val srcNames = PlaylistStore.sourceNames
@@ -132,10 +132,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val groups = remember(groups0, General.bundleLive) { if (General.bundleLive) CatBundleLogic.merge(groups0) else groups0 }
     // Genres (sports, movies, documentary, kids, news, music) – detected by category and channel name
     val genres = remember(live, AppSettings.ipvioFilter) { LiveGenre.listed(live, AppSettings.ipvioFilter) }
-    val favs = remember(favsAll, srcK) { if (srcK.isEmpty()) favsAll else favsAll.filter { it.src in srcK } }
+    val favs = remember(favsAll, srcK, PrivateCats.version) { PrivateCats.filter(if (srcK.isEmpty()) favsAll else favsAll.filter { it.src in srcK }) }
     CatFavs.init(ctx)
     ChannelLists.init(ctx)
-    remember { LiveQuality.init(ctx) }
+    LaunchedEffect(ctx) { LiveQuality.init(ctx) }
     // Last chosen category / list (round 14): the same one again after Back from the player and after a restart
     // The tab opens on "Start" (home), except when coming back from a stream: then the last category with its channel list.
     // LastFocus.pending is set exactly in that case (MainActivity, back from the player).
@@ -220,7 +220,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             val req = if (target == 0) firstChan else lastChan
             // The target row is composed after the scroll; retry briefly until its focus requester is attached
             repeat(20) {
-                if (runCatching { req.requestFocus() }.isSuccess) return@launch
+                if (focusOk(req)) return@launch
                 kotlinx.coroutines.delay(30)
             }
         }
@@ -330,7 +330,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     val req = if (target == 0) firstCat else lastCat
                     // The target row is composed after the scroll; retry briefly until its focus requester is attached
                     repeat(20) {
-                        if (runCatching { req.requestFocus() }.isSuccess) return@launch
+                        if (focusOk(req)) return@launch
                         kotlinx.coroutines.delay(30)
                     }
                 }
@@ -348,12 +348,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 itemsIndexed(names, key = { i, n -> catKeys.getOrElse(i) { "$n#$i" } }) { i, n ->
                     val ml = ChannelLists.byKey(n)
                     if (n == "GUIDE") {
-                        // TV guide as in the design: starts the last watched (otherwise first) channel of the selection and opens the guide
-                        CatRow("TV-Guide", -1, false, Modifier, onFocus = { catFocusIdx = i }, onRight = { enterChannels() }, onFav = {}, icon = AIcon.Grid) {
-                            val src = list.ifEmpty { live }
-                            val ch = History.ids.firstNotNullOfOrNull { id -> src.firstOrNull { it.id == id && !ParentalLogic.isAdult(it.group, it.title) } } ?: src.firstOrNull()
-                            if (ch != null) { ZapContext.list = src; ZapContext.key = sel; AppNav.openGuide = true; onOpen(ch) }
-                        }
+                        CatRow("TV-Guide", -1, false, Modifier, onFocus = { catFocusIdx = i }, onRight = onGuide, onFav = {}, icon = AIcon.Grid, onClick = onGuide)
                         return@itemsIndexed
                     }
                     if (n == "MULTI") {
@@ -521,7 +516,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             }
             // With no live channels at all the plain list shows the hint instead of an empty home
             if (sel == "HOME" && live.isNotEmpty()) Box(Modifier.weight(2f).fillMaxHeight().padding(end = 24.dp)) {
-                LiveHome(live, genres.filterKeys { it !in HiddenCats.list }, favs, firstChan, onOpen = { ch, l -> ZapContext.list = l; ZapContext.key = "ALL"; onOpen(ch) })
+                LiveHome(live, genres.filterKeys { it !in HiddenCats.list && LiveSettings.genres }, favs, firstChan, onOpen = { ch, l -> ZapContext.list = l; ZapContext.key = "ALL"; LiveMemory.setSel(ctx, "HOME"); onOpen(ch) })
             } else {
             Column(Modifier.weight(0.9f).fillMaxHeight().padding(end = 24.dp)) {
                 // Own list: rename and delete clearly visible above the channels (before only via long OK on the list)
@@ -589,7 +584,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             onFocus = { focusTarget = ch; inChannels = true; chanFocusIdx = i; plScope.launch { holdJump(chanState, i) } },
                             variants = variantsOf[ch.id].orEmpty(),
                             favShown = if (sel == FAV_CAT) list else null,
-                            onVariant = { v -> ZapContext.list = list; ZapContext.key = sel; LiveMemory.setSel(ctx, sel); onOpen(v) }
+                            onVariant = { v -> ZapContext.list = LiveBundleLogic.withVariant(list, ch, v); ZapContext.key = sel; LiveMemory.setSel(ctx, sel); onOpen(v) }
                         ) {
                             if (addList != null) {
                                 val has = ch.id in addList.ids
@@ -791,7 +786,9 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     val ctx = LocalContext.current
     val acts = ArrayList<Triple<String, AIcon?, () -> Unit>>()
     // Bundled quality variants: pick one to play (best first)
-    if (variants.size > 1) for (v in variants) acts.add(Triple(Lang.tr("Qualität") + ": " + (v.quality ?: v.title), AIcon.Play) { onVariant(v) })
+    if (variants.size > 1) for (v in variants.distinctBy(LiveBundleLogic::variantLabel)) {
+        acts.add(Triple(Lang.tr("Qualität") + ": " + LiveBundleLogic.variantLabel(v), AIcon.Play) { onVariant(v) })
+    }
     acts.add(Triple(if (Library.isFav(item.id)) "Aus Favoriten entfernen" else "Zu Favoriten", AIcon.Star) { Library.toggleFav(ctx, item.id) })
     // In the favorites category of the Live tab: move the channel (favShown = the favorites on screen)
     if (favShown != null) acts.addAll(favMoveActions(ctx, item, favShown))
@@ -847,7 +844,8 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
 private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: List<Item>, firstReq: FocusRequester, onOpen: (Item, List<Item>) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // T-069: one pass that keeps only the watched channels, instead of a map of every channel on each visit
-    val recent = remember(live, History.ids.size) { Parental.filter(ScreenCacheLogic.inOrder(History.ids.toList(), live) { it.id }).take(24) }
+    val history = History.ids.toList()
+    val recent = remember(live, history) { Parental.filter(ScreenCacheLogic.inOrder(history, live) { it.id }).take(24) }
     val rows = ArrayList<Pair<String, List<Item>>>()
     if (recent.isNotEmpty()) rows.add("Zuletzt gesehen" to recent)
     if (favs.isNotEmpty()) rows.add("Favoriten" to favs.take(40))

@@ -40,7 +40,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `backToCategory()` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `GuideWrapLogic.wrapTarget(catFocusIdx, names.size` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `onFocus = { catFocusIdx = i }, onRight` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
-- Test steps: Live TV, category "Sport", Down, Left. Expect "Sport". Wrap: on the first category press Up, expect the last one; on the last press Down, expect the first. Not device tested.
+- Test steps: open Own channel lists from the TV guide, select "Sport", enter the channel list, then press Left. Expect "Sport". Wrap: on the first category press Up, expect the last one; on the last press Down, expect the first.
 
 ### B-004 Search: picking a recent search keeps the focus in the search screen
 
@@ -200,3 +200,72 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `fun ratingUrl(id: Int): String = "$BASE/film/$id/rating"` in `app/src/main/java/com/ipvio/stream/FilmwebLogic.kt`
 - Test steps: enable "Filmweb rating" under Settings > General and open Matrix (1999) and Game of Thrones (2011) from a playlist. Check the Filmweb line on both pages. Repeat on a title opened before the fix without clearing app data.
 - Status: `FilmwebLogicTest` covers title matching and endpoints. The Android TV emulator displayed Filmweb 7.6 for Matrix and 8.7 for Game of Thrones. Matrix had a cached miss before the fix.
+
+### B-024 The Filmweb badge shares the ratings row (T-085)
+
+- Expected: when "Filmweb rating" is enabled, the Filmweb icon and score appear beside the existing scores on the detail page. Vertical dividers separate rating sources with the same spacing as the year separator. A single score has no divider on either side of its badge.
+- Marker: `ScoreRow(m, 17, filmwebRating, spacing = metadataSpacing, showTmdb = true)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps: open details for a movie with both a Filmweb score and a TMDB or provider score. Verify that both appear on the same line with a vertical divider between them. Turn Filmweb rating off and verify that its badge and divider disappear.
+- Status: verified the detail row on an Android TV emulator with a provider score of 8.4 and Filmweb 7.6 for Matrix.
+
+### B-025 Filmweb trailers take priority (T-085)
+
+- Expected: automatic previews and in-app trailer playback try Filmweb first. If Filmweb cannot provide a playable trailer, playback falls back to the existing TMDB or provider trailer. The category artwork wait and background layering still apply.
+- Marker: `filmwebMedia = FilmwebCatalog.trailer(item, latestYear)` in `app/src/main/java/com/ipvio/stream/TrailerPreview.kt`
+- Marker: `filmwebAttempt(filmwebMedia, preview)?.let(::add)` in `app/src/main/java/com/ipvio/stream/TrailerLogic.kt`
+- Test steps: with previews on, open Matrix in Cinema view and check that playback comes from Filmweb in Diagnostics. Move to a title with a TMDB trailer and no Filmweb trailer and check that YouTube plays. Back out and check that the sound stops.
+- Status: the emulator played Matrix from Filmweb and a title without a Filmweb match through the existing YouTube player. The fallback key came from the test provider. The JVM tests cover the source order.
+
+### B-026 Movies shows ratings in the featured title (T-085)
+
+- Expected: the featured movie shows the available ratings in its metadata row when entering Movies, just as on Home.
+- Marker: `HeroMetaLine(c, visibleMeta, dots = !home, filmwebRating = filmwebRating, showRatings = true)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps: open Movies from the sidebar. While a featured film with ratings is shown, check the row beneath its title. Check that the separators used for the other metadata remain dots.
+- Status: the featured film showed its provider score on the first Movies screen in the Android TV emulator.
+
+### B-027 Filmweb previews with independent ratings (T-086)
+
+- Expected: Home and Movies headers, focused titles, category cinema previews and title details prefer Filmweb's description and artwork. Missing fields and failed images fall back to the existing sources. With "Filmweb rating" enabled, Filmweb and TMDB scores can both appear, including when IMDb or Rotten Tomatoes data is available.
+- Marker: `overview = filmweb.overview ?: base.overview` in `app/src/main/java/com/ipvio/stream/FilmwebPreview.kt`
+- Marker: `if (showTmdb && meta.tmdbId > 0) return meta.rating` in `app/src/main/java/com/ipvio/stream/FilmwebPreview.kt`
+- Test steps: open Matrix in Movies and in its details with both rating sources available. Check the Polish description, the Filmweb backdrop and both scores. Open a title with no Filmweb match and check the existing description, artwork and score. Turn off "Filmweb rating" and check that the Filmweb score disappears.
+- Status: verified Filmweb text and artwork, two scores and playlist fallback on an Android TV emulator. The emulator used a playlist fixture for the second score. `FilmwebLogicTest` covers the TMDB score and field fallback.
+
+### B-028 TV opens a guide without starting playback (T-087)
+
+- Expected: Live TV and the TV guide shortcut both open the same standalone guide. Select a group on the left, press Right to enter its channels and press OK to play. Back from playback restores the guide's selected group and channel. The guide toolbar leads to the existing channel list tools.
+- Marker: `position = guidePosition, onPosition = onGuidePosition` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `onPosition(GuidePosition(group, ch.id))` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps: open Live TV with a playlist that has two groups. Confirm the guide is visible and no stream starts. Choose a channel from the second group. Press Back and check the same group and channel. Check wrap at both ends of the channel list and Left back to the group. Open Own channel lists and return through TV guide.
+- Status: verified with 20 test channels on an Android TV emulator. The local server received a stream request after OK. Back restored the selected channel after playback. Verified wrap, group navigation and the channel list tools.
+
+### B-029 Private categories stay out of public guides (T-087)
+
+- Expected: a private category's channels are absent from All channels, guide search, favorites, genres and the player's channel selector. A private category still appears in the separate channel list tools.
+- Marker: `val visible = remember(all, privateVersion) { PrivateCats.filter(all) }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps: mark a category private, open Live TV and check All channels, guide search and automatic genres. Start a channel and check its in-player guide too.
+- Status: in the emulator, All channels showed 14 public channels in both guides. The private six-channel group was present in the channel list tools. Guide search receives the filtered channel list.
+
+### B-030 Programme descriptions can be read with the remote (T-088)
+
+- Expected: Read more opens a scrollable description in the guide and the player channel list. Info opens the same window. In the guide, holding OK opens a description and tapping OK plays, reminds or opens the archive as before. Back returns to the previous view.
+- Marker: `descriptions?.write(desc)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `ProgrammeDescriptionDialog(channel, programme)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps: load an XMLTV programme with a description longer than the screen. Open Read more, scroll with the remote and check the end of the text. In live playback, open the channel list with Left, move to Read more with Right and press OK. Back closes the description.
+- Status: verified the last paragraph, long OK in the guide, and the channel information entry point on an Android TV emulator.
+
+### B-031 Channel qualities appear as one row in the TV guide (T-089)
+
+- Expected: with Bundle channel qualities enabled, provider groups split by resolution merge and a channel appears once in each group. OK starts the highest labelled resolution. Holding OK on the channel name shows the distinct quality choices. Back restores the channel row after manual playback.
+- Marker: `CatBundleLogic.merge(ordered)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `LiveBundleLogic.withVariant(shown, channel, variant)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps: add TVN24 labelled HD, RAW and UHD in two quality groups. Open the merged category and check that TVN24 and TVN24 BIS have separate entries. Choose RAW using long OK, then check that regular OK starts UHD.
+- Status: verified the merged category, three quality choices, manual RAW playback, default UHD playback and restoring the selected row on an Android TV emulator with a synthetic playlist.
+
+### B-032 XMLTV filtering and guide refresh (T-090)
+
+- Expected: unused channel entries and programmes beyond the active schedule window are skipped. A guide refresh publishes the programme list and its channel mappings together. Full descriptions remain readable for retained programmes.
+- Marker: `val ch = p.getAttributeValue(null, "channel")?.lowercase()?.takeIf(wanted::contains)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `schedule = Schedule(programmes, red, bi)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Test steps: load XMLTV with listed and unlisted channels and entries outside the time window. Confirm the listed channels' current shows and open a long description. Change the XMLTV guide and check that the new schedule appears after reloading it.
+- Status: the emulator loaded the listed channels after skipping unwanted and expired entries with nested markup and showed a complete retained description. JVM tests cover the time window and nearby row order.

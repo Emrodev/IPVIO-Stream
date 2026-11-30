@@ -4,7 +4,7 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /** A show in the program (times in seconds since 1970, UTC). */
-data class EpgEntry(val title: String, val desc: String, val start: Long, val end: Long)
+data class EpgEntry(val title: String, val desc: String, val start: Long, val end: Long, val longDescription: EpgDescription? = null)
 
 /**
  * Archive (catchup) of a channel: how the address of a past show is built and how many days back it goes.

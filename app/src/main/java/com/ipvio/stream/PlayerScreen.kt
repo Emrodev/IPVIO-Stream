@@ -217,7 +217,6 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var showCats by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
     // Started from Live TV via "TV guide": show the guide immediately
-    LaunchedEffect(Unit) { if (AppNav.openGuide) { AppNav.openGuide = false; if (req.live) { controls = false; showGuide = true } } }
     var inHeader by remember { mutableStateOf(false) }
     val headerFocus = remember { FocusRequester() }
     var focusedCh by remember { mutableStateOf<Item?>(null) }
@@ -1659,8 +1658,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
         // ---------------------------------------------------------------- Channel list & TV guide
         if (showChannels) {
+            val visibleChannels = remember(liveAll, PrivateCats.version) { PrivateCats.filter(liveAll) }
             ChannelOverlay(
-                liveAll, cur.itemId, curItem,
+                visibleChannels, cur.itemId, curItem,
                 chanCat, { chanCat = it },
                 showCats, { showCats = it },
                 focusedCh, { focusedCh = it },
@@ -1676,7 +1676,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
         if (showGuide) {
             Guide(
-                zapSrc, cur.itemId, guideFocus, onClose = { showGuide = false }, onArchive = { ch, e -> playArchive(ch, e) },
+                zapSrc, cur.itemId, guideFocus, onClose = { showGuide = false }, onArchive = { ch, e, _ -> playArchive(ch, e) },
                 all = liveAll.ifEmpty { zapSrc }, onPickIn = { ch, src -> switchTo(ch, src) }
             ) { switchTo(it, zapSrc) }
         }

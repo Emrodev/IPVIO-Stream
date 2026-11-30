@@ -72,7 +72,8 @@ class MainActivity : ComponentActivity() {
         setContent { App(pick) }
     }
 
-    /** T-049a: OK on a sports alert (goal, kick-off) jumps to a channel that shows the game; every other key as usual. */
+    /** T-049a: OK on a sports alert jumps to the game. Other keys use the Activity's normal event dispatch. */
+    @android.annotation.SuppressLint("RestrictedApi") // This Activity override must delegate unhandled keys to its superclass.
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         val ok = event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == android.view.KeyEvent.KEYCODE_ENTER
         if (ok && SportAlerts.current?.game != null && SportAlerts.jumpTarget(SportAlerts.current) != null) {
@@ -249,6 +250,8 @@ private fun AppContent() {
     var cats by remember { mutableStateOf<CatReq?>(null) }
     var playing by remember { mutableStateOf<PlayReq?>(null) }
     var tab by remember { mutableStateOf(SettingsLogic.resolveStartTab(General.startTab, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList())) }
+    var liveLists by remember { mutableStateOf(false) }
+    var guidePosition by remember { mutableStateOf(GuidePosition()) }
     // W-002: the start page is the movie or series area: open its categories as well
     LaunchedEffect(Unit) { if (General.vodCats && (tab == 1 || tab == 2)) AppNav.pendingVodCats = tab }
     val gridState = remember(browse) { LazyGridState() }
@@ -378,16 +381,6 @@ private fun AppContent() {
         playing = PlayReq(title, playUrl, item.id, item.kind == Kind.LIVE, startMs, tmdb, season, ep, alts, note)
     }
 
-    /** EPG (sidebar/tile): start the last watched channel (otherwise the first) and show the TV guide right away. */
-    fun openEpg() {
-        val ch = History.ids.firstNotNullOfOrNull { id -> liveAll.firstOrNull { it.id == id } } ?: liveAll.firstOrNull() ?: return
-        AppNav.focusTab = -1
-        ZapContext.list = liveAll; ZapContext.key = "ALL"
-        AppNav.openGuide = true
-        start(ch, ch.title, ch.url)
-    }
-
-    /** Switch area; "EPG" is not a screen of its own but opens the TV guide in the player. */
     // Area switched (tile, "Show all", sidebar): put the focus into the new content.
     // Otherwise it falls back to the first element, which is the sidebar – it expands by itself (round 15).
     var jumpTick by remember { mutableIntStateOf(0) }
@@ -402,8 +395,9 @@ private fun AppContent() {
         }
     }
     fun goTab(id: Int) {
-        if (id == MenuLogic.EPG) { openEpg(); return }
-        tab = id; CatMemory.reset()
+        liveLists = false
+        tab = if (id == MenuLogic.EPG) SectionSourceLogic.SECTION_LIVE else id
+        CatMemory.reset()
         // W-002: movies/series straight to their categories (the area opens them when its data is ready)
         AppNav.pendingVodCats = if (General.vodCats && !ViewLive.active && (id == 1 || id == 2)) id else -1
         jumpTick++
@@ -518,6 +512,20 @@ private fun AppContent() {
         if (HomeKeepLogic.composeHome(homeBase, pageOnTop, homeHidden)) {
             KeepAliveBox(homeHidden, Modifier.fillMaxSize().onFocusChanged { homeFocus[0] = it.hasFocus }.screenEnter(tab)) { HomeScreen(
                 tab = tab, onTab = { goTab(it) }, states = states,
+                liveLists = liveLists,
+                onLiveLists = { show -> liveLists = show; jumpTick++ },
+                guidePosition = guidePosition,
+                onGuidePosition = { guidePosition = it },
+                onGuideArchive = { channel, entry, source ->
+                    val url = Catchup.urlFor(channel, entry)
+                    if (url == null) android.widget.Toast.makeText(ctx, Lang.tr("Nicht im Archiv verfügbar"), android.widget.Toast.LENGTH_SHORT).show()
+                    else {
+                        LangScan.stop()
+                        ZapContext.list = source
+                        ZapContext.key = null
+                        playing = PlayReq(entry.title, url, channel.id, false, 0L, archive = ArchiveRef(channel.id, channel.title, entry))
+                    }
+                },
                 onOpen = open,
                 onPlayNow = { i -> LastFocus.pending = i.id; if (i.kind == Kind.SERIES) pushTop(i) else { if (i.kind != Kind.LIVE && !i.id.startsWith("rec:")) pushTop(i); start(i, i.title, i.url) } },
                 onResume = { e, i ->
@@ -560,8 +568,10 @@ private fun AppContent() {
                         // Exception: a stream started in the Sports Hub returns to the hub (maintainer, 23 Nov 2026); the hub restores
                         // its open pages and tab itself (HubMemory)
                         if ((p.live || p.archive != null) && tab != MenuLogic.SPORT) {
-                            LastFocus.pending = History.ids.firstOrNull { id -> liveAll.any { it.id == id } }
-                            tab = 3
+                            val lastChannel = History.ids.firstOrNull { id -> liveAll.any { it.id == id } }
+                            LastFocus.pending = lastChannel.takeIf { liveLists }
+                            if (guidePosition.channelId == null) guidePosition = GuidePosition(channelId = lastChannel ?: p.itemId)
+                            tab = SectionSourceLogic.SECTION_LIVE
                         }
                         playing = null
                     }
@@ -578,7 +588,7 @@ private fun AppContent() {
             b != null -> Box(Modifier.fillMaxSize().screenEnter()) { BrowseScreen(
                 b, gridState, tab, onOpen = open,
                 onBack = { browse = null },
-                onGoTab = { if (it != MenuLogic.EPG) { browse = null; cats = null }; goTab(it) },
+                onGoTab = { browse = null; cats = null; goTab(it) },
                 // Started from the cinema view: put the title's detail page underneath so "Back" lands there (not in the cinema view again)
                 all = all, onPlay = { i, t, url, pos -> if (i.kind != Kind.LIVE) pushTop(i); start(i, t, url, pos) }, onPerson = { pushTop(it) }
             ) }
@@ -587,7 +597,7 @@ private fun AppContent() {
                 onPick = { name, list, sort, genre -> browse = BrowseState(BrowseReq(name, list, sort, genre)) },
                 onOpen = open,
                 onBack = { cats = null },
-                onGoTab = { if (it != MenuLogic.EPG) cats = null; goTab(it) }
+                onGoTab = { cats = null; goTab(it) }
             ) }
             adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { adding = false } }
             // Boomer mode: very simple home screen with big channel tiles instead of the normal UI

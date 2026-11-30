@@ -90,8 +90,6 @@ object AppNav {
     var openChannel by androidx.compose.runtime.mutableStateOf<String?>(null)
     @Volatile var leftByUser = false
     @Volatile var focusTab = -1
-    /** Open the TV guide at the next start of the player (Live TV > "TV guide"). */
-    @Volatile var openGuide = false
 }
 
 object RowStates {

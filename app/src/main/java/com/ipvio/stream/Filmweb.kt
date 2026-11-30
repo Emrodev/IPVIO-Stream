@@ -6,14 +6,11 @@ import android.util.LruCache
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import okhttp3.Request
 
 /**
- * Filmweb ratings for the detail page ([FilmwebLogic]). Only one open title is looked up at a time. Successful ratings
+ * Filmweb ratings for a visible title ([FilmwebLogic]). Only one title is looked up at a time. Successful ratings
  * are saved. Missing results are retried on a later visit after a short cooldown.
  */
 object Filmweb {
@@ -31,13 +28,6 @@ object Filmweb {
     var version by mutableIntStateOf(0)
         private set
 
-    private fun httpGet(url: String): String? = try {
-        val req = Request.Builder().url(url).header("Accept", "application/json").header("Accept-Language", "pl-PL,pl;q=0.9").build()
-        Net.base.newCall(req).execute().use { r -> if (r.isSuccessful) r.body?.string() else null }
-    } catch (e: Exception) {
-        null
-    }
-
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun load(c: Context): MutableMap<String, String> = mem ?: synchronized(this) {
@@ -47,11 +37,9 @@ object Filmweb {
         }
     }
 
-    private fun key(item: Item, year: Int?) = MatchLogic.norm(MatchLogic.searchTitle(item.title)) + "|" + (year ?: 0)
-
     /** Known rating of this title, or null (not asked yet, or nothing found). */
     fun cached(c: Context, item: Item, year: Int?): Double? =
-        load(c)[key(item, year)]?.toDoubleOrNull()
+        FilmwebLogic.cacheKey(item.kind, item.title, year)?.let { load(c)[it]?.toDoubleOrNull() }
 
     /**
      * Fetches the rating of one title. Does nothing when the setting is off, the title has a cached rating or
@@ -59,10 +47,8 @@ object Filmweb {
      */
     suspend fun fetch(c: Context, item: Item, year: Int?) {
         if (!General.filmwebRatings || item.kind == Kind.LIVE || DemoMode.active) return
-        val query = FilmwebLogic.searchTitle(item.title)
-        if (query.isBlank()) return
+        val k = FilmwebLogic.cacheKey(item.kind, item.title, year) ?: return
         val ctx = c.applicationContext
-        val k = key(item, year)
         val saved = load(ctx)
         if (saved[k]?.toDoubleOrNull() != null) return
         lock.withLock {
@@ -70,14 +56,7 @@ object Filmweb {
             if (saved[k]?.toDoubleOrNull() != null || now < (retryAfter[k] ?: 0L)) return
             val wait = GAP_MS - (now - last)
             if (wait > 0) kotlinx.coroutines.delay(wait)
-            val tv = item.kind == Kind.SERIES
-            val value = withContext(Dispatchers.IO) {
-                val hits = FilmwebLogic.hits(httpGet(FilmwebLogic.searchUrl(query)))
-                val hit = FilmwebLogic.pick(hits, item.title, year, tv) {
-                    FilmwebLogic.infoYear(httpGet(FilmwebLogic.infoUrl(it.id, tv)))
-                }
-                hit?.let { FilmwebLogic.rating(httpGet(FilmwebLogic.ratingUrl(it.id))) }
-            }
+            val value = FilmwebCatalog.rating(item, year)
             last = SystemClock.elapsedRealtime()
             if (value == null) {
                 retryAfter.put(k, last + RETRY_MS)

@@ -106,16 +106,18 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
         Crossfade(item, animationSpec = tween(if (Look.motion == 0) 0 else 600), label = "bb") { it0 ->
             if (it0 != null) {
                 val m = rememberMeta(it0)
+                val filmweb = rememberFilmwebPreview(it0, m?.year?.toIntOrNull() ?: it0.year, dwellMs = 350)
                 // Full-screen picture: the poster fallback keeps the card size w342 also with "Weak device" (T-070)
-                val url = m?.backdrop?.let { b -> cardBackdrop(b) } ?: m?.poster?.let { p -> DevicePerfLogic.cardPoster(p, false) }
-                if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (hole) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd)
-                else ArtPlaceholder(it0, Modifier.fillMaxSize(), showTitle = false)
+                val sources = previewArtwork(filmweb, m?.backdrop?.let(::cardBackdrop), m?.poster?.let { DevicePerfLogic.cardPoster(it, false) })
+                PreviewArtwork(sources, Modifier.fillMaxSize().graphicsLayer { alpha = if (hole) 0f else 1f }) {
+                    ArtPlaceholder(it0, Modifier.fillMaxSize(), showTitle = false)
+                }
             }
         }
         // Home screen option: the selected title's trailer after 2 s behind the picture (not for live channels)
-        if (trailerOn && item != null && item.kind != Kind.LIVE) {
+        if (trailerOn && item != null && item.kind != Kind.LIVE && !DemoMode.active) {
             val m = rememberFullMeta(item, rememberMeta(item))
-            TrailerPreview(m?.trailerKey, active = true, trailerLang = m?.trailerLang,
+            TrailerPreview(item, m?.year?.toIntOrNull() ?: item.year, m?.trailerKey, active = true, trailerLang = m?.trailerLang,
                 modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).aspectRatio(16f / 9f))
         }
         // Gradients: strong on the left (text), at the bottom into the background (rows), subtle at the top
@@ -131,6 +133,10 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
 fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
     Crossfade(item, animationSpec = tween(if (Look.motion == 0) 0 else 450), label = "bbi", modifier = modifier) { c ->
         val m = rememberFullMeta(c, rememberMeta(c))
+        val year = m?.year?.toIntOrNull() ?: c.year
+        val filmweb = rememberFilmwebPreview(c, year, dwellMs = 350)
+        val filmwebRating = rememberFilmwebRating(c, year, dwellMs = 350)
+        val visibleMeta = filmwebPreviewMeta(filmweb, m, c.kind == Kind.SERIES)
         Column(Modifier.widthIn(max = dpx(980)), verticalArrangement = Arrangement.spacedBy(dpx(14))) {
             // Only the picture quality: the filter above already says movie or series
             qualityOf(c)?.let { Kicker(it.uppercase()) }
@@ -147,8 +153,8 @@ fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
                 raw = true, text = ShowName.of(c.title), color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(84),
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            HeroMetaLine(c, m, dots = false)
-            m?.overview?.takeIf { it.isNotBlank() }?.let {
+            HeroMetaLine(c, visibleMeta, filmwebRating = filmwebRating)
+            visibleMeta?.overview?.takeIf { it.isNotBlank() }?.let {
                 Text(raw = true, text = TitleText.short(it, 170), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }

@@ -1,9 +1,13 @@
 package com.ipvio.stream
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -104,15 +108,23 @@ object GuidePrefs {
 @Composable
 fun Guide(
     list: List<Item>, curId: String, focus: FocusRequester, onClose: () -> Unit,
-    onArchive: (Item, EpgEntry) -> Unit = { _, _ -> },
+    onArchive: (Item, EpgEntry, List<Item>) -> Unit = { _, _, _ -> },
     /** All channels (for the categories on the left); default = only the passed list. */
     all: List<Item> = list,
     /** Channel chosen from another category: continue switching with this list. */
     onPickIn: ((Item, List<Item>) -> Unit)? = null,
+    position: GuidePosition? = null,
+    onPosition: (GuidePosition) -> Unit = {},
+    onLists: (() -> Unit)? = null,
     onPick: (Item) -> Unit
 ) {
     val ctx = LocalContext.current
+    val standalone = position != null
+    val restoreChannel = remember { position?.channelId ?: curId }
+    var guideFocused by remember { mutableStateOf(false) }
     GuidePrefs.init(ctx)
+    HiddenCats.init(ctx)
+    CatOrder.init(ctx)
     val openedAt = remember { System.currentTimeMillis() / 1000 }
     val base = (openedAt - 1800) - ((openedAt - 1800) % 1800)
     // Channels with archive (catchup): this many days can be scrolled back
@@ -138,26 +150,46 @@ fun Guide(
     var rowReq by remember { mutableStateOf<FocusRequester?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf<Pair<Item, EpgEntry>?>(null) }
+    fun readProgramme(channel: Item? = infoItem, programme: EpgEntry? = infoE): Boolean {
+        if (channel == null || programme == null || programme.desc.isBlank()) return false
+        reading = channel to programme
+        return true
+    }
     // Categories on the left (as in the design): current list, all channels, favorites, own lists, provider groups
     // Same bundling as in Live TV ("Bundle channel qualities"): one row per channel, the best quality first
     val bundleOn = General.bundleLive
-    val gAll = remember(all, bundleOn) { if (bundleOn) runCatching { LiveBundleLogic.bundle(all).list }.getOrDefault(all) else all }
-    val gList = remember(list, all, bundleOn) { if (!bundleOn) list else if (list === all) gAll else runCatching { LiveBundleLogic.bundle(list).list }.getOrDefault(list) }
-    val cats = remember(gList, gAll, Library.favs.size, ChannelLists.lists.size, AppSettings.ipvioFilter) { guideCategories(gList, gAll) }
-    var catIdx by remember { mutableIntStateOf(0) }
-    val shown = cats.getOrNull(catIdx)?.items ?: gList
-    val catReq = remember { FocusRequester() }
-    val idx = shown.indexOfFirst { it.id == curId }.coerceAtLeast(0)
-    val ls = key(catIdx) { rememberLazyListState(maxOf(idx - 1, 0)) }
+    val privateVersion = PrivateCats.version
+    val visible = remember(all, privateVersion) { PrivateCats.filter(all) }
+    val visibleList = remember(list, all, visible, privateVersion) {
+        if (list === all) visible else PrivateCats.filter(list)
+    }
+    val favs = Library.favs.toList()
+    val channelLists = ChannelLists.lists.toList()
+    val hidden = HiddenCats.list.toList()
+    val cats = remember(visibleList, visible, bundleOn, favs, channelLists, hidden, AppSettings.ipvioFilter, LiveSettings.genres, CatOrder.version) {
+        guideCategories(visibleList, visible, bundleOn)
+    }
+    var categoryKey by remember { mutableStateOf(position?.categoryKey) }
+    val catIdx = guideIndex(cats, categoryKey, GuideCat::key)
+    val selected = cats[catIdx]
+    val selectedKey = selected.key
+    val shown = selected.items
+    val catState = rememberLazyListState(maxOf(catIdx - 1, 0))
+    val categoryFocus = remember(cats.map { it.key }) { List(cats.size) { FocusRequester() } }
+    val catReq = if (shown.isEmpty() && standalone) focus else categoryFocus[catIdx]
+    val idx = shown.indexOfFirst { it.id == restoreChannel || selected.variants[it.id].orEmpty().any { option -> option.id == restoreChannel } }.coerceAtLeast(0)
+    var choosingQuality by remember(selectedKey) { mutableStateOf<Item?>(null) }
+    val ls = key(selectedKey) { rememberLazyListState(maxOf(idx - 1, 0)) }
     // Row with the focus (-1 = none yet) and the first/last row requesters for the Up/Down wrap-around (#107)
-    var focusedIdx by remember { mutableIntStateOf(-1) }
+    var focusedIdx by remember(selectedKey) { mutableIntStateOf(-1) }
     val wrapStartReq = remember { FocusRequester() }
     val wrapEndReq = remember { FocusRequester() }
 
-    // Preload program data: first the channels around the current one, 8 at a time
-    LaunchedEffect(shown) {
-        val order = shown.indices.sortedBy { kotlin.math.abs(it - idx) }.map { shown[it] }
-        for (chunk in order.take(80).chunked(8)) {
+    // The standalone guide requests the rows as they become visible. Warm nearby channels only in the player overlay.
+    LaunchedEffect(shown, standalone) {
+        if (standalone) return@LaunchedEffect
+        for (chunk in guideNearbyIndices(shown.size, idx, limit = 80).map { shown[it] }.chunked(8)) {
             // No preloading while Up/Down is held: network and parsing would compete with scrolling
             while (LiveHold.active()) delay(150)
             coroutineScope { chunk.map { async { EpgFull.get(it) } }.awaitAll() }
@@ -178,6 +210,21 @@ fun Guide(
     // recomposes every visible row; while Down is held this happened on every step. Written only, read in the flow below.
     val rowFocus = remember { mutableStateOf<Pair<EpgEntry?, Item>?>(null) }
     val jumpScope = rememberCoroutineScope()
+    fun request(target: FocusRequester) = runCatching { target.requestFocus() }.getOrDefault(false)
+    fun focusCategory() {
+        if (request(catReq)) return
+        jumpScope.launch {
+            catState.scrollToItem(catIdx)
+            if (!focusSoon(360) { request(catReq) }) onClose()
+        }
+    }
+    fun pick(ch: Item, source: List<Item>, group: String) {
+        onPosition(GuidePosition(group, ch.id))
+        if (onPickIn == null) onPick(ch) else onPickIn(ch, source)
+    }
+    LaunchedEffect(standalone) {
+        if (standalone) focusSoon(600) { request(focus) }
+    }
     val shiftLatest by androidx.compose.runtime.rememberUpdatedState<(EpgEntry) -> Unit> { e -> shiftFor(e) }
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { rowFocus.value }.collectLatest { p ->
@@ -196,28 +243,45 @@ fun Guide(
         if (System.currentTimeMillis() >= GuideBack.mutedUntil) when {
             inBlock -> {
                 val r = rowReq
-                if (r == null || !runCatching { r.requestFocus() }.isSuccess) { if (!runCatching { catReq.requestFocus() }.isSuccess) onClose() }
+                if (r == null || !request(r)) focusCategory()
             }
-            !inCats -> if (!runCatching { catReq.requestFocus() }.isSuccess) onClose()
+            !inCats -> focusCategory()
             else -> onClose()
         }
     }
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        GuideBack.handler = { backStep() }
-        onDispose { GuideBack.handler = null }
+    if (standalone) {
+        BackHandler(enabled = guideFocused) { backStep() }
+    } else {
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            GuideBack.handler = { backStep() }
+            onDispose { GuideBack.handler = null }
+        }
     }
     LaunchedEffect(GuidePrefs.zoom) { infoE?.let { shiftFor(it) } }
 
+    reading?.let { (channel, programme) ->
+        ProgrammeDescriptionDialog(channel, programme) {
+            reading = null
+            GuideBack.mutedUntil = System.currentTimeMillis() + 400
+        }
+    }
+
     if (showSearch) GuideSearchDialog(
-        gAll,
-        onPick = { ch -> showSearch = false; val p = onPickIn; if (p != null) p(ch, gAll) else onPick(ch) },
+        cats.first { it.key == GuidePosition.ALL }.items,
+        onPick = { ch -> showSearch = false; pick(ch, cats.first { it.key == GuidePosition.ALL }.items, GuidePosition.ALL) },
         onClose = { showSearch = false; GuideBack.mutedUntil = System.currentTimeMillis() + 400 }
     )
     // Top: header + selected show on the left, the running picture on the right (PlayerScreen shrinks it to 400 × 225 dp, top right).
     // Below: categories and program grid across the full width – so several hours are visible at once.
     Column(
         Modifier.fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                event.type == KeyEventType.KeyDown && event.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_INFO && readProgramme()
+            }
+            .onFocusChanged { guideFocused = it.hasFocus }
+            .focusGroup()
             .drawBehind {
+                if (standalone) { drawRect(Bg); return@drawBehind }
                 val l = size.width - 424.dp.toPx(); val t = 20.dp.toPx()
                 val hole = androidx.compose.ui.geometry.RoundRect(l, t, l + 400.dp.toPx(), t + 225.dp.toPx(), androidx.compose.ui.geometry.CornerRadius(DS.RadiusM.toPx()))
                 val path = androidx.compose.ui.graphics.Path().apply {
@@ -229,14 +293,14 @@ fun Guide(
             }
             .padding(start = 24.dp, top = 14.dp, bottom = 10.dp, end = 24.dp)
     ) {
-        Row(Modifier.fillMaxWidth().height(238.dp)) {
-            Column(Modifier.weight(1f).fillMaxHeight().padding(end = 20.dp)) {
+        Row(Modifier.fillMaxWidth().height(if (standalone) 106.dp else 238.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().padding(end = if (standalone) 0.dp else 20.dp)) {
                 // Header: title, date and time, Now and View
                 Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MenuIcon(3, Accent1, Modifier.size(30.dp))
                     Column(Modifier.weight(1f)) {
                         Text("TV-Guide", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Live TV · Jetzt und in den nächsten Stunden", color = Muted, fontSize = 13.sp, maxLines = 1)
+                        if (!standalone) Text("Live TV · Jetzt und in den nächsten Stunden", color = Muted, fontSize = 13.sp, maxLines = 1)
                     }
                     Row(
                         Modifier.clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF)).border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(50))
@@ -249,8 +313,20 @@ fun Guide(
                     }
                     SmallPill("Suche", icon = AIcon.Edit) { showSearch = true }
                     SmallPill("Jetzt", icon = AIcon.Dot) { jumpNow() }
+                    if (onLists != null) SmallPill("Eigene Senderlisten", icon = AIcon.Lists, onClick = onLists)
                     Box {
                         SmallPill("", icon = AIcon.Gear) { showSettings = true }
+                        choosingQuality?.let { channel ->
+                            val choices = selected.qualityChoices[channel.id].orEmpty()
+                            if (choices.size > 1) OptionPopup(choices.map(LiveBundleLogic::variantLabel), 0,
+                                onDismiss = { choosingQuality = null; GuideBack.mutedUntil = System.currentTimeMillis() + 400 }) { index ->
+                                choosingQuality = null
+                                choices.getOrNull(index)?.let { variant ->
+                                    onPosition(GuidePosition(selectedKey, channel.id))
+                                    if (onPickIn == null) onPick(variant) else onPickIn(variant, LiveBundleLogic.withVariant(shown, channel, variant))
+                                }
+                            }
+                        }
                         if (showSettings) {
                             val first = remember { FocusRequester() }
                             LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
@@ -282,20 +358,52 @@ fun Guide(
                         }
                     }
                 }
-                GuideDetailPanel(infoE, infoItem, nowSec, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
+                if (standalone) {
+                    val programme = infoE
+                    Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        infoItem?.let { Text(ShowName.of(it.title), raw = true, color = Accent1, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1) }
+                        if (programme != null) {
+                            Text("${hhmm(programme.start)} – ${hhmm(programme.end)}", raw = true, color = Muted, fontSize = 14.sp, maxLines = 1)
+                            Text(programme.title, raw = true, color = Tok.TextHi, fontSize = 15.sp, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            if (programme.desc.isNotBlank()) SmallPill("Mehr lesen", icon = AIcon.Info) { readProgramme() }
+                        } else Spacer(Modifier.weight(1f))
+                        infoItem?.takeIf { selected.qualityChoices[it.id].orEmpty().size > 1 }?.let { channel ->
+                            SmallPill("Qualität", onClick = { choosingQuality = channel })
+                        }
+                    }
+                } else GuideDetailPanel(infoE, infoItem, nowSec, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) { readProgramme() }
             }
-            Spacer(Modifier.width(400.dp))
+            if (!standalone) Spacer(Modifier.width(400.dp))
         }
         Row(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
             // Categories
             LazyColumn(
-                Modifier.width(206.dp).fillMaxHeight().clip(RoundedCornerShape(DS.RadiusL)).background(Color(0x0FFFFFFF)),
+                Modifier.width(206.dp).fillMaxHeight().clip(RoundedCornerShape(DS.RadiusL)).background(Color(0x0FFFFFFF))
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown || event.nativeKeyEvent.repeatCount > 0 ||
+                            (event.key != Key.DirectionDown && event.key != Key.DirectionUp)) return@onPreviewKeyEvent false
+                        val target = GuideWrapLogic.wrapTarget(catIdx, cats.size, event.key == Key.DirectionDown) ?: return@onPreviewKeyEvent false
+                        jumpScope.launch {
+                            catState.scrollToItem(target)
+                            focusSoon(360) { request(categoryFocus[target]) }
+                        }
+                        true
+                    },
+                state = catState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                itemsIndexed(cats) { ci, c ->
-                    GuideCatRow(c, ci == catIdx, if (ci == catIdx) Modifier.focusRequester(catReq) else Modifier,
-                        onFocus = { inCats = true; inBlock = false; if (catIdx != ci) catIdx = ci }, onLeft = onClose) { runCatching { focus.requestFocus() } }
+                itemsIndexed(cats, key = { _, c -> c.key }) { ci, c ->
+                    val req = if (ci == catIdx) catReq else categoryFocus[ci]
+                    GuideCatRow(c, ci == catIdx, Modifier.focusRequester(req),
+                        onFocus = { inCats = true; inBlock = false; categoryKey = c.key }, onLeft = onClose) {
+                        if (c.items.isNotEmpty()) {
+                            categoryKey = c.key
+                            jumpScope.launch { focusSoon(360) { request(focus) } }
+                        }
+                    }
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -304,7 +412,7 @@ fun Guide(
                 SideEffect { if (viewMin != vm) viewMin = vm }
                 Column(Modifier.fillMaxSize()) {
                     Row(Modifier.height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(raw = true, text = cats.getOrNull(catIdx)?.name?.let { Lang.tr(it) } ?: "", color = Muted, fontSize = 13.sp,
+                        Text(raw = true, text = cats[catIdx].name.let { Lang.tr(it) }, color = Muted, fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(208.dp).padding(start = 6.dp))
                         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
                             // only the visible time marks (with archive the grid reaches days back)
@@ -335,10 +443,7 @@ fun Guide(
                             ls.scrollToItem(target)
                             val req = if (target == idx) focus else if (target == shown.lastIndex) wrapEndReq else wrapStartReq
                             // The target row is composed after the scroll; retry briefly until its focus requester is attached
-                            repeat(20) {
-                                if (runCatching { req.requestFocus() }.isSuccess) return@launch
-                                delay(30)
-                            }
+                            focusSoon(600) { request(req) }
                         }
                     }
                     LazyColumn(
@@ -356,7 +461,7 @@ fun Guide(
                             } else false
                         }
                     ) {
-                        itemsIndexed(shown) { i, ch ->
+                        itemsIndexed(shown, key = { i, channel -> "${channel.id}#$i" }) { i, ch ->
                             // Focus target of the current channel; the first and last row get their own requesters for the wrap
                             val ownReq = remember { FocusRequester() }
                             val cellReq = when {
@@ -373,9 +478,12 @@ fun Guide(
                                 onRowHasFocus = { focusedIdx = i },
                                 onBlock = { inB, r -> inBlock = inB; inCats = false; rowReq = r; if (inB) rowFocus.value = null },
                                 // Left from the channel column: to the categories (before: close)
-                                onClose = { if (!runCatching { catReq.requestFocus() }.isSuccess) onClose() },
-                                onArchive = { e -> onArchive(ch, e) },
-                                onPick = { val p = onPickIn; if (p != null) p(ch, shown) else onPick(ch) }
+                                onClose = { focusCategory() },
+                                grouped = ch.id in selected.variants,
+                                onChooseQuality = if (selected.qualityChoices[ch.id].orEmpty().size > 1) ({ choosingQuality = ch }) else null,
+                                onRead = { readProgramme(ch, it) },
+                                onArchive = { e -> onPosition(GuidePosition(selectedKey, ch.id)); onArchive(ch, e, shown) },
+                                onPick = { pick(ch, shown, selectedKey) }
                             )
                         }
                     }
@@ -401,31 +509,44 @@ private val BlockPast = Color(0xFF15181F)
 private val BlockLine = Color(0xFF2A2F3B)
 
 /** A category on the left in the TV guide. */
-class GuideCat(val name: String, val items: List<Item>, val icon: AIcon?)
+private class GuideCat(val key: String, val name: String, private val channels: List<Item>, val icon: AIcon?, bundleOn: Boolean) {
+    private val bundle by lazy(LazyThreadSafetyMode.NONE) { if (bundleOn) LiveBundleLogic.bundle(channels) else null }
+    val items get() = bundle?.list ?: channels
+    val variants get() = bundle?.variants.orEmpty()
+    val qualityChoices by lazy(LazyThreadSafetyMode.NONE) { variants.mapValues { (_, options) -> options.distinctBy(LiveBundleLogic::variantLabel) } }
+}
 
 /**
  * Categories for the TV guide: current list (if different from all), all channels, favorites, own lists, automatic genres
  * (as in Live TV: sport, movies, documentaries, kids, news, music), then the provider's groups. With "Automatic genres"
  * switched on the provider's groups are left out, so only the automatic ones remain.
  */
-fun guideCategories(list: List<Item>, all: List<Item>): List<GuideCat> {
+private fun guideCategories(list: List<Item>, all: List<Item>, bundleOn: Boolean): List<GuideCat> {
     val out = ArrayList<GuideCat>()
+    fun add(key: String, name: String, channels: List<Item>, icon: AIcon?) {
+        out.add(GuideCat(key, name, channels, icon, bundleOn))
+    }
     val allIds = all.size
-    if (list.size != allIds && list.isNotEmpty()) out.add(GuideCat("Aktuelle Liste", list, AIcon.Play))
-    out.add(GuideCat("Alle Sender", all, AIcon.Grid))
+    if (list.size != allIds && list.isNotEmpty()) add("current", "Aktuelle Liste", list, AIcon.Play)
+    add(GuidePosition.ALL, "Alle Sender", all, AIcon.Grid)
     val byId = all.associateBy { it.id }
     val favs = Library.favs.mapNotNull { byId[it] }
-    if (favs.isNotEmpty()) out.add(GuideCat("Favoriten", favs, AIcon.Star))
+    if (favs.isNotEmpty()) add("favorites", "Favoriten", favs, AIcon.Star)
     for (l in ChannelLists.lists.toList()) {
         val items = l.ids.mapNotNull { byId[it] }
-        if (items.isNotEmpty()) out.add(GuideCat(l.name, items, AIcon.Lists))
+        if (items.isNotEmpty()) add(ChannelListLogic.key(l), l.name, items, AIcon.Lists)
     }
     // Genre labels are the app's own words (translated): they get an icon, provider groups none
-    for ((k, l) in LiveGenre.listed(all, AppSettings.ipvioFilter)) LiveGenre.byKey(k)?.let { out.add(GuideCat(it.label, l, AIcon.Live)) }
-    if (AppSettings.ipvioFilter) return out
+    val genres = if (LiveSettings.genres) LiveGenre.listed(all, AppSettings.ipvioFilter) else emptyMap()
+    for ((k, l) in genres) if (k !in HiddenCats.list) LiveGenre.byKey(k)?.let { add("genre:$k", it.label, l, AIcon.Live) }
+    if (AppSettings.ipvioFilter && LiveSettings.genres) return out
     val groups = LinkedHashMap<String, ArrayList<Item>>()
-    for (it in all) groups.getOrPut(it.group) { ArrayList() }.add(it)
-    if (groups.size > 1) for ((g, l) in groups) out.add(GuideCat(g, l, null))
+    for (it in all) if (it.group !in HiddenCats.list) groups.getOrPut(it.group) { ArrayList() }.add(it)
+    val ordered = CatOrder.sorted(CatOrder.LIVE, groups.keys.toList()).associateWith { groups.getValue(it) }
+    val providerGroups = if (bundleOn) CatBundleLogic.merge(ordered) else ordered
+    for ((group, channels) in providerGroups) {
+        if (group !in HiddenCats.list) add("provider:$group", group, channels, null)
+    }
     return out
 }
 
@@ -438,8 +559,14 @@ private fun GuideCatRow(c: GuideCat, selected: Boolean, modifier: Modifier, onFo
             .background(if (f) RowFocus else if (selected) Accent1.copy(alpha = .18f) else Color.Transparent)
             .border(if (f) DS.Border else 1.dp, if (f) Accent2 else if (selected) Accent1.copy(alpha = .55f) else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            // Left in the categories: close the guide (like Back)
-            .onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onLeft(); true } else false }
+            .onPreviewKeyEvent { ev ->
+                if (ev.type != KeyEventType.KeyDown) false
+                else when (ev.key) {
+                    Key.DirectionLeft -> { onLeft(); true }
+                    Key.DirectionRight -> { onClick(); true }
+                    else -> false
+                }
+            }
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -471,7 +598,7 @@ private fun GuideHint(key: String?, text: String, vararg keys: AIcon) {
  * what OK does (watch / from the archive / remind) and the next shows of the channel.
  */
 @Composable
-private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier) {
+private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier, onRead: () -> Unit) {
     val shape = RoundedCornerShape(DS.RadiusL)
     Row(
         modifier.clip(shape).background(Color(0x0FFFFFFF)).border(1.dp, Color(0x14FFFFFF), shape).padding(horizontal = 18.dp, vertical = 12.dp),
@@ -505,7 +632,11 @@ private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Mo
                 Text("·  ${(e.end - e.start) / 60} Min", color = PT.T2, fontSize = 13.sp, maxLines = 1)
                 if (Reminders.isSet(ch.id, e.start)) AppIcon(AIcon.Bell, Accent2, size = 14.dp)
             }
-            Text(raw = true, text = e.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(raw = true, text = e.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (e.desc.isNotBlank()) SmallPill("Mehr lesen", icon = AIcon.Info, onClick = onRead)
+            }
             if (isNow) {
                 val frac = ((nowSec - e.start).toFloat() / (e.end - e.start).coerceAtLeast(1)).coerceIn(0f, 1f)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -532,11 +663,13 @@ private fun guideOkAction(e: EpgEntry?, ch: Item?, nowSec: Long): String {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GuideRow(
     ch: Item, current: Boolean, winStart: () -> Long, viewMin: Int, dpm: Float, nowSec: Long, rowH: Dp, hidePast: Boolean,
     cellReq: FocusRequester, onInfo: (EpgEntry?) -> Unit, onShift: (EpgEntry) -> Unit, onRowFocus: (EpgEntry?) -> Unit,
-    onBlock: (Boolean, FocusRequester) -> Unit, onClose: () -> Unit, onArchive: (EpgEntry) -> Unit, onPick: () -> Unit,
+    onBlock: (Boolean, FocusRequester) -> Unit, onClose: () -> Unit, onRead: (EpgEntry) -> Unit,
+    grouped: Boolean, onChooseQuality: (() -> Unit)?, onArchive: (EpgEntry) -> Unit, onPick: () -> Unit,
     /** Focus is on this row (channel cell or one of its shows); used for the Up/Down wrap-around (#107) */
     onRowHasFocus: () -> Unit
 ) {
@@ -546,7 +679,8 @@ private fun GuideRow(
     // null = still loading (shows "loading …" instead of wrongly "No program available")
     // Cached program right away; otherwise wait briefly and not while Up/Down is held (rows that only fly past load nothing)
     // While Up/Down is held even cached rows stay empty: a row with its program builds a dozen focusable fields
-    val raw by produceState<List<EpgEntry>?>(if (LiveHold.active()) null else EpgFull.peek(ch), ch.id) {
+    val guideStatus = Xmltv.status
+    val raw by produceState<List<EpgEntry>?>(if (LiveHold.active()) null else EpgFull.peek(ch), ch.id, guideStatus) {
         value = if (LiveHold.active()) null else EpgFull.peek(ch)
         if (value != null) return@produceState
         delay(150)
@@ -565,8 +699,9 @@ private fun GuideRow(
     val from = hour * 3600L - 120 * 60L
     val to = hour * 3600L + 3600L + (viewMin + 120) * 60L
     // hasFocus is true for the row's channel cell and for every show block in it
-    Row(Modifier.height(rowH).padding(vertical = 3.dp).onFocusChanged { if (it.hasFocus) onRowHasFocus() }) {
+    Row(Modifier.height(rowH).padding(vertical = 3.dp).onFocusChanged { if (it.hasFocus) onRowHasFocus() }.focusGroup()) {
         var f by remember { mutableStateOf(false) }
+        LaunchedEffect(f, entries) { if (f) onRowFocus(Epg.current(entries)) }
         val shape = RoundedCornerShape(DS.RadiusS)
         Row(
             Modifier.focusRequester(cellReq).width(208.dp).fillMaxHeight().padding(end = 8.dp).clip(shape)
@@ -574,15 +709,12 @@ private fun GuideRow(
                 .border(if (f) DS.Border else 1.dp, if (f) Accent1 else Color(0x0FFFFFFF), shape)
                 .onFocusChanged {
                     f = it.isFocused
-                    if (it.isFocused) {
-                        onBlock(false, cellReq)
-                        onRowFocus(Epg.current(entries))
-                    }
+                    if (it.isFocused) onBlock(false, cellReq)
                 }
                 .onPreviewKeyEvent { ev ->
                     if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onClose(); true } else false
                 }
-                .clickable(onClick = onPick)
+                .combinedClickable(onClick = onPick, onLongClick = onChooseQuality)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -590,7 +722,7 @@ private fun GuideRow(
                 if (ch.logo != null) AsyncImage(ch.logo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
             }
             Text(
-                ShowName.of(ch.title), color = Color.White, fontSize = 14.sp,
+                ShowName.of(ch.title).let { if (grouped) LiveBundleLogic.displayName(it) else it }, color = Color.White, fontSize = 14.sp,
                 fontWeight = if (current || f) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }
@@ -612,7 +744,11 @@ private fun GuideRow(
                     val inArchive = past && CatchupLogic.canPlay(cu, e.start, e.end, nowSec)
                     val dw = if (bf) maxOf(w, 200f) else w
                     val frac = if (isNow) ((nowSec - e.start).toFloat() / (e.end - e.start)).coerceIn(0f, 1f) else 0f
-                    val req = blockReqs.getOrPut(e.start) { FocusRequester() }
+                    val req = remember(blockReqs) { FocusRequester() }
+                    androidx.compose.runtime.DisposableEffect(blockReqs, req) {
+                        blockReqs[e.start] = req
+                        onDispose { if (blockReqs[e.start] === req) blockReqs.remove(e.start) }
+                    }
                     val blockShape = RoundedCornerShape(DS.RadiusS)
                     Box(
                         Modifier.offset(x = x.dp).zIndex(if (bf) 2f else 0f).width(dw.dp).fillMaxHeight().clip(blockShape)
@@ -633,9 +769,7 @@ private fun GuideRow(
                                     if (target != null && target.start != e.start) {
                                         onShift(target)
                                         scope.launch {
-                                            androidx.compose.runtime.withFrameNanos { }
-                                            androidx.compose.runtime.withFrameNanos { }
-                                            runCatching { blockReqs[target.start]?.requestFocus() }
+                                            focusSoon(360) { runCatching { blockReqs[target.start]?.requestFocus() }.getOrNull() == true }
                                         }
                                     }
                                     return@onPreviewKeyEvent true
@@ -648,9 +782,7 @@ private fun GuideRow(
                                         val target = entries[ni]
                                         onShift(target)
                                         scope.launch {
-                                            androidx.compose.runtime.withFrameNanos { }
-                                            androidx.compose.runtime.withFrameNanos { }
-                                            runCatching { blockReqs[target.start]?.requestFocus() }
+                                            focusSoon(360) { runCatching { blockReqs[target.start]?.requestFocus() }.getOrNull() == true }
                                         }
                                     }
                                     true
@@ -659,7 +791,7 @@ private fun GuideRow(
                             .onFocusChanged { bf = it.isFocused; if (it.isFocused) { onBlock(true, cellReq); onInfo(e); onShift(e) } }
                             // Later show: OK sets/deletes the reminder (round 14: without a selection window);
                             // in the archive: play the show; otherwise watch the channel
-                            .clickable {
+                            .combinedClickable(onLongClick = if (e.desc.isNotBlank()) ({ onRead(e) }) else null, onClick = {
                                 val n = System.currentTimeMillis() / 1000
                                 if (ReminderLogic.canRemind(e.start, n)) {
                                     val on = Reminders.toggle(ctx, Reminder(ch.id, ch.title, e.title, e.start, e.end))
@@ -672,7 +804,7 @@ private fun GuideRow(
                                 }
                                 else if (e.end <= n && CatchupLogic.canPlay(cu, e.start, e.end, n)) onArchive(e)
                                 else onPick()
-                            }
+                            })
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {

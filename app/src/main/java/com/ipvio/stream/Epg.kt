@@ -7,9 +7,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -22,7 +25,6 @@ import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.TimeZone
-import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
 
 private val FMT = object : ThreadLocal<HashMap<String, SimpleDateFormat>>() {
@@ -65,7 +67,21 @@ object EpgNet {
 object Xmltv {
     var status by mutableStateOf("Noch nicht geladen")
     var channelCount by mutableStateOf(0)
-    private val progs = ConcurrentHashMap<String, List<EpgEntry>>()
+    private class Schedule(
+        val programmes: Map<String, List<EpgEntry>> = emptyMap(),
+        val redirects: Map<String, String> = emptyMap(),
+        val matchedItems: Map<String, String> = emptyMap()
+    ) {
+        fun channel(id: String): List<EpgEntry>? {
+            val key = id.lowercase()
+            return programmes[key] ?: redirects[key]?.let(programmes::get)
+        }
+
+        fun item(item: Item): List<EpgEntry>? =
+            if (item.tvgId != null) channel(item.tvgId) else matchedItems[item.id]?.let(programmes::get)
+    }
+
+    @Volatile private var schedule = Schedule()
     private val client = Net.withTimeouts(20, 180)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
@@ -74,27 +90,16 @@ object Xmltv {
     fun customUrl(c: Context): String = prefs(c).getString("custom", "") ?: ""
     fun setCustom(c: Context, u: String) { prefs(c).edit().putString("custom", u.trim()).apply() }
 
-    /** T-067: tvg-id (lower case) not found in the guide → guide ID matched by normalized ID or name ([EpgMatchLogic]). */
-    @Volatile private var redirect: Map<String, String> = emptyMap()
-    /** T-067: channel ID of a channel without tvg-id → guide ID matched by its name. */
-    @Volatile private var byItem: Map<String, String> = emptyMap()
-
-    private fun keyOf(id: String): String { val l = id.lowercase(); return if (progs.containsKey(l)) l else redirect[l] ?: l }
-    fun has(id: String?): Boolean = id != null && progs.containsKey(keyOf(id))
-    fun forChannel(id: String?): List<EpgEntry> = if (id == null) emptyList() else progs[keyOf(id)] ?: emptyList()
+    fun has(id: String?): Boolean = id != null && schedule.channel(id) != null
+    fun forChannel(id: String?): List<EpgEntry> = id?.let(schedule::channel).orEmpty()
 
     /** Program of a channel: by its tvg-id, or (T-067) by the guide channel its name was matched with. */
-    fun forItem(i: Item): List<EpgEntry> {
-        if (i.tvgId != null) return forChannel(i.tvgId)
-        val k = byItem[i.id] ?: return emptyList()
-        return progs[k] ?: emptyList()
-    }
-    fun hasItem(i: Item): Boolean = if (i.tvgId != null) has(i.tvgId) else byItem[i.id]?.let { progs.containsKey(it) } == true
+    fun forItem(i: Item): List<EpgEntry> = schedule.item(i).orEmpty()
+    fun hasItem(i: Item): Boolean = schedule.item(i) != null
 
     /**
      * Loads the XMLTV program for the visible channels (hidden languages do not even arrive).
-     * Only what is needed is stored: window −1 h to +36 h, at most 80 shows per channel, description shortened,
-     * equal titles only once. If memory gets tight, parsing stops and keeps what has been read so far.
+     * Schedule previews store a short description in memory. Longer descriptions use a bounded disk cache.
      */
     /** [delayMs]: at app start the guide waits a little so the home screen and the playlist get the CPU first. */
     fun start(c: Context, urls: List<String>, items: List<Item>, delayMs: Long = 0L) {
@@ -122,22 +127,33 @@ object Xmltv {
             }
             val red = HashMap<String, String>()
             val bi = HashMap<String, String>()
-            for (u in all) {
-                try { parse(u, wanted, map, past, chans, red, bi) } catch (e: Exception) { err = if (e is PlaylistError) e.message else e.javaClass.simpleName }
+            EpgDescriptions.create(c.cacheDir).use { descriptions ->
+                for (u in all) {
+                    currentCoroutineContext().ensureActive()
+                    try {
+                        parse(u, wanted, map, past, chans, red, bi, descriptions)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        err = if (e is PlaylistError) e.message else e.javaClass.simpleName
+                    }
+                }
+                currentCoroutineContext().ensureActive()
+                descriptions?.publish()
             }
-            progs.clear()
-            for ((k, v) in map) progs[k] = v.sortedBy { it.start }
-            redirect = red
-            byItem = bi
+            val programmes = map.mapValues { (_, entries) -> entries.sortedBy(EpgEntry::start) }
+            currentCoroutineContext().ensureActive()
+            schedule = Schedule(programmes, red, bi)
+            // The next guide frame must use the published XMLTV data instead of a pre-refresh provider response.
+            Epg.trim()
+            EpgFull.trim()
             if (red.isNotEmpty() || bi.isNotEmpty()) Diag.note("Guide: ${red.size} channels matched by a similar ID or name, ${bi.size} channels without tvg-id matched by name")
-            channelCount = progs.size
-            status = if (progs.isEmpty()) "Keine Programmdaten erhalten (${err ?: "leer"})"
-            else if (truncated) "Geladen: ${progs.size} Sender mit Programm (gekürzt, Speicher knapp)"
-            else "Geladen: ${progs.size} Sender mit Programm"
+            channelCount = programmes.size
+            status = if (programmes.isEmpty()) "Keine Programmdaten erhalten (${err ?: "leer"})"
+            else if (truncated) "Geladen: ${programmes.size} Sender mit Programm (gekürzt, Speicher knapp)"
+            else "Geladen: ${programmes.size} Sender mit Programm"
         }
     }
-
-    private fun parseTime(s: String?): Long? = xmltvTime(s)
 
     private const val MAX_PER_CHANNEL = 80
 
@@ -151,9 +167,10 @@ object Xmltv {
     private fun shortDesc(d: String): String =
         if (d.length <= MAX_DESC) d else d.substring(0, d.lastIndexOf(' ', MAX_DESC).takeIf { it > MAX_DESC / 2 } ?: MAX_DESC) + " …"
 
-    private fun parse(
+    private suspend fun parse(
         url: String, wantedIds: Set<String>, out: HashMap<String, MutableList<EpgEntry>>, past: Map<String, Int> = emptyMap(),
-        chans: List<EpgMatchLogic.Channel> = emptyList(), red: HashMap<String, String> = HashMap(), bi: HashMap<String, String> = HashMap()
+        chans: List<EpgMatchLogic.Channel> = emptyList(), red: HashMap<String, String> = HashMap(), bi: HashMap<String, String> = HashMap(),
+        descriptions: EpgDescriptions?
     ) {
         // T-067: the <channel> elements come before the programmes (XMLTV order); collected first, matched at the first programme
         val guide = HashMap<String, List<String>>()
@@ -202,31 +219,35 @@ object Xmltv {
                     guide.clear()
                 }
                 if (ev == XmlPullParser.START_TAG && p.name == "programme") {
-                    val ch = p.getAttributeValue(null, "channel")?.lowercase()
-                    val s = parseTime(p.getAttributeValue(null, "start"))
-                    val e = parseTime(p.getAttributeValue(null, "stop"))
+                    val ch = p.getAttributeValue(null, "channel")?.lowercase()?.takeIf(wanted::contains)
+                    val window = ch?.let {
+                        val archiveDays = past[it] ?: 0
+                        if ((out[it]?.size ?: 0) >= cap + archiveDays * 48) null
+                        else xmltvProgrammeTimes(p.getAttributeValue(null, "start"), p.getAttributeValue(null, "stop"), now, archiveDays)
+                    }
                     var title = ""
                     var desc = ""
+                    val depth = p.depth
                     var inner = p.next()
-                    while (!(inner == XmlPullParser.END_TAG && p.name == "programme") && inner != XmlPullParser.END_DOCUMENT) {
-                        if (inner == XmlPullParser.START_TAG) {
+                    while (!(inner == XmlPullParser.END_TAG && p.depth == depth) && inner != XmlPullParser.END_DOCUMENT) {
+                        if (window != null && inner == XmlPullParser.START_TAG && p.depth == depth + 1) {
                             if (p.name == "title" && title.isEmpty()) title = p.nextText()
                             else if (p.name == "desc" && desc.isEmpty()) desc = p.nextText()
                         }
                         inner = p.next()
                     }
-                    val pd = if (ch != null) past[ch] ?: 0 else 0
-                    if (ch != null && ch in wanted && s != null && e != null &&
-                        e > now - (if (pd > 0) pd * 86400L else 3600L) && s < now + 129600 && epgSane(s, e)
-                    ) {
-                        val l = out.getOrPut(ch) { ArrayList() }
-                        if (l.size < cap + pd * 48) l.add(EpgEntry(pool.of(title), shortDesc(desc), s, e))
+                    if (ch != null && window != null) {
+                        val longDescription = if (desc.length > MAX_DESC) descriptions?.write(desc) else null
+                        out.getOrPut(ch) { ArrayList() }.add(EpgEntry(pool.of(title), shortDesc(desc), window.first, window.second, longDescription))
                     }
                     // Memory is getting tight: first keep fewer shows per channel (the next hours stay), only then stop.
                     // Before, parsing stopped at once and the channels further down in the file had no program at all.
-                    if (++seen % 5000 == 0 && Mem.heapTight(0.70)) {
-                        if (cap > 12) { cap = maxOf(12, cap / 2); truncated = true; trim(out, cap) }
-                        else { truncated = true; return }
+                    if (++seen % 5000 == 0) {
+                        currentCoroutineContext().ensureActive()
+                        if (Mem.heapTight(0.70)) {
+                            if (cap > 12) { cap = maxOf(12, cap / 2); truncated = true; trim(out, cap) }
+                            else { truncated = true; return }
+                        }
                     }
                 }
                 ev = p.next()

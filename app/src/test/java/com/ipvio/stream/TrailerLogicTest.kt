@@ -127,6 +127,20 @@ class TrailerLogicTest {
         assertEquals(2_000L, TrailerLogic.previewDelayMs(embedded = false, artworkReady = false))
     }
 
+    @Test
+    fun playbackAttempts_preferFilmwebAndKeepTmdbFallback() {
+        val media = "https://fwcdn.pl/video/2/43202/transcoded_43202_360p_mp4.mp4"
+        val key = "dQw4w9WgXcQ"
+        val ways = TrailerLogic.playbackAttempts(media, key, preview = true)
+        assertTrue(ways.first().filmweb)
+        assertTrue(ways.first().html.contains(media))
+        assertTrue(ways.first().html.contains("IPVIO_FILMWEB_ERROR"))
+        assertFalse(ways.first().html.contains(" controls"))
+        assertEquals((0 until TrailerLogic.ATTEMPTS).map { TrailerLogic.attempt(it, key, preview = true) }, ways.drop(1))
+        assertEquals(1, TrailerLogic.playbackAttempts(media, null).size)
+        assertEquals(ways.drop(1), TrailerLogic.playbackAttempts("https://example.org/video/x.mp4", key, preview = true))
+    }
+
 
     @Test
     fun pick_prefersAppLanguageThenEnglish() {

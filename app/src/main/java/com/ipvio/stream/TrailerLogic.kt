@@ -1,8 +1,8 @@
 package com.ipvio.stream
 
 /**
- * Trailer played inside the app (#15): a YouTube video id from TMDB is embedded in a WebView page. The id is checked
- * before it goes into the HTML, so no other text can get in. Pure logic, no Android, testable.
+ * Build the WebView pages for Filmweb trailers and for YouTube IDs from TMDB. Media addresses and video IDs are
+ * checked before being embedded in the HTML.
  */
 object TrailerLogic {
     private val ID = Regex("^[A-Za-z0-9_-]{6,20}$")
@@ -15,7 +15,7 @@ object TrailerLogic {
     private const val APP_ORIGIN = "https://com.ipvio.stream"
 
     /** One way to load the trailer page: the base address the WebView reports as the page origin, and the page. */
-    class Attempt(val baseUrl: String, val html: String)
+    data class Attempt(val baseUrl: String, val html: String, val filmweb: Boolean = false)
 
     /** Address the Trailer button opens: the video for a valid TMDB id, otherwise a YouTube search for the title. */
     fun externalUrl(key: String?, title: String): String =
@@ -24,6 +24,7 @@ object TrailerLogic {
 
     /** Number of ways [attempt] knows. */
     const val ATTEMPTS = 3
+    const val FILMWEB_PLAYBACK_WAIT_MS = 5_000L
 
     /**
      * Way [n] (0..2) to show the trailer, or null for an invalid id or number (T-032, 20 Nov: the cause of the black
@@ -37,6 +38,24 @@ object TrailerLogic {
         2 -> embedHtml(key, YOUTUBE, APP_ORIGIN, preview, lang)?.let { Attempt(APP_ORIGIN, it) }
         else -> null
     }
+
+    fun playbackAttempts(filmwebMedia: String?, key: String?, preview: Boolean = false, lang: String = ""): List<Attempt> = buildList {
+        filmwebAttempt(filmwebMedia, preview)?.let(::add)
+        for (index in 0 until ATTEMPTS) attempt(index, key, preview, lang)?.let(::add)
+    }
+
+    private fun filmwebAttempt(media: String?, preview: Boolean): Attempt? {
+        if (!FilmwebLogic.validTrailerMedia(media)) return null
+        val controls = if (preview) "" else " controls"
+        val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>html,body{margin:0;height:100%;background:#000}video{width:100%;height:100%;object-fit:contain}</style></head>
+            <body><video autoplay playsinline$controls src="$media"
+            onplaying="console.log('IPVIO_TRAILER_STATE 1')" onended="console.log('IPVIO_TRAILER_STATE 0')"
+            onerror="console.log('IPVIO_FILMWEB_ERROR')"></video></body></html>""".trimIndent()
+        return Attempt("https://www.filmweb.pl", html, filmweb = true)
+    }
+
+    fun isFilmwebError(console: String?): Boolean = console == "IPVIO_FILMWEB_ERROR"
 
     /** Delay before the trailer starts behind the detail page header, like Prime Video. */
     const val PREVIEW_DELAY_MS = 2_000L

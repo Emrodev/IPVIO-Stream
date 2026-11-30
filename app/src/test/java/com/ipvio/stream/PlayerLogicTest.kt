@@ -1,10 +1,21 @@
 package com.ipvio.stream
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerLogicTest {
+    @Test fun xmltvProgrammeWindowKeepsCurrentShowsAndAllowedCatchup() {
+        val now = xmltvTime("20261130200000 +0000")!!
+        val earlierStart = "20261130170000 +0000"
+        val earlierEnd = "20261130180000 +0000"
+        assertNull(xmltvProgrammeTimes(earlierStart, earlierEnd, now, archiveDays = 0))
+        assertEquals(xmltvTime(earlierStart)!! to xmltvTime(earlierEnd)!!, xmltvProgrammeTimes(earlierStart, earlierEnd, now, archiveDays = 1))
+        assertEquals(now to now + 3600, xmltvProgrammeTimes("20261130200000 +0000", "20261130210000 +0000", now, archiveDays = 0))
+        assertNull(xmltvProgrammeTimes("20261202080000 +0000", "20261202090000 +0000", now, archiveDays = 1))
+        assertNull(xmltvProgrammeTimes("20261130200000 +0000", "20261130190000 +0000", now, archiveDays = 1))
+    }
     private val now = System.currentTimeMillis() / 1000
     private fun e(start: Long, end: Long, title: String = "x") = EpgEntry(title, "", start, end)
 

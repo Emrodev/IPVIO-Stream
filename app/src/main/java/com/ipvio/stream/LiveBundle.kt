@@ -13,6 +13,32 @@ object LiveBundleLogic {
     /** Country / language prefix such as "DE:", "|DE|", "[DE]", "DE |" or "DE -" at the start. */
     private val PREFIX = Regex("""^\s*[\[(|]?\s*[A-Za-z]{2,4}\s*[\])|]\s*|^\s*[A-Za-z]{2,4}\s*[:]\s+""")
     private val SEPARATORS = Regex("""[^\p{L}0-9]+""")
+    private val EMPTY_BRACKETS = Regex("""\(\s*\)|\[\s*\]""")
+    private val SPACES = Regex("""\s+""")
+
+    fun displayName(title: String): String = QUALITY.replace(title, " ").replace(EMPTY_BRACKETS, "")
+        .replace(SPACES, " ").trim(' ', '|', '/', '–', '—', '-', '_', ':').ifBlank { title }
+
+    private fun isRaw(title: String): Boolean = QUALITY.findAll(title).any { it.value.equals("RAW", ignoreCase = true) }
+
+    fun variantLabel(item: Item): String {
+        val raw = isRaw(item.title)
+        val resolution = resolutionRank(item.title)
+        val label = when (resolution ?: if (raw) null else resolutionRank(item.quality.orEmpty())) {
+            8 -> "8K"
+            7 -> "UHD"
+            5 -> "FHD"
+            4 -> "HD"
+            2 -> "SD"
+            else -> null
+        }
+        if (raw) return label?.let { "$it · RAW" } ?: "RAW"
+        return label ?: item.quality ?: item.title
+    }
+
+    /** Keep channel switching on the grouped list when the viewer selects another stream for one row. */
+    fun withVariant(list: List<Item>, primary: Item, variant: Item): List<Item> =
+        if (primary.id == variant.id) list else list.map { if (it.id == primary.id) variant else it }
 
     // Normalized names per title: computed once, so bundling another category (or the same one again) costs only map lookups
     private val baseCache = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -41,16 +67,19 @@ object LiveBundleLogic {
     private val RHD = Regex("""(?<![\p{L}0-9])(hd|720p?)(?![\p{L}0-9])""")
     private val RSD = Regex("""(?<![\p{L}0-9])(sd|480p?|576p?)(?![\p{L}0-9])""")
 
-    /** Higher = better picture. Unmarked channels count as between SD and HD. */
-    fun rank(title: String, quality: String?): Int {
-        val t = (title + " " + quality.orEmpty()).lowercase()
+    /** The channel's own label takes precedence. RAW alone does not inherit a resolution from a mixed category. */
+    fun rank(title: String, quality: String?): Int =
+        resolutionRank(title) ?: if (isRaw(title)) 3 else resolutionRank(quality.orEmpty()) ?: 3
+
+    private fun resolutionRank(text: String): Int? {
+        val t = text.lowercase()
         return when {
             R8K.containsMatchIn(t) -> 8
             R4K.containsMatchIn(t) -> 7
             RFHD.containsMatchIn(t) -> 5
             RHD.containsMatchIn(t) -> 4
             RSD.containsMatchIn(t) -> 2
-            else -> 3
+            else -> null
         }
     }
 

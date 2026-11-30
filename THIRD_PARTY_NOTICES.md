@@ -25,12 +25,13 @@ The libraries are downloaded by Gradle at build time and are not stored in this 
 
 The font files in `app/src/main/res/font/` are subsets/copies of the original fonts and remain under the OFL.
 
-## Online services (optional, user-supplied keys)
+## Online services (optional)
 
 | Service | Purpose | Notes |
 |---|---|---|
 | The Movie Database (TMDB) | film and series information, images | *This product uses the TMDB API but is not endorsed or certified by TMDB.* Users must provide their own API key and follow the TMDB terms of use. |
 | OMDb API | IMDb and Rotten Tomatoes ratings | Users must provide their own API key. |
 | TheIntroDB | intro, recap and credits times | Read access without a key. |
+| Filmweb | Film and series previews, ratings and publicly listed trailers | The badge uses the [favicon published by Filmweb](https://fwcdn.pl/prt/static/images/fw/icons2/120x120.png). |
 
-IMDb, Rotten Tomatoes, TMDB, Android TV, Google TV and Fire TV are trademarks of their respective owners. NexoTV is not affiliated with or endorsed by them.
+IMDb, Rotten Tomatoes, TMDB, Filmweb, Android TV, Google TV and Fire TV are trademarks of their respective owners. NexoTV is not affiliated with or endorsed by them.

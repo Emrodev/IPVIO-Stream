@@ -232,6 +232,9 @@ fun HomeScreen(
     onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit,
     onResume: (Entry, Item) -> Unit, onBrowse: (BrowseReq) -> Unit,
     onCategories: (CatReq) -> Unit, onAdd: () -> Unit,
+    liveLists: Boolean, onLiveLists: (Boolean) -> Unit,
+    guidePosition: GuidePosition, onGuidePosition: (GuidePosition) -> Unit,
+    onGuideArchive: (Item, EpgEntry, List<Item>) -> Unit,
     // T-069b: true while a detail or person page lies on top and this screen is kept composed (not laid out, not drawn)
     hidden: Boolean = false
 ) {
@@ -697,7 +700,26 @@ fun HomeScreen(
                         }
                     }
                 }
-                tab == 3 -> LiveTab(live, liveP, favLive, onOpen, onPlayNow)
+                tab == 3 && liveLists -> LiveTab(live, liveP, favLive, onOpen, onPlayNow, onGuide = { onLiveLists(false) })
+                tab == 3 -> {
+                    val sources = remember(areaVer, PlaylistStore.sourceNames, PlaylistMode.version) {
+                        AreaSource.sources(ctx, SectionSourceLogic.SECTION_LIVE)
+                    }
+                    val guideChannels = remember(live, sources) { if (sources.isEmpty()) live else live.filter { it.src in sources } }
+                    SideEffect { ContentFocus.tab = SectionSourceLogic.SECTION_LIVE }
+                    Guide(
+                        guideChannels, "", ContentFocus.req,
+                        onClose = { runCatching { sideFocus.requestFocus() } },
+                        position = guidePosition, onPosition = onGuidePosition, onLists = { onLiveLists(true) },
+                        onArchive = onGuideArchive,
+                        onPickIn = { channel, list ->
+                            if (!DemoMode.active) {
+                                ZapContext.list = list; ZapContext.key = null
+                                onOpen(channel)
+                            }
+                        },
+                    ) { }
+                }
                 tab == MenuLogic.SPORT -> SportHub(live) { ch, l -> ZapContext.list = l; ZapContext.key = null; onOpen(ch) }
                 // The selected row stays in the lower half (PivotSpec); rows above are hidden so that at the top
                 // title and info of the selected title are free (billboard)
@@ -1047,11 +1069,12 @@ private fun Hero(
     Box(Modifier.fillMaxWidth().height(heroH).graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }.background(Bg).clipToBounds().onFocusChanged { if (it.hasFocus) Billboard.cardFocus = false }) {
         Crossfade(item, animationSpec = tween(1100), label = "heroBg") { c ->
             val m = rememberMeta(c)
+            val filmweb = rememberFilmwebPreview(c, m?.year?.toIntOrNull() ?: c.year)
             // 17c: calm picture (no constant zoom any more, which made the Fire TV redraw constantly); only slight parallax while scrolling
             Box(Modifier.fillMaxSize().graphicsLayer {
                 translationY = if (Look.motion == 0) 0f else scrollY() * 0.4f
             }) {
-                m?.backdrop?.let { ArtImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+                PreviewArtwork(previewArtwork(filmweb, m?.backdrop, m?.poster), Modifier.fillMaxSize())
             }
         }
         // Gradients: left and bottom into the background, subtle at the top behind the header; plus a soft vignette
@@ -1066,6 +1089,10 @@ private fun Hero(
             Crossfade(item, animationSpec = tween(500), label = "heroText") { c ->
                 // with IMDb and Rotten Tomatoes rating (fetched the first time, then remembered on the device)
                 val m = rememberFullMeta(c, rememberMeta(c))
+                val year = m?.year?.toIntOrNull() ?: c.year
+                val filmweb = rememberFilmwebPreview(c, year)
+                val filmwebRating = rememberFilmwebRating(c, year)
+                val visibleMeta = filmwebPreviewMeta(filmweb, m, c.kind == Kind.SERIES)
                 Column(verticalArrangement = Arrangement.spacedBy(dpx(if (home) 10 else 8))) {
                     // Only the picture quality: the filter above already says movie or series
                     qualityOf(c)?.let { Kicker(it.uppercase()) }
@@ -1079,8 +1106,8 @@ private fun Hero(
                         raw = true, text = ShowName.of(c.title), color = Tok.TextHi, fontSize = spx(if (home) 80 else 72), lineHeight = spx(if (home) 80 else 72),
                         fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                     )
-                    HeroMetaLine(c, m, dots = !home)
-                    m?.overview?.takeIf { it.isNotBlank() }?.let {
+                    HeroMetaLine(c, visibleMeta, dots = !home, filmwebRating = filmwebRating, showRatings = true)
+                    visibleMeta?.overview?.takeIf { it.isNotBlank() }?.let {
                         Text(raw = true, text = TitleText.short(it, 250), color = Tok.TextMid, fontSize = spx(19), lineHeight = spx(27), maxLines = 3)
                     }
                 }

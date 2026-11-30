@@ -18,6 +18,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -80,10 +81,9 @@ fun Modifier.holeBackground(color: Color): Modifier = composed {
  */
 @Composable
 fun TrailerPreview(
-    key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null,
+    item: Item, year: Int?, key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null,
     delayMs: Long = TrailerLogic.PREVIEW_DELAY_MS,
 ) {
-    if (!TrailerLogic.validKey(key)) return
     val ctx = LocalContext.current
     val activity = remember(ctx) { activityOf(ctx) }
     var resumed by remember { mutableStateOf(true) }
@@ -100,33 +100,39 @@ fun TrailerPreview(
         onDispose { lifecycle?.removeObserver(obs) }
     }
     val run = active && resumed
-    // A new run (focus back on the header, back from the background) starts the trailer again after the delay
-    var started by remember(key, run) { mutableStateOf(false) }
-    var attempt by remember(key, run) { mutableStateOf(0) }
-    var playing by remember(key, run) { mutableStateOf(false) }
-    var shown by remember(key, run) { mutableStateOf(false) }
-    var done by remember(key) { mutableStateOf(false) }
-    LaunchedEffect(key, run) {
+    val latestYear by rememberUpdatedState(year)
+    var started by remember(item.id, run) { mutableStateOf(false) }
+    var filmwebMedia by remember(item.id, run) { mutableStateOf<String?>(null) }
+    var attempt by remember(item.id, run) { mutableStateOf(0) }
+    var done by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(item.id, run) {
         if (!run || done) return@LaunchedEffect
         delay(delayMs)
+        filmwebMedia = FilmwebCatalog.trailer(item, latestYear)
         started = true
     }
-    LaunchedEffect(key, run, started, attempt) {
-        if (!started) return@LaunchedEffect
-        delay(PREVIEW_ATTEMPT_MS)
+    val ui = Lang.code()
+    val lang = TrailerLogic.langParams(ui, TrailerLogic.wantCaptions(trailerLang, ui))
+    val ways = remember(filmwebMedia, key, lang) { TrailerLogic.playbackAttempts(filmwebMedia, key, preview = true, lang = lang) }
+    val way = ways.getOrNull(attempt)?.takeIf { run && started && !done }
+    var playing by remember(item.id, way) { mutableStateOf(false) }
+    var shown by remember(item.id, way) { mutableStateOf(false) }
+    LaunchedEffect(item.id, way) {
+        if (way == null) return@LaunchedEffect
+        delay(if (way.filmweb) TrailerLogic.FILMWEB_PLAYBACK_WAIT_MS else PREVIEW_ATTEMPT_MS)
         if (!playing) {
-            Diag.report("Trailer preview: way ${attempt + 1} no playback after 10 s")
-            if (attempt + 1 < TrailerLogic.ATTEMPTS) attempt++ else done = true
+            Diag.report(if (way.filmweb) "Trailer preview: Filmweb timed out" else "Trailer preview: way ${attempt + 1} no playback after 10 s")
+            attempt++
         }
     }
-    LaunchedEffect(playing) {
+    LaunchedEffect(way, playing) {
         if (!playing) return@LaunchedEffect
-        delay(REVEAL_DELAY_MS)
+        if (way?.filmweb != true) delay(REVEAL_DELAY_MS)
         shown = true
     }
-    if (!run || !started || done) return
+    if (way == null) return
     val content = remember(activity) { activity?.findViewById<FrameLayout>(android.R.id.content) } ?: return
-    androidx.compose.runtime.key(attempt) {
+    androidx.compose.runtime.key(item.id, way) {
         val n = attempt
         val holder = remember { arrayOfNulls<WebView>(1) }
         var box by remember { mutableStateOf<Rect?>(null) }
@@ -140,51 +146,49 @@ fun TrailerPreview(
                 holder[0] = null
             }
         }
-        // Player in the app language; subtitles (app language preferred) when the trailer is in another language
-        val ui = Lang.code()
-        val way = TrailerLogic.attempt(n, key, preview = true, lang = TrailerLogic.langParams(ui, TrailerLogic.wantCaptions(trailerLang, ui)))
-        if (way != null) {
-            Spacer(modifier.onGloballyPositioned { lc ->
-                box = lc.boundsInRoot()
-                val b = lc.boundsInWindow()
-                val loc = IntArray(2).also { content.getLocationInWindow(it) }
-                val extra = (b.height * EXTRA_HEIGHT).toInt()
-                val lp = FrameLayout.LayoutParams(b.width.toInt(), b.height.toInt() + extra).apply {
-                    leftMargin = b.left.toInt() - loc[0]; topMargin = b.top.toInt() - loc[1] - extra / 2
+        val source = if (way.filmweb) "Filmweb" else "YouTube way ${n + 1}"
+        Spacer(modifier.onGloballyPositioned { lc ->
+            box = lc.boundsInRoot()
+            val b = lc.boundsInWindow()
+            val loc = IntArray(2).also { content.getLocationInWindow(it) }
+            val extra = (b.height * EXTRA_HEIGHT).toInt()
+            val lp = FrameLayout.LayoutParams(b.width.toInt(), b.height.toInt() + extra).apply {
+                leftMargin = b.left.toInt() - loc[0]; topMargin = b.top.toInt() - loc[1] - extra / 2
+            }
+            val w = holder[0] ?: WebView(content.context).apply {
+                isFocusable = false
+                isFocusableInTouchMode = false
+                setBackgroundColor(android.graphics.Color.BLACK)
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
+                        request?.isForMainFrame != false
                 }
-                val w = holder[0] ?: WebView(content.context).apply {
-                    isFocusable = false
-                    isFocusableInTouchMode = false
-                    setBackgroundColor(android.graphics.Color.BLACK)
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = false
-                    webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
-                            request?.isForMainFrame != false
-                    }
-                    webChromeClient = object : WebChromeClient() {
-                        override fun onConsoleMessage(m: ConsoleMessage?): Boolean {
-                            val msg = m?.message()
-                            TrailerLogic.diagLine(msg)?.let { Diag.report("$it (preview way ${n + 1})") }
-                            if (TrailerLogic.isPlaying(msg)) playing = true
-                            // Over, or YouTube forbids embedding: back to the still picture
-                            if (TrailerLogic.isEnded(msg) || TrailerLogic.isVideoBlocked(TrailerLogic.playerError(msg))) done = true
-                            return true
+                webChromeClient = object : WebChromeClient() {
+                    override fun onConsoleMessage(m: ConsoleMessage?): Boolean {
+                        val msg = m?.message()
+                        TrailerLogic.diagLine(msg)?.let { Diag.report("$it (preview $source)") }
+                        if (TrailerLogic.isPlaying(msg)) playing = true
+                        when {
+                            way.filmweb && TrailerLogic.isFilmwebError(msg) -> if (attempt == n) attempt++
+                            TrailerLogic.isEnded(msg) || TrailerLogic.isVideoBlocked(TrailerLogic.playerError(msg)) -> done = true
                         }
+                        return true
                     }
-                    loadDataWithBaseURL(way.baseUrl, way.html, "text/html", "utf-8", null)
-                    holder[0] = this
-                    // Index 0: under the Compose view, so the page is drawn on top
-                    content.addView(this, 0, lp)
                 }
-                val old = w.layoutParams as? FrameLayout.LayoutParams
-                if (old != null && (old.width != lp.width || old.height != lp.height || old.leftMargin != lp.leftMargin || old.topMargin != lp.topMargin)) w.layoutParams = lp
-            })
-            // Read in composition (not only inside SideEffect), so a change of "shown" or of the place recomposes and the hole follows
-            val hole = if (shown) box else null
-            SideEffect { TrailerHole.rect = hole }
-            LaunchedEffect(hole != null) { if (hole != null) Diag.report("Trailer preview: picture shown (way ${n + 1})") }
-        }
+                loadDataWithBaseURL(way.baseUrl, way.html, "text/html", "utf-8", null)
+                holder[0] = this
+                // Index 0: under the Compose view, so the page is drawn on top
+                content.addView(this, 0, lp)
+            }
+            val old = w.layoutParams as? FrameLayout.LayoutParams
+            if (old != null && (old.width != lp.width || old.height != lp.height || old.leftMargin != lp.leftMargin || old.topMargin != lp.topMargin)) w.layoutParams = lp
+        })
+        // Read in composition (not only inside SideEffect), so a change of "shown" or of the place recomposes and the hole follows
+        val hole = if (shown) box else null
+        SideEffect { TrailerHole.rect = hole }
+        LaunchedEffect(hole != null) { if (hole != null) Diag.report("Trailer preview: picture shown ($source)") }
     }
 }
