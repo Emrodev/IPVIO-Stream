@@ -491,43 +491,40 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 }
             }
             // T-079: chips for the active filters (OK removes one), "Zurücksetzen" removes all; only shown while a filter is on
-            val chips = buildList<Pair<String, () -> Unit>> {
-                if (state.sort != req.sort) add(SORTS[state.sort] to { state.sort = req.sort })
-                if (state.minRi != 0) add(RATING_LABELS[state.minRi] to { state.minRi = 0 })
-                if (state.yearFrom != 0 || state.yearTo != 0) add(yearLabel(state.yearFrom, state.yearTo) to { state.yearFrom = 0; state.yearTo = 0 })
-                state.genre?.let { g -> add(g to { state.genre = null }) }
-                countries.firstOrNull { it.first == state.country }?.let { c -> add(c.second to { state.country = null }) }
-                if (state.lang != null) add((if (state.lang == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(state.lang!!)) to
+            val chips = buildList<Triple<String, String, () -> Unit>> {
+                if (state.sort != req.sort) add(Triple("sort", SORTS[state.sort]) { state.sort = req.sort })
+                if (state.minRi != 0) add(Triple("rating", RATING_LABELS[state.minRi]) { state.minRi = 0 })
+                if (state.yearFrom != 0 || state.yearTo != 0) add(Triple("year", yearLabel(state.yearFrom, state.yearTo)) { state.yearFrom = 0; state.yearTo = 0 })
+                state.genre?.let { g -> add(Triple("genre", g) { state.genre = null }) }
+                countries.firstOrNull { it.first == state.country }?.let { c -> add(Triple("country", c.second) { state.country = null }) }
+                if (state.lang != null) add(Triple("lang", if (state.lang == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(state.lang!!))
                     { state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null) })
-                if (state.source >= 0) PlaylistStore.sourceNames.getOrNull(state.source)?.let { n -> add(n to { state.source = -1 }) }
+                if (state.source >= 0) PlaylistStore.sourceNames.getOrNull(state.source)?.let { n -> add(Triple("source", n) { state.source = -1 }) }
             }
-            // After a chip is removed the focus goes to the last remaining chip, or to the first filter tile when none is left
-            val lastChipFocus = remember { FocusRequester() }
-            var chipPending by remember { mutableStateOf(false) }
-            LaunchedEffect(chips.size) {
-                if (!chipPending) return@LaunchedEffect
-                chipPending = false
-                withFrameNanos { }
-                withFrameNanos { }
-                runCatching { if (chips.isEmpty()) filterFocus.requestFocus() else lastChipFocus.requestFocus() }
-            }
+            // The focus moves to its new place BEFORE the chip is removed (otherwise Compose briefly picks the sidebar):
+            // to the last other chip, or to the first filter tile when no other chip is left.
+            val chipReq = remember { mutableMapOf<String, FocusRequester>() }
             if (chips.isNotEmpty()) {
                 LazyRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     contentPadding = PaddingValues(bottom = 10.dp, top = 2.dp, start = 2.dp, end = 2.dp)
                 ) {
-                    items(chips.size) { i ->
-                        ActiveChip(chips[i].first, modifier = if (i == chips.lastIndex) Modifier.focusRequester(lastChipFocus) else Modifier) { chipPending = true; chips[i].second() }
+                    items(chips.size, key = { chips[it].first }) { i ->
+                        val (id, text, remove) = chips[i]
+                        ActiveChip(text, modifier = Modifier.focusRequester(chipReq.getOrPut(id) { FocusRequester() })) {
+                            val other = chips.lastOrNull { it.first != id }
+                            runCatching { if (other == null) filterFocus.requestFocus() else chipReq.getOrPut(other.first) { FocusRequester() }.requestFocus() }
+                            remove()
+                        }
                     }
-                    item {
+                    item(key = "reset-all") {
                         ActiveChip("Zurücksetzen", close = false) {
-                            chipPending = true
+                            runCatching { filterFocus.requestFocus() }
                             state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                         }
                     }
                 }
-            }
             }
             Spacer(Modifier.height(2.dp))
             BoxWithConstraints(Modifier.fillMaxSize()) {
