@@ -182,6 +182,7 @@ object DownloadStore {
                 update(download)
             }
             override fun onDownloadRemoved(manager: DownloadManager, download: Download) {
+                Diag.note("Download ${download.request.id.take(40)}: removed from the engine, state ${download.state}")
                 version++
                 progress.remove(download.request.id)
                 doneIds.remove(download.request.uri.toString())
@@ -245,11 +246,12 @@ object DownloadStore {
     }
 
     /** One row of the download list: id, title, Media3 state, bytes on the storage. */
-    class Entry(val id: String, val title: String, val state: Int, val bytes: Long, val url: String)
+    class Entry(val id: String, val title: String, val state: Int, val bytes: Long, val url: String, val percent: Int = 0)
 
     /** All downloads (finished, running, failed), for the download list. */
     fun entries(c: Context): List<Entry> = manager(c).currentDownloads.map { d ->
-        Entry(d.request.id, runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault(d.request.id), d.state, d.bytesDownloaded, d.request.uri.toString())
+        Entry(d.request.id, runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault(d.request.id), d.state, d.bytesDownloaded, d.request.uri.toString(),
+            d.percentDownloaded.toInt().coerceIn(0, 99))
     }
 
     /** Stop reason used for a paused download (any value other than "none" keeps it stopped). */
@@ -280,6 +282,7 @@ object DownloadStore {
 
     /** Removes a download by id and its file (and its use record). */
     fun removeId(c: Context, id: String) {
+        Diag.note("Download ${id.take(40)}: removed by the user")
         runCatching { prefs(c).edit().remove("used_$id").apply() }
         DownloadService.sendRemoveDownload(c, VodDownloadService::class.java, id, false)
     }
@@ -300,6 +303,7 @@ object DownloadStore {
     fun cleanup(c: Context) {
         val days = autoDeleteDays(c)
         if (days <= 0) return
+        Diag.note("Automatic deletion check: $days days")
         val now = System.currentTimeMillis()
         manager(c).currentDownloads
             .filter { it.state == Download.STATE_COMPLETED }

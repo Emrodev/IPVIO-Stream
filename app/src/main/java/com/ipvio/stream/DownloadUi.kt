@@ -15,6 +15,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -285,7 +286,10 @@ fun DownloadsSettings(ctx: Context) {
 fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) {
     // T-085: reading the version redraws the list on every change (pause, resume, finish) – not only when the count changes
     run { DownloadStore.version }
-    val rows = run { DownloadStore.progress.size; DownloadStore.entries(ctx) }
+    // Live: the list redraws every second, so the percentage moves while a download runs
+    var tick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
+    val rows = run { tick; DownloadStore.progress.size; DownloadStore.entries(ctx) }
     if (rows.isEmpty()) {
         Text("Keine Downloads.", color = Muted, fontSize = 16.sp)
         return
@@ -334,7 +338,7 @@ private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((Download
         DownloadState.FAILED -> "Fehlgeschlagen"
         DownloadState.STOPPED -> "Pausiert"
         DownloadState.QUEUED -> "Wartet"
-        else -> Lang.tr("Lädt {0} %").replace("{0}", (DownloadStore.progress[r.id] ?: 0).toString())
+        else -> Lang.tr("Lädt {0} %").replace("{0}", r.percent.toString())
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         val playable = r.state == DownloadState.COMPLETED && onPlay != null
