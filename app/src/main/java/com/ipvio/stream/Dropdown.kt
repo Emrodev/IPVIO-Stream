@@ -82,7 +82,7 @@ fun FilterTile(value: String, label: String?, active: Boolean, modifier: Modifie
     val ink = if (f) DS.FocusInk else Color.White
     Row(
         modifier.graphicsLayer { scaleX = s; scaleY = s }
-            .widthIn(min = dpx(120)).height(dpx(54))
+            .widthIn(min = dpx(150)).height(dpx(54))
             .clip(shape)
             .background(if (f) DS.FocusFill else if (active) Color(0x4DFFFFFF) else Color(0x26FFFFFF))
             .border(1.dp, if (f) DS.FocusFill else if (active) Color(0xB3FFFFFF) else Color(0x33FFFFFF), shape)
@@ -92,7 +92,7 @@ fun FilterTile(value: String, label: String?, active: Boolean, modifier: Modifie
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (icon != null) FilterIcon(icon, ink, 20.dp)
-        Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.Center) {
+        Column(verticalArrangement = Arrangement.Center) {
             Text(value, color = ink, fontSize = spx(15f), fontWeight = FontWeight.SemiBold, maxLines = 1)
             if (label != null) Text(label, color = if (f) ink else Muted, fontSize = spx(11f), maxLines = 1)
         }
