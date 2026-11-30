@@ -137,10 +137,17 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             }
             // T-077: Down at the last control goes to the Back arrow (no wrap, no page jump); the page only moves when a control is cut off
             val fm = LocalFocusManager.current
+            // T-085: some remotes send a held key as separate presses without a repeat count, so a Down within 350 ms of
+            // the previous one counts as a repeat too
+            var lastDownAt by remember { mutableLongStateOf(0L) }
             Column(
                 Modifier.onKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) {
-                        if (!fm.moveFocus(FocusDirection.Down)) runCatching { backFocus.requestFocus() }
+                        val now = android.os.SystemClock.uptimeMillis()
+                        val repeat = e.nativeKeyEvent.repeatCount > 0 || now - lastDownAt < 350L
+                        lastDownAt = now
+                        // Holding Down stops at the last control; a new press (after releasing the key) goes on to the Back arrow
+                        if (!fm.moveFocus(FocusDirection.Down) && !repeat) runCatching { backFocus.requestFocus() }
                         true
                     } else false
                 }.fillMaxWidth().clip(RoundedCornerShape(dpx(18))).background(Color(0x0DFFFFFF))
@@ -1440,16 +1447,21 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     }
     PlaylistStore.extraError?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 15.sp) }
     if (editing in PlaylistStore.lists.indices) PlaylistEditDialog(ctx, editing, scope, onAdd) { editing = -1 }
+    // T-082: edit the playlists (name, main server, backup servers, content) on the phone
+    var phoneEdit by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PillButton("+ Weitere Playlist hinzufügen", light = true) { onAdd() }
         PillButton("Aktive Playlist neu laden", icon = AIcon.Refresh) { reload() }
+        PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }
     }
     PlaylistStore.refreshError?.let { Text(Lang.tr("Aktualisierung fehlgeschlagen: {0}").replace("{0}", Lang.tr(it)), color = DS.Danger, fontSize = 15.sp, raw = true) }
     // Stored list broken or incomplete (e.g. a cut-off download): forget everything stored and download it again
     if (PlaylistStore.lists.isNotEmpty()) {
         ConfirmPill("Playlist komplett neu laden") { scope.launch { PlaylistStore.reloadFromScratch(ctx) } }
+        PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }
         Hint("Discards everything stored for the active playlist and downloads it again from the provider. Helps when categories or channels are missing. Name, backup servers and language selection are kept.")
     }
+    if (phoneEdit) PhoneEditDialog { phoneEdit = false }
     // The language filter lives on the filter page now (Genres & categories), together with the other filters
     SectionTitle("Sprachen der Inhalte")
     Hint("Which languages are loaded, and which groups and categories are hidden, is set on the page Genres & categories.")
