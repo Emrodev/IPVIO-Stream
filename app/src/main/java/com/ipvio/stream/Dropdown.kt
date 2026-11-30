@@ -112,6 +112,26 @@ fun DropdownTile(
     }
 }
 
+/** T-079: chip for an active filter; OK removes the filter. [close] draws the small cross. */
+@Composable
+fun ActiveChip(text: String, close: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusS)
+    val ink = if (f) DS.FocusInk else Color.White
+    Row(
+        modifier.height(dpx(32)).clip(shape)
+            .background(if (f) DS.FocusFill else Color(0x26FFFFFF))
+            .border(1.dp, if (f) DS.FocusFill else Color(0x33FFFFFF), shape)
+            .onFocusChanged { f = it.isFocused }
+            .clickable(onClick = onClick)
+            .padding(horizontal = dpx(12)),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(text, color = ink, fontSize = spx(13f), maxLines = 1)
+        if (close) AppIcon(AIcon.Close, ink, size = 14.dp)
+    }
+}
+
 internal val belowAnchor = object : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize

@@ -21,8 +21,11 @@ Redesign the upper part of the Movies and Series screen (Cinema view): title, ti
 - Grid view shares the header, so it is affected visually as well.
 - Smaller covers on screens where the row was height-bound.
 
+## Chips
+Active filters show as chips under the tiles (`ActiveChip` in `Dropdown.kt`): OK removes one filter, the last chip "Reset" clears all. Shown only while a filter is on; when the last one goes the focus returns to the first filter tile.
+
 ## Open ideas (not done)
-- Active-filter chips under the card; they need a remove action and new dictionary rows.
+- none
 
 ## Test steps (maintainer)
 1. Open Movies, then a category in Cinema view: title and filters share one card, no German word appears.

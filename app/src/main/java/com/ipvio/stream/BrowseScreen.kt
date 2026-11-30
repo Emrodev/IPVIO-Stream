@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -358,6 +359,34 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         val ci = pr.indexOf(curV).coerceAtLeast(0)
                         DropdownTile(if (kino) "Titel pro Zeile (Kino)" else "Titel pro Zeile", prl[ci], prl, ci, icon = FIcon.View) {
                             if (kino) General.setKinoPerRow(ctx, pr[it]) else General.setPerRow(ctx, pr[it])
+                        }
+                    }
+                }
+            }
+            // T-079: chips for the active filters (OK removes one), "Zurücksetzen" removes all; only shown while a filter is on
+            val chips = buildList<Pair<String, () -> Unit>> {
+                if (state.sort != req.sort) add(SORTS[state.sort] to { state.sort = req.sort })
+                if (state.minRi != 0) add(RATING_LABELS[state.minRi] to { state.minRi = 0 })
+                if (state.year != "Alle") add(state.year to { state.year = "Alle" })
+                state.genre?.let { g -> add(g to { state.genre = null }) }
+                countries.firstOrNull { it.first == state.country }?.let { c -> add(c.second to { state.country = null }) }
+                if (state.lang != null) add((if (state.lang == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(state.lang!!)) to
+                    { state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null) })
+                if (state.source >= 0) PlaylistStore.sourceNames.getOrNull(state.source)?.let { n -> add(n to { state.source = -1 }) }
+            }
+            var chipFocused by remember { mutableStateOf(false) }
+            // The focused chip disappears with its filter: hand the focus back to the filters when the last one is gone
+            LaunchedEffect(chips.isEmpty()) { if (chips.isEmpty() && chipFocused) runCatching { filterFocus.requestFocus() } }
+            if (chips.isNotEmpty()) {
+                LazyRow(
+                    Modifier.fillMaxWidth().onFocusChanged { chipFocused = it.hasFocus },
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    contentPadding = PaddingValues(bottom = 10.dp, top = 2.dp, start = 2.dp, end = 2.dp)
+                ) {
+                    items(chips.size) { i -> ActiveChip(chips[i].first) { chips[i].second() } }
+                    item {
+                        ActiveChip("Zurücksetzen", close = false) {
+                            state.minRi = 0; state.year = "Alle"; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                         }
                     }
                 }
