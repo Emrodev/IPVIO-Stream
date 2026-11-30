@@ -176,7 +176,11 @@ object DownloadStore {
         m.setMaxParallelDownloads(1)
         m.setRequirements(requirementsFor(wifiOnly(app)))
         m.addListener(object : DownloadManager.Listener {
-            override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) = update(download)
+            override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) {
+                // T-085 diagnostics: state changes in the in-app log, to find lists that show "no downloads"
+                Diag.note("Download ${download.request.id.take(40)}: state ${download.state}, known ${manager.currentDownloads.size}")
+                update(download)
+            }
             override fun onDownloadRemoved(manager: DownloadManager, download: Download) {
                 version++
                 progress.remove(download.request.id)
@@ -184,6 +188,7 @@ object DownloadStore {
             }
         })
         m.currentDownloads.forEach { update(it) }
+        Diag.note("Download engine started: ${m.currentDownloads.size} known downloads, folder ${dir.name}")
         manager = m
         bg.launch { cleanup(app) }
         return m
