@@ -32,6 +32,12 @@ Tested the translation check against two states of `origin/dev`:
 - Current `origin/dev` against `origin/main`: no new rows (the T-082 to T-084 texts are already translated in 1.5.3). Correct.
 - Current `origin/dev` against the state before the T-082 texts: 1 WARN ("Zeitraum" is English in Serbian, to be checked by a native speaker). Correct.
 
+## Further checks (added the same day, section 7 of the script)
+
+Secret patterns in added lines (ERROR), TODO/FIXME and debug logs, changes to dependencies, Gradle settings, CI workflows, manifest and backup keys (approval needed per CLAUDE.md sections 5, 6, 12), SDK version changes, R8 switched off, age of the quality baseline, Google Drive fields vs `docs/GOOGLE_DRIVE.md`.
+
+CLAUDE.md section 16 now says: run `/pre-release-check` before every release.
+
 ## Findings that need the maintainer
 
 1. **Signing (high).** The published APK of 1.5.1 is signed with the Android debug key (see `docs/RELEASE.md`). An APK signed with the project key cannot update it. The guard in `release.yml` compares with the debug digest, so the guard does not protect users from a key change. The maintainer must record the project key digest once, and decide how installed apps move to it if they differ.

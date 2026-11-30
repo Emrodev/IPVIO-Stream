@@ -20,6 +20,7 @@ The script is `.claude/scripts/pre-release-check.py`. It is the only place where
 | 5 Behaviour | Register entries whose code changed (their device test steps must be run), `behaviour-check.sh` | ERROR blocks |
 | 5 Release notes paths | Every menu path in the What's new notes (e.g. `Settings > Playlists`) uses labels that exist in the English column of the dictionaries | WARN, check on the TV |
 | 6 Tests and tools | Tests for changed logic files, protected identifiers, German words in added lines | ERROR and WARN |
+| 7 Further checks | Secret patterns in added lines (ERROR), TODO/FIXME and debug logs, changes to dependencies, Gradle settings, CI workflows, manifest and backup keys (approval needed, CLAUDE.md sections 5, 6, 12), SDK version changes, R8 switched off, age of the lint baseline | ERROR and WARN |
 
 ## How to run it
 

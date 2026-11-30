@@ -19,6 +19,7 @@ Usage:
   .claude/scripts/pre-release-check.py --apk path/to.apk   # also check the signing certificate of a built APK
 """
 import argparse
+import datetime
 import glob
 import os
 import re
@@ -414,6 +415,83 @@ def check_tests_and_tools(base):
     add(S, "PASS" if "No German word" in ec.stdout else "WARN", "english-check.sh: " + last)
 
 
+def check_further(vn):
+    """Extra checks from CLAUDE.md: secrets, approval-level changes (sections 5, 6, 12), leftovers and tool age."""
+    S = "7 Further checks"
+    diff = git("diff", "-U0", BASE).stdout
+    added, cur = [], None
+    for raw in diff.splitlines():
+        if raw.startswith("+++ b/"):
+            cur = raw[6:]
+        elif raw.startswith("+") and not raw.startswith("+++"):
+            added.append((cur, raw[1:]))
+
+    secret_re = [
+        (r"AIza[0-9A-Za-z_\-]{35}", "Google API key"),
+        (r"\bsk-[A-Za-z0-9_\-]{20,}", "API secret key"),
+        (r"\bghp_[A-Za-z0-9]{30,}", "GitHub token"),
+        (r"-----BEGIN [A-Z ]*PRIVATE KEY-----", "private key"),
+        (r'(?i)(password|client_?secret|api_?key|token)\s*[=:]\s*"[^"$]{12,}"', "secret-like value in quotes"),
+    ]
+    hits = []
+    for f, line in added:
+        for rx, label in secret_re:
+            if re.search(rx, line):
+                hits.append(f"{label} in {f}")
+    if hits:
+        add(S, "ERROR", "possible secret in added lines (CLAUDE.md section 10): " + "; ".join(sorted(set(hits))[:5]))
+    else:
+        add(S, "PASS", "no secret pattern in added lines")
+
+    todo = [f for f, line in added if f and f.endswith(".kt") and re.search(r"\b(TODO|FIXME|XXX)\b", line)]
+    if todo:
+        add(S, "WARN", f"{len(todo)} new TODO/FIXME lines in app code ({', '.join(sorted(set(todo))[:5])}); decide if they block the release")
+    dbg = [f for f, line in added if f and f.startswith("app/src/main/") and re.search(r"\b(println|Log\.d)\(", line)]
+    if dbg:
+        add(S, "INFO", f"{len(dbg)} new debug log lines in app code; check they log no addresses, keys or codes (CLAUDE.md section 10)")
+
+    changed = git("diff", "--name-only", BASE).stdout.splitlines()
+    rules = [
+        ("app/build.gradle.kts", "WARN", "build file changed: check versions, signing and BuildConfig fields (sections 6 and 16)"),
+        ("gradle/libs.versions.toml", "WARN", "dependency versions changed: needs maintainer approval (CLAUDE.md section 6)"),
+        ("settings.gradle.kts", "WARN", "Gradle settings changed: needs maintainer approval (section 6)"),
+        ("app/src/main/AndroidManifest.xml", "WARN", "manifest changed: components, permissions and exported flags are protected (section 5)"),
+        ("app/src/main/java/com/ipvio/stream/Backup.kt", "WARN", "backup file changed: backup JSON keys are protected (section 5)"),
+    ]
+    for path, level, msg in rules:
+        if path in changed:
+            add(S, level, msg)
+    ci = [f for f in changed if f.startswith(".github/workflows/")]
+    if ci:
+        add(S, "WARN", f"CI workflow changed ({', '.join(ci)}): needs maintainer approval (section 6 and 12)")
+
+    gradle_now = read("app/build.gradle.kts")
+    gradle_base = git("show", f"{BASE}:app/build.gradle.kts").stdout
+    for key in ("minSdk", "targetSdk", "compileSdk"):
+        a = re.search(rf"{key}\s*=\s*(\S+)", gradle_now)
+        b = re.search(rf"{key}\s*=\s*(\S+)", gradle_base)
+        if a and b and a.group(1) != b.group(1):
+            add(S, "WARN", f"{key} changed from {b.group(1)} to {a.group(1)}: check the device list and the update behaviour")
+    code_lines = [ln for ln in gradle_now.splitlines() if not ln.strip().startswith("//")]
+    if any(re.search(r"\benable = false\b", ln) for ln in code_lines):
+        add(S, "WARN", "R8 is switched off in the build file (ADR 0005 rollback); fine for a test, not for a release")
+
+    if "GOOGLE_CLIENT_ID" in gradle_now and not (ROOT / "docs/GOOGLE_DRIVE.md").exists():
+        add(S, "ERROR", "Google Drive build fields exist but docs/GOOGLE_DRIVE.md is missing (CLAUDE.md section 1)")
+
+    lint = sorted(glob.glob(str(ROOT / "docs/quality/baseline-*.md")))
+    if lint:
+        m = re.search(r"baseline-(\d{4})-(\d{2})-(\d{2})", lint[-1])
+        if m:
+            age = (datetime.date.today() - datetime.date(*map(int, m.groups()))).days
+            if age > 30:
+                add(S, "WARN", f"the last quality baseline is {age} days old (docs/quality): run lint and the tools again")
+            else:
+                add(S, "PASS", f"quality baseline is {age} days old")
+    else:
+        add(S, "WARN", "no quality baseline in docs/quality")
+
+
 def print_report(head_label, vn, vc):
     print(f"Pre-release check: IPVIO Stream {vn} (versionCode {vc}), base {BASE}")
     print(f"Branch: {git('rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()}  commit {git('rev-parse', '--short', 'HEAD').stdout.strip()}")
@@ -459,6 +537,7 @@ def main():
     check_docs(vn, vc)
     check_labels(vn)
     check_tests_and_tools(BASE)
+    check_further(vn)
     errors = print_report("", vn, vc)
     return 1 if errors else 0
 
