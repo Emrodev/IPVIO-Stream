@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Downloads: finished downloads stay in the Downloads list after an app restart, can be played and deleted. The app keeps its own list of finished downloads; a download whose file is gone shows "Datei fehlt" (T-086, B-027). Not device tested yet
 - Settings: holding Down at the end of a settings page stops there (B-014 fixed for remotes without a repeat count). Not device tested yet
 - Downloads page: one row per series with its episodes below ("Show episodes"), and movies play from the row. Pausing and resuming is one button, so the focus stays on it and the label changes at once (B-025, T-085). Not device tested yet
 - Series: back from the player opens the season and episode that played last (B-026, T-085). Not device tested yet

@@ -333,7 +333,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
 /** One download: title, state and size, with its actions. */
 @Composable
 private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((DownloadStore.Entry) -> Unit)?, focus: FocusRequester? = null) {
-    val status = when (r.state) {
+    val status = if (r.missing) "Datei fehlt" else when (r.state) {
         DownloadState.COMPLETED -> "Fertig"
         DownloadState.FAILED -> "Fehlgeschlagen"
         DownloadState.STOPPED -> "Pausiert"
@@ -341,7 +341,7 @@ private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((Download
         else -> Lang.tr("Lädt {0} %").replace("{0}", r.percent.toString())
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        val playable = r.state == DownloadState.COMPLETED && onPlay != null
+        val playable = r.state == DownloadState.COMPLETED && onPlay != null && !r.missing
         var titleMod = Modifier.width(420.dp)
         if (focus != null) titleMod = titleMod.focusRequester(focus)
         if (playable) titleMod = titleMod.clickable { onPlay?.invoke(r) }
@@ -350,7 +350,7 @@ private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((Download
             Text(status + "  ·  " + SettingsLogic.fmtBytes(r.bytes), color = Muted, fontSize = 13.sp)
         }
         // Queue actions. Pause and resume are one button (same place in the row), so the focus stays on it when the label changes
-        if (r.state == DownloadState.COMPLETED && onPlay != null) PillButton("Abspielen", light = true) { onPlay(r) }
+        if (r.state == DownloadState.COMPLETED && onPlay != null && !r.missing) PillButton("Abspielen", light = true) { onPlay(r) }
         if (r.state == DownloadState.STOPPED || r.state == DownloadState.DOWNLOADING || r.state == DownloadState.QUEUED) {
             val paused = r.state == DownloadState.STOPPED
             PillButton(if (paused) "Fortsetzen" else "Pausieren", light = true) { if (paused) DownloadStore.resume(ctx, r.id) else DownloadStore.pause(ctx, r.id) }

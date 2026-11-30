@@ -145,6 +145,22 @@ object DownloadStore {
         null
     }
 
+    /** T-086: the app's own list of finished downloads (see DoneListLogic). */
+    private fun doneKey(): String = Profiles.scopedName("done_list", Profiles.active)
+
+    private fun doneList(c: Context): List<DoneListLogic.Item> =
+        DoneListLogic.decode(runCatching { prefs(c).getString(doneKey(), null) }.getOrNull())
+
+    @Synchronized
+    private fun recordDone(d: Download) {
+        val c = appContext ?: return
+        val title = runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault(d.request.id)
+        val item = DoneListLogic.Item(d.request.id, title, d.request.uri.toString(), d.bytesDownloaded)
+        runCatching { prefs(c).edit().putString(doneKey(), DoneListLogic.encode(DoneListLogic.add(doneList(c), item))).apply() }
+        progress[d.request.id] = DONE
+        version++
+    }
+
     /** Stops the engine and its cache (the next [manager] call starts them again). */
     @Synchronized
     private fun release() {
@@ -163,6 +179,7 @@ object DownloadStore {
     fun manager(c: Context): DownloadManager {
         manager?.let { return it }
         val app = c.applicationContext
+        appContext = app
         val db = StandaloneDatabaseProvider(app)
         val dir = folder(app).apply { mkdirs() }
         val cache = SimpleCache(dir, NoOpCacheEvictor(), db)
@@ -197,6 +214,7 @@ object DownloadStore {
 
     private fun update(d: Download) {
         version++
+        if (d.state == Download.STATE_COMPLETED) recordDone(d)
         val addr = d.request.uri.toString()
         if (d.state == Download.STATE_COMPLETED) doneIds[addr] = d.request.id
         else if (d.state != Download.STATE_DOWNLOADING) doneIds.remove(addr)
@@ -242,16 +260,26 @@ object DownloadStore {
     /** Address to play for [item] when it is downloaded (the chosen quality for HLS), otherwise null. */
     fun localUrlFor(c: Context, item: Item): String? {
         val id = DownloadLogic.keyFor(item)
-        return manager(c).currentDownloads.firstOrNull { it.request.id == id && it.state == Download.STATE_COMPLETED }?.request?.uri?.toString()
+        manager(c).currentDownloads.firstOrNull { it.request.id == id && it.state == Download.STATE_COMPLETED }?.let { return it.request.uri.toString() }
+        // T-086: finished, but the engine no longer lists it: play it from the cache if the file is still there
+        return doneList(c).firstOrNull { it.id == id }?.uri?.takeIf { (store?.getCachedLength(it, 0, 1) ?: 0L) > 0L }
     }
 
     /** One row of the download list: id, title, Media3 state, bytes on the storage. */
-    class Entry(val id: String, val title: String, val state: Int, val bytes: Long, val url: String, val percent: Int = 0)
+    class Entry(val id: String, val title: String, val state: Int, val bytes: Long, val url: String, val percent: Int = 0, val missing: Boolean = false)
 
     /** All downloads (finished, running, failed), for the download list. */
-    fun entries(c: Context): List<Entry> = manager(c).currentDownloads.map { d ->
-        Entry(d.request.id, runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault(d.request.id), d.state, d.bytesDownloaded, d.request.uri.toString(),
-            d.percentDownloaded.toInt().coerceIn(0, 99))
+    fun entries(c: Context): List<Entry> {
+        val live = manager(c).currentDownloads
+        val fromEngine = live.map { d ->
+            Entry(d.request.id, runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault(d.request.id), d.state, d.bytesDownloaded, d.request.uri.toString(),
+                d.percentDownloaded.toInt().coerceIn(0, 99))
+        }
+        // T-086: finished downloads the engine no longer lists; "missing" when their files are gone
+        val fromList = DoneListLogic.missingFrom(doneList(c), live.map { it.request.id }.toHashSet()).map { r ->
+            Entry(r.id, r.title, Download.STATE_COMPLETED, r.bytes, r.uri, 100, missing = (store?.getCachedLength(r.uri, 0, 1) ?: 0L) <= 0L)
+        }
+        return fromEngine + fromList
     }
 
     /** Stop reason used for a paused download (any value other than "none" keeps it stopped). */
@@ -283,6 +311,15 @@ object DownloadStore {
     /** Removes a download by id and its file (and its use record). */
     fun removeId(c: Context, id: String) {
         Diag.note("Download ${id.take(40)}: removed by the user")
+        val c0 = c.applicationContext
+        val rec = doneList(c0).firstOrNull { it.id == id }
+        if (rec != null) {
+            runCatching { prefs(c0).edit().putString(doneKey(), DoneListLogic.encode(DoneListLogic.remove(doneList(c0), id))).apply() }
+            progress.remove(id)
+            version++
+            // Engine does not know it: remove the cached content here (best effort; HLS segments keep their own keys)
+            if (manager(c0).currentDownloads.none { it.request.id == id }) bg.launch { runCatching { store?.removeResource(rec.uri) } }
+        }
         runCatching { prefs(c).edit().remove("used_$id").apply() }
         DownloadService.sendRemoveDownload(c, VodDownloadService::class.java, id, false)
     }
