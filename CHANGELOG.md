@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Diagnostics: the playlist load report has a second line with the memory side of the size check (Java heap, budget, size per language). Numbers only. Helps with "content too large" reports (#73). Not device tested yet
 
 ## 1.5.2 (versionCode 18)
 - Profiles: "Add profile" asks for an optional 4-digit PIN (entered twice). A profile with a PIN is locked: its PIN is asked when it is opened, and adult content is hidden there (B-018, T-078). Not device tested yet

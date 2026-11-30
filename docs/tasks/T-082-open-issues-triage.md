@@ -34,7 +34,7 @@ Go through all 28 open issues on `Emrodev/ipvio-stream` (no open pull requests a
 Notes:
 - #10 and #25 touch `PlayerScreen.kt` (player core, CLAUDE.md section 5). The T-060 file asks for a review before merge.
 - #151 changes the series id while the option is on. Review needed (T-065).
-- #96 (Live TV genre categories): T-063 says the switch is key `genres` in `ipvio_livetv`. My grep did not find that key in the Live TV settings code. **Unverified**: check the switch on the device before closing.
+- #96 (Live TV genre categories): implemented (T-063). `LiveSettings.genres` in `LiveTimeshift.kt`, `LiveGenreLogic.kt`, switch applied in `LiveTab.kt` (line ~292). An earlier grep missed it; corrected 30 Nov. Device test step 5.
 
 ### B. Needs a decision by the maintainer (CLAUDE.md section 5/6)
 
@@ -97,3 +97,11 @@ Notes:
 
 - Nothing in this file is verified on a device.
 - Issue closure, comments and label changes: not done (need the maintainer).
+
+## Update 30 Nov 2026 (maintainer decisions and first fixes)
+
+- Decisions: #73 diagnostics only, no limit change. #69 ask per host (design already in code, see below). #131 answered and closed (comment posted). #130 no per-team switch; the global switch and delay answer it.
+- #69: already implemented. `TlsFallback.kt` never downgrades silently; `TlsConsentDialog()` is shown in `MainActivity.kt`; agreed hosts are stored in `ipvio_tls`. Not device tested. Draft reply for #69 not posted yet.
+- #96: implemented (T-063), see section A. The earlier "not found" note was a grep miss.
+- #73: load report gets a memory line (`LoadReportLogic.memoryLine`, call in `PlaylistStore.reportLoad`). Test: `LoadReportMemoryTest` 4/4, compiled and run with the Kotlin compiler from Gradle, against stubs for `LangTagLogic`, `ParseReport` and `PlaylistError` (not the real files). Device test: load the reporter's list and send the two "memory:" and "list has" lines.
+- Open: #130 reply not posted; #69 reply not posted; device tests for section A.

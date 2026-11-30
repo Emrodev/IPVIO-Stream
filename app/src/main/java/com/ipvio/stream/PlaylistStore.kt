@@ -1829,6 +1829,8 @@ object PlaylistStore {
             val filters = Parental.hideAdult || DeadLinks.hide || !IgnoredGroups.isEmpty
             val shown = if (filters) shownOf(p.items).size else p.items.size
             Diag.note(LoadReportLogic.line(hostOf(u), p.report, live, movies, series, shown, p.items.size, hidden - LangTagLogic.PSEUDO))
+            // #73: memory side of the size check (numbers only), so a "too large" report can be read from the log
+            Diag.note(LoadReportLogic.memoryLine(Runtime.getRuntime().maxMemory(), budget(), langBytes, hidden))
         }
     }
 
