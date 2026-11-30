@@ -1,6 +1,6 @@
 # Features
 
-Feature register for version 1.4.8 (`versionName` in `app/build.gradle.kts`). Last checked against the code on 2026-11-23.
+Feature register for NexoTV. Live TV, Filmweb and update entries were refreshed for 1.5.5. Older entries retain their test status from the 2026-11-23 review.
 
 This file is the contract for what the app must keep doing. A feature is removed or hidden only after a decision by the maintainer, and the pull request must say so (see CLAUDE.md, section 6).
 
@@ -8,7 +8,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 
 - **Code anchor:** the main file or object that implements the feature. Line numbers are left out on purpose, because they go stale. Paths are relative to `app/src/main/java/com/ipvio/stream/`.
 - **Code present:** checked that the anchor file exists and was read in this review. It does not mean the feature works.
-- **Device tested:** `yes` only if the maintainer confirmed it on a device. `no` means the release notes say "not device tested yet". `unknown` means nobody has recorded a test. Nothing marked `no` or `unknown` is confirmed to work.
+- **Device tested:** `yes` means the maintainer confirmed it on a device. `emulator` means it was checked on an Android TV emulator. `no` means the release notes say "not device tested yet". `unknown` means nobody has recorded a test.
 - Items marked **unverified** were not read in detail in this review.
 
 ## Playback and sources
@@ -22,13 +22,14 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Several playlists at once (multi view, "All playlists") | `MultiLogic.kt`, `AreaSource.kt`, `SectionPlaylistUi.kt`, `MultiView.kt`, `Header.kt`, `LiveTab.kt` | yes | no | Per section (T-051): Live TV, Movies and Series each pick any number of playlists, "All playlists" on top; ticking a playlist that is not loaded loads it next to the main list. Start page and search still use the shown set. The earlier "All playlists" entry depended on two or more shown playlists, see Known issues |
 | Playlist edit window and per-playlist refresh plan | `PlaylistStore.kt`, `PlaylistRefresh.kt`, `PlaylistRefreshLogic.kt` | yes | no | 1.4.8 |
 | Sublist filter | `SublistStore.kt`, `SublistLogic.kt` | yes | unknown | Settings page "Sublists" removed in T-035. Saved filters stay on the device |
-| Live TV and TV guide (XMLTV) | `Epg.kt`, `EpgFull.kt` | yes | unknown | |
+| Live TV and TV guide (XMLTV) | `LiveTab.kt`, `Epg.kt`, `EpgFull.kt` | yes | emulator | Live TV opens on the programme grid. Back from playback restores the selected group and channel. Emulator coverage used a local XMLTV fixture. |
+| Full programme descriptions | `ProgrammeDescriptionDialog.kt`, `EpgDescriptions.kt` | yes | emulator | Read and scroll the description supplied by the EPG source. |
 | Catch-up | `Catchup.kt`, `CatchupLogic.kt` | yes | unknown | Works only if the provider supplies it |
 | Live rewind with buffer | `LiveTimeshift.kt` | yes | unknown | |
 | Recording | `Recorder.kt` | yes | unknown | |
 | Second stream (picture-in-picture or split) | `DualView.kt` | yes | unknown | |
 | Lazy series loading | `LazySeries.kt` | yes | unknown | |
-| Live quality bundles | `LiveBundle.kt` | yes | unknown | |
+| Live quality bundles | `LiveBundle.kt`, `LiveTab.kt` | yes | unknown | One row for recognised variants. Hold OK on a channel name to pick a quality. |
 | Technical stream info on the detail page | `MediaProbe.kt`, `MediaProbeLogic.kt` | yes | no | T-033. See `docs/tasks/T-033-media-probe.md` |
 | Trailer playback | `TrailerDialog.kt`, `TrailerLogic.kt` | yes | no | T-032 |
 | Player | `PlayerScreen.kt` | yes | unknown | Protected area (CLAUDE.md, section 5) |
@@ -76,6 +77,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | List import (Letterboxd, MAL, Trakt) | `ListImport.kt`, `ListImportUi.kt`, `ListImportApply.kt` | yes | unknown | |
 | Trakt sync | `ListImportApply.kt`, `HomeScreen.kt`, `SettingsHub.kt` | yes | no | T-030 and T-031. **Unverified** how far the sync goes |
 | TMDB / OMDb metadata | `Meta.kt`, `Config.kt` | yes | unknown | Only with the user's own keys. IMDb values come through OMDb |
+| Filmweb previews, trailers and ratings | `FilmwebPreview.kt`, `FilmwebCatalog.kt`, `Filmweb.kt` | yes | unknown | Filmweb first for previews and trailers, with fallback. Enable Filmweb rating to show its score alongside TMDB. |
 
 ## Backup, sync and updates
 
@@ -83,7 +85,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 |---|---|---|---|---|
 | Backup and restore (`ipvio_backup.json`) | `Backup.kt` | yes | unknown | Backup JSON keys are protected (CLAUDE.md, section 5) |
 | Google Drive backup and sync | `DriveSync.kt` (329 lines), `DriveLogic.kt`, `DriveUi.kt` | yes | no | Back in the code since 1.4.2 according to CLAUDE.md. Scope `drive.file`. See [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md) |
-| Updates via GitHub Releases | `AppUpdate.kt`, `Updater.kt`, `UpdateCard.kt`, `UpdateVerify.kt` | yes | unknown | Verified by Android signature. No hash check |
+| Updates via GitHub Releases | `AppUpdate.kt`, `Updater.kt`, `UpdateCard.kt`, `UpdateVerify.kt` | yes | unknown | Verifies the APK signature and the SHA-256 digest when the update manifest provides it. |
 | Update card on first start | `UpdateCard.kt`, `UpdateCardLogic.kt` | yes | unknown | T-014, T-025 |
 
 ## Languages

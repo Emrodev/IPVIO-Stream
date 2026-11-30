@@ -143,13 +143,20 @@ fun cleanEpg(src: List<EpgEntry>): List<EpgEntry> {
 }
 
 /** Checks whether a show has plausible times (protection against broken EPG data). */
-fun epgSane(start: Long, end: Long): Boolean {
+fun epgSane(start: Long, end: Long, now: Long = System.currentTimeMillis() / 1000): Boolean {
     if (end <= start) return false
     if (end - start > 12 * 3600L) return false
-    val now = System.currentTimeMillis() / 1000
     if (start > now + 7 * 86400L) return false
     if (end > now + 8 * 86400L) return false
     return true
+}
+
+internal fun xmltvProgrammeTimes(startTime: String?, endTime: String?, now: Long, archiveDays: Int): Pair<Long, Long>? {
+    val start = xmltvTime(startTime) ?: return null
+    if (start >= now + 36 * 3600L) return null
+    val end = xmltvTime(endTime) ?: return null
+    val history = if (archiveDays > 0) archiveDays * 86400L else 3600L
+    return if (end > now - history && epgSane(start, end, now)) start to end else null
 }
 
 fun speedLabel(s: Float): String = when (s) {

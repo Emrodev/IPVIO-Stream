@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
@@ -55,16 +56,21 @@ private const val ATTEMPT_MS = 10_000L
  * Trailer inside the app (#15). Full screen; Back or the dialog close ends it and destroys the WebView, so no sound
  * keeps playing. Only the embed page is shown: navigation of the main frame is blocked.
  *
- * T-032 (20 Nov): some titles stayed black. The cause is unknown, so the dialog tries [TrailerLogic.ATTEMPTS] ways in
- * turn; a way that does not report "playing" within 10 s is replaced by the next one, and the result of each is
- * written to Settings > Diagnose. If none plays, or YouTube says the video cannot be embedded, the trailer opens
- * outside the app ([onOpenExternal]) and the dialog closes.
+ * Filmweb is tried first. The available YouTube player configurations are tried next, with an external fallback if
+ * embedded playback fails. [youtubeInApp] preserves the external YouTube action for the automatic trailer setting.
  */
 @Composable
-fun TrailerDialog(key: String?, onClose: () -> Unit, onOpenExternal: () -> Unit = {}) {
-    if (!TrailerLogic.validKey(key)) return
-    var attempt by remember(key) { mutableStateOf(0) }
-    val playing = remember(key, attempt) { mutableStateOf(false) }
+fun TrailerDialog(item: Item, year: Int?, key: String?, youtubeInApp: Boolean, onClose: () -> Unit, onOpenExternal: () -> Unit) {
+    var filmwebMedia by remember(item.id) { mutableStateOf<String?>(null) }
+    var lookupDone by remember(item.id) { mutableStateOf(false) }
+    var attempt by remember(item.id) { mutableStateOf(0) }
+    LaunchedEffect(item.id) {
+        filmwebMedia = FilmwebCatalog.trailer(item, year)
+        lookupDone = true
+    }
+    val ways = remember(filmwebMedia, key, youtubeInApp) { TrailerLogic.playbackAttempts(filmwebMedia, key.takeIf { youtubeInApp }) }
+    val way = ways.getOrNull(attempt)?.takeIf { lookupDone }
+    val playing = remember(item.id, way) { mutableStateOf(false) }
     val external = {
         onOpenExternal()
         onClose()
@@ -76,20 +82,27 @@ fun TrailerDialog(key: String?, onClose: () -> Unit, onOpenExternal: () -> Unit 
         // On Android TV the remote only reaches Compose views that have focus: the WebView must not take it,
         // and the "Im YouTube öffnen" button gets focus when the dialog opens (19 Nov feedback: button not clickable)
         val buttonFocus = remember { FocusRequester() }
-        LaunchedEffect(key) { delay(200); runCatching { buttonFocus.requestFocus() } }
+        LaunchedEffect(item.id) { delay(200); runCatching { buttonFocus.requestFocus() } }
         LaunchedEffect(Unit) { reportDeviceForTrailer() }
         // No sign of playback in time: next way, or outside the app after the last one
-        LaunchedEffect(key, attempt) {
-            delay(ATTEMPT_MS)
+        LaunchedEffect(lookupDone, way) {
+            if (!lookupDone) return@LaunchedEffect
+            if (way == null) {
+                external()
+                return@LaunchedEffect
+            }
+            delay(if (way.filmweb) TrailerLogic.FILMWEB_PLAYBACK_WAIT_MS else ATTEMPT_MS)
             if (!playing.value) {
-                Diag.report("Trailer: way ${attempt + 1} no playback after 10 s")
-                if (attempt + 1 < TrailerLogic.ATTEMPTS) attempt++ else { Diag.report("Trailer: no way played, opening outside"); external() }
+                Diag.report(if (way.filmweb) "Trailer: Filmweb timed out" else "Trailer: way ${attempt + 1} no playback after 10 s")
+                attempt++
             }
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            // key(attempt): every way gets a new WebView; the old one is destroyed
-            androidx.compose.runtime.key(attempt) {
+            if (!lookupDone) Spinner(Accent2, Modifier.align(Alignment.Center).size(48.dp))
+            // Every way gets a new WebView; the old one is destroyed.
+            if (way != null) androidx.compose.runtime.key(way) {
                 val n = attempt
+                val source = if (way.filmweb) "Filmweb" else "YouTube way ${n + 1}"
                 val holder = remember { arrayOfNulls<WebView>(1) }
                 DisposableEffect(Unit) {
                     onDispose {
@@ -97,8 +110,7 @@ fun TrailerDialog(key: String?, onClose: () -> Unit, onOpenExternal: () -> Unit 
                         holder[0] = null
                     }
                 }
-                val way = TrailerLogic.attempt(attempt, key)
-                if (way != null) AndroidView(
+                AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         WebView(ctx).apply {
@@ -128,13 +140,16 @@ fun TrailerDialog(key: String?, onClose: () -> Unit, onOpenExternal: () -> Unit 
                             webChromeClient = object : WebChromeClient() {
                                 override fun onConsoleMessage(m: ConsoleMessage?): Boolean {
                                     val msg = m?.message()
-                                    TrailerLogic.diagLine(msg)?.let { Diag.report("$it (way ${n + 1})") }
+                                    TrailerLogic.diagLine(msg)?.let { Diag.report("$it ($source)") }
                                     if (TrailerLogic.isPlaying(msg)) playing.value = true
-                                    if (TrailerLogic.isVideoBlocked(TrailerLogic.playerError(msg))) external()
+                                    when {
+                                        way.filmweb && TrailerLogic.isFilmwebError(msg) -> if (attempt == n) attempt++
+                                        TrailerLogic.isVideoBlocked(TrailerLogic.playerError(msg)) -> external()
+                                    }
                                     return true
                                 }
                             }
-                            Diag.report("Trailer: way ${n + 1} started")
+                            Diag.report("Trailer: $source started")
                             loadDataWithBaseURL(way.baseUrl, way.html, "text/html", "utf-8", null)
                             holder[0] = this
                         }
@@ -142,7 +157,7 @@ fun TrailerDialog(key: String?, onClose: () -> Unit, onOpenExternal: () -> Unit 
                 )
             }
             // Fallback (19 Nov feedback: black picture, no sound on some titles): the same trailer in YouTube
-            PillButton(Lang.tr("Im YouTube öffnen"), modifier = Modifier.align(Alignment.TopEnd).padding(24.dp).focusRequester(buttonFocus), light = true) { onOpenExternal() }
+            PillButton(Lang.tr("Im YouTube öffnen"), modifier = Modifier.align(Alignment.TopEnd).padding(24.dp).focusRequester(buttonFocus), light = true) { external() }
         }
     }
 }

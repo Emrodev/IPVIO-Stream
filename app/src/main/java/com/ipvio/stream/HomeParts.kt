@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,6 +76,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -124,7 +126,7 @@ fun smallBackdrop(url: String): String = DevicePerfLogic.smallBackdrop(url, Devi
 
 /** "2016 | Abenteuer | 1h 47min | ★ 7.6" as in the design draft. */
 @Composable
-fun HeroMetaLine(item: Item, m: Meta?, dots: Boolean = false) {
+fun HeroMetaLine(item: Item, m: Meta?, dots: Boolean = false, filmwebRating: Double? = null, showRatings: Boolean = !dots) {
     val parts = ArrayList<Pair<String, Boolean>>()   // text, raw (do not translate)
     // Image 1: „2016 | Abenteuer | 1h 47min | ★ 7.6“; image 2: „Drama · 2023 · 2 Staffeln“
     if (dots) m?.genres?.firstOrNull()?.let { parts.add(it to true) }
@@ -133,7 +135,8 @@ fun HeroMetaLine(item: Item, m: Meta?, dots: Boolean = false) {
     if (item.kind == Kind.SERIES) parts.add(seriesCountText(item) to false)
     else m?.runtime?.takeIf { it > 0 }?.let { parts.add((if (it >= 60) "${it / 60}h ${it % 60}min" else "$it min") to true) }
     m?.age?.let { parts.add(it to true) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
+    val metadataSpacing = dpx(14)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(metadataSpacing)) {
         parts.forEachIndexed { i, (p, raw) ->
             if (i > 0) {
                 if (dots) Box(Modifier.size(dpx(4)).clip(CircleShape).background(Color(0x99FFFFFF)))
@@ -141,9 +144,9 @@ fun HeroMetaLine(item: Item, m: Meta?, dots: Boolean = false) {
             }
             Text(p, color = Color(0xFFD4D4DA), fontSize = spx(if (dots) 15 else 16), raw = raw, maxLines = 1)
         }
-        if (!dots && m != null && (m.imdbRating != null || m.rtRating != null || m.rating != null)) {
+        if (showRatings && (filmwebRating != null || m?.imdbRating != null || m?.rtRating != null || m?.rating != null)) {
             if (parts.isNotEmpty()) Box(Modifier.width(1.dp).height(dpx(16)).background(Color(0x66FFFFFF)))
-            ScoreRow(m, 17)
+            ScoreRow(m, 17, filmwebRating, spacing = metadataSpacing, showTmdb = true)
         }
     }
 }
@@ -156,29 +159,47 @@ fun seriesCountText(item: Item): String {
 }
 
 /**
- * Ratings: IMDb (yellow) and Rotten Tomatoes (tomato + percent) if available; otherwise the TMDB rating with a star.
+ * Compact cards favor IMDb and Rotten Tomatoes. Preview headers show the TMDB score whenever available.
  * [sp] = font size in design pixels.
  */
 @Composable
-fun ScoreRow(m: Meta, sp: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(sp * 0.6f))) {
-        m.imdbRating?.let {
+fun ScoreRow(m: Meta?, sp: Int, filmwebRating: Double? = null, spacing: Dp = dpx(sp * 0.42f), showTmdb: Boolean = false) {
+    val imdb = m?.imdbRating
+    val rottenTomatoes = m?.rtRating
+    val starRating = previewStarRating(m, showTmdb)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing)) {
+        imdb?.let {
             Text(raw = true, text = "IMDb $it", color = Color.Black, fontSize = spx(sp * 0.9f), fontWeight = FontWeight.ExtraBold, maxLines = 1,
                 modifier = Modifier.clip(RoundedCornerShape(dpx(5))).background(Color(0xFFF5C518)).padding(horizontal = dpx(sp * 0.5f), vertical = dpx(sp * 0.12f)))
         }
-        m.rtRating?.let {
+        rottenTomatoes?.let {
+            if (imdb != null) ScoreSeparator(sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(sp * 0.3f))) {
                 AppIcon(AIcon.Tomato, Color(0xFFFA320A), size = dpx(sp * 1.1f))
                 Text(raw = true, text = it, color = Color.White, fontSize = spx(sp), fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
-        if (m.imdbRating == null && m.rtRating == null) m.rating?.let { r ->
+        starRating?.let { r ->
+            if (imdb != null || rottenTomatoes != null) ScoreSeparator(sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(sp * 0.3f))) {
                 AppIcon(AIcon.Star, Accent1, size = dpx(sp * 1.1f))
                 Text(raw = true, text = String.format("%.1f", r), color = Accent1, fontSize = spx(sp), fontWeight = FontWeight.SemiBold)
             }
         }
+        filmwebRating?.let { rating ->
+            if (imdb != null || rottenTomatoes != null || starRating != null) ScoreSeparator(sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(sp * 0.3f))) {
+                Image(painterResource(R.drawable.ic_filmweb), contentDescription = "Filmweb", modifier = Modifier.size(dpx(sp * 1.1f)))
+                Text(raw = true, text = String.format("%.1f", rating), color = Color.White, fontSize = spx(sp),
+                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
     }
+}
+
+@Composable
+private fun ScoreSeparator(sp: Int) {
+    Box(Modifier.width(1.dp).height(dpx(sp * 0.85f)).background(Color(0x55FFFFFF)))
 }
 
 /** Meta with IMDb/RT rating: fetches the detailed data (once, then remembered on the device). */

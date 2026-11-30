@@ -12,7 +12,7 @@ NexoTV is based on [IPVIO Stream](https://github.com/Emrodev/IPVIO-Stream).
 
 ## Quick start
 
-1. [Build the NexoTV APK](#building) and copy it to your TV device.
+1. Download `ipvio-stream.apk` from the [latest GitHub release](https://github.com/Seba882/NexoTV/releases/latest) and copy it to your TV device.
 2. Open the APK and allow **Install unknown apps** for your file manager when prompted.
 3. Start the app, choose **Add playlist** and enter your Xtream login, M3U address or Stalker portal.
 
@@ -26,10 +26,12 @@ Adding a playlist with the TV remote is slow? Scan the QR code under *Playlists 
 
 ## Key features
 
-- **Live TV with TV guide.** Categories, favourites and your own channel lists. Now and next at a glance, a timeline TV guide with preview, and reminders with notification.
+- **Live TV and XMLTV guide.** The Live TV tab opens on the programme grid. Choose a category, see what's on now and next, open full programme descriptions and set reminders. Back from playback returns to the selected group and channel.
+- **One row per channel.** The guide groups recognised HD, UHD and RAW variants. Press OK to play the best labelled resolution, or hold OK on the channel name to pick a quality.
 - **Rewind live TV and record.** Pause and rewind the running channel with an on-device buffer (256 MB to 2 GB). Record the current show to internal storage or a USB stick.
 - **Catch-up.** Watch from the beginning or the archive, if your provider supplies it.
 - **Movies and series.** Rotating header, rows like *Continue watching*, *Top 10 today* and *Because you watched*, filters by genre, year, rating and country. Series with seasons, episodes and "go to episode" for very long series.
+- **Filmweb and TMDB.** Title previews and trailers try Filmweb first, with TMDB or playlist data as fallbacks where available. Enable **Filmweb rating** in **Settings → General** to see the Filmweb score alongside TMDB on supported title screens.
 - **Several playlists at once.** Combine playlists with *Also show*. Movies and series appear together, with the same title only once.
 - **Sports hub.** Sports on now and coming up, tables and all sports channels.
 - **Player.** Audio and subtitle choice (remembered per title), AC3/E-AC3/DTS sound (also over Bluetooth), skip intro and credits, next episode automatically, quality choice with fallback to another source on errors. HLS, MPEG-DASH and MPEG-TS.
@@ -37,7 +39,7 @@ Adding a playlist with the TV remote is slow? Scan the QR code under *Playlists 
 - **Live sync over your own Google Drive.** Favourites and history follow you between devices, with no button to press. Details below.
 - **Your phone as the remote.** Scan a QR code, then search titles, add playlists, control the player and manage categories from the phone. Details below.
 - **Backup, transfer and updates.** Back up and restore settings, move them to another device over Wi-Fi, and in-app updates from GitHub Releases.
-- **Look and feel.** Green on navy by default, colour themes, backgrounds, custom colours, three font choices, adjustable text and display size. Sidebar left, right or top. 10 languages.
+- **Look and feel.** Green on navy by default, colour themes, backgrounds, custom colours, three font choices, adjustable text and display size. Sidebar left, right or top. The interface includes Polish.
 
 ---
 
@@ -101,6 +103,15 @@ On the first start you can continue without a playlist. The app opens a demo mod
 
 ## Good to know: remote control
 
+### Live TV guide
+
+| Button | What it does |
+|---|---|
+| **OK** | Plays the selected channel |
+| **Hold OK on a channel name** | Opens the quality picker when variants are available |
+| **Hold OK on a programme** | Opens its description. Use Up and Down to scroll |
+| **Back from playback** | Returns to the selected group and channel |
+
 ### Live TV (playing a channel)
 
 | Button | What it does |
@@ -148,7 +159,7 @@ On the first start you can continue without a playlist. The app opens a demo mod
 | ![Home screen](docs/screenshots/homescreen.jpg)<br>**Home**: rotating header, quick tiles, live TV now | ![Series details](docs/screenshots/details_series.jpg)<br>**Series details**: seasons, episodes with ratings, director |
 | ![Categories](docs/screenshots/categories_list.jpg)<br>**Automatic genres**: detected in the background | ![Director page](docs/screenshots/producer.jpg)<br>**Cast and crew pages**: with the titles from your playlist |
 | ![Player](docs/screenshots/player.jpg)<br>**Player**: skip intro, audio and subtitles, quality | ![TV guide](docs/screenshots/tvguide.jpg)<br>**TV guide**: timeline with preview |
-| ![Live TV](docs/screenshots/channel_list.jpg)<br>**Live TV**: now and next at a glance | ![Settings](docs/screenshots/settings.jpg)<br>**Settings**: grouped, remote-friendly |
+| ![Channel list](docs/screenshots/channel_list.jpg)<br>**Channel list** with current and upcoming programmes | ![Settings](docs/screenshots/settings.jpg)<br>**Settings**: grouped, remote-friendly |
 
 <sub>Some screenshots are adapted from IPVIO Stream with NexoTV branding. Film artwork, channel logos and programme data belong to their respective owners. Provider categories are blurred.</sub>
 
@@ -166,7 +177,7 @@ The app ships **without any API keys**. You can add your own free keys under **S
 | OpenSubtitles | online subtitle search (limited free access) | see [docs/SUBTITLES.md](docs/SUBTITLES.md) |
 | TheIntroDB | intro, recap and credits times | no key needed |
 
-**Without keys** the app still works. With an Xtream Codes playlist it takes description, cover, rating, genres, running time and trailer **directly from your provider**. With a TMDB key it uses TMDB first and falls back to the provider when a title is not found. Keys are stored only on the device.
+**Without keys** the app can use title information from your Xtream provider. A TMDB key adds catalogue data such as cast, genres and episode information. Title previews prefer Filmweb artwork and Polish descriptions when available, with TMDB and playlist data as fallbacks. Keys are stored only on the device.
 
 ### Get a free TMDB key
 1. Create an account at https://www.themoviedb.org/signup and confirm the e-mail address.

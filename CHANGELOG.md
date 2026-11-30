@@ -24,6 +24,16 @@
 - Polish: every dictionary text has a Polish translation, including the phone pages
 - CI: GitHub Actions on Node 24 (checkout v7, setup-java v6, setup-gradle v6, upload-artifact v7)
 
+## 1.5.5 (versionCode 21)
+- Live TV opens the programme guide directly. OK starts the selected channel and Back restores the same group and channel. Channel list tools are available from the guide toolbar.
+- Read programme descriptions with Read more or Info. In the guide, holding OK on the selected programme also opens the description. Use the remote arrows to scroll the full text supplied by EPG.
+- The guide merges groups that differ by quality and shows one row per channel. OK plays the highest labelled resolution. Hold OK on a channel name to choose another variant such as HD, UHD or RAW.
+- XMLTV skips unused programme details and publishes the refreshed guide in a single step. Guide preloading visits only the nearest rows around the current channel.
+- The guide keeps private channels out of public groups. Fixed remote focus retries, recently watched order and separate Filmweb rating caches for movies and series.
+- Title previews prefer Filmweb artwork and Polish descriptions. Missing fields and failed images use TMDB or the existing playlist data.
+- Filmweb and TMDB scores appear side by side when both are available. Featured titles in Movies and category previews show available ratings.
+- Trailer playback tries Filmweb first and falls back to the existing TMDB or playlist trailer.
+
 ## 1.5.4 (versionCode 20)
 - Category trailers wait for the selected title's artwork to load and then play behind the title and cards. The artwork stays visible while YouTube loads.
 - Filmweb ratings work with the current movie and series results. Reopening a title can recover from a previous failed lookup without clearing app data.

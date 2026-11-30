@@ -156,6 +156,12 @@ private fun DetailScreenFull(
         MetaRepo.extended(ctx, item, needAge = needAge)?.let { meta = it }
         metaDone = true
     }
+    val previewYear = meta?.year?.toIntOrNull() ?: item.year
+    val filmwebDwell = if (embedded) 350L else 0L
+    val filmwebPreview = rememberFilmwebPreview(item, previewYear, dwellMs = filmwebDwell)
+    val visibleMeta = filmwebPreviewMeta(filmwebPreview, meta, item.kind == Kind.SERIES)
+    val filmwebRating = rememberFilmwebRating(item, previewYear, dwellMs = filmwebDwell)
+    val overview = visibleMeta?.overview
     val credits by produceState<Credits?>(null, meta?.tmdbId) {
         val m = meta
         value = if (m != null && m.tmdbId > 0) CreditsRepo.credits(ctx, m) else null
@@ -434,21 +440,7 @@ private fun DetailScreenFull(
     val headerTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     var trailerPaused by remember(item.id) { mutableStateOf(false) }
     var trailerMenu by remember { mutableStateOf(false) }
-    var trailerInApp by remember { mutableStateOf(false) }
-    val artworkCandidates = remember(embedded, meta?.backdrop, meta?.poster, item.logo) {
-        listOfNotNull(meta?.backdrop, meta?.poster?.takeIf { embedded }, item.logo?.takeIf { embedded })
-            .filter(String::isNotBlank).distinct()
-    }
-    var artworkIndex by remember(item.id, artworkCandidates) { mutableIntStateOf(0) }
-    val artwork = artworkCandidates.getOrNull(artworkIndex)
-    var artworkReady by remember(item.id, artwork) { mutableStateOf(false) }
-    val previewDelay = TrailerLogic.previewDelayMs(embedded, artworkReady)
-    // Preview under a category grid (embedded): only with "Trailer in the preview", and later, so browsing stays calm
-    val trailerOk = previewDelay != null && (if (embedded) General.trailerBrowse else showActions) && item.kind != Kind.LIVE && !DemoMode.active &&
-        General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
-    // In the preview under a grid nothing has focus in the header (the poster keeps it), so the trailer runs as soon as
-    // the preview shows that title; on the detail page as before (focus on the buttons, or the header on screen)
-    val previewActive = trailerOk && !trailerPaused && (if (embedded) true else if (touchInput) headerTop else heroFocused)
+    var trailerInApp by remember(item.id) { mutableStateOf(false) }
     // T-080: the trailer is really on the screen (the WebView has reported playback)
     // "Trailer behind the page": the page stays as it is, the video takes the backdrop's place (top right)
     val behind = General.trailerBehind || embedded
@@ -458,15 +450,19 @@ private fun DetailScreenFull(
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
         // While the trailer plays under the page the picture steps aside (TrailerHole)
-        if (artwork != null) {
-            AsyncImage(artwork, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f },
-                contentScale = ContentScale.Crop, alignment = Alignment.TopEnd,
-                onSuccess = { if (embedded) artworkReady = true }, onError = { if (embedded) artworkIndex++ })
-        }
+        val artworkReady = PreviewArtwork(
+            previewArtwork(filmwebPreview, meta?.backdrop, meta?.poster, item.logo?.takeIf { embedded }),
+            Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f },
+        )
+        val previewDelay = TrailerLogic.previewDelayMs(embedded, artworkReady)
+        val trailerOk = previewDelay != null && (if (embedded) General.trailerBrowse else showActions) &&
+            item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview
+        // The poster holds focus in the category grid. The detail page still follows header focus or touch scrolling.
+        val previewActive = trailerOk && !trailerPaused && !trailerInApp && (if (embedded) true else if (touchInput) headerTop else heroFocused)
         // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
         if (trailerOk) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
-            TrailerPreview(meta?.trailerKey, active = previewActive, trailerLang = meta?.trailerLang,
+            TrailerPreview(item, previewYear, meta?.trailerKey, active = previewActive, trailerLang = meta?.trailerLang,
                 delayMs = previewDelay,
                 modifier = if (behind) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.78f).aspectRatio(16f / 9f)
                     else Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f))
@@ -493,7 +489,7 @@ private fun DetailScreenFull(
                                     // Topmost control in the header ("Read more", otherwise the first button row): push the title row
                                     // down again. This is decided here itself, not via the focus search (which found
                                     // invisible targets in the shifted title row).
-                                    val moreShown = showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > FULL_TEXT_CHARS)
+                                    val moreShown = showActions && (descOverflow || descExpanded) && (descExpanded || (overview?.length ?: 0) > FULL_TEXT_CHARS)
                                     if (topMoreFocused || (!moreShown && topRowFocused)) { onTopUp(); return@onPreviewKeyEvent true }
                                     return@onPreviewKeyEvent false
                                 }
@@ -517,15 +513,7 @@ private fun DetailScreenFull(
                                 contentScale = ContentScale.Fit, alignment = Alignment.CenterStart, onError = { logoFailed = true })
                         } else if (!trailerVisible) Text(raw = true, text = ShowName.of(item.title), color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (!trailerVisible) HeroMetaLine(item, meta, dots = false)
-                        // Rating from filmweb.pl (optional, unofficial source): fetched when the page opens
-                        if (General.filmwebRatings && showActions && item.kind != Kind.LIVE) {
-                            val fwYear = meta?.year?.toIntOrNull() ?: item.year
-                            LaunchedEffect(item.id, fwYear, General.filmwebRatings) { Filmweb.fetch(ctx, item, fwYear) }
-                            val fw = remember(item.id, fwYear, Filmweb.version) { Filmweb.cached(ctx, item, fwYear) }
-                            if (fw != null && !trailerVisible) Text(raw = true, text = "Filmweb " + fw, color = Accent2,
-                                fontSize = spx(17), fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
+                        if (!trailerVisible) HeroMetaLine(item, visibleMeta, filmwebRating = filmwebRating)
                         // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
                         if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
                         // Movie started: small progress bar with remaining time
@@ -538,7 +526,7 @@ private fun DetailScreenFull(
                             }
                         }
                         if (!trailerVisible) {
-                        if (meta?.overview == null && !metaDone) {
+                        if (overview == null && !metaDone) {
                             // Loading skeleton instead of briefly "No description found."
                             val sk = shimmerColor()
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -547,17 +535,17 @@ private fun DetailScreenFull(
                                 SkeletonBox(Modifier.fillMaxWidth(0.6f).height(16.dp), sk)
                             }
                         } else Text(
-                            raw = meta?.overview != null,
-                            text = meta?.overview ?: if (MetaRepo.usable(item)) "Keine Beschreibung gefunden." else "Tipp: Unter Einstellungen > API-Schlüssel einen eigenen TMDB-Schlüssel eintragen, dann erscheinen hier Beschreibung, Cover und Bewertungen.",
+                            raw = overview != null,
+                            text = overview ?: if (MetaRepo.usable(item)) "Keine Beschreibung gefunden." else "Tipp: Unter Einstellungen > API-Schlüssel einen eigenen TMDB-Schlüssel eintragen, dann erscheinen hier Beschreibung, Cover und Bewertungen.",
                             color = Tok.TextMid, fontSize = spx(17), lineHeight = spx(25),
                             // Short and medium descriptions (up to about 800 characters) are shown completely, without "Read more".
                             // In the cinema preview (without buttons) it is at most 6 lines.
-                            maxLines = if (descExpanded || (showActions && (meta?.overview?.length ?: 0) <= FULL_TEXT_CHARS)) Int.MAX_VALUE
+                            maxLines = if (descExpanded || (showActions && (overview?.length ?: 0) <= FULL_TEXT_CHARS)) Int.MAX_VALUE
                                 else if (!showActions) 8 else 4,
                             overflow = TextOverflow.Ellipsis,
                             onTextLayout = { if (!descExpanded) descOverflow = it.hasVisualOverflow }
                         )
-                        if (showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > FULL_TEXT_CHARS)) {
+                        if (showActions && (descOverflow || descExpanded) && (descExpanded || (overview?.length ?: 0) > FULL_TEXT_CHARS)) {
                             DetailPill(if (descExpanded) "Weniger" else "Mehr lesen", Modifier.onFocusChanged { topMoreFocused = it.isFocused }, trailing = if (descExpanded) AIcon.Up else AIcon.Down) { descExpanded = !descExpanded }
                         }
                         }
@@ -603,14 +591,14 @@ private fun DetailScreenFull(
                                 HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh) { Library.toggleFav(ctx, item.id) }
                                 if (trailerOk) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
                                 HeroButton("Trailer", AIcon.Play, false, Modifier, bh) {
-                                    // T-032: with the automatic trailer on, YouTube opens at once; otherwise the user chooses (T-080)
-                                    if (General.trailerPreview) openTrailer(ctx, meta?.trailerKey, item.title) else trailerMenu = true
+                                    if (General.trailerPreview) trailerInApp = true else trailerMenu = true
                                 }
                                 if (trailerMenu) OptionPopup(listOf("In der App abspielen", "Mit YouTube öffnen"), -1, { trailerMenu = false }) { i ->
                                     trailerMenu = false
                                     if (i == 0) trailerInApp = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
-                                if (trailerInApp) TrailerDialog(meta?.trailerKey, onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
+                                if (trailerInApp) TrailerDialog(item, previewYear, meta?.trailerKey, youtubeInApp = !General.trailerPreview,
+                                    onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
                                 // Other qualities of this movie (bundled entries, see VodBundle)
                                 val qVariants = remember(item.id, General.bundleVod) { if (General.bundleVod) VodBundle.variants(item) else emptyList() }
                                 var qMenu by remember { mutableStateOf(false) }
@@ -727,10 +715,16 @@ private fun DetailScreenFull(
                             }
                             Text("gilt für alle Folgen", color = Muted, fontSize = 13.sp)
                         }
-                        credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
-                            if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val tmdbDirectors = credits?.directors.orEmpty()
+                        val directorNames = filmwebPreview?.directors.orEmpty().ifEmpty { tmdbDirectors.map { it.name } }
+                        if (!trailerVisible && directorNames.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Regie", color = Muted, fontSize = 14.sp)
-                                ds.take(3).forEach { d -> DetailPill(d.name) { onPerson(PersonRef(d.id, d.name, d.photo, item.id)) } }
+                                directorNames.take(3).forEach { name ->
+                                    val director = tmdbDirectors.firstOrNull { MatchLogic.norm(it.name) == MatchLogic.norm(name) }
+                                    if (director == null) Text(raw = true, text = name, color = Tok.TextMid, fontSize = 14.sp)
+                                    else DetailPill(name) { onPerson(PersonRef(director.id, director.name, director.photo, item.id)) }
+                                }
                             }
                         }
                         }
@@ -847,10 +841,18 @@ private fun DetailScreenFull(
                     }
                 }
             }
-            credits?.let { c ->
-                if (c.cast.isNotEmpty()) item(key = "cast") { CastRow(c.cast, castState, if (memKey?.startsWith("c:") == true) memKey.drop(2).toIntOrNull() else null, restoreReq) { p -> DetailFocus.last[item.id] = "c:" + p.id; onPerson(PersonRef(p.id, p.name, p.photo, item.id)) } }
+            val tmdbCast = credits?.cast.orEmpty()
+            val filmwebCast = filmwebPreview?.cast.orEmpty()
+            if (tmdbCast.isNotEmpty()) item(key = "cast") {
+                CastRow(tmdbCast, castState, if (memKey?.startsWith("c:") == true) memKey.drop(2).toIntOrNull() else null, restoreReq) { p -> DetailFocus.last[item.id] = "c:" + p.id; onPerson(PersonRef(p.id, p.name, p.photo, item.id)) }
             }
-            if (credits == null && (meta?.tmdbId ?: 0) > 0 && CreditsRepo.lastError != null) item(key = "cerr") {
+            else if (filmwebCast.isNotEmpty()) item(key = "cast-names") {
+                Column(Modifier.padding(top = 30.dp), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
+                    Text("Besetzung", color = Tok.TextHi, fontSize = spx(22), fontWeight = FontWeight.Bold)
+                    Text(raw = true, text = filmwebCast.take(8).joinToString(" · "), color = Tok.TextMid, fontSize = spx(17))
+                }
+            }
+            else if (credits == null && (meta?.tmdbId ?: 0) > 0 && CreditsRepo.lastError != null) item(key = "cerr") {
                 Text("Besetzung nicht verfügbar: ${CreditsRepo.lastError}", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 24.dp))
             }
             // TMDB collection (saga): the other parts that are in the playlist, in the order of the saga

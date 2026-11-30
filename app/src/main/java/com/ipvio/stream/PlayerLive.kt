@@ -171,7 +171,11 @@ fun ChannelOverlay(
     val ctx = LocalContext.current
     // T-069: built once per channel list and kept (ChannelOverlayCache): Left in the player opens the list without a pass over all channels
     val byId = remember(liveAll) { ChannelOverlayCache.byId.get(liveAll) { liveAll.associateBy { it.id } } }
-    val groups = remember(liveAll) { ChannelOverlayCache.groups.get(liveAll) { liveAll.groupBy { it.group } } }
+    val bundleOn = General.bundleLive
+    val groups = remember(liveAll, bundleOn) {
+        val raw = ChannelOverlayCache.groups.get(liveAll) { liveAll.groupBy { it.group } }
+        if (bundleOn) CatBundleLogic.merge(raw) else raw
+    }
     // Remembered: the overlay recomposes on every focus step (focusedCh), the lists only change with their sources
     val favItems = remember(byId, Library.favs.size) { Library.favs.mapNotNull { byId[it] } }
     val favCats = remember(groups, CatFavs.list.size) { CatFavs.list.filter { it in groups } }
@@ -179,20 +183,25 @@ fun ChannelOverlay(
     // Own channel lists (created in the Live TV area with the menu key)
     val myLists = ChannelLists.lists.toList()
     val curList = ChannelLists.byKey(chanCat)
-    val chanList = remember(chanCat, favItems, liveAll, curList, curList?.ids?.size, groups) {
+    val rawChannels = remember(chanCat, favItems, liveAll, curList, groups, bundleOn) {
         when {
             chanCat == FAV_CAT -> favItems
             chanCat == "ALL" -> liveAll
             curList != null -> ChannelListLogic.resolve(curList, byId)
-            else -> groups[chanCat].orEmpty()
+            else -> (groups[chanCat] ?: if (bundleOn) groups[CatBundleLogic.display(chanCat)] else null).orEmpty()
         }
     }
-    val startIdx = remember(chanList, curId) { chanList.indexOfFirst { it.id == curId } }
+    val bundle = remember(rawChannels, bundleOn) { if (bundleOn) LiveBundleLogic.bundle(rawChannels) else null }
+    val chanList = bundle?.list ?: rawChannels
+    val variants = bundle?.variants.orEmpty()
+    val startIdx = remember(chanList, variants, curId) {
+        chanList.indexOfFirst { it.id == curId || variants[it.id].orEmpty().any { option -> option.id == curId } }
+    }
     val ls = rememberLazyListState()
     LaunchedEffect(chanCat) { ls.scrollToItem(maxOf(startIdx - 2, 0)) }
     val fc = focusedCh ?: curItem
     // Program of the highlighted channel: only after a short pause and not while Up/Down is held (before, every step started a request)
-    val fe by produceState(emptyList<EpgEntry>(), fc?.id) {
+    val fe by produceState(emptyList<EpgEntry>(), fc?.id, Xmltv.status) {
         value = emptyList()
         if (fc == null) return@produceState
         EpgFull.peek(fc)?.let { value = it; return@produceState }
@@ -200,9 +209,23 @@ fun ChannelOverlay(
         while (LiveHold.active()) kotlinx.coroutines.delay(100)
         value = EpgFull.get(fc)
     }
+    val nowE = Epg.current(fe)
+    val hasDescription = fc != null && nowE?.desc?.isNotBlank() == true
+    val readFocus = remember { FocusRequester() }
+    var reading by remember { mutableStateOf<Pair<Item, EpgEntry>?>(null) }
+    fun readProgramme(): Boolean {
+        if (fc == null || nowE == null || !hasDescription) return false
+        reading = fc to nowE
+        return true
+    }
+    reading?.let { (channel, programme) ->
+        ProgrammeDescriptionDialog(channel, programme) { reading = null }
+    }
     val panelShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
 
-    Row(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+        event.type == KeyEventType.KeyDown && event.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_INFO && readProgramme()
+    }) {
         if (showCats) {
             Column(
                 Modifier.fillMaxHeight().width(300.dp).background(Color(0xF50C0D16)).padding(16.dp)
@@ -238,7 +261,10 @@ fun ChannelOverlay(
                 .background(PT.PanelBg).padding(16.dp)
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) false
-                    else if (e.key == Key.DirectionRight && !showCats && !inHeader) { onClose(); true }
+                    else if (e.key == Key.DirectionRight && !showCats && !inHeader) {
+                        if (!hasDescription || !runCatching { readFocus.requestFocus() }.getOrDefault(false)) onClose()
+                        true
+                    }
                     else if (e.key == Key.DirectionLeft && !showCats && !inHeader) { onShowCats(true); true }
                     else false
                 },
@@ -246,7 +272,13 @@ fun ChannelOverlay(
         ) {
             IconLabel(
                 when { chanCat == FAV_CAT -> AIcon.Star; curList != null -> AIcon.Lists; else -> null },
-                when { chanCat == FAV_CAT -> "Favoriten"; chanCat == "ALL" -> "Alle Sender"; curList != null -> curList.name; else -> chanCat },
+                when {
+                    chanCat == FAV_CAT -> "Favoriten"
+                    chanCat == "ALL" -> "Alle Sender"
+                    curList != null -> curList.name
+                    bundleOn -> CatBundleLogic.display(chanCat)
+                    else -> chanCat
+                },
                 Color.White, 24.sp, FontWeight.ExtraBold, iconSize = 22.dp, iconTint = if (chanCat == FAV_CAT) PT.Gold else Color.White,
                 raw = curList != null
             )
@@ -283,9 +315,10 @@ fun ChannelOverlay(
             ) {
                 itemsIndexed(chanList, contentType = { _, _ -> "ch" }) { i, it ->
                     ChannelRow(
-                        it, it.id == curId,
+                        it, i == startIdx,
                         if (i == startIdx || (startIdx < 0 && i == 0)) Modifier.focusRequester(chanFocus) else Modifier,
-                        onFocus = { onFocusedCh(it); jumpScope.launch { holdJump(ls, i) } }
+                        onFocus = { onFocusedCh(it); jumpScope.launch { holdJump(ls, i) } },
+                        grouped = it.id in variants,
                     ) { onPick(it, chanList) }
                 }
             }
@@ -293,7 +326,6 @@ fun ChannelOverlay(
         // Program info: flat bar at the bottom over the picture (instead of a big card in the middle of the video)
         Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 28.dp, vertical = 28.dp), contentAlignment = Alignment.BottomCenter) {
             if (fc != null) {
-                val nowE = Epg.current(fe)
                 val barShape = RoundedCornerShape(DS.RadiusL)
                 Row(
                     Modifier.fillMaxWidth().clip(barShape).background(PT.PanelBg).border(1.dp, PT.PanelBorder, barShape).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -318,6 +350,15 @@ fun ChannelOverlay(
                             }
                             if (nowE.desc.isNotBlank()) {
                                 Text(raw = true, text = nowE.desc, color = Tok.TextMid, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                                SmallPill("Mehr lesen", Modifier.align(Alignment.End).padding(top = 6.dp).focusRequester(readFocus)
+                                    .onPreviewKeyEvent { event ->
+                                        if (event.type != KeyEventType.KeyDown) false
+                                        else when (event.key) {
+                                            Key.DirectionLeft -> { runCatching { chanFocus.requestFocus() }; true }
+                                            Key.DirectionRight -> { onClose(); true }
+                                            else -> false
+                                        }
+                                    }, icon = AIcon.Info) { readProgramme() }
                             }
                         } else {
                             Text(raw = true, text = ShowName.of(fc.title), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -360,7 +401,7 @@ private fun PCatRow(
 }
 
 @Composable
-private fun ChannelRow(item: Item, current: Boolean, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
+private fun ChannelRow(item: Item, current: Boolean, modifier: Modifier, onFocus: () -> Unit, grouped: Boolean, onClick: () -> Unit) {
     val ctx = LocalContext.current
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusS)
@@ -398,7 +439,7 @@ private fun ChannelRow(item: Item, current: Boolean, modifier: Modifier, onFocus
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                item.title, color = if (f) PT.Ink else Color.White, fontSize = 17.sp,
+                if (grouped) LiveBundleLogic.displayName(item.title) else item.title, color = if (f) PT.Ink else Color.White, fontSize = 17.sp,
                 fontWeight = if (current || f) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             if (nowE != null) {

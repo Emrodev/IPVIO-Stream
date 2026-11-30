@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
@@ -200,9 +199,7 @@ fun BoxScope.EpisodesPanel(
     fun jumpTo(target: Int) {
         scope.launch {
             st.scrollToItem((target - 2).coerceAtLeast(0))
-            withFrameNanos { }
-            withFrameNanos { }
-            runCatching { reqs.getOrPut(target) { FocusRequester() }.requestFocus() }
+            focusSoon(360) { runCatching { reqs[target]?.requestFocus() }.getOrNull() == true }
         }
     }
     PSimplePanel(520.dp, "Folgen", if (long) "Rechts / Vorspulen = 50 weiter · Zurückspulen = zurück · Links schließt" else "Links schließt das Menü", onClose) {
@@ -211,8 +208,11 @@ fun BoxScope.EpisodesPanel(
                 val ep = r.ep
                 if (ep == null) PColumnHeader(r.header ?: "")
                 else {
-                    val req = if (i == focusIdx) focus else reqs.getOrPut(i) { FocusRequester() }
-                    if (i == focusIdx) reqs[i] = focus
+                    val req = if (i == focusIdx) focus else remember { FocusRequester() }
+                    androidx.compose.runtime.DisposableEffect(reqs, i, req) {
+                        reqs[i] = req
+                        onDispose { if (reqs[i] === req) reqs.remove(i) }
+                    }
                     PPanelRow(
                         "Folge ${ep.num}", i == curIdx,
                         Modifier.focusRequester(req).then(if (!long) Modifier else Modifier.onPreviewKeyEvent { e ->
