@@ -39,3 +39,4 @@ Active filters show as chips under the tiles (`ActiveChip` in `Dropdown.kt`): OK
 - A changed filter or sort resets the list to title 1 (`filterSig` effect in `BrowseScreen.kt`); the focus stays on the filters.
 - `origin/dev` merged into this branch: the year filter is now the year popup from dev (shown as a tile, the chip shows its range).
 - Test: change a filter at title 30, the list starts at 1; remove chips one by one; open the year popup and pick a range.
+- Cover size in the Cinema view no longer changes when a chip appears or goes (`sizeSubtract`); the row count stays the same. Test: add and remove chips, count the visible covers.

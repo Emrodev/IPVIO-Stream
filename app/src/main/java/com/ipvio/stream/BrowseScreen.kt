@@ -42,6 +42,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -549,7 +550,9 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         }
                     }
                 } else if (BrowsePrefs.cinema) {
-                    CinemaView(list, state, listState, restoreIdx, restoreFocus, all, onPlay, onPerson, onOpen, jumpTick)
+                    CinemaView(list, state, listState, restoreIdx, restoreFocus, all, onPlay, onPerson, onOpen, jumpTick,
+                        // T-079: poster size is always computed as if the chip row were shown, so a new chip does not change the cover size
+                        sizeSubtract = if (chips.isEmpty()) dpx(32) + 12.dp else 0.dp)
                 } else {
                     // Round 15: big covers as on the home screen, on longer highlight the card expands into a scene image with
                     // info (over the neighbors; in the right columns to the left). Column count follows "View" above.
@@ -605,7 +608,7 @@ private fun CinemaView(
     list: List<Item>, state: BrowseState, rowState: androidx.compose.foundation.lazy.LazyListState,
     restoreIdx: Int, restoreFocus: FocusRequester,
     all: List<Item>, onPlay: (Item, String, String, Long) -> Unit, onPerson: (PersonRef) -> Unit, onOpen: (Item) -> Unit,
-    jumpTick: Int = 0
+    jumpTick: Int = 0, sizeSubtract: Dp = 0.dp
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         // Title row on top, below it the detail screen (the same as on the title page). Down pushes it up,
@@ -614,7 +617,7 @@ private fun CinemaView(
         // capped (40 % of the screen) so there is plenty of room under the row for title, ratings and description.
         val n = if (General.kinoPerRow > 0) General.kinoPerRow else 8
         val byWidth = (maxWidth - RowPadX * 2 - dpx(20) * (n - 1)) / n
-        val posterH = minOf(byWidth * 1.5f, maxHeight * 0.34f).coerceAtLeast(dpx(160))
+        val posterH = minOf(byWidth * 1.5f, (maxHeight - sizeSubtract) * 0.34f).coerceAtLeast(dpx(160))
         val baseW = posterH / 1.5f
         val aspect = 1.5f
         val rowH = posterH + dpx(56)
