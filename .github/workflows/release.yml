@@ -1,6 +1,6 @@
 name: Release
 
-# Runs when dev is merged into main. The release is published only if all tests pass.
+# Publishes the upstream app when dev is merged into main. NexoTV uses Personal release.
 # See CLAUDE.md section 16 and docs/RELEASE.md.
 
 on:
@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.repository == 'Emrodev/IPVIO-Stream'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

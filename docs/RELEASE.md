@@ -40,7 +40,9 @@ Users of an APK signed with a different key have to uninstall once (Settings > S
 
 ### NexoTV personal releases
 
-Before running **Personal release**, raise `versionCode` in `app/build.gradle.kts` above the highest code already distributed. For a new patch, update `versionName` as well. **Build APK** and **Personal release** use this version code. **Personal release** reads the Android build output to create the GitHub tag and `update.json`. Keep the same signing key for every APK distributed to existing installations.
+After merging changes into `main` in the NexoTV fork, run **Actions → Personal release → Run workflow** on `main`. This publishes the `com.ipvio.stream.test` APK to the fork's update feed. The automatic upstream workflow is limited to the upstream repository.
+
+For each new release, increment `versionCode` in `app/build.gradle.kts` above all distributed builds of this app and set the user-facing `versionName`. README-only changes before publication can ship under the version already prepared. Version `1.5.3` uses code `19`. **Personal release** checks the package ID, signing certificate and version code before it builds the GitHub tag and `update.json` from the build metadata.
 
 ### Upstream release workflow
 

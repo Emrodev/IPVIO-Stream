@@ -143,8 +143,6 @@ On the first start you can continue without a playlist. The app opens a demo mod
 
 ## Screenshots
 
-These screenshots show the upstream interface before the NexoTV rebrand.
-
 | | |
 |---|---|
 | ![Home screen](docs/screenshots/homescreen.jpg)<br>**Home**: rotating header, quick tiles, live TV now | ![Series details](docs/screenshots/details_series.jpg)<br>**Series details**: seasons, episodes with ratings, director |
@@ -152,7 +150,7 @@ These screenshots show the upstream interface before the NexoTV rebrand.
 | ![Player](docs/screenshots/player.jpg)<br>**Player**: skip intro, audio and subtitles, quality | ![TV guide](docs/screenshots/tvguide.jpg)<br>**TV guide**: timeline with preview |
 | ![Live TV](docs/screenshots/channel_list.jpg)<br>**Live TV**: now and next at a glance | ![Settings](docs/screenshots/settings.jpg)<br>**Settings**: grouped, remote-friendly |
 
-<sub>Screenshots taken on a TV. Film artwork, channel logos and programme data belong to their respective owners; provider categories are blurred.</sub>
+<sub>Some screenshots are adapted from IPVIO Stream with NexoTV branding. Film artwork, channel logos and programme data belong to their respective owners. Provider categories are blurred.</sub>
 
 ---
 
