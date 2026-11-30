@@ -221,7 +221,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         }
     }
     val countries = facets?.countries.orEmpty()
-    val yearOptions = listOf("Alle") + DECADES + facets?.years.orEmpty()
+    // Single years first (newest first, "2025" is the second entry); decades stay at the end. Same choices, only the order changed.
+    val yearOptions = listOf("Alle") + facets?.years.orEmpty() + DECADES
 
     val browseKind = remember(req) { req.items.firstOrNull()?.kind }
     // Restore the saved language once, before the first list is computed

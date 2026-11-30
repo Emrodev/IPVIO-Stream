@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Movies and Series: the Year pill lists single years first (newest first, so 2025 is the second entry); the decades ("2020er" …) are at the end. The choices are the same (UX request). Not device tested yet
 - Movies: a category opened from the category page shows its name in a "Category" pill. Picking another category there replaces the list (it no longer narrows the first one). The Genre pill is unchanged (#27). Not device tested yet
 - Live TV and Settings: "Combine seasons" is on for new installs; existing installs keep their setting (#151). Not device tested yet
 - Diagnostics: the playlist load report has a second line with the memory side of the size check (Java heap, budget, size per language). Numbers only. Helps with "content too large" reports (#73). Not device tested yet
