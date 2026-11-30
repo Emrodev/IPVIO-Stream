@@ -42,7 +42,8 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /** [genre]: set when the view was opened from an IPVIO genre category; the Genre pill then shows it (#27). */
-data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0, val genre: String? = null)
+/** [category]: set when the view was opened from a category tile (#27): the Genre pill shows it; the list already is that category. */
+data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0, val genre: String? = null, val category: String? = null)
 
 class BrowseState(req0: BrowseReq) {
     /** Titles of the view; grows when a Stalker category is loaded further on opening ([StalkerMore]). */
@@ -305,7 +306,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     }
                     if (genres.isNotEmpty()) item {
                         val go = listOf("Alle") + genres
-                        DropdownPill("Genre", state.genre ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null, icon = FIcon.Genre) {
+                        DropdownPill("Genre", state.genre ?: req.category ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null || req.category != null, icon = FIcon.Genre) {
                             state.genre = if (it == 0) null else go[it]
                         }
                     }

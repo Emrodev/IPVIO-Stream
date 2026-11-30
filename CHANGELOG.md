@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Movies: when a movie category is open, the Genre pill shows that category instead of "All" (#27). The list does not change. Not device tested yet
+- Live TV and Settings: "Combine seasons" is on for new installs; existing installs keep their setting (#151). Not device tested yet
 - Diagnostics: the playlist load report has a second line with the memory side of the size check (Java heap, budget, size per language). Numbers only. Helps with "content too large" reports (#73). Not device tested yet
 
 ## 1.5.2 (versionCode 18)
