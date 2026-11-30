@@ -9,6 +9,7 @@ The former log is kept unchanged in `docs/tasks/WORK_STATE-history.md`. Do not a
 
 ## Current task
 
+T-079 (`docs/tasks/T-079-browse-header-card.md`): header card on the Movies and Series screens, test branch. Not built, not device tested.
 Last update: 2026-11-30 (T-086). Finished downloads are kept in the app's own list (`DoneListLogic.kt`, key `done_list` in `ipvio_vod`), so they survive an engine restart. Engine state 3 with 0 known downloads was seen in the log; not explained yet. Not device tested. Release blocker still open: translations (see above).
 
 RELEASE BLOCKER (maintainer, 30 Nov 2026): before any release, every new text in the code is translated into all dictionary languages. Not allowed: English copies or German text in other languages. Affected so far: DictT082 and DictT083 (English is copied into the other columns), and every new text of T-085 in DownloadUi.kt and SettingsHub.kt. Check with the dictionary check before the release.

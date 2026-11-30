@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Movies and Series (Cinema view): title, counter and filters now sit together in one card, and the filters are tiles (value with the setting name below) instead of round pills, and active filters appear as chips that can be removed with OK, the cover row is a little smaller so the detail area below has more room. The detail area itself is unchanged. Test branch, not device tested yet (T-079)
 - Movies and Series: the Year filter popup is compact (300 dp, smaller buttons). After "From" or "To" the focus returns to that button. Confirming "To" applies the range and closes the popup. "To" can no longer be earlier than "From". Not device tested yet
 - Movies: a category opened from the category page shows its name in a "Category" pill. Picking another category there replaces the list (it no longer narrows the first one). The Genre pill is unchanged (#27). Not device tested yet
 - Live TV and Settings: "Combine seasons" is on for new installs; existing installs keep their setting (#151). Not device tested yet

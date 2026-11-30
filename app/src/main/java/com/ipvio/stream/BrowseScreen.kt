@@ -10,6 +10,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.graphics.lerp
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -40,6 +42,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -131,6 +134,25 @@ private fun <K : Comparable<K>> List<Item>.sortedByCached(descending: Boolean, k
 
 private fun yearOf(i: Item): Int = MetaRepo.cached(i)?.year?.toIntOrNull() ?: i.year ?: 0
 
+private fun countryName(code: String): String =
+    Locale.Builder().setRegion(code).build().getDisplayCountry(Lang.locale()).ifBlank { code }
+
+private fun facetsOf(items: List<Item>): Facets {
+    val g = HashSet<String>(); val c = HashSet<String>(); val y = HashSet<Int>()
+    for (i in items) {
+        val m = MetaRepo.cached(i)
+        if (m != null) { g.addAll(Genres.categoriesOf(m)); c.addAll(m.countries) }
+        val yr = yearOf(i)
+        if (yr > 0) y.add(yr)
+    }
+    c.remove("--")
+    return Facets(
+        g.sortedWith(String.CASE_INSENSITIVE_ORDER),
+        c.map { it to countryName(it) }.sortedBy { it.second.lowercase() },
+        y.sortedDescending().map { it.toString() }
+    )
+}
+
 /** Key of the year range for [BrowseKey]: "from-to", 0 = no limit. */
 private fun yearKey(from: Int, to: Int): String = "$from-$to"
 
@@ -158,6 +180,67 @@ private fun yearLabel(from: Int, to: Int): String {
         from == 0 -> "bis $to"
         to == 0 -> "ab $from"
         else -> "$from – $to"
+    }
+}
+
+/** Number pad for a year (1900 to 2100), same keys as the PIN pad. Four digits set the year. */
+@Composable
+private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> Unit) {
+    var digits by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf<String?>(null) }
+    val start = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { start.requestFocus() } }
+    LaunchedEffect(digits) {
+        if (digits.length == 4) {
+            val y = digits.toIntOrNull() ?: 0
+            if (y in 1900..2100) onSubmit(y) else { err = Lang.tr("1900 bis 2100"); digits = "" }
+        }
+    }
+    BackHandler { onCancel() }
+    fun add(d: Char) { if (digits.length < 4) digits += d }
+    Column(
+        Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+            val ne = e.nativeKeyEvent
+            if (ne.action != android.view.KeyEvent.ACTION_DOWN) false
+            else {
+                val kc = ne.keyCode
+                val d = when {
+                    kc in android.view.KeyEvent.KEYCODE_0..android.view.KeyEvent.KEYCODE_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_0)
+                    kc in android.view.KeyEvent.KEYCODE_NUMPAD_0..android.view.KeyEvent.KEYCODE_NUMPAD_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_NUMPAD_0)
+                    else -> null
+                }
+                if (d != null) { add(d); true } else false
+            }
+        },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(Lang.tr(title), color = Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            repeat(4) { i ->
+                Text(digits.getOrNull(i)?.toString() ?: "–", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(26.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            Spacer(Modifier.weight(1f))
+        }
+        err?.let { Text(it, color = DS.Danger, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "ESC").chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                row.forEach { k ->
+                    val ic = when (k) { "DEL" -> AIcon.Backspace; "ESC" -> AIcon.Close; else -> null }
+                    SmallPill(if (ic != null) "" else k, Modifier.width(60.dp).then(if (k == "1") Modifier.focusRequester(start) else Modifier), icon = ic) {
+                        when (k) {
+                            "DEL" -> digits = digits.dropLast(1)
+                            "ESC" -> onCancel()
+                            else -> add(k[0])
+                        }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+            }
+        }
     }
 }
 
@@ -328,6 +411,15 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     }
     val countries = facets?.countries.orEmpty()
     val years = facets?.years.orEmpty()
+    val browseKind = remember(req) { req.items.firstOrNull()?.kind }
+    // Restore the saved language once, before the first list is computed
+    remember(state) { if (!state.langInit) { state.langInit = true; state.lang = BrowseLangPrefs.get(ctx, browseKind) }; 0 }
+    // T-069: counted in the background ("All movies" can have 60,000 titles), like the other filter choices; the pill appears with the result
+    val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req) {
+        val items = req.items
+        state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
+        value = withContext(Dispatchers.Default) { BrowseLangPrefs.available(items) }.also { state.lastLangs = items to it }
+    }
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
         value = withContext(Dispatchers.Default) { filterAndSort(req.items, key) }.also { state.lastKey = key; state.lastList = it }
@@ -354,6 +446,18 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         if (ready && list.isNotEmpty() && state.focused >= list.size - StalkerMore.AHEAD) StalkerMore.wantMore(state)
     }
 
+    // T-079: a changed filter or sort starts the list at the first title again (the focus stays on the filters)
+    val filterSig = listOf(state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang)
+    var sigSeen by remember { mutableStateOf(filterSig) }
+    LaunchedEffect(filterSig) {
+        if (sigSeen == filterSig) return@LaunchedEffect
+        sigSeen = filterSig
+        state.focused = 0; restoreIdx = 0; jumpTick++
+        var w = 0
+        while (state.lastKey != key && w < 5000) { delay(50); w += 50 }
+        if (BrowsePrefs.cinema) { listState.scrollToItem(0) } else { runCatching { gridState.scrollToItem(0) } }
+    }
+
     LaunchedEffect(jumpFirst) {
         if (!jumpFirst) return@LaunchedEffect
         // wait until the re-sorted list is ready (at most 5 s), then to the very top and highlight the first title
@@ -374,8 +478,27 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             }
     ) {
         Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = 32.dp, vertical = DS.PageY)) {
+            // T-079: chips for the active filters (OK removes one), "Zurücksetzen" removes all; only shown while a filter is on
+            val chips = buildList<Triple<String, String, () -> Unit>> {
+                if (state.sort != req.sort) add(Triple("sort", SORTS[state.sort]) { state.sort = req.sort })
+                if (state.minRi != 0) add(Triple("rating", RATING_LABELS[state.minRi]) { state.minRi = 0 })
+                if (state.yearFrom != 0 || state.yearTo != 0) add(Triple("year", yearLabel(state.yearFrom, state.yearTo)) { state.yearFrom = 0; state.yearTo = 0 })
+                state.genre?.let { g -> add(Triple("genre", g) { state.genre = null }) }
+                countries.firstOrNull { it.first == state.country }?.let { c -> add(Triple("country", c.second) { state.country = null }) }
+                if (state.lang != null) add(Triple("lang", if (state.lang == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(state.lang!!))
+                    { state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null) })
+                if (state.source >= 0) PlaylistStore.sourceNames.getOrNull(state.source)?.let { n -> add(Triple("source", n) { state.source = -1 }) }
+            }
+            // The focus moves to its new place BEFORE the chip is removed (otherwise Compose briefly picks the sidebar):
+            // to the last other chip, or to the first filter tile when no other chip is left.
+            val chipReq = remember { mutableMapOf<String, FocusRequester>() }
+            // T-071: title, counter and filters in one card (title next to the filters, no extra title line above)
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusM)).background(Surf2.copy(alpha = 0.55f))
+                    .border(1.dp, Tok.Line, RoundedCornerShape(DS.RadiusM)).padding(start = 18.dp, end = 18.dp, top = 10.dp)
+            ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(req.title, color = Color.White, fontSize = spx(34), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text(req.title, color = Color.White, fontSize = spx(26), fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 Text(if (ready) "${list.size} Titel" else "Lade …", color = Muted, fontSize = 16.sp)
                 // New info from the genre detection: re-sort only on request so nothing shifts under the cursor
                 if (newer && ready) SmallPill("Neue Infos · aktualisieren") {
@@ -390,7 +513,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 // Space for the genre display at the top right so it covers nothing
                 if (Classifier.running) Spacer(Modifier.width(MetaBadgeWidth - 10.dp))
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(2.dp))
             Box(Modifier.onFocusChanged { inFilters = it.hasFocus }) {
                 // Padding: the enlarged selected button would otherwise be cut off at the left/right/top
                 LazyRow(
@@ -398,14 +521,14 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     item {
-                        DropdownPill("Sortierung", SORTS[state.sort], SORTS, state.sort,
+                        DropdownTile("Sortierung", SORTS[state.sort], SORTS, state.sort,
                             active = state.sort != req.sort, modifier = Modifier.focusRequester(filterFocus), icon = FIcon.Sort) { state.sort = it }
                     }
                     item {
-                        DropdownPill("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
+                        DropdownTile("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
-                        FilterPill(yearLabel(state.yearFrom, state.yearTo), active = state.yearFrom != 0 || state.yearTo != 0, icon = FIcon.Year) { state.yearOpen = true }
+                        FilterTile(yearLabel(state.yearFrom, state.yearTo), "Jahr", state.yearFrom != 0 || state.yearTo != 0, icon = FIcon.Year, caret = true) { state.yearOpen = true }
                         if (state.yearOpen) YearPopup(years, state.yearFrom, state.yearTo,
                             onApply = { f, t -> state.yearFrom = f; state.yearTo = t; state.yearOpen = false },
                             onDismiss = { state.yearOpen = false })
@@ -420,21 +543,21 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     } }
                     if (genres.isNotEmpty()) item {
                         val go = listOf("Alle") + genres
-                        DropdownPill("Genre", state.genre ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null, icon = FIcon.Genre) {
+                        DropdownTile("Genre", state.genre ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null, icon = FIcon.Genre) {
                             state.genre = if (it == 0) null else go[it]
                         }
                     }
                     if (countries.isNotEmpty()) item {
                         val co = listOf("Alle") + countries.map { it.second }
                         val idx = countries.indexOfFirst { it.first == state.country } + 1
-                        DropdownPill("Land", countries.firstOrNull { it.first == state.country }?.second ?: "Alle", co, idx, active = state.country != null, icon = FIcon.Country) {
+                        DropdownTile("Land", countries.firstOrNull { it.first == state.country }?.second ?: "Alle", co, idx, active = state.country != null, icon = FIcon.Country) {
                             state.country = if (it == 0) null else countries[it - 1].first
                         }
                     }
                     // Language of the titles (saved per type)
                     if (langOptions.size > 1) item {
                         val lo = listOf("Alle") + langOptions.map { if (it == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(it) }
-                        DropdownPill("Sprache", lo.getOrElse(langOptions.indexOf(state.lang) + 1) { "Alle" }, lo, langOptions.indexOf(state.lang) + 1,
+                        DropdownTile("Sprache", lo.getOrElse(langOptions.indexOf(state.lang) + 1) { "Alle" }, lo, langOptions.indexOf(state.lang) + 1,
                             active = state.lang != null, icon = FIcon.Language) {
                             state.lang = if (it == 0) null else langOptions[it - 1]
                             BrowseLangPrefs.set(ctx, browseKind, state.lang)
@@ -444,18 +567,18 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     val srcNames = PlaylistStore.sourceNames
                     if (srcNames.size > 1) item {
                         val so = listOf("Alle") + srcNames
-                        DropdownPill("Quelle", if (state.source < 0) "Alle" else srcNames.getOrElse(state.source) { "Alle" }, so, state.source + 1,
+                        DropdownTile("Quelle", if (state.source < 0) "Alle" else srcNames.getOrElse(state.source) { "Alle" }, so, state.source + 1,
                             active = state.source >= 0, icon = FIcon.Grid) { state.source = it - 1 }
                     }
                     item {
-                        FilterPill("Zurücksetzen", false, icon = FIcon.Reset) {
+                        FilterTile("Zurücksetzen", null, false, icon = FIcon.Reset) {
                             state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                         }
                     }
                     // View and grid: rarely needed, hence at the very end
                     item {
                         val views = listOf("Raster", "Kino")
-                        DropdownPill("Ansicht", views[if (BrowsePrefs.cinema) 1 else 0], views, if (BrowsePrefs.cinema) 1 else 0, icon = FIcon.View) { BrowsePrefs.set(ctx, it == 1) }
+                        DropdownTile("Ansicht", views[if (BrowsePrefs.cinema) 1 else 0], views, if (BrowsePrefs.cinema) 1 else 0, icon = FIcon.View) { BrowsePrefs.set(ctx, it == 1) }
                     }
                     item {
                         // Titles per row: applies only here (grid and cinema) and in the categories list, not on the home screen
@@ -465,11 +588,34 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         val prl = pr.map { if (it == 0) "Auto" else "$it" }
                         val curV = if (kino) General.kinoPerRow else General.perRow
                         val ci = pr.indexOf(curV).coerceAtLeast(0)
-                        DropdownPill(if (kino) "Titel pro Zeile (Kino)" else "Titel pro Zeile", prl[ci], prl, ci, icon = FIcon.View) {
+                        DropdownTile(if (kino) "Titel pro Zeile (Kino)" else "Titel pro Zeile", prl[ci], prl, ci, icon = FIcon.View) {
                             if (kino) General.setKinoPerRow(ctx, pr[it]) else General.setPerRow(ctx, pr[it])
                         }
                     }
                 }
+            }
+            if (chips.isNotEmpty()) {
+                LazyRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    contentPadding = PaddingValues(bottom = 10.dp, top = 2.dp, start = 2.dp, end = 2.dp)
+                ) {
+                    items(chips.size, key = { chips[it].first }) { i ->
+                        val (id, text, remove) = chips[i]
+                        ActiveChip(text, modifier = Modifier.focusRequester(chipReq.getOrPut(id) { FocusRequester() })) {
+                            val other = chips.lastOrNull { it.first != id }
+                            runCatching { if (other == null) filterFocus.requestFocus() else chipReq.getOrPut(other.first) { FocusRequester() }.requestFocus() }
+                            remove()
+                        }
+                    }
+                    item(key = "reset-all") {
+                        ActiveChip("Zurücksetzen", close = false) {
+                            runCatching { filterFocus.requestFocus() }
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
+                        }
+                    }
+                }
+            }
             }
             Spacer(Modifier.height(2.dp))
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -493,7 +639,9 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         }
                     }
                 } else if (BrowsePrefs.cinema) {
-                    CinemaView(list, state, listState, restoreIdx, restoreFocus, all, onPlay, onPerson, onOpen, jumpTick)
+                    CinemaView(list, state, listState, restoreIdx, restoreFocus, all, onPlay, onPerson, onOpen, jumpTick,
+                        // T-079: poster size is always computed as if the chip row were shown, so a new chip does not change the cover size
+                        sizeSubtract = if (chips.isEmpty()) dpx(32) + 12.dp else 0.dp)
                 } else {
                     // Round 15: big covers as on the home screen, on longer highlight the card expands into a scene image with
                     // info (over the neighbors; in the right columns to the left). Column count follows "View" above.
@@ -549,7 +697,7 @@ private fun CinemaView(
     list: List<Item>, state: BrowseState, rowState: androidx.compose.foundation.lazy.LazyListState,
     restoreIdx: Int, restoreFocus: FocusRequester,
     all: List<Item>, onPlay: (Item, String, String, Long) -> Unit, onPerson: (PersonRef) -> Unit, onOpen: (Item) -> Unit,
-    jumpTick: Int = 0
+    jumpTick: Int = 0, sizeSubtract: Dp = 0.dp
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         // Title row on top, below it the detail screen (the same as on the title page). Down pushes it up,
@@ -558,7 +706,7 @@ private fun CinemaView(
         // capped (40 % of the screen) so there is plenty of room under the row for title, ratings and description.
         val n = if (General.kinoPerRow > 0) General.kinoPerRow else 8
         val byWidth = (maxWidth - RowPadX * 2 - dpx(20) * (n - 1)) / n
-        val posterH = minOf(byWidth * 1.5f, maxHeight * 0.40f).coerceAtLeast(dpx(160))
+        val posterH = minOf(byWidth * 1.5f, (maxHeight - sizeSubtract) * 0.34f).coerceAtLeast(dpx(160))
         val baseW = posterH / 1.5f
         val aspect = 1.5f
         val rowH = posterH + dpx(56)
