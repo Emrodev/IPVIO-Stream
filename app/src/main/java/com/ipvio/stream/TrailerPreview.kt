@@ -79,7 +79,13 @@ fun Modifier.holeBackground(color: Color): Modifier = composed {
  * way plays within 10 s each. Never opens YouTube outside the app and never takes focus.
  */
 @Composable
-fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null, delayMs: Long = TrailerLogic.PREVIEW_DELAY_MS) {
+fun TrailerPreview(
+    key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null,
+    delayMs: Long = TrailerLogic.PREVIEW_DELAY_MS,
+    /** true: the video lies in front of the page instead of behind it (preview under a grid: the page there sits in its
+     * own drawing layer, where a hole in the background only shows black). */
+    inFront: Boolean = false,
+) {
     if (!TrailerLogic.validKey(key)) return
     val ctx = LocalContext.current
     val activity = remember(ctx) { activityOf(ctx) }
@@ -150,6 +156,7 @@ fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier,
                     leftMargin = b.left.toInt() - loc[0]; topMargin = b.top.toInt() - loc[1] - extra / 2
                 }
                 val w = holder[0] ?: WebView(content.context).apply {
+                    // In front of the page: added last; behind it: at index 0, under the Compose view
                     isFocusable = false
                     isFocusableInTouchMode = false
                     setBackgroundColor(android.graphics.Color.BLACK)
@@ -173,13 +180,13 @@ fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier,
                     loadDataWithBaseURL(way.baseUrl, way.html, "text/html", "utf-8", null)
                     holder[0] = this
                     // Index 0: under the Compose view, so the page is drawn on top
-                    content.addView(this, 0, lp)
+                    if (inFront) content.addView(this, lp) else content.addView(this, 0, lp)
                 }
                 val old = w.layoutParams as? FrameLayout.LayoutParams
                 if (old != null && (old.width != lp.width || old.height != lp.height || old.leftMargin != lp.leftMargin || old.topMargin != lp.topMargin)) w.layoutParams = lp
             })
             // Read in composition (not only inside SideEffect), so a change of "shown" or of the place recomposes and the hole follows
-            val hole = if (shown) box else null
+            val hole = if (shown && !inFront) box else null
             SideEffect { TrailerHole.rect = hole }
             LaunchedEffect(hole != null) { if (hole != null) Diag.report("Trailer preview: picture shown (way ${n + 1})") }
         }

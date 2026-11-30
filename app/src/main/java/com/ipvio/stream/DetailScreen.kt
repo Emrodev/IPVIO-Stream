@@ -453,7 +453,7 @@ private fun DetailScreenFull(
         // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
         if (trailerOk) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
-            TrailerPreview(meta?.trailerKey, active = previewActive, trailerLang = meta?.trailerLang,
+            TrailerPreview(meta?.trailerKey, active = previewActive, trailerLang = meta?.trailerLang, inFront = embedded,
                 delayMs = if (embedded) TrailerLogic.BROWSE_DELAY_MS else TrailerLogic.PREVIEW_DELAY_MS,
                 modifier = if (behind) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.78f).aspectRatio(16f / 9f)
                     else Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f))
