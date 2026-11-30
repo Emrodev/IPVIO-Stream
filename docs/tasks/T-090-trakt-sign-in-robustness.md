@@ -39,3 +39,8 @@ Two users on 1.5.2 get "The sign-in was not accepted. Start again from the TV pa
 
 - The real cause for the two users is still unknown. If the log shows "Trakt answered HTTP 4xx", the next step is the Trakt app settings (redirect address, PKCE) or a block of their network by Trakt.
 - Needs a new release: the two users still run 1.5.2.
+
+## Release check 1.5.3: translations and signature (30 Nov 2026)
+
+- **Translations.** Compared every text added since 1.5.2: 34 rows needed work. 32 rows from T-082 to T-084 had real text only in German and English (the other columns repeated English). Two texts had no row (the "file is missing" label of a download, the instruction on the phone-edit screen). `DictRel153.kt` holds the English rows and one block per language (tr, bs, hr, sr, es, fr, it, nl, ar, pl, zh, pt), registered in `Lang.kt`. The row "Device ID 2 (optional)" was removed from `DictT082.kt`: it was later in the load order than `DictK.kt` and replaced the existing translations with English. `DictRel153Test` 5/5 and all 41 dictionary tests pass on the JVM. Translations are drafts. The Trakt phone pages stay English only, like the other phone pages that have no language switch.
+- **Signature.** The certificate (v2 signing block) of the published APKs 1.4.3, 1.4.8, 1.4.9, 1.5.0, 1.5.1 and 1.5.2 is the same one: SHA-256 `e447a64b67fa17ad8caf0372e93e8b52fc9809b9e4c17c75e8477538ebe8b560`, the digest `release.yml` demands ("Refuse a signing certificate other than the published one"). The release job stops when the new APK has another certificate. Not checked here: the new 1.5.3 build itself (the job checks it).

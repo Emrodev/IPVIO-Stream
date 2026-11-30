@@ -36,6 +36,7 @@ Automatic checks:
 | T13 | Guide matching by normalized tvg-id and channel name (T-067) | exists (`EpgMatchLogicTest`) |
 | T14 | Partial `get.php` movie/series categories, playlist switch memory rule (T-067, T-068) | exists (`LoadLogicTest`, `SwitchLogicTest`) |
 | T15 | Screen caches found again by list identity, id lookup in one pass, start delays, home screen kept under a page, movie source index equal to the full pass, fade-in and scroll times, automatic buffer stepping down (T-069) | exists (`ScreenCacheLogicTest`, `StartupLogicTest`, `HomeKeepLogicTest`, `MovieSourcesLogicTest`, `MotionTimingTest`, `BufferRelaxTest`) |
+| T17 | Texts added after 1.5.2 are translated in all 13 other languages, no row repeats the English text (1.5.3) | exists (`DictRel153Test`); the check script for new German texts without a row is described in `docs/tasks/T-090-trakt-sign-in-robustness.md` |
 | T16 | What "Device performance" switches, card image sizes, translations of its texts (T-070) | exists (`DevicePerfLogicTest`, `DictT070Test`) |
 
 Manual checks on a device or Fire TV, for each release:
