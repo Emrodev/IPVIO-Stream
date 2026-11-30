@@ -249,6 +249,8 @@ fun HomeScreen(
     // Adopt genre progress at most every 45 s: every adoption recomputes rows and top lists
     var ver by remember { mutableIntStateOf(HomeVer.value.takeIf { it >= 0 } ?: Classifier.version) }
     LaunchedEffect(Unit) { while (true) { delay(45_000); if (ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver } } }
+    // T-093: the stored metadata index is read right after the start: take it over at once, not at the next 45 s step
+    LaunchedEffect(MetaRepo.indexReady) { if (MetaRepo.indexReady && ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver } }
     var trend by remember { mutableStateOf(HomeVer.trend) }
     LaunchedEffect(all.isNotEmpty()) { if (all.isNotEmpty()) { trend = Trending.titles(); HomeVer.trend = trend } }
     val wantIpvio = AppSettings.ipvioFilter

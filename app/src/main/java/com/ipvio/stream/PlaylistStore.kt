@@ -81,7 +81,7 @@ object PlaylistStore {
     @Volatile private var filteredBase = -1
     @Volatile private var pendingVer = -1
     private var refilterJob: Job? = null
-    private val refilterScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val refilterScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + BgWork.guard)   // T-093
 
     /**
      * Only the "ignore" filter changed (categories or bundles switched in settings): filter the whole list in the background
@@ -1821,7 +1821,9 @@ object PlaylistStore {
         val before = sig(primaryItems)
         heavy = true
         if (loadStarted == 0L) loadStarted = System.currentTimeMillis()
-        val ok = withContext(Dispatchers.IO) {
+        // T-093: the silent refresh at the start (stored list already on screen) runs at background priority, so the
+        // screens stay smooth while the new list is downloaded and parsed. A load the user started keeps full speed.
+        val ok = withContext(if (usedCache && startup) BgWork.io else Dispatchers.IO) {
             try {
                 val (src, cs) = downloadWithRetry(c, u)
                 val gzTmp = tmp(gzFile(c, u))

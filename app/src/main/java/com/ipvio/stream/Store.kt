@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -755,7 +754,8 @@ object Classifier {
     var running by mutableStateOf(false)
     var phase by mutableStateOf("Metadaten")
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // T-093: background priority (the detection runs for minutes on large lists; the screens come first)
+    private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
     private var job: Job? = null
 
     /**

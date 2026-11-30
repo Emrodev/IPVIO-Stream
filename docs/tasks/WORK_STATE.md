@@ -1,5 +1,9 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+Last update: 2026-11-30, T-094 (`docs/tasks/T-094-app-audit-skill.md`): skill `/app-audit` added (staged full audit, text by the maintainer). No app code changed. Next: run `/app-audit` in a new chat after the T-093 pull request is merged into `dev` (stage 0, inventory). Next free task ID: T-095.
+
+Last update: 2026-11-30, T-093 (`docs/tasks/T-093-start-speed-and-live-stability.md`), branch `claude/inspiring-galileo-ae2ti8` from `dev` 77bc472. Maintainer asked for a faster and steadier start, instant screens and Live TV without drop-outs. Done: stored TV guide (no download at every start, `EpgCacheLogic`), TMDB metadata index read at the start (`MetaRepo.indexReady`), background work at lower priority and after the playlist refresh (`BgWork`, `awaitListIdle`), error guard on background scopes (no app crash, also OOM in the guide parser), quiet and endless live recovery (`LiveRecoverLogic`), screens visible from the first frame, Drive token check off the main thread. JVM tests: 683/683 of the 110 runnable classes (new: EpgCacheLogicTest, LiveRecoverLogicTest, BgWorkLogicTest); `BgWork` compiled and run on the JVM with an Android stub jar; syntax check of the changed files without errors; behaviour check 61 markers, 0 missing (new B-031, B-032, B-033). Not built, not device tested. Next: maintainer builds and runs the 12 steps in the task file. Release blocker: no new UI text was added (status texts reuse existing rows). Next free task ID: T-094.
+
 Last update: 2026-11-30, T-092 (`docs/tasks/T-092-pre-release-check-skill.md`): `/pre-release-check` skill and `.claude/scripts/pre-release-check.py` (read only). Checks translations of new texts, signing digests, documentation, menu paths in the notes, behaviour register. Open decision for the maintainer: the published 1.5.1 APK is signed with the Android debug key, and no project key digest is recorded yet (`docs/RELEASE.md`). Next free task ID: T-093.
 Last update: 2026-11-30, T-091 (`docs/tasks/T-091-doc-sync.md`): documentation brought in line with the code (version 1.5.3 in `FEATURES.md`, measured sizes in `TECH-DEBT.md`, next task ID in this file). No code changed. Behaviour check run; no entry touched.
 Earlier entry, 2026-11-30, T-082 (`docs/tasks/T-082-open-issues-triage.md`). All 28 open issues checked against the code on `main` 1.5.2. Nine have a fix in the code that is not device tested (#152, #67, #109, #112, #125, #10, #25, #145, #151), one needs a check (#96, #27). Seven need a maintainer decision (#69 security, #68 CI, #129, #131, #130, #118, plus the feature plans in section C). Nothing closed or commented on GitHub. Next: maintainer answers the questions in T-082 section B; device test steps 2 to 7 in the file. Next free task ID: T-083.
@@ -113,7 +117,7 @@ The full list with test steps is in `docs/tasks/WORK_STATE-history.md`, section 
 
 ## Task IDs
 
-- Highest ID in `docs/tasks/`: T-090 (checked 2026-11-30). **Next free ID: T-092** after T-091 (use `/new-task`, which checks this).
+- Highest ID in `docs/tasks/`: T-093 (checked 2026-11-30). **Next free ID: T-095** (use `/new-task`, which checks this).
 - IDs used by more than one file: T-009, T-014, T-026, T-027, T-032. The files are not renamed here, because the old log and other task files refer to them by name. Renaming needs a decision.
 
 ## Conventions
