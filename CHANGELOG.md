@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Movies and Series (Cinema view): title, counter and filters now sit together in one card, the cover row is a little smaller so the detail area below has more room. The detail area itself is unchanged. Test branch, not device tested yet (T-079)
 
 ## 1.5.2 (versionCode 18)
 - Profiles: "Add profile" asks for an optional 4-digit PIN (entered twice). A profile with a PIN is locked: its PIN is asked when it is opened, and adult content is hidden there (B-018, T-078). Not device tested yet

@@ -10,6 +10,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -270,8 +271,13 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             }
     ) {
         Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = 32.dp, vertical = DS.PageY)) {
+            // T-071: title, counter and filters in one card (title next to the filters, no extra title line above)
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusM)).background(Surf2.copy(alpha = 0.55f))
+                    .border(1.dp, Tok.Line, RoundedCornerShape(DS.RadiusM)).padding(start = 18.dp, end = 18.dp, top = 10.dp)
+            ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(req.title, color = Color.White, fontSize = spx(34), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text(req.title, color = Color.White, fontSize = spx(26), fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 Text(if (ready) "${list.size} Titel" else "Lade …", color = Muted, fontSize = 16.sp)
                 // New info from the genre detection: re-sort only on request so nothing shifts under the cursor
                 if (newer && ready) SmallPill("Neue Infos · aktualisieren") {
@@ -286,7 +292,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 // Space for the genre display at the top right so it covers nothing
                 if (Classifier.running) Spacer(Modifier.width(MetaBadgeWidth - 10.dp))
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(2.dp))
             Box(Modifier.onFocusChanged { inFilters = it.hasFocus }) {
                 // Padding: the enlarged selected button would otherwise be cut off at the left/right/top
                 LazyRow(
@@ -355,6 +361,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         }
                     }
                 }
+            }
             }
             Spacer(Modifier.height(2.dp))
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -443,7 +450,7 @@ private fun CinemaView(
         // capped (40 % of the screen) so there is plenty of room under the row for title, ratings and description.
         val n = if (General.kinoPerRow > 0) General.kinoPerRow else 8
         val byWidth = (maxWidth - RowPadX * 2 - dpx(20) * (n - 1)) / n
-        val posterH = minOf(byWidth * 1.5f, maxHeight * 0.40f).coerceAtLeast(dpx(160))
+        val posterH = minOf(byWidth * 1.5f, maxHeight * 0.34f).coerceAtLeast(dpx(160))
         val baseW = posterH / 1.5f
         val aspect = 1.5f
         val rowH = posterH + dpx(56)
