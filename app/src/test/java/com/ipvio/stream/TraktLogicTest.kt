@@ -155,4 +155,14 @@ class TraktLogicTest {
         assertFalse(TraktLogic.isTemporaryHttp(401))
         assertFalse(TraktLogic.isTemporaryHttp(403))
     }
+
+    @Test fun errorNameReadsOnlyASafeErrorField() {
+        assertEquals("invalid_grant", TraktLogic.errorName("{\"error\":\"invalid_grant\",\"error_description\":\"The grant is invalid\"}"))
+        assertEquals("invalid_client", TraktLogic.errorName("  {\"error\": \"invalid_client\"}"))
+        assertEquals("web page instead of JSON", TraktLogic.errorName("<!DOCTYPE html><html>Just a moment...</html>"))
+        assertEquals(null, TraktLogic.errorName(""))
+        assertEquals(null, TraktLogic.errorName("{\"message\":\"nope\"}"))
+        // Anything with other characters is not taken over
+        assertEquals(null, TraktLogic.errorName("{\"error\":\"bad/value?x=1\"}"))
+    }
 }

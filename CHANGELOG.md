@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Trakt sign-in on the phone: when Trakt refuses the code, the phone page and the log in Settings > Diagnostics show Trakt's answer ("HTTP 400, invalid_grant" or "web page instead of JSON" when a firewall answers). After a refusal the sign-in on the TV is renewed, so an old code from the same sign-in cannot be sent again. Not built, not device tested yet
 
 ## 1.5.3 (versionCode 19)
 - Translations: the texts added after 1.5.2 (editing playlists on the phone, download location and moving the downloads, the year filter, the Stalker fields) only repeated the English text in every language except German and English; they now have real translations in all other languages (Turkish, Bosnian, Croatian, Serbian, Spanish, French, Italian, Dutch, Arabic, Polish, Chinese, Portuguese). Two texts had no row at all and showed German in every language (the "file is missing" label of a download and the instruction on the phone-edit screen). "Device ID 2 (optional)" showed English since the Stalker edit window was added because a draft row replaced its translations; the draft row is removed. Drafts, not checked by a native speaker

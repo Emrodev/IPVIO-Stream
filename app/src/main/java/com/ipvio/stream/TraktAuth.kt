@@ -26,6 +26,10 @@ object TraktAuth {
         WRONG_STATE,
     }
 
+    /** What Trakt answered to the last code exchange, e.g. "HTTP 400, invalid_grant" ("" = nothing refused). For the phone page. */
+    @Volatile var lastDetail: String = ""
+        private set
+
     private const val PREFS = "ipvio_trakt"
     private const val KEY = "tokens"
 
@@ -34,6 +38,7 @@ object TraktAuth {
         val form = TraktLogic.tokenBody(code, verifier, BuildConfig.TRAKT_CLIENT_ID.trim(), TraktLogic.REDIRECT_URI)
         // JSON body, as the Trakt clients send it (trakt.tv for Node, trakt.py)
         val body = TraktSyncLogic.exchangeBody(form).toRequestBody("application/json".toMediaType())
+        lastDetail = ""
         // One more try after a lost connection; an answer from Trakt is never repeated (the code works once)
         var raw: String? = null
         for (attempt in 1..2) {
@@ -47,8 +52,10 @@ object TraktAuth {
                         .post(body).build()
                 ).execute().use { r ->
                     if (!r.isSuccessful) {
-                        // Numbers only: no code, token or body goes into the log
-                        Diag.note("Trakt sign-in: Trakt answered HTTP ${r.code} to the code exchange")
+                        // Status and error name only (letters and digits): no code, token or body goes into the log
+                        val name = TraktLogic.errorName(r.body?.string().orEmpty().take(2000))
+                        lastDetail = "HTTP ${r.code}" + (name?.let { ", $it" } ?: "")
+                        Diag.note("Trakt sign-in: Trakt answered HTTP ${r.code}" + (name?.let { " ($it)" } ?: "") + " to the code exchange")
                         return if (TraktLogic.isTemporaryHttp(r.code)) Outcome.NETWORK else Outcome.REJECTED
                     }
                     raw = r.body?.string().orEmpty()

@@ -221,7 +221,7 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
         TraktAuth.Outcome.NO_KEYSTORE -> "This device cannot store the sign-in securely, so nothing was saved."
         TraktAuth.Outcome.NETWORK -> "Trakt could not be reached or is busy. Wait a moment and send the same text again, or tap Try again."
         TraktAuth.Outcome.REJECTED -> "Trakt did not accept this code. Tap Try again, sign in to Trakt once more and send the new text."
-        TraktAuth.Outcome.NO_ATTEMPT -> "No sign-in is open on the TV (the app may have been restarted). Tap Try again."
+        TraktAuth.Outcome.NO_ATTEMPT -> "No sign-in is open on the TV (it was used up, or the app was restarted). Tap Try again."
         TraktAuth.Outcome.EXPIRED -> "The sign-in on the TV ran out after 10 minutes. Tap Try again."
         TraktAuth.Outcome.WRONG_STATE -> "This text belongs to an older sign-in. Tap Try again, sign in to Trakt once more and send the new text."
     }
@@ -589,7 +589,9 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                         if (parsed == null) html(400, PhoneImportLogic.traktResult("Paste the text from the helper page exactly (code|state), or the whole address of that page."))
                         else {
                             val o = fin(parsed.first, parsed.second)
-                            val text = PhoneImportLogic.traktOutcomeText(o)
+                            val detail = TraktAuth.lastDetail
+                            val text = PhoneImportLogic.traktOutcomeText(o) +
+                                if (o == TraktAuth.Outcome.REJECTED && detail.isNotEmpty()) " Trakt answered: $detail." else ""
                             if (o == TraktAuth.Outcome.OK) html(200, PhoneImportLogic.traktResult(text))
                             else html(200, PhoneImportLogic.traktFailure(text, f["code"].orEmpty(), o != TraktAuth.Outcome.NO_KEYSTORE))
                         }

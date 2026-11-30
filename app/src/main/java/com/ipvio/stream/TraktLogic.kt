@@ -136,6 +136,18 @@ object TraktLogic {
         else -> AttemptCheck.OK
     }
 
+    /**
+     * Error name of a Trakt error answer (`{"error":"invalid_grant", ...}`), for the log and the phone page. Only letters,
+     * digits, underscore and space are taken (at most 40), so nothing else can get into the log. A web page instead of JSON
+     * (a firewall page of the provider network or of Trakt's host) gives a fixed text. Null when there is nothing usable.
+     */
+    fun errorName(body: String): String? {
+        val t = body.trim()
+        if (t.isEmpty()) return null
+        if (t.startsWith("<")) return "web page instead of JSON"
+        return Regex(""""error"\s*:\s*"([A-Za-z0-9_ ]{1,40})"""").find(t)?.groupValues?.get(1)
+    }
+
     /** Answers after which the same request may work a little later (busy or limited), not a refusal of the code. */
     fun isTemporaryHttp(code: Int): Boolean = code == 429 || code in 500..599
 

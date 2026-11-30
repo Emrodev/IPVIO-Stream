@@ -44,6 +44,8 @@ object TraktSignIn {
                 TraktLogic.AttemptCheck.EXPIRED -> { pending = null; TraktAuth.Outcome.EXPIRED }
                 TraktLogic.AttemptCheck.WRONG_STATE -> TraktAuth.Outcome.WRONG_STATE
                 TraktLogic.AttemptCheck.OK -> TraktAuth.exchange(context, code, p!!.verifier, nowMs).also { o ->
+                    // Trakt refused the code: the attempt is renewed, so an old code from the same attempt cannot be sent again
+                    if (o == TraktAuth.Outcome.REJECTED) pending = null
                     if (o == TraktAuth.Outcome.OK) {
                         pending = null
                         // Step 4/5: take history and watchlist into the app right after a successful sign-in
