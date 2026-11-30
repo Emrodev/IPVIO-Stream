@@ -150,6 +150,7 @@ fun CategoriesScreen(
         if (req.watch.isNotEmpty()) top.add(CAT_WATCH to req.watch)
         top + base
     }
+    BrowseSiblings.entries = entries   // #27: the Category pill of the opened list switches between these
     val restoring = remember { CatMemory.restore[req.title] == true }
     var bgItem by remember { mutableStateOf<Item?>(null) }
     LaunchedEffect(Unit) { if (!restoring) runCatching { firstFocus.requestFocus() } }
