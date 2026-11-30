@@ -242,6 +242,29 @@ fun DownloadsSettings(ctx: Context) {
     var wifi by remember { mutableStateOf(DownloadStore.wifiOnly(ctx)) }
     val dayChoices = listOf(0, 14, 30, 90)
     var autoIdx by remember { mutableStateOf(dayChoices.indexOf(DownloadStore.autoDeleteDays(ctx)).coerceAtLeast(0)) }
+    // T-084: where the downloads are stored (internal storage or SD card / USB stick); moving them restarts the app
+    val scope = rememberCoroutineScope()
+    val places = remember { DownloadStore.baseDirs(ctx) }
+    val labels = places.mapIndexed { i, f -> Recorder.dirLabel(ctx, i, f) }
+    val current = places.indexOfFirst { it.absolutePath == DownloadStore.baseDir(ctx).absolutePath }.coerceAtLeast(0)
+    var chosen by remember { mutableStateOf(current) }
+    var moving by remember { mutableStateOf(false) }
+    var moveMsg by remember { mutableStateOf<String?>(null) }
+    SelectRow("Speicherort der Downloads", labels[chosen], labels, chosen) { i -> chosen = i; moveMsg = null }
+    if (chosen != current) {
+        Text("Die Downloads werden an den neuen Ort verschoben. Danach startet die App neu.", color = Muted, fontSize = 13.sp)
+        ConfirmPill(if (moving) "Verschiebe …" else "Verschieben und neu starten") {
+            if (!moving) {
+                moving = true
+                scope.launch {
+                    val err = DownloadStore.moveTo(ctx, places[chosen])
+                    moving = false
+                    if (err == null) Profiles.restart(ctx) else moveMsg = err
+                }
+            }
+        }
+    }
+    moveMsg?.let { Text(it, color = DS.Danger, fontSize = 14.sp) }
     SelectRow("Automatisch löschen", if (autoIdx == 0) "Aus" else Lang.tr("{0} Tage").replace("{0}", dayChoices[autoIdx].toString()),
         listOf("Aus", "14 Tage", "30 Tage", "90 Tage"), autoIdx, active = autoIdx > 0) { i ->
         autoIdx = i

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Downloads: Settings > Storage > "Download location" chooses where the downloads are stored: internal storage or an SD card / USB stick, with the free space shown. Moving the downloads copies them, then the app restarts; if the copy fails, they stay where they were. Refused while something plays or downloads (T-084, B-024). Not device tested yet
 - Playlists: a Stalker playlist is edited with its portal address, MAC address, serial number and device IDs in the edit window (T-083). Not device tested yet
 - Diagnostics log: the playlist load steps (cache, parsed, stored list, load failed) are written to Settings > Diagnostics > Log, not only to the system log (T-083). Not device tested yet
 - Stalker portals: after a load, the app asks the portal once for its programme guide and writes the answer shape to the diagnostics log. The guide is not shown yet (T-083). Not device tested yet

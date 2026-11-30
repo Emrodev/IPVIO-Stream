@@ -3,6 +3,7 @@
 package com.ipvio.stream
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -27,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -53,8 +55,27 @@ object DownloadStore {
     private val doneIds: MutableMap<String, String> = ConcurrentHashMap()
     private val bg = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** Folder of the downloads of the active profile (app-specific, no permission needed). */
-    fun folder(c: Context): File = File(c.getExternalFilesDir(null) ?: c.filesDir, DownloadLogic.folderName(Profiles.scopedName("downloads", Profiles.active)))
+    /**
+     * T-084: the places the downloads can be stored: the app folder on the internal storage and on each SD card or USB stick
+     * (no permission needed). The first one is the place used before the choice existed.
+     */
+    fun baseDirs(c: Context): List<File> {
+        val ext = runCatching { c.getExternalFilesDirs(null).filterNotNull() }.getOrDefault(emptyList())
+        return ext.ifEmpty { listOf(c.filesDir) }
+    }
+
+    /** Preference key of the chosen place (per profile, like the downloads themselves). */
+    private fun baseKey(): String = Profiles.scopedName("dl_base", Profiles.active)
+
+    /** The chosen place of the active profile; the first place when none is chosen or the chosen one is no longer there. */
+    fun baseDir(c: Context): File {
+        val saved = runCatching { prefs(c).getString(baseKey(), null) }.getOrNull()
+        val list = baseDirs(c)
+        return list.firstOrNull { it.absolutePath == saved } ?: list.first()
+    }
+
+    /** Folder of the downloads of the active profile, on the chosen place (app-specific, no permission needed). */
+    fun folder(c: Context): File = File(baseDir(c), DownloadLogic.folderName(Profiles.scopedName("downloads", Profiles.active)))
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -79,6 +100,56 @@ object DownloadStore {
     /** Only unmetered networks (Wi-Fi, Ethernet) when [wifi] is set, otherwise any network. */
     private fun requirementsFor(wifi: Boolean): Requirements =
         Requirements(if (wifi) Requirements.NETWORK_UNMETERED else Requirements.NETWORK)
+
+    /**
+     * T-084: moves the downloads of the active profile to [base]. Refused while something plays or downloads. Stops the
+     * engine, copies every file, checks the sizes, remembers the new place and only then removes the old files. Returns null
+     * on success: the app must restart, so that the engine uses the new folder. On failure the old files stay, and the
+     * copies are removed again.
+     */
+    suspend fun moveTo(c: Context, base: File): String? = withContext(Dispatchers.IO) {
+        val app = c.applicationContext
+        val active = runCatching {
+            manager(app).currentDownloads.count { it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_QUEUED }
+        }.getOrDefault(0)
+        DownloadMoveLogic.reason(AppNav.playing, active)?.let { return@withContext it }
+        val from = folder(app)
+        val to = File(base, DownloadLogic.folderName(Profiles.scopedName("downloads", Profiles.active)))
+        if (to.absolutePath == from.absolutePath) return@withContext null
+        val files = from.listFiles()?.filter { it.isFile } ?: emptyList()
+        val size = files.sumOf { it.length() }
+        if (!DownloadMoveLogic.hasRoom(size, base.usableSpace)) return@withContext DownloadMoveLogic.MSG_ROOM
+        val copies = mutableListOf<File>()
+        try {
+            // Engine stopped first: the cache index is written and nothing writes into the folder during the copy
+            app.stopService(Intent(app, VodDownloadService::class.java))
+            release()
+            to.mkdirs()
+            for (f in files) {
+                val t = File(to, f.name)
+                copies.add(t)
+                f.copyTo(t, overwrite = true)
+                if (t.length() != f.length()) throw java.io.IOException("copy size differs")
+            }
+        } catch (e: Exception) {
+            copies.forEach { runCatching { it.delete() } }
+            return@withContext DownloadMoveLogic.MSG_FAILED
+        }
+        prefs(app).edit().putString(baseKey(), base.absolutePath).commit()
+        files.forEach { runCatching { it.delete() } }
+        null
+    }
+
+    /** Stops the engine and its cache (the next [manager] call starts them again). */
+    @Synchronized
+    private fun release() {
+        runCatching { manager?.release() }
+        runCatching { store?.release() }
+        manager = null
+        store = null
+        doneIds.clear()
+        progress.clear()
+    }
 
     /** Free bytes on the download storage. */
     fun freeBytes(c: Context): Long = runCatching { folder(c).apply { mkdirs() }.usableSpace }.getOrDefault(0L)
