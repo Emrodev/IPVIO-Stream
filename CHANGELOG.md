@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Internal: project documentation brought in line with the code (feature register version, measured file sizes, next task ID). T-091. No app change.
+- Internal: pre-release check (`/pre-release-check`): translations of new texts, signing digests, documentation, menu paths in the release notes. T-092. No app change.
+
 ## 1.5.3 (versionCode 19)
 - Translations: the texts added after 1.5.2 (editing playlists on the phone, download location and moving the downloads, the year filter, the Stalker fields) only repeated the English text in every language except German and English; they now have real translations in all other languages (Turkish, Bosnian, Croatian, Serbian, Spanish, French, Italian, Dutch, Arabic, Polish, Chinese, Portuguese). Two texts had no row at all and showed German in every language (the "file is missing" label of a download and the instruction on the phone-edit screen). "Device ID 2 (optional)" showed English since the Stalker edit window was added because a draft row replaced its translations; the draft row is removed. Drafts, not checked by a native speaker
 - Movies and Series (Cinema view): title, counter and filters now sit together in one card, and the filters are tiles (value with the setting name below) instead of round pills, and active filters appear as chips that can be removed with OK, the cover row is a little smaller so the detail area below has more room. The detail area itself is unchanged. Test branch, not device tested yet (T-079)
