@@ -120,6 +120,13 @@ class TrailerLogicTest {
         assertTrue(TrailerLogic.PREVIEW_DELAY_MS == 2_000L)
     }
 
+    @Test
+    fun categoryPreview_timerWaitsForLoadedArtwork() {
+        assertNull(TrailerLogic.previewDelayMs(embedded = true, artworkReady = false))
+        assertEquals(6_000L, TrailerLogic.previewDelayMs(embedded = true, artworkReady = true))
+        assertEquals(2_000L, TrailerLogic.previewDelayMs(embedded = false, artworkReady = false))
+    }
+
 
     @Test
     fun pick_prefersAppLanguageThenEnglish() {

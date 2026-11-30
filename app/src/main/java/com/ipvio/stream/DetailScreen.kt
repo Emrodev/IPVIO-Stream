@@ -435,8 +435,16 @@ private fun DetailScreenFull(
     var trailerPaused by remember(item.id) { mutableStateOf(false) }
     var trailerMenu by remember { mutableStateOf(false) }
     var trailerInApp by remember { mutableStateOf(false) }
+    val artworkCandidates = remember(embedded, meta?.backdrop, meta?.poster, item.logo) {
+        listOfNotNull(meta?.backdrop, meta?.poster?.takeIf { embedded }, item.logo?.takeIf { embedded })
+            .filter(String::isNotBlank).distinct()
+    }
+    var artworkIndex by remember(item.id, artworkCandidates) { mutableIntStateOf(0) }
+    val artwork = artworkCandidates.getOrNull(artworkIndex)
+    var artworkReady by remember(item.id, artwork) { mutableStateOf(false) }
+    val previewDelay = TrailerLogic.previewDelayMs(embedded, artworkReady)
     // Preview under a category grid (embedded): only with "Trailer in the preview", and later, so browsing stays calm
-    val trailerOk = (if (embedded) General.trailerBrowse else showActions) && item.kind != Kind.LIVE && !DemoMode.active &&
+    val trailerOk = previewDelay != null && (if (embedded) General.trailerBrowse else showActions) && item.kind != Kind.LIVE && !DemoMode.active &&
         General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
     // In the preview under a grid nothing has focus in the header (the poster keeps it), so the trailer runs as soon as
     // the preview shows that title; on the detail page as before (focus on the buttons, or the header on screen)
@@ -444,24 +452,36 @@ private fun DetailScreenFull(
     // T-080: the trailer is really on the screen (the WebView has reported playback)
     // "Trailer behind the page": the page stays as it is, the video takes the backdrop's place (top right)
     val behind = General.trailerBehind || embedded
-    val trailerVisible = TrailerHole.rect != null && !behind
+    val trailerPlaying = TrailerHole.rect != null
+    val trailerVisible = trailerPlaying && !behind
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
         // While the trailer plays under the page the picture steps aside (TrailerHole)
-        meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+        if (artwork != null) {
+            AsyncImage(artwork, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f },
+                contentScale = ContentScale.Crop, alignment = Alignment.TopEnd,
+                onSuccess = { if (embedded) artworkReady = true }, onError = { if (embedded) artworkIndex++ })
+        }
         // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
         if (trailerOk) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
-            TrailerPreview(meta?.trailerKey, active = previewActive, trailerLang = meta?.trailerLang, inFront = embedded,
-                delayMs = if (embedded) TrailerLogic.BROWSE_DELAY_MS else TrailerLogic.PREVIEW_DELAY_MS,
+            TrailerPreview(meta?.trailerKey, active = previewActive, trailerLang = meta?.trailerLang,
+                delayMs = previewDelay,
                 modifier = if (behind) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.78f).aspectRatio(16f / 9f)
                     else Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f))
         }
         // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
         if (!trailerVisible) {
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.3f to Bg.copy(alpha = .92f), 0.55f to Bg.copy(alpha = .5f), 0.8f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg)))
+            // The embedded stage ends inside the page. Fade its top and right edges into the surrounding background.
+            val blendEdges = embedded && trailerPlaying
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
+                0f to Bg, 0.3f to Bg.copy(alpha = .92f), 0.55f to Bg.copy(alpha = .5f),
+                0.8f to Color.Transparent, 0.91f to Color.Transparent, 1f to if (blendEdges) Bg else Color.Transparent
+            )))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                0f to Bg.copy(alpha = if (blendEdges) 1f else .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg
+            )))
         }
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = 36.dp)) {
             item {

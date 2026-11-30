@@ -23,8 +23,30 @@ class FilmwebLogicTest {
         assertNull(FilmwebLogic.rating(null))
     }
 
-    @Test fun urls() {
-        assertEquals("https://www.filmweb.pl/api/v1/film/628/rating", FilmwebLogic.ratingUrl(628, false))
-        assertEquals("https://www.filmweb.pl/api/v1/serial/476848/rating", FilmwebLogic.ratingUrl(476848, true))
+    @Test fun liveSearch_usesMatchedTitleAndChecksMissingYears() {
+        val hits = FilmwebLogic.hits("""{"searchHits":[
+            {"id":531081,"type":"film","matchedTitle":"Matrix"},
+            {"id":628,"type":"film","matchedTitle":"Matrix"},
+            {"id":151046,"type":"serial","matchedTitle":"Matrix"}
+        ]}""")
+        val years = mapOf(531081 to 2000, 628 to 1999, 151046 to 1993)
+        assertEquals("Matrix", FilmwebLogic.searchTitle("PL: Matrix (1999)"))
+        assertEquals(1999, FilmwebLogic.infoYear("""{"title":"Matrix","year":1999}"""))
+        assertEquals(628, FilmwebLogic.pick(hits, "PL: Matrix (1999)", 1999, false) { years[it.id] }?.id)
+        assertNull(FilmwebLogic.pick(hits, "Matrix", 2021, false) { years[it.id] })
+        assertNull(FilmwebLogic.pick(hits, "Matrix", 1999, false))
+    }
+
+    @Test fun seriesRating_usesFilmEndpointAndIgnoresNonTitles() {
+        val hits = FilmwebLogic.hits("""{"searchHits":[
+            {"id":18,"type":"world","matchedTitle":"Game of Thrones"},
+            {"id":476848,"type":"serial","matchedTitle":"Game of Thrones"}
+        ]}""")
+        val series = FilmwebLogic.pick(hits, "Game of Thrones", null, true)!!
+        assertEquals(476848, series.id)
+        assertNull(FilmwebLogic.pick(hits, "Game of Thrones", null, false))
+        assertEquals("https://www.filmweb.pl/api/v1/serial/476848/info", FilmwebLogic.infoUrl(series.id, true))
+        assertEquals("https://www.filmweb.pl/api/v1/film/476848/rating", FilmwebLogic.ratingUrl(series.id))
+        assertEquals("https://www.filmweb.pl/api/v1/film/628/rating", FilmwebLogic.ratingUrl(628))
     }
 }

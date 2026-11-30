@@ -24,6 +24,10 @@
 - Polish: every dictionary text has a Polish translation, including the phone pages
 - CI: GitHub Actions on Node 24 (checkout v7, setup-java v6, setup-gradle v6, upload-artifact v7)
 
+## 1.5.4 (versionCode 20)
+- Category trailers wait for the selected title's artwork to load and then play behind the title and cards. The artwork stays visible while YouTube loads.
+- Filmweb ratings work with the current movie and series results. Reopening a title can recover from a previous failed lookup without clearing app data.
+
 ## 1.5.3 (versionCode 19)
 - The app is now called NexoTV, with a new launcher icon, TV banner and logo on the startup and setup screens.
 - Personal releases use the version code of the built APK in the update manifest.

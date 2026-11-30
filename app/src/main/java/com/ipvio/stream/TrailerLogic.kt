@@ -44,6 +44,13 @@ object TrailerLogic {
     /** Longer wait under a category grid: there the selection moves from poster to poster (see General.trailerBrowse). */
     const val BROWSE_DELAY_MS = 6_000L
 
+    /** In a category, start the countdown once the selected title's artwork has loaded. */
+    fun previewDelayMs(embedded: Boolean, artworkReady: Boolean): Long? = when {
+        !embedded -> PREVIEW_DELAY_MS
+        artworkReady -> BROWSE_DELAY_MS
+        else -> null
+    }
+
     /**
      * Page for the WebView, or null if the id is not valid. Default: the privacy-enhanced embed host (way 0).
      * [preview]: background trailer of the detail page: no player controls, no keyboard, no fullscreen, no annotations.
