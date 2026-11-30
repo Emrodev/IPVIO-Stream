@@ -526,6 +526,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     }
                 }
             }
+            }
             Spacer(Modifier.height(2.dp))
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 if (ready && list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
