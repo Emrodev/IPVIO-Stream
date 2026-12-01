@@ -38,7 +38,9 @@ class Catalog private constructor(
     private val groups: Array<Category?>,
     val counts: CatalogLogic.MetaCounts,
     /** T-108d: live range, EPG addresses and hidden languages from `meta` ([CatalogLiveLogic.Meta]). */
-    val liveMeta: CatalogLiveLogic.Meta
+    val liveMeta: CatalogLiveLogic.Meta,
+    /** T-108e: language → number of the `lid` column ([BrowseDbLogic.MergePass]). */
+    val langIds: Map<String, Int> = emptyMap()
 ) {
     /** A category of the database: [id] for page queries, [name] as in [Item.group], [count] titles. */
     class Category(val id: Int, val kind: Kind, val name: String, val ord: Int, val count: Int, val dated: Int)
@@ -194,6 +196,64 @@ class Catalog private constructor(
         return LiveSet(items, liveMeta.epg, cu, q.range, SystemClock.elapsedRealtime() - t0)
     }
 
+    // ------------------------------------------------------------------ T-108e: Browse
+
+    /**
+     * The id read of a Browse list: the numbers of every movie or series of [category] (null = the whole [kind]) from the
+     * covering index, no title text ([BrowseDbLogic.idsSql]). Background thread only.
+     */
+    fun browseIds(kind: Kind, category: Int?): BrowseDbLogic.Rows {
+        offMain()
+        val args = if (category != null) arrayOf(CatalogLogic.kindCode(kind).toString(), category.toString())
+        else arrayOf(CatalogLogic.kindCode(kind).toString())
+        val n = if (category != null) counts.count(category) else counts.count(kind)
+        val rows = BrowseDbLogic.Rows(n)
+        lock.read {
+            check(!closed) { "closed" }
+            db.rawQuery(BrowseDbLogic.idsSql(category != null), args).use { c ->
+                while (c.moveToNext()) {
+                    rows.add(c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), !c.isNull(5) && c.getInt(5) != 0)
+                }
+            }
+        }
+        return rows
+    }
+
+    /** Category of [kind] named [name] (as in [Item.group]), or null. */
+    fun category(kind: Kind, name: String): Category? = groups.firstOrNull { it != null && it.kind == kind && it.name == name }
+
+    /**
+     * Cards of one Browse page: the titles with these row numbers in this order, series with their episodes (the cards show
+     * seasons and episodes, the detail page plays them), so every card is the same [Item] as on the old path.
+     */
+    fun cards(rowids: IntArray): List<Item> {
+        val ids = LongArray(rowids.size) { rowids[it].toLong() }
+        val rows = ArrayList<CatalogLogic.Row>(rowids.size)
+        for (chunk in CatalogLogic.chunks(ids.toList())) {
+            rows.addAll(query(CatalogLogic.byRowidsSql(chunk.size), Array(chunk.size) { chunk[it].toString() }, ::rowOf))
+        }
+        val series = rows.filter { it.kind == 2 }.map { it.rowid }
+        val eps = HashMap<Long, List<Episode>>()
+        for (chunk in CatalogLogic.chunks(series)) {
+            query(CatalogLogic.episodesInSql(chunk.size), Array(chunk.size) { chunk[it].toString() }) { c ->
+                Triple(c.getLong(0), c.getInt(1), c.getBlob(2))
+            }.forEach { (rid, pre, data) -> eps[rid] = CatalogLogic.episodeTable(pre, data, ::prefix) }
+        }
+        return CatalogLogic.inRowidOrder(ids, rows) { it.rowid }.mapNotNull { item(it, eps[it.rowid] ?: emptyList()) }
+    }
+
+    /** Test build check (E9): ids of these row numbers, in this order. */
+    fun idsOf(rowids: IntArray): List<String> {
+        val ids = LongArray(rowids.size) { rowids[it].toLong() }
+        val got = HashMap<Long, String>(rowids.size * 2)
+        for (chunk in CatalogLogic.chunks(ids.toList())) {
+            query("SELECT rowid, id FROM item WHERE rowid IN (" + chunk.joinToString(",") { "?" } + ")", Array(chunk.size) { chunk[it].toString() }) { c ->
+                c.getLong(0) to c.getString(1)
+            }.forEach { got[it.first] = it.second }
+        }
+        return ids.map { got[it] ?: "" }
+    }
+
     fun rowCount(): Int = query(CatalogLogic.COUNT_SQL, null) { it.getInt(0) }.firstOrNull() ?: 0
 
     // ------------------------------------------------------------------ search (packed keys)
@@ -298,7 +358,8 @@ class Catalog private constructor(
                 }
                 val groups = arrayOfNulls<Category>((gl.maxOfOrNull { it.id } ?: 0) + 1)
                 for (g in gl) groups[g.id] = g
-                Catalog(db, f, counts.keysStamp, prefixes, groups, counts, CatalogLiveLogic.Meta.parse(meta))
+                Catalog(db, f, counts.keysStamp, prefixes, groups, counts, CatalogLiveLogic.Meta.parse(meta),
+                    BrowseDbLogic.decodeLangs(meta.firstOrNull { it.first == BrowseDbLogic.K_LANGS }?.second))
             } catch (e: Exception) {
                 runCatching { db.close() }
                 Diag.note("Database not opened: " + e.javaClass.simpleName)

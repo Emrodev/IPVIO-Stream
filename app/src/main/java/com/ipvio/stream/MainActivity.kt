@@ -626,7 +626,9 @@ private fun AppContent() {
                 onPick = { name, list, sort, genre ->
                     // #27: a provider category keeps the categories of its page, so the Category pill can switch between them
                     val sibs = BrowseSiblings.entries.takeIf { genre == null && it.any { e -> e.first == name } }
-                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null, siblings = sibs))
+                    // T-108e: a provider category can page from the database in the test build (list = exactly that category)
+                    val dbReq = list.firstOrNull()?.kind?.takeIf { genre == null && it != Kind.LIVE && !isTopEntry(name) }?.let { BrowseDbReq(it, name) }
+                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null, siblings = sibs, db = dbReq))
                 },
                 onOpen = open,
                 onBack = { cats = null },

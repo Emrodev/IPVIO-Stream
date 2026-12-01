@@ -578,6 +578,87 @@ Test build (debug, app id `com.ipvio.stream.test`):
 
 Each step: **not device tested.**
 
+## T-108e – Browse from the database (first part, 2026-12-01)
+
+Goal (this part only): the Browse view pages from the database in the test build: a provider category and a whole kind ("All
+movies", "Newly added"), the sorts the database can give, read ahead, a page cache, the remembered title kept. Release builds
+neither write nor read the database (`CatalogSwitch.READ` stays false). The other screens of T-108e (Categories, Home rows,
+Search, Detail sources and language versions, remaining readers) follow in their own parts. The maintainer left all technical
+choices to the assistant; each one is recorded here with its reason.
+
+### What was added
+
+- `BrowseDbLogic` (pure, new file, JVM tests `BrowseDbLogicTest`): id query, selection (duplicates, one card per title across
+  languages, sort), writer passes for the new columns, pages to read ahead and to drop, old-path reasons, Diagnostics lines.
+- Schema 2 (`CatalogLogic`): columns `tgrp`, `mkid`, `lid`, `dup`; `item_kgo` covers them; `CatalogWriter` fills them in the
+  rank step and stores the language numbers in `meta` (`lids`).
+- `Catalog`: `browseIds`, `category(kind, name)`, `cards` (a page with episodes), `idsOf` (test build check).
+- `BrowseDb.kt` (Android, new file): `BrowseDbReq`, `BrowsePaged` (a `List<Item>` with a page cache), `BrowseDb.open`.
+- `BrowseScreen`: database list when possible, read ahead on every focus step, skeleton cards for pages not read yet, back to
+  the old path when a page fails. `BrowseReq.db` is set by `MainActivity` (provider category) and `HomeScreen` ("All",
+  "Newly added"); the Category pill keeps it. `CatalogSwitch.browse`, `PlaylistStore.hiddenNow`, `PlaylistStore.sublistOn`.
+
+### Decisions (assistant, maintainer left the choice; best balance of stability, speed, memory and risk)
+
+| # | Decision | Reason |
+|---|---|---|
+| E1 | **Switch:** `CatalogSwitch.browse` = test build and `BROWSE_IN_TEST_BUILD` (true). Release never reads the database. | "Interner Schalter": users see no change; the test build shows the new path on a device. |
+| E2 | **Ids first, cards by page:** one query per opened list and sort reads only numbers (row number, title group, newest rank, merge group, language number, duplicate flag) for the whole list; the cards are read 60 at a time by row number. | Exact count ("N Titel"), exact positions (remembered title, focus counter) and every sort from one read, without `OFFSET` (rule 2). Memory: about 21 B per title while selecting, then 4 B per title (400,000 movies: 8 MB for a moment, then 1.6 MB) instead of about 450 B per `Item`. |
+| E3 | **Schema 2:** `tgrp` (same number for the same lower-case title, in title order), `mkid` (same number for the same kind and `merge_key`), `lid` (language number, list in `meta` `lids`), `dup` (1 = a movie whose title and language already appeared earlier in the playlist). `item_kgo` becomes `(kind, grp, ord, tgrp, rank_new, mkid, lid, dup)`, so the id read never touches the table; it is forced with `INDEXED BY`. The writer computes the columns after the insert with two sorted reads (title pass, merge pass) and writes them in the existing rank update pass. | `dup` is not local to a category (today `firstPerKey` runs over all movies before the categories are formed), so it must be known per row; strings (`merge_key`, title) are never read on the Browse path. Old test files (schema 1) are ignored and rebuilt at the next load (cache, D8 rule). Host, 500,000 rows: title pass 0.7 s, merge pass 0.8 s, longer update 1.9 s, file 111 MB; writer memory +13 B per title (6.5 MB at 500,000, test build). |
+| E4 | **Category A–Z (finding of C6):** no extra `(kind, grp, rank_*)` indexes. The category is read once per open from the covering index and sorted in memory (packed `long` keys), not once per page. | Host: 81,000-title category 56–63 ms including the Python fetch (old per-page temporary sort: 19–52 ms per page). Rule kept: if the device line "Speed S2: database list … (category …)" shows more than 100 ms for the ids, the next part adds indexes. |
+| E5 | **Orders from the database:** "Newly added", "A–Z", "Z–A", "Playlist". "Popularity", both rating sorts and both year sorts use TMDB data (`MetaRepo`, also the TMDB year first) that is not in the database: old path. | Same results as today (criterion 6). T-108f must solve them before the in-memory list goes (open point). |
+| E6 | **Same list as today:** movies drop `dup`; then one card per title across languages with the app language first, otherwise the language of the version first in playlist order (lowest row number) – exactly `LangMergeLogic.merge` over the same scope (the category, or the whole kind); Z–A keeps ties in playlist order via `tgrp` (fixes B7 (a)); "Newly added" without any dated title in the list is reverse playlist order (B7 (c)). | Proven on generated lists against the real old-path functions (`BrowseDbLogicTest`, whole kind and every category, all four orders). |
+| E7 | **Old path kept (first part):** rating, year, genre, country or language filter; a source filter or several playlists shown; a sublist; a portal with categories loaded on demand; parental control hiding adult titles; hidden broken titles; ignored categories; private categories for a whole kind; genre, Top, history, search and imported lists (no `BrowseReq.db`); another language choice than the database's; a missing category. The test build writes "Browse database: old path (reason)". | These filters need title text, ids or TMDB data per title; doing them as `WHERE` conditions is the next part (the finding "filters as WHERE" stays open for them). Defaults (no filter) use the database. |
+| E8 | **Cards equal the old cards:** a page reads its rows and the episode blocks of its series in one more query (`episodesInSql`), so series cards show "N seasons · M episodes" and the detail page has the episodes. | Finding of C9; no extra column needed. Episode tables are compact (about 20 B per episode). |
+| E9 | **Check before showing (test build):** the database list is compared with the old path's list (all ids up to 50,000 titles, otherwise the count and the first 2,000); any difference keeps the old list and writes the position. | A difference never reaches the screen, and the line tells where the two paths differ. Costs time only in the test build (not counted in the speed line). |
+| E10 | **Read ahead and cache:** pages of 60; on every focus step the page of the focus, the one before and the next two are read (at least 120 cards ahead); at most 12 pages are kept, the farthest dropped first. The pages around the remembered position are read before the list is shown, so the first screen has no placeholder and the remembered title gets the focus. The list object with its pages is kept for the return from the detail page (S6). A card not read yet is a focusable skeleton of the same size, so held keys keep moving. | Design rules 3 and 7. Cache at most 720 cards (well under 1 MB without episodes). |
+| E11 | **Threads:** the id read, the selection and the first pages run on `Dispatchers.Default` (Catalog checks the thread, C11); later pages on `BgWork.io`; only the cache update runs on the main thread. A page that fails (playlist reloaded meanwhile, connection closed) switches the view back to the old path. | Design rule 1; no crash when the file is replaced. |
+| E12 | **Whole kind, very large lists (Rule 0 risk):** the id read of a whole kind reads every movie's numbers (host, 400,000 movies: 50 ms in SQLite, 258 ms with the Python fetch). If the device line is slower than the old path's "Speed S2: category list filtered and sorted" for the same list, the next part stores the finished orders per kind at load time (design rule 4). | No device numbers yet; the rule decides by measurement, like D7. |
+
+### Low-end profile check (256 MB heap, minSdk 24)
+
+- Release build: no added work (`CatalogSwitch.browse` is false; `BrowseReq.db` is only a small object).
+- Test build, Browse: id read about 21 B per title for a moment (whole kind with 400,000 movies: 8.4 MB, then 1.6 MB kept),
+  at most 12 pages of cards. The old list still exists in this stage (it goes in T-108f), and the check computes the old list
+  once more (test build only).
+- Test build, writer: +13 B per title for the new columns (6.5 MB at 500,000), plus a small language map.
+- SQL: `INDEXED BY`, `IN (…)`, `substr`, `instr`, `char` exist in SQLite 3.9.2; every number argument is `CAST(? AS INTEGER)`
+  (test). Run on the host's SQLite 3.53 (plan: "COVERING INDEX item_kgo"); a real SQLite 3.9 was not available.
+
+### Speed table (Rule 0)
+
+| Point | Old path | New path | Note |
+|---|---|---|---|
+| S2 | "Speed S2: category list filtered and sorted" (release and test build) | test build: "Speed S2: database list N ms, M titles (category or whole kind, ids N ms for N rows, first page N ms)" | no device numbers; E4 and E12 decide by these lines |
+| S3, S6 | not measured | read ahead and page cache (E10) | device test steps 4 and 5 |
+| Others | not touched | not touched | release unchanged |
+
+### T-108e device test steps
+
+Release build (what users get):
+1. Movies > Categories, open a category, change the sort, open a title and go back; "All movies" from the top of Movies. Settings >
+   Diagnostics > Log: **no** line starting with "Browse database" or "Speed S2: database". Everything looks and works as before.
+
+Test build (debug, app id `com.ipvio.stream.test`):
+2. Reload the playlist once (the database must be rebuilt in schema 2; before the reload the log shows "Browse database: old path
+   (no database)").
+3. Movies > Categories, open a large category (sort "Newly added"). The log shows "Speed S2: database list … ms, … titles
+   (category, ids … ms …, first page … ms)" and "Browse database check: … same as list: yes". Count and order look exactly as
+   before. Please send both lines (they decide E4).
+4. Hold Down in the grid for a few seconds: no grey placeholder cards at normal key repeat; the focus keeps moving.
+5. Open a title in the middle of the list, go back: the same title has the focus at once (S6). Repeat in the cinema view
+   (Browse > View > "Cinema").
+6. Change the sort to "A–Z", "Z–A" and "Playlist": each time a new "Speed S2: database list …" and "… same as list: yes".
+   "Popularity" or "Rating: best first": "Browse database: old path (sort)".
+7. Series > Categories, open a category: series cards show seasons and episodes; open a series: episodes are there.
+8. Movies > "All movies" with a large list: send the "Speed S2: database list … (whole kind …)" line and, from the release build or
+   with the sort "Popularity" in the test build, the old line "Speed S2: category list filtered and sorted …" (they decide E12).
+9. Turn on a filter (Rating "≥ 7"): "Browse database: old path (filter)", the list is as before.
+10. Optional: while a category is open in the test build, reload the playlist from another screen and come back: the list is
+    shown again (old path after "Browse database page not read: …"), the app does not close.
+
+Each step: **not device tested.**
+
 ## Changes
 
 TBD per stage (see the table). This planning step changes only documentation:
@@ -655,7 +736,13 @@ TBD per stage (see the table). This planning step changes only documentation:
   and `PlaylistStore` not type-checked locally (no `android.jar`); CI run 46730705874 (workflow_dispatch on e07ed0e): build
   and all unit tests green, artifact `ipvio-stream-debug`. No device test. Behaviour check: 107
   markers, 0 missing (new B-049). Protected check against `origin/dev` and English check clean.
-- Stages T-108e to T-108g: not run.
+- T-108e first part, Browse (2026-12-01): `BrowseDbLogicTest` 7/7 (old-path comparison on 14 generated lists, whole kind and
+  every category, four orders), `CatalogLogicTest` 16/16 (insert has 25 columns), `CatalogReadLogicTest` 12/12,
+  `CatalogLiveLogicTest` 10/10, `LangMergeLogicTest` run locally with the Kotlin 2.0.21 compiler of the Gradle installation and
+  JUnit 4.13.2 (real `Models.kt` and its pure dependencies), 53 tests in total. SQL on the host's SQLite 3.53 at 500,000 rows (E3,
+  E4, E12 numbers; covering index plan). Android files only syntax-checked locally (no `android.jar`); CI result in WORK_STATE.
+  No device test. Behaviour check: 111 markers, 0 missing (new B-050).
+- Stages T-108e (other screens) to T-108g: not run.
 
 ## Status
 
@@ -665,5 +752,6 @@ Option C approved in principle by the maintainer on 2026-12-01. T-108a done (mea
 on the branch (read API `Catalog`, packed search keys memory-mapped, Diagnostics lines in the test build; no screen reads the
 database); not device tested. T-108d done on the branch (live channels, EPG addresses and catch-up details from the database,
 memory check, "Database live test" line in the test build; nothing outside the test probe reads it); not device tested.
-Next: maintainer runs the T-108b, T-108c and T-108d device test steps and sends the "Database …", "Search keys test" and
+T-108e first part done on the branch (Browse pages from the database in the test build, schema 2); not device tested.
+Next: maintainer runs the T-108b, T-108c, T-108d and T-108e device test steps and sends the "Database …", "Search keys test" and
 "Database live test" lines; then T-108e (Movies and Series screens page from the database).

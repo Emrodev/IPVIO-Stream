@@ -420,3 +420,13 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `Catalog.report(c, key(url), force = true, live = ref)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108d device test steps".
 - Status: not device tested.
+
+### B-050 Browse pages from the playlist database in the test build only (T-108e, first part)
+
+- Expected: the release app's Browse view ("All movies", "Newly added", a provider category) works exactly as before (old path). In the test build, Browse lists of a provider category or a whole kind in the orders "Newly added", "A–Z", "Z–A" and "Playlist" come from the database: the same titles in the same order and the same count as the old path, the first screen without placeholders, the remembered title is focused again when coming back from the detail page, series cards show seasons and episodes, and holding a direction key shows no placeholders at normal key repeat. Before the list is shown the test build compares it with the old path; any difference writes "Browse database check: … same as list: no (position N), old path used" and the old list is shown. Filters and sorts the database cannot give (rating, year, genre, country, language, source, popularity, rating and year sorts, parental control, hidden broken titles, ignored or private categories, several playlists, a sublist, a portal) keep the old path ("Browse database: old path (…)"). Numbers only in the log.
+- Marker: `val browse: Boolean get() = write && BROWSE_IN_TEST_BUILD` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
+- Marker: `Diag.note(BrowseDbLogic.checkLine(ids.size, diff, full))` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Marker: `LaunchedEffect(paged, state.focused) { paged?.want(state.focused) }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (paged != null && paged.at(idx) == null)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108e device test steps".
+- Status: not device tested.

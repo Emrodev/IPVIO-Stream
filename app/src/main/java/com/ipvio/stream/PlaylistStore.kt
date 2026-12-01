@@ -121,6 +121,10 @@ object PlaylistStore {
         private set
     /** The language selection with which the shown titles were read. */
     @Volatile private var shownHidden: Set<String> = emptySet()
+    /** T-108e: the language choice the shown titles were read with (a database of another choice is not used). */
+    val hiddenNow: Set<String> get() = shownHidden
+    /** T-108e: a sublist filter is active (the shown titles are only part of the playlist). */
+    val sublistOn: Boolean get() = sublistFilter?.enabled == true
 
     /** All entries as the app shows them: without hidden languages and, with parental control active, without adult content. */
     val channels: List<Item>

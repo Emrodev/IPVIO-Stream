@@ -12,7 +12,7 @@ import java.io.ByteArrayOutputStream
  */
 object CatalogLogic {
     /** Raised whenever the schema or the meaning of a column changes; an older file is then rebuilt (it is a cache). */
-    const val SCHEMA_VERSION = 1
+    const val SCHEMA_VERSION = 2
 
     /** Titles per write transaction. */
     const val BATCH = 5_000
@@ -42,14 +42,17 @@ object CatalogLogic {
         "CREATE TABLE item(rowid INTEGER PRIMARY KEY, id TEXT NOT NULL, kind INTEGER NOT NULL, title TEXT NOT NULL, year INTEGER," +
             " url_pre INTEGER, url_suf TEXT, logo_pre INTEGER, logo_suf TEXT, grp INTEGER NOT NULL, ord INTEGER NOT NULL," +
             " quality TEXT, tvg_id TEXT, lang TEXT NOT NULL, src INTEGER NOT NULL, added INTEGER NOT NULL, tmdb INTEGER," +
-            " merge_key TEXT, rank_title INTEGER, rank_new INTEGER, rank_year INTEGER)",
+            " merge_key TEXT, rank_title INTEGER, rank_new INTEGER, rank_year INTEGER," +
+            // T-108e (schema 2): numbers for the Browse list (BrowseDbLogic): title group, merge group, language, duplicate
+            " tgrp INTEGER, mkid INTEGER, lid INTEGER, dup INTEGER)",
         "CREATE TABLE episodes(series INTEGER PRIMARY KEY, pre INTEGER NOT NULL, data BLOB NOT NULL)"
     )
 
     /** Created after all rows are written (faster than keeping them up to date row by row). */
     val INDEXES: List<String> = listOf(
         "CREATE INDEX item_id ON item(id)",   // not unique: the same address can be in several categories
-        "CREATE INDEX item_kgo ON item(kind, grp, ord)",
+        // T-108e (E3): covering, so the Browse id read of a category or a whole kind never touches the table
+        "CREATE INDEX item_kgo ON item(kind, grp, ord, tgrp, rank_new, mkid, lid, dup)",
         "CREATE INDEX item_kl ON item(kind, lang)",
         "CREATE INDEX item_rt ON item(kind, rank_title) WHERE rank_title IS NOT NULL",
         "CREATE INDEX item_rn ON item(kind, rank_new) WHERE rank_new IS NOT NULL",
@@ -61,12 +64,13 @@ object CatalogLogic {
     val DROP: List<String> = listOf("meta", "prefix", "grp", "item", "episodes").map { "DROP TABLE IF EXISTS $it" }
 
     const val INSERT_ITEM = "INSERT INTO item(rowid, id, kind, title, year, url_pre, url_suf, logo_pre, logo_suf, grp, ord, quality," +
-        " tvg_id, lang, src, added, tmdb, merge_key, rank_title, rank_new, rank_year) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        " tvg_id, lang, src, added, tmdb, merge_key, rank_title, rank_new, rank_year, tgrp, mkid, lid, dup)" +
+        " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
     const val INSERT_PREFIX = "INSERT INTO prefix(id, text) VALUES(?,?)"
     const val INSERT_GROUP = "INSERT INTO grp(id, kind, name, ord) VALUES(?,?,?,?)"
     const val INSERT_EPISODES = "INSERT INTO episodes(series, pre, data) VALUES(?,?,?)"
     const val INSERT_META = "INSERT OR REPLACE INTO meta(k, v) VALUES(?,?)"
-    const val UPDATE_RANKS = "UPDATE item SET rank_title = ?, rank_new = ?, rank_year = ? WHERE rowid = ?"
+    const val UPDATE_RANKS = "UPDATE item SET rank_title = ?, rank_new = ?, rank_year = ?, tgrp = ?, mkid = ?, lid = ?, dup = ? WHERE rowid = ?"
 
     // ------------------------------------------------------------------ sort orders (rank columns)
 
@@ -381,6 +385,9 @@ object CatalogLogic {
     fun byRowidsSql(n: Int): String = "SELECT $COLS FROM item WHERE rowid IN (${marks(n)})"
 
     /** All language versions of one title (T-099): same `merge_key` and kind, playlist order. Partial index `item_mk`. */
+    /** T-108e: the episode blocks of the series among [n] row numbers (Browse cards show seasons and episodes). */
+    fun episodesInSql(n: Int): String = "SELECT series, pre, data FROM episodes WHERE series IN (${marks(n)})"
+
     const val VERSIONS_SQL = "SELECT $COLS FROM item WHERE merge_key IS NOT NULL AND merge_key = ? AND kind = ? ORDER BY rowid"
 
     /** Episode block of a series by its row. */

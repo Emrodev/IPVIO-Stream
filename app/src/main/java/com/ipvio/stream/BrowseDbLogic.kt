@@ -1,0 +1,247 @@
+package com.ipvio.stream
+
+/**
+ * T-108e (first part): the Browse screen ("All movies", "Newly added", a provider category) from the playlist database.
+ * Pure logic, no Android imports, covered by JVM tests (`BrowseDbLogicTest`).
+ *
+ * How a Browse list is built from the database (decisions E1–E12 in `docs/tasks/T-108-playlist-database.md`):
+ * 1. **Id read** ([idsSql]): one query per opened list and per sort, only small numbers from the covering index
+ *    `item_kgo` (row number, title group, newest rank, merge group, language, duplicate flag). No title text is read.
+ * 2. **Selection** ([select]): the same steps the old path does on the in-memory list, on these numbers:
+ *    movies keep the first entry per title and language in playlist order (`PlaylistLogic.firstPerKey`, flag `dup`),
+ *    then one card per title across languages (T-099, `LangMergeLogic.merge`), then the sort.
+ * 3. **Pages** of [PAGE] cards are read by row number when the focus comes near them ([pagesFor]) and kept in a small cache
+ *    ([evict]); the cards are the same [Item]s as on the old path (episodes included, so series cards show their seasons).
+ */
+object BrowseDbLogic {
+    /** Cards per page read at once (two screens of the largest grid). */
+    const val PAGE = 60
+
+    /** Pages kept in memory per list (720 cards, well under 1 MB without episodes). */
+    const val MAX_PAGES = 12
+
+    /** Orders the database serves. The others need TMDB data, which is not in the database (E5). */
+    enum class Order { PROVIDER, TITLE, TITLE_DESC, NEW }
+
+    /** Browse sort index ([SORTS] in `BrowseScreen.kt`) → database order, or null (old path). */
+    fun orderOf(browseSort: Int): Order? = when (browseSort) {
+        0 -> Order.NEW
+        6 -> Order.TITLE
+        7 -> Order.TITLE_DESC
+        8 -> Order.PROVIDER
+        else -> null
+    }
+
+    // ------------------------------------------------------------------ id read
+
+    /**
+     * The id read of a category ([inCategory]) or of a whole kind. Arguments: kind, then category. `INDEXED BY` keeps SQLite
+     * on the covering index (every column is in it, so the table is never read); every number argument is cast (C2).
+     * SQLite 3.9.2 knows `INDEXED BY`; a file without the index fails the query and Browse keeps the old path.
+     */
+    fun idsSql(inCategory: Boolean): String =
+        "SELECT rowid, tgrp, rank_new, mkid, lid, dup FROM item INDEXED BY item_kgo WHERE kind = ${CatalogLogic.ARG}" +
+            (if (inCategory) " AND grp = ${CatalogLogic.ARG}" else "")
+
+    /** Rows of the id read as plain arrays (about 21 bytes per title, no objects). */
+    class Rows(capacity: Int) {
+        var size = 0
+            private set
+        var rowid = IntArray(capacity.coerceAtLeast(16)); private set
+        var tgrp = IntArray(rowid.size); private set
+        var rankNew = IntArray(rowid.size); private set
+        var mkid = IntArray(rowid.size); private set
+        var lid = IntArray(rowid.size); private set
+        var dup = BooleanArray(rowid.size); private set
+
+        fun add(rowid: Int, tgrp: Int, rankNew: Int, mkid: Int, lid: Int, dup: Boolean) {
+            if (size == this.rowid.size) grow()
+            this.rowid[size] = rowid; this.tgrp[size] = tgrp; this.rankNew[size] = rankNew
+            this.mkid[size] = mkid; this.lid[size] = lid; this.dup[size] = dup
+            size++
+        }
+
+        private fun grow() {
+            val n = rowid.size * 2
+            rowid = rowid.copyOf(n); tgrp = tgrp.copyOf(n); rankNew = rankNew.copyOf(n)
+            mkid = mkid.copyOf(n); lid = lid.copyOf(n); dup = dup.copyOf(n)
+        }
+    }
+
+    /**
+     * The row numbers of the list in display order.
+     * - [movies]: drop later entries of the same title and language (`dup`), as the old path does for movies only.
+     * - One card per title across languages: for a title with versions in several languages the first language of
+     *   [prefLids] that has a version, otherwise the language of the version first in playlist order (lowest row number);
+     *   every entry in that language stays, the other languages are dropped (`LangMergeLogic.merge`).
+     * - [order]: PROVIDER = playlist order; TITLE / TITLE_DESC = lower-case title, ties in playlist order in both
+     *   directions (as `sortedBy` / `sortedByDescending`, which are stable); NEW = newest first when at least one shown
+     *   title has a date (a row is dated when its newest rank is below [datedBelow]), otherwise reverse playlist order
+     *   (`RecentSortLogic.newestFirst`).
+     */
+    fun select(r: Rows, movies: Boolean, prefLids: IntArray, order: Order, datedBelow: Int): IntArray {
+        val n = r.size
+        val keep = BooleanArray(n) { !(movies && r.dup[it]) }
+        // merge groups: number of the lowest row, its language, more than one language, best preferred language
+        var maxMk = 0
+        for (i in 0 until n) if (r.mkid[i] > maxMk) maxMk = r.mkid[i]
+        val minRow = IntArray(maxMk + 1) { Int.MAX_VALUE }
+        val minLid = IntArray(maxMk + 1)
+        val anyLid = IntArray(maxMk + 1)
+        val multi = BooleanArray(maxMk + 1)
+        val pref = IntArray(maxMk + 1) { Int.MAX_VALUE }
+        for (i in 0 until n) {
+            if (!keep[i]) continue
+            val m = r.mkid[i].coerceAtLeast(0)
+            val l = r.lid[i]
+            if (anyLid[m] == 0) anyLid[m] = l else if (anyLid[m] != l) multi[m] = true
+            if (r.rowid[i] < minRow[m]) { minRow[m] = r.rowid[i]; minLid[m] = l }
+            val p = prefLids.indexOf(l)
+            if (p >= 0 && p < pref[m]) pref[m] = p
+        }
+        var kept = 0
+        for (i in 0 until n) {
+            if (!keep[i]) continue
+            val m = r.mkid[i].coerceAtLeast(0)
+            if (multi[m] && m > 0) {
+                val chosen = if (pref[m] != Int.MAX_VALUE) prefLids[pref[m]] else minLid[m]
+                if (r.lid[i] != chosen) { keep[i] = false; continue }
+            }
+            kept++
+        }
+        val newest = order == Order.NEW && (0 until n).any { keep[it] && r.rankNew[it] < datedBelow }
+        val keys = LongArray(kept)
+        var k = 0
+        for (i in 0 until n) {
+            if (!keep[i]) continue
+            val row = r.rowid[i]
+            val major: Long = when (order) {
+                Order.PROVIDER -> 0L
+                Order.TITLE -> r.tgrp[i].toLong()
+                Order.TITLE_DESC -> Int.MAX_VALUE.toLong() - r.tgrp[i]
+                Order.NEW -> if (newest) r.rankNew[i].toLong() else Int.MAX_VALUE.toLong() - row
+            }
+            keys[k++] = (major shl 32) or row.toLong()
+        }
+        keys.sort()
+        return IntArray(kept) { (keys[it] and 0xFFFFFFFFL).toInt() }
+    }
+
+    // ------------------------------------------------------------------ write side (schema 2 columns)
+
+    /**
+     * Writer pass for `mkid`, `lid` and `dup`, fed with the movies and series ordered by kind, `merge_key`, row number
+     * ([MERGE_PASS_SQL]). Same `merge_key` and kind = same merge group (`Item.mk`); a movie whose language already
+     * appeared earlier in its group is a duplicate (`PlaylistLogic.firstPerKey` with `mk + "|" + lang`).
+     * Language numbers start at 1 in the order first seen ([langs]).
+     */
+    class MergePass(rows: Int) {
+        val mkid = IntArray(rows + 1)
+        val lid = IntArray(rows + 1)
+        val dup = BooleanArray(rows + 1)
+        val langs = LinkedHashMap<String, Int>()
+        private var groups = 0
+        private var lastKind = -1
+        private var lastKey: String? = null
+        private val seen = HashSet<Int>()
+
+        fun add(rowid: Int, kind: Int, mergeKey: String?, lang: String) {
+            val l = langs.getOrPut(lang) { langs.size + 1 }
+            if (kind != lastKind || mergeKey != lastKey) { groups++; lastKind = kind; lastKey = mergeKey; seen.clear() }
+            mkid[rowid] = groups
+            lid[rowid] = l
+            if (!seen.add(l) && kind == CatalogLogic.kindCode(Kind.MOVIE)) dup[rowid] = true
+        }
+    }
+
+    /** Movies and series in merge-group order for [MergePass]. */
+    const val MERGE_PASS_SQL = "SELECT rowid, kind, merge_key, lang FROM item WHERE kind IN (1, 2) ORDER BY kind, merge_key, rowid"
+
+    /**
+     * Title groups: movies and series in title order (the same order as the TITLE rank), with the lower-case title.
+     * Equal titles get the same number ([TitlePass]), so a descending title sort can keep ties in playlist order.
+     */
+    const val TITLE_PASS_SQL = "SELECT rowid, substr(merge_key, 1, instr(merge_key, char(1)) - 1) FROM item" +
+        " WHERE kind IN (1, 2) ORDER BY kind, 2, rowid"
+
+    class TitlePass(rows: Int) {
+        val tgrp = IntArray(rows + 1)
+        private var n = 0
+        private var last: String? = null
+        private var started = false
+
+        fun add(rowid: Int, title: String?) {
+            if (!started || title != last) { n++; last = title; started = true }
+            tgrp[rowid] = n
+        }
+    }
+
+    /** `meta` value of the language numbers (in number order) and back. */
+    fun encodeLangs(langs: Map<String, Int>): String = langs.entries.sortedBy { it.value }.joinToString("\u0001") { it.key }
+
+    fun decodeLangs(s: String?): Map<String, Int> =
+        if (s.isNullOrEmpty()) emptyMap() else s.split('\u0001').withIndex().associate { (i, l) -> l to i + 1 }
+
+    const val K_LANGS = "lids"
+
+    // ------------------------------------------------------------------ pages and cache
+
+    /** Pages to have in memory for the focus at [focus]: its page, the one before and the next two (read ahead). */
+    fun pagesFor(focus: Int, total: Int, page: Int = PAGE): IntRange {
+        if (total <= 0) return IntRange.EMPTY
+        val last = (total - 1) / page
+        val p = (focus.coerceIn(0, total - 1)) / page
+        return (p - 1).coerceAtLeast(0)..(p + 2).coerceAtMost(last)
+    }
+
+    /** Pages to drop when more than [max] are kept: the farthest from the focus page first; wanted pages never. */
+    fun evict(kept: Collection<Int>, focus: Int, wanted: IntRange, max: Int = MAX_PAGES, page: Int = PAGE): List<Int> {
+        if (kept.size <= max) return emptyList()
+        val p = focus.coerceAtLeast(0) / page
+        return kept.filter { it !in wanted }.sortedByDescending { kotlin.math.abs(it - p) }.take(kept.size - max)
+    }
+
+    // ------------------------------------------------------------------ when the old path is kept
+
+    /** What the Browse view shows and how; the reason when the database cannot give the same list (E5–E7). */
+    class Want(
+        val sort: Int, val ratingFilter: Boolean, val yearFilter: Boolean, val genre: Boolean, val country: Boolean,
+        val lang: Boolean, val source: Boolean, val severalPlaylists: Boolean, val sublist: Boolean, val stalker: Boolean,
+        val hideAdult: Boolean, val hideBroken: Boolean, val ignored: Boolean, val privateWhole: Boolean
+    )
+
+    fun oldPathReason(w: Want): String? = when {
+        orderOf(w.sort) == null -> "sort"
+        w.ratingFilter || w.yearFilter || w.genre || w.country -> "filter"
+        w.lang -> "language filter"
+        w.source || w.severalPlaylists -> "several playlists"
+        w.sublist -> "sublist"
+        w.stalker -> "portal"
+        w.hideAdult -> "parental control"
+        w.hideBroken -> "broken titles hidden"
+        w.ignored -> "ignored categories"
+        w.privateWhole -> "private categories"
+        else -> null
+    }
+
+    // ------------------------------------------------------------------ test build check and Diagnostics lines
+
+    /** Position of the first difference between the old list's ids and the database list's ids, -1 when equal. */
+    fun firstDifference(old: List<String>, db: List<String>): Int {
+        val n = minOf(old.size, db.size)
+        for (i in 0 until n) if (old[i] != db[i]) return i
+        return if (old.size == db.size) -1 else n
+    }
+
+    /** Lists up to this size are compared in full in the test build; longer ones by count and the first [CHECK_HEAD]. */
+    const val CHECK_FULL = 50_000
+    const val CHECK_HEAD = 2_000
+
+    /** "Speed S2" line of the new path; numbers only. */
+    fun speedLine(ms: Long, titles: Int, idsMs: Long, rows: Int, firstPageMs: Long, scope: String): String =
+        "Speed S2: database list $ms ms, $titles titles ($scope, ids $idsMs ms for $rows rows, first page $firstPageMs ms)"
+
+    fun checkLine(titles: Int, diff: Int, full: Boolean): String =
+        "Browse database check: $titles titles, " + (if (full) "all compared" else "count and first $CHECK_HEAD compared") +
+            ", same as list: " + (if (diff < 0) "yes" else "no (position ${diff + 1}), old path used")
+}

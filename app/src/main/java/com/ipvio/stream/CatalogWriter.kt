@@ -43,6 +43,7 @@ class CatalogWriter private constructor(
     private var done = false
     private var inTx = false
     private var insertNs = 0L
+    private var langIds: Map<String, Int> = emptyMap()
 
     /** T-108c: packed search keys of movies and series, written next to the database ([SearchKeysLogic]). */
     private val keys = SearchKeysLogic.Writer(keysTmp)
@@ -116,6 +117,8 @@ class CatalogWriter private constructor(
             s.bindString(18, CatalogLogic.mergeKey(i.title, i.year))
             // Placeholder ranks of the same size as the final ones, so the rank pass does not move rows between pages
             for (col in 19..21) s.bindLong(col, rowid.toLong())
+            // T-108e: placeholders for title group, merge group and language (dup stays NULL for most rows)
+            s.bindLong(22, rowid.toLong()); s.bindLong(23, rowid.toLong()); s.bindLong(24, 1L)
         }
         s.executeInsert()
         counts.add(kind, i.lang, grp, i.added > 0)
@@ -179,13 +182,23 @@ class CatalogWriter private constructor(
             db.rawQuery(CatalogLogic.rankQuery(o), null).use { c -> while (c.moveToNext()) r[c.getInt(0)] = ++n }
             r
         }
+        // T-108e (E2): title groups, merge groups, language numbers and duplicate flags for the Browse id read
+        val tp = BrowseDbLogic.TitlePass(rows)
+        db.rawQuery(BrowseDbLogic.TITLE_PASS_SQL, null).use { c -> while (c.moveToNext()) tp.add(c.getInt(0), c.getString(1)) }
+        val mp = BrowseDbLogic.MergePass(rows)
+        db.rawQuery(BrowseDbLogic.MERGE_PASS_SQL, null).use { c ->
+            while (c.moveToNext()) mp.add(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3) ?: "")
+        }
+        langIds = mp.langs
         val up = db.compileStatement(CatalogLogic.UPDATE_RANKS)
         db.beginTransaction()
         try {
             for (rowid in 1..rows) {
                 if (ranks[0][rowid] == 0) continue   // live channel: no ranks
                 up.bindLong(1, ranks[0][rowid].toLong()); up.bindLong(2, ranks[1][rowid].toLong()); up.bindLong(3, ranks[2][rowid].toLong())
-                up.bindLong(4, rowid.toLong())
+                up.bindLong(4, tp.tgrp[rowid].toLong()); up.bindLong(5, mp.mkid[rowid].toLong()); up.bindLong(6, mp.lid[rowid].toLong())
+                if (mp.dup[rowid]) up.bindLong(7, 1L) else up.bindNull(7)
+                up.bindLong(8, rowid.toLong())
                 up.executeUpdateDelete()
             }
             db.setTransactionSuccessful()
@@ -208,6 +221,7 @@ class CatalogWriter private constructor(
             put("prefixes", prefixes.size.toString())
             put("hidden", CatalogLogic.encodeSet(hidden))
             put("keys", stamp.toString())
+            put(BrowseDbLogic.K_LANGS, BrowseDbLogic.encodeLangs(langIds))   // T-108e: language numbers of `lid`
             put("lang.counts", CatalogLogic.encodeMap(parsed.counts))
             put("lang.bytes", CatalogLogic.encodeMap(parsed.bytes))
             val r = parsed.report

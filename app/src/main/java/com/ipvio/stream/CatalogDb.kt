@@ -20,6 +20,14 @@ object CatalogSwitch {
 
     /** Screens read titles from the database. Off until T-108f. */
     const val READ = false
+
+    /**
+     * T-108e (E1): the Browse screen pages from the database in the test build only (it is the only build that writes the
+     * file). Set to false to put the test build's Browse back on the old path. Release builds never read the database.
+     */
+    private const val BROWSE_IN_TEST_BUILD = true
+
+    val browse: Boolean get() = write && BROWSE_IN_TEST_BUILD
 }
 
 /**

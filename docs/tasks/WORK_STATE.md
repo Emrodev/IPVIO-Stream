@@ -1,4 +1,29 @@
-Last update: 2026-12-01 (T-108d done on the branch: live channels, EPG addresses and catch-up details in the database, live read API with memory check, Diagnostics line in the test build; not device tested). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-01 (T-108e first part done on the branch: Browse pages from the playlist database in the test build, schema 2; not device tested). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-01 (T-108e, first part: Browse) – read this first
+
+Branch **`feature/T-108-playlist-database`**. No pull request yet (maintainer decides).
+
+Done (details and decisions E1–E12 in `docs/tasks/T-108-playlist-database.md`, section "T-108e – Browse from the database"):
+1. `BrowseDbLogic` (pure, new): id query on the covering index, selection equal to the old path (movie duplicates, one card per
+   title across languages, sorts "Newly added", "A–Z", "Z–A", "Playlist"), read ahead and page cache maths, old-path reasons.
+2. Schema 2: columns `tgrp`, `mkid`, `lid`, `dup`, wider `item_kgo`; written by `CatalogWriter` in the rank step. Old test
+   databases are ignored and rebuilt at the next load.
+3. `Catalog.browseIds/category/cards/idsOf`; `BrowseDb.kt` (`BrowseDbReq`, `BrowsePaged`, `BrowseDb.open`); `BrowseScreen` uses
+   it (skeleton cards for pages not read yet); callers `MainActivity` (provider category) and `HomeScreen` ("All", "Newly added").
+**Switch:** `CatalogSwitch.browse` = test build only; release neither writes nor reads. The test build compares every database
+list with the old list before showing it and keeps the old list on any difference (E9).
+**Open for the next parts:** filters as `WHERE` (E7), TMDB sorts (E5), whole-kind speed rule (E12), Categories, Home rows,
+Search, Detail, remaining readers.
+
+Tests: 53 JVM tests run locally (`BrowseDbLogicTest` 7/7 new, `CatalogLogicTest`, `CatalogReadLogicTest`, `CatalogLiveLogicTest`,
+`LangMergeLogicTest`), SQL on the host's SQLite 3.53 (500,000 rows). Behaviour check 111 markers, 0 missing (new B-050).
+CI: see the line below. **No device test.**
+
+**Next step:** maintainer installs the test APK, reloads the playlist once, runs "T-108e device test steps" and sends the lines
+"Speed S2: database list …", "Browse database check: …" and the old "Speed S2: category list filtered and sorted …" for the same
+list. Then the next part of T-108e (Categories screen) in a new chat. Next free task ID: **T-109**.
+
 
 ## HANDOFF 2026-12-01 (T-108d) – read this first
 
