@@ -874,7 +874,8 @@ TBD per stage (see the table). This planning step changes only documentation:
   `CatalogReadLogicTest`, `CatalogLiveLogicTest`, `LangMergeLogicTest`, the parser tests) run locally with the Kotlin 2.0.21
   compiler of the Gradle installation and JUnit 4.13.2: all green. Android files not compiled locally (no `android.jar`); CI:
   see WORK_STATE. Behaviour check: 124 markers, 0 missing (B-047 changed, new B-051, B-052, B-053). Protected check against
-  `origin/dev`: no change in protected identifiers. No device test.
+  `origin/dev`: no change in protected identifiers. CI run 46767703305 (workflow_dispatch on 61c5df7): unit tests and debug
+  build green, artifact `ipvio-stream-debug` = test APK. No device test.
 
 ## Status
 

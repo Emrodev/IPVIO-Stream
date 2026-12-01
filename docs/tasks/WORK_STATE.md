@@ -26,9 +26,9 @@ format or preference key renamed (new key `pl_db_<key>` in `ipvio`).
 
 Checks: 702 JVM tests of 107 classes that compile without Android, run locally (Kotlin 2.0.21, JUnit 4.13.2): green. Behaviour
 check 124 markers, 0 missing (B-047 changed; new B-051, B-052, B-053). Protected check against `origin/dev`: clean. English
-check: clean except one existing UI key line. CI: run 46767127533 (e7a7f44) green; final run see below. **No device test.**
+check: clean except one existing UI key line. CI: run 46767127533 (e7a7f44) and final run 46767703305 (61c5df7): unit tests and debug build green. **No device test.**
 
-**Test APK:** Actions > Build > run RUN_ID (workflow_dispatch on the branch), artifact **`ipvio-stream-debug`** (debug build,
+**Test APK:** Actions > Build > run **46767703305** (workflow_dispatch on the branch, commit 61c5df7; code identical to the branch head), artifact **`ipvio-stream-debug`** (debug build,
 app id `com.ipvio.stream.test`, own data next to the normal app).
 
 **What to test first on the PC (emulator):** install the test APK, add or reload the usual playlist (no language question;
