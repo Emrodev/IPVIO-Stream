@@ -394,10 +394,20 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-047 Playlist database: written only by the test build, never read before T-108f (T-108b)
 
-- Expected: the release app never writes `pl_<key>.db`; users see no change. The test build (debug, own app id) writes `pl_<key>.db` next to the old cache while a playlist is parsed; a cancelled or failed load, a full disk or any error leaves the previous file and the shown playlist unchanged. Nothing reads the database. Removing a playlist deletes its database.
+- Expected: the release app never writes `pl_<key>.db`; users see no change. The test build (debug, own app id) writes `pl_<key>.db` next to the old cache while a playlist is parsed; a cancelled or failed load, a full disk or any error leaves the previous file and the shown playlist unchanged. No screen reads the database (T-108c: only the test build's Diagnostics lines, B-048). Removing a playlist deletes its database.
 - Marker: `val write: Boolean get() = BuildConfig.DEBUG && WRITE_IN_TEST_BUILD` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
 - Marker: `const val READ = false` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
 - Marker: `val cw = CatalogWriter.start(c, key(url))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `CatalogDb.filesOf(db)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108b device test steps".
+- Status: not device tested.
+
+### B-048 Playlist database read test and search keys: test build only, numbers only (T-108c)
+
+- Expected: the release app shows and does nothing new. The test build writes the packed search keys `pl_<key>.keys` next to `pl_<key>.db` and, after a load and once per app start, writes the Diagnostics lines "Database: … MB, search keys … MB, … rows …", and after a load "Database read test: …" and "Search keys test: …". Numbers only: never an address, a title, a category name or a user's search. The lines are written in the background; the shown playlist, the screens and the search work exactly as before. Removing a playlist deletes its key file too.
+- Marker: `if (!CatalogSwitch.write) return` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `Catalog.report(c, key(u), force = false)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `CatalogDb.filesOf(db) + Catalog.keysFile(c, key(url))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (BuildConfig.DEBUG) throw IllegalStateException("Playlist database read on the main thread")` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108c device test steps".
 - Status: not device tested.

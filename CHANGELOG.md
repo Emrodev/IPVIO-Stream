@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal: read side of the playlist database (T-108c, ADR 0007): queries for categories, pages in the provider's or a sorted order without `OFFSET`, counts, titles by id, language versions and episodes, plus packed search keys (`pl_<key>.keys`, the same hits as today's search). Only the test build uses it, for three numbers-only lines in Settings > Diagnostics > Log ("Database: …", "Database read test: …", "Search keys test: …"); no screen reads the database and the release app behaves exactly as before. Not device tested yet
 - Internal: plan to store playlist titles in an on-device database instead of working memory, so very large playlists load on devices with little memory (T-108, ADR 0007, accepted). No app change yet.
 - Internal: storage layer of the playlist database (T-108b, ADR 0007): schema, writer fed by the playlist parser, rank columns per sort order, counts, episodes as one block per series. Only the test build writes the file (`pl_<key>.db`, next to the old cache); release builds never write it and nothing reads it, so the app behaves exactly as before. Not built, not device tested yet
 - Settings > Diagnostics > Log: timing lines starting with "Speed" (app start to first titles, category list sorted, search index and search, list read and parsed, stored list written, language choice applied). Numbers only, no addresses or search texts. They give the speed baseline of the current playlist path before the playlist database changes anything (T-108b). Not built, not device tested yet

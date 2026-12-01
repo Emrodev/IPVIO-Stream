@@ -404,6 +404,110 @@ Test build (debug, app "IPVIO Stream" with the id `com.ipvio.stream.test`):
 
 Each step: **not device tested.**
 
+## T-108c – read API (2026-12-01)
+
+Goal: the queries the screens will need, the packed search keys (R5) and a Diagnostics line with size and rows, without any
+change for users. `CatalogSwitch.READ` stays `false`: no screen reads the database. Only the test build (the only build that
+writes it) reads it, in the background, for Diagnostics lines. The maintainer left all technical choices to the assistant;
+each one is recorded here with its reason.
+
+### What was added
+
+- `CatalogLogic` (pure, JVM tests): `Row`, `rowFor` (writer side) and `toItem` (reader side, its inverse), page SQL per sort
+  order with keyset paging, `Page`, position maths (`keyBefore`, `indexOfKey`, `rankBase`, `pageOf`, `window`), id chunks
+  and result order, language versions (`mergeKeyOfMk`, `firstPerLang`), episodes back into `EpisodeTable` (`episodeTable`),
+  counts from `meta` (`MetaCounts`), the Diagnostics line (`sizeLine`).
+- `Catalog` (Android): one read-only connection per database file, opened on first use and closed when the file is replaced
+  or deleted (`drop`). Queries: `categories(kind)`, `count`, `page` (category or whole kind; provider, A–Z, newest, year;
+  both directions), `pageAt` (page at a display position), `byId` (optionally with episodes), `byIds`, `byRowids`,
+  `versions(mk)`, `episodes(id)`, `search(q)`, `rowCount()`. `CatalogProbe` (test build): read test after a load.
+- `SearchKeysLogic` (pure, JVM tests): writer, file format, reader (memory-mapped or arrays), search with the same results as
+  `SearchIndex.find` for movies and series, typo pass included.
+- `CatalogWriter`: writes `pl_<key>.keys` with the database (stamp in `meta` `keys`); `PlaylistStore`: deletes the key file with
+  the playlist, starts the Diagnostics lines (test build only).
+
+### Decisions (assistant, maintainer left the choice; best balance of stability, speed, memory and risk)
+
+| # | Decision | Reason |
+|---|---|---|
+| C1 | **Read API split:** SQL texts, row conversion and paging maths in `CatalogLogic` (pure); cursors, the connection and threads in `Catalog`. The writer now builds its row with `CatalogLogic.rowFor`, the reader turns it back with `toItem`. | Writer and reader share one tested encoding; a round-trip test proves that a stored title gives the same `Item` (same id, so favorites, history and resume positions match) and the same `Item.mk`. |
+| C2 | **Number arguments are cast:** every number in a page query is `CAST(? AS INTEGER)`. | **Found on the host before any device run:** Android's `rawQuery` binds every argument as text. A plain column converts the text (affinity), but `+kind = ?` and `+rank_title > ?` (used to steer the index choice) compare an integer with a text and matched nothing: those pages were empty. With the cast all 32 page variants return exactly the expected order (see "Host check"). A test forbids a bare `?` next to a `+column`. |
+| C3 | **Packed search keys memory-mapped:** the key file is mapped, and the search copies 64 KB pieces into one reused array and scans that (the inner loop never calls the mapped buffer per byte). If mapping fails, the keys are read into arrays. Switch: `Catalog.MAPPED_KEYS`. | Host, 500,000 titles: the same speed as arrays (table below), 0.13 MB Java heap instead of 10.9 MB, opening in 0.1 ms instead of 19 ms. Per-byte access to a mapped buffer is slow on older Android runtimes (**unverified** on a device), the piece copy avoids it. The device line "Search keys test" compares both; if mapped is more than 20 % slower there, `MAPPED_KEYS` is set to false. |
+| C4 | **Key file:** `pl_<key>.keys` next to the database, written while the database is written. Keys of movies and series go to two temporary part files (`.keys.tmp.1.tmp`, `.keys.tmp.2.tmp`), so the writer keeps only 4 bytes per title in memory. Layout: header with a stamp, then per kind row numbers, key starts and the UTF-8 keys. The same stamp is stored in `meta` (`keys`); the key file is renamed into place after the database, and a file with another stamp is ignored. | A crash between the two renames leaves an old key file that is never used with the new database. New file name only, nothing renamed (protected areas). The files start with `pl_` and end in `.tmp` while unfinished, so the existing "Playlist cache" size and the two-day clean-up cover them. |
+| C5 | **Positions without counting:** `ord` is 1 … n inside a category and the ranks of a kind are `base … base + n − 1` (movies first, series after them). For a category in provider order and a whole kind in a rank order, the page at any position is one keyset query, and the position of a title follows from its key. A whole kind in provider order and a category in a rank order page forward from a key (their keys have gaps). | Restoring the remembered title (B-001, B-002) and jumping in a long grid without `OFFSET` (design rule 2). |
+| C6 | **Category in a rank order:** no new index in this stage. The query uses `(kind, grp, ord)` and sorts the category. | Host: small categories under 0.1 ms; an 85,000-title category 19–52 ms per page (temporary sort). On a stick this can miss S2 (150 ms). The test build's read test reports "category A-Z" for the largest movie category on the device. Rule for T-108e: above 100 ms there, add `(kind, grp, rank_*)` indexes (schema version 2, the file is rebuilt; about 7.5 MB per index at 500,000 titles). |
+| C7 | **Id lookups:** `byId`/`byIds` return the first row of an id in playlist order (the same address can be in several categories), in the order the ids were asked, in chunks of 500 (SQLite 3.9.2 allows 999 arguments). | Same as `firstOrNull { it.id == id }` on the list today. **Finding for T-108e:** `Boomer.kt` and `HomeScreen.kt` use `associateBy { it.id }` (the last row wins); each screen keeps its own rule when it moves. |
+| C8 | **Language versions** by `merge_key` and kind, the first row per language in playlist order. | The same as `LangMergeLogic.versions`. Live channels have no versions stored. |
+| C9 | **Episodes** are never read by a page (design rule 6); `byId(id, withEpisodes = true)` and `episodes(id)` read the block and return an `EpisodeTable`. | **Finding for T-108e:** cards show the season count (`seasonCount`), which needs the block; series pages either read the blocks of the page (one query) or a season count column is added. |
+| C10 | **Diagnostics line** through `Diag.note` (Settings > Diagnostics > Log), English, numbers only, test build only: "Database: … MB, search keys … MB, N rows (live, movies, series), N episodes, N categories, counted in N ms" once per app start and after every load; after a load also "Database read test: …" and "Search keys test: …" with timings. Runs on the background dispatcher (`BgWork.io`). `rows` is counted in the file and compared with `meta` ("expected N" when they differ). | No new UI text (no translation), no address, title, category name or user search. The read test gives device numbers for the new path before any screen uses it (Rule 0). |
+| C11 | **Main thread:** every read checks the thread; the test build stops with an error, a release build writes one Diagnostics line and goes on. One connection per file with a read/write lock, so `drop` never closes a connection during a query. | Design rules 1 and 9. A non-WAL Android database has one connection anyway. |
+| C12 | **Not in this stage:** filters (hidden languages, parental control, broken titles, ignored and private categories) as `WHERE` conditions, Home rows (newest, TMDB ids, genres), TMDB id lookups, live channels. | The file holds only the shown languages today (B14); the filters differ per screen and are tested with the screen in T-108e; live channels are T-108d. |
+
+### Measurements (host, indication only; a stick is many times slower, factor unknown)
+
+Packed search keys, generated list of T-108a, 500,000 titles (469,768 movies and series), two runs, median of 5 per value:
+
+| | Value |
+|---|---|
+| Key file | 10.9 MB, 23 bytes per title, written in 0.5 s |
+| Open: arrays / mapped | 18.6–18.7 ms / 0.07–0.12 ms |
+| Java heap: arrays / mapped | 10.9 MB / 0.13 MB |
+
+| Search (µs) | `SearchIndex` today | arrays | mapped, 64 KB pieces (C3) | mapped, per byte (exact pass only) |
+|---|---|---|---|---|
+| "night" (23,000 hits) | 28,400–31,300 | 10,400–11,800 | 13,600–23,000 | 11,000–11,900 |
+| "amelie" (23,000 hits) | 13,700–29,200 | 12,900–13,300 | 13,900–14,100 | 14,800–15,700 |
+| "the last" (283 hits) | 9,800–10,200 | 9,600–10,400 | 9,500–10,900 | 12,000–12,100 |
+| "e" (326,000 hits) | 32,300–34,300 | 11,400–11,800 | 13,100–13,200 | 19,800–20,700 |
+| "xqzv" (no hit, typo pass) | 115,800–122,400 | 122,900–125,500 | 99,900–148,700 | not comparable |
+
+The hits are identical to `SearchIndex.find` (checked in every run and in `SearchKeysLogicTest`). The typo pass costs the same
+as today. On the JVM the per-byte access is fast because of the JIT; Android's runtime is the open point (device line).
+
+Host check of the SQL (Python `sqlite3` 3.53, 200,000 rows, arguments bound as text like Android): all 32 page variants (4
+orders × category/whole kind × 2 directions, movies and series) paged with the real statement texts give exactly the order of a
+plain `ORDER BY`; plans: category provider order `item_kgo` (0.04–1.5 ms per page), whole kind `rowid` or `item_rt/rn/ry`
+(0.3–3 ms), category in a rank order `item_kgo` plus a temporary sort (C6). Id, row number, version and episode lookups use
+`item_id`, the row number, `item_mk` and the episode key. Running the statements in a real SQLite 3.9 was not possible here.
+
+### Low-end profile check (256 MB heap, minSdk 24)
+
+- Release build: no new work (the report returns at once; the writer is off; no file is read).
+- Test build while reading: prefixes (at most 4,096 short strings, under 1 MB), categories (about 100 B each), counts per
+  category as two int arrays, one page of 60 titles (about 35 KB). Search keys mapped: 0.13 MB heap (arrays fallback: about
+  23 B per title, 11 MB at 500,000). SQLite's page cache is native memory. The read test runs at background priority.
+- Writing: 4 bytes per title more for the key row numbers (2 MB at 500,000), key text goes straight to disk.
+- SQL: only SQLite 3.9.2 features (`CatalogLogicTest` checks every statement, also no `OFFSET`); `CAST` exists in every version.
+
+### Speed table (Rule 0)
+
+| Point | Old path | New path | Note |
+|---|---|---|---|
+| All S1–S10 | not touched | not touched | no screen reads the database; release unchanged |
+| S2, S4, S10 (preview) | – | test build: "Database read test", "Search keys test" | device numbers for T-108e; not used by a screen yet |
+
+### T-108c device test steps
+
+Release build (what users get):
+1. Load or reload a playlist, open Movies, a category and search. Settings > Diagnostics > Log: **no** line starting with
+   "Database" or "Search keys". Everything looks and works as before.
+
+Test build (debug, app id `com.ipvio.stream.test`):
+2. Reload a playlist (a large one if possible). After "Database test write: …" the log shows "Database: … MB, search keys … MB,
+   N rows (live …, movies …, series …), … episodes, … categories, counted in … ms". N must equal the titles of "Database test
+   write" and the line must **not** contain "expected".
+3. A little later: "Database read test: first page … ms, category A-Z … ms, deep A-Z page … ms, newest … ms, … by id … ms,
+   versions … ms, … episodes … ms" and "Search keys test: … titles, … MB, load arrays … ms, load mapped … ms; many hits (…)
+   arrays … ms, mapped … ms; no hit arrays … ms, mapped … ms". Please send both lines (they decide C3 and C6).
+4. Close the app completely and start it again: one "Database: …" line (no read test). The app must not close.
+5. Search, Movies and Series behave exactly as before (the screens still use the old path).
+6. Remove the playlist (Settings > Playlists): "Playlist cache" in Settings > Memory goes down by the database and key size.
+7. Optional with a computer (adb): `adb shell run-as com.ipvio.stream.test ls -l files/` shows `pl_<number>.db` and
+   `pl_<number>.keys` after a finished load, and no `.keys.tmp` or `.tmp` part files.
+8. Start a reload and cancel it during "reading titles": no new "Database: …" line from that load; the previous files stay.
+
+Each step: **not device tested.**
+
 ## Changes
 
 TBD per stage (see the table). This planning step changes only documentation:
@@ -469,11 +573,19 @@ TBD per stage (see the table). This planning step changes only documentation:
   hand-written stubs of the Android classes they use (not the real `android.jar`). The schema, rank and page SQL ran on the
   host's SQLite with 4,000 rows: rank orders equal the app's sorts, pages use the indexes. Not run through Gradle or CI yet.
   No device test. Behaviour check: 100 markers, 0 missing (new B-046, B-047).
-- Stages T-108c to T-108g: not run.
+- T-108c (2026-12-01): `CatalogLogicTest` 16/16, `CatalogReadLogicTest` 12/12, `SearchKeysLogicTest` 5/5, `SearchLogicTest`
+  3/3, `PlaylistMeasureTest` 5/5 (small part), `SearchKeysMeasureTest` (measurement with `IPVIO_MEASURE=1`, two runs, results
+  above) run locally with the Kotlin 2.0.21 compiler of the Gradle installation and JUnit 4.13.2 (stub of `Models.kt` up to
+  `StringPool`). `Catalog`, `CatalogDb` and `CatalogWriter` type-checked against hand-written stubs of the Android classes
+  (not the real `android.jar`). SQL checked on the host's SQLite 3.53 (see "Host check"); this found and fixed C2. Gradle
+  build and unit tests in CI: see WORK_STATE. No device test. Behaviour check: 104 markers, 0 missing (new B-048).
+- Stages T-108d to T-108g: not run.
 
 ## Status
 
 Needs maintainer approval before implementation of each stage (storage format, IPTV core, CLAUDE.md sections 5 and 6).
 Option C approved in principle by the maintainer on 2026-12-01. T-108a done (measurements, no app change); decisions recorded in
-"Decisions after T-108a". T-108b done on the branch (timing lines; storage layer written by the test build only, nothing reads
-it); not built, not device tested. Next: T-108c (read API `Catalog`, packed search keys, Diagnostics line with size and rows).
+"Decisions after T-108a". T-108b done on the branch (timing lines; storage layer written by the test build only). T-108c done
+on the branch (read API `Catalog`, packed search keys memory-mapped, Diagnostics lines in the test build; no screen reads the
+database); not device tested. Next: maintainer runs the T-108b and T-108c device test steps and sends the "Database …" and
+"Search keys test" lines; then T-108d (live channels from the database).

@@ -662,8 +662,9 @@ object PlaylistStore {
         bumpGen(url)
         if (url.startsWith("file://")) runCatching { File(java.net.URI(url)).takeIf { it.path.contains("/imports/") }?.delete() }
         val db = CatalogDb.file(c, key(url))   // T-108b: playlist database and the files SQLite may leave next to it
+        Catalog.drop(db)   // T-108c: close a read connection first; the packed search keys go with the database
         val main = listOf(cacheFile(c, url), gzFile(c, url), rawFile(c, url), partFile(c, url), infoFile(c, url), Catchup.file(c, url), stalkerMoreFile(c, url)) +
-            CatalogDb.filesOf(db)
+            CatalogDb.filesOf(db) + Catalog.keysFile(c, key(url))
         (main + main.map { tmp(it) }).forEach { runCatching { it.delete() } }
     }
 
@@ -1193,7 +1194,10 @@ object PlaylistStore {
         SpeedLog.since("S7", "list read and parsed", t0 + (cw?.insertMs ?: 0L), parsed.items.size)
         if (cw != null) {
             val t1 = SpeedLog.now()
-            if (cw.finish(parsed, hidden)) SpeedLog.since("S7", "database written", t1 - cw.insertMs, parsed.items.size)
+            if (cw.finish(parsed, hidden)) {
+                SpeedLog.since("S7", "database written", t1 - cw.insertMs, parsed.items.size)
+                Catalog.report(c, key(url), force = true)   // T-108c: size, rows and read test in Diagnostics (background)
+            }
         }
         return Built(parsed, hidden)
     }
@@ -1245,6 +1249,7 @@ object PlaylistStore {
         primaryItems = filteredBySublist; primaryUrl = u; primaryEpg = epg; primaryOrder = order
         rebuild(c)
         SpeedLog.firstTitles(items.size)   // T-108b: S1 timing line, once per app start
+        Catalog.report(c, key(u), force = false)   // T-108c: test build only, size and rows of the database once per app start
     }
 
     /** Set the active sublist for the playlist at [url] before it is loaded. [null] = full playlist. */

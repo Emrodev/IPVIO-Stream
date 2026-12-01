@@ -12,7 +12,15 @@ class CatalogLogicTest {
     private val allSql = CatalogLogic.TABLES + CatalogLogic.INDEXES + CatalogLogic.DROP + listOf(
         CatalogLogic.INSERT_ITEM, CatalogLogic.INSERT_PREFIX, CatalogLogic.INSERT_GROUP, CatalogLogic.INSERT_EPISODES,
         CatalogLogic.INSERT_META, CatalogLogic.UPDATE_RANKS
-    ) + CatalogLogic.Order.values().map { CatalogLogic.rankQuery(it) }
+    ) + CatalogLogic.Order.values().map { CatalogLogic.rankQuery(it) } +
+        // T-108c: read queries
+        CatalogLogic.Sort.values().flatMap { s ->
+            listOf(true, false).flatMap { cat -> listOf(true, false).map { rev -> CatalogLogic.pageSql(s, cat, rev) } }
+        } + listOf(
+            CatalogLogic.byIdsSql(1), CatalogLogic.byIdsSql(CatalogLogic.MAX_ARGS), CatalogLogic.byRowidsSql(3),
+            CatalogLogic.VERSIONS_SQL, CatalogLogic.EPISODES_SQL, CatalogLogic.EPISODES_BY_ID_SQL, CatalogLogic.META_SQL,
+            CatalogLogic.PREFIX_SQL, CatalogLogic.GROUPS_SQL, CatalogLogic.COUNT_SQL
+        )
 
     @Test
     fun sqlUsesOnlyWhatAndroid7Understands() {
@@ -23,6 +31,7 @@ class CatalogLogicTest {
             val u = s.uppercase()
             for (b in banned) assertFalse("$b in: $s", u.contains(b))
             assertFalse("row value in: $s", rowValue.containsMatchIn(s))
+            assertFalse("OFFSET in: $s", u.contains("OFFSET"))   // design rule 2: keyset paging only
         }
     }
 

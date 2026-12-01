@@ -202,6 +202,323 @@ object CatalogLogic {
         "Database test write: $titles titles, $episodes episodes, ${bytes / 1_000_000} MB, insert $insertMs ms, " +
             "ranks $rankMs ms, indexes $indexMs ms"
 
+    // ------------------------------------------------------------------ T-108c: reading (rows, queries, paging)
+
+    /**
+     * Columns every title query reads, in this order (see [Row]). Only what a card or a lookup needs (design rule 6): no
+     * episodes, no rank columns, no `merge_key`. A page query adds its key column as column [COLS_N].
+     */
+    const val COLS = "rowid, id, kind, title, year, url_pre, url_suf, logo_pre, logo_suf, grp, quality, tvg_id, lang, src, added, tmdb"
+    const val COLS_N = 16
+
+    /** Rows per page; a TV grid shows about 18–30 covers, so one page is two screens (design rule 3). */
+    const val PAGE = 60
+
+    /**
+     * Most `?` in one statement. SQLite 3.9.2 allows 999 (SQLITE_MAX_VARIABLE_NUMBER); 500 leaves room and keeps one
+     * statement text per chunk size small.
+     */
+    const val MAX_ARGS = 500
+
+    /** One stored title as read from a cursor (plain values, no Android types), turned into an [Item] by [toItem]. */
+    class Row(
+        val rowid: Long, val id: String, val kind: Int, val title: String, val year: Int?,
+        val urlPre: Int, val urlSuf: String?, val logoPre: Int, val logoSuf: String?, val grp: Int,
+        val quality: String?, val tvgId: String?, val lang: String, val src: Int, val added: Long, val tmdb: Int
+    )
+
+    /**
+     * The [Item] of a stored row, equal to the one the parser built (same id, so favorites, history and resume positions
+     * match). [prefix] gives the text of a prefix id, [group] the name of a category id. Null when the row cannot be
+     * rebuilt (unknown kind, prefix or category: a damaged file), so the caller skips it instead of showing a broken title.
+     */
+    fun toItem(r: Row, prefix: (Int) -> String?, group: (Int) -> String?, episodes: List<Episode> = emptyList()): Item? {
+        val kind = kindOf(r.kind) ?: return null
+        val g = group(r.grp) ?: return null
+        val up = if (r.urlPre == 0) null else (prefix(r.urlPre) ?: return null)
+        val lp = if (r.logoPre == 0) null else (prefix(r.logoPre) ?: return null)
+        // the writer stores the end of a logo whenever the title has one ("" when the logo is exactly a prefix)
+        val logo = if (r.logoSuf == null) null else join(lp, r.logoSuf)
+        return Item(
+            id = r.id, kind = kind, title = r.title, year = r.year, url = join(up, r.urlSuf), logo = logo, group = g,
+            episodes = episodes, quality = r.quality, tvgId = r.tvgId, lang = r.lang, src = r.src, added = r.added, tmdb = r.tmdb
+        )
+    }
+
+    /**
+     * The stored form of [i] (writer side of [toItem]): address and logo split into prefix id and end. An empty address
+     * stores no end; a logo stores its end whenever it exists ("" when the logo is exactly a prefix).
+     */
+    fun rowFor(i: Item, rowid: Long, grp: Int, prefixes: PrefixTable): Row {
+        var up = 0; var us: String? = null
+        if (i.url.isNotEmpty()) { up = prefixes.idOf(i.url); us = prefixes.suffix(i.url, up) }
+        var lp = 0; var ls: String? = null
+        i.logo?.let { logo -> lp = prefixes.idOf(logo); ls = prefixes.suffix(logo, lp) }
+        return Row(rowid, i.id, kindCode(i.kind), i.title, i.year, up, us, lp, ls, grp, i.quality, i.tvgId, i.lang, i.src, i.added, i.tmdb)
+    }
+
+    /** Sort orders of a page. PROVIDER = the playlist's order; the others use the rank columns ([Order]). */
+    enum class Sort { PROVIDER, TITLE, NEW, YEAR }
+
+    /**
+     * Key column of a page. In a category the provider order is `ord` (1, 2, … per category); over a whole kind it is the
+     * playlist position (`rowid`).
+     */
+    fun keyColumn(s: Sort, inCategory: Boolean): String = when (s) {
+        Sort.PROVIDER -> if (inCategory) "ord" else "rowid"
+        Sort.TITLE -> "rank_title"
+        Sort.NEW -> "rank_new"
+        Sort.YEAR -> "rank_year"
+    }
+
+    /**
+     * B7 (c): a list without any added date is shown in reverse playlist order by today's "newest" sort, so the reader
+     * pages `rank_new` backwards when no title of the scope ([dated] = `dated.k<kind>` or `dated.g<category>`) has a date.
+     */
+    fun effectiveReverse(s: Sort, reverse: Boolean, dated: Int): Boolean = if (s == Sort.NEW && dated == 0) !reverse else reverse
+
+    /**
+     * Keyset page (design rule 2, no `OFFSET`): the next [limit] titles after the key `?` (before it when [reverse]).
+     * Arguments in this order: kind, category (only when [inCategory]), key. Fetch `PAGE + 1` rows to know whether more
+     * follow ([Page.of]). SQLite 3.9.2 rules (R4): no row values; every key is one unique column, so one comparison is
+     * enough.
+     * - Category in provider order: index `(kind, grp, ord)`.
+     * - Category in a rank order: the unary `+` keeps SQLite off the `(kind, rank_*)` index (that would walk the whole
+     *   kind to find one category's rows) and makes it use `(kind, grp, ord)` and sort the category (B12).
+     * - Whole kind in a rank order: index `(kind, rank_*)`; the `IS NOT NULL` term matches the partial index on every
+     *   SQLite version (3.9.2 does not know every implied term).
+     * - Whole kind in provider order: `+kind` keeps SQLite on the `rowid` order (instead of sorting a whole kind).
+     */
+    fun pageSql(s: Sort, inCategory: Boolean, reverse: Boolean, limit: Int = PAGE + 1): String {
+        val key = keyColumn(s, inCategory)
+        val cmp = if (reverse) "<" else ">"
+        val dir = if (reverse) " DESC" else ""
+        val where = when {
+            inCategory && s == Sort.PROVIDER -> "kind = $ARG AND grp = $ARG AND $key $cmp $ARG"
+            inCategory -> "kind = $ARG AND grp = $ARG AND +$key $cmp $ARG"
+            s == Sort.PROVIDER -> "+kind = $ARG AND rowid $cmp $ARG"
+            else -> "kind = $ARG AND $key IS NOT NULL AND $key $cmp $ARG"
+        }
+        val order = if (inCategory && s != Sort.PROVIDER) "+$key$dir" else "$key$dir"
+        return "SELECT $COLS, $key FROM item WHERE $where ORDER BY $order LIMIT $limit"
+    }
+
+    /**
+     * A number argument. Android's `rawQuery` binds every argument as text. A plain column compares a text argument as a
+     * number (column affinity), but `+column` has no affinity and an integer never equals or exceeds a text, so such a
+     * page came back empty (found on the host before any device run). The cast makes every key comparison numeric and
+     * still lets SQLite use the index.
+     */
+    const val ARG = "CAST(? AS INTEGER)"
+
+    /** Key before the first page: every key is at least 1. */
+    fun startKey(reverse: Boolean): Long = if (reverse) Long.MAX_VALUE else 0L
+
+    /**
+     * One page: [rows] in display order, [keys] their key values (the last one is the cursor of the next page), [more] =
+     * further rows follow.
+     */
+    class Page<T>(val rows: List<T>, val keys: LongArray, val more: Boolean) {
+        val last: Long? get() = if (keys.isEmpty()) null else keys[keys.size - 1]
+
+        companion object {
+            /** From `limit + 1` fetched rows: the extra row only says that more follow. */
+            fun <T> of(fetched: List<T>, keyOf: (T) -> Long, limit: Int = PAGE): Page<T> {
+                val more = fetched.size > limit
+                val rows = if (more) fetched.subList(0, limit) else fetched
+                return Page(rows, LongArray(rows.size) { keyOf(rows[it]) }, more)
+            }
+        }
+    }
+
+    /**
+     * Position maths without counting rows. Keys are dense where they can be:
+     * - `ord` is 1 … n inside a category (the writer counts per category);
+     * - ranks are 1 … n over movies and series together, movies first, so a kind's ranks are `base … base + n - 1`
+     *   ([rankBase]).
+     * For these scopes the title at display position [index] (0 = first shown) is reached with one keyset query and its
+     * position is known from its key (restoring the remembered title, B-001/B-002). Returns null where keys have gaps
+     * (whole kind in provider order: `rowid` also counts the other kinds; a category in a rank order).
+     */
+    fun keyBefore(s: Sort, inCategory: Boolean, reverse: Boolean, index: Int, total: Int, base: Long): Long? {
+        if (index < 0 || index > total) return null
+        val dense = (inCategory && s == Sort.PROVIDER) || (!inCategory && s != Sort.PROVIDER)
+        if (!dense) return null
+        val first = if (inCategory) 1L else base   // smallest key of the scope
+        return if (!reverse) first + index - 1 else first + total - index
+    }
+
+    /** Display position of the title with [key] in a dense scope (see [keyBefore]); null when keys have gaps. */
+    fun indexOfKey(s: Sort, inCategory: Boolean, reverse: Boolean, key: Long, total: Int, base: Long): Int? {
+        val dense = (inCategory && s == Sort.PROVIDER) || (!inCategory && s != Sort.PROVIDER)
+        if (!dense) return null
+        val first = if (inCategory) 1L else base
+        val i = if (!reverse) key - first else first + total - 1 - key
+        return if (i in 0 until total) i.toInt() else null
+    }
+
+    /** Smallest rank of [kind]: movies are ranked first, series after all movies (see [rankQuery]). */
+    fun rankBase(kind: Kind, movies: Int): Long = if (kind == Kind.SERIES) movies + 1L else 1L
+
+    /** Page number of display position [index]. */
+    fun pageOf(index: Int, size: Int = PAGE): Int = if (index <= 0) 0 else index / size
+
+    /**
+     * Pages to hold in memory around the focused page (design rule 3: the visible page and [radius] neighbours on each
+     * side), within `0 … last page`. Everything else may be dropped from the page cache.
+     */
+    fun window(page: Int, total: Int, size: Int = PAGE, radius: Int = 1): IntRange {
+        if (total <= 0) return IntRange.EMPTY
+        val last = (total - 1) / size
+        val p = page.coerceIn(0, last)
+        return maxOf(0, p - radius)..minOf(last, p + radius)
+    }
+
+    /** Statement text for [n] ids: `WHERE id IN (?, …)`, first row per id in playlist order. */
+    fun byIdsSql(n: Int): String = "SELECT $COLS FROM item WHERE id IN (${marks(n)}) ORDER BY rowid"
+
+    /** Statement text for [n] row numbers (search hits, pages kept by row number). */
+    fun byRowidsSql(n: Int): String = "SELECT $COLS FROM item WHERE rowid IN (${marks(n)})"
+
+    /** All language versions of one title (T-099): same `merge_key` and kind, playlist order. Partial index `item_mk`. */
+    const val VERSIONS_SQL = "SELECT $COLS FROM item WHERE merge_key IS NOT NULL AND merge_key = ? AND kind = ? ORDER BY rowid"
+
+    /** Episode block of a series by its row. */
+    const val EPISODES_SQL = "SELECT pre, data FROM episodes WHERE series = ?"
+
+    /** Episode block of a series by the title's id (detail page). */
+    const val EPISODES_BY_ID_SQL = "SELECT e.pre, e.data FROM item i JOIN episodes e ON e.series = i.rowid WHERE i.id = ? AND i.kind = 2" +
+        " ORDER BY i.rowid LIMIT 1"
+
+    const val META_SQL = "SELECT k, v FROM meta"
+    const val PREFIX_SQL = "SELECT id, text FROM prefix"
+    const val GROUPS_SQL = "SELECT id, kind, name, ord FROM grp ORDER BY ord"
+    const val COUNT_SQL = "SELECT count(*) FROM item"
+
+    private fun marks(n: Int): String {
+        require(n in 1..MAX_ARGS) { "ids" }
+        val sb = StringBuilder(n * 2)
+        for (i in 0 until n) { if (i > 0) sb.append(','); sb.append('?') }
+        return sb.toString()
+    }
+
+    /** Ids in chunks of at most [MAX_ARGS]; duplicates removed, first occurrence kept. */
+    fun <T> chunks(ids: Collection<T>, max: Int = MAX_ARGS): List<List<T>> = LinkedHashSet(ids).toList().chunked(max)
+
+    /**
+     * Results of an id lookup in the order the ids were asked for (favorites, history, My list keep their own order);
+     * an id with several rows (the same address in several categories) gives its first row in playlist order, as
+     * `firstOrNull { it.id == id }` does on the list today. Missing ids are left out.
+     */
+    fun <T> inRequestOrder(ids: List<String>, rows: List<T>, idOf: (T) -> String): List<T> {
+        val first = HashMap<String, T>(rows.size * 2)
+        for (r in rows) { val k = idOf(r); if (!first.containsKey(k)) first[k] = r }
+        val out = ArrayList<T>(ids.size)
+        val seen = HashSet<String>()
+        for (id in ids) if (seen.add(id)) first[id]?.let { out.add(it) }
+        return out
+    }
+
+    /** Rows by row number in the order asked for ([rowids], e.g. search hits). */
+    fun <T> inRowidOrder(rowids: LongArray, rows: List<T>, rowidOf: (T) -> Long): List<T> {
+        val m = HashMap<Long, T>(rows.size * 2)
+        for (r in rows) m[rowidOf(r)] = r
+        val out = ArrayList<T>(rowids.size)
+        for (r in rowids) m[r]?.let { out.add(it) }
+        return out
+    }
+
+    /** One entry per language, the first of each in playlist order, as [LangMergeLogic.versions] keeps them. */
+    fun <T> firstPerLang(rows: List<T>, lang: (T) -> String): List<T> {
+        val seen = HashSet<String>()
+        return rows.filter { seen.add(lang(it)) }
+    }
+
+    /** The parts of an [Item.mk] (`KIND|title|year`) for the language-version query: `merge_key` and kind code. */
+    fun mergeKeyOfMk(mk: String): Pair<String, Int>? {
+        val a = mk.indexOf('|')
+        val b = mk.lastIndexOf('|')
+        if (a <= 0 || b <= a) return null
+        val kind = Kind.values().firstOrNull { it.name == mk.substring(0, a) } ?: return null
+        if (!paged(kind)) return null
+        return (mk.substring(a + 1, b) + SEP + mk.substring(b + 1)) to kindCode(kind)
+    }
+
+    /** Episodes of a series as the app keeps them in memory ([EpisodeTable], compact) from a stored block. */
+    fun episodeTable(pre: Int, data: ByteArray, prefix: (Int) -> String?): List<Episode> =
+        EpisodeTable.of(decodeEpisodes(pre, data, prefix))
+
+    // ------------------------------------------------------------------ T-108c: counts from meta
+
+    /**
+     * The numbers the writer stored in `meta` (B11), read once when the database is opened, so screens never count rows
+     * (design rule 4). Counts per category are arrays indexed by category id (small even with 20,000 categories).
+     */
+    class MetaCounts(
+        val schema: Int, val complete: Boolean, val titles: Int, val episodes: Int, val groups: Int, val keysStamp: Long,
+        private val kinds: IntArray, private val kindsDated: IntArray,
+        private val groupN: IntArray, private val groupDated: IntArray,
+        private val langs: Map<Int, Map<String, Int>>
+    ) {
+        fun count(k: Kind): Int = kinds[kindCode(k)]
+        fun dated(k: Kind): Int = kindsDated[kindCode(k)]
+        fun count(grp: Int): Int = if (grp in groupN.indices) groupN[grp] else 0
+        fun dated(grp: Int): Int = if (grp in groupDated.indices) groupDated[grp] else 0
+        fun langs(k: Kind): Map<String, Int> = langs[kindCode(k)] ?: emptyMap()
+
+        companion object {
+            /** From the `meta` rows; unknown keys are ignored, numbers that do not parse count as 0. */
+            fun parse(rows: Iterable<Pair<String, String>>): MetaCounts {
+                var schema = 0; var complete = false; var titles = 0; var episodes = 0; var groups = 0; var stamp = 0L
+                val kinds = IntArray(3); val dated = IntArray(3)
+                val gn = HashMap<Int, Int>(); val gd = HashMap<Int, Int>()
+                val langs = HashMap<Int, HashMap<String, Int>>()
+                for ((k, v) in rows) {
+                    val n = v.toIntOrNull() ?: 0
+                    when {
+                        k == "schema" -> schema = n
+                        k == "complete" -> complete = v == "1"
+                        k == "titles" -> titles = n
+                        k == "episodes" -> episodes = n
+                        k == "groups" -> groups = n
+                        k == "keys" -> stamp = v.toLongOrNull() ?: 0L
+                        k.startsWith("n.k") -> {
+                            val rest = k.substring(3)
+                            val dot = rest.indexOf('.')
+                            val kc = (if (dot < 0) rest else rest.substring(0, dot)).toIntOrNull()
+                            if (kc != null && kc in 0..2) {
+                                if (dot < 0) kinds[kc] = n else langs.getOrPut(kc) { HashMap() }[rest.substring(dot + 1)] = n
+                            }
+                        }
+                        k.startsWith("dated.k") -> k.substring(7).toIntOrNull()?.let { if (it in 0..2) dated[it] = n }
+                        k.startsWith("n.g") -> k.substring(3).toIntOrNull()?.let { gn[it] = n }
+                        k.startsWith("dated.g") -> k.substring(7).toIntOrNull()?.let { gd[it] = n }
+                    }
+                }
+                val size = (maxOf(gn.keys.maxOrNull() ?: 0, gd.keys.maxOrNull() ?: 0, groups)) + 1
+                val gnA = IntArray(size); for ((g, n) in gn) if (g in 0 until size) gnA[g] = n
+                val gdA = IntArray(size); for ((g, n) in gd) if (g in 0 until size) gdA[g] = n
+                return MetaCounts(schema, complete, titles, episodes, groups, stamp, kinds, dated, gnA, gdA, langs)
+            }
+        }
+    }
+
+    /**
+     * One numbers-only line for Settings > Diagnostics > Log about the stored database: file sizes, rows counted in the
+     * file ([rows]) and what the writer recorded. No address, no title, no category name.
+     */
+    fun sizeLine(dbBytes: Long, keysBytes: Long, rows: Int, m: MetaCounts): String {
+        val check = if (rows == m.titles) "" else ", expected ${m.titles}"
+        return "Database: ${mb(dbBytes)} MB, search keys ${mb(keysBytes)} MB, $rows rows$check (live ${m.count(Kind.LIVE)}, " +
+            "movies ${m.count(Kind.MOVIE)}, series ${m.count(Kind.SERIES)}), ${m.episodes} episodes, ${m.groups} categories"
+    }
+
+    /** Megabytes with one decimal ("0.4", "143.0"), so small test lists do not show as 0. */
+    fun mb(bytes: Long): String {
+        val tenths = (bytes + 50_000) / 100_000
+        return "${tenths / 10}.${tenths % 10}"
+    }
+
     // ------------------------------------------------------------------ episodes as one block per series
 
     private const val BLOCK_VERSION = 1

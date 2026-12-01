@@ -20,7 +20,10 @@ import java.io.RandomAccessFile
  * - Called from the loading thread only (never the main thread). Android binds a transaction to its thread, so [sink] and
  *   [finish] run on the thread that parses, without a suspension point in between (see `PlaylistStore.buildOnce`).
  */
-class CatalogWriter private constructor(private val target: File, private val tmp: File, private val helper: CatalogDb) {
+class CatalogWriter private constructor(
+    private val target: File, private val tmp: File, private val helper: CatalogDb,
+    private val keysTarget: File, private val keysTmp: File
+) {
     private val db: SQLiteDatabase = helper.writableDatabase
     private val insItem: SQLiteStatement = db.compileStatement(CatalogLogic.INSERT_ITEM)
     private val insPrefix: SQLiteStatement = db.compileStatement(CatalogLogic.INSERT_PREFIX)
@@ -39,6 +42,12 @@ class CatalogWriter private constructor(private val target: File, private val tm
     private var done = false
     private var inTx = false
     private var insertNs = 0L
+
+    /** T-108c: packed search keys of movies and series, written next to the database ([SearchKeysLogic]). */
+    private val keys = SearchKeysLogic.Writer(keysTmp)
+
+    /** Ties the key file to this database (meta `keys`); a key file with another stamp is never used. */
+    private val stamp: Long = (System.currentTimeMillis() shl 16) xor (System.nanoTime() and 0xFFFF) or 1L
 
     /** Time spent writing rows while the parser ran (so the parse time line can leave it out). */
     val insertMs: Long get() = insertNs / 1_000_000
@@ -80,32 +89,29 @@ class CatalogWriter private constructor(private val target: File, private val tm
         }
         val ord = ++groupOrd[grp - 1][0]
         val rowid = ++rows
+        // T-108c: the stored form comes from CatalogLogic.rowFor, the reader's CatalogLogic.toItem is its inverse (tested)
+        val r = CatalogLogic.rowFor(i, rowid.toLong(), grp, prefixes)
         val s = insItem
         s.clearBindings()
-        s.bindLong(1, rowid.toLong())
-        s.bindString(2, i.id)
-        s.bindLong(3, kind.toLong())
-        s.bindString(4, i.title)
-        i.year?.let { s.bindLong(5, it.toLong()) }
-        if (i.url.isNotEmpty()) {
-            val up = prefixes.idOf(i.url)
-            if (up != 0) s.bindLong(6, up.toLong())
-            s.bindString(7, prefixes.suffix(i.url, up))
-        }
-        i.logo?.let { logo ->
-            val lp = prefixes.idOf(logo)
-            if (lp != 0) s.bindLong(8, lp.toLong())
-            s.bindString(9, prefixes.suffix(logo, lp))
-        }
+        s.bindLong(1, r.rowid)
+        s.bindString(2, r.id)
+        s.bindLong(3, r.kind.toLong())
+        s.bindString(4, r.title)
+        r.year?.let { s.bindLong(5, it.toLong()) }
+        if (r.urlPre != 0) s.bindLong(6, r.urlPre.toLong())
+        r.urlSuf?.let { s.bindString(7, it) }
+        if (r.logoPre != 0) s.bindLong(8, r.logoPre.toLong())
+        r.logoSuf?.let { s.bindString(9, it) }
         s.bindLong(10, grp.toLong())
         s.bindLong(11, ord.toLong())
-        i.quality?.let { s.bindString(12, it) }
-        i.tvgId?.let { s.bindString(13, it) }
-        s.bindString(14, i.lang)
-        s.bindLong(15, i.src.toLong())
-        s.bindLong(16, i.added)
-        if (i.tmdb > 0) s.bindLong(17, i.tmdb.toLong())
+        r.quality?.let { s.bindString(12, it) }
+        r.tvgId?.let { s.bindString(13, it) }
+        s.bindString(14, r.lang)
+        s.bindLong(15, r.src.toLong())
+        s.bindLong(16, r.added)
+        if (r.tmdb > 0) s.bindLong(17, r.tmdb.toLong())
         if (CatalogLogic.paged(i.kind)) {
+            keys.add(kind, rowid, i.title)
             s.bindString(18, CatalogLogic.mergeKey(i.title, i.year))
             // Placeholder ranks of the same size as the final ones, so the rank pass does not move rows between pages
             for (col in 19..21) s.bindLong(col, rowid.toLong())
@@ -136,14 +142,20 @@ class CatalogWriter private constructor(private val target: File, private val tm
             db.execSQL("ANALYZE")
             val t3 = SystemClock.elapsedRealtime()
             writeMeta(parsed, hidden)
+            keys.finish(stamp)
             done = true
             closeStatements()
             helper.close()
             RandomAccessFile(tmp, "rw").use { it.fd.sync() }
-            // The previous file is replaced in one step (rename over it); only files SQLite may have left next to it go first
+            RandomAccessFile(keysTmp, "rw").use { it.fd.sync() }
+            // The previous file is replaced in one step (rename over it); only files SQLite may have left next to it go first.
+            // An open read connection to the old file is closed first (T-108c).
+            Catalog.drop(target)
             for (f in CatalogDb.filesOf(target).drop(1)) f.delete()
             if (!tmp.renameTo(target)) throw IllegalStateException("rename")
             File(tmp.path + "-journal").delete()
+            // Keys after the database: a crash in between leaves old keys with another stamp, which the reader ignores
+            if (!keysTmp.renameTo(keysTarget)) keysTarget.delete()
             Diag.note(CatalogLogic.reportLine(rows, episodes, target.length(), insertMs, t2 - t1, t3 - t2))
             true
         } catch (e: Exception) {
@@ -192,6 +204,7 @@ class CatalogWriter private constructor(private val target: File, private val tm
             put("groups", groups.size.toString())
             put("prefixes", prefixes.size.toString())
             put("hidden", CatalogLogic.encodeSet(hidden))
+            put("keys", stamp.toString())
             put("lang.counts", CatalogLogic.encodeMap(parsed.counts))
             put("lang.bytes", CatalogLogic.encodeMap(parsed.bytes))
             val r = parsed.report
@@ -229,6 +242,7 @@ class CatalogWriter private constructor(private val target: File, private val tm
         closeStatements()
         runCatching { helper.close() }
         for (f in CatalogDb.filesOf(tmp)) runCatching { f.delete() }
+        runCatching { keys.abort() }
     }
 
     companion object {
@@ -239,7 +253,9 @@ class CatalogWriter private constructor(private val target: File, private val tm
             return try {
                 for (f in CatalogDb.filesOf(tmp)) f.delete()
                 if (!CatalogLogic.enoughSpace(c.filesDir.usableSpace)) { Diag.note("Database test write skipped: storage almost full"); return null }
-                CatalogWriter(CatalogDb.file(c, key), tmp, CatalogDb(c, tmp, forWrite = true))
+                val keysTmp = File(Catalog.keysFile(c, key).path + ".tmp")
+                for (f in listOf(keysTmp) + SearchKeysLogic.Writer.partsOf(keysTmp)) f.delete()
+                CatalogWriter(CatalogDb.file(c, key), tmp, CatalogDb(c, tmp, forWrite = true), Catalog.keysFile(c, key), keysTmp)
             } catch (e: Exception) {
                 for (f in CatalogDb.filesOf(tmp)) runCatching { f.delete() }
                 Diag.note("Database test write not started: " + e.javaClass.simpleName)

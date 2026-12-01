@@ -1,4 +1,38 @@
-Last update: 2026-12-01 (T-108b done on the branch: timing lines, storage layer; not built, not device tested). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-01 (T-108c done on the branch: read API, packed search keys, Diagnostics lines in the test build; not device tested). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-01 (T-108c) – read this first
+
+Branch **`feature/T-108-playlist-database`**. No pull request yet (maintainer decides).
+
+Done (details and every decision C1–C12 in `docs/tasks/T-108-playlist-database.md`, section "T-108c – read API"):
+1. `CatalogLogic` (pure): row ↔ `Item` (`rowFor`/`toItem`, writer uses it too), keyset page SQL for provider/A–Z/newest/year,
+   category or whole kind, both directions; position maths without `OFFSET`; id chunks and order; language versions;
+   episodes back into `EpisodeTable`; counts from `meta`; Diagnostics line.
+2. `Catalog` (Android, new file): one read-only connection, never on the main thread (test build throws), closed before the
+   file is replaced or deleted; queries listed in the task file. `CatalogProbe`: read test in the test build after a load.
+3. `SearchKeysLogic` (pure, new file): packed search keys `pl_<key>.keys`, written by `CatalogWriter` with a stamp in `meta`;
+   memory-mapped search in 64 KB pieces (C3, arrays as fallback); same hits as `SearchIndex.find`.
+4. `PlaylistStore`: key file deleted with the playlist; "Database: …" line once per start and after a load (test build only).
+**Switch unchanged:** `CatalogSwitch.READ = false`, release never writes or reads; no screen reads the database.
+
+**Found and fixed on the host (C2):** Android binds query arguments as text; `+kind = ?` / `+rank_x > ?` matched nothing.
+Number arguments are now `CAST(? AS INTEGER)`; all 32 page variants checked against a plain `ORDER BY` on the host's SQLite.
+
+Findings for T-108e: category pages in a rank order need a temporary sort (19–52 ms per page on the host for an 85,000-title
+category; device line "category A-Z" decides, rule: above 100 ms add `(kind, grp, rank_*)` indexes); cards need the season
+count (episode block or new column); `Boomer`/`HomeScreen` use `associateBy` (last row of an id wins), `Catalog.byIds` the
+first; filters as `WHERE` conditions per screen.
+
+Tests: `CatalogLogicTest` 16/16, `CatalogReadLogicTest` 12/12, `SearchKeysLogicTest` 5/5, `SearchLogicTest` 3/3,
+`PlaylistMeasureTest` 5/5 run locally (Kotlin 2.0.21 compiler of the Gradle installation, stub of `Models.kt`); search key
+measurement at 500,000 titles (two runs); `Catalog`/`CatalogDb`/`CatalogWriter` type-checked against Android stubs; SQL run on
+the host's SQLite 3.53. Behaviour check 104 markers, 0 missing (new B-048); protected check against `origin/dev` clean; English
+check clean. CI (Gradle build, unit tests, test APK): see the update line below. **No device test.**
+
+**Next step:** maintainer installs the test APK, runs "T-108b device test steps" and "T-108c device test steps" and sends the
+lines "Database test write", "Database: …", "Database read test: …", "Search keys test: …" and "Speed …". Then T-108d (live
+channels from the database) in a new chat. Next free task ID: **T-109**.
+
 
 ## HANDOFF 2026-12-01 (T-108b) – read this first
 

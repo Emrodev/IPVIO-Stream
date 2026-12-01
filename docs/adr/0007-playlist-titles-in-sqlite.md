@@ -50,6 +50,19 @@ Decided: the proposed final schema and packed search keys (task file, "Decisions
 - `merge_key` holds the lower-case title and the year (separator U+0001); it gives `Item.mk` and the title order. There is no
   `title_norm` column; search uses packed keys (T-108c).
 
+## Implementation notes (T-108c, 2026-12-01)
+
+- Read access goes through `Catalog`: one read-only connection per file, never on the main thread, closed before the file is
+  replaced or deleted. Pages use keyset paging on `ord` (category) or the rank columns; positions follow from the keys where
+  they are dense, so no `OFFSET` is needed.
+- Android binds every query argument as text. Number arguments are written as `CAST(? AS INTEGER)`: a column with a unary
+  `+` (used to steer the index choice) has no affinity and would never match a text argument.
+- Packed search keys are a separate file `pl_<key>.keys`, tied to the database by a stamp in `meta`. They are memory-mapped
+  and searched in 64 KB pieces copied into one array (same speed as arrays on the host, about 0.1 MB instead of 11 MB of Java
+  heap at 500,000 titles); arrays are the fallback.
+- A category sorted by a rank order uses `(kind, grp, ord)` and a temporary sort; a `(kind, grp, rank_*)` index is added in
+  T-108e only if the device measurement asks for it.
+
 ## Consequences
 
 - RAM use for movies and series no longer grows with list size; the memory-driven language question goes away.
