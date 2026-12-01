@@ -532,7 +532,12 @@ private fun GeneralPage(ctx: Context) {
     ToggleRow("Bildschirm beim Stöbern wach halten", "An: Der Fernseher geht nicht in den Bildschirmschoner oder Ruhezustand, solange die App offen ist. Aus: nur während der Wiedergabe.", General.keepAwakeBrowse) { General.setKeepAwakeBrowse(ctx, it) }
     // T-070: device performance (Automatic / Weak device / Strong device), see DevicePerfLogic
     val perfNames = listOf("Automatisch", "Schwaches Gerät", "Starkes Gerät")
-    SelectRow("Geräteleistung", perfNames[DevicePerf.mode], perfNames, DevicePerf.mode) { DevicePerf.set(ctx, it) }
+    SelectRow("Geräteleistung", perfNames[DevicePerf.mode], perfNames, DevicePerf.mode) {
+        // T-097: picking "Weak device" by hand also switches Movies/Series to the lighter grid view (can be switched back there)
+        val was = DevicePerf.mode
+        DevicePerf.set(ctx, it)
+        if (DevicePerfLogic.switchesToGrid(was, it)) { BrowsePrefs.init(ctx); BrowsePrefs.set(ctx, false) }
+    }
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
@@ -988,6 +993,7 @@ private fun DiagPage(ctx: Context, reload: () -> Unit) {
         else PillButton("Am Handy beenden", light = true) { server.stop(); serving = false }
         PillButton("Playlist neu laden", light = true, icon = AIcon.Refresh) { reload() }
     }
+    PlaylistLoadInline()   // T-100
     if (serving) {
         Column(
             Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x14FFFFFF)).padding(16.dp),
@@ -1455,6 +1461,8 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
         PillButton("Aktive Playlist neu laden", icon = AIcon.Refresh) { reload() }
         PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }
     }
+    // T-100: live status of the reload right below the buttons (the full loading screen does not appear while a list is shown)
+    PlaylistLoadInline()
     PlaylistStore.refreshError?.let { Text(Lang.tr("Aktualisierung fehlgeschlagen: {0}").replace("{0}", Lang.tr(it)), color = DS.Danger, fontSize = 15.sp, raw = true) }
     // Stored list broken or incomplete (e.g. a cut-off download): forget everything stored and download it again
     if (PlaylistStore.lists.isNotEmpty()) {

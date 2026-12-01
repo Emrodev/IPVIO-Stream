@@ -197,11 +197,14 @@ private fun DetailScreenFull(
     val multi = item.kind == Kind.SERIES && item.episodes.any { it.variants.size > 1 }
     // Movies: the same movie in other qualities (own entries of the provider)
     val movieAlts by produceState(listOf(item), item, all) {
-        if (item.kind == Kind.MOVIE) value = withContext(Dispatchers.Default) { Sources.alternatives(item, all) }
+        // T-099: also the same movie in the other languages (lists show one language version per title)
+        if (item.kind == Kind.MOVIE) value = withContext(Dispatchers.Default) { Sources.withLanguages(item, all) }
     }
     val movieQs = remember(movieAlts) { QORDER.filter { q -> movieAlts.any { it.quality == q } } }
     // Round 14: choose the source of a movie explicitly (same movie several times in the playlist, e.g. HD and 4K)
     val movieVars: List<Variant> = remember(movieAlts) { Sources.asVariants(movieAlts) }
+    // T-099: a series in other languages is its own entry of the provider; the language choice opens that version
+    val seriesLangs = remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }
 
     fun save() = VariantPref.set(ctx, item.id, prefQ, prefLang, prefLabel)
     val qCap = remember { PlaybackPrefs.cap(ctx) }
@@ -674,6 +677,11 @@ private fun DetailScreenFull(
                                 }
                             }
                             Text("gilt für alle Folgen", color = Muted, fontSize = 13.sp)
+                        }
+                        if (!trailerVisible && seriesLangs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val versions = listOf(item) + seriesLangs
+                            val names = versions.map { LangTagLogic.name(it.lang) }
+                            DropdownPill("Sprache", names[0], names, 0) { if (it > 0) onOpenItem(versions[it]) }
                         }
                         credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
                             if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

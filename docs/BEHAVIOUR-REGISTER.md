@@ -295,3 +295,35 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `if (!force && progs.isNotEmpty()) Calm.await()` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Test steps: see `docs/tasks/T-096-calm-background-and-recomposition.md`.
 - Status: not device tested.
+
+### B-036 Picking "Weak device" by hand switches Movies/Series to the grid view (T-097)
+
+- Expected: Settings > General > Device performance: changing to "Weak device" saves the Grid view for Movies and Series once. "Automatic" (also on a weak device) and "Strong device" never change the view; the view can be switched back.
+- Marker: `if (DevicePerfLogic.switchesToGrid(was, it))` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: see `docs/tasks/T-097-weak-device-grid-view.md`.
+- Status: not device tested.
+
+### B-037 Categories page of Movies and Series: playlist choice (T-098)
+
+- Expected: with more than one playlist, the categories page shows the "Playlist" pill (checkbox per playlist, same selection as the home screen of the section). A change rebuilds the categories of the page.
+- Marker: `if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `internal suspend fun catReqFor(ctx: Context, tab: Int): CatReq` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps: see `docs/tasks/T-098-categories-playlist-choice.md`.
+- Status: not device tested.
+
+### B-038 The same movie or series in several languages is one card (T-099)
+
+- Expected: rows, "Popular", genres, Top lists, "All", categories and search show a movie or series once, in the app language when it exists. The other languages are on the detail page ("Source" for movies, "Language" for series); the Movies/Series language filter shows the version in the chosen language. Playback never switches the language by itself.
+- Marker: `val movies = LangVersions.merge(PrivateCats.filter(moviesAll))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val f = inLanguage(ofSource(items, k.source), k.lang)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `val sameLang = variants.filter { it.lang == lang }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps: see `docs/tasks/T-099-merge-language-versions.md`.
+- Status: not device tested.
+
+### B-039 Reload in the settings shows a live status (T-100)
+
+- Expected: "Reload" in Settings > Playlists and in Settings > Diagnostics shows "Loading playlist" with the phase and progress below the buttons, and "Done" for a few seconds after a load without error.
+- Marker: `PlaylistLoadInline()` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: see `docs/tasks/T-100-reload-live-status.md`.
+- Status: not device tested.
+

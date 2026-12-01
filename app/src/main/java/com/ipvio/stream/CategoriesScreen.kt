@@ -103,13 +103,24 @@ private val TILE_COLORS = listOf(
 
 @Composable
 fun CategoriesScreen(
-    req: CatReq, tab: Int,
+    start: CatReq, tab: Int,
     /** The last argument is the genre when an IPVIO genre category was opened, otherwise null (#27). */
     onPick: (String, List<Item>, Int, String?) -> Unit, onOpen: (Item) -> Unit,
     onBack: () -> Unit, onGoTab: (Int) -> Unit
 ) {
     val ctx = LocalContext.current
     CatPrefs.init(ctx)
+    // T-098: playlist selection on this page (same selection as the movies/series home screen). A change rebuilds the
+    // categories for the selected playlists; until then the page keeps showing the previous ones.
+    val section = when (start.area) { CatOrder.MOVIE -> 1; CatOrder.SERIES -> 2; else -> 0 }
+    var cur by remember(start) { mutableStateOf(start) }
+    val req = cur
+    val areaVer = AreaSource.version
+    val srcNames = PlaylistStore.sourceNames
+    val openedWith = remember(start) { areaVer to srcNames }
+    LaunchedEffect(areaVer, srcNames) {
+        if (section != 0 && (areaVer to srcNames) != openedWith) runCatching { cur = catReqFor(ctx, section) }
+    }
     var mode by remember { mutableIntStateOf(if (AppSettings.ipvioFilter && req.ipvio.isNotEmpty()) 0 else 1) }
     var az by remember { mutableStateOf(false) }
     val area = req.area
@@ -191,6 +202,8 @@ fun CategoriesScreen(
                         val pi = pr.indexOf(General.perRow).let { if (it < 0) 0 else it }
                         DropdownPill("Spalten", prl[pi], prl, pi, icon = FIcon.View) { General.setPerRow(ctx, pr[it]) }
                     }
+                    // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
+                    if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)
                     Text("${entries.size} Kategorien", color = Muted, fontSize = 14.sp)
                 }
             }

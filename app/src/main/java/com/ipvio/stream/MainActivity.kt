@@ -350,6 +350,8 @@ private fun AppContent() {
     // T-093: not while a playlist load is running (its new list would restart the detection anyway)
     // T-096: and only in a moment without keys (the detection itself also pauses while keys are pressed)
     LaunchedEffect(all) { kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); Calm.await(); if (!DemoMode.active) Classifier.restart(ctx, all) }
+    // T-099: language versions of every title (detail page and language filter reach the versions that lists leave out)
+    LaunchedEffect(all) { if (all.isNotEmpty()) withContext(BgWork.io) { runCatching { LangVersions.build(all) } } }
     // Private categories (T-028): ids of their titles, so history and resume can skip them
     LaunchedEffect(all) { PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
     // T-069: lists kept for the next screen visit belong to one playlist; a new list must not keep the old titles in memory.
@@ -377,9 +379,13 @@ private fun AppContent() {
         var note: String? = null
         if (item.kind == Kind.MOVIE && !item.id.startsWith("rec:")) {
             // Same movie in other qualities (own entries of the provider): choose to suit the device, the rest as fallbacks
-            val list = Sources.alternatives(item, all)
-            if (list.size > 1) {
-                alts = Sources.asVariants(list)
+            // T-099: the labels are built from the same list as on the detail page (with the other languages), but the
+            // automatic choice and the fallbacks stay in the language of the chosen source: never another language by itself
+            val variants = Sources.asVariants(Sources.withLanguages(item, all))
+            val lang = variants.firstOrNull { it.url == url }?.lang ?: item.lang
+            val sameLang = variants.filter { it.lang == lang }
+            if (sameLang.size > 1) {
+                alts = sameLang
                 val chosen = alts.indexOfFirst { it.url == url }.coerceAtLeast(0)
                 val cap = PlaybackPrefs.cap(ctx)
                 val best = QualityLogic.order(alts.map { it.quality }, cap).first()
