@@ -322,7 +322,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-039 Reload in the settings shows a live status (T-100)
 
-- Expected: "Reload" in Settings > Playlists and in Settings > Diagnostics shows "Loading playlist" with the phase and progress below the buttons, and "Done" for a few seconds after a load without error.
+- Expected: "Reload" in Settings > Playlists shows "Loading playlist" with the phase and progress below the buttons, and "Done" for a few seconds after a load without error. Settings > Diagnostics shows the same status while a load runs; it has no reload button any more (T-102).
 - Marker: `PlaylistLoadInline()` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: see `docs/tasks/T-100-reload-live-status.md`.
 - Status: not device tested.

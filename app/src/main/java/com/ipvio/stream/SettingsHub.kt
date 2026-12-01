@@ -169,7 +169,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 11 -> ApiKeysPage(ctx)
                 12 -> ParentalPage(ctx) { page = -1 }
                 13 -> StoragePage(ctx)
-                14 -> DiagPage(ctx, reload)
+                14 -> DiagPage(ctx)
                 15 -> ListImportPage(ctx)
                 16 -> BoomerPage(ctx) { page = -1 }
                 SettingsNav.HOME -> HomeLayoutPage(ctx)
@@ -973,7 +973,7 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
 }
 
 @Composable
-private fun DiagPage(ctx: Context, reload: () -> Unit) {
+private fun DiagPage(ctx: Context) {
     val lines = diagReportLines(ctx)
     val shown = lines.filter { it.first != "Log" || it.second.isNotEmpty() }
     // T-079: the report to the phone uses the transfer page of "Auf ein anderes Gerät übertragen" (its report entry shows the whole report)
@@ -991,8 +991,8 @@ private fun DiagPage(ctx: Context, reload: () -> Unit) {
         }
         if (!serving) PillButton("Am Handy öffnen", light = true, icon = AIcon.Phone) { serving = server.start() }
         else PillButton("Am Handy beenden", light = true) { server.stop(); serving = false }
-        PillButton("Playlist neu laden", light = true, icon = AIcon.Refresh) { reload() }
     }
+    // T-102: no "Reload playlist" here any more (the same button is in Settings > Playlists); a running load still shows here
     PlaylistLoadInline()   // T-100
     if (serving) {
         Column(
