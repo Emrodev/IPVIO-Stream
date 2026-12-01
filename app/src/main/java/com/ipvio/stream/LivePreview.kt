@@ -124,8 +124,15 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier) {
         if (url == null || !openStream(player, url, C.TIME_UNSET)) failed = true
     }
     val a by animateFloatAsState(if (shown && !failed) 1f else 0f, tween(if (Look.motion == 0) 0 else 500), label = "livePreview")
+    // T-105: a still picture of the channel for its card, a moment after the preview shows a picture
+    val texture = remember(item.id) { arrayOfNulls<TextureView>(1) }
+    LaunchedEffect(item.id, shown) {
+        if (!shown) return@LaunchedEffect
+        delay(3_000)
+        texture[0]?.let { tv -> runCatching { LiveStills.captureTexture(ctx, tv, item.id) } }
+    }
     AndroidView(
-        factory = { c -> TextureView(c).also { tv -> player.setVideoTextureView(tv) } },
+        factory = { c -> TextureView(c).also { tv -> texture[0] = tv; player.setVideoTextureView(tv) } },
         modifier = modifier.graphicsLayer { alpha = a }
     )
 }

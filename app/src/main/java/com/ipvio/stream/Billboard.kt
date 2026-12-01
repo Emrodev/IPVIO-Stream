@@ -58,10 +58,19 @@ object Billboard {
     var focusCo: LayoutCoordinates? = null
     /** true while the background with the info at the top is really shown (then the big picture pauses). */
     var active by mutableStateOf(false)
+    /** T-107: counts key presses on the home screen; the calm trailer waits for this to stay still. */
+    var keyTick by mutableStateOf(0)
+    /** T-107: true while everything but the two trailer buttons is faded out. */
+    var calm by mutableStateOf(false)
+    /** T-107: selected button while calm ([BillboardLogic.CALM_PLAY] / [BillboardLogic.CALM_STOP]). */
+    var calmSel by mutableStateOf(BillboardLogic.CALM_PLAY)
+    /** T-107: the user stopped the trailer of the title in [focused]; the next title plays again. */
+    var trailerStopped by mutableStateOf(false)
     fun mark(item: Item) {
-        // T-104: live channels too (channel info and a muted preview in the big picture)
+        // T-104: live channels too (channel info and a muted preview in the big picture); not in the classic home (T-106)
+        if (item.kind == Kind.LIVE && !BillboardLogic.liveInPreview(General.homeClassic)) return
         cardFocus = true
-        if (focused?.id != item.id) focused = item
+        if (focused?.id != item.id) { focused = item; trailerStopped = false }
     }
 }
 
@@ -99,7 +108,7 @@ class PivotSpec(private val pivot: Float, private val list: () -> androidx.compo
 
 /** Full-screen background with the scene image of the title; without an image a gradient from the title color. */
 @Composable
-fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false) {
+fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }, cinema: Boolean = false) {
     // While a trailer plays under the page (TrailerPreview), the background leaves a hole and the picture steps aside
     val hole = trailerOn && TrailerHole.rect != null
     Box(modifier.holeBackground(Bg)) {
@@ -109,7 +118,11 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
                 // T-104: a live channel: its logo where the video will be, the muted preview on top once it plays
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).aspectRatio(16f / 9f).background(Color(0xFF0B0B10))) {
-                        it0.logo?.let { l -> AsyncImage(l, null, Modifier.align(Alignment.Center).fillMaxWidth(0.34f).aspectRatio(16f / 9f), contentScale = ContentScale.Fit) }
+                        // T-105: the last picture seen of the channel until the preview plays; without one the logo
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        val still = remember(it0.id, LiveStills.version) { LiveStills.model(ctx, it0) }
+                        if (still != null) AsyncImage(still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        else it0.logo?.let { l -> AsyncImage(l, null, Modifier.align(Alignment.Center).fillMaxWidth(0.34f).aspectRatio(16f / 9f), contentScale = ContentScale.Fit) }
                         LivePreview(it0, liveOn, Modifier.fillMaxSize())
                     }
                 }
@@ -117,9 +130,10 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
                 val m = rememberMeta(it0)
                 // Full-screen picture: the poster fallback keeps the card size w342 also with "Weak device" (T-070)
                 // T-103: without TMDB pictures the provider's cover (before: a dark placeholder, e.g. titles TMDB does not know)
-                val url = m?.backdrop?.let { b -> cardBackdrop(b) } ?: m?.poster?.let { p -> DevicePerfLogic.cardPoster(p, false) }
+                // T-107 cinema view: the full picture size, the whole screen
+                val url = m?.backdrop?.let { b -> if (cinema) b else cardBackdrop(b) } ?: m?.poster?.let { p -> DevicePerfLogic.cardPoster(p, false) }
                     ?: it0.logo?.takeIf { it0.kind != Kind.LIVE && it.isNotBlank() }
-                if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (hole) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd)
+                if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (hole) 0f else 1f }, contentScale = ContentScale.Crop, alignment = if (cinema) Alignment.Center else Alignment.TopEnd)
                 else ArtPlaceholder(it0, Modifier.fillMaxSize(), showTitle = false)
             }
         }
@@ -127,11 +141,19 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
         if (trailerOn && item != null && item.kind != Kind.LIVE) {
             val m = rememberFullMeta(item, rememberMeta(item))
             TrailerPreview(m?.trailerKey, active = true, trailerLang = m?.trailerLang,
-                modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).aspectRatio(16f / 9f))
+                // T-107: the trailer uses the whole screen, centred and not cut (largest 16:9 picture that fits)
+                modifier = Modifier.align(Alignment.Center).fillMaxSize().aspectRatio(16f / 9f))
         }
         // Gradients: strong on the left (text), at the bottom into the background (rows), subtle at the top
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.24f to Bg.copy(alpha = .94f), 0.48f to Bg.copy(alpha = .5f), 0.72f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent, 0.58f to Bg.copy(alpha = .82f), 0.78f to Bg)))
+        // T-107: the calm trailer fades the gradients out too, so the video is seen as it is
+        if (cinema) {
+            // Cinema view: the cover fills the screen; only a soft shade at the left (title) and at the bottom (rows)
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.horizontalGradient(0f to Bg.copy(alpha = .8f), 0.3f to Bg.copy(alpha = .45f), 0.6f to Color.Transparent)))
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.verticalGradient(0f to Bg.copy(alpha = .45f), 0.2f to Color.Transparent, 0.45f to Color.Transparent, 0.62f to Bg.copy(alpha = .6f), 1f to Bg.copy(alpha = .85f))))
+        } else {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.horizontalGradient(0f to Bg, 0.24f to Bg.copy(alpha = .94f), 0.48f to Bg.copy(alpha = .5f), 0.72f to Color.Transparent)))
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent, 0.58f to Bg.copy(alpha = .82f), 0.78f to Bg)))
+        }
         // Optional extra darkening (search): white text stays readable on bright scene images
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
     }
@@ -149,15 +171,16 @@ fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
             // The info block must fit into the space above the selected row: title always single-line (long titles smaller),
             // description at most two lines. Otherwise it runs into the row title.
             // T-103: smaller than before (84 / 66 / 54), like the maintainer's reference picture; same font as the rest of the app
-            val tsz = BillboardLogic.titleSp(c.title.length)
+            val classic = General.homeClassic   // T-106
+            val tsz = BillboardLogic.titleSp(c.title.length, classic)
             Text(
-                raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz)),
+                raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz, classic)),
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             HeroMetaLine(c, m, dots = false)
             m?.overview?.takeIf { it.isNotBlank() }?.let {
                 // T-103: three lines (the smaller title leaves room for one more)
-                Text(raw = true, text = TitleText.short(it, BillboardLogic.DESC_CHARS), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = BillboardLogic.DESC_LINES, overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = TitleText.short(it, BillboardLogic.descChars(classic)), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = BillboardLogic.descLines(classic), overflow = TextOverflow.Ellipsis)
             }
         }
     }

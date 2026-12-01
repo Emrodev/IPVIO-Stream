@@ -930,6 +930,18 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             if (!openStream(player, playUrl, if (cur.startMs > 0) cur.startMs else 0L, item)) { msg = PlayerLogic.MSG_FORMAT; buffering = false }
         }
     }
+    // T-105: a small still picture of a live channel now and then (home "Live TV" cards show the last picture seen).
+    // Only copies the picture on screen; playback is not touched. Not for archive (catch-up) playback.
+    val stillView = remember { arrayOfNulls<PlayerView>(1) }
+    LaunchedEffect(cur.itemId, cur.live, cur.archive) {
+        if (!cur.live || cur.archive != null) return@LaunchedEffect
+        delay(LiveStillLogic.CAPTURE_FIRST_MS)
+        while (true) {
+            val sv = stillView[0]?.videoSurfaceView as? android.view.SurfaceView
+            if (sv != null && player.isPlaying) runCatching { LiveStills.captureSurface(ctx, sv, cur.itemId) }
+            delay(LiveStillLogic.CAPTURE_EVERY_MS)
+        }
+    }
     LaunchedEffect(Unit) {
         while (true) {
             if (!cur.live) {
@@ -1209,6 +1221,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     useController = false
                     setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                     this.player = player
+                    stillView[0] = this   // T-105
                 }
             },
             update = { v ->

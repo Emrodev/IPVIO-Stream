@@ -471,7 +471,15 @@ fun ChannelNowCard(item: Item, modifier: Modifier, onClick: () -> Unit) {
     ) {
         // Logo left, all texts left-aligned to its right: channel, what is on now, start and end time
         Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-            Box(Modifier.size(dpx(58)), contentAlignment = Alignment.Center) {
+            // T-105: the last picture seen of the channel (16:9, LIVE badge); without one the logo as before
+            // T-106: the classic home keeps the logo
+            val still = remember(item.id, LiveStills.version, General.homeClassic) { if (General.homeClassic) null else LiveStills.model(ctx, item) }
+            if (still != null) Box(Modifier.width(dpx(104)).height(dpx(58)).clip(RoundedCornerShape(dpx(6))).background(Color.Black)) {
+                AsyncImage(still, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Text(raw = true, text = "LIVE", color = Color.White, fontSize = spx(10), fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(dpx(4)).clip(RoundedCornerShape(dpx(3))).background(Color(0xFFE11D48)).padding(horizontal = dpx(5), vertical = dpx(1)))
+                if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd).padding(dpx(3)), dpx(14))
+            } else Box(Modifier.size(dpx(58)), contentAlignment = Alignment.Center) {
                 if (item.logo != null) AsyncImage(item.logo, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else Text(raw = true, text = item.title.take(3).uppercase(), color = Color.White, fontSize = spx(22), fontWeight = FontWeight.ExtraBold)
                 if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd), dpx(14))
