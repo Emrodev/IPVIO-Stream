@@ -29,7 +29,7 @@ object General {
     /** Detail page: the trailer starts behind the header after 2 s, like Prime Video (default on). */
     var trailerPreview by mutableStateOf(true)
     /** Home screen: the trailer of the selected title plays behind the big picture (default off). */
-    var trailerHome by mutableStateOf(false)
+    var trailerHome by mutableStateOf(true)
     /** W-002: "Movies" / "Series" in the sidebar open the categories screen right away instead of their home page. */
     var vodCats by mutableStateOf(false)
     /** Live TV: show the quality variants of one channel (8K/4K/FHD/HD/SD) as a single row. */
@@ -132,7 +132,9 @@ object General {
         confirmExit = p.getBoolean("confirm_exit", true)
         keepAwakeBrowse = p.getBoolean("keep_awake_browse", false)
         trailerPreview = p.getBoolean("trailer_preview", true)
-        trailerHome = p.getBoolean("trailer_home", false)
+        // T-103: on unless switched off (before: off unless switched on). A stored choice stays; "Weak device" has no
+        // big preview at all, so no trailer there either
+        trailerHome = p.getBoolean("trailer_home", true)
         vodCats = p.getBoolean("vod_cats", false)
         bundleLive = p.getBoolean("bundle_live", true)
         channelRowSize = p.getInt("channel_row_size", 1).coerceIn(0, 2)

@@ -669,7 +669,7 @@ fun HomeScreen(
     // Info at the top only for the normal title rows (from "Top 10 today" or "Newly added"), not for tiles, Live TV, Continue watching,
     // My list and Recently watched. And only if the row is low enough not to cover the info.
     val listTop = remember { floatArrayOf(0f) }
-    val noBb = remember { setOf("hero", "top", "tiles", "resume", "chnow", "hero1", "hero2", "top1", "top2", "res1", "res2", "wl1", "wl2", "hr1", "hr2", "hint1", "hint2") }
+    // T-103: also in Continue watching, My list and Recently watched (the preview stays while the focus is in any title row)
     val bbOnState = remember(tab) {
         derivedStateOf {
             if (!bbTab || !Billboard.cardFocus || Billboard.focused == null) return@derivedStateOf false
@@ -678,7 +678,7 @@ fun HomeScreen(
             val li = bbState.layoutInfo
             val y = co.positionInRoot().y - listTop[0]
             val row = li.visibleItemsInfo.lastOrNull { it.offset <= y } ?: return@derivedStateOf false
-            (row.key as? String) !in noBb && row.index > 0 &&
+            BillboardLogic.showsFor(row.key as? String) && row.index > 0 &&
                 row.offset >= (li.viewportEndOffset - li.viewportStartOffset) * 0.33f
         }
     }
@@ -705,7 +705,7 @@ fun HomeScreen(
     val bbA: () -> Float = remember(bbAnim) { { bbAnim.value } }
     val pivotSpec = remember(tab) { PivotSpec(0.5f) { states[tab.coerceIn(0, states.lastIndex)] } }
     Box(Modifier.fillMaxSize()) {
-        if (bbTab) BillboardLayer(bbA, bbItemState, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
+        if (bbTab) BillboardLayer(bbA, bbItemState, hidden, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
         BoxWithConstraints(Modifier.fillMaxSize().sidebarPad()) {
             // Card widths and height of the big picture from the available space (as in the design: everything at a glance)
             val grid = remember(maxWidth, Design.k, General.cardSize) { cardGrid(maxWidth - RowPadX * 2) }
@@ -1179,13 +1179,14 @@ private fun SkeletonHome() {
 
 /** Background and info of the selected title. Reads the fade value only here and in layer lambdas, so fading does not recompose the home screen. */
 @Composable
-private fun BillboardLayer(fade: () -> Float, item: State<Item?>, infoMod: Modifier) {
+private fun BillboardLayer(fade: () -> Float, item: State<Item?>, hidden: Boolean, infoMod: Modifier) {
     val shown by remember { derivedStateOf { fade() > 0.01f } }
     if (!shown) return
     val bi = item.value
     // Trailer only while the picture is fully there (not while it fades in or out)
     val full by remember { derivedStateOf { fade() > 0.95f } }
-    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full)
+    // T-104: the muted live preview only while the picture is fully there and the home screen is not hidden under a page
+    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full, liveOn = full && !hidden)
     bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade(); translationY = (1f - fade()) * 20.dp.toPx() }) }
 }
 
