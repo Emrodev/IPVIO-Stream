@@ -18,6 +18,9 @@ Unchanged: Classic home, the setting, the font, all texts (the two button texts 
 - The new home has **no quick tiles** (Live TV, Movies, Series, Favorites ...): `homeOrder` drops "tiles"; the Live TV row takes their place. Classic keeps them.
 - The home trailer fills the screen, **centred and not cut** (largest 16:9 picture that fits; before: 72 % of the width, top right). Applies whenever the home trailer plays, not only in the calm state.
 
+- (Maintainer, after the device test: "works well") Smaller title cards: the new home shows 8 poster cards per row (`BillboardLogic.posterPerRow`; the card size "Large" showed 6, "Small" keeps 10, Classic unchanged). Landscape cards unchanged.
+- Back while the trailer is on the screen works like "Stop trailer" (before: Back went to the top of the home screen).
+
 ## Risks
 - Visible change for users of the new home (first view, block order of the Live TV row and quick tiles, sidebar fades with the trailer).
 - The key handler consumes the key that wakes the screen and the keys while calm; Back also only wakes.
@@ -34,7 +37,9 @@ Unchanged: Classic home, the setting, the font, all texts (the two button texts 
 5. While faded: Left/Right switch between the buttons; OK on "Watch now" plays the title; OK on "Stop trailer" stops it and shows everything. Next title: the trailer plays again.
 6. Live TV row: no fading (live preview is muted channel video, not a trailer).
 7. The trailer fills the screen, centred, nothing cut off.
-8. Detail page and player after the trailer: start without errors.
+8. Back while the trailer plays (also while faded): the trailer stops, the focus stays on the card. A second Back works as before.
+9. Rows show 8 poster cards on a 16:9 screen; with card size "Small" 10; Classic as before.
+10. Detail page and player after the trailer: start without errors.
 
 ## Status
 Implemented, not built, not device tested. Behaviour register B-045.

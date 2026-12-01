@@ -739,6 +739,11 @@ fun HomeScreen(
         val k = ev.key
         if (ev.type == KeyEventType.KeyUp) return@onPreviewKeyEvent swallowed.remove(k)
         if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        // T-107: Back while the trailer is on the screen = "Stop trailer" (not "leave to the top of the home screen")
+        if (k == Key.Back && BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hidden) && !Billboard.trailerStopped && Billboard.focused?.kind != Kind.LIVE) {
+            swallowed.add(k); Billboard.trailerStopped = true; Billboard.keyTick++
+            return@onPreviewKeyEvent true
+        }
         if (!Billboard.calm) { Billboard.keyTick++; return@onPreviewKeyEvent false }
         swallowed.add(k)
         when (k) {
@@ -754,7 +759,10 @@ fun HomeScreen(
         if (bbTab) BillboardLayer(bbA, calmA, bbItemState, hidden, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
         BoxWithConstraints(Modifier.fillMaxSize().sidebarPad()) {
             // Card widths and height of the big picture from the available space (as in the design: everything at a glance)
-            val grid = remember(maxWidth, Design.k, General.cardSize) { cardGrid(maxWidth - RowPadX * 2) }
+            // T-107: the new home shows 8 poster cards per row (the "Large" size showed 6); "Small" keeps its 10
+            val grid = remember(maxWidth, Design.k, General.cardSize, General.homeClassic) {
+                cardGrid(maxWidth - RowPadX * 2, perRow = BillboardLogic.posterPerRow(General.cardSize, General.homeClassic))
+            }
             // Design: big picture 420 px high (start), 345 px (movies/series)
             // T-107: in the new home screen the big picture fills the screen down to the Live TV row (reference picture)
             val heroH = if (tab == 0) {

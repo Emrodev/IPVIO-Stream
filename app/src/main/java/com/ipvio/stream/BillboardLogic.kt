@@ -84,6 +84,11 @@ object BillboardLogic {
     fun heroHeightDp(screenDp: Int, classic: Boolean, default: Int): Int =
         if (classic) default else (screenDp - LIVE_ROW_DP).coerceIn(default, MAX_HERO_DP)
 
+    /** Poster cards per row in the new home screen (maintainer, 1 Dec 2026: about 8 per screen); 0 = the size setting decides. */
+    const val POSTERS_PER_ROW = 8
+
+    fun posterPerRow(cardSize: Int, classic: Boolean): Int = if (classic || cardSize <= 0) 0 else POSTERS_PER_ROW
+
     const val LIVE_ROW_DP = 230
     const val MAX_HERO_DP = 640
 

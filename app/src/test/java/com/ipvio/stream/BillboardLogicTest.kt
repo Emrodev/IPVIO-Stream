@@ -99,4 +99,11 @@ class BillboardLogicTest {
         assertFalse(BillboardLogic.calmWanted(true, false, false))
         assertFalse(BillboardLogic.calmWanted(true, true, true))
     }
+
+    @Test fun newHomeShowsEightPostersUnlessSmallOrClassic() {
+        assertEquals(8, BillboardLogic.posterPerRow(2, classic = false))
+        assertEquals(8, BillboardLogic.posterPerRow(1, classic = false))
+        assertEquals(0, BillboardLogic.posterPerRow(0, classic = false))
+        assertEquals(0, BillboardLogic.posterPerRow(2, classic = true))
+    }
 }
