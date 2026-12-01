@@ -59,7 +59,7 @@ A new version only installs over the old one when both APKs have the **same sign
 
 **Digest of the currently published release (update this after each release):** `e447a64b67fa17ad8caf0372e93e8b52fc9809b9e4c17c75e8477538ebe8b560` (1.5.1).
 
-**Maintainer release key digest (SHA-256 of the project key, public fingerprint, not the key):** not recorded yet. The maintainer records it once, from the keystore (`keytool -list -v -keystore <file>`, "Certificate fingerprints, SHA256") or from an APK signed with it (`apksigner verify --print-certs`). The pre-release check (`/pre-release-check`) fails until this line holds a 64-character digest.
+**Maintainer release key digest (SHA-256 of the project key, public fingerprint, not the key):** `e447a64b67fa17ad8caf0372e93e8b52fc9809b9e4c17c75e8477538ebe8b560`. This is the Android debug certificate that signs every published release from 1.0 to 1.5.3 (checked in the release job log of 1.5.3, run 46472455459, "V2 Signer: certificate CN=Android Debug"). The maintainer decided on 1 Dec 2026 to keep this key as the project key, so installed apps keep updating. Changing it would break updates for all users.
 
 1. In `app/build.gradle.kts` raise `versionCode` (by 1) and `versionName` (e.g. `"1.2"`).
 2. Build the signed APK: `gradlew assembleRelease` (or Build > Generate Signed App Bundle / APK).
