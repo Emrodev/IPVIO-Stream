@@ -7,6 +7,9 @@ the message "The chosen content is too big for this device's memory. Please choo
 Like the well-known IPTV apps, the titles are stored in an SQLite database on the device, and screens read only the titles they
 show. The memory the app needs for the playlist then no longer grows with the size of the list.
 
+**Speed is the top priority (maintainer, 2026-12-01).** The rebuild must not make the app slower anywhere, with any list size, and
+should make it noticeably faster with large lists. See the section "Speed (mandatory)". It applies to every stage.
+
 Maintainer decision (2026-12-01): option C of the analysis below, the full solution, on branch `feature/T-108-playlist-database`.
 
 ## Analysis (2026-12-01, facts from the code on `dev` c5707f3)
@@ -66,11 +69,68 @@ through the rows they show; Xtream apps often load one category at a time throug
 - **Switch during the work:** an internal switch (default off) chooses the old path (`List<Item>`) or the database. Every stage
   can be merged into `dev` and released without changing what users see, until T-108f turns it on.
 
+## Speed (mandatory)
+
+Maintainer requirement: speed is very important. Rules for every stage:
+
+**Rule 0 – no stage may be slower.** Each stage's pull request contains the speed table below for the points it touches, old
+path versus new path, measured on the same device with the same playlist. A point that is slower than the baseline blocks the
+merge until it is fixed. "Not measured" is allowed only for points the stage does not touch.
+
+### Speed targets
+
+Baseline values are measured in T-108a on the old path and written into this table. Targets apply to a 500,000-title list and to
+a small list (about 20,000 titles), on the weakest test device the maintainer has.
+
+| # | What | Target | Baseline (T-108a) |
+|---|---|---|---|
+| S1 | App start to the first screen with titles | not slower; with 500,000 titles at least 30 % faster | TBD |
+| S2 | Open Movies or Series, open a category: first covers visible | at most 150 ms after the key press, no placeholder on the first screen | TBD |
+| S3 | Hold the key down in a grid or row | no placeholder visible at normal key repeat; no frame drop caused by the database | TBD |
+| S4 | Search: first results after a typing pause | at most 300 ms with 500,000 titles | TBD |
+| S5 | Home: all rows filled | not slower | TBD |
+| S6 | Back to the remembered category and title (B-001, B-002) | instant (page kept in memory) | TBD |
+| S7 | First load: parse and write (download time excluded) | at most 1.2 × today; reloads not slower | TBD |
+| S8 | Change the language choice | at most 2 s, no new parse | TBD |
+| S9 | Zapping and player start | unchanged (live channels stay in memory) | TBD |
+| S10 | Detail page with sources and language versions (T-099) | not slower | TBD |
+
+### How the speed is reached (design rules)
+
+1. **Never on the main thread:** no database call from the main thread or from composition. Debug builds turn on StrictMode for
+   disk reads on the main thread, so a slip shows up at once (debug only, no effect on users).
+2. **Keyset paging, no OFFSET:** pages are read with `WHERE (grp, ord) > (?, ?) ORDER BY grp, ord LIMIT n` (same for the other
+   sort orders, each with its own index). `OFFSET` on 500,000 rows gets slower the further one scrolls.
+3. **Read ahead:** the next and the previous page (at least two screens) are loaded before the focus reaches them. The visible
+   pages and their neighbours stay in a small in-memory page cache, so going back and forth never waits.
+4. **Precompute at load time, not at display time:** counts per category and language (`meta`), the Home rows (newest, popular,
+   by genre, Top lists) as small id lists, the "one card per title across languages" key (T-099) as an indexed column, sort keys
+   (normalised title, year, date added). Screens then read finished results.
+5. **Bulk write fast:** one transaction per batch, prepared statements reused, indexes created after the insert, WAL journal,
+   `synchronous=NORMAL` while loading. The old database stays in use until the new one is complete.
+6. **Read only what is shown:** list queries read only the columns a card needs (no episodes, no long texts); episodes and
+   language versions are read on the detail page.
+7. **Same `Item` objects and stable keys** for cards, so Compose can skip unchanged cards as today (T-096 work stays effective).
+8. **Fast start:** the database opens on a background thread; the first screen comes from small precomputed data (live channels,
+   Home id lists), never from a scan of the whole table.
+9. **One connection, warm statements:** a single shared database connection; the queries of the visible screen are compiled once.
+10. **Weak devices first:** measured and tuned on the "Weak device" profile (`DevicePerf`) and the weakest real stick.
+
+### How the speed is measured
+
+- **Timing lines in Diagnostics** (`Diag.note`, numbers only, no addresses): start to first titles, category open, search,
+  load parse and write time, and per screen the slowest database query. Added in T-108a to the **old** path first, so the
+  baseline exists before anything changes; the new path writes the same lines.
+- **A/B with the switch:** the internal switch (old path / database) makes old and new comparable on the same device and list.
+- **Maintainer runs:** same device, same playlist, three runs each, median written into the stage's table in this file.
+  Frame drops: `adb shell dumpsys gfxinfo com.ipvio.stream` after scrolling (optional).
+- **JVM benchmarks** for the pure logic (row encoding, prefix split, paging maths) in `app/src/test`.
+
 ## Stages (subtasks; one new chat each)
 
 | ID | Stage | Main files | Depends on |
 |---|---|---|---|
-| T-108a | Measure and decide: heap per `Item` and per 100,000 titles today (JVM measurement with a generated list), database size on disk per 100,000 titles with the draft schema, start time to first screen today. Answer the open questions below. ADR 0007 to "Accepted". No app change. | new JVM test/measurement under `app/src/test`, `docs/adr/0007-*.md`, this file | – |
+| T-108a | Measure and decide: heap per `Item` and per 100,000 titles today (JVM measurement with a generated list), database size on disk per 100,000 titles with the draft schema. Add the Diagnostics timing lines to the old path and get the baseline S1–S10 from the maintainer. Answer the open questions below. ADR 0007 to "Accepted". Only app change: timing lines. | new JVM test/measurement under `app/src/test`, `docs/adr/0007-*.md`, this file | – |
 | T-108b | Storage layer: `CatalogDb` (SQLiteOpenHelper, schema, version), `CatalogWriter` fed by `M3uParser.parseStream`, `CatalogLogic` (pure). Written next to the old cache, switch off, nothing reads it yet. | `Models.kt` (parser hook only), `PlaylistStore.kt` (write call), new `CatalogDb.kt`, `CatalogWriter.kt`, `CatalogLogic.kt` | a |
 | T-108c | Read API `Catalog` with all queries listed above, plus JVM tests of `CatalogLogic`. Diagnostics line: database size and row count. | new `Catalog.kt`, `CatalogLogic.kt`, `Diag*` | b |
 | T-108d | Live TV from the database into memory at start; all live features unchanged. | `PlaylistStore.kt`, `LiveTab.kt`, `ViewLive.kt` (read only of the list source) | c |
@@ -78,7 +138,8 @@ through the rows they show; Xtream apps often load one category at a time throug
 | T-108f | Load flow on the database: no memory budget, no forced language question (language choice stays as a setting), stop writing `pl_*.bin`, free-disk check with the measured database size, switch on by default. | `PlaylistStore.kt`, `LoadLogic.kt`, `AddPlaylistScreen.kt`, `LoadingOverlay.kt` | e |
 | T-108g | Update path and clean-up: first start after the update builds the database from the stored `pl_*.m3u.gz` (no new download); old files deleted only after the database is verified; fallback to the old path on any failure; remove `rawChannels` full list and dead budget code; texts about memory reviewed (UI strings, maintainer decision); docs. | `PlaylistStore.kt`, `PlaylistCacheIO.kt`, `Dict*.kt` (only if the maintainer approves text changes), docs | f |
 
-Each stage: own pull request into `dev`, CI green, device test steps in the stage section of this file, behaviour check.
+Each stage: own pull request into `dev`, CI green, device test steps in the stage section of this file, behaviour check, and
+the speed table for the points it touches (Rule 0).
 
 ## Open questions (maintainer, answer in T-108a)
 
@@ -92,6 +153,7 @@ Each stage: own pull request into `dev`, CI green, device test steps in the stag
    Decide by measurement in T-108a.
 6. Testing before release: a hidden switch in Diagnostics so the maintainer and testers can turn the database on before T-108f?
    This would need one new UI text (all 14 languages).
+7. Which device is the slowest one available for the speed measurements (model, RAM)? All targets are measured there.
 
 ## Changes
 
@@ -123,14 +185,17 @@ TBD per stage (see the table). This planning step changes only documentation:
 8. A crash or power loss during the load leaves the previous database in use.
 9. Every touched entry of `docs/BEHAVIOUR-REGISTER.md` passes (at least B-001, B-002, B-003, B-005, B-006, B-012, B-013, B-015,
    B-026, B-033, B-034, B-037, B-038, B-039, B-040, B-041 to B-045); new entries for the new behaviour.
+10. Speed: every point S1–S10 meets its target on the slowest test device, with the measured numbers in this file (Rule 0).
 
 ## Risks
 
 - **Size of the change:** 54 files read `List<Item>`. Mitigation: stages, switch off until T-108f, one screen per pull request.
 - **Disk use:** the database is larger than the gzip copy. On sticks with little free storage this could cause a real "not enough
   storage" error. Mitigation: prefix tables, measure in T-108a, free-space check (criterion 7), drop `.m3u.gz` (question 3).
-- **Speed:** queries on the main thread would stutter on weak devices. All queries run off the main thread; pages are small; the
-  focus-restoring behaviour (B-001, B-002, B-003) needs the page that contains the remembered title.
+- **Speed (highest risk for the maintainer):** paging can show placeholders while scrolling and queries can be slower than a list
+  in memory, above all on weak sticks and for screens that today compute over all titles (Popular, Top lists, genres, T-099).
+  Mitigation: section "Speed (mandatory)" – design rules 1–10, baseline first, Rule 0 per stage. The focus-restoring behaviour
+  (B-001, B-002, B-003) needs the page that contains the remembered title (kept in the page cache).
 - **Writing speed:** inserting 500,000 rows on a slow stick can take longer than building the list in memory. Batched
   transactions, indexes created after the insert, measured in T-108b.
 - **Data loss on update:** old cache files are kept until the database is verified (T-108g).

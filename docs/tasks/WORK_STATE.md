@@ -16,14 +16,20 @@ chosen.
 **Plan:** seven stages T-108a to T-108g, one new chat each, each with its own pull request into `dev`, behind an internal switch
 (default off) until T-108f. Table, design draft, acceptance criteria, risks: in the task file.
 
-**Next step: T-108a (measure and decide, no app change).**
-1. Ask the maintainer the six open questions in the task file (SQLite without Room; live channels in memory; drop `.m3u.gz`;
-   optional language question; FTS4 or LIKE; hidden test switch in Diagnostics).
+**Speed is the top priority (maintainer):** the rebuild must not be slower anywhere and should be faster with large lists. Read the
+section "Speed (mandatory)" in the task file before any stage: targets S1–S10, design rules, Rule 0 (a stage that measures slower
+is not merged).
+
+**Next step: T-108a (measure and decide; only app change: Diagnostics timing lines for the speed baseline).**
+1. Ask the maintainer the seven open questions in the task file (SQLite without Room; live channels in memory; drop `.m3u.gz`;
+   optional language question; FTS4 or LIKE; hidden test switch in Diagnostics; slowest test device).
 2. JVM measurement under `app/src/test` with a generated list (100,000 and 500,000 titles): heap per `Item` today; size of a
    database with the draft schema (use `sqlite3` or JDBC SQLite on the JVM only if it is already available; adding a test
    dependency needs approval); write the numbers into the task file.
-3. Ask the maintainer for 1–2 Diagnostics lines "Memory budget … MB, heap … MB" from affected users (device heap sizes).
-4. Finalise the schema and set ADR 0007 to Accepted after the maintainer agrees.
+3. Add the timing lines (task file, "How the speed is measured") to the old path; the maintainer measures S1–S10 on the slowest
+   device (three runs, median) and the numbers go into the task file.
+4. Ask the maintainer for 1–2 Diagnostics lines "Memory budget … MB, heap … MB" from affected users (device heap sizes).
+5. Finalise the schema and set ADR 0007 to Accepted after the maintainer agrees.
 
 **Recommended model:** Opus 5.5, effort high, for every stage (storage, IPTV core and data safety; project model guide in
 `.claude/skills/app-audit/SKILL.md`). Start each stage in a new chat.
