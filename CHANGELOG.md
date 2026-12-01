@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings > View: "Start page" can be set to "Big preview" (default, the new home screen) or "Classic" (the home screen as before: bigger titles, no preview in Continue watching, My list, Recently watched and Live TV, no live preview). Translated into all app languages (drafted, not reviewed by native speakers) (T-106, B-044). Not built, not device tested yet
 - Home "Live TV" cards show the last picture you saw of the channel (taken while it plays), with a LIVE badge; the big preview shows it until the channel preview plays. Without a picture the logo is shown as before. The pictures are kept in the app's cache, at most 200 (T-105, B-043). Not built, not device tested yet
 - Home: Live TV channels in the big preview. Selecting a channel in the "Live TV" row shows what is on now (time, progress, next show), and after a short rest the channel plays without sound in the big picture. The preview stops before the player starts, when you leave the home screen and when the app goes to the background; not with "Weak device" (T-104, B-042). Not built, not device tested yet
 - Home, Movies and Series: the big preview of the selected title stays while you move through any title row (also Continue watching, My list and Recently watched), with a smaller title and up to three lines of description. Titles without TMDB pictures show the provider's cover instead of a dark area. "Trailer on the home screen" is now on unless you switched it off (T-103, B-041). Not built, not device tested yet

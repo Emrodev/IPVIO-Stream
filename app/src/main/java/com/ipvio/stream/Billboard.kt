@@ -59,7 +59,8 @@ object Billboard {
     /** true while the background with the info at the top is really shown (then the big picture pauses). */
     var active by mutableStateOf(false)
     fun mark(item: Item) {
-        // T-104: live channels too (channel info and a muted preview in the big picture)
+        // T-104: live channels too (channel info and a muted preview in the big picture); not in the classic home (T-106)
+        if (item.kind == Kind.LIVE && !BillboardLogic.liveInPreview(General.homeClassic)) return
         cardFocus = true
         if (focused?.id != item.id) focused = item
     }
@@ -153,15 +154,16 @@ fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
             // The info block must fit into the space above the selected row: title always single-line (long titles smaller),
             // description at most two lines. Otherwise it runs into the row title.
             // T-103: smaller than before (84 / 66 / 54), like the maintainer's reference picture; same font as the rest of the app
-            val tsz = BillboardLogic.titleSp(c.title.length)
+            val classic = General.homeClassic   // T-106
+            val tsz = BillboardLogic.titleSp(c.title.length, classic)
             Text(
-                raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz)),
+                raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz, classic)),
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             HeroMetaLine(c, m, dots = false)
             m?.overview?.takeIf { it.isNotBlank() }?.let {
                 // T-103: three lines (the smaller title leaves room for one more)
-                Text(raw = true, text = TitleText.short(it, BillboardLogic.DESC_CHARS), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = BillboardLogic.DESC_LINES, overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = TitleText.short(it, BillboardLogic.descChars(classic)), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = BillboardLogic.descLines(classic), overflow = TextOverflow.Ellipsis)
             }
         }
     }

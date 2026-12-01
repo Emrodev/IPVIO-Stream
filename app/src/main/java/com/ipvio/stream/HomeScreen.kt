@@ -678,7 +678,7 @@ fun HomeScreen(
             val li = bbState.layoutInfo
             val y = co.positionInRoot().y - listTop[0]
             val row = li.visibleItemsInfo.lastOrNull { it.offset <= y } ?: return@derivedStateOf false
-            BillboardLogic.showsFor(row.key as? String) && row.index > 0 &&
+            BillboardLogic.showsFor(row.key as? String, General.homeClassic) && row.index > 0 &&
                 row.offset >= (li.viewportEndOffset - li.viewportStartOffset) * 0.33f
         }
     }

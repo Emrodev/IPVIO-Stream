@@ -1,5 +1,7 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+Last update: 2026-12-01, T-106 (`docs/tasks/T-106-classic-home-choice.md`): Settings > View "Start page: Big preview / Classic" (`General.homeClassic`, key `home_classic` in `ipvio_general`, default Big preview); Classic restores the preview before T-103/T-104/T-105. New texts in `DictT106.kt`, all 14 languages (drafted). JVM `BillboardLogicTest` + `DictT106Test` 13/13; pre-release translation check without findings. Not built, not device tested. Next free task ID: T-107.
+
 Last update: 2026-12-01, T-105 (`docs/tasks/T-105-live-stills.md`), stage 3 of 3: still pictures of live channels (`LiveStills`, `LiveStillLogic`; PixelCopy from the player every 2 min after 15 s, TextureView copy from the home preview; `cache/live_stills`, max 200) on the home Live TV cards and in the big preview. Small addition in `PlayerScreen.kt` (view reference + timer). JVM `LiveStillLogicTest` 5/5; not built, not device tested. Next free task ID: T-106.
 
 Last update: 2026-12-01, T-104 (`docs/tasks/T-104-home-preview-stage-2-live.md`), stage 2 of 3, on the same branch and pull request as T-103 (#197). Live TV row on home marks the big preview (channel info, show now/next, progress); muted channel preview after 1.5 s (`LivePreview.kt`, own ExoPlayer, no audio track, 720p max, TextureView); stopped before the full player (`LivePreviewHub.stopNow` in `MainActivity.start`), when the home is hidden, on app pause. `PlayerScreen.kt` unchanged. JVM `BillboardLogicTest` 9/9; behaviour check see task; not built, not device tested. Next: maintainer tests stages 1 and 2 together; then stage 3 (still pictures on live cards). Next free task ID: T-105.
@@ -133,7 +135,7 @@ The full list with test steps is in `docs/tasks/WORK_STATE-history.md`, section 
 
 ## Task IDs
 
-- Highest ID in `docs/tasks/`: T-093 (checked 2026-11-30). **Next free ID: T-106** (use `/new-task`, which checks this).
+- Highest ID in `docs/tasks/`: T-093 (checked 2026-11-30). **Next free ID: T-107** (use `/new-task`, which checks this).
 - IDs used by more than one file: T-009, T-014, T-026, T-027, T-032. The files are not renamed here, because the old log and other task files refer to them by name. Renaming needs a decision.
 
 ## Conventions

@@ -49,4 +49,20 @@ class BillboardLogicTest {
         assertTrue(BillboardLogic.LIVE_PREVIEW_DELAY_MS >= 1_000L)
         assertTrue(BillboardLogic.LIVE_PREVIEW_MAX_H <= 720)
     }
+
+    @Test fun classicHomeKeepsTheOldRules() {
+        assertEquals(84, BillboardLogic.titleSp(10, classic = true))
+        assertEquals(66, BillboardLogic.titleSp(30, classic = true))
+        assertEquals(54, BillboardLogic.titleSp(60, classic = true))
+        assertEquals(2, BillboardLogic.descLines(true))
+        for (k in listOf("resume", "res1", "wl2", "hr1", "chnow")) assertFalse(k, BillboardLogic.showsFor(k, classic = true))
+        assertTrue(BillboardLogic.showsFor("newm", classic = true))
+        assertFalse(BillboardLogic.liveInPreview(true))
+    }
+
+    @Test fun newHomeIsTheDefaultRules() {
+        assertEquals(BillboardLogic.titleSp(10), BillboardLogic.titleSp(10, classic = false))
+        assertTrue(BillboardLogic.showsFor("chnow", classic = false))
+        assertTrue(BillboardLogic.liveInPreview(false))
+    }
 }

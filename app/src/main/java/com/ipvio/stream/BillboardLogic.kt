@@ -43,4 +43,25 @@ object BillboardLogic {
     /** T-104: share of a show that has run at [nowSec] (0..1); 0 when the times are unknown. */
     fun progress(nowSec: Long, start: Long, end: Long): Float =
         if (end <= start) 0f else ((nowSec - start).toFloat() / (end - start)).coerceIn(0f, 1f)
+
+    // ───────── T-106: "Classic" home screen (Settings > View): the preview as before T-103 / T-104 ─────────
+
+    /** Rows without preview in the classic home screen (the list before T-103). */
+    val CLASSIC_HIDDEN_ROWS: Set<String> = setOf(
+        "hero", "top", "tiles", "resume", "chnow", "hero1", "hero2", "top1", "top2", "res1", "res2", "wl1", "wl2", "hr1", "hr2", "hint1", "hint2"
+    )
+
+    fun showsFor(rowKey: String?, classic: Boolean): Boolean = if (classic) rowKey !in CLASSIC_HIDDEN_ROWS else showsFor(rowKey)
+
+    /** Title size before T-103 (84 / 66 / 54). */
+    fun titleSp(length: Int, classic: Boolean): Int =
+        if (!classic) titleSp(length) else if (length <= 24) 84 else if (length <= 34) 66 else 54
+
+    fun titleLineSp(size: Int, classic: Boolean): Int = if (classic) 84 else titleLineSp(size)
+
+    fun descLines(classic: Boolean): Int = if (classic) 2 else DESC_LINES
+    fun descChars(classic: Boolean): Int = if (classic) 170 else DESC_CHARS
+
+    /** Live channels mark the preview (channel info, muted preview, still pictures) only in the new home screen. */
+    fun liveInPreview(classic: Boolean): Boolean = !classic
 }

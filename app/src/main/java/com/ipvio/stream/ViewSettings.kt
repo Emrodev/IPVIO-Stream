@@ -218,6 +218,11 @@ private fun CardsTab(ctx: Context) {
         Text("Standard-Ansicht", color = Muted, fontSize = 15.sp)
         Chips(listOf("Raster", "Kino"), if (BrowsePrefs.detail) 1 else 0, hView) { BrowsePrefs.set(ctx, it == 1) }
         Hint("Raster zeigt viele Titel auf einmal. Kino zeigt oben die Details zum markierten Titel und unten eine Reihe zum Durchblättern.")
+        // T-106: the home screen with the big preview (T-103 to T-105) or as before
+        val hHome = remember { mutableStateOf<Int?>(null) }
+        Text("Startseite", color = Muted, fontSize = 15.sp)
+        Chips(listOf("Große Vorschau", "Klassisch"), if (General.homeClassic) 1 else 0, hHome) { General.setHomeClassic(ctx, it == 1) }
+        Hint("Große Vorschau: oben das große Bild des markierten Titels oder Senders, auch bei Live TV mit stummer Sender-Vorschau und Standbildern auf den Live-Karten. Klassisch: die Startseite wie bisher, mit größeren Titeln und ohne Live-Vorschau.")
         Hint("Beim Markieren einer Auswahl zeigt die Vorschau sofort die Wirkung, OK übernimmt sie. Schriftgröße und Farben findest du unter „Design“.")
     }
 }
