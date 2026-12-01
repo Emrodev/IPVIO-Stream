@@ -1,5 +1,7 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+Last update: 2026-12-01, T-106 fix after the maintainer's test of #198 ("start page stays the same"): the choice moved to Settings > View tab "Start page"; in the live preview of that tab the home shows the big preview with a sample movie, so the switch is visible. Syntax check clean; not built, not device tested.
+
 Last update: 2026-12-01, T-106 (`docs/tasks/T-106-classic-home-choice.md`): Settings > View "Start page: Big preview / Classic" (`General.homeClassic`, key `home_classic` in `ipvio_general`, default Big preview); Classic restores the preview before T-103/T-104/T-105. New texts in `DictT106.kt`, all 14 languages (drafted). JVM `BillboardLogicTest` + `DictT106Test` 13/13; pre-release translation check without findings. Not built, not device tested. Next free task ID: T-107.
 
 Last update: 2026-12-01, T-105 (`docs/tasks/T-105-live-stills.md`), stage 3 of 3: still pictures of live channels (`LiveStills`, `LiveStillLogic`; PixelCopy from the player every 2 min after 15 s, TextureView copy from the home preview; `cache/live_stills`, max 200) on the home Live TV cards and in the big preview. Small addition in `PlayerScreen.kt` (view reference + timer). JVM `LiveStillLogicTest` 5/5; not built, not device tested. Next free task ID: T-106.

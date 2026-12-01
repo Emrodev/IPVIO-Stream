@@ -670,8 +670,15 @@ fun HomeScreen(
     // My list and Recently watched. And only if the row is low enough not to cover the info.
     val listTop = remember { floatArrayOf(0f) }
     // T-103: also in Continue watching, My list and Recently watched (the preview stays while the focus is in any title row)
+    // T-106: in the live preview of Settings > View, tab "Start page", the big preview is shown with a sample title so the
+    // choice "Big preview" / "Classic" is visible at once (the focus is in the settings bar, not on a card)
+    val viewDemo = ViewLive.active && ViewLive.tab == 3
+    LaunchedEffect(viewDemo, rowMovies) {
+        if (viewDemo && (Billboard.focused == null || Billboard.focused?.kind == Kind.LIVE)) rowMovies.firstOrNull()?.let { Billboard.focused = it }
+    }
     val bbOnState = remember(tab) {
         derivedStateOf {
+            if (bbTab && ViewLive.active && ViewLive.tab == 3 && Billboard.focused != null) return@derivedStateOf true
             if (!bbTab || !Billboard.cardFocus || Billboard.focused == null) return@derivedStateOf false
             val co = Billboard.focusCo
             if (co == null || !co.isAttached) return@derivedStateOf false
