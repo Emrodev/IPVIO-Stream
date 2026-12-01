@@ -248,7 +248,14 @@ fun HomeScreen(
     val order = PlaylistStore.catOrder
     // Adopt genre progress at most every 45 s: every adoption recomputes rows and top lists
     var ver by remember { mutableIntStateOf(HomeVer.value.takeIf { it >= 0 } ?: Classifier.version) }
-    LaunchedEffect(Unit) { while (true) { delay(45_000); if (ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver } } }
+    // T-096: and only after 8 s without a key, so the rows do not change while the viewer moves through them
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(45_000)
+            while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
+            if (ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver }
+        }
+    }
     // T-093: the stored metadata index is read right after the start: take it over at once, not at the next 45 s step
     LaunchedEffect(MetaRepo.indexReady) { if (MetaRepo.indexReady && ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver } }
     var trend by remember { mutableStateOf(HomeVer.trend) }
@@ -1122,9 +1129,11 @@ private fun Hero(
 @Composable
 private fun SkeletonHome() {
     val t = rememberInfiniteTransition(label = "sk")
-    val a by t.animateFloat(0.05f, 0.14f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "ska")
-    val col = Color.White.copy(alpha = a)
-    Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX).padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    val a = t.animateFloat(0.05f, 0.14f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "ska")
+    // T-096: the pulse is applied as layer opacity (draw phase only). Before, the color was read here and the skeleton
+    // was recomposed on every frame while the first list loaded. The blocks do not overlap, so the look is the same.
+    val col = Color.White
+    Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX).padding(top = 24.dp).graphicsLayer { alpha = a.value }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(DS.RadiusXl)).background(col))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             repeat(5) { Box(Modifier.width(150.dp).height(225.dp).clip(RoundedCornerShape(DS.RadiusM)).background(col)) }

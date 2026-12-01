@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Smoother menus: background work (genre detection, search index, TV guide download, update check, Trakt sync, sports alerts, other playlists) waits while the remote is in use and runs in short calm moments; the start jobs run one after the other in a fixed order. The home screen takes new genre data over only after 8 s without a key, so rows no longer change while you move through them. On weak devices the genre detection makes fewer requests at once. Cards, category tiles, the Movies and Series screens, the loading skeleton and the player screen redraw less (T-096, B-035). Not built, not device tested yet
 - Fixed: 1.5.3 could close by itself right after the playlist had loaded (Fire TV and Android). The diagnostics log was written by the playlist load and, at the same moment, by the download engine started while the sidebar was drawn. The log is now written on the main thread only, and the sidebar no longer starts the download engine while it is drawn (T-095, B-034). Not built, not device tested yet
 - Internal: guided full app audit in stages (`/app-audit`). T-094. No app change.
 - TV guide: the guide is stored on the device and shown right after a start; the guide file is downloaded again only when the stored copy is older than 12 hours, the guide address or the channels changed, or "Reload" is pressed in Settings > Live TV & guide. Before, the whole file was downloaded and read again at every start. A failed download keeps the shown guide (T-093, B-031). Not built, not device tested yet

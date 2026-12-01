@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
 
     /** T-049a: OK on a sports alert (goal, kick-off) jumps to a channel that shows the game; every other key as usual. */
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        // T-096: background work waits while the viewer presses keys
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) Calm.onKey()
         val ok = event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == android.view.KeyEvent.KEYCODE_ENTER
         if (ok && SportAlerts.current?.game != null && SportAlerts.jumpTarget(SportAlerts.current) != null) {
             if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) SportAlerts.jump()
@@ -180,7 +182,8 @@ fun App(pick: Boolean = false) {
         var picked by remember { mutableStateOf(!pick) }
         if (!picked) ProfilePicker { id -> Profiles.select(c, id); AppSettings.init(c); Parental.init(c); LangFilter.init(c); Boomer.init(c); HomeLayout.init(c); BoomerLayout.init(c); picked = true }
         else {
-            LaunchedEffect(Unit) { delay(10_000); runCatching { SportAlerts.run(c.applicationContext) } }   // after the start: the playlist and the home screen come first
+            // after the start: the playlist and the home screen come first (T-096: and a moment without keys)
+            LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); Calm.await(); runCatching { SportAlerts.run(c.applicationContext) } }
             Box(Modifier.fillMaxSize()) { AppContent(); SportAlertHost() }
         }
         // New version available: dialog with one button (above every screen)
@@ -286,17 +289,19 @@ private fun AppContent() {
         if (perf.searchOnDemand) return@LaunchedEffect
         delay(perf.searchDelayMs)   // T-069: the home rows and the first scrolling get the CPU first
         awaitListIdle()   // T-093: a running refresh brings a new list (and a new index) anyway
+        Calm.await()   // T-096: not while the viewer presses keys
         withContext(BgWork.io) { runCatching { SearchCache.build(PrivateCats.visible(searchList)) } }
     }
     // T-031: Trakt history and watchlist into the app once the playlist is there (at most every 6 hours, needs a sign-in).
-    // Waits 8 s so the first screens and the playlist refresh get the CPU and the network first.
+    // Waits 12 s (T-096, before 8 s) and a calm moment, so the first screens and the playlist refresh get the CPU and the network first.
     val traktReady = searchList.isNotEmpty() && !PlaylistStore.loading
     LaunchedEffect(traktReady) {
-        if (traktReady) { kotlinx.coroutines.delay(8_000); runCatching { TraktSync.autoSync(ctx) } }
+        if (traktReady) { kotlinx.coroutines.delay(StartupLogic.TRAKT_DELAY_MS); Calm.await(); runCatching { TraktSync.autoSync(ctx) } }
     }
     // New app version on GitHub? Check silently once a day; a find appears in the bell at the top right.
     LaunchedEffect(Unit) {
-        delay(3_000)   // only after the start, the playlist takes priority
+        delay(StartupLogic.UPDATE_CHECK_DELAY_MS)   // only after the start, the playlist takes priority (T-096: 15 s, before 3 s)
+        Calm.await()
         runCatching { AppUpdate.startCheck(ctx) }
     }
 
@@ -309,7 +314,8 @@ private fun AppContent() {
             val ok = PlaylistStore.load(ctx, u, false, skip, startup = true)
             if (ok && !skip) PlaylistRefresh.markFor(ctx, u)
             // Other playlists with their own plan that is due: in the background, after the first screens
-            delay(20_000)
+            delay(StartupLogic.OTHER_PLAYLISTS_DELAY_MS)
+            Calm.await()   // T-096
             runCatching { PlaylistStore.refreshOthersDue(ctx) }
         }
     }
@@ -342,7 +348,8 @@ private fun AppContent() {
     // Genre detection in the background; restarts cleanly with every new list (reload, language filter, parental control)
     // T-070: 30 s instead of 8 s on weak devices and with little memory (DevicePerfLogic)
     // T-093: not while a playlist load is running (its new list would restart the detection anyway)
-    LaunchedEffect(all) { kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); if (!DemoMode.active) Classifier.restart(ctx, all) }
+    // T-096: and only in a moment without keys (the detection itself also pauses while keys are pressed)
+    LaunchedEffect(all) { kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); Calm.await(); if (!DemoMode.active) Classifier.restart(ctx, all) }
     // Private categories (T-028): ids of their titles, so history and resume can skip them
     LaunchedEffect(all) { PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
     // T-069: lists kept for the next screen visit belong to one playlist; a new list must not keep the old titles in memory.
@@ -352,6 +359,7 @@ private fun AppContent() {
         if (all.isEmpty()) return@LaunchedEffect
         delay(StartupLogic.SOURCES_INDEX_DELAY_MS)
         awaitListIdle()   // T-093
+        Calm.await()   // T-096
         // Assigned only if this list is still the current one (a list change cancels the effect, and the result is dropped)
         val idx = withContext(BgWork.io) { runCatching { Sources.buildIndex(all) }.getOrNull() } ?: return@LaunchedEffect
         Sources.use(idx)
@@ -554,14 +562,18 @@ private fun AppContent() {
         }
         when {
             p != null -> {
-                val zap = if (p.live || p.archive != null) {
-                    val ctxList = ZapContext.list
-                    if (ctxList.any { it.id == p.itemId }) ctxList
-                    else {
-                        val g = liveAll.firstOrNull { it.id == p.itemId }?.group
-                        liveAll.filter { it.group == g }
-                    }
-                } else emptyList()
+                // T-096: remembered. Before, every recomposition of this screen went through all channels and handed the
+                // player a new list object, so the whole player screen was recomposed with it.
+                val ctxList = ZapContext.list
+                val zap = remember(p, liveAll, ctxList) {
+                    if (p.live || p.archive != null) {
+                        if (ctxList.any { it.id == p.itemId }) ctxList
+                        else {
+                            val g = liveAll.firstOrNull { it.id == p.itemId }?.group
+                            liveAll.filter { it.group == g }
+                        }
+                    } else emptyList()
+                }
                 val seriesBase = remember(p.itemId, all) {
                     if (p.live || p.archive != null) null else all.firstOrNull { it.id == p.itemId }?.let { LazySeries.full(it) }
                 }

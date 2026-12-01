@@ -1,5 +1,7 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+Last update: 2026-12-01, T-096 (`docs/tasks/T-096-calm-background-and-recomposition.md`), branch `claude/vibrant-maxwell-i5k4ic` from `dev` dfced13. Maintainer asked for a smoother app (four points in one go, device test afterwards). Done: background work waits while keys are pressed (`Calm`, `CalmLogic`): genre detection pauses (at most 30 s per batch), fewer requests at once on weak devices; home takes new genre data over only after 8 s without a key; start jobs in a fixed order (`StartupLogic.ORDER`), each waiting for a calm moment; guide download waits when a stored guide is shown. Less recomposition: focus border drawn (`drawnBorder`), `derivedStateOf` for `Classifier.version` in Browse and category tiles, skeleton pulse as layer opacity, zap list remembered. Point 3 (stored guide) was already done by T-093. Not done: keys for lazy lists (scroll anchoring would change B-001 behaviour). JVM tests 16/16 (`CalmLogicTest`, `StartupLogicTest`, `BgWorkLogicTest`); behaviour check 67 markers, 0 missing (new B-035); protected check clean. Not built, not device tested. No new UI text. Next: maintainer builds and runs the 12 steps in the task file. Next free task ID: T-097.
+
 Last update: 2026-12-01, T-095 (`docs/tasks/T-095-crash-after-playlist-load-1.5.3.md`): 1.5.3 closes after the playlist load (Reddit report, "Unsupported concurrent change during composition"). Cause: `Diag.history` written by the playlist load (IO thread) and by the download engine started during sidebar composition. Fix: `Diag` writes on the main thread only; `DownloadStore.hasAny` starts the engine after the frame. Also affects `dev`. Not built, not device tested. Next: CI, device test, then a 1.5.4 hotfix release (maintainer decides). Next free task ID: T-096.
 
 Last update: 2026-11-30, T-094 (`docs/tasks/T-094-app-audit-skill.md`): skill `/app-audit` added (staged full audit, text by the maintainer). No app code changed. Next: run `/app-audit` in a new chat after the T-093 pull request is merged into `dev` (stage 0, inventory). Next free task ID: T-095.
@@ -119,7 +121,7 @@ The full list with test steps is in `docs/tasks/WORK_STATE-history.md`, section 
 
 ## Task IDs
 
-- Highest ID in `docs/tasks/`: T-093 (checked 2026-11-30). **Next free ID: T-096** (use `/new-task`, which checks this).
+- Highest ID in `docs/tasks/`: T-093 (checked 2026-11-30). **Next free ID: T-097** (use `/new-task`, which checks this).
 - IDs used by more than one file: T-009, T-014, T-026, T-027, T-032. The files are not renamed here, because the old log and other task files refer to them by name. Renaming needs a decision.
 
 ## Conventions

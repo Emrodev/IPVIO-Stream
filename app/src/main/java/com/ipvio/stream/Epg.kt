@@ -143,6 +143,9 @@ object Xmltv {
                 if (use == EpgCacheLogic.Use.ONLY_CACHE && d != null && d.urlsKey == uk && d.progs.isNotEmpty()) return@launch
             } else if (use == EpgCacheLogic.Use.ONLY_CACHE) return@launch
             if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
+            // T-096: with a stored guide on screen the download waits for a moment without keys (the XML parse is the
+            // heaviest CPU work after the start). Without a guide, or with "Reload", it starts at once.
+            if (!force && progs.isNotEmpty()) Calm.await()
             if (progs.isEmpty()) status = "Wird geladen …"
             val map = HashMap<String, MutableList<EpgEntry>>()
             var err: String? = null

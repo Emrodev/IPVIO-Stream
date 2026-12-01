@@ -378,7 +378,8 @@ fun BrowseScreen(
     BrowsePrefs.init(ctx)
     val req = state.req
     val ver = state.ver
-    val newer = Classifier.version != ver
+    // T-096: derived, so the whole screen is recomposed once when new info exists, not at every genre detection step
+    val newer by remember(ver) { derivedStateOf { Classifier.version != ver } }
     val cols = AppSettings.gridCols
     val rows = AppSettings.gridRows
     val sideFocus = remember { FocusRequester() }
