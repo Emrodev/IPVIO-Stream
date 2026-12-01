@@ -1,6 +1,6 @@
 # Features
 
-Feature register for version 1.4.8 (`versionName` in `app/build.gradle.kts`). Last checked against the code on 2026-11-23.
+Feature register for version 1.5.4 (`versionName` in `app/build.gradle.kts`). Version and task references were updated on 2026-11-30 (T-091). The rows themselves were last checked against the code on 2026-11-23, so treat their notes as unverified for 1.5.x.
 
 This file is the contract for what the app must keep doing. A feature is removed or hidden only after a decision by the maintainer, and the pull request must say so (see CLAUDE.md, section 6).
 

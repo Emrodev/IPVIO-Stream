@@ -335,7 +335,7 @@ object StalkerApi {
     }
 
     private val probed = HashSet<Int>()
-    private val probeScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private val probeScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO + BgWork.guard)
 
     /**
      * T-083, diagnostics only: asks the portal once per session for its programme guide (type itv, action get_epg_info)

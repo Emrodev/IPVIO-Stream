@@ -343,9 +343,17 @@ private fun ofSource(items: List<Item>, k: Int): List<Item> {
     return items.mapNotNull { i -> (if (PlaylistStore.inSource(i, k)) i else PlaylistStore.twin(i, k))?.takeIf { seen.add(it.id) } }
 }
 
+/** T-099: each title in [lang] when it has a version in that language (others are dropped by the filter after). */
+private fun inLanguage(items: List<Item>, lang: String?): List<Item> {
+    if (lang == null) return items
+    val seen = HashSet<String>()
+    return items.mapNotNull { i -> (LangVersions.inLang(i, lang) ?: i).takeIf { seen.add(it.id) } }
+}
+
 private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
     val minR = RATING_VALUES[k.minRi]
-    val f = ofSource(items, k.source).filter { i ->
+    // T-099: lists show one language version per title; a language filter takes the version in that language
+    val f = inLanguage(ofSource(items, k.source), k.lang).filter { i ->
         val m = MetaRepo.cached(i)
         val r = m?.score() ?: 0.0
         r >= minR &&
@@ -378,7 +386,8 @@ fun BrowseScreen(
     BrowsePrefs.init(ctx)
     val req = state.req
     val ver = state.ver
-    val newer = Classifier.version != ver
+    // T-096: derived, so the whole screen is recomposed once when new info exists, not at every genre detection step
+    val newer by remember(ver) { derivedStateOf { Classifier.version != ver } }
     val cols = AppSettings.gridCols
     val rows = AppSettings.gridRows
     val sideFocus = remember { FocusRequester() }
@@ -418,7 +427,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req) {
         val items = req.items
         state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
-        value = withContext(Dispatchers.Default) { BrowseLangPrefs.available(items) }.also { state.lastLangs = items to it }
+        // T-099: also the languages of the versions the list does not show
+        value = withContext(Dispatchers.Default) { BrowseLangPrefs.availableOf(items.flatMap { LangVersions.langsOf(it) }) }.also { state.lastLangs = items to it }
     }
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {

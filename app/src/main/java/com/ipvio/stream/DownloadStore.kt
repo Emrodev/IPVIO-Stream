@@ -56,11 +56,11 @@ object DownloadStore {
     var version by mutableIntStateOf(0)
         private set
 
-    private var manager: DownloadManager? = null
+    @Volatile private var manager: DownloadManager? = null   // T-095: read without the lock by hasAny
     private var store: SimpleCache? = null
     /** Addresses of finished downloads (address → download id): the player reads these from the cache (cache key = address). */
     private val doneIds: MutableMap<String, String> = ConcurrentHashMap()
-    private val bg = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val bg = CoroutineScope(SupervisorJob() + Dispatchers.IO + BgWork.guard)   // T-093: errors logged, no app crash
 
     /**
      * T-084: the places the downloads can be stored: the app folder on the internal storage and on each SD card or USB stick
@@ -306,8 +306,20 @@ object DownloadStore {
 
     /** True when at least one download exists (the sidebar tab is shown only then). */
     fun hasAny(c: Context): Boolean {
-        manager(c)
+        // T-095: called while the sidebar is composed. The engine is no longer started here (it changed the download state
+        // and the log in the middle of a composition, and opened its database in the first frame): it starts right after
+        // the frame on the main thread, and [progress] (Compose state) redraws the sidebar when downloads are known.
+        if (manager == null) startSoon(c)
         return progress.isNotEmpty()
+    }
+
+    private val starting = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** T-095: starts the engine on the main thread after the current frame (once; later calls do nothing). */
+    private fun startSoon(c: Context) {
+        if (!starting.compareAndSet(false, true)) return
+        val app = c.applicationContext
+        Handler(Looper.getMainLooper()).post { runCatching { manager(app) }; starting.set(false) }
     }
 
     /** Removes a download by id and its file (and its use record). */
