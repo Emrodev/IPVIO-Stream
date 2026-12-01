@@ -277,3 +277,10 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `awaitListIdle()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps: 5, 9 and 10 in `docs/tasks/T-093-start-speed-and-live-stability.md`.
 - Status: not device tested.
+
+### B-034 The app does not close after the playlist has loaded; the diagnostics log fills from any thread (T-095)
+
+- Expected: after a start or a playlist reload the home screen appears and the app stays open (1.5.3 could close with "Unsupported concurrent change during composition"). Lines from background work and from the screens appear in Settings > Diagnostics > Log.
+- Marker: `main.post {` in `app/src/main/java/com/ipvio/stream/Diag.kt`
+- Test steps: 1 to 3 in `docs/tasks/T-095-crash-after-playlist-load.md`.
+- Status: not device tested.
