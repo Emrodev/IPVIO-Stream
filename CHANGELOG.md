@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Automatic trailer previews keep the lower part of the video bright enough to read subtitles on the home and details screens.
+- Background trailers fade into the page on the left and toward the bottom on the home and details screens. Filmweb previews also soften those edges on supported devices.
 - The Recently added movies row combines quality variants of the same film. A new variant moves the grouped film up the list, and the other qualities remain available in the film details.
 - YouTube trailers request Polish captions in the Polish interface, and the preview keeps the lower edge of the captioned player visible.
 - Live TV groups provider variants with superscript quality labels and recognises channel numbers with or without a space. Channel and category names in the player use the same display settings as the guide.

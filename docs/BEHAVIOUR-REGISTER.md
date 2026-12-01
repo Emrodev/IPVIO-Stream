@@ -212,7 +212,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 - Expected: automatic previews and in-app trailer playback try Filmweb first. If Filmweb cannot provide a playable trailer, playback falls back to the existing TMDB or provider trailer. The category artwork wait and background layering still apply.
 - Marker: `filmwebMedia = FilmwebCatalog.trailer(item, latestYear)` in `app/src/main/java/com/ipvio/stream/TrailerPreview.kt`
-- Marker: `filmwebAttempt(filmwebMedia, preview)?.let(::add)` in `app/src/main/java/com/ipvio/stream/TrailerLogic.kt`
+- Marker: `filmwebAttempt(filmwebMedia, preview, blurEdges)?.let(::add)` in `app/src/main/java/com/ipvio/stream/TrailerLogic.kt`
 - Test steps: with previews on, open Matrix in Cinema view and check that playback comes from Filmweb in Diagnostics. Move to a title with a TMDB trailer and no Filmweb trailer and check that YouTube plays. Back out and check that the sound stops.
 - Status: the emulator played Matrix from Filmweb and a title without a Filmweb match through the existing YouTube player. The fallback key came from the test provider. The JVM tests cover the source order.
 

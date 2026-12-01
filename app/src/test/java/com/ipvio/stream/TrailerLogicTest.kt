@@ -143,6 +143,16 @@ class TrailerLogicTest {
 
 
     @Test
+    fun filmwebEdgeBlurIsLimitedToBackgroundPreviews() {
+        val media = "https://fwcdn.pl/video/2/43202/transcoded_43202_360p_mp4.mp4"
+        fun page(preview: Boolean, blur: Boolean) =
+            TrailerLogic.playbackAttempts(media, null, preview = preview, blurEdges = blur).single().html
+        assertTrue(page(preview = true, blur = true).contains("backdrop-filter:blur"))
+        assertFalse(page(preview = true, blur = false).contains("backdrop-filter:blur"))
+        assertFalse(page(preview = false, blur = true).contains("backdrop-filter:blur"))
+    }
+
+    @Test
     fun pick_prefersAppLanguageThenEnglish() {
         fun v(k: String, l: String?, t: String = "Trailer", o: Boolean = true, site: String = "YouTube") = TrailerLogic.Video(k, site, t, l, o)
         val list = listOf(v("enTrailer01", "en"), v("plTeaser001", "pl", "Teaser"), v("plTrailer01", "pl", o = false), v("plTrailer02", "pl"), v("vimeoPL0001", "pl", site = "Vimeo"))

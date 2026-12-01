@@ -39,16 +39,36 @@ object TrailerLogic {
         else -> null
     }
 
-    fun playbackAttempts(filmwebMedia: String?, key: String?, preview: Boolean = false, lang: String = ""): List<Attempt> = buildList {
-        filmwebAttempt(filmwebMedia, preview)?.let(::add)
+    fun playbackAttempts(
+        filmwebMedia: String?, key: String?, preview: Boolean = false, lang: String = "", blurEdges: Boolean = false,
+    ): List<Attempt> = buildList {
+        filmwebAttempt(filmwebMedia, preview, blurEdges)?.let(::add)
         for (index in 0 until ATTEMPTS) attempt(index, key, preview, lang)?.let(::add)
     }
 
-    private fun filmwebAttempt(media: String?, preview: Boolean): Attempt? {
+    // Sample the playing video only in the two edge strips. The mask leaves the centre and the subtitle line sharp.
+    private const val FILMWEB_EDGE_CSS = """
+        body::before,body::after {
+            content:""; position:absolute; z-index:1; pointer-events:none;
+            -webkit-backdrop-filter:blur(1.2vw); backdrop-filter:blur(1.2vw);
+            -webkit-mask-image:var(--edge-mask); mask-image:var(--edge-mask);
+        }
+        body::before {
+            left:0; top:0; bottom:0; width:34%;
+            --edge-mask:linear-gradient(to right,black,rgba(0,0,0,.25) 60%,transparent);
+        }
+        body::after {
+            left:0; right:0; bottom:0; height:27%;
+            --edge-mask:linear-gradient(to bottom,transparent 0%,transparent 34%,rgba(0,0,0,.15) 42%,black 54%);
+        }
+    """
+
+    private fun filmwebAttempt(media: String?, preview: Boolean, blurEdges: Boolean): Attempt? {
         if (!FilmwebLogic.validTrailerMedia(media)) return null
         val controls = if (preview) "" else " controls"
         val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-            <style>html,body{margin:0;height:100%;background:#000}video{width:100%;height:100%;object-fit:contain}</style></head>
+            <style>html,body{margin:0;height:100%;background:#000}video{display:block;width:100%;height:100%;object-fit:contain}
+            ${if (preview && blurEdges) FILMWEB_EDGE_CSS else ""}</style></head>
             <body><video autoplay playsinline$controls src="$media"
             onplaying="console.log('IPVIO_TRAILER_STATE 1')" onended="console.log('IPVIO_TRAILER_STATE 0')"
             onerror="console.log('IPVIO_FILMWEB_ERROR')"></video></body></html>""".trimIndent()
