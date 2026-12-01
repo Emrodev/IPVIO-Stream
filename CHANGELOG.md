@@ -28,6 +28,10 @@
 - Polish: every dictionary text has a Polish translation, including the phone pages
 - CI: GitHub Actions on Node 24 (checkout v7, setup-java v6, setup-gradle v6, upload-artifact v7)
 
+## 1.5.7 (versionCode 26)
+- Google Drive backups use the NexoTV Sync folder. Existing backups in the original folder are still available.
+- Enable automatic Google Drive backups every 48 hours and restore one of the seven most recent automatic copies per device.
+
 ## 1.5.7 (versionCode 23)
 - Movies and Series support an inclusive year range. Press OK on an active filter chip to clear that filter.
 - Edit an Xtream playlist's server and login from a phone. NexoTV checks the new connection before applying changes from the phone or TV.

@@ -185,7 +185,7 @@ Es werden nicht alle Treffer angezeigt. Grenze die Suche genauer ein – „Alle
 Alle Einstellungen gehen auf die Standardwerte zurück. Playlists, Favoriten, Verlauf und Fortsetzen-Positionen bleiben erhalten. Das lässt sich nicht rückgängig machen.¦Todos los ajustes vuelven a sus valores predeterminados. Se conservan las listas, favoritos, historial y posiciones para continuar. Esta acción no se puede deshacer.
 Alle Einstellungen wurden zurückgesetzt.¦Todos los ajustes se han restablecido.
 Senderzeilen¦Filas de canales
-Gleicht Favoriten, Verlauf und Einstellungen zwischen deinen Geräten ab. Die App legt in deinem Google Drive den Ordner „IPVIO Stream Sync“ an und sieht nur diesen Ordner, sonst nichts.¦Syncs favorites, history and settings between your devices. The app creates the folder "IPVIO Stream Sync" in your Google Drive and only sees this folder, nothing else.
+Gleicht Favoriten, Verlauf und Einstellungen zwischen deinen Geräten ab. Der Ordner in Google Drive heißt „NexoTV Sync“.¦Sincroniza favoritos, histórico e configurações entre os seus dispositivos. A pasta no Google Drive chama-se "NexoTV Sync".
 Playlists und API-Schlüssel mitsichern¦Also back up playlists and API keys
 Verschlüsselt mit deinem Sync-Passwort. Ohne das Passwort kann niemand sie lesen, auch Google nicht.¦Encrypted with your sync password. Without the password nobody can read them, not even Google.
 Sync-Passwort (mindestens 8 Zeichen)¦Sync password (at least 8 characters)

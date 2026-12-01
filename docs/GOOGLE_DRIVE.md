@@ -1,8 +1,10 @@
 # Google Drive device sync (optional)
 
 NexoTV can sync its data between devices over the user's Google Drive
-(Settings > Storage > Backup > Google Drive). Every device uploads only its own file, so no device overwrites another one.
+(Settings > Storage > Backup > Google Drive). Each device writes its own backups.
 Restoring is always a manual step: pick a backup, see what it contains, choose the areas, confirm.
+
+Enable **Automatic backups** on each device you want to back up. Android schedules a backup every 48 hours when the device is online and may defer it while the device is off or idle. NexoTV keeps the seven most recent automatic copies from each device and replaces the oldest after the next successful upload. The manual backup remains available separately. Both appear in **Show backups in Drive**. Automatic copies include playlists and API keys in encrypted form when **Also back up playlists and API keys** is enabled and a sync password has been saved.
 
 What travels:
 
@@ -17,7 +19,7 @@ Sign-in works like on other TV apps: the TV shows a code (and a QR code for the 
 at google.com/device. This also works on Fire TV, which has no Google services.
 
 The app uses the scope `https://www.googleapis.com/auth/drive.file` to access the folder and files it created.
-It keeps the original **IPVIO Stream Sync** folder name so existing backups can still be found.
+New backups use the **NexoTV Sync** folder. The next backup or live sync upload renames the original **IPVIO Stream Sync** folder in place when possible. If both folders exist, NexoTV writes to **NexoTV Sync** and reads backups from both.
 (The hidden app folder, scope `drive.appdata`, is refused by Google in the TV sign-in with `invalid_scope`.)
 
 Builds without the two values below show a configuration message in the Google Drive section. The transfer over Wi-Fi

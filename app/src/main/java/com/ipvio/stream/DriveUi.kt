@@ -45,7 +45,7 @@ internal fun DriveSection(ctx: Context) {
     var busy by remember { mutableStateOf(false) }
 
     SectionTitle("Google Drive")
-    Hint("Gleicht Favoriten, Verlauf und Einstellungen zwischen deinen Geräten ab. Die App legt in deinem Google Drive den Ordner „IPVIO Stream Sync“ an und sieht nur diesen Ordner, sonst nichts.")
+    Hint("Gleicht Favoriten, Verlauf und Einstellungen zwischen deinen Geräten ab. Der Ordner in Google Drive heißt „NexoTV Sync“.")
 
     if (!DriveSync.connected) {
         DriveConnect(ctx) { status = it }
@@ -73,18 +73,34 @@ internal fun DriveSection(ctx: Context) {
         }
 
         var pass by remember { mutableStateOf(DriveSync.passphrase(ctx).orEmpty()) }
-        var withPl by remember { mutableStateOf(pass.isNotEmpty()) }
+        var withPl by remember { mutableStateOf(DriveSync.includePlaylists(ctx)) }
+        var automatic by remember { mutableStateOf(DriveSync.automaticEnabled(ctx)) }
         var remotes by remember { mutableStateOf<List<DriveSync.Remote>?>(null) }
 
         ToggleRow(
             "Playlists und API-Schlüssel mitsichern",
             "Verschlüsselt mit deinem Sync-Passwort. Ohne das Passwort kann niemand sie lesen, auch Google nicht.",
             withPl
-        ) { withPl = it }
+        ) { withPl = it; DriveSync.setIncludePlaylists(ctx, it) }
         if (withPl) {
             Field(pass, { pass = it.take(64) }, "Sync-Passwort (mindestens 8 Zeichen)", Modifier.widthIn(max = 760.dp), password = true,
                 onDone = { if (SyncLogic.validPassphrase(pass)) DriveSync.savePassphrase(ctx, pass) })
             Hint("Auf allen Geräten das gleiche Passwort verwenden. Auf dem Fire TV kannst du auch mit der Fire-TV-App am Handy tippen. Vergisst du es, lassen sich die Playlists aus Drive nicht mehr lesen.")
+        }
+
+        ToggleRow(
+            "Automatische Sicherungen",
+            "Sichert dieses Gerät alle 48 Stunden, wenn es online ist. Die letzten sieben automatischen Sicherungen bleiben verfügbar.",
+            automatic
+        ) { enabled ->
+            if (enabled && withPl && !SyncLogic.validPassphrase(pass)) {
+                status = "Das Sync-Passwort braucht mindestens 8 Zeichen."
+                return@ToggleRow
+            }
+            if (enabled && withPl) DriveSync.savePassphrase(ctx, pass)
+            DriveSync.setAutomaticEnabled(ctx, enabled)
+            automatic = enabled
+            scope.launch(Dispatchers.IO) { DriveBackupWorker.schedule(ctx) }
         }
 
         if (DriveSync.lastBackup > 0) {
@@ -121,6 +137,7 @@ internal fun DriveSection(ctx: Context) {
         }
         ConfirmPill("Von Google trennen") {
             DriveSync.disconnect(ctx)
+            scope.launch(Dispatchers.IO) { DriveBackupWorker.schedule(ctx) }
             remotes = null
             pass = ""
             status = "Getrennt. Die Sicherungen in Google Drive bleiben erhalten."
@@ -198,6 +215,7 @@ private fun DriveRestore(ctx: Context, list: List<DriveSync.Remote>, pass: Strin
         val s = r.modified / 1000
         val name = r.deviceName ?: Lang.tr("Unbekanntes Gerät")
         val label = name + " · " + (if (s > 0) dayLabel(s) + " " + hhmm(s) else "?") +
+            (if (r.automatic) " · " + Lang.tr("Automatisch") else "") +
             (if (r.isThisDevice(ctx)) " · " + Lang.tr("dieses Gerät") else "")
         PillButton(label, raw = true, light = picked?.id == r.id) {
             if (busy) return@PillButton

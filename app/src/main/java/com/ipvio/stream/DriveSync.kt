@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -16,26 +18,32 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /**
  * Device sync over Google Drive (W-010, based on the Drive backup of 1.1). Optional.
  *
  * Sign-in like on other TV apps: the TV shows a code, the user confirms it on the phone (google.com/device);
- * this also works on Fire TV without Google services. Storage is the folder "IPVIO Stream Sync" in the user's Drive
- * (scope drive.file: the app only sees the folder and files it created itself, nothing else; the hidden app folder
+ * this also works on Fire TV without Google services. Storage is the folder "NexoTV Sync" in the user's Drive
+ * (scope drive.file limits access to files created by or shared with the app; the hidden app folder
  * "drive.appdata" is refused by Google in the TV sign-in with "invalid_scope"). Every device writes only its own file
  * (see [DriveLogic.fileName]), so no device overwrites another one. Restoring is always a manual step in the UI.
  *
  * Needs an own OAuth client (type "TVs and Limited Input devices") in secrets.properties, see docs/GOOGLE_DRIVE.md.
- * Without it the section stays hidden.
+ * A build without OAuth configuration shows a setup message in Backup.
  */
 object DriveSync {
     private const val SCOPE = "https://www.googleapis.com/auth/drive.file"
     private const val PREFS = "ipvio_drive"
     private const val FILES = "https://www.googleapis.com/drive/v3/files"
     private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
+    private const val AUTOMATIC = "automatic_backup"
+    private const val INCLUDE_PLAYLISTS = "backup_with_playlists"
+    private const val PENDING_SLOT = "automatic_backup_pending_slot"
+    private const val MAX_BACKUP_BYTES = 4 * 1024 * 1024
     private val client = Net.withTimeouts(15, 60)
     private val JSON = "application/json; charset=UTF-8".toMediaType()
+    private val automaticBackupLock = Mutex()
 
     val clientId: String get() = BuildConfig.GOOGLE_CLIENT_ID.trim()
     private val secret: String get() = BuildConfig.GOOGLE_CLIENT_SECRET.trim()
@@ -163,13 +171,47 @@ object DriveSync {
         r.body?.string().orEmpty()
     }
 
-    /** Id of the app's folder in Drive; with [create] it is made when missing, otherwise null = no backup yet. */
-    private fun folder(c: Context, t: String, create: Boolean): String? {
-        val q = URLEncoder.encode(DriveLogic.folderQuery(), "UTF-8")
-        val found = JSONObject(get(t, "$FILES?q=$q&orderBy=createdTime&pageSize=1&fields=files(id)"))
-            .optJSONArray("files")?.optJSONObject(0)?.optString("id")?.ifBlank { null }
-        if (found != null && DriveLogic.validDriveId(found)) return found
-        if (!create) return null
+    private data class DriveFolder(val id: String, val name: String)
+
+    private fun listFiles(t: String, query: String, fields: String, order: String): List<JSONObject> = buildList {
+        val url = FILES.toHttpUrl().newBuilder()
+            .addQueryParameter("q", query)
+            .addQueryParameter("orderBy", order)
+            .addQueryParameter("pageSize", "100")
+            .addQueryParameter("fields", "nextPageToken,files($fields)")
+            .build()
+        var page: String? = null
+        do {
+            val pageUrl = page?.let { url.newBuilder().addQueryParameter("pageToken", it).build() } ?: url
+            val result = JSONObject(get(t, pageUrl.toString()))
+            val files = result.optJSONArray("files")
+            if (files != null) for (index in 0 until files.length()) files.optJSONObject(index)?.let(::add)
+            page = result.optString("nextPageToken").ifBlank { null }
+        } while (page != null)
+    }
+
+    private fun folders(t: String): List<DriveFolder> =
+        listFiles(t, DriveLogic.folderQuery(), "id,name", "createdTime").mapNotNull { folder ->
+            val id = folder.optString("id").takeIf(DriveLogic::validDriveId) ?: return@mapNotNull null
+            DriveFolder(id, folder.optString("name"))
+        }
+
+    /** Renaming the old folder preserves its ID and all of its backups. */
+    @Synchronized
+    private fun writableFolder(t: String): String {
+        val folders = folders(t)
+        folders.firstOrNull { it.name == DriveLogic.FOLDER_NAME }?.let { return it.id }
+        val legacy = folders.firstOrNull { it.name == DriveLogic.LEGACY_FOLDER_NAME }
+        if (legacy != null) {
+            val meta = JSONObject().put("name", DriveLogic.FOLDER_NAME)
+            val req = Request.Builder().url("$FILES/${legacy.id}?fields=id").header("Authorization", "Bearer $t")
+                .patch(meta.toString().toRequestBody(JSON)).build()
+            client.newCall(req).execute().use { r ->
+                // Google can deny renaming a shared folder while still allowing access to its files.
+                if (!r.isSuccessful && r.code != 403) throw DriveException(Reason.GOOGLE, r.code, "folder rename")
+            }
+            return legacy.id
+        }
         val meta = JSONObject().put("name", DriveLogic.FOLDER_NAME).put("mimeType", DriveLogic.FOLDER_MIME)
         val req = Request.Builder().url("$FILES?fields=id").header("Authorization", "Bearer $t")
             .post(meta.toString().toRequestBody(JSON)).build()
@@ -182,7 +224,8 @@ object DriveSync {
     }
 
     /** A sync file in Drive. [deviceId] null = file without a device id in its name. */
-    class Remote(val id: String, val deviceId: String?, val deviceName: String?, val modified: Long, val size: Long) {
+    class Remote(val id: String, val deviceId: String?, val deviceName: String?, val modified: Long, val size: Long,
+                 val automatic: Boolean = false) {
         fun isThisDevice(c: Context) = deviceId != null && deviceId == Backup.deviceId(c)
     }
 
@@ -191,19 +234,19 @@ object DriveSync {
         runCatching {
             net {
                 val t = token(c)
-                val dir = folder(c, t, create = false) ?: return@net emptyList<Remote>()
-                val q = URLEncoder.encode(DriveLogic.listQuery(dir), "UTF-8")
-                val body = get(t, "$FILES?q=$q&orderBy=modifiedTime%20desc&pageSize=50" +
-                    "&fields=files(id,name,modifiedTime,size,appProperties)")
-                val a = JSONObject(body).optJSONArray("files") ?: JSONArray()
-                (0 until a.length()).mapNotNull { i ->
-                    val f = a.optJSONObject(i) ?: return@mapNotNull null
+                val dirs = folders(t).map(DriveFolder::id)
+                if (dirs.isEmpty()) return@net emptyList<Remote>()
+                listFiles(t, DriveLogic.listQuery(dirs), "id,name,modifiedTime,size,appProperties", "modifiedTime desc").mapNotNull { f ->
                     val name = f.optString("name")
-                    if (!DriveLogic.isSyncFile(name)) return@mapNotNull null
+                    val automatic = DriveLogic.automaticFileOf(name)
+                    val deviceId = automatic?.deviceId ?: DriveLogic.deviceIdOf(name)?.takeIf { DriveLogic.isSyncFile(name) }
+                        ?: return@mapNotNull null
+                    val id = f.optString("id").takeIf(DriveLogic::validDriveId) ?: return@mapNotNull null
                     val props = f.optJSONObject("appProperties")
                     Remote(
-                        f.optString("id"), DriveLogic.deviceIdOf(name), props?.optString("deviceName")?.ifBlank { null },
-                        DriveLogic.parseTime(f.optString("modifiedTime")), f.optString("size").toLongOrNull() ?: 0L
+                        id, deviceId, props?.optString("deviceName")?.ifBlank { null },
+                        DriveLogic.parseTime(f.optString("modifiedTime")), f.optString("size").toLongOrNull() ?: 0L,
+                        automatic != null
                     )
                 }
             }
@@ -216,8 +259,49 @@ object DriveSync {
             net {
                 val devId = Backup.deviceId(c)
                 put(c, DriveLogic.fileName(devId), { dir -> DriveLogic.fileQuery(dir, devId) }, text)
-                lastBackup = System.currentTimeMillis()
-                prefs(c).edit().putLong("last", lastBackup).apply()
+                recordBackup(c)
+            }
+        }
+    }
+
+    private fun recordBackup(c: Context, automatic: Boolean = false) {
+        val now = System.currentTimeMillis()
+        prefs(c).edit().putLong("last", now).apply {
+            if (automatic) remove(PENDING_SLOT)
+        }.apply()
+        lastBackup = now
+    }
+
+    /** Each device replaces its oldest automatic copy in place only after all seven slots are in use. */
+    suspend fun uploadAutomatic(c: Context, text: String): Result<Unit> = withContext(Dispatchers.IO) {
+        automaticBackupLock.withLock {
+            runCatching {
+                if (!automaticEnabled(c)) return@runCatching
+                if (text.length > MAX_BACKUP_BYTES || text.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) {
+                    throw DriveException(Reason.TOO_BIG)
+                }
+                net {
+                    val t = token(c)
+                    val deviceId = Backup.deviceId(c)
+                    val folderId = writableFolder(t)
+                    val files = listFiles(t, DriveLogic.automaticListQuery(folderId, deviceId), "id,name", "modifiedTime,name")
+                    val slots = LinkedHashMap<Int, String>()
+                    for (file in files) {
+                        val backup = DriveLogic.automaticFileOf(file.optString("name")) ?: continue
+                        val id = file.optString("id")
+                        if (backup.deviceId == deviceId && DriveLogic.validDriveId(id)) slots.putIfAbsent(backup.slot, id)
+                    }
+                    val p = prefs(c)
+                    val pending = p.getInt(PENDING_SLOT, -1)
+                    val slot = if (pending in 0 until DriveLogic.AUTOMATIC_BACKUP_COUNT) pending else {
+                        DriveLogic.nextAutomaticSlot(slots.keys.toList()).also {
+                            check(p.edit().putInt(PENDING_SLOT, it).commit()) { "Could not record the automatic backup slot" }
+                        }
+                    }
+                    val name = DriveLogic.automaticFileName(deviceId, slot)
+                    writeFile(t, deviceId, name, folderId, slots[slot], text)
+                    recordBackup(c, automatic = true)
+                }
             }
         }
     }
@@ -229,14 +313,17 @@ object DriveSync {
     private fun put(c: Context, name: String, query: (String) -> String, text: String, knownId: String? = null): String {
         val t = token(c)
         val devId = Backup.deviceId(c)
-        var dir: String? = null
-        val existing = knownId ?: run {
-            dir = folder(c, t, create = true)!!
-            val q = URLEncoder.encode(query(dir!!), "UTF-8")
+        val dir = if (knownId == null) writableFolder(t) else null
+        val existing = dir?.let { folderId ->
+            val q = URLEncoder.encode(query(folderId), "UTF-8")
             JSONObject(get(t, "$FILES?q=$q&fields=files(id)"))
                 .optJSONArray("files")?.optJSONObject(0)?.optString("id")?.ifBlank { null }
-        }
-        val props = JSONObject().put("deviceId", devId).put("deviceName", Backup.deviceName())
+        } ?: knownId
+        return writeFile(t, devId, name, dir, existing, text)
+    }
+
+    private fun writeFile(t: String, deviceId: String, name: String, dir: String?, existing: String?, text: String): String {
+        val props = JSONObject().put("deviceId", deviceId).put("deviceName", Backup.deviceName())
         val meta = JSONObject().put("appProperties", props)
         if (existing == null) meta.put("name", name).put("parents", JSONArray().put(dir))
         val body = MultipartBody.Builder().setType("multipart/related".toMediaType())
@@ -249,7 +336,7 @@ object DriveSync {
         }.build()
         return client.newCall(req).execute().use { r ->
             // The remembered id may be stale (file deleted in Drive): the caller tries again without it
-            if (r.code == 404 && knownId != null) throw DriveException(Reason.NOT_FOUND)
+            if (r.code == 404 && dir == null) throw DriveException(Reason.NOT_FOUND)
             if (!r.isSuccessful) throw DriveException(Reason.GOOGLE, r.code)
             runCatching { JSONObject(r.body?.string().orEmpty()).optString("id") }.getOrNull()?.takeIf { DriveLogic.validDriveId(it) }
                 ?: existing ?: ""
@@ -280,19 +367,16 @@ object DriveSync {
         runCatching {
             net {
                 val t = token(c)
-                val dir = folder(c, t, create = false) ?: return@net emptyList<Remote>()
-                val q = URLEncoder.encode(DriveLogic.liveListQuery(dir), "UTF-8")
-                val body = get(t, "$FILES?q=$q&pageSize=50&fields=files(id,name,modifiedTime,size,appProperties)")
-                val a = JSONObject(body).optJSONArray("files") ?: JSONArray()
-                (0 until a.length()).mapNotNull { i ->
-                    val f = a.optJSONObject(i) ?: return@mapNotNull null
+                val dirs = folders(t).map(DriveFolder::id)
+                if (dirs.isEmpty()) return@net emptyList<Remote>()
+                listFiles(t, DriveLogic.liveListQuery(dirs), "id,name,modifiedTime,size,appProperties", "modifiedTime desc").mapNotNull { f ->
                     val dev = DriveLogic.liveDeviceIdOf(f.optString("name")) ?: return@mapNotNull null
                     val id = f.optString("id").takeIf { DriveLogic.validDriveId(it) } ?: return@mapNotNull null
                     Remote(
                         id, dev, f.optJSONObject("appProperties")?.optString("deviceName")?.ifBlank { null },
                         DriveLogic.parseTime(f.optString("modifiedTime")), f.optString("size").toLongOrNull() ?: 0L
                     )
-                }
+                }.distinctBy { it.deviceId }
             }
         }
     }
@@ -301,9 +385,9 @@ object DriveSync {
     suspend fun download(c: Context, r: Remote): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             net {
-                if (r.size > 4L * 1024 * 1024) throw DriveException(Reason.TOO_BIG)
+                if (r.size > MAX_BACKUP_BYTES) throw DriveException(Reason.TOO_BIG)
                 val text = get(token(c), "$FILES/${URLEncoder.encode(r.id, "UTF-8")}?alt=media")
-                if (text.length > 4 * 1024 * 1024) throw DriveException(Reason.TOO_BIG)
+                if (text.length > MAX_BACKUP_BYTES) throw DriveException(Reason.TOO_BIG)
                 text
             }
         }
@@ -311,6 +395,19 @@ object DriveSync {
 
     /** Sync passphrase, remembered on this device (encrypted with the device key; not stored without a keystore). */
     fun passphrase(c: Context): String? = prefs(c).getString("pp", null)?.let { Secrets.decrypt(it) }
+
+    fun automaticEnabled(c: Context): Boolean =
+        available() && prefs(c).run { contains("rt") && getBoolean(AUTOMATIC, false) }
+
+    fun setAutomaticEnabled(c: Context, enabled: Boolean) {
+        prefs(c).edit().putBoolean(AUTOMATIC, enabled).apply()
+    }
+
+    fun includePlaylists(c: Context): Boolean = prefs(c).run { getBoolean(INCLUDE_PLAYLISTS, contains("pp")) }
+
+    fun setIncludePlaylists(c: Context, enabled: Boolean) {
+        prefs(c).edit().putBoolean(INCLUDE_PLAYLISTS, enabled).apply()
+    }
 
     fun savePassphrase(c: Context, p: String) {
         if (!SyncLogic.validPassphrase(p)) return
@@ -320,7 +417,7 @@ object DriveSync {
 
     /** Forgets the sign-in and the remembered passphrase on this device (the files in Drive stay). */
     fun disconnect(c: Context) {
-        prefs(c).edit().remove("rt").remove("pp").apply()
+        prefs(c).edit().remove("rt").remove("pp").remove(AUTOMATIC).remove(INCLUDE_PLAYLISTS).remove(PENDING_SLOT).apply()
         access = null
         accessUntil = 0L
         liveFileId = null
