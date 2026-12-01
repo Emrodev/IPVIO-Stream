@@ -734,7 +734,7 @@ fun HomeScreen(
     }
     val calmA: () -> Float = remember(calmAnim) { { calmAnim.value } }
     val swallowed = remember { HashSet<Key>() }
-    val pivotSpec = remember(tab) { PivotSpec(0.5f) { states[tab.coerceIn(0, states.lastIndex)] } }
+    val pivotSpec = remember(tab, General.homeClassic) { PivotSpec(BillboardLogic.rowPivot(General.homeClassic) { states[tab.coerceIn(0, states.lastIndex)] } }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { ev ->
         val k = ev.key
         if (ev.type == KeyEventType.KeyUp) return@onPreviewKeyEvent swallowed.remove(k)
@@ -1276,7 +1276,7 @@ private fun BillboardLayer(fade: () -> Float, calm: () -> Float, item: State<Ite
     // Trailer only while the picture is fully there (not while it fades in or out)
     val full by remember { derivedStateOf { fade() > 0.95f } }
     // T-104: the muted live preview only while the picture is fully there and the home screen is not hidden under a page
-    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full && !Billboard.trailerStopped, liveOn = full && !hidden, calmFade = calm)
+    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full && !Billboard.trailerStopped, liveOn = full && !hidden, calmFade = calm, cinema = !General.homeClassic)
     bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade() * (1f - calm()); translationY = (1f - fade()) * 20.dp.toPx() }) }
 }
 

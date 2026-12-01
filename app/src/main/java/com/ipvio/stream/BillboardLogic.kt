@@ -89,6 +89,10 @@ object BillboardLogic {
 
     fun posterPerRow(cardSize: Int, classic: Boolean): Int = if (classic || cardSize <= 0) 0 else POSTERS_PER_ROW
 
+    /** Where the top edge of the selected row sits (share of the screen height): the cinema view keeps the rows low, with a gap below. */
+    fun rowPivot(classic: Boolean): Float = if (classic) 0.5f else CINEMA_PIVOT
+    const val CINEMA_PIVOT = 0.56f
+
     const val LIVE_ROW_DP = 230
     const val MAX_HERO_DP = 640
 

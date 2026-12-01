@@ -108,7 +108,7 @@ class PivotSpec(private val pivot: Float, private val list: () -> androidx.compo
 
 /** Full-screen background with the scene image of the title; without an image a gradient from the title color. */
 @Composable
-fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }) {
+fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }, cinema: Boolean = false) {
     // While a trailer plays under the page (TrailerPreview), the background leaves a hole and the picture steps aside
     val hole = trailerOn && TrailerHole.rect != null
     Box(modifier.holeBackground(Bg)) {
@@ -130,9 +130,10 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
                 val m = rememberMeta(it0)
                 // Full-screen picture: the poster fallback keeps the card size w342 also with "Weak device" (T-070)
                 // T-103: without TMDB pictures the provider's cover (before: a dark placeholder, e.g. titles TMDB does not know)
-                val url = m?.backdrop?.let { b -> cardBackdrop(b) } ?: m?.poster?.let { p -> DevicePerfLogic.cardPoster(p, false) }
+                // T-107 cinema view: the full picture size, the whole screen
+                val url = m?.backdrop?.let { b -> if (cinema) b else cardBackdrop(b) } ?: m?.poster?.let { p -> DevicePerfLogic.cardPoster(p, false) }
                     ?: it0.logo?.takeIf { it0.kind != Kind.LIVE && it.isNotBlank() }
-                if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (hole) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd)
+                if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (hole) 0f else 1f }, contentScale = ContentScale.Crop, alignment = if (cinema) Alignment.Center else Alignment.TopEnd)
                 else ArtPlaceholder(it0, Modifier.fillMaxSize(), showTitle = false)
             }
         }
@@ -145,8 +146,14 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
         }
         // Gradients: strong on the left (text), at the bottom into the background (rows), subtle at the top
         // T-107: the calm trailer fades the gradients out too, so the video is seen as it is
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.horizontalGradient(0f to Bg, 0.24f to Bg.copy(alpha = .94f), 0.48f to Bg.copy(alpha = .5f), 0.72f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent, 0.58f to Bg.copy(alpha = .82f), 0.78f to Bg)))
+        if (cinema) {
+            // Cinema view: the cover fills the screen; only a soft shade at the left (title) and at the bottom (rows)
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.horizontalGradient(0f to Bg.copy(alpha = .8f), 0.3f to Bg.copy(alpha = .45f), 0.6f to Color.Transparent)))
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.verticalGradient(0f to Bg.copy(alpha = .45f), 0.2f to Color.Transparent, 0.45f to Color.Transparent, 0.62f to Bg.copy(alpha = .6f), 1f to Bg.copy(alpha = .85f))))
+        } else {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.horizontalGradient(0f to Bg, 0.24f to Bg.copy(alpha = .94f), 0.48f to Bg.copy(alpha = .5f), 0.72f to Color.Transparent)))
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent, 0.58f to Bg.copy(alpha = .82f), 0.78f to Bg)))
+        }
         // Optional extra darkening (search): white text stays readable on bright scene images
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
     }

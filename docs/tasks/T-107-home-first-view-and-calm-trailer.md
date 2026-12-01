@@ -21,6 +21,8 @@ Unchanged: Classic home, the setting, the font, all texts (the two button texts 
 - (Maintainer, after the device test: "works well") Smaller title cards: the new home shows 8 poster cards per row (`BillboardLogic.posterPerRow`; the card size "Large" showed 6, "Small" keeps 10, Classic unchanged). Landscape cards unchanged.
 - Back while the trailer is on the screen works like "Stop trailer" (before: Back went to the top of the home screen).
 
+- Cinema view: the cover of the selected title fills the whole screen in the full picture size, with only a soft shade at the left (title) and bottom (rows); the rows sit lower (`rowPivot` 0.56 instead of 0.5), with a gap to the bottom edge. Classic unchanged.
+
 ## Risks
 - Visible change for users of the new home (first view, block order of the Live TV row and quick tiles, sidebar fades with the trailer).
 - The key handler consumes the key that wakes the screen and the keys while calm; Back also only wakes.
@@ -39,7 +41,8 @@ Unchanged: Classic home, the setting, the font, all texts (the two button texts 
 7. The trailer fills the screen, centred, nothing cut off.
 8. Back while the trailer plays (also while faded): the trailer stops, the focus stays on the card. A second Back works as before.
 9. Rows show 8 poster cards on a 16:9 screen; with card size "Small" 10; Classic as before.
-10. Detail page and player after the trailer: start without errors.
+10. Cover fills the screen behind title and rows (no dark half), the row has a gap to the bottom edge; title text and row titles stay readable on bright covers.
+11. Detail page and player after the trailer: start without errors.
 
 ## Status
 Implemented, not built, not device tested. Behaviour register B-045.

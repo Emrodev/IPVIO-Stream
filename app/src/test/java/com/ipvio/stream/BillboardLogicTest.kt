@@ -106,4 +106,10 @@ class BillboardLogicTest {
         assertEquals(0, BillboardLogic.posterPerRow(0, classic = false))
         assertEquals(0, BillboardLogic.posterPerRow(2, classic = true))
     }
+
+    @Test fun cinemaViewKeepsRowsLowerThanClassic() {
+        assertEquals(0.5f, BillboardLogic.rowPivot(true), 0f)
+        assertTrue(BillboardLogic.rowPivot(false) > 0.5f)
+        assertTrue(BillboardLogic.rowPivot(false) < 0.7f)
+    }
 }
