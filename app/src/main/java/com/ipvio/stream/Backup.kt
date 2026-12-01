@@ -73,7 +73,7 @@ object Backup {
     }
 
     /** Stable random id of this installation, so every device has its own sync file. */
-    fun deviceId(c: Context): String {
+    @Synchronized fun deviceId(c: Context): String {
         val p = c.applicationContext.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
         p.getString("id", null)?.let { return it }
         val id = UUID.randomUUID().toString().replace("-", "").take(16)

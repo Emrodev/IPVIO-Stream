@@ -1840,7 +1840,7 @@ Fortsetzen #{0}: Eintrag {1} bei {#2}s → spielt {3}¦续播 #{0}：第 {1} 项
 Für die Playlists bitte oben das Sync-Passwort eingeben.¦要恢复播放列表，请在上方输入同步密码。
 Gefundene Kategorien¦找到的分类
 Getrennt. Die Sicherungen in Google Drive bleiben erhalten.¦已断开连接。Google Drive 中的备份会保留。
-Gleicht Favoriten, Verlauf und Einstellungen zwischen deinen Geräten ab. Die App legt in deinem Google Drive den Ordner „IPVIO Stream Sync“ an und sieht nur diesen Ordner, sonst nichts.¦在你的设备之间同步收藏、历史和设置。应用会在你的 Google Drive 中创建「IPVIO Stream Sync」文件夹，并且只能访问这个文件夹，其它内容一律看不到。
+Gleicht Favoriten, Verlauf und Einstellungen zwischen deinen Geräten ab. Der Ordner in Google Drive heißt „NexoTV Sync“.¦在你的设备之间同步收藏、历史和设置。Google Drive 中的文件夹名为「NexoTV Sync」。
 Glut¦余烬
 Google Drive meldet einen Fehler ({#0}).¦Google Drive 报告错误（{#0}）。
 Google Drive meldet einen Fehler ({#0}): {1}¦Google Drive 报告错误（{#0}）：{1}

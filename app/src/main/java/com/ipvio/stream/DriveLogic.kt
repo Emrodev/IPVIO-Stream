@@ -14,11 +14,15 @@ object DriveLogic {
      * Visible folder in the user's Drive. The hidden app folder (scope drive.appdata) is refused by Google in the TV
      * sign-in ("invalid_scope"), so the app uses drive.file: it only sees the folder and files it created itself.
      */
-    const val FOLDER_NAME = "IPVIO Stream Sync"
+    const val FOLDER_NAME = "NexoTV Sync"
+    const val LEGACY_FOLDER_NAME = "IPVIO Stream Sync"
     const val FOLDER_MIME = "application/vnd.google-apps.folder"
+    const val AUTOMATIC_BACKUP_COUNT = 7
+    private const val AUTOMATIC_PREFIX = "nexotv_auto_"
 
     private val ID = Regex("^[A-Za-z0-9]{1,32}$")
     private val DRIVE_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
+    private val AUTOMATIC_FILE = Regex("${AUTOMATIC_PREFIX}([A-Za-z0-9]{1,32})_([0-9])\\.json")
 
     fun fileName(deviceId: String): String {
         require(ID.matches(deviceId)) { "bad device id" }
@@ -31,6 +35,23 @@ object DriveLogic {
     /** Device id from a sync file name, null for other names. */
     fun deviceIdOf(name: String): String? =
         if (name.startsWith(PREFIX) && name.endsWith(SUFFIX)) name.removePrefix(PREFIX).removeSuffix(SUFFIX).ifEmpty { null } else null
+
+    data class AutomaticFile(val deviceId: String, val slot: Int)
+
+    fun automaticFileName(deviceId: String, slot: Int): String {
+        require(ID.matches(deviceId) && slot in 0 until AUTOMATIC_BACKUP_COUNT) { "bad automatic backup name" }
+        return "$AUTOMATIC_PREFIX${deviceId}_$slot$SUFFIX"
+    }
+
+    fun automaticFileOf(name: String): AutomaticFile? {
+        val match = AUTOMATIC_FILE.matchEntire(name) ?: return null
+        val slot = match.groupValues[2].toInt()
+        return if (slot < AUTOMATIC_BACKUP_COUNT) AutomaticFile(match.groupValues[1], slot) else null
+    }
+
+    /** Fill unused slots first, then replace the oldest successful automatic backup. */
+    fun nextAutomaticSlot(oldestFirst: List<Int>): Int =
+        (0 until AUTOMATIC_BACKUP_COUNT).firstOrNull { it !in oldestFirst } ?: oldestFirst.first()
 
     /**
      * Live sync (W-010b): a second, small file per device with only the merge logs. It is kept apart from the backup
@@ -48,10 +69,8 @@ object DriveLogic {
             name.removePrefix(LIVE_PREFIX).removeSuffix(SUFFIX).takeIf { ID.matches(it) }
         else null
 
-    fun liveListQuery(folderId: String): String {
-        require(validDriveId(folderId)) { "bad folder id" }
-        return "'$folderId' in parents and name contains '$LIVE_PREFIX' and trashed = false"
-    }
+    fun liveListQuery(folderIds: List<String>): String =
+        "${folderParents(folderIds)} and name contains '$LIVE_PREFIX' and trashed = false"
 
     fun liveFileQuery(folderId: String, deviceId: String): String {
         require(validDriveId(folderId)) { "bad folder id" }
@@ -61,11 +80,21 @@ object DriveLogic {
     fun validDriveId(id: String): Boolean = DRIVE_ID.matches(id)
 
     /** Drive queries: only fixed names and checked ids go into them, nothing typed by the user. */
-    fun folderQuery(): String = "name = '$FOLDER_NAME' and mimeType = '$FOLDER_MIME' and trashed = false"
+    fun folderQuery(): String =
+        "(name = '$FOLDER_NAME' or name = '$LEGACY_FOLDER_NAME') and mimeType = '$FOLDER_MIME' and trashed = false"
 
-    fun listQuery(folderId: String): String {
-        require(validDriveId(folderId)) { "bad folder id" }
-        return "'$folderId' in parents and name contains '$PREFIX' and trashed = false"
+    private fun folderParents(folderIds: List<String>): String {
+        require(folderIds.isNotEmpty() && folderIds.all(::validDriveId)) { "bad folder ids" }
+        val parents = folderIds.joinToString(" or ") { "'$it' in parents" }
+        return if (folderIds.size == 1) parents else "($parents)"
+    }
+
+    fun listQuery(folderIds: List<String>): String =
+        "${folderParents(folderIds)} and (name contains '$PREFIX' or name contains '$AUTOMATIC_PREFIX') and trashed = false"
+
+    fun automaticListQuery(folderId: String, deviceId: String): String {
+        require(ID.matches(deviceId)) { "bad device id" }
+        return "${folderParents(listOf(folderId))} and name contains '$AUTOMATIC_PREFIX${deviceId}_' and trashed = false"
     }
 
     fun fileQuery(folderId: String, deviceId: String): String {
