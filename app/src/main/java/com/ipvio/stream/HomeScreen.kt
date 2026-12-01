@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.RepeatMode
@@ -103,6 +104,14 @@ private fun ipvioGroups(list: List<Item>): Map<String, List<Item>> {
     return sorted.associate { it.key to it.value }
 }
 
+/** T-099: each category with one entry per title across languages (same map when nothing changes). */
+private fun mergeGroups(g: Map<String, List<Item>>): Map<String, List<Item>> {
+    var changed = false
+    val out = LinkedHashMap<String, List<Item>>(g.size)
+    for ((k, v) in g) { val m = LangVersions.merge(v); if (m !== v) changed = true; out[k] = m }
+    return if (changed) out else g
+}
+
 private fun providerGroups(list: List<Item>): Map<String, List<Item>> {
     val g = list.groupBy { it.group }
     val order = PlaylistStore.catOrder
@@ -132,14 +141,20 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     val genresOk = MetaRepo.enabled() && Classifier.supported(moviesAll.size + series0.size)
     val ipvio = ipvioWanted && genresOk
     // Provider categories keep everything; private categories (T-028) are left out of "All", genres, rows and Top lists
-    val movieP = providerGroups(moviesAll)
-    val seriesP = providerGroups(series0)
-    val movies = PrivateCats.filter(moviesAll)
-    val series = PrivateCats.filter(series0)
+    // T-099: inside a category the same title in several languages is shown once (categories of one language stay as they are)
+    val movieP = mergeGroups(providerGroups(moviesAll))
+    val seriesP = mergeGroups(providerGroups(series0))
+    // T-099: rows, genres, Top lists, "Popular" and "All": one card per title across languages (the app language first);
+    // the other languages are on the detail page
+    val movies = LangVersions.merge(PrivateCats.filter(moviesAll))
+    val series = LangVersions.merge(PrivateCats.filter(series0))
     // Home rows never show adult titles if wanted; categories, "All movies" and Live TV keep them (whoever looks finds them there)
     val rm = if (noAdult) movies.filterNot { ParentalLogic.isAdult(it.group, it.title) } else movies
     val rs = if (noAdult) series.filterNot { ParentalLogic.isAdult(it.group, it.title) } else series
-    val trendItems = if (trend.isEmpty()) emptyList() else (rm.asSequence() + rs.asSequence()).filter { Trending.norm(it.title) in trend }.toList()
+    // T-099: the trending list matches by title only, so a title is taken once (also when the provider gives versions with
+    // different years)
+    val trendItems = if (trend.isEmpty()) emptyList() else (rm.asSequence() + rs.asSequence()).filter { Trending.norm(it.title) in trend }
+        .distinctBy { it.kind.name + "|" + Trending.norm(it.title) }.toList()
     val rowMP = if (rm === movies) movieP else providerGroups(rm)
     val rowSP = if (rs === series) seriesP else providerGroups(rs)
     return HomeData(
@@ -147,6 +162,31 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
         if (ipvio) ipvioGroups(rm) else rowMP, if (ipvio) ipvioGroups(rs) else rowSP,
         topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs
     )
+}
+
+/** The categories page of movies (tab 1) or series (tab 2) from the computed home data. */
+private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
+    val vodBase = if (tab == 1) data.movies else data.series
+    val g = if (data.genresOk) withContext(Dispatchers.Default) { ipvioGroups(vodBase) } else emptyMap()
+    // Own imported lists (Letterboxd, Trakt, MyAnimeList) come first, next to the genres
+    val imported = ImportedLists.groups(ctx, if (tab == 1) Kind.MOVIE else Kind.SERIES, data.byId)
+    val prov = if (tab == 1) data.movieP else data.seriesP
+    val vodNoun = if (tab == 1) "Filme" else "Serien"
+    return CatReq("$vodNoun · Kategorien", imported + g, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES)
+}
+
+/**
+ * T-098: the categories page again for the current playlist selection of the section (1 movies, 2 series), used when the
+ * selection is changed on the categories page itself (the home screen is not composed then). Same steps as the home screen.
+ */
+internal suspend fun catReqFor(ctx: Context, tab: Int): CatReq {
+    val data = withContext(Dispatchers.Default) {
+        val raw = PlaylistStore.channels
+        val ks = AreaSource.sources(ctx, tab)
+        val all = if (ks.isEmpty()) raw else AreaCache.get(raw, tab, ks)
+        buildHome(all, AppSettings.ipvioFilter, HomeVer.trend, Parental.adultOffHome)
+    }
+    return catReqOf(ctx, tab, data)
 }
 
 /**
@@ -248,7 +288,14 @@ fun HomeScreen(
     val order = PlaylistStore.catOrder
     // Adopt genre progress at most every 45 s: every adoption recomputes rows and top lists
     var ver by remember { mutableIntStateOf(HomeVer.value.takeIf { it >= 0 } ?: Classifier.version) }
-    LaunchedEffect(Unit) { while (true) { delay(45_000); if (ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver } } }
+    // T-096: and only after 8 s without a key, so the rows do not change while the viewer moves through them
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(45_000)
+            while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
+            if (ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver }
+        }
+    }
     // T-093: the stored metadata index is read right after the start: take it over at once, not at the next 45 s step
     LaunchedEffect(MetaRepo.indexReady) { if (MetaRepo.indexReady && ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver } }
     var trend by remember { mutableStateOf(HomeVer.trend) }
@@ -335,7 +382,9 @@ fun HomeScreen(
             for (x in l) found.putIfAbsent(x.id, x)
         }
         val src = label
-        if (src != null && BecauseLogic.show(found.size)) value = src to found.values.take(20)
+        // T-099: one card per title across languages
+        val merged = LangVersions.merge(found.values.toList())
+        if (src != null && BecauseLogic.show(merged.size)) value = src to merged.take(20)
         HomeLookCache.because = HomeLookCache.Because(becauseIds, byId, value)
     }
 
@@ -364,13 +413,7 @@ fun HomeScreen(
     val vodTop = if (tab == 1) topM else topS
     val vodNoun = if (tab == 1) "Filme" else "Serien"
     val openCats: () -> Unit = {
-        scope.launch {
-            val g = if (data.genresOk) withContext(Dispatchers.Default) { ipvioGroups(vodBase) } else emptyMap()
-            // Own imported lists (Letterboxd, Trakt, MyAnimeList) come first, next to the genres
-            val imported = ImportedLists.groups(ctx, if (tab == 1) Kind.MOVIE else Kind.SERIES, byId)
-            val prov = if (tab == 1) movieP else seriesP
-            onCategories(CatReq("$vodNoun · Kategorien", imported + g, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES))
-        }
+        scope.launch { onCategories(catReqOf(ctx, tab, data)) }
     }
     // One header button per imported service (Letterboxd, Trakt, MyAnimeList) that has titles in this area
     val importedTabs = if (!isVod) emptyList() else remember(tab, byId) {
@@ -1122,9 +1165,11 @@ private fun Hero(
 @Composable
 private fun SkeletonHome() {
     val t = rememberInfiniteTransition(label = "sk")
-    val a by t.animateFloat(0.05f, 0.14f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "ska")
-    val col = Color.White.copy(alpha = a)
-    Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX).padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    val a = t.animateFloat(0.05f, 0.14f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "ska")
+    // T-096: the pulse is applied as layer opacity (draw phase only). Before, the color was read here and the skeleton
+    // was recomposed on every frame while the first list loaded. The blocks do not overlap, so the look is the same.
+    val col = Color.White
+    Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX).padding(top = 24.dp).graphicsLayer { alpha = a.value }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(DS.RadiusXl)).background(col))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             repeat(5) { Box(Modifier.width(150.dp).height(225.dp).clip(RoundedCornerShape(DS.RadiusM)).background(col)) }
