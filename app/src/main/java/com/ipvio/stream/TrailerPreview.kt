@@ -23,8 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -68,6 +70,23 @@ fun Modifier.holeBackground(color: Color): Modifier = composed {
         }
 }
 
+/** Anchor both gradients to the player. Wide trailers can end above the bottom of the 16:9 viewport. */
+private fun Modifier.trailerEdgeFade(color: Color): Modifier = drawWithCache {
+    val left = Brush.horizontalGradient(
+        0f to color, .18f to color.copy(alpha = .93f), .52f to color.copy(alpha = .48f),
+        .8f to color.copy(alpha = .10f), 1f to Color.Transparent, endX = size.width * .39f,
+    )
+    val bottom = Brush.verticalGradient(
+        0f to Color.Transparent, .72f to Color.Transparent, .80f to color.copy(alpha = .12f),
+        .84f to color.copy(alpha = .26f), .89f to color.copy(alpha = .81f),
+        .94f to color.copy(alpha = .98f), 1f to color,
+    )
+    onDrawBehind {
+        drawRect(left)
+        drawRect(bottom)
+    }
+}
+
 /**
  * Trailer behind the header, like Prime Video: starts [TrailerLogic.PREVIEW_DELAY_MS] after [active] turns true.
  *
@@ -82,7 +101,7 @@ fun Modifier.holeBackground(color: Color): Modifier = composed {
 @Composable
 fun TrailerPreview(
     item: Item, year: Int?, key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null,
-    delayMs: Long = TrailerLogic.PREVIEW_DELAY_MS,
+    delayMs: Long = TrailerLogic.PREVIEW_DELAY_MS, blendIntoBackground: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val activity = remember(ctx) { activityOf(ctx) }
@@ -114,7 +133,10 @@ fun TrailerPreview(
     val ui = Lang.code()
     val captions = TrailerLogic.wantCaptions(trailerLang, ui)
     val lang = TrailerLogic.langParams(ui, captions)
-    val ways = remember(filmwebMedia, key, lang) { TrailerLogic.playbackAttempts(filmwebMedia, key, preview = true, lang = lang) }
+    val blurEdges = blendIntoBackground && !DevicePerf.reduceVisuals
+    val ways = remember(filmwebMedia, key, lang, blurEdges) {
+        TrailerLogic.playbackAttempts(filmwebMedia, key, preview = true, lang = lang, blurEdges = blurEdges)
+    }
     val way = ways.getOrNull(attempt)?.takeIf { run && started && !done }
     var playing by remember(item.id, way) { mutableStateOf(false) }
     var shown by remember(item.id, way) { mutableStateOf(false) }
@@ -148,12 +170,14 @@ fun TrailerPreview(
             }
         }
         val source = if (way.filmweb) "Filmweb" else "YouTube way ${n + 1}"
-        Spacer(modifier.onGloballyPositioned { lc ->
+        val edges = if (shown && blendIntoBackground) Modifier.trailerEdgeFade(Bg) else Modifier
+        Spacer(modifier.then(edges).onGloballyPositioned { lc ->
             box = lc.boundsInRoot()
             val b = lc.boundsInWindow()
             val loc = IntArray(2).also { content.getLocationInWindow(it) }
-            // YouTube positions captions in the player viewport, including the bottom edge normally cropped here.
-            val extra = if (captions && !way.filmweb) 0 else (b.height * EXTRA_HEIGHT).toInt()
+            // Keep Filmweb's backdrop edges and YouTube's captions inside the visible viewport.
+            val keepViewport = if (way.filmweb) blendIntoBackground else captions
+            val extra = if (keepViewport) 0 else (b.height * EXTRA_HEIGHT).toInt()
             val lp = FrameLayout.LayoutParams(b.width.toInt(), b.height.toInt() + extra).apply {
                 leftMargin = b.left.toInt() - loc[0]; topMargin = b.top.toInt() - loc[1] - extra / 2
             }

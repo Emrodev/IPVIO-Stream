@@ -117,12 +117,16 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
         // Home screen option: the selected title's trailer after 2 s behind the picture (not for live channels)
         if (trailerOn && item != null && item.kind != Kind.LIVE && !DemoMode.active) {
             val m = rememberFullMeta(item, rememberMeta(item))
-            TrailerPreview(item, m?.year?.toIntOrNull() ?: item.year, m?.trailerKey, active = true, trailerLang = m?.trailerLang,
+            TrailerPreview(item, m?.year?.toIntOrNull() ?: item.year, m?.trailerKey, active = true, trailerLang = m?.trailerLang, blendIntoBackground = true,
                 modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).aspectRatio(16f / 9f))
         }
         // Gradients: strong on the left (text), at the bottom into the background (rows), subtle at the top
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.24f to Bg.copy(alpha = .94f), 0.48f to Bg.copy(alpha = .5f), 0.72f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent, 0.58f to Bg.copy(alpha = .82f), 0.78f to Bg)))
+        // A playing trailer draws its lower fade at the edge of the video.
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent,
+            0.58f to (if (hole) Color.Transparent else Bg.copy(alpha = .82f)), 0.78f to (if (hole) Color.Transparent else Bg)
+        )))
         // Optional extra darkening (search): white text stays readable on bright scene images
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
     }

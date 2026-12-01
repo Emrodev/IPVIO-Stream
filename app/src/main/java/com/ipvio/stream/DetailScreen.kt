@@ -463,7 +463,7 @@ private fun DetailScreenFull(
         if (trailerOk) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
             TrailerPreview(item, previewYear, meta?.trailerKey, active = previewActive, trailerLang = meta?.trailerLang,
-                delayMs = previewDelay,
+                delayMs = previewDelay, blendIntoBackground = behind,
                 modifier = if (behind) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.78f).aspectRatio(16f / 9f)
                     else Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f))
         }
@@ -476,7 +476,8 @@ private fun DetailScreenFull(
                 0.8f to Color.Transparent, 0.91f to Color.Transparent, 1f to if (blendEdges) Bg else Color.Transparent
             )))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                0f to Bg.copy(alpha = if (blendEdges) 1f else .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg
+                0f to Bg.copy(alpha = if (blendEdges) 1f else .5f), 0.2f to Color.Transparent,
+                0.55f to (if (trailerPlaying) Color.Transparent else Bg.copy(alpha = .78f)), 0.8f to (if (trailerPlaying) Color.Transparent else Bg)
             )))
         }
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = 36.dp)) {
