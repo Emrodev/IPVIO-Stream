@@ -149,7 +149,10 @@ the speed table for the points it touches (Rule 0).
 4. Language question at the first load: **optional, never forced by memory**.
 5. Search (FTS4 or normalised column with `LIKE`): **decided in T-108a by measurement**.
 6. Hidden switch in Diagnostics to turn the database on before T-108f: **yes**. It needs one new UI text in all 14 languages.
-7. Which device is the slowest one available for the speed measurements (model, RAM)? All targets are measured there. **Open, not yet answered.**
+7. Which device is the slowest one available for the speed measurements (model, RAM)? **Answered 2026-12-01:** no real old device is available to the maintainer. Only an Android Studio virtual device is available, and its timings are not reliable (fast when started without Android Studio, laggy with it). Consequences:
+   - The app **must work on old devices as well as possible**. This is a requirement (maintainer, 2026-12-01).
+   - Speed targets are checked against a **low-end profile** (256 MB heap limit, minSdk 24) and by JVM measurements in T-108a. Emulator numbers are only an indication and are not used as proof.
+   - Device speed checks stay open until the maintainer or a tester has a real old device. Each stage lists its device steps as usual.
 
 ## Changes
 
