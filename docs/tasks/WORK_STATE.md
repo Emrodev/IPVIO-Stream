@@ -1,4 +1,37 @@
-Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-01 (T-108 plan: playlist titles in an on-device database). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-01 (T-108) – read this first
+
+Branch **`feature/T-108-playlist-database`** (from `dev` c5707f3). No pull request yet. No app code changed.
+
+**Problem (many users):** "The chosen content is too big for this device's memory. Please choose fewer languages." although the
+device has free storage. Cause: the message is about the Java heap, not disk. All shown titles are one `List<Item>` in memory;
+the playlist may use `maxHeap * 0.40 / 0.65` (about 157 MB of list at a 256 MB heap). Full analysis with file and line references:
+`docs/tasks/T-108-playlist-database.md`, section "Analysis". Do not repeat it.
+
+**Maintainer decision:** option C, the full solution: titles in an SQLite database per playlist, screens page through it
+(ADR `docs/adr/0007-playlist-titles-in-sqlite.md`, status Proposed). Options A (text) and B (compact `Item` in memory) were not
+chosen.
+
+**Plan:** seven stages T-108a to T-108g, one new chat each, each with its own pull request into `dev`, behind an internal switch
+(default off) until T-108f. Table, design draft, acceptance criteria, risks: in the task file.
+
+**Next step: T-108a (measure and decide, no app change).**
+1. Ask the maintainer the six open questions in the task file (SQLite without Room; live channels in memory; drop `.m3u.gz`;
+   optional language question; FTS4 or LIKE; hidden test switch in Diagnostics).
+2. JVM measurement under `app/src/test` with a generated list (100,000 and 500,000 titles): heap per `Item` today; size of a
+   database with the draft schema (use `sqlite3` or JDBC SQLite on the JVM only if it is already available; adding a test
+   dependency needs approval); write the numbers into the task file.
+3. Ask the maintainer for 1–2 Diagnostics lines "Memory budget … MB, heap … MB" from affected users (device heap sizes).
+4. Finalise the schema and set ADR 0007 to Accepted after the maintainer agrees.
+
+**Recommended model:** Opus 5.5, effort high, for every stage (storage, IPTV core and data safety; project model guide in
+`.claude/skills/app-audit/SKILL.md`). Start each stage in a new chat.
+
+**Checks this session:** none on app code (documentation only). Behaviour check not run (no marker touched).
+
+Next free task ID: **T-109** (T-108 subtasks use letters a–g).
+
 
 ## UPDATE 2026-12-01 (T-107, same branch, PR #198)
 Open problem solved in code: the slideshow at the top was the same in both modes (hypothesis 1). T-107 (`docs/tasks/T-107-home-first-view-and-calm-trailer.md`): new home first view (Live TV row under the picture, smaller title) and calm trailer (fade-out after 3 s, "Watch now" / "Stop trailer"). JVM `BillboardLogicTest` 16/16, syntax check clean, behaviour check 89 markers 0 missing (new B-045). Not built, not device tested. Next free task ID: T-108.

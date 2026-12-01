@@ -1,0 +1,34 @@
+# ADR 0007: Playlist titles in an on-device SQLite database
+
+## Status
+
+Proposed (2026-12-01, task T-108). Becomes "Accepted" after the measurements and answers of T-108a. Supersedes ADR 0003 for
+playlist titles only.
+
+## Context
+
+- All shown titles of a playlist are held in working memory as one `List<Item>` (`PlaylistStore.rawChannels`).
+- The playlist may use at most `maxHeap * 0.40 / 0.65` bytes of list (`LoadLogic.budget`). On TV sticks with a 256 MB heap limit
+  that is about 157 MB of list, fewer than 500,000 titles. Users then get "The chosen content is too big for this device's
+  memory. Please choose fewer languages." and many read it as a full disk.
+- `android:largeHeap` is already on; more heap is not available.
+- Well-known IPTV apps keep titles in SQLite and page through them (common knowledge, not verified in their closed code).
+
+## Decision
+
+- Movies and series of a playlist are stored in one SQLite database per playlist (`pl_<key>.db`), written by the existing parser,
+  read by screens in pages.
+- Android's framework SQLite (`SQLiteOpenHelper`) is used, no new dependency (Room would need approval and an annotation processor).
+- The database is a rebuildable cache of the provider's list, not user data: it is not in the backup.
+- User data (favorites, history, resume positions, settings) stays in SharedPreferences and files (ADR 0003 still applies there).
+- Item ids stay `url.hashCode().toString()` and `"s_" + key`.
+- Live channels are loaded from the database into memory at start (proposal, confirmed in T-108a).
+
+## Consequences
+
+- RAM use for movies and series no longer grows with list size; the memory-driven language question goes away.
+- New schema with a version number; a schema change rebuilds the database from the stored list or the provider (no migration of
+  user data needed).
+- Screens that today filter and sort a full list in Kotlin need queries; this is the bulk of the work (T-108e).
+- More disk use than the gzip copy; a free-space check before the load is required.
+- `PlaylistCacheIO` (`pl_*.bin`) is retired in T-108f/T-108g after an update path that keeps user data.
