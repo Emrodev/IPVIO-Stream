@@ -36,7 +36,9 @@ class Catalog private constructor(
     private val stamp: Long,
     private val prefixes: Array<String?>,
     private val groups: Array<Category?>,
-    val counts: CatalogLogic.MetaCounts
+    val counts: CatalogLogic.MetaCounts,
+    /** T-108d: live range, EPG addresses and hidden languages from `meta` ([CatalogLiveLogic.Meta]). */
+    val liveMeta: CatalogLiveLogic.Meta
 ) {
     /** A category of the database: [id] for page queries, [name] as in [Item.group], [count] titles. */
     class Category(val id: Int, val kind: Kind, val name: String, val ord: Int, val count: Int, val dated: Int)
@@ -159,6 +161,39 @@ class Catalog private constructor(
             ?.let { (pre, data) -> CatalogLogic.episodeTable(pre, data, ::prefix) } ?: emptyList()
 
     /** Rows really stored in the file (Diagnostics check against `meta`). Walks an index: background only. */
+    /** T-108d: the live channels of this database, ready for the in-memory list ([live]). */
+    class LiveSet(val items: List<Item>, val epg: List<String>, val catchup: Map<String, CatchupInfo>, val range: Boolean, val ms: Long)
+
+    /** T-108d (D4): the read stopped because the heap got tight. */
+    private class NoRoom : RuntimeException()
+
+    /**
+     * T-108d: all live channels in playlist order, with the EPG addresses and catch-up details of the list, for the
+     * in-memory `List<Item>` the live features use (EPG matching, zapping, player guide, Sports Hub, live stills, Live TV
+     * genres). Null when the database was written for another language choice ([hidden]), when the channels would not
+     * fit into memory (D4, the caller then keeps the old path) or when the heap gets tight while reading.
+     * Background thread only (one query, design rule 1).
+     */
+    fun live(hidden: Set<String>, rt: Runtime = Runtime.getRuntime()): LiveSet? {
+        if (liveMeta.hidden != hidden) return null
+        val n = counts.count(Kind.LIVE)
+        fun used() = rt.totalMemory() - rt.freeMemory()
+        if (!CatalogLiveLogic.fits(n, rt.maxMemory(), used())) return null
+        val t0 = SystemClock.elapsedRealtime()
+        val q = CatalogLiveLogic.liveQuery(CatalogLogic.COLS, liveMeta.first, liveMeta.last, n)
+        var seen = 0
+        val items = try {
+            query(q.sql, q.args) { c ->
+                if (++seen % CatalogLiveLogic.CHECK_EVERY == 0 && !CatalogLiveLogic.enoughHeap(rt.maxMemory(), used())) throw NoRoom()
+                item(rowOf(c))
+            }.filterNotNull()
+        } catch (e: NoRoom) {
+            return null
+        }
+        val cu = CatalogLiveLogic.decodeCatchup(query(CatalogLiveLogic.CU_SQL, null) { it.getString(0) ?: "" })
+        return LiveSet(items, liveMeta.epg, cu, q.range, SystemClock.elapsedRealtime() - t0)
+    }
+
     fun rowCount(): Int = query(CatalogLogic.COUNT_SQL, null) { it.getInt(0) }.firstOrNull() ?: 0
 
     // ------------------------------------------------------------------ search (packed keys)
@@ -263,7 +298,7 @@ class Catalog private constructor(
                 }
                 val groups = arrayOfNulls<Category>((gl.maxOfOrNull { it.id } ?: 0) + 1)
                 for (g in gl) groups[g.id] = g
-                Catalog(db, f, counts.keysStamp, prefixes, groups, counts)
+                Catalog(db, f, counts.keysStamp, prefixes, groups, counts, CatalogLiveLogic.Meta.parse(meta))
             } catch (e: Exception) {
                 runCatching { db.close() }
                 Diag.note("Database not opened: " + e.javaClass.simpleName)
@@ -276,7 +311,7 @@ class Catalog private constructor(
          * …"), and with [probe] the read test with timings ([CatalogProbe]). Runs in the background; once per app start
          * unless [force] (after a new database was written).
          */
-        fun report(c: Context, key: Int, force: Boolean) {
+        internal fun report(c: Context, key: Int, force: Boolean, live: CatalogProbe.LiveRef? = null) {
             if (!CatalogSwitch.write) return
             synchronized(reported) { if (!reported.add(key) && !force) return }
             val app = c.applicationContext
@@ -288,6 +323,7 @@ class Catalog private constructor(
                     val countMs = SystemClock.elapsedRealtime() - t0
                     Diag.note(CatalogLogic.sizeLine(cat.file.length(), cat.keysFile.length(), rows, cat.counts) + ", counted in $countMs ms")
                     if (force) CatalogProbe.run(cat)
+                    CatalogProbe.live(cat, live)   // T-108d: live channels read and timed (R3); compared after a load
                 }.onFailure { Diag.note("Database not read: " + it.javaClass.simpleName) }
             }
         }
@@ -332,6 +368,33 @@ internal object CatalogProbe {
             )
             keys(cat)
         }.onFailure { Diag.note("Database read test stopped: " + it.javaClass.simpleName) }
+    }
+
+    /** T-108d: the live channels, EPG addresses and catch-up details of the list just parsed (compared with the database). */
+    class LiveRef(val items: List<Item>, val epg: List<String>, val catchup: Map<String, CatchupInfo>)
+
+    /**
+     * T-108d (R3): reads all live channels from the database as the start would, and times it. With [ref] (right after a
+     * load) the result is compared with the in-memory list: same channels in the same order, same EPG addresses, same
+     * catch-up details. Without (once per app start) only the time is written. Numbers only.
+     */
+    fun live(cat: Catalog, ref: LiveRef?) {
+        runCatching {
+            val rt = Runtime.getRuntime()
+            val n = cat.count(Kind.LIVE)
+            val set = cat.live(cat.liveMeta.hidden, rt)
+            if (set == null) {
+                Diag.note("Database live test: $n channels not read (memory check, about ${CatalogLogic.mb(CatalogLiveLogic.liveBytes(n))} MB)")
+                return
+            }
+            val diff = ref?.let { CatalogLiveLogic.firstDifference(it.items, set.items) }
+            Diag.note(
+                CatalogLiveLogic.testLine(
+                    set.items.size, set.ms, set.range, diff, ref?.let { it.epg == set.epg }, set.epg.size,
+                    ref?.let { it.catchup == set.catchup }, set.catchup.size, rt.maxMemory()
+                )
+            )
+        }.onFailure { Diag.note("Database live test stopped: " + it.javaClass.simpleName) }
     }
 
     /** R5: the packed search keys read into arrays and memory-mapped, the same two searches on both (decision C3). */

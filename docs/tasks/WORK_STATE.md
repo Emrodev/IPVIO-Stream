@@ -1,4 +1,31 @@
-Last update: 2026-12-01 (T-108c done on the branch: read API, packed search keys, Diagnostics lines in the test build; not device tested). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-01 (T-108d done on the branch: live channels, EPG addresses and catch-up details in the database, live read API with memory check, Diagnostics line in the test build; not device tested). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-01 (T-108d) – read this first
+
+Branch **`feature/T-108-playlist-database`**. No pull request yet (maintainer decides).
+
+Done (details and decisions D1–D8 in `docs/tasks/T-108-playlist-database.md`, section "T-108d – live channels from the database"):
+1. `CatalogLiveLogic` (pure, new file): live rowid range, EPG addresses and catch-up details for `meta` (catch-up in rows
+   `cu.0000…` of at most 100,000 characters, left out of the open read), live query (range scan when the live rows are close,
+   else index + sort), memory check (600 B per channel, at most 1/4 heap and 1/2 free heap; 256 MB heap: about 111,000
+   channels), comparison with the in-memory list, Diagnostics line.
+2. `CatalogWriter` writes the new `meta` keys; `Catalog.live(hidden)` returns the live channels in playlist order with EPG and
+   catch-up (`null` = keep the old path); `CatalogProbe.live` writes "Database live test: …" (test build only).
+3. `PlaylistStore.buildOnce`: EPG addresses to the writer and the parsed live channels to the probe (test build only).
+**Switch unchanged:** `CatalogSwitch.READ = false`; release never writes or reads; Live TV and all live features use the old list.
+**Start wiring deferred to T-108f (D6):** reading live channels from the database at start while the `.bin` still holds them
+would be a second read (slower S1). R3 fallback rule (D7): above 300 ms or 10 ms per 1,000 channels on a device, T-108f adds a
+live-only snapshot `pl_<key>.live` in the `PlaylistCacheIO` format.
+
+Tests: `CatalogLiveLogicTest` 10/10, `CatalogLogicTest` 16/16, `CatalogReadLogicTest` 12/12 run locally (Kotlin 2.0.21, real
+`Models.kt`). SQL on the host's SQLite 3.53. Behaviour check 107 markers, 0 missing (new B-049); protected check against
+`origin/dev` and English check clean. CI: see the commit after this one. **No device test.**
+
+**Next step:** maintainer installs the test APK, runs the device test steps of T-108b, T-108c and T-108d and sends the lines
+"Database test write", "Database: …", "Database read test", "Search keys test", "Database live test" (after a reload and after a
+fresh start) and "Speed …". Then T-108e (Movies and Series screens page from the database, one screen per pull request) in a
+new chat. Next free task ID: **T-109**.
+
 
 ## HANDOFF 2026-12-01 (T-108c) – read this first
 

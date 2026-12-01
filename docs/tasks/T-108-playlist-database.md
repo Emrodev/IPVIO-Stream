@@ -508,6 +508,76 @@ Test build (debug, app id `com.ipvio.stream.test`):
 
 Each step: **not device tested.**
 
+## T-108d – live channels from the database (2026-12-01)
+
+Goal: everything the live features need can come from the database, read in one query into the existing in-memory
+`List<Item>` (ADR 0007, question 2: live channels stay in memory). EPG addresses and catch-up details are stored in `meta`
+(B14). A memory check for the live part (R1) and device numbers for the start (R3). `CatalogSwitch.READ` stays `false`: the
+release app neither writes nor reads the database; Live TV, EPG matching, zapping, the player guide, Sports Hub, live stills
+and Live TV genres still use today's list unchanged. The maintainer left all technical choices to the assistant; each one is
+recorded here with its reason.
+
+### What was added
+
+- `CatalogLiveLogic` (pure, new file, JVM tests `CatalogLiveLogicTest`): live range (`Range`), EPG and catch-up encoding for
+  `meta`, the live query, the memory check, the comparison with the in-memory list, the Diagnostics line.
+- `CatalogWriter`: writes `live.first`, `live.last`, `epg` and the catch-up rows `cu.0000` … into `meta`; `finish` takes the EPG
+  addresses the playlist is shown with.
+- `Catalog.live(hidden)`: all live channels in playlist order plus EPG addresses and catch-up details (`LiveSet`), or null
+  (other language choice, memory check, heap tight). `CatalogProbe.live`: device timing and comparison (test build).
+- `CatalogLogic.META_SQL` leaves out the catch-up rows (read only by the live read).
+- `PlaylistStore.buildOnce` (test build only, inside `if (cw != null)`): passes the EPG addresses to the writer and the live
+  channels of the parsed list to the probe.
+
+### Decisions (assistant, maintainer left the choice; best balance of stability, speed, memory and risk)
+
+| # | Decision | Reason |
+|---|---|---|
+| D1 | **Live query:** rowid order (= the order the parser handed the channels over = the order of the in-memory list). The writer records the first and last live rowid; when the live rows lie close together (span at most 4 × count, typical for Xtream: live first) one rowid range scan with `+kind` reads them without a sort; otherwise (M3U lists that mix live and films, or an older test file without the range) the `(kind, …)` index and a sort by rowid. | Host, 500,000 rows, 30,000 live: range 50 ms, index 73 ms (live first); mixed list: range 76 ms (whole table), index 100 ms. On a stick a whole-table scan reads the full file (about 145 MB at 500,000 titles) from flash, so the range is used only when it is short. Same order as today, so channel numbers, zapping and the guide see the same list. |
+| D2 | **EPG addresses** in `meta` `epg`, in order: the list `epgFor(url, list addresses)` gives, the same that `pl_<key>.bin` stores after a load. | B14. Small (a few addresses). The value can contain a login (Xtream `xmltv.php`); it stays in the app's private files like the `.bin` today and is never written to a log or a Diagnostics line. |
+| D3 | **Catch-up details** in `meta` rows `cu.0000`, `cu.0001`, … of at most 100,000 characters, one channel never split; left out of the `meta` read at every open. The `.cu` file (`Catchup.saveParsed`) stays unchanged and is still what `Catchup` reads. | B14 asks for `meta`. One value for 30,000 channels with templates can be several MB, and Android's cursor window is 2 MB per row: a single value could not be read back. Rows keep the open fast. |
+| D4 | **Memory check (R1):** 600 B per live channel (Android 7 measurement 569 B, rounded up). Read only when the channels need at most a quarter of the heap and at most half of the free heap; while reading, every 5,000 rows, stop when less than 24 MB is free. Otherwise `null`: the caller keeps the old path. | Low-end profile (256 MB heap): up to about 111,000 live channels (64 MB). A list with more needs a decision in T-108f (live-only language choice or the snapshot of D7); until T-108g the old path is always there as the fallback. |
+| D5 | **Check in the test build:** after every load the channels read from the database are compared with the parsed list (every field, same order), plus EPG addresses and catch-up details; the line says "same as list: yes" or the first differing position. Once per app start only the read time. | Proves on a device that the database gives exactly today's list before anything uses it. Numbers only. |
+| D6 | **Start wiring in T-108f, not now.** `Catalog.live(hidden)` is the ready entry point; nothing calls it outside the test probe. | Until T-108e/f movies and series still come from `pl_<key>.bin`, which also holds the live channels. Reading the live channels from the database at start as well would be a second read on top of the `.bin`: slower S1, against Rule 0, with no gain. T-108f stops writing the `.bin` and then starts from the live read plus the small Home lists (design rule 8). |
+| D7 | **Fallback for R3 (fixed now, built only if needed):** if the device line "Database live test" at start shows more than 300 ms, or more than 10 ms per 1,000 channels, T-108f adds a live-only snapshot in the existing `PlaylistCacheIO` format (new file name `pl_<key>.live`, nothing renamed), written with the database and read at start as today; the database stays the source. | A sequential binary read is the fastest start known in this app; the database read cost is unknown on a stick (host numbers include Python's conversion). Deciding by a measured line keeps the code small if the database is fast enough. |
+| D8 | **No schema version change:** only new `meta` keys. An older test file without them uses the index path and reads no EPG addresses or catch-up details until the next load. | The file is a cache; no rebuild needed for the test build. |
+
+### Low-end profile check (256 MB heap, minSdk 24)
+
+- Release build: no added work (the probe and the reference list exist only inside `if (cw != null)`, test build).
+- Test build: the reference list holds only references (4 B per channel). The probe reads a second copy of the live channels
+  for a moment (30,000 channels: about 18 MB), only after the memory check of D4 (at most half of the free heap); then it is
+  dropped. The catch-up rows are read once per probe.
+- SQL: `rowid BETWEEN CAST(? AS INTEGER) AND CAST(? AS INTEGER)`, `+kind`, `ORDER BY rowid`, `substr`: all in SQLite 3.9.2
+  (R4); every number argument cast (C2, test). Run on the host's SQLite 3.53; a real SQLite 3.9 was not available here.
+- Main thread: every read goes through `Catalog.query` (thread check, C11); the probe runs on `BgWork.io`.
+
+### Speed table (Rule 0)
+
+| Point | Old path | New path | Note |
+|---|---|---|---|
+| S1, S9 | not touched | not touched | release unchanged; live channels still from the `.bin` |
+| S1 (preview) | – | test build: "Database live test" once per start, in the background | decides D7 |
+
+### T-108d device test steps
+
+Release build (what users get):
+1. Load or reload a playlist, open Live TV, zap up and down, open the player guide, Sports Hub and a channel with archive
+   (catch-up). Settings > Diagnostics > Log: **no** line starting with "Database". Everything works as before.
+
+Test build (debug, app id `com.ipvio.stream.test`):
+2. Reload a playlist with live channels (a large one if possible). After "Database read test: …" the log shows
+   "Database live test: N channels in … ms (… ms per 1,000, range or index), same as list: yes, EPG addresses … (same),
+   catch-up … (same), about … MB, fits: yes". N must equal "live …" of the "Database: …" line. Please send this line;
+   "same as list: no" or "(differ)" is an error.
+3. Close the app completely and start it again: one "Database live test: …" line without "same as list". Please send it
+   (it decides D7: above 300 ms or 10 ms per 1,000 channels the live snapshot is built in T-108f).
+4. Live TV, EPG, zapping, the player guide, Sports Hub, live stills, Live TV genres and catch-up work exactly as before.
+5. Optional, a very large live list (over 100,000 channels): the line says "not read (memory check …)" and the app does not
+   close.
+
+Each step: **not device tested.**
+
 ## Changes
 
 TBD per stage (see the table). This planning step changes only documentation:
@@ -579,7 +649,12 @@ TBD per stage (see the table). This planning step changes only documentation:
   `StringPool`). `Catalog`, `CatalogDb` and `CatalogWriter` type-checked against hand-written stubs of the Android classes
   (not the real `android.jar`). SQL checked on the host's SQLite 3.53 (see "Host check"); this found and fixed C2. Gradle
   build and all unit tests in CI green (run 46724923916, artifact `ipvio-stream-debug`). No device test. Behaviour check: 104 markers, 0 missing (new B-048).
-- Stages T-108d to T-108g: not run.
+- T-108d (2026-12-01): `CatalogLiveLogicTest` 10/10, `CatalogLogicTest` 16/16, `CatalogReadLogicTest` 12/12 run locally
+  with the Kotlin 2.0.21 compiler of the Gradle installation and JUnit 4.13.2 (real `Models.kt` and its pure dependencies, no
+  stub). Live query variants and the `meta` statements run on the host's SQLite 3.53 (D1 numbers). `Catalog`, `CatalogWriter`
+  and `PlaylistStore` not type-checked locally (no `android.jar`); CI builds them. No device test. Behaviour check: 107
+  markers, 0 missing (new B-049). Protected check against `origin/dev` and English check clean.
+- Stages T-108e to T-108g: not run.
 
 ## Status
 
@@ -587,5 +662,7 @@ Needs maintainer approval before implementation of each stage (storage format, I
 Option C approved in principle by the maintainer on 2026-12-01. T-108a done (measurements, no app change); decisions recorded in
 "Decisions after T-108a". T-108b done on the branch (timing lines; storage layer written by the test build only). T-108c done
 on the branch (read API `Catalog`, packed search keys memory-mapped, Diagnostics lines in the test build; no screen reads the
-database); not device tested. Next: maintainer runs the T-108b and T-108c device test steps and sends the "Database …" and
-"Search keys test" lines; then T-108d (live channels from the database).
+database); not device tested. T-108d done on the branch (live channels, EPG addresses and catch-up details from the database,
+memory check, "Database live test" line in the test build; nothing outside the test probe reads it); not device tested.
+Next: maintainer runs the T-108b, T-108c and T-108d device test steps and sends the "Database …", "Search keys test" and
+"Database live test" lines; then T-108e (Movies and Series screens page from the database).

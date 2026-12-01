@@ -35,6 +35,7 @@ class CatalogWriter private constructor(
     private val groups = HashMap<String, Int>()
     private val groupOrd = ArrayList<IntArray>()   // next title position per category (index = id - 1)
     private val counts = CatalogLogic.Counts()
+    private val liveRange = CatalogLiveLogic.Range()   // T-108d: rowid range of the live channels (D1)
     private var rows = 0
     private var inBatch = 0
     private var episodes = 0
@@ -118,6 +119,7 @@ class CatalogWriter private constructor(
         }
         s.executeInsert()
         counts.add(kind, i.lang, grp, i.added > 0)
+        if (i.kind == Kind.LIVE) liveRange.add(rowid.toLong())
         if (i.kind == Kind.SERIES && i.episodes.isNotEmpty()) {
             val b = CatalogLogic.encodeEpisodes(i.episodes, prefixes)
             insEpisodes.bindLong(1, rowid.toLong()); insEpisodes.bindLong(2, b.pre.toLong()); insEpisodes.bindBlob(3, b.data)
@@ -128,9 +130,10 @@ class CatalogWriter private constructor(
 
     /**
      * Ranks, indexes and counts, then the file is put in place. Returns false (and keeps the previous database) on any
-     * problem. [parsed] gives the language counts of the whole list and the parse report.
+     * problem. [parsed] gives the language counts of the whole list, the parse report and the catch-up details; [epg] are
+     * the EPG addresses the playlist is shown with (T-108d, the same list `pl_<key>.bin` stores).
      */
-    fun finish(parsed: ParsedPlaylist, hidden: Set<String>): Boolean {
+    fun finish(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>): Boolean {
         if (failed || done) return false
         if (rows == 0) { fail("no titles"); return false }
         return try {
@@ -141,7 +144,7 @@ class CatalogWriter private constructor(
             for (s in CatalogLogic.INDEXES) db.execSQL(s)
             db.execSQL("ANALYZE")
             val t3 = SystemClock.elapsedRealtime()
-            writeMeta(parsed, hidden)
+            writeMeta(parsed, hidden, epg)
             keys.finish(stamp)
             done = true
             closeStatements()
@@ -192,7 +195,7 @@ class CatalogWriter private constructor(
         }
     }
 
-    private fun writeMeta(parsed: ParsedPlaylist, hidden: Set<String>) {
+    private fun writeMeta(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>) {
         val m = db.compileStatement(CatalogLogic.INSERT_META)
         fun put(k: String, v: String) { m.bindString(1, k); m.bindString(2, v); m.executeInsert() }
         db.beginTransaction()
@@ -210,6 +213,10 @@ class CatalogWriter private constructor(
             val r = parsed.report
             put("report", "${r.entries},${r.separators},${r.hiddenLang},${r.hiddenMode},${r.episodes}")
             for ((k, v) in counts.meta()) put(k, v)
+            // T-108d (B14): what the live channels need besides their rows
+            for ((k, v) in liveRange.meta()) put(k, v)
+            put(CatalogLiveLogic.K_EPG, CatalogLiveLogic.encodeEpg(epg))
+            for ((k, v) in CatalogLiveLogic.encodeCatchup(parsed.catchup)) put(k, v)
             put("complete", "1")   // last: a file without it is never used
             db.setTransactionSuccessful()
         } finally {

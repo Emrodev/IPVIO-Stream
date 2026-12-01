@@ -411,3 +411,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `if (BuildConfig.DEBUG) throw IllegalStateException("Playlist database read on the main thread")` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108c device test steps".
 - Status: not device tested.
+
+### B-049 Playlist database live test: test build only, numbers only (T-108d)
+
+- Expected: the release app shows and does nothing new; Live TV, EPG, zapping, the player guide, Sports Hub, live stills and Live TV genres work from the in-memory list exactly as before. The test build stores the live channel range, the EPG addresses and the catch-up details in the database and, after a load and once per app start, writes the Diagnostics line "Database live test: N channels in N ms (… ms per 1,000, range|index), …"; after a load it also says "same as list: yes" when every live channel read from the database equals the in-memory list (same order, every field), and whether the EPG addresses and catch-up details are the same. Numbers only: never an address or a channel name. The read stops (line "… not read (memory check …)") instead of risking an out-of-memory error.
+- Marker: `CatalogProbe.live(cat, live)` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `if (!CatalogLiveLogic.fits(n, rt.maxMemory(), used())) return null` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `Catalog.report(c, key(url), force = true, live = ref)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108d device test steps".
+- Status: not device tested.

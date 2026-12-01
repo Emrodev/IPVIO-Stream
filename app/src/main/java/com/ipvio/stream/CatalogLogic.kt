@@ -390,7 +390,8 @@ object CatalogLogic {
     const val EPISODES_BY_ID_SQL = "SELECT e.pre, e.data FROM item i JOIN episodes e ON e.series = i.rowid WHERE i.id = ? AND i.kind = 2" +
         " ORDER BY i.rowid LIMIT 1"
 
-    const val META_SQL = "SELECT k, v FROM meta"
+    /** All `meta` rows except the catch-up rows `cu.*` (T-108d: they can be large and are read only by the live read). */
+    const val META_SQL = "SELECT k, v FROM meta WHERE substr(k, 1, 3) <> 'cu.'"
     const val PREFIX_SQL = "SELECT id, text FROM prefix"
     const val GROUPS_SQL = "SELECT id, kind, name, ord FROM grp ORDER BY ord"
     const val COUNT_SQL = "SELECT count(*) FROM item"

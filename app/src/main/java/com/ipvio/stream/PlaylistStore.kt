@@ -1194,9 +1194,12 @@ object PlaylistStore {
         SpeedLog.since("S7", "list read and parsed", t0 + (cw?.insertMs ?: 0L), parsed.items.size)
         if (cw != null) {
             val t1 = SpeedLog.now()
-            if (cw.finish(parsed, hidden)) {
+            val epg = epgFor(url, parsed.epgUrls)
+            if (cw.finish(parsed, hidden, epg)) {
                 SpeedLog.since("S7", "database written", t1 - cw.insertMs, parsed.items.size)
-                Catalog.report(c, key(url), force = true)   // T-108c: size, rows and read test in Diagnostics (background)
+                // T-108c: size, rows and read test in Diagnostics (background); T-108d: live channels compared with this list
+                val ref = CatalogProbe.LiveRef(parsed.items.filter { it.kind == Kind.LIVE }, epg, parsed.catchup)
+                Catalog.report(c, key(url), force = true, live = ref)
             }
         }
         return Built(parsed, hidden)
