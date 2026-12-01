@@ -1,5 +1,27 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## HANDOFF 2026-12-01 (session end) – read this first
+
+Branch `claude/vibrant-maxwell-i5k4ic`. Open pull request: #198 (T-105 + T-106 + T-106 fix) into `dev`, CI green, **not merged**, the maintainer installed it.
+
+Merged into `dev` in this session: #195 (T-096 calm background work and less recomposition; T-097 grid on "Weak device"; T-098 playlist choice on the categories page; T-099 one card per title across languages; T-100 live reload status; T-101 Sports Hub channel matching), #196 (T-102 reload button removed from Diagnostics), #197 (T-103 home preview stage 1, T-104 stage 2 live preview).
+
+**Open problem (maintainer, after installing #198):** "The classic view is still shown as the default." The maintainer will add a screenshot in the new chat. Not analysed yet. Facts to start from:
+- Choice: Settings > View, tab "Start page", chips "Big preview" / "Classic" (`ViewSettings.kt`, `HomeTab`); stored as `home_classic` in `ipvio_general` (`General.homeClassic`, default false = Big preview).
+- The slideshow at the top of Home is the same in both modes (it was never changed). The big preview appears only with the focus on a card in a row low enough (`HomeScreen.kt`, `bbOnState`, `row.offset >= 33 %` of the height); Classic differs by title size, description lines, rows with preview (`BillboardLogic.showsFor(key, classic)`), no live preview, logo on live cards.
+- Hypotheses to check with the screenshot: (1) the maintainer expects the top of Home (slideshow, picture 1 of the request) to look different in "Big preview" – then stage 1 did not deliver the requested layout (big picture with title, meta line, description as the first view) and the slideshow needs the new look; (2) `General.init` is not run before Home reads `homeClassic`, or the choice is per profile; (3) the big preview does not show because `bbOnState` stays false (e.g. tab 0 rows high on the screen).
+- Reference pictures of the request: picture 1 = wanted look (big scene image, title "A Talent for Murder", meta line, description, "Watch now"/"More info", row "Recent Live TV" with still pictures); picture 2 = current state (big titles, dark area for titles without TMDB).
+
+**Next steps:** 1. look at the screenshot, find which of the hypotheses holds, fix on this branch (PR #198 is still open, so commits land there), 2. maintainer tests #198 (task files T-105, T-106: device test steps), 3. merge #198 when the maintainer says so and CI is green (`gh api -X PUT repos/Emrodev/IPVIO-Stream/pulls/198/merge -f merge_method=merge`).
+
+**Checks that ran this session:** JVM tests of every new logic class (CalmLogicTest, LangMergeLogicTest, ReloadStatusLogicTest, SportMatchLogicTest, SportSlotsTest, BillboardLogicTest, LiveStillLogicTest, DictT106Test, extended StartupLogicTest and DevicePerfLogicTest), all passed; syntax checks of the changed Android files; behaviour check 89 markers, 0 missing; CI (Gradle build + unit tests) green on every pull request. **Nothing device tested.**
+
+**Device tests still open:** T-096 to T-106, see each task file's "Device test steps" (most important: T-099 language merge, T-101 Sports Hub, T-104 live preview step 3 – the player must start without a connection error after the preview).
+
+**Release:** not prepared. Before a release: version bump, `/pre-release-check` (currently fails only on version and signing digest, which is expected before a release), release notes. New texts since 1.5.3: `DictT106` (all 14 languages, drafted).
+
+Next free task ID: **T-107**.
+
 Last update: 2026-12-01, T-106 fix after the maintainer's test of #198 ("start page stays the same"): the choice moved to Settings > View tab "Start page"; in the live preview of that tab the home shows the big preview with a sample movie, so the switch is visible. Syntax check clean; not built, not device tested.
 
 Last update: 2026-12-01, T-106 (`docs/tasks/T-106-classic-home-choice.md`): Settings > View "Start page: Big preview / Classic" (`General.homeClassic`, key `home_classic` in `ipvio_general`, default Big preview); Classic restores the preview before T-103/T-104/T-105. New texts in `DictT106.kt`, all 14 languages (drafted). JVM `BillboardLogicTest` + `DictT106Test` 13/13; pre-release translation check without findings. Not built, not device tested. Next free task ID: T-107.
