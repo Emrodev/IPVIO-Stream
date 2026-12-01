@@ -652,7 +652,8 @@ TBD per stage (see the table). This planning step changes only documentation:
 - T-108d (2026-12-01): `CatalogLiveLogicTest` 10/10, `CatalogLogicTest` 16/16, `CatalogReadLogicTest` 12/12 run locally
   with the Kotlin 2.0.21 compiler of the Gradle installation and JUnit 4.13.2 (real `Models.kt` and its pure dependencies, no
   stub). Live query variants and the `meta` statements run on the host's SQLite 3.53 (D1 numbers). `Catalog`, `CatalogWriter`
-  and `PlaylistStore` not type-checked locally (no `android.jar`); CI builds them. No device test. Behaviour check: 107
+  and `PlaylistStore` not type-checked locally (no `android.jar`); CI run 46730705874 (workflow_dispatch on e07ed0e): build
+  and all unit tests green, artifact `ipvio-stream-debug`. No device test. Behaviour check: 107
   markers, 0 missing (new B-049). Protected check against `origin/dev` and English check clean.
 - Stages T-108e to T-108g: not run.
 

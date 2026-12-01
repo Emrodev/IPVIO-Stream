@@ -19,7 +19,8 @@ live-only snapshot `pl_<key>.live` in the `PlaylistCacheIO` format.
 
 Tests: `CatalogLiveLogicTest` 10/10, `CatalogLogicTest` 16/16, `CatalogReadLogicTest` 12/12 run locally (Kotlin 2.0.21, real
 `Models.kt`). SQL on the host's SQLite 3.53. Behaviour check 107 markers, 0 missing (new B-049); protected check against
-`origin/dev` and English check clean. CI: see the commit after this one. **No device test.**
+`origin/dev` and English check clean. CI run 46730705874 (workflow_dispatch on e07ed0e): unit tests and debug build green;
+test APK = artifact `ipvio-stream-debug` of that run. **No device test.**
 
 **Next step:** maintainer installs the test APK, runs the device test steps of T-108b, T-108c and T-108d and sends the lines
 "Database test write", "Database: …", "Database read test", "Search keys test", "Database live test" (after a reload and after a
