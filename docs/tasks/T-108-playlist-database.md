@@ -80,18 +80,14 @@ through the rows they show; Xtream apps often load one category at a time throug
 
 Each stage: own pull request into `dev`, CI green, device test steps in the stage section of this file, behaviour check.
 
-## Open questions (maintainer, answer in T-108a)
+## Open questions (maintainer, answered 2026-12-01)
 
-1. Framework SQLite without Room (recommended, no new dependency) – yes?
-2. Live channels stay in memory, only movies and series page from the database (recommended) – yes?
-3. After the switch: drop `pl_*.m3u.gz`, since the database holds all languages (saves disk; a new language choice needs no new
-   download either way)? Recommended: yes, in T-108g, after the database path has been released once.
-4. The language question at the first load: keep it as an optional step ("Which languages do you want to see?") or remove it?
-   Recommended: optional, never forced by memory.
-5. Search: FTS4 full-text index (faster, larger file) or a normalised title column with `LIKE` (smaller, slower on 500,000 rows)?
-   Decide by measurement in T-108a.
-6. Testing before release: a hidden switch in Diagnostics so the maintainer and testers can turn the database on before T-108f?
-   This would need one new UI text (all 14 languages).
+1. Framework SQLite without Room: **yes** (no new dependency).
+2. Live channels stay in memory, only movies and series page from the database: **yes**.
+3. Drop `pl_*.m3u.gz` after the switch: **yes**, in T-108g, after the database path has been released once.
+4. Language question at the first load: **optional, never forced by memory**.
+5. Search (FTS4 or normalised column with `LIKE`): **decided in T-108a by measurement**.
+6. Hidden switch in Diagnostics to turn the database on before T-108f: **yes**. It needs one new UI text in all 14 languages.
 
 ## Changes
 
