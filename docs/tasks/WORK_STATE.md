@@ -1,4 +1,30 @@
-Last update: 2026-12-01 (T-108a done: measurements, no app change). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-01 (T-108b done on the branch: timing lines, storage layer; not built, not device tested). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-01 (T-108b) – read this first
+
+Branch **`feature/T-108-playlist-database`**. No pull request yet (maintainer decides).
+
+Done (two commits, details and every decision B1–B15 in `docs/tasks/T-108-playlist-database.md`, section "T-108b"):
+1. Timing lines "Speed S1/S2/S4/S7/S8 …" in Settings > Diagnostics > Log on the old path (numbers only): `SpeedLogic.kt`,
+   `SpeedLog.kt`, hooks in `PlaylistStore.kt`, `SearchScreen.kt`, `BrowseScreen.kt`.
+2. Storage layer: `CatalogLogic.kt` (pure: schema, SQL for SQLite 3.9.2, rank orders, prefixes, episode blocks, counts),
+   `CatalogDb.kt` (`SQLiteOpenHelper`, `CatalogSwitch`), `CatalogWriter.kt`; parser hook (`sink`) in `Models.kt`; write call in
+   `PlaylistStore.buildOnce`, database deleted with its playlist (`deleteFiles`).
+   **Switch:** only the test build (debug, `com.ipvio.stream.test`) writes `pl_<key>.db`; release never; nothing reads it.
+
+Tests: `CatalogLogicTest` 16/16, `SpeedLogicTest` 4/4, existing parser tests (Catchup, M3uGroup, PlaylistLogic, SeasonMergeParse,
+Xtream: 28/28) run locally with the Kotlin 2.0.21 compiler of the Gradle installation; syntax check of all changed files clean;
+`CatalogDb`/`CatalogWriter` type-checked against hand-written Android stubs; SQL run on the host's SQLite (rank orders equal the
+app's sorts). Not run through Gradle/CI. Behaviour check 100 markers, 0 missing (new B-046, B-047). Protected check and English
+check clean. **No device test.**
+
+Findings for later stages (task file, B7/B12/B14): Browse year, votes and score sorts use TMDB data that is not in the database;
+descending title pages reverse ties; packed search keys, EPG/catch-up in meta and writing all languages are still open.
+
+**Next step:** maintainer runs "T-108b device test steps" (release steps 1–5, test build steps 6–10) and sends the "Speed" and
+"Database test write" lines. Then T-108c in a new chat (read API `Catalog`, packed search keys, Diagnostics size line).
+Next free task ID: **T-109**.
+
 
 ## HANDOFF 2026-12-01 (T-108a) – read this first
 

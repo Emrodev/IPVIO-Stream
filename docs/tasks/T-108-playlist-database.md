@@ -326,6 +326,84 @@ ADR 0007 is "Accepted" with these decisions.
   from users who see the message.
 - **ADR 0007** stays "Proposed" until the maintainer confirms the schema and R5.
 
+## T-108b – storage layer (2026-12-01)
+
+Goal: the database is written next to the old cache, with the final schema, without any change for users. Nothing reads it.
+The maintainer left all technical choices to the assistant; each one is recorded here with its reason.
+
+### Commits
+
+1. Timing lines in Diagnostics on the old path (`SpeedLogic`, `SpeedLog`; lines listed in "How the speed is measured").
+2. Storage layer: `CatalogLogic` (pure), `CatalogDb` (`SQLiteOpenHelper`, `CatalogSwitch`), `CatalogWriter`, parser hook,
+   write call and clean-up in `PlaylistStore`.
+
+### Decisions (assistant, maintainer left the choice; best balance of stability, speed, memory and risk)
+
+| # | Decision | Reason |
+|---|---|---|
+| B1 | **Switch:** release builds never write the database. Only the test build (debug, own app id `com.ipvio.stream.test`, own data) writes `pl_<key>.db` while a playlist is parsed. `CatalogSwitch.READ` is `false`: nothing reads the file. Turned off in code with `WRITE_IN_TEST_BUILD = false`. | Users see nothing ("Interner Schalter aus"), but the writer can still be tested on a device. A hidden Diagnostics switch would need a new UI text in 14 languages (question 6); it comes with the reader. |
+| B2 | **Fed by the parser:** `M3uParser.parseLines`/`parseStream` take an optional `sink`; every title that goes into the result is also handed to it, in the same order (series at the end). Default `null`: the parse result and the old path are unchanged. | The final load (T-108f) streams into the database instead of a list; the hook is the only parser change (task table). |
+| B3 | **Same thread:** the writer works on the loading thread inside `buildOnce`, with no suspension point between the parse and `finish()`. | Android binds a transaction to its thread. |
+| B4 | **Temporary file, no journal:** built in `pl_<key>.db.tmp` with `journal_mode=OFF` and `synchronous=OFF`, flushed (`fsync`), then renamed over `pl_<key>.db` in one step. The finished file has no journal and is never written again. | Fastest bulk write (design rule 5) and still safe: a crash, a cancel, a full disk or any error leaves the previous file (criterion 8). Replaces the "WAL while loading" idea: a throwaway file needs no journal, and a read-only file without WAL can be swapped without a stale `-wal` file. |
+| B5 | **Item id index not unique.** | Found while measuring: the same address is often listed in several categories (same id), and `hashCode` ids can collide. A unique index would make the write fail. |
+| B6 | **Rank columns** `rank_title`, `rank_new`, `rank_year` in `item` (movies and series; live channels have none). Rows are inserted with placeholder ranks of the same size; after the insert one sorted read per order and one update pass in rowid order write all three. Ranks are unique over the table, kinds stay together. | Measured on the host (300,000 titles): update pass 1.0 s, separate rank table 0.9 s, correlated update (T-108a) 2.6 s per order. Placeholders keep rows in place (file 4 % smaller, deep page 0.07 ms instead of 0.20 ms). Memory: 12 B per title while ranking (6 MB at 500,000). |
+| B7 | **Rank meaning:** TITLE = lower-case title, ties in playlist order (same as "A–Z"); NEW = added date newest first, ties and undated in playlist order; YEAR = playlist year newest first, unknown last, ties in playlist order. Checked against the app's own sorts on the host (4,000 rows, mixed case, accents, missing years and dates): all three identical. | Same results as today (criterion 6). Known differences, for T-108e: (a) descending title pages reverse ties (today's descending sort keeps them in list order); (b) the year sort of Browse prefers the TMDB year, votes and score sorts use TMDB data: not in the database, T-108e decides; (c) a list without any added date is shown in reverse playlist order today: the reader pages `rank_new` backwards when `dated.*` in `meta` is 0. |
+| B8 | **`merge_key`** = lower-case title + U+0001 + year (movies and series only) instead of `title_norm`. `CatalogLogic.mkOf` gives exactly `Item.mk`. | One column for T-099 (one card per title) and for the title order; search uses packed keys (R5), so `title_norm` is not needed. |
+| B9 | **Episodes:** one block per series (`episodes(series, pre, data)`), format version 1: string table (labels, languages, unusual titles and qualities), then per episode season, number, flags, address end, quality code and all sources. `pre` = the address beginning most episodes share; others store their own. | Variant B of R2 (smallest). Keeps everything of an `Episode`, so T-108c can rebuild `EpisodeTable` exactly (round trip tested). |
+| B10 | **Address prefixes:** up to 4,096 distinct beginnings (at least 10 characters, up to the last "/"); later ones are stored as full addresses. | Saves about 28 % (R2) and keeps the writer's memory small for M3U lists where every address has its own folder. |
+| B11 | **Counts in `meta`:** `n.k<kind>`, `dated.k<kind>`, `n.k<kind>.<lang>`, `n.g<category>`, `dated.g<category>`; plus `schema`, `written`, `titles`, `episodes`, `groups`, `prefixes`, `hidden`, `lang.counts`, `lang.bytes`, `report`; `complete=1` is written last. | Design rule 4 (counts at load time, 26 ms on the host is too slow for a stick). A file without `complete` is never used. |
+| B12 | **Indexes** (after the insert): `id`, `(kind, grp, ord)`, `(kind, lang)`, `(kind, rank_*)` per order (partial), `tmdb` (partial), `merge_key` (partial); then `ANALYZE`. Category pages sorted by rank use `(kind, grp, ord)` and sort the category; a `(kind, grp, rank_*)` index is added in T-108e only if a measurement asks for it (schema version 2 rebuilds the file). | Each extra index costs about 7.5 MB at 500,000 titles. |
+| B13 | **Storage:** the writer starts only with at least 256 MB free and checks again every 5,000 titles; below that it stops and deletes its file. The file lives in the app's files as `pl_<key>.db` (counted in Settings > Memory > "Cache" > "Playlist cache"); removing a playlist deletes it; a stale `.tmp` is removed by the existing two-day clean-up. Not in the backup. | Debug-only stage: never fill a device. The real free-space check with the measured size comes in T-108f (criterion 7). |
+| B14 | **Not in this stage:** packed search key file (T-108c, with its reader and the memory-mapping measurement), EPG addresses and catch-up info in `meta` (T-108d, live), writing all languages (T-108f: today the parse skips hidden languages, so the file holds what is shown), language per category. | One task, one problem; each needs its reader to be tested. |
+| B15 | **Timing lines:** S1 counts from the start of the app process to the first frame after the first titles; S7 "list read and parsed" leaves out the time spent writing the database, which has its own line "database written" (insert plus ranks, indexes, meta). | The old-path numbers stay comparable in both builds. |
+
+### Low-end profile check (256 MB heap, minSdk 24)
+
+- Release build: the only added work is one `null` check per title and a few clock reads. No extra memory.
+- Test build while writing: prefix table at most 4,096 short strings (under 1 MB), category map, one series' episode block at a
+  time, 12 B per title for the ranks at the end (6 MB at 500,000 titles, while the old list is still in memory). SQLite's own
+  memory (page cache about 2 MB, sorting for indexes) is native, not Java heap; how Android stores SQLite's temporary sort data
+  is **unverified** (device step 6).
+- SQL: only features of SQLite 3.9.2. Checked by `CatalogLogicTest` (no UPSERT, window functions, `RETURNING`, FTS5, JSON, row
+  values) and by reading the SQLite 3.9.1 source (`instr`, `char`, `substr`, partial indexes exist). The statements were run
+  with the host's SQLite (3.53); running them in a real SQLite 3.9 was not possible here.
+
+### Host measurement (indication only, no device)
+
+Python driving SQLite, 300,000 titles, rank columns in `item` with placeholders: insert 3.3 s, three sorted reads 1.0 s, rank update pass 1.0 s,
+indexes 1.8 s, 266 B per title without episodes. A stick is many times slower (factor unknown). The device numbers come from the
+"Speed S7" and "Database test write" lines.
+
+### Speed table (Rule 0)
+
+| Point | Old path | New path | Note |
+|---|---|---|---|
+| S7 parse | not measured (no device) | unchanged in release (writer off) | test build: "list read and parsed" excludes the write time |
+| Others | not touched | not touched | nothing reads the database |
+
+### T-108b device test steps
+
+Release build (what users get):
+1. Start the app with a playlist. Settings > Diagnostics > Log: one line "Speed S1: app start to first titles … ms, … titles".
+2. Open Movies, open a category: "Speed S2: category list filtered and sorted … ms". Change the sort: one more line.
+3. Search for a word: "Speed S4: search index built …" (first search only) and "Speed S4: search … ms, … hits". The search text
+   must not appear anywhere in the log.
+4. Reload the playlist: "Speed S7: list read and parsed …" and "Speed S7: stored list written …". There must be **no** line
+   starting with "Database test write".
+5. Change the language choice in Settings: "Speed S8: language choice applied …".
+
+Test build (debug, app "IPVIO Stream" with the id `com.ipvio.stream.test`):
+6. Load or reload a playlist (a large one if possible). The log shows "Speed S7: database written … ms" and
+   "Database test write: N titles, N episodes, N MB, insert … ms, ranks … ms, indexes … ms". The app must not close and the
+   playlist must look exactly as before. Note the numbers and the size.
+7. Settings > Memory > "Cache": "Playlist cache" is larger by about the database size.
+8. Start a reload and press cancel during "reading titles": no "Database test write" line; the playlist stays as it was.
+9. Remove the playlist (Settings > Playlists): "Playlist cache" goes down by the database size.
+10. Optional with a computer (adb): `adb shell run-as com.ipvio.stream.test ls -l files/` shows `pl_<number>.db` and no
+    `.db.tmp`, `-journal` or `-wal` file after a finished load.
+
+Each step: **not device tested.**
+
 ## Changes
 
 TBD per stage (see the table). This planning step changes only documentation:
@@ -385,10 +463,17 @@ TBD per stage (see the table). This planning step changes only documentation:
 - T-108a (2026-12-01): `PlaylistMeasureTest` 5/5 small tests passed; large measurement run with `IPVIO_MEASURE=1` (results in
   "T-108a results"); `t108a-db-measure.py` run at 100,000 and 500,000 titles. Run locally with the Kotlin 2.0.21 compiler from
   the Gradle installation and a stub of `Item`; not run through Gradle. No device test. Behaviour check: see WORK_STATE.
-- Stages T-108b to T-108g: not run.
+- T-108b (2026-12-01): `CatalogLogicTest` 16/16 and `SpeedLogicTest` 4/4 run locally (Kotlin 2.0.21 compiler of the Gradle
+  installation, JUnit 4.13.2; `CatalogLogicTest` with a stub of `Item`, `Episode`, `Variant`, `EpTitles` taken from `Models.kt`).
+  Kotlin syntax check (parser) of every changed file: no errors. `CatalogDb` and `CatalogWriter` type-checked against
+  hand-written stubs of the Android classes they use (not the real `android.jar`). The schema, rank and page SQL ran on the
+  host's SQLite with 4,000 rows: rank orders equal the app's sorts, pages use the indexes. Not run through Gradle or CI yet.
+  No device test. Behaviour check: 100 markers, 0 missing (new B-046, B-047).
+- Stages T-108c to T-108g: not run.
 
 ## Status
 
 Needs maintainer approval before implementation of each stage (storage format, IPTV core, CLAUDE.md sections 5 and 6).
 Option C approved in principle by the maintainer on 2026-12-01. T-108a done (measurements, no app change); decisions recorded in
-"Decisions after T-108a". Next: T-108b (first commit: timing lines).
+"Decisions after T-108a". T-108b done on the branch (timing lines; storage layer written by the test build only, nothing reads
+it); not built, not device tested. Next: T-108c (read API `Catalog`, packed search keys, Diagnostics line with size and rows).

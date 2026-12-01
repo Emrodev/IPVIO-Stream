@@ -39,6 +39,17 @@ JVM and host measurements, no device (details: `docs/tasks/T-108-playlist-databa
 
 Decided: the proposed final schema and packed search keys (task file, "Decisions after T-108a").
 
+## Implementation notes (T-108b, 2026-12-01)
+
+- The item id index is **not unique**: the same address can be listed in several categories, and `hashCode` ids can collide.
+- The finished file has no journal (built with `journal_mode=OFF` in `pl_<key>.db.tmp`, flushed, then renamed over the old
+  file in one step). It is never written after that, so readers can open it read-only and no `-wal` file can belong to an
+  older copy.
+- Rank columns are filled after the insert: one sorted read per order, then one update pass in rowid order (measured on the
+  host: about as fast as a separate rank table, and rows are inserted with placeholder ranks of the same size).
+- `merge_key` holds the lower-case title and the year (separator U+0001); it gives `Item.mk` and the title order. There is no
+  `title_norm` column; search uses packed keys (T-108c).
+
 ## Consequences
 
 - RAM use for movies and series no longer grows with list size; the memory-driven language question goes away.

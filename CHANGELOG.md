@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Internal: plan to store playlist titles in an on-device database instead of working memory, so very large playlists load on devices with little memory (T-108, ADR 0007, accepted). No app change yet.
+- Internal: storage layer of the playlist database (T-108b, ADR 0007): schema, writer fed by the playlist parser, rank columns per sort order, counts, episodes as one block per series. Only the test build writes the file (`pl_<key>.db`, next to the old cache); release builds never write it and nothing reads it, so the app behaves exactly as before. Not built, not device tested yet
 - Settings > Diagnostics > Log: timing lines starting with "Speed" (app start to first titles, category list sorted, search index and search, list read and parsed, stored list written, language choice applied). Numbers only, no addresses or search texts. They give the speed baseline of the current playlist path before the playlist database changes anything (T-108b). Not built, not device tested yet
 - Internal: T-108a measurements for the playlist database (memory per title today, database size, search and paging speed, limits of Android 7) with a measurement test and script. No app change.
 

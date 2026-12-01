@@ -44,6 +44,7 @@ TODO: EPG (XMLTV) source: whether it always comes from the playlist provider is 
 - Playback with Media3 ExoPlayer (HLS, DASH); the FFmpeg audio decoder is loaded by reflection (`Class.forName`, `SoftAudio.kt:24`).
 - State lives in global singletons (`object`) with Compose `mutableStateOf`. No dependency injection, no ViewModel.
 - Persistence in SharedPreferences and files. No database. See [ADR 0003](adr/0003-shared-prefs-no-database.md).
+- Playlist titles: moving into one SQLite database per playlist (`pl_<key>.db`, framework `SQLiteOpenHelper`), see [ADR 0007](adr/0007-playlist-titles-in-sqlite.md). Since T-108b only the test build (debug) writes it, next to the old cache; nothing reads it until T-108f (`CatalogSwitch`).
 - UI text: the German string is the translation key. See [ADR 0002](adr/0002-german-text-as-i18n-key.md).
 - R8 runs over the whole app in the release build; the app's own code is kept unchanged (not device tested yet). See [ADR 0005](adr/0005-r8-whole-app.md).
 
@@ -135,6 +136,7 @@ TODO: playback start, playlist refresh by the user, phone import.
 - [ADR 0002](adr/0002-german-text-as-i18n-key.md): German text is the translation key.
 - [ADR 0003](adr/0003-shared-prefs-no-database.md): SharedPreferences and files, no database.
 - [ADR 0005](adr/0005-r8-whole-app.md): R8 over the whole app, own code kept (0004 exists only on the old branch `perf/T-007`).
+- [ADR 0007](adr/0007-playlist-titles-in-sqlite.md): playlist titles in an on-device SQLite database (supersedes ADR 0003 for playlist titles only).
 
 ## 10. Quality requirements
 

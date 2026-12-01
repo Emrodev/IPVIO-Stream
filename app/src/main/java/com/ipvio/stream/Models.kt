@@ -323,9 +323,12 @@ object M3uParser {
 
     fun parse(text: String): List<Item> = parseLines(text.lineSequence()).items
 
-    /** Reads line by line from a Reader. This way the whole list never has to sit in memory as a single String. */
-    fun parseStream(reader: java.io.Reader, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null): ParsedPlaylist =
-        LinePump(reader).use { parseLines(it.lines(), hidden, check) }
+    /**
+     * Reads line by line from a Reader. This way the whole list never has to sit in memory as a single String.
+     * [sink] (T-108b): also receives every title as it is created (the playlist database writer); null = not used.
+     */
+    fun parseStream(reader: java.io.Reader, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null, sink: ((Item) -> Unit)? = null): ParsedPlaylist =
+        LinePump(reader).use { parseLines(it.lines(), hidden, check, sink) }
 
     /** Quick pass without creating titles: how many titles and how much data per language (for the language selection). */
     fun scanStream(reader: java.io.Reader, check: (() -> Unit)? = null): PlaylistScan =
@@ -486,12 +489,14 @@ object M3uParser {
      * Reads the list in one pass. Hidden languages ([hidden]) are only counted but not created –
      * so a list with 800,000 entries needs only as much memory as the chosen languages.
      * [check] is called every 2,000 entries (progress, abort, memory guard).
+     * [sink] (T-108b) gets every title that goes into the result, in the same order (series at the end).
      */
-    fun parseLines(lines: Sequence<String>, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null): ParsedPlaylist {
+    fun parseLines(lines: Sequence<String>, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null, sink: ((Item) -> Unit)? = null): ParsedPlaylist {
         val pool = StringPool()
         val langOf = LangOf(pool)
         val st = Stats()
         val out = ArrayList<Item>()
+        fun emit(i: Item) { out.add(i); sink?.invoke(i) }
         val series = LinkedHashMap<String, SeriesAcc>()
         var header: String? = null
         var headCu: CatchupInfo? = null
@@ -542,14 +547,14 @@ object M3uParser {
                 }
                 Kind.MOVIE -> {
                     val year = YEAR.find(e.name)?.groupValues?.get(1)?.toIntOrNull()
-                    out.add(Item(e.url.hashCode().toString(), Kind.MOVIE, TitleText.title(clean(e.name)), year, e.url,
+                    emit(Item(e.url.hashCode().toString(), Kind.MOVIE, TitleText.title(clean(e.name)), year, e.url,
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q, lang = kd.lang,
                         added = attr(e.info, "added")?.toLongOrNull() ?: 0L,
                         tmdb = attr(e.info, "tmdb")?.toIntOrNull()?.takeIf { it > 0 } ?: 0))
                 }
                 Kind.LIVE -> {
                     val id = e.url.hashCode().toString()
-                    out.add(Item(id, Kind.LIVE, TitleText.decode(e.name), null, e.url,
+                    emit(Item(id, Kind.LIVE, TitleText.decode(e.name), null, e.url,
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q,
                         tvgId = attr(e.info, "tvg-id")?.ifBlank { null }, lang = kd.lang))
                     CatchupLogic.fromInfo(e.info, e.url, headCu)?.let { catchup[id] = it }
@@ -581,7 +586,7 @@ object M3uParser {
             // title ("The Office (UK)"). The first series stays exactly as before.
             val year = if (acc.split) SeriesKeyLogic.yearOf(acc.dist) else null
             val title = if (acc.split && acc.dist != null && year == null) "${acc.title} (${acc.dist})" else acc.title
-            out.add(Item("s_$key", Kind.SERIES, title, year, "", acc.logo, acc.group, EpisodeTable.of(eps, pool), acc.q, lang = acc.lang))
+            emit(Item("s_$key", Kind.SERIES, title, year, "", acc.logo, acc.group, EpisodeTable.of(eps, pool), acc.q, lang = acc.lang))
         }
         out.trimToSize()
         return ParsedPlaylist(out, epgFromHeader(header), st.counts(), st.bytes, catchup, ParseReport(nEntries, nSep, nLang, nMode, nEp))

@@ -1,0 +1,250 @@
+package com.ipvio.stream
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteStatement
+import android.os.SystemClock
+import java.io.File
+import java.io.RandomAccessFile
+
+/**
+ * T-108b: writes the playlist database (`pl_<key>.db`, ADR 0007) while the parser reads the list. The parser hands every
+ * title to [sink] (movies and live channels as they are read, series at the end with their episodes). Nothing reads the
+ * database yet (see [CatalogSwitch]).
+ *
+ * Safety:
+ * - Built in a temporary file and renamed into place only after it is complete and flushed; a crash, a full disk or a
+ *   cancelled load leaves the previous database (if any) in use and deletes the temporary file.
+ * - Never fails the load: any error stops the writer, deletes its file and writes one line to Settings > Diagnostics.
+ * - Stops when less than [CatalogLogic.MIN_FREE_BYTES] storage is free.
+ * - Called from the loading thread only (never the main thread). Android binds a transaction to its thread, so [sink] and
+ *   [finish] run on the thread that parses, without a suspension point in between (see `PlaylistStore.buildOnce`).
+ */
+class CatalogWriter private constructor(private val target: File, private val tmp: File, private val helper: CatalogDb) {
+    private val db: SQLiteDatabase = helper.writableDatabase
+    private val insItem: SQLiteStatement = db.compileStatement(CatalogLogic.INSERT_ITEM)
+    private val insPrefix: SQLiteStatement = db.compileStatement(CatalogLogic.INSERT_PREFIX)
+    private val insGroup: SQLiteStatement = db.compileStatement(CatalogLogic.INSERT_GROUP)
+    private val insEpisodes: SQLiteStatement = db.compileStatement(CatalogLogic.INSERT_EPISODES)
+    private val prefixes = CatalogLogic.PrefixTable { id, text ->
+        insPrefix.bindLong(1, id.toLong()); insPrefix.bindString(2, text); insPrefix.executeInsert()
+    }
+    private val groups = HashMap<String, Int>()
+    private val groupOrd = ArrayList<IntArray>()   // next title position per category (index = id - 1)
+    private val counts = CatalogLogic.Counts()
+    private var rows = 0
+    private var inBatch = 0
+    private var episodes = 0
+    private var failed = false
+    private var done = false
+    private var inTx = false
+    private var insertNs = 0L
+
+    /** Time spent writing rows while the parser ran (so the parse time line can leave it out). */
+    val insertMs: Long get() = insertNs / 1_000_000
+
+    /** Handed to [M3uParser.parseStream]. */
+    val sink: (Item) -> Unit = { add(it) }
+
+    private fun add(item: Item) {
+        if (failed || done) return
+        val t0 = System.nanoTime()
+        try {
+            if (!inTx) { db.beginTransaction(); inTx = true }
+            write(item)
+            if (++inBatch >= CatalogLogic.BATCH) {
+                inBatch = 0
+                commit()
+                if (!CatalogLogic.enoughSpace(tmp.parentFile?.usableSpace ?: 0L)) { fail("storage almost full"); return }
+            }
+        } catch (e: Exception) {
+            fail(e.javaClass.simpleName)
+        } finally {
+            insertNs += System.nanoTime() - t0
+        }
+    }
+
+    private fun commit() {
+        inTx = false
+        db.setTransactionSuccessful(); db.endTransaction()
+    }
+
+    private fun write(i: Item) {
+        val kind = CatalogLogic.kindCode(i.kind)
+        val gk = kind.toString() + CatalogLogic.SEP + i.group
+        val grp = groups[gk] ?: (groups.size + 1).also { id ->
+            groups[gk] = id
+            groupOrd.add(IntArray(1))
+            insGroup.bindLong(1, id.toLong()); insGroup.bindLong(2, kind.toLong()); insGroup.bindString(3, i.group); insGroup.bindLong(4, id.toLong())
+            insGroup.executeInsert()
+        }
+        val ord = ++groupOrd[grp - 1][0]
+        val rowid = ++rows
+        val s = insItem
+        s.clearBindings()
+        s.bindLong(1, rowid.toLong())
+        s.bindString(2, i.id)
+        s.bindLong(3, kind.toLong())
+        s.bindString(4, i.title)
+        i.year?.let { s.bindLong(5, it.toLong()) }
+        if (i.url.isNotEmpty()) {
+            val up = prefixes.idOf(i.url)
+            if (up != 0) s.bindLong(6, up.toLong())
+            s.bindString(7, prefixes.suffix(i.url, up))
+        }
+        i.logo?.let { logo ->
+            val lp = prefixes.idOf(logo)
+            if (lp != 0) s.bindLong(8, lp.toLong())
+            s.bindString(9, prefixes.suffix(logo, lp))
+        }
+        s.bindLong(10, grp.toLong())
+        s.bindLong(11, ord.toLong())
+        i.quality?.let { s.bindString(12, it) }
+        i.tvgId?.let { s.bindString(13, it) }
+        s.bindString(14, i.lang)
+        s.bindLong(15, i.src.toLong())
+        s.bindLong(16, i.added)
+        if (i.tmdb > 0) s.bindLong(17, i.tmdb.toLong())
+        if (CatalogLogic.paged(i.kind)) {
+            s.bindString(18, CatalogLogic.mergeKey(i.title, i.year))
+            // Placeholder ranks of the same size as the final ones, so the rank pass does not move rows between pages
+            for (col in 19..21) s.bindLong(col, rowid.toLong())
+        }
+        s.executeInsert()
+        counts.add(kind, i.lang, grp, i.added > 0)
+        if (i.kind == Kind.SERIES && i.episodes.isNotEmpty()) {
+            val b = CatalogLogic.encodeEpisodes(i.episodes, prefixes)
+            insEpisodes.bindLong(1, rowid.toLong()); insEpisodes.bindLong(2, b.pre.toLong()); insEpisodes.bindBlob(3, b.data)
+            insEpisodes.executeInsert()
+            episodes += b.count
+        }
+    }
+
+    /**
+     * Ranks, indexes and counts, then the file is put in place. Returns false (and keeps the previous database) on any
+     * problem. [parsed] gives the language counts of the whole list and the parse report.
+     */
+    fun finish(parsed: ParsedPlaylist, hidden: Set<String>): Boolean {
+        if (failed || done) return false
+        if (rows == 0) { fail("no titles"); return false }
+        return try {
+            if (inTx) commit()
+            val t1 = SystemClock.elapsedRealtime()
+            writeRanks()
+            val t2 = SystemClock.elapsedRealtime()
+            for (s in CatalogLogic.INDEXES) db.execSQL(s)
+            db.execSQL("ANALYZE")
+            val t3 = SystemClock.elapsedRealtime()
+            writeMeta(parsed, hidden)
+            done = true
+            closeStatements()
+            helper.close()
+            RandomAccessFile(tmp, "rw").use { it.fd.sync() }
+            // The previous file is replaced in one step (rename over it); only files SQLite may have left next to it go first
+            for (f in CatalogDb.filesOf(target).drop(1)) f.delete()
+            if (!tmp.renameTo(target)) throw IllegalStateException("rename")
+            File(tmp.path + "-journal").delete()
+            Diag.note(CatalogLogic.reportLine(rows, episodes, target.length(), insertMs, t2 - t1, t3 - t2))
+            true
+        } catch (e: Exception) {
+            done = false
+            fail(e.javaClass.simpleName)
+            false
+        }
+    }
+
+    /**
+     * One pass per sort order collects the ranks (rowid order of the sorted rows), then one pass in rowid order writes all
+     * three, so every page of the table is written once and in order (measured: as fast as a separate rank table).
+     */
+    private fun writeRanks() {
+        val ranks = CatalogLogic.Order.values().map { o ->
+            val r = IntArray(rows + 1)
+            var n = 0
+            db.rawQuery(CatalogLogic.rankQuery(o), null).use { c -> while (c.moveToNext()) r[c.getInt(0)] = ++n }
+            r
+        }
+        val up = db.compileStatement(CatalogLogic.UPDATE_RANKS)
+        db.beginTransaction()
+        try {
+            for (rowid in 1..rows) {
+                if (ranks[0][rowid] == 0) continue   // live channel: no ranks
+                up.bindLong(1, ranks[0][rowid].toLong()); up.bindLong(2, ranks[1][rowid].toLong()); up.bindLong(3, ranks[2][rowid].toLong())
+                up.bindLong(4, rowid.toLong())
+                up.executeUpdateDelete()
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            up.close()
+        }
+    }
+
+    private fun writeMeta(parsed: ParsedPlaylist, hidden: Set<String>) {
+        val m = db.compileStatement(CatalogLogic.INSERT_META)
+        fun put(k: String, v: String) { m.bindString(1, k); m.bindString(2, v); m.executeInsert() }
+        db.beginTransaction()
+        try {
+            put("schema", CatalogLogic.SCHEMA_VERSION.toString())
+            put("written", System.currentTimeMillis().toString())
+            put("titles", rows.toString())
+            put("episodes", episodes.toString())
+            put("groups", groups.size.toString())
+            put("prefixes", prefixes.size.toString())
+            put("hidden", CatalogLogic.encodeSet(hidden))
+            put("lang.counts", CatalogLogic.encodeMap(parsed.counts))
+            put("lang.bytes", CatalogLogic.encodeMap(parsed.bytes))
+            val r = parsed.report
+            put("report", "${r.entries},${r.separators},${r.hiddenLang},${r.hiddenMode},${r.episodes}")
+            for ((k, v) in counts.meta()) put(k, v)
+            put("complete", "1")   // last: a file without it is never used
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            m.close()
+        }
+    }
+
+    /** Stops writing and deletes the temporary file; the previous database stays. Safe to call more than once. */
+    fun abort() {
+        if (failed || done) return
+        failed = true
+        close()
+    }
+
+    private fun fail(why: String) {
+        if (failed) return
+        failed = true
+        close()
+        Diag.note("Database test write stopped: $why")
+    }
+
+    private fun closeStatements() {
+        for (st in listOf(insItem, insPrefix, insGroup, insEpisodes)) runCatching { st.close() }
+    }
+
+    private fun close() {
+        runCatching { if (inTx && db.inTransaction()) db.endTransaction() }
+        inTx = false
+        closeStatements()
+        runCatching { helper.close() }
+        for (f in CatalogDb.filesOf(tmp)) runCatching { f.delete() }
+    }
+
+    companion object {
+        /** A writer for the playlist with [key], or null when the switch is off, storage is short or the file cannot be opened. */
+        fun start(c: Context, key: Int): CatalogWriter? {
+            if (!CatalogSwitch.write) return null
+            val tmp = CatalogDb.tmpFile(c, key)
+            return try {
+                for (f in CatalogDb.filesOf(tmp)) f.delete()
+                if (!CatalogLogic.enoughSpace(c.filesDir.usableSpace)) { Diag.note("Database test write skipped: storage almost full"); return null }
+                CatalogWriter(CatalogDb.file(c, key), tmp, CatalogDb(c, tmp, forWrite = true))
+            } catch (e: Exception) {
+                for (f in CatalogDb.filesOf(tmp)) runCatching { f.delete() }
+                Diag.note("Database test write not started: " + e.javaClass.simpleName)
+                null
+            }
+        }
+    }
+}

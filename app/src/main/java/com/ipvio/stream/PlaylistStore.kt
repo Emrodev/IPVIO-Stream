@@ -661,7 +661,9 @@ object PlaylistStore {
     private fun deleteFiles(c: Context, url: String) {
         bumpGen(url)
         if (url.startsWith("file://")) runCatching { File(java.net.URI(url)).takeIf { it.path.contains("/imports/") }?.delete() }
-        val main = listOf(cacheFile(c, url), gzFile(c, url), rawFile(c, url), partFile(c, url), infoFile(c, url), Catchup.file(c, url), stalkerMoreFile(c, url))
+        val db = CatalogDb.file(c, key(url))   // T-108b: playlist database and the files SQLite may leave next to it
+        val main = listOf(cacheFile(c, url), gzFile(c, url), rawFile(c, url), partFile(c, url), infoFile(c, url), Catchup.file(c, url), stalkerMoreFile(c, url)) +
+            CatalogDb.filesOf(db)
         (main + main.map { tmp(it) }).forEach { runCatching { it.delete() } }
     }
 
@@ -1177,9 +1179,22 @@ object PlaylistStore {
             }
         }
         phase = "Titel werden eingelesen …"
+        // T-108b: the playlist database is written while parsing (test build only, see CatalogSwitch; nothing reads it yet).
+        // The writer must stay on this thread: no suspension point between the parse and finish().
+        val cw = CatalogWriter.start(c, key(url))
         val t0 = SpeedLog.now()
-        val parsed = readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard()) }
-        SpeedLog.since("S7", "list read and parsed", t0, parsed.items.size)   // T-108b: download time not included
+        val parsed = try {
+            readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard(), cw?.sink) }
+        } catch (e: Throwable) {
+            cw?.abort()
+            throw e
+        }
+        // T-108b: download time not included; time spent writing the database is left out, so the line stays comparable
+        SpeedLog.since("S7", "list read and parsed", t0 + (cw?.insertMs ?: 0L), parsed.items.size)
+        if (cw != null) {
+            val t1 = SpeedLog.now()
+            if (cw.finish(parsed, hidden)) SpeedLog.since("S7", "database written", t1 - cw.insertMs, parsed.items.size)
+        }
         return Built(parsed, hidden)
     }
 

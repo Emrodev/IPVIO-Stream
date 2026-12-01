@@ -381,3 +381,23 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
 - Status: not device tested.
 
+
+### B-046 Settings > Diagnostics: "Speed" timing lines, numbers only (T-108b)
+
+- Expected: Settings > Diagnostics > Log shows lines starting with "Speed" for app start to first titles (once per start), category list filtered and sorted, search index built, search, list read and parsed, stored list written, language choice applied (and, in the test build, database written). They contain numbers only: never an address, a title or a search text. Nothing else changes.
+- Marker: `SpeedLog.firstTitles(items.size)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `SpeedLog.since("S7", "list read and parsed"` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `SpeedLog.since("S4", "search", t0` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `SpeedLog.since("S2", "category list filtered and sorted"` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108b device test steps".
+- Status: not device tested.
+
+### B-047 Playlist database: written only by the test build, never read before T-108f (T-108b)
+
+- Expected: the release app never writes `pl_<key>.db`; users see no change. The test build (debug, own app id) writes `pl_<key>.db` next to the old cache while a playlist is parsed; a cancelled or failed load, a full disk or any error leaves the previous file and the shown playlist unchanged. Nothing reads the database. Removing a playlist deletes its database.
+- Marker: `val write: Boolean get() = BuildConfig.DEBUG && WRITE_IN_TEST_BUILD` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
+- Marker: `const val READ = false` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
+- Marker: `val cw = CatalogWriter.start(c, key(url))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `CatalogDb.filesOf(db)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108b device test steps".
+- Status: not device tested.
