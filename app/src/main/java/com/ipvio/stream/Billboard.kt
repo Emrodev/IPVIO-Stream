@@ -109,7 +109,11 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
                 // T-104: a live channel: its logo where the video will be, the muted preview on top once it plays
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).aspectRatio(16f / 9f).background(Color(0xFF0B0B10))) {
-                        it0.logo?.let { l -> AsyncImage(l, null, Modifier.align(Alignment.Center).fillMaxWidth(0.34f).aspectRatio(16f / 9f), contentScale = ContentScale.Fit) }
+                        // T-105: the last picture seen of the channel until the preview plays; without one the logo
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        val still = remember(it0.id, LiveStills.version) { LiveStills.model(ctx, it0) }
+                        if (still != null) AsyncImage(still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        else it0.logo?.let { l -> AsyncImage(l, null, Modifier.align(Alignment.Center).fillMaxWidth(0.34f).aspectRatio(16f / 9f), contentScale = ContentScale.Fit) }
                         LivePreview(it0, liveOn, Modifier.fillMaxSize())
                     }
                 }
