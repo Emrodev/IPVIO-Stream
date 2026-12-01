@@ -42,7 +42,7 @@ Users of an APK signed with a different key have to uninstall once (Settings > S
 
 After merging changes into `main` in the NexoTV fork, run **Actions → Personal release → Run workflow** on `main`. This publishes the `com.ipvio.stream.test` APK to the fork's update feed. The automatic upstream workflow is limited to the upstream repository.
 
-For each new release, increment `versionCode` in `app/build.gradle.kts` above all distributed builds of this app and set the user-facing `versionName`. README-only changes before publication can ship under the version already prepared. Version `1.5.3` uses code `19`. **Personal release** checks the package ID, signing certificate and version code before it builds the GitHub tag and `update.json` from the build metadata.
+**Personal release** reads the latest published `update.json` before building. It uses the higher of the base `versionCode` in `app/build.gradle.kts` and the published code plus one. Change `versionName` when the app should display a new version name. The workflow checks the package ID, signing certificate and version code before creating the tag and `update.json` from the built APK's metadata.
 
 ### Upstream release workflow
 
@@ -104,7 +104,7 @@ SHA-256 of the APK, so the app can reject a damaged download before the installe
 
 | Field | Meaning |
 |---|---|
-| `versionCode` | Must equal `versionCode` in `app/build.gradle.kts` for this APK. The app refuses an APK with another number. |
+| `versionCode` | Must equal the code in the built APK. The app refuses an APK with another number. |
 | `versionName` | Shown to the user; use the same as the tag without `v`. |
 | `apk` | Name of the APK asset in the same release (a full `https://` address also works). |
 | `sha256` | Hash from step 2. **Required** for the built-in source. |

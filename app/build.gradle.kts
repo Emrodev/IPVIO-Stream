@@ -39,8 +39,13 @@ android {
         applicationId = "com.ipvio.stream"
         minSdk = 24
         targetSdk = 37
-        // Increase versionCode for every published APK that should install as an update.
+        // Base code for local and upstream builds. Personal release raises it above the published build when needed.
         versionCode = 27
+        providers.environmentVariable("NEXOTV_RELEASE_MIN_VERSION_CODE").orNull?.let { value ->
+            val minimum = value.toIntOrNull()
+            require(minimum != null && minimum in 1..2_100_000_000) { "Invalid NexoTV release version code: $value" }
+            versionCode = maxOf(checkNotNull(versionCode), minimum)
+        }
         versionName = "1.5.7"
 
         buildConfigField("String", "TMDB_KEY", "\"${secret("TMDB_KEY")}\"")
