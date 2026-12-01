@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sports Hub: games find their channel more often. The TV guide of every channel is now compared with the games (before: only the first channels of the list), team names also match in other languages and spellings (for example "Köln" for "Cologne", "Man Utd", "Muenchen"), and a show at the kick-off time that names one team is enough (T-101, B-040). Not built, not device tested yet
 - The same movie or series in several languages is now one card: rows, "Popular", genres, Top lists, categories and search show it once, in the app language when it exists. The other languages are on the detail page ("Source" for movies, "Language" for series), and the "Language" filter in Movies and Series shows the version in that language. Playback never changes the language by itself. History, progress and "My list" keep working (T-099, B-038). Not built, not device tested yet
 - Movies and Series categories page: "Playlist" choice with a checkbox per playlist, the same as on the Movies and Series home screen (T-098, B-037). Not built, not device tested yet
 - Settings > Playlists and Settings > Diagnostics: "Reload" shows a live status below the buttons ("Loading playlist", step, progress, then "Done") (T-100, B-039). Not built, not device tested yet

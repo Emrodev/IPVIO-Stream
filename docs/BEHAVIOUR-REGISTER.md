@@ -327,3 +327,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-100-reload-live-status.md`.
 - Status: not device tested.
 
+### B-040 Sports Hub: games find their channel on every channel of the playlist (T-101)
+
+- Expected: the TV guide shows of all channels are compared with the games (before: only about the first 1,200 shows in playlist order). Team names also match in other spellings and languages ("Köln" for "Cologne", "Man Utd", "Muenchen"); at the same start time (within 20 minutes) one clearly named team is enough. The "Now" and "Soon" lists of the Sport tab stay capped as before.
+- Marker: `fun collect(channels: List<Item>, progs: (Item) -> List<EpgEntry>, nowSec: Long): List<Slot>` in `app/src/main/java/com/ipvio/stream/SportLogic.kt`
+- Marker: `fun matchesAt(g: Game, text: String, startDiffSec: Long?): Boolean` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Marker: `if (timeOk && showMatches(g, s.prog.title + " " + s.prog.desc, diff))` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Test steps: see `docs/tasks/T-101-sports-hub-channel-matching.md`.
+- Status: not device tested.
+
