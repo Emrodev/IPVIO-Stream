@@ -23,6 +23,8 @@ playlist titles only.
 - User data (favorites, history, resume positions, settings) stays in SharedPreferences and files (ADR 0003 still applies there).
 - Item ids stay `url.hashCode().toString()` and `"s_" + key`.
 - Live channels are loaded from the database into memory at start (proposal, confirmed in T-108a).
+- Speed is a hard requirement: no point of the app may get slower (targets S1–S10 and Rule 0 in `docs/tasks/T-108-playlist-database.md`).
+  Keyset paging, read-ahead page cache, results precomputed at load time, no database access on the main thread.
 
 ## Consequences
 
