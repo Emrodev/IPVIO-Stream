@@ -13,7 +13,7 @@ Maintainer decision (2026-12-01): option C of the analysis below, the full solut
 
 - The message users report is about the Java heap (RAM), not about storage. It is `PlaylistStore.MSG_TOO_BIG`
   (`PlaylistStore.kt:293`), raised by `buildOnce` when `LoadLogic.estimate` > `budget()` and by `guard()` when the heap is
-  85 % full (`ParseStop`). The German word "Speicher" in the text is read by users as disk storage.
+  85 % full (`ParseStop`). In German the same word means memory and storage, so users read the text as "disk full".
 - Budget: `LoadLogic.budget(maxHeap) = maxHeap * 0.40 / 0.65`. Heap 256 MB → about 157 MB of list; 512 MB → about 315 MB.
   `android:largeHeap="true"` is already set.
 - Every shown title is one `Item` (`Models.kt:125`) in `PlaylistStore.rawChannels` (one `List<Item>`), with full `String`s for
