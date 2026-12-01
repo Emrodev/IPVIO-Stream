@@ -26,11 +26,27 @@ class BillboardLogicTest {
         for (k in listOf("resume", "res1", "res2", "wl1", "wl2", "hr1", "hr2", "hist", "wl", "newm", "pop1")) assertTrue(k, BillboardLogic.showsFor(k))
     }
 
-    @Test fun previewIsHiddenOnSlideshowTilesLiveAndHints() {
-        for (k in listOf("hero", "top", "tiles", "chnow", "hero1", "top2", "hint1")) assertFalse(k, BillboardLogic.showsFor(k))
+    @Test fun previewIsHiddenOnSlideshowTilesAndHints() {
+        for (k in listOf("hero", "top", "tiles", "hero1", "top2", "hint1")) assertFalse(k, BillboardLogic.showsFor(k))
     }
 
     @Test fun descriptionGetsThreeLines() {
         assertEquals(3, BillboardLogic.DESC_LINES)
+    }
+
+    @Test fun liveRowShowsThePreview() {
+        assertTrue(BillboardLogic.showsFor("chnow"))
+    }
+
+    @Test fun showProgressIsClampedAndSafe() {
+        assertEquals(0.5f, BillboardLogic.progress(150, 100, 200), 0.0001f)
+        assertEquals(0f, BillboardLogic.progress(50, 100, 200), 0.0001f)
+        assertEquals(1f, BillboardLogic.progress(500, 100, 200), 0.0001f)
+        assertEquals(0f, BillboardLogic.progress(150, 200, 200), 0.0001f)
+    }
+
+    @Test fun livePreviewWaitsAndStaysSmall() {
+        assertTrue(BillboardLogic.LIVE_PREVIEW_DELAY_MS >= 1_000L)
+        assertTrue(BillboardLogic.LIVE_PREVIEW_MAX_H <= 720)
     }
 }

@@ -1,5 +1,7 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+Last update: 2026-12-01, T-104 (`docs/tasks/T-104-home-preview-stage-2-live.md`), stage 2 of 3, on the same branch and pull request as T-103 (#197). Live TV row on home marks the big preview (channel info, show now/next, progress); muted channel preview after 1.5 s (`LivePreview.kt`, own ExoPlayer, no audio track, 720p max, TextureView); stopped before the full player (`LivePreviewHub.stopNow` in `MainActivity.start`), when the home is hidden, on app pause. `PlayerScreen.kt` unchanged. JVM `BillboardLogicTest` 9/9; behaviour check see task; not built, not device tested. Next: maintainer tests stages 1 and 2 together; then stage 3 (still pictures on live cards). Next free task ID: T-105.
+
 Last update: 2026-12-01, T-103 (`docs/tasks/T-103-home-preview-stage-1.md`), stage 1 of 3 of the new home preview (maintainer's reference picture). Done: smaller billboard title (`BillboardLogic`), 3 description lines, preview also in Continue watching / My list / Recently watched, provider cover when TMDB has no picture, "Trailer on the home screen" on by default (stored choice kept). Font unchanged (maintainer). JVM `BillboardLogicTest` 6/6; behaviour check see task; not built, not device tested. Next: maintainer tests stage 1; then stage 2 (Live TV in the preview, muted channel preview) and stage 3 (still pictures on live cards). Next free task ID: T-104.
 
 Last update: 2026-12-01, T-102 (`docs/tasks/T-102-remove-diagnostics-reload.md`): T-096..T-101 merged into `dev` (#195, CI green). Maintainer decided to remove the duplicate "Reload playlist" button from Settings > Diagnostics; the status of a running load stays there. Changed: `SettingsHub.kt` (button and the unused `reload` parameter of `DiagPage`), CHANGELOG, B-039. No unit test (UI only). Behaviour check see task file. Not built, not device tested. Next free task ID: T-103.
@@ -129,7 +131,7 @@ The full list with test steps is in `docs/tasks/WORK_STATE-history.md`, section 
 
 ## Task IDs
 
-- Highest ID in `docs/tasks/`: T-093 (checked 2026-11-30). **Next free ID: T-104** (use `/new-task`, which checks this).
+- Highest ID in `docs/tasks/`: T-093 (checked 2026-11-30). **Next free ID: T-105** (use `/new-task`, which checks this).
 - IDs used by more than one file: T-009, T-014, T-026, T-027, T-032. The files are not renamed here, because the old log and other task files refer to them by name. Renaming needs a decision.
 
 ## Conventions

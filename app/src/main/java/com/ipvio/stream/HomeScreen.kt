@@ -705,7 +705,7 @@ fun HomeScreen(
     val bbA: () -> Float = remember(bbAnim) { { bbAnim.value } }
     val pivotSpec = remember(tab) { PivotSpec(0.5f) { states[tab.coerceIn(0, states.lastIndex)] } }
     Box(Modifier.fillMaxSize()) {
-        if (bbTab) BillboardLayer(bbA, bbItemState, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
+        if (bbTab) BillboardLayer(bbA, bbItemState, hidden, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
         BoxWithConstraints(Modifier.fillMaxSize().sidebarPad()) {
             // Card widths and height of the big picture from the available space (as in the design: everything at a glance)
             val grid = remember(maxWidth, Design.k, General.cardSize) { cardGrid(maxWidth - RowPadX * 2) }
@@ -1179,13 +1179,14 @@ private fun SkeletonHome() {
 
 /** Background and info of the selected title. Reads the fade value only here and in layer lambdas, so fading does not recompose the home screen. */
 @Composable
-private fun BillboardLayer(fade: () -> Float, item: State<Item?>, infoMod: Modifier) {
+private fun BillboardLayer(fade: () -> Float, item: State<Item?>, hidden: Boolean, infoMod: Modifier) {
     val shown by remember { derivedStateOf { fade() > 0.01f } }
     if (!shown) return
     val bi = item.value
     // Trailer only while the picture is fully there (not while it fades in or out)
     val full by remember { derivedStateOf { fade() > 0.95f } }
-    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full)
+    // T-104: the muted live preview only while the picture is fully there and the home screen is not hidden under a page
+    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full, liveOn = full && !hidden)
     bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade(); translationY = (1f - fade()) * 20.dp.toPx() }) }
 }
 

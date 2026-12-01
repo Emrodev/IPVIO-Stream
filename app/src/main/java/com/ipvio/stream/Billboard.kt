@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -58,7 +59,7 @@ object Billboard {
     /** true while the background with the info at the top is really shown (then the big picture pauses). */
     var active by mutableStateOf(false)
     fun mark(item: Item) {
-        if (item.kind == Kind.LIVE) return
+        // T-104: live channels too (channel info and a muted preview in the big picture)
         cardFocus = true
         if (focused?.id != item.id) focused = item
     }
@@ -98,13 +99,21 @@ class PivotSpec(private val pivot: Float, private val list: () -> androidx.compo
 
 /** Full-screen background with the scene image of the title; without an image a gradient from the title color. */
 @Composable
-fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false) {
+fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false) {
     // While a trailer plays under the page (TrailerPreview), the background leaves a hole and the picture steps aside
     val hole = trailerOn && TrailerHole.rect != null
     Box(modifier.holeBackground(Bg)) {
         // 17c: calm picture (no constant zoom), medium image size (w780) instead of full resolution – saves memory and computing time
         Crossfade(item, animationSpec = tween(if (Look.motion == 0) 0 else 600), label = "bb") { it0 ->
-            if (it0 != null) {
+            if (it0 != null && it0.kind == Kind.LIVE) {
+                // T-104: a live channel: its logo where the video will be, the muted preview on top once it plays
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).aspectRatio(16f / 9f).background(Color(0xFF0B0B10))) {
+                        it0.logo?.let { l -> AsyncImage(l, null, Modifier.align(Alignment.Center).fillMaxWidth(0.34f).aspectRatio(16f / 9f), contentScale = ContentScale.Fit) }
+                        LivePreview(it0, liveOn, Modifier.fillMaxSize())
+                    }
+                }
+            } else if (it0 != null) {
                 val m = rememberMeta(it0)
                 // Full-screen picture: the poster fallback keeps the card size w342 also with "Weak device" (T-070)
                 // T-103: without TMDB pictures the provider's cover (before: a dark placeholder, e.g. titles TMDB does not know)
@@ -132,6 +141,7 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
 @Composable
 fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
     Crossfade(item, animationSpec = tween(if (Look.motion == 0) 0 else 450), label = "bbi", modifier = modifier) { c ->
+        if (c.kind == Kind.LIVE) { LiveBillboardInfo(c); return@Crossfade }
         val m = rememberFullMeta(c, rememberMeta(c))
         Column(Modifier.widthIn(max = dpx(980)), verticalArrangement = Arrangement.spacedBy(dpx(14))) {
             // Only the picture quality: the filter above already says movie or series
@@ -148,6 +158,41 @@ fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
             m?.overview?.takeIf { it.isNotBlank() }?.let {
                 // T-103: three lines (the smaller title leaves room for one more)
                 Text(raw = true, text = TitleText.short(it, BillboardLogic.DESC_CHARS), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = BillboardLogic.DESC_LINES, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/**
+ * T-104: info of a live channel in the big preview: LIVE, channel name, the show running now with its time and progress,
+ * the beginning of its description, and the next show. Without guide data only LIVE and the channel name.
+ */
+@Composable
+private fun LiveBillboardInfo(c: Item) {
+    val epg by produceState(emptyList<EpgEntry>(), c.id) { value = runCatching { Epg.now(c) }.getOrDefault(emptyList()) }
+    val nowE = Epg.current(epg)
+    val next = nowE?.let { n -> epg.firstOrNull { it.start >= n.end } }
+    Column(Modifier.widthIn(max = dpx(980)), verticalArrangement = Arrangement.spacedBy(dpx(14))) {
+        Kicker("LIVE" + (qualityOf(c)?.let { "  ·  " + it.uppercase() } ?: ""))
+        val tsz = BillboardLogic.titleSp(c.title.length)
+        Text(
+            raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz)),
+            fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        if (nowE != null) {
+            Text(raw = true, text = nowE.title, color = Tok.TextHi, fontSize = spx(24), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
+                Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end), color = Tok.TextMid, fontSize = spx(17), maxLines = 1)
+                val frac = BillboardLogic.progress(System.currentTimeMillis() / 1000, nowE.start, nowE.end)
+                Box(Modifier.width(dpx(220)).height(dpx(4)).clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF))) {
+                    Box(Modifier.fillMaxWidth(frac).height(dpx(4)).background(Accent1))
+                }
+            }
+            nowE.desc.takeIf { it.isNotBlank() }?.let {
+                Text(raw = true, text = TitleText.short(it, BillboardLogic.DESC_CHARS), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            next?.let { n ->
+                Text(raw = true, text = Lang.tr("Danach") + ": " + hhmm(n.start) + "  " + n.title, color = Tok.TextLow, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

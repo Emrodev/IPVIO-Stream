@@ -462,7 +462,8 @@ fun ChannelNowCard(item: Item, modifier: Modifier, onClick: () -> Unit) {
         modifier.height(dpx(110)).graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape)
             .background(if (f) Color(0xFF1E1E24) else CardBg)
             .border(if (f) 2.dp else 1.dp, border, shape)
-            .onFocusChanged { f = it.isFocused }
+            // T-104: marks the big preview like the title cards (channel info and a muted preview)
+            .billboardFocus(item) { f = it }
             .trackFocus()
             .favKeys { Library.toggleFav(ctx, item.id) }
             .clickable(onClick = onClick)
