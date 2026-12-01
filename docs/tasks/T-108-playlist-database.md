@@ -82,7 +82,7 @@ merge until it is fixed. "Not measured" is allowed only for points the stage doe
 Baseline values are measured in T-108a on the old path and written into this table. Targets apply to a 500,000-title list and to
 a small list (about 20,000 titles), on the weakest test device the maintainer has.
 
-| # | What | Target | Baseline (T-108a) |
+| # | What | Target | Baseline (T-108a): no device baseline, see question 7 and "T-108a results" |
 |---|---|---|---|
 | S1 | App start to the first screen with titles | not slower; with 500,000 titles at least 30 % faster | TBD |
 | S2 | Open Movies or Series, open a category: first covers visible | at most 150 ms after the key press, no placeholder on the first screen | TBD |
@@ -141,18 +141,163 @@ a small list (about 20,000 titles), on the weakest test device the maintainer ha
 Each stage: own pull request into `dev`, CI green, device test steps in the stage section of this file, behaviour check, and
 the speed table for the points it touches (Rule 0).
 
-## Open questions (maintainer; 1 to 6 answered 2026-12-01, 7 open)
+## Open questions (maintainer; all answered 2026-12-01)
 
 1. Framework SQLite without Room: **yes** (no new dependency).
 2. Live channels stay in memory, only movies and series page from the database: **yes**.
 3. Drop `pl_*.m3u.gz` after the switch: **yes**, in T-108g, after the database path has been released once.
 4. Language question at the first load: **optional, never forced by memory**.
-5. Search (FTS4 or normalised column with `LIKE`): **decided in T-108a by measurement**.
+5. Search (FTS4 or normalised column with `LIKE`): **decided in T-108a by measurement**. Result: neither on its own; recommended
+   are packed search keys (see "T-108a results", R5). Needs the maintainer's confirmation.
 6. Hidden switch in Diagnostics to turn the database on before T-108f: **yes**. It needs one new UI text in all 14 languages.
 7. Which device is the slowest one available for the speed measurements (model, RAM)? **Answered 2026-12-01:** no real old device is available to the maintainer. Only an Android Studio virtual device is available, and its timings are not reliable (fast when started without Android Studio, laggy with it). Consequences:
    - The app **must work on old devices as well as possible**. This is a requirement (maintainer, 2026-12-01).
    - Speed targets are checked against a **low-end profile** (256 MB heap limit, minSdk 24) and by JVM measurements in T-108a. Emulator numbers are only an indication and are not used as proof.
    - Device speed checks stay open until the maintainer or a tester has a real old device. Each stage lists its device steps as usual.
+
+## T-108a results (2026-12-01)
+
+Maintainer instruction for this stage: **no app change**. The Diagnostics timing lines planned for T-108a were therefore not
+added (see "Not done in T-108a"). Everything below was measured on the JVM and with Python's `sqlite3` in the cloud workspace,
+not on a TV device. Host timings are an indication only; a TV stick is many times slower (factor **unknown**, no device).
+Ratios between variants carry over better than absolute numbers.
+
+### How it was measured
+
+- `app/src/test/java/com/ipvio/stream/PlaylistMeasureTest.kt`: generated list (fixed seed), 6 % live, 14 % series, 80 % movies,
+  Xtream-shaped addresses (`http://server:8080/movie/user/pass/<id>.mkv`), TMDB poster addresses, pooled categories, quality and
+  language, 1–4 word titles with some non-ASCII words. Measures the heap of the `List<Item>` on the JVM and computes the size on
+  Android's runtime with a memory model (header 8 bytes, references 4 bytes, alignment 8; strings with only ASCII characters
+  1 byte per character on Android 8+, always 2 bytes on Android 7). Series episodes are **not** in this heap measurement.
+  Run: `IPVIO_MEASURE=1 IPVIO_MEASURE_DUMP=<file>` (the small tests always run, the large one only with the variable).
+- `.claude/scripts/t108a-db-measure.py`: builds the draft database from the written list with SQL that Android 7 understands,
+  adds 1–4 seasons with 6–24 episodes per series (37 per series on average, 2.6 million episodes at 500,000 titles), and
+  measures size and queries. Page size 4096, WAL, 2 MB page cache, indexes after the insert.
+- Kotlin 2.0.21 compiler and JUnit 4.13.2 from the Gradle installation; `Item` taken from `Models.kt` into a stub (Models.kt
+  needs other app classes). JDK 21; heap after `System.gc()`.
+
+### R1 – Memory per title today (shown movies, series, live; without episodes)
+
+| | Android 8 and later (model) | Android 7, minSdk 24 (model) | JVM measured (compact strings) | JVM measured (UTF-16, like Android 7) |
+|---|---|---|---|---|
+| `Item` in the list | 344 B | 501 B | 441 B | 605 B |
+| plus cached `mk` (filled by sorting) | 399 B | 569 B | 512 B | 696 B |
+| plus search key (`SearchIndex`) | about 44 B | about 60 B | 63 B | 73 B |
+
+Same per-title values at 100,000 and 500,000 titles (the list grows linearly). Cross-check with the app's own measurement in
+`LoadLogic.FACTOR` (283,000 titles, 230 MB list × 0.61 = about 496 B per title, with episodes): fits the model.
+
+**Low-end profile (256 MB heap, minSdk 24), today:** the playlist may use 0.40 × 256 MB = 102 MB. At about 630 B per title
+(Android 7, with `mk` and search key) that is **about 160,000 titles**; at about 440 B (Android 8+) about 230,000. A 500,000
+title list needs about 315 MB (Android 7) or 220 MB (Android 8+) of heap: more than the whole heap. This confirms the analysis.
+
+**Low-end profile, database path (proposal):** what stays in memory at 500,000 titles: live channels 30,000 × 569 B = 17 MB
+(Android 7), packed search keys 9 MB (R5; 0 MB on the Java heap if memory-mapped), page cache (about 10 pages of 60 cards)
+under 1 MB, Home id lists under 1 MB. **About 27 MB instead of about 315 MB.** At 800,000 titles about 43 MB.
+Limit: live channels still grow with their number. A list with 200,000 live channels would need about 115 MB on Android 7,
+so T-108d keeps a memory check for the live part.
+
+### R2 – Database size on disk (500,000 titles; 100,000 gives the same per-title values)
+
+| Variant | Size | Per title | Insert | Indexes |
+|---|---|---|---|---|
+| A: draft (address prefixes split, episodes as table rows) | 211 MB | 423 B | 4.7 s | 2.5 s |
+| **B: prefixes split, episodes as one block per series** | **143 MB** | **286 B** | 4.3 s | 1.4 s |
+| C: full addresses, episodes as block | 198 MB | 396 B | 4.3 s | 1.4 s |
+| D: B plus FTS4 table | 152 MB | 304 B | 5.4 s | 1.4 s |
+| E: B without episodes (titles only) | 93 MB | 185 B | 2.4 s | 1.4 s |
+
+- Splitting address prefixes saves 28 % (B against C). Episodes as one block per series (encoded like `EpisodeTable`) saves 32 %
+  against one row per episode (B against A). **Decision proposal: variant B.**
+- Disk need: about 290 B per title with episodes. During a reload the old database stays in use until the new one is complete,
+  so a reload needs about twice that free (about 290 MB at 500,000 titles). The free-space check (criterion 7) must use 2×.
+- Today's disk use for comparison: the gzip copy is about 10 % of the list (about 80 B per title with the app's own numbers);
+  the database is about 3.5 times larger. Dropping `.m3u.gz` (question 3) gives part of this back.
+
+### R3 – Paging and lookups (variant B, 500,000 titles, host)
+
+| Query | Time |
+|---|---|
+| First page (60 cards) of a category, index `(kind, grp, ord)` | 0.06 ms |
+| Newest movies, page 1 | 0.06 ms |
+| Newest movies after 100,000 titles: keyset with `added < ? OR (added = ? AND rowid < ?)` | 4.5 ms |
+| same with `OFFSET 100000` | 2.8 ms |
+| same with a precomputed unique rank column, `rank_new > ?` | **0.07 ms** (any depth) |
+| `OFFSET 400000` on the rank column | 11.5 ms |
+| 300 titles by id (favorites, history) | 1.2 ms |
+| Counts per category, computed | 26 ms |
+| All 30,000 live channels read (into memory) | 110–124 ms |
+
+Findings:
+- **Row values do not exist on Android 7** (see R4), and the `OR` form of keyset paging is not faster than `OFFSET`. Every sort
+  order that is paged needs a **precomputed unique rank column** with its own index (design rule 4). Then a page takes the same
+  time at any depth.
+- Counts per category are precomputed into `meta` at load time (planned already; 26 ms on the host is too slow on a stick).
+- Reading all live channels takes 110–124 ms on the host (Python, with conversion cost). On a stick this can be well over a second
+  and would hurt S1. **Risk for T-108d:** measure there; fallback is a small binary snapshot of the live channels only (the
+  existing `PlaylistCacheIO` format), read at start as today.
+
+### R4 – SQLite on Android 7 (minSdk 24)
+
+According to Android's documentation (**not checked on a device**), API 24 and 25 (also Fire OS 6) ship SQLite 3.9.2, API 26
+3.18, API 28 3.22. Device makers can ship other versions. Rules for all stages, so the database works on the oldest devices:
+- Not allowed: row values `(a, b) > (?, ?)` (3.15), UPSERT `ON CONFLICT DO UPDATE` (3.24), window functions (3.25), `RETURNING`
+  (3.35), FTS5, JSON functions. Allowed: partial indexes, `WITHOUT ROWID`, WAL, FTS4, `ANALYZE`.
+- FTS4 only with the default "simple" tokenizer on the folded `title_norm` (the "unicode61" tokenizer is **unverified** on
+  Android builds).
+- Android's `SQLiteDatabase` has no public API to add custom SQL functions, so the fuzzy search of `SearchIndex` (edit distance)
+  cannot run inside SQLite.
+- The measurement script uses only these features.
+
+### R5 – Search (question 5)
+
+Today's search (`SearchIndex.find`) finds a typed text **anywhere** in the folded title (`contains`), and with fewer than 3 hits
+it adds titles with 1–2 typos (edit distance over all titles).
+
+Two runs each, so the values are ranges (run-to-run noise about ±30 %):
+
+| 500,000 titles, all hits | "night" | "amelie" | "the last" | no hit ("xqzv") |
+|---|---|---|---|---|
+| Today: `SearchIndex` in memory (JVM) | 11–13 ms | 11–13 ms | 10 ms | 62–69 ms (with typo pass) |
+| SQL `title_norm LIKE '%…%'` | 56–65 ms | 59–69 ms | 51–60 ms | 41–48 ms |
+| FTS4 word-prefix match | 4.9–5.6 ms | 4.9–5.6 ms | 1.6–1.9 ms | 0.02–0.03 ms |
+| Packed search keys in memory (JVM) | 6.5–9.2 ms | 10.4–13.0 ms | 8.5–8.7 ms | 2.5–2.7 ms (without typo pass) |
+
+- `LIKE` is about 5 times slower than today's search; on a weak stick this misses S4 (300 ms) with high probability.
+- FTS4 is fast but finds only word beginnings: "man" no longer finds "Batman", so results differ from today (criterion 6).
+  It also cannot do the typo pass. Disk +6 %.
+- **Recommendation: packed search keys.** The folded titles of movies and series as one UTF-8 byte block plus 4 bytes per title
+  (19 B per title measured, 9 MB at 500,000 titles, the same on Android 7 and 8+, against about 60 B per title today). Same
+  results as today, including the typo pass, and about as fast as today. Written at load time as a file next to the database
+  (new name, e.g. `pl_<key>.keys`) and read or memory-mapped when the search opens; memory-mapping keeps it off the Java heap
+  (speed of memory-mapped reads on Android **unverified**, to measure in T-108c). This is a third option beyond the two in
+  question 5, so it needs the maintainer's confirmation.
+
+### R6 – Write speed (S7)
+
+Variant B: 4.3 s insert plus 1.4 s indexes for 500,000 titles and 2.6 million episodes on the host. Not comparable with today's
+parse time without a device. Precomputing rank columns adds about 2.6 s on the host per sort order (measured with a separate
+`UPDATE`; writing the rank in the insert pass is cheaper and is the plan for T-108b). S7 stays open until a device measurement.
+
+### Proposed final schema (to confirm before T-108b)
+
+- `item`: as in the draft, plus one unique rank column per paged sort order (at least `rank_title`, `rank_new`, `rank_year`),
+  `ord` per category, `merge_key` for one card per title across languages (T-099). Indexes: `id` (unique), `(kind, grp, ord)`,
+  `(kind, lang)`, `(kind, rank_*)` per order, `tmdb` (partial, not null), `merge_key`.
+- `episodes(series INTEGER PRIMARY KEY, pre INT, data BLOB)`: one compact block per series instead of one row per episode.
+- `prefix`, `grp`, `meta` as in the draft; counts per category and language in `meta`.
+- No FTS4 table; search through packed keys (R5).
+- SQL limited to SQLite 3.9.2 (R4).
+
+### Not done in T-108a
+
+- **Diagnostics timing lines** (S1–S10 on the old path): not added, because the maintainer asked for no app change in this
+  stage. Without them and without a real old device there is no device baseline. Proposal: add the timing lines as the first
+  commit of T-108b (small, numbers only, no addresses), so that testers with real devices can send them.
+- **Device numbers S1–S10:** none (question 7). Emulator numbers are not used as proof.
+- **Heap sizes of affected users:** the maintainer is asked for one or two Diagnostics lines "Memory budget … MB, heap … MB"
+  from users who see the message.
+- **ADR 0007** stays "Proposed" until the maintainer confirms the schema and R5.
 
 ## Changes
 
@@ -210,9 +355,13 @@ TBD per stage (see the table). This planning step changes only documentation:
 ## Test results
 
 - Planning step: no app code changed. Behaviour check: not needed for documentation only (no marker touched); not run.
-- Stages T-108a to T-108g: not run.
+- T-108a (2026-12-01): `PlaylistMeasureTest` 5/5 small tests passed; large measurement run with `IPVIO_MEASURE=1` (results in
+  "T-108a results"); `t108a-db-measure.py` run at 100,000 and 500,000 titles. Run locally with the Kotlin 2.0.21 compiler from
+  the Gradle installation and a stub of `Item`; not run through Gradle. No device test. Behaviour check: see WORK_STATE.
+- Stages T-108b to T-108g: not run.
 
 ## Status
 
 Needs maintainer approval before implementation of each stage (storage format, IPTV core, CLAUDE.md sections 5 and 6).
-Option C approved in principle by the maintainer on 2026-12-01. Planned. Next: T-108a.
+Option C approved in principle by the maintainer on 2026-12-01. T-108a done (measurements, no app change). Next: maintainer
+confirms the schema proposal and R5 (packed search keys), then T-108b.

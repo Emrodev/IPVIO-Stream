@@ -1,4 +1,30 @@
-Last update: 2026-12-01 (T-108 plan: playlist titles in an on-device database). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-01 (T-108a done: measurements, no app change). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-01 (T-108a) – read this first
+
+Branch **`feature/T-108-playlist-database`**. No pull request yet. **No change under `app/src/main`** (maintainer instruction).
+
+Done: T-108a measurements, results in `docs/tasks/T-108-playlist-database.md`, section "T-108a results" (R1–R6, proposed final
+schema). Short version:
+- Today about 570 B heap per title on Android 7, about 400 B on Android 8+; at 256 MB heap about 160,000–230,000 titles fit.
+- Database path: about 27 MB in memory at 500,000 titles; about 290 B per title on disk (episodes as one block per series).
+- Android 7 has SQLite 3.9.2: no row values, UPSERT, window functions, FTS5. Paged sort orders need precomputed rank columns.
+- Search: recommended "packed search keys" (neither FTS4 nor `LIKE`): same results as today, 19 B per title.
+
+New files: `app/src/test/java/com/ipvio/stream/PlaylistMeasureTest.kt` (5 small tests always run; large measurement only with
+`IPVIO_MEASURE=1`), `.claude/scripts/t108a-db-measure.py`. Docs: task file, ADR 0007 (measurements added, still Proposed),
+`docs/TESTING.md` (T24), `CHANGELOG.md`.
+
+Checks: `PlaylistMeasureTest` 5/5 and the large measurement run locally (Kotlin 2.0.21 compiler from the Gradle installation,
+stub of `Item`); not run through Gradle or CI yet. Behaviour check run (see report). No device test.
+
+Not done: Diagnostics timing lines (needs an app change; proposed as the first commit of T-108b); device baseline S1–S10 (no
+old device, question 7).
+
+**Next step:** maintainer confirms (1) proposed final schema, (2) packed search keys instead of FTS4/`LIKE` (R5), (3) timing
+lines as the first commit of T-108b, and sends 1–2 "Memory budget … MB, heap … MB" lines from affected users if available.
+Then ADR 0007 to "Accepted" and T-108b in a new chat.
+
 
 ## HANDOFF 2026-12-01 (T-108) – read this first
 

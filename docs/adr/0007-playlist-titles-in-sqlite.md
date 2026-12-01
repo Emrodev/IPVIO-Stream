@@ -26,6 +26,19 @@ playlist titles only.
 - Speed is a hard requirement: no point of the app may get slower (targets S1–S10 and Rule 0 in `docs/tasks/T-108-playlist-database.md`).
   Keyset paging, read-ahead page cache, results precomputed at load time, no database access on the main thread.
 
+## Measurements (T-108a, 2026-12-01)
+
+JVM and host measurements, no device (details: `docs/tasks/T-108-playlist-database.md`, "T-108a results"):
+- Today about 570 B of heap per title on Android 7 and about 400 B on Android 8+ (plus the search key). With a 256 MB heap about
+  160,000 to 230,000 titles fit; 500,000 cannot fit.
+- With the database about 27 MB stay in memory at 500,000 titles (live channels, packed search keys, page cache).
+- Database on disk about 290 B per title with episodes stored as one block per series and address prefixes split.
+- Android 7 ships SQLite 3.9.2 (Android documentation): no row values, UPSERT, window functions or FTS5. Paged sort orders use
+  precomputed rank columns.
+- Search: packed search keys recommended instead of FTS4 or `LIKE` (same results as today, faster than `LIKE`).
+
+The status stays "Proposed" until the maintainer confirms the schema proposal and the search choice.
+
 ## Consequences
 
 - RAM use for movies and series no longer grows with list size; the memory-driven language question goes away.
