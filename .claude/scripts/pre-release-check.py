@@ -247,6 +247,9 @@ def check_signing(rel_docs):
     pub = published.group(1) if published else None
     if pub is None:
         add(S, "ERROR", "docs/RELEASE.md has no 'Digest of the currently published release' line")
+    elif pub == ANDROID_DEBUG_DIGEST and maint and maint.group(1) == pub:
+        add(S, "INFO", "the published digest is the Android DEBUG key, recorded as the project key by the maintainer "
+                       "(docs/RELEASE.md, 1 Dec 2026). Installed apps keep updating only while the runner keeps producing it.")
     elif pub == ANDROID_DEBUG_DIGEST:
         add(S, "ERROR", "the published digest is the Android DEBUG key (known state of 1.5.1, docs/RELEASE.md). "
                         "The APK is not signed with the project key. Installed apps can update only while the runner keeps "
