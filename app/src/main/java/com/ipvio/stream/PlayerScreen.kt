@@ -255,7 +255,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var turbo by remember { mutableIntStateOf(0) }
     var ctrlLabel by remember { mutableStateOf("") }
     var segs by remember { mutableStateOf<List<Seg>>(emptyList()) }
-    var epg by remember { mutableStateOf<List<EpgEntry>>(emptyList()) }
+    var epg by remember(cur.url) { mutableStateOf<List<EpgEntry>>(emptyList()) }
     var banner by remember { mutableStateOf(false) }
     var bannerTick by remember { mutableIntStateOf(0) }
     var livePlayHeld by remember { mutableStateOf(false) }
@@ -284,7 +284,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var notice by remember { mutableStateOf(req.note) }
     // Started from an own channel list/favorites: show this selection in channel switching, otherwise the channel's category
     var chanCat by remember {
-        mutableStateOf(ZapContext.key?.takeIf { k -> (k == FAV_CAT || ChannelLists.byKey(k) != null) && zapList.any { it.id == req.itemId } }
+        mutableStateOf(ZapContext.key?.takeIf { k ->
+            (k == FAV_CAT || k == PolsatBoxOrder.KEY || ChannelLists.byKey(k) != null) && zapList.any { it.id == req.itemId }
+        }
             ?: liveAll.firstOrNull { it.id == req.itemId }?.group ?: "ALL")
     }
     var playCat by remember { mutableStateOf(chanCat) }
@@ -301,6 +303,18 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val btn = remember { Panel.entries.associateWith { FocusRequester() } }
 
     val curItem = remember(cur.itemId, liveAll, zapSrc) { liveAll.firstOrNull { it.id == cur.itemId } ?: zapSrc.firstOrNull { it.id == cur.itemId } }
+    // Reuse the bundling rules for the player. Look up alternatives only after zapping has settled.
+    val loadedVariants by produceState(emptyList<Item>(), curItem, cur.live, liveAll, PrivateCats.version) {
+        value = emptyList()
+        val channel = curItem?.takeIf { cur.live } ?: return@produceState
+        delay(800)
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val sources = if (PrivateCats.isPrivateId(channel.id)) liveAll.filter { it.group == channel.group }
+                else PrivateCats.filter(liveAll)
+            LiveBundleLogic.variantsOf(channel, sources)
+        }
+    }
+    val liveVariants = loadedVariants.takeIf { options -> options.any { it.id == cur.itemId } }.orEmpty()
     val curIdx = remember(cur.itemId, zapSrc) { zapSrc.indexOfFirst { it.id == cur.itemId } }
     val step = AppSettings.seekStep * 1000L
     val firstFocus = if (cur.live) liveFirst else playBtn
@@ -338,7 +352,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val channel = curItem
         if (channel == null) { controls = true; return }
         scope.launch {
-            val programme = Epg.current(EpgFull.get(channel))
+            val programme = Epg.current(EpgFull.get(channel, liveVariants))
             if (cur.itemId != channel.id || showGuide || showChannels || panel != Panel.NONE) return@launch
             if (programme != null && programme.desc.isNotBlank()) programmeInfo = channel to programme
             else controls = true
@@ -414,22 +428,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         panel = if (pp != Panel.NONE) pp else Panel.NONE
     }
 
-    // Live: the same channel in several qualities (4K / Full HD / HD / SD as separate playlist entries), best first.
-    // Computed a moment after zapping so fast channel changes cost nothing.
-    val liveAlts by produceState(emptyList<Variant>(), cur.itemId, cur.live, liveAll) {
-        value = emptyList()
-        if (!cur.live || liveAll.isEmpty()) return@produceState
-        kotlinx.coroutines.delay(800)
-        val me = liveAll.firstOrNull { it.id == cur.itemId } ?: return@produceState
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val base = LiveBundleLogic.baseName(me.title)
-            if (base.isEmpty()) emptyList()
-            else liveAll.filter { it.lang == me.lang && LiveBundleLogic.baseName(it.title) == base }
-                .sortedByDescending { LiveBundleLogic.rank(it.title, it.quality) }
-                .map { v ->
-                    val q = when (LiveBundleLogic.rank(v.title, v.quality)) { 8 -> "8K"; 7 -> "4K"; 5 -> "Full HD"; 4 -> "HD"; 2 -> "SD"; else -> "Standard" }
-                    Variant(v.url, q + "  ·  " + v.title, v.quality ?: q, v.lang)
-                }
+    val liveAlts = remember(liveVariants) {
+        liveVariants.map { v ->
+            val quality = LiveBundleLogic.variantLabel(v)
+            Variant(v.url, if (quality == v.title) v.title else "$quality  ·  ${v.title}", v.quality ?: quality, v.lang)
         }
     }
 
@@ -1001,11 +1003,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         delay(5000)
         epBanner = false
     }
-    LaunchedEffect(cur.url) {
-        epg = emptyList()
+    LaunchedEffect(cur.url, liveVariants, Xmltv.status) {
         val it = curItem
         if (cur.live && it != null) {
-            while (true) { epg = Epg.now(it); delay(60_000) }
+            while (true) { epg = Epg.now(it, liveVariants); delay(60_000) }
         }
     }
     // Hide the control bar after a configurable time without a key press. Every key press restarts the timer.
@@ -1711,7 +1712,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (showGuide) {
             Guide(
                 zapSrc, cur.itemId, guideFocus, onClose = { showGuide = false }, onArchive = { ch, e, _ -> playArchive(ch, e) },
-                all = liveAll.ifEmpty { zapSrc }, onPickIn = { ch, src -> switchTo(ch, src) }
+                all = liveAll.ifEmpty { zapSrc }, onPickIn = { ch, src, category ->
+                    if (category == PolsatBoxOrder.KEY) playCat = category
+                    else if (playCat == PolsatBoxOrder.KEY && category != "current") playCat = ch.group
+                    switchTo(ch, src)
+                }
             ) { switchTo(it, zapSrc) }
         }
         programmeInfo?.let { (channel, programme) ->

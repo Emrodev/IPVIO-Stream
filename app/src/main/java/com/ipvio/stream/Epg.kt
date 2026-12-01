@@ -308,6 +308,15 @@ object Epg {
         return out
     }
 
+    /** Running and upcoming shows, with a fallback to another stream in the same channel bundle. */
+    suspend fun now(item: Item, variants: List<Item>): List<EpgEntry> {
+        if (variants.isEmpty()) return now(item)
+        val now = System.currentTimeMillis() / 1000
+        return withContext(Dispatchers.Default) {
+            channelSchedule(item, variants, now, Xmltv::forItem) { now(it) }.filter { it.end > now }.take(8)
+        }
+    }
+
     /** Running and upcoming shows of a channel. Order: cache, loaded XMLTV (immediately), then Xtream query. */
     suspend fun now(item: Item): List<EpgEntry> {
         val nowMs = System.currentTimeMillis()

@@ -157,6 +157,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val kbFirst = remember { FocusRequester() }
     val favCats = CatFavs.list.filter { it in groups && it !in HiddenCats.list }
     val myLists = ChannelLists.lists.toList()
+    val hiddenGroups = HiddenCats.list.toSet()
+    val polsatBox = remember(live, hiddenGroups) {
+        ChannelOverlayCache.polsatBox.get(live, hiddenGroups) { PolsatBoxOrder.channels(live, hiddenGroups) }
+    }
     // Only built when an own channel list needs it (thousands of channels, not needed for opening the tab)
     val byIdLazy = remember(live) { lazy { LiveListCache.byId.get(live) { live.associateBy { it.id } } } }
     // Order: favorites, own channel lists, "New channel list", all channels, categories
@@ -172,7 +176,11 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val liveOrderKeys = (genreKeys + favCats + groups.keys.toList()).distinct()
     // Every move saves the whole own order: include hidden categories and genre rows, or they would be dropped (T-077)
     val liveMoveKeys = (liveOrderKeys + groupsAll.keys.toList()).distinct()
-    val names = (if (PlaylistStore.lists.size > 1) listOf("PL") else emptyList()) + listOf("HOME", "GUIDE", "SEARCH", "MULTI", FAV_CAT) + (if (recs.isNotEmpty()) listOf("REC") else emptyList()) + myLists.map { ChannelListLogic.key(it) } + listOf("NEW", "ALL") + CatOrder.sorted(CatOrder.LIVE, liveOrderKeys).filter { it !in HiddenCats.list } + (if (HiddenCats.list.any { it in groups || it in genres }) listOf("HIDDEN") else emptyList())
+    val names = (if (PlaylistStore.lists.size > 1) listOf("PL") else emptyList()) + listOf("HOME", "GUIDE", "SEARCH", "MULTI", FAV_CAT) +
+        (if (recs.isNotEmpty()) listOf("REC") else emptyList()) + myLists.map { ChannelListLogic.key(it) } + listOf("NEW", "ALL") +
+        listOfNotNull(PolsatBoxOrder.KEY.takeIf { polsatBox.isNotEmpty() }) +
+        CatOrder.sorted(CatOrder.LIVE, liveOrderKeys).filter { it !in HiddenCats.list } +
+        (if (HiddenCats.list.any { it in groups || it in genres }) listOf("HIDDEN") else emptyList())
     val catKeys = remember(names) { val seen = HashSet<String>(); names.mapIndexed { i, n -> if (seen.add(n)) n else "$n#$i" } }
     val curList = ChannelLists.byKey(sel)
     // Own list currently being filled (OK on a channel adds it); declared early because bundling depends on it
@@ -192,6 +200,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val rawList = when {
         sel == FAV_CAT -> favs
         sel == "ALL" -> live
+        sel == PolsatBoxOrder.KEY -> polsatBox
         sel == "SEARCH" -> searchRes
         sel == "HOME" -> emptyList()
         LiveGenre.isGenreKey(sel) -> genres[sel].orEmpty()
@@ -411,6 +420,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         n == FAV_CAT -> "Favoriten"
                         n == "HOME" -> "Start"
                         n == "ALL" -> "Alle Sender"
+                        n == PolsatBoxOrder.KEY -> PolsatBoxOrder.LABEL
                         n == "REC" -> "Aufnahmen"
                         LiveGenre.isGenreKey(n) -> LiveGenre.byKey(n)?.label ?: n
                         ml != null -> ml.name
@@ -421,12 +431,13 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         n == "REC" -> AIcon.Download
                         n == "HOME" -> AIcon.Live
                         LiveGenre.isGenreKey(n) -> AIcon.Live
-                        ml != null -> AIcon.Lists
+                        ml != null || n == PolsatBoxOrder.KEY -> AIcon.Lists
                         else -> null
                     }
                     val count = when {
                         n == FAV_CAT -> favs.size
                         n == "ALL" -> live.size
+                        n == PolsatBoxOrder.KEY -> polsatBox.size
                         n == "HOME" -> 0
                         n == "REC" -> recs.size
                         LiveGenre.isGenreKey(n) -> genres[n]?.size ?: 0
@@ -460,7 +471,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                                 } else Modifier
                             ),
                             onFocus = { hot = n; inChannels = false; catFocusIdx = i }, onRight = { enterChannels() },
-                            onFav = { if (ml != null) listMenu = true else if (plainCat) catMenu = true else if (LiveGenre.isGenreKey(n)) genMenu = true else if (n != FAV_CAT && n != "ALL" && n != "REC" && !LiveGenre.isGenreKey(n)) CatFavs.toggle(ctx, n) },
+                            onFav = { if (ml != null) listMenu = true else if (plainCat) catMenu = true else if (LiveGenre.isGenreKey(n)) genMenu = true else if (n != FAV_CAT && n != "ALL" && n != "REC" && n != PolsatBoxOrder.KEY && !LiveGenre.isGenreKey(n)) CatFavs.toggle(ctx, n) },
                             icon = icon, raw = ml != null,
                             floating = moveCat && floatingCat == n
                         ) { if (floatingCat == null) { hot = n; enterChannels() } }   // touch: a tap does not move focus, so set the category here
@@ -701,14 +712,14 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     // Wait briefly before loading the guide data: rows that only fly past while scrolling are cancelled and cost nothing
     // While Up/Down is held no guide data is loaded: the row would grow by two lines and the list would re-measure while it scrolls
     // Start with the cached guide data: a row that comes into view is composed once with its program, not first empty
-    val epg by produceState(Epg.peek(item) ?: emptyList(), item.id) {
+    val epg by produceState(Epg.peek(item) ?: emptyList(), item.id, variants, Xmltv.status) {
         // The same row slot can show another channel (list changed): never keep the previous channel's program
         val cached = Epg.peek(item)
         value = cached ?: emptyList()
-        if (cached != null) return@produceState
+        if (Epg.current(value) != null) return@produceState
         kotlinx.coroutines.delay(150)
         while (LiveHold.active()) kotlinx.coroutines.delay(120)
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Epg.now(item) }   // off the main thread: the guide lookup must not block scrolling
+        value = Epg.now(item, variants)
     }
     // Round 17b: the selected channel floats forward as light glass with a shadow (instead of a frame)
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.03f) else 1f, label = "chl")

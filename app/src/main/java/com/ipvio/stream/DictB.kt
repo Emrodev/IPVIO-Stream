@@ -27,6 +27,7 @@ Weiterschauen¦Continue watching¦İzlemeye devam et¦Nastavi gledati¦Nastavi g
 Mehr Infos¦More info¦Daha fazla bilgi¦Više informacija¦Više informacija¦Više informacija¦Más información¦Plus d'infos¦Altre info
 Favoriten¦Favorites¦Favoriler¦Favoriti¦Favoriti¦Favoriti¦Favoritos¦Favoris¦Preferiti
 Alle Sender¦All channels¦Tüm kanallar¦Svi kanali¦Svi kanali¦Svi kanali¦Todos los canales¦Toutes les chaînes¦Tutti i canali
+Polsat-Box-Senderliste¦Polsat Box lineup
 Noch keine Favoriten. Sender mit OK (gedrückt halten) oder der Menü-Taste als Favorit markieren.¦No favorites yet. Mark channels as favorite by holding OK or pressing the Menu key.¦Henüz favori yok. Kanalları OK'e basılı tutarak veya Menü tuşuyla favori yapın.¦Još nema favorita. Označite kanale kao favorite držanjem OK ili tipkom Meni.¦Još nema favorita. Označite kanale kao favorite držanjem OK ili tipkom Izbornik.¦Još nema favorita. Označite kanale kao favorite držanjem OK ili tasterom Meni.¦Aún no hay favoritos. Marca canales como favoritos manteniendo OK o con la tecla Menú.¦Aucun favori. Marquez des chaînes en maintenant OK ou avec la touche Menu.¦Ancora nessun preferito. Segna i canali tenendo premuto OK o con il tasto Menu.
 Keine Sender¦No channels¦Kanal yok¦Nema kanala¦Nema kanala¦Nema kanala¦Sin canales¦Aucune chaîne¦Nessun canale
 Violett & Türkis¦Violet & Turquoise¦Mor ve Turkuaz¦Ljubičasta i tirkizna¦Ljubičasta i tirkizna¦Ljubičasta i tirkizna¦Violeta y turquesa¦Violet et turquoise¦Viola e turchese

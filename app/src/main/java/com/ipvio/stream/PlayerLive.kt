@@ -44,6 +44,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -152,7 +153,8 @@ fun LiveBanner(item: Item?, title: String, number: Int, epg: List<EpgEntry>, mod
 internal object ChannelOverlayCache {
     val byId = LastResults<Map<String, Item>>(max = 1)
     val groups = LastResults<Map<String, List<Item>>>(max = 1)
-    fun clear() { byId.clear(); groups.clear() }
+    val polsatBox = LastResults<List<Item>>(max = 2)
+    fun clear() { byId.clear(); groups.clear(); polsatBox.clear() }
 }
 
 /**
@@ -176,6 +178,9 @@ fun ChannelOverlay(
     val autoGenres = LiveSettings.genres && AppSettings.ipvioFilter
     val hiddenNames = HiddenCats.list.toList()
     val hidden = remember(hiddenNames) { hiddenNames.toHashSet() }
+    val polsatBox = remember(liveAll, hidden) {
+        ChannelOverlayCache.polsatBox.get(liveAll, hidden) { PolsatBoxOrder.channels(liveAll, hidden) }
+    }
     val groups = remember(liveAll, bundleOn, LiveSettings.genres, autoGenres, hidden, CatOrder.version) {
         val genres = if (LiveSettings.genres) LiveGenre.listed(liveAll, autoGenres).filterKeys { it !in hidden } else emptyMap()
         if (autoGenres) genres else {
@@ -194,14 +199,16 @@ fun ChannelOverlay(
     // Own channel lists (created in the Live TV area with the menu key)
     val myLists = ChannelLists.lists.toList()
     val curList = ChannelLists.byKey(chanCat)
-    val activeCat = remember(chanCat, curList, groups, bundleOn) {
-        if (chanCat == FAV_CAT || chanCat == "ALL" || curList != null || chanCat in groups) chanCat
+    val activeCat = remember(chanCat, curList, groups, bundleOn, polsatBox) {
+        if (chanCat == FAV_CAT || chanCat == "ALL" || curList != null || chanCat in groups ||
+            (chanCat == PolsatBoxOrder.KEY && polsatBox.isNotEmpty())) chanCat
         else CatBundleLogic.display(chanCat).takeIf { bundleOn && it in groups } ?: "ALL"
     }
-    val rawChannels = remember(activeCat, favItems, liveAll, curList, groups) {
+    val rawChannels = remember(activeCat, favItems, liveAll, curList, groups, polsatBox) {
         when {
             activeCat == FAV_CAT -> favItems
             activeCat == "ALL" -> liveAll
+            activeCat == PolsatBoxOrder.KEY -> polsatBox
             curList != null -> ChannelListLogic.resolve(curList, byId)
             else -> groups[activeCat].orEmpty()
         }
@@ -214,14 +221,18 @@ fun ChannelOverlay(
     }
     val ls = key(activeCat) { rememberLazyListState(maxOf(startIdx - 2, 0)) }
     val fc = focusedCh ?: curItem
+    val guideVariants = variants[fc?.id] ?: if (fc?.id == curId) {
+        variants[chanList.getOrNull(startIdx)?.id].orEmpty()
+    } else emptyList()
     // Program of the highlighted channel: only after a short pause and not while Up/Down is held (before, every step started a request)
     val fe by key(fc?.id) {
-        produceState(fc?.let(EpgFull::peek), Xmltv.status) {
+        produceState(fc?.let(EpgFull::peek), Xmltv.status, guideVariants) {
             if (fc == null) return@produceState
-            EpgFull.peek(fc)?.let { value = it; return@produceState }
+            value = EpgFull.peek(fc)
+            if (Epg.current(value.orEmpty()) != null) return@produceState
             kotlinx.coroutines.delay(250)
             while (LiveHold.active()) kotlinx.coroutines.delay(100)
-            value = EpgFull.get(fc)
+            value = EpgFull.get(fc, guideVariants)
         }
     }
     val nowE = Epg.current(fe.orEmpty())
@@ -271,6 +282,12 @@ fun ChannelOverlay(
                     item {
                         PCatRow("Alle Sender", liveAll.size, activeCat == "ALL", false, if (activeCat == "ALL") Modifier.focusRequester(catsFocus) else Modifier, null, { onChanCat("ALL") }) { onShowCats(false) }
                     }
+                    if (polsatBox.isNotEmpty()) item(key = PolsatBoxOrder.KEY) {
+                        val selected = activeCat == PolsatBoxOrder.KEY
+                        PCatRow(PolsatBoxOrder.LABEL, polsatBox.size, selected, false,
+                            if (selected) Modifier.focusRequester(catsFocus) else Modifier,
+                            null, { onChanCat(PolsatBoxOrder.KEY) }, icon = AIcon.Lists) { onShowCats(false) }
+                    }
                     items(catNames) { g ->
                         PCatRow(groupLabel(g), groups[g]?.size ?: 0, activeCat == g, g in favouriteGroups,
                             if (activeCat == g) Modifier.focusRequester(catsFocus) else Modifier,
@@ -299,22 +316,29 @@ fun ChannelOverlay(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconLabel(
-                when { activeCat == FAV_CAT -> AIcon.Star; curList != null -> AIcon.Lists; else -> null },
+                when { activeCat == FAV_CAT -> AIcon.Star; curList != null || activeCat == PolsatBoxOrder.KEY -> AIcon.Lists; else -> null },
                 when {
                     activeCat == FAV_CAT -> "Favoriten"
                     activeCat == "ALL" -> "Alle Sender"
+                    activeCat == PolsatBoxOrder.KEY -> PolsatBoxOrder.LABEL
                     curList != null -> curList.name
                     else -> groupLabel(activeCat)
                 },
                 Color.White, 24.sp, FontWeight.ExtraBold, iconSize = 22.dp, iconTint = if (activeCat == FAV_CAT) PT.Gold else Color.White,
                 raw = curList != null || (activeCat in groups && !LiveGenre.isGenreKey(activeCat))
             )
-            val headerItems = listOf("ALL", FAV_CAT) + myLists.map { ChannelListLogic.key(it) } + favCats
+            val headerItems = listOf("ALL", FAV_CAT) + myLists.map { ChannelListLogic.key(it) } +
+                listOfNotNull(PolsatBoxOrder.KEY.takeIf { polsatBox.isNotEmpty() }) + favCats
             LazyRow(Modifier.onFocusChanged { onInHeader(it.hasFocus) }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(headerItems) { index, name ->
                     val hl = ChannelLists.byKey(name)
                     FilterPill(
-                        if (name == "ALL") "Alle" else if (name == FAV_CAT) "Favoriten" else hl?.name ?: groupLabel(name), activeCat == name,
+                        when (name) {
+                            "ALL" -> "Alle"
+                            FAV_CAT -> "Favoriten"
+                            PolsatBoxOrder.KEY -> PolsatBoxOrder.LABEL
+                            else -> hl?.name ?: groupLabel(name)
+                        }, activeCat == name,
                         (if (name == activeCat) Modifier.focusRequester(headerFocus) else Modifier).onPreviewKeyEvent { ev ->
                             if (ev.type != KeyEventType.KeyDown) false
                             else if (ev.key == Key.DirectionDown) { runCatching { chanFocus.requestFocus() }; true }
@@ -322,7 +346,7 @@ fun ChannelOverlay(
                             else if (index == headerItems.lastIndex && ev.key == Key.DirectionRight) { onClose(); true }
                             else false
                         },
-                        aicon = if (name == FAV_CAT || name in CatFavs.list) AIcon.Star else if (hl != null) AIcon.Lists else null,
+                        aicon = if (name == FAV_CAT || name in CatFavs.list) AIcon.Star else if (hl != null || name == PolsatBoxOrder.KEY) AIcon.Lists else null,
                         raw = hl != null || (name in groups && !LiveGenre.isGenreKey(name))
                     ) { onChanCat(name) }
                 }
@@ -333,12 +357,16 @@ fun ChannelOverlay(
                 else "OK = ansehen  ·  halten = Favorit  ·  Links = Kategorien",
                 color = Muted, fontSize = 13.sp
             )
-            if (hasDescription) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SmallPill("Mehr lesen", Modifier.focusRequester(readFocus).onFocusChanged { readFocused = it.isFocused },
-                        icon = AIcon.Info, onClick = { readProgramme() })
-                    Text(ShowName.liveChannel(fc, fc.id in variants), color = Muted, fontSize = 13.sp, raw = true,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Loading the programme must never push the channel list down.
+            val readRowHeight = with(LocalDensity.current) { 20.sp.toDp().coerceAtLeast(18.dp) + 14.dp }
+            Box(Modifier.fillMaxWidth().height(readRowHeight), contentAlignment = Alignment.CenterStart) {
+                if (hasDescription) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SmallPill("Mehr lesen", Modifier.focusRequester(readFocus).onFocusChanged { readFocused = it.isFocused },
+                            icon = AIcon.Info, onClick = { readProgramme() })
+                        Text(ShowName.liveChannel(fc, fc.id in variants), color = Muted, fontSize = 13.sp, raw = true,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
             val jumpScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -379,23 +407,21 @@ fun ChannelOverlay(
                         else Text(raw = true, text = ShowName.of(fc.title).take(2).uppercase(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        if (nowE != null) {
-                            val frac = ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(raw = true, text = ShowName.of(fc.title), color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                Text("${hhmm(nowE.start)}–${hhmm(nowE.end)}", color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TNUM)
-                            }
-                            Text(raw = true, text = nowE.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Box(Modifier.padding(top = 3.dp, bottom = 3.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50)).background(DS.Overlay3)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(raw = true, text = ShowName.of(fc.title), color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            if (nowE != null) Text("${hhmm(nowE.start)}–${hhmm(nowE.end)}", color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TNUM, maxLines = 1)
+                        }
+                        Text(raw = true, text = nowE?.title ?: Lang.tr(if (fe == null) "lädt …" else "Kein Programm für diesen Sender"),
+                            color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Box(Modifier.padding(top = 3.dp, bottom = 3.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50))) {
+                            if (nowE != null) {
+                                val frac = ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+                                Box(Modifier.fillMaxSize().background(DS.Overlay3))
                                 Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(Accent1))
                             }
-                            if (nowE.desc.isNotBlank()) {
-                                Text(raw = true, text = nowE.desc, color = Tok.TextMid, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
-                            }
-                        } else {
-                            Text(raw = true, text = ShowName.of(fc.title), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("Kein Programm für diesen Sender", color = Muted, fontSize = 15.sp)
                         }
+                        Text(raw = true, text = nowE?.desc.orEmpty(), color = Tok.TextMid, fontSize = 15.sp,
+                            lineHeight = 19.sp, minLines = 3, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -441,13 +467,13 @@ private fun ChannelRow(
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusS)
     // Cached program at once; otherwise wait briefly and not while Up/Down is held (rows that fly past load nothing)
-    val epg by produceState(Epg.peek(item) ?: emptyList(), item.id) {
+    val epg by produceState(Epg.peek(item) ?: emptyList(), item.id, variants, Xmltv.status) {
         val cached = Epg.peek(item)
         value = cached ?: emptyList()
-        if (cached != null) return@produceState
+        if (Epg.current(value) != null) return@produceState
         kotlinx.coroutines.delay(150)
         while (LiveHold.active()) kotlinx.coroutines.delay(120)
-        value = Epg.now(item)
+        value = Epg.now(item, variants)
     }
     val nowE = Epg.current(epg)
     var menu by remember { mutableStateOf(false) }
@@ -475,16 +501,16 @@ private fun ChannelRow(
                 ShowName.liveChannel(item, variants.isNotEmpty()), color = if (f) PT.Ink else Color.White, fontSize = 17.sp,
                 fontWeight = if (current || f) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true
             )
-            if (nowE != null) {
-                val frac = ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
-                Text(
-                    "${hhmm(nowE.start)}  ${nowE.title}", color = if (f) PT.InkSoft else Accent2, fontSize = 13.sp,
-                    style = TNUM, maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50)).background(if (f) Color(0x26000000) else DS.Overlay3)) {
+            Text(raw = true, text = nowE?.let { "${hhmm(it.start)}  ${it.title}" } ?: ShowName.of(item.group),
+                color = if (f) PT.InkSoft else if (nowE != null) Accent2 else Muted, fontSize = 13.sp,
+                style = TNUM, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50))) {
+                if (nowE != null) {
+                    val frac = ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+                    Box(Modifier.fillMaxSize().background(if (f) Color(0x26000000) else DS.Overlay3))
                     Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(Accent1))
                 }
-            } else Text(raw = true, text = ShowName.of(item.group), color = if (f) PT.InkSoft else Muted, fontSize = 13.sp, maxLines = 1)
+            }
         }
         if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) PT.InkSoft else Accent2, size = 18.dp)
         if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, if (f) PT.InkSoft else PT.Gold, size = 18.dp)

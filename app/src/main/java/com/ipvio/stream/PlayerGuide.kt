@@ -113,7 +113,7 @@ fun Guide(
     /** All channels (for the categories on the left); default = only the passed list. */
     all: List<Item> = list,
     /** Channel chosen from another category: continue switching with this list. */
-    onPickIn: ((Item, List<Item>) -> Unit)? = null,
+    onPickIn: ((Item, List<Item>, String) -> Unit)? = null,
     position: GuidePosition? = null,
     onPosition: (GuidePosition) -> Unit = {},
     onLists: (() -> Unit)? = null,
@@ -228,7 +228,7 @@ fun Guide(
     }
     fun pick(ch: Item, source: List<Item>, group: String) {
         onPosition(GuidePosition(group, ch.id))
-        if (onPickIn == null) onPick(ch) else onPickIn(ch, source)
+        if (onPickIn == null) onPick(ch) else onPickIn(ch, source, group)
     }
     LaunchedEffect(standalone) {
         if (standalone) focusSoon(600) { request(focus) }
@@ -331,7 +331,8 @@ fun Guide(
                                 choosingQuality = null
                                 choices.getOrNull(index)?.let { variant ->
                                     onPosition(GuidePosition(selectedKey, channel.id))
-                                    if (onPickIn == null) onPick(variant) else onPickIn(variant, LiveBundleLogic.withVariant(shown, channel, variant))
+                                    if (onPickIn == null) onPick(variant)
+                                    else onPickIn(variant, LiveBundleLogic.withVariant(shown, channel, variant), selectedKey)
                                 }
                             }
                         }
@@ -491,6 +492,7 @@ fun Guide(
                                 // Left from the channel column: to the categories (before: close)
                                 onClose = { focusCategory() },
                                 grouped = ch.id in selected.variants,
+                                variants = selected.variants[ch.id].orEmpty(),
                                 onChooseQuality = if (selected.qualityChoices(ch.id).size > 1) ({ choosingQuality = ch }) else null,
                                 onRead = { readProgramme(ch, it) },
                                 onArchive = { e -> onPosition(GuidePosition(selectedKey, ch.id)); onArchive(ch, e, shown) },
@@ -555,6 +557,8 @@ private fun guideCategories(
     val allIds = all.size
     if (list.size != allIds && list.isNotEmpty()) add("current", "Aktuelle Liste", list, AIcon.Play)
     add(GuidePosition.ALL, "Alle Sender", all, AIcon.Grid)
+    val polsatBox = ChannelOverlayCache.polsatBox.get(all, hidden) { PolsatBoxOrder.channels(all, hidden) }
+    if (polsatBox.isNotEmpty()) add(PolsatBoxOrder.KEY, PolsatBoxOrder.LABEL, polsatBox, AIcon.Grid)
     val byId = if (favouriteIds.isEmpty() && channelLists.isEmpty()) emptyMap()
         else ChannelOverlayCache.byId.get(all) { all.associateBy { it.id } }
     val favs = favouriteIds.mapNotNull { byId[it] }
@@ -695,7 +699,7 @@ private fun GuideRow(
     ch: Item, current: Boolean, winStart: () -> Long, viewMin: Int, dpm: Float, nowSec: Long, rowH: Dp, hidePast: Boolean,
     cellReq: FocusRequester, onInfo: (EpgEntry?) -> Unit, onShift: (EpgEntry) -> Unit, onRowFocus: (EpgEntry?) -> Unit,
     onBlock: (Boolean, FocusRequester) -> Unit, onClose: () -> Unit, onRead: (EpgEntry) -> Unit,
-    grouped: Boolean, onChooseQuality: (() -> Unit)?, onArchive: (EpgEntry) -> Unit, onPick: () -> Unit,
+    grouped: Boolean, variants: List<Item>, onChooseQuality: (() -> Unit)?, onArchive: (EpgEntry) -> Unit, onPick: () -> Unit,
     /** Focus is on this row (channel cell or one of its shows); used for the Up/Down wrap-around (#107) */
     onRowHasFocus: () -> Unit
 ) {
@@ -706,12 +710,12 @@ private fun GuideRow(
     // Cached program right away; otherwise wait briefly and not while Up/Down is held (rows that only fly past load nothing)
     // While Up/Down is held even cached rows stay empty: a row with its program builds a dozen focusable fields
     val guideStatus = Xmltv.status
-    val raw by produceState<List<EpgEntry>?>(if (LiveHold.active()) null else EpgFull.peek(ch), ch.id, guideStatus) {
+    val raw by produceState<List<EpgEntry>?>(if (LiveHold.active()) null else EpgFull.peek(ch), ch.id, variants, guideStatus) {
         value = if (LiveHold.active()) null else EpgFull.peek(ch)
-        if (value != null) return@produceState
+        if (value?.any { it.end > nowSec } == true) return@produceState
         delay(150)
         while (LiveHold.active()) delay(120)
-        value = EpgFull.get(ch)
+        value = EpgFull.get(ch, variants)
     }
     // "Hide past" leaves shows in the archive: they can still be watched
     val entries = remember(raw, hidePast, cu) {
