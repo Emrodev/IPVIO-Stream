@@ -669,7 +669,7 @@ fun HomeScreen(
     // Info at the top only for the normal title rows (from "Top 10 today" or "Newly added"), not for tiles, Live TV, Continue watching,
     // My list and Recently watched. And only if the row is low enough not to cover the info.
     val listTop = remember { floatArrayOf(0f) }
-    val noBb = remember { setOf("hero", "top", "tiles", "resume", "chnow", "hero1", "hero2", "top1", "top2", "res1", "res2", "wl1", "wl2", "hr1", "hr2", "hint1", "hint2") }
+    // T-103: also in Continue watching, My list and Recently watched (the preview stays while the focus is in any title row)
     val bbOnState = remember(tab) {
         derivedStateOf {
             if (!bbTab || !Billboard.cardFocus || Billboard.focused == null) return@derivedStateOf false
@@ -678,7 +678,7 @@ fun HomeScreen(
             val li = bbState.layoutInfo
             val y = co.positionInRoot().y - listTop[0]
             val row = li.visibleItemsInfo.lastOrNull { it.offset <= y } ?: return@derivedStateOf false
-            (row.key as? String) !in noBb && row.index > 0 &&
+            BillboardLogic.showsFor(row.key as? String) && row.index > 0 &&
                 row.offset >= (li.viewportEndOffset - li.viewportStartOffset) * 0.33f
         }
     }

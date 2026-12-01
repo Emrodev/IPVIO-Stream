@@ -107,7 +107,9 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
             if (it0 != null) {
                 val m = rememberMeta(it0)
                 // Full-screen picture: the poster fallback keeps the card size w342 also with "Weak device" (T-070)
+                // T-103: without TMDB pictures the provider's cover (before: a dark placeholder, e.g. titles TMDB does not know)
                 val url = m?.backdrop?.let { b -> cardBackdrop(b) } ?: m?.poster?.let { p -> DevicePerfLogic.cardPoster(p, false) }
+                    ?: it0.logo?.takeIf { it0.kind != Kind.LIVE && it.isNotBlank() }
                 if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (hole) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd)
                 else ArtPlaceholder(it0, Modifier.fillMaxSize(), showTitle = false)
             }
@@ -136,14 +138,16 @@ fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
             qualityOf(c)?.let { Kicker(it.uppercase()) }
             // The info block must fit into the space above the selected row: title always single-line (long titles smaller),
             // description at most two lines. Otherwise it runs into the row title.
-            val tsz = if (c.title.length <= 24) 84 else if (c.title.length <= 34) 66 else 54
+            // T-103: smaller than before (84 / 66 / 54), like the maintainer's reference picture; same font as the rest of the app
+            val tsz = BillboardLogic.titleSp(c.title.length)
             Text(
-                raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(84),
+                raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz)),
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             HeroMetaLine(c, m, dots = false)
             m?.overview?.takeIf { it.isNotBlank() }?.let {
-                Text(raw = true, text = TitleText.short(it, 170), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // T-103: three lines (the smaller title leaves room for one more)
+                Text(raw = true, text = TitleText.short(it, BillboardLogic.DESC_CHARS), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = BillboardLogic.DESC_LINES, overflow = TextOverflow.Ellipsis)
             }
         }
     }

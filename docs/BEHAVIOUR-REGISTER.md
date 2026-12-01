@@ -336,3 +336,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-101-sports-hub-channel-matching.md`.
 - Status: not device tested.
 
+### B-041 Home: the big preview stays in every title row, smaller title, trailer on (T-103)
+
+- Expected: while the focus is in a movie or series row (also Continue watching, My list, Recently watched), the big preview shows the focused title with a smaller title (64 / 52 / 42 design points), the meta line and up to three description lines. Without TMDB pictures the provider's cover is shown. The trailer plays after 2 s unless "Trailer on the home screen" is switched off. The slideshow at the top keeps its buttons; Live TV rows and quick tiles show no preview.
+- Marker: `BillboardLogic.showsFor(row.key as? String)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val tsz = BillboardLogic.titleSp(c.title.length)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `trailerHome = p.getBoolean("trailer_home", true)` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Test steps: see `docs/tasks/T-103-home-preview-stage-1.md`.
+- Status: not device tested.
+
