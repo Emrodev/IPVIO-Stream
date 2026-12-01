@@ -392,14 +392,14 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108b device test steps".
 - Status: not device tested.
 
-### B-047 Playlist database: written only by the test build, never read before T-108f (T-108b)
+### B-047 Playlist database: written by the test build and by the database mode (T-108b, changed in T-108f)
 
-- Expected: the release app never writes `pl_<key>.db`; users see no change. The test build (debug, own app id) writes `pl_<key>.db` next to the old cache while a playlist is parsed; a cancelled or failed load, a full disk or any error leaves the previous file and the shown playlist unchanged. No screen reads the database (T-108c: only the test build's Diagnostics lines, B-048). Removing a playlist deletes its database.
+- Expected: the release app writes `pl_<key>.db` only for a load in the database mode (B-051); a playlist that fits the memory budget is loaded exactly as before and no database is written. The test build (debug, own app id) writes `pl_<key>.db` while a playlist is parsed. A cancelled or failed load, a full disk or any error leaves the previous file and the shown playlist unchanged. Removing a playlist deletes its database.
 - Marker: `val write: Boolean get() = BuildConfig.DEBUG && WRITE_IN_TEST_BUILD` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
-- Marker: `const val READ = false` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
-- Marker: `val cw = CatalogWriter.start(c, key(url))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (!CatalogSwitch.write && !dbMode) return null` in `app/src/main/java/com/ipvio/stream/CatalogWriter.kt`
+- Marker: `val cw = CatalogWriter.start(c, key(url), useDb)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `CatalogDb.filesOf(db)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
-- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108b device test steps".
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, sections "T-108b device test steps" and "T-108f device test steps".
 - Status: not device tested.
 
 ### B-048 Playlist database read test and search keys: test build only, numbers only (T-108c)
@@ -429,4 +429,35 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `LaunchedEffect(paged, state.focused) { paged?.want(state.focused) }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `if (paged != null && paged.at(idx) == null)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108e device test steps".
+- Status: not device tested.
+
+### B-051 Database mode: a playlist too big for memory loads without the language question (T-108f)
+
+- Expected: a playlist whose shown languages do not fit the memory budget loads completely: no forced language question and no "The chosen content is too big for this device's memory" message. All titles go into the playlist database; memory keeps every live channel, the newest movies and series up to half of the budget, and every title in favorites, My list, history, resume points and imported lists. Settings > Diagnostics shows "Database mode: N live, N movies, N series; N titles in memory (…), N only in the database". A playlist that fits is loaded exactly as before (memory mode). A language question the user asks for still appears. Too little free storage for the database gives the existing "not enough free storage" message. Any failure of the database mode loads the playlist on the old path (old behaviour, old messages). The test build uses the database mode for every playlist.
+- Marker: `var useDb = dbAllowed && (dbNow || CatalogSwitch.forced)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (!wantAsk && over && dbAllowed) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (!CatalogModeLogic.enoughStorage(c.filesDir.usableSpace, raw)) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `private const val DB_MODE = true` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
+- Marker: `fun adopt(c: Context, id: String) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108f device test steps".
+- Status: not device tested.
+
+### B-052 Database mode: screens that need the whole playlist read the database (T-108e rest)
+
+- Expected: in the database mode Movies and Series > Categories list every provider category with its number of entries and a preview read from the database; opening a category, "All movies"/"All series" and "Newly added" page through the database with every filter and sort (filters and the popularity, rating and year sorts in one pass); search finds movies and series in the whole playlist (at most 2,000 per kind); the detail page shows every source and language version. Home rows, genres, Top lists and the phone remote work on the titles in memory. In the memory mode every screen works exactly as before.
+- Marker: `val db = if (PlaylistStore.dbKey != null) withContext(BgWork.io)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (dbMode && BrowseDbLogic.needsPass(want) && pass != null) ids = runPass(cat, ids, pass())` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Marker: `val db = SearchDb.find(ctx, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val r = MovieSourcesLogic.fromRows(item, rows.filter(filter))` in `app/src/main/java/com/ipvio/stream/Playback.kt`
+- Marker: `val fromDb by produceState<List<Item>?>(null, cur?.first) {` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108e (rest) device test steps".
+- Status: not device tested.
+
+### B-053 Update path: database built from the stored list, old files kept (T-108g)
+
+- Expected: after the update a playlist in the database mode whose database is missing or not valid is rebuilt from the stored whole list (`pl_<key>.m3u.gz`) without a download; when that fails, the stored list is used as before. No user data changes (same title ids: favorites, history, resume points, My list). Old files (`pl_<key>.bin`, `pl_<key>.m3u.gz`) are **not** deleted: the clean-up is built but switched off until a version with the database was released once.
+- Marker: `CatalogModeLogic.Start.BUILD_FROM_STORED -> {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `const val CLEANUP_OLD_FILES = false` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
+- Marker: `if (r == Local.FAILED && skipStored && marker == 0L && head != null) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108g device test steps".
 - Status: not device tested.

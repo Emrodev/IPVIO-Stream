@@ -20,8 +20,8 @@ import kotlin.concurrent.write
  * (back into [EpisodeTable]) and the search over the packed keys ([SearchKeysLogic]). SQL and row conversion are in
  * [CatalogLogic] (JVM tests).
  *
- * **Nothing reads this yet** ([CatalogSwitch.READ] is false): in this stage only the test build uses it, for the
- * Diagnostics lines ([report]).
+ * T-108f: screens read it while the shown playlist is in the database mode ([PlaylistStore.dbKey]); the test build also
+ * uses it for the Diagnostics lines ([report]).
  *
  * Rules:
  * - Never on the main thread (design rule 1): every read checks the thread. The test build stops with an error, so a slip
@@ -153,6 +153,12 @@ class Catalog private constructor(
         return CatalogLogic.firstPerLang(rows) { it.lang }.mapNotNull { item(it) }
     }
 
+    /** T-108e (E17): every entry of [mk]'s kind and `merge_key` (all languages and qualities) in playlist order, no episodes. */
+    fun sameTitle(mk: String): List<Item> {
+        val (key, kind) = CatalogLogic.mergeKeyOfMk(mk) ?: return emptyList()
+        return query(CatalogLogic.VERSIONS_SQL, arrayOf(key, kind.toString()), ::rowOf).mapNotNull { item(it) }
+    }
+
     /** Episodes of the series with [id] as [EpisodeTable]; empty when it has none. */
     fun episodes(id: String): List<Episode> =
         query(CatalogLogic.EPISODES_BY_ID_SQL, arrayOf(id)) { c -> c.getInt(0) to c.getBlob(1) }.firstOrNull()
@@ -242,6 +248,17 @@ class Catalog private constructor(
         return CatalogLogic.inRowidOrder(ids, rows) { it.rowid }.mapNotNull { item(it, eps[it.rowid] ?: emptyList()) }
     }
 
+    /** T-108e (E14): the cards of these row numbers (no episodes) by row number; missing rows are left out. */
+    fun cardsByRow(rowids: LongArray): Map<Long, Item> {
+        val out = HashMap<Long, Item>(rowids.size * 2)
+        for (chunk in CatalogLogic.chunks(rowids.toList())) {
+            for (r in query(CatalogLogic.byRowidsSql(chunk.size), Array(chunk.size) { chunk[it].toString() }, ::rowOf)) {
+                item(r)?.let { out[r.rowid] = it }
+            }
+        }
+        return out
+    }
+
     /** Test build check (E9): ids of these row numbers, in this order. */
     fun idsOf(rowids: IntArray): List<String> {
         val ids = LongArray(rowids.size) { rowids[it].toLong() }
@@ -252,6 +269,12 @@ class Catalog private constructor(
             }.forEach { got[it.first] = it.second }
         }
         return ids.map { got[it] ?: "" }
+    }
+
+    /** T-108e (E20): every title in playlist order, [size] at a time (no episodes), for one-off passes. Background thread. */
+    fun allInParts(size: Int = CatalogLogic.MAX_ARGS): Sequence<List<Item>> {
+        val n = rowCount()
+        return (1..n step size).asSequence().map { from -> byRowids(LongArray(minOf(size, n - from + 1)) { from + it.toLong() }) }
     }
 
     fun rowCount(): Int = query(CatalogLogic.COUNT_SQL, null) { it.getInt(0) }.firstOrNull() ?: 0

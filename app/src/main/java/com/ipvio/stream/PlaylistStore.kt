@@ -126,6 +126,90 @@ object PlaylistStore {
     /** T-108e: a sublist filter is active (the shown titles are only part of the playlist). */
     val sublistOn: Boolean get() = sublistFilter?.enabled == true
 
+    /**
+     * T-108f: key of the shown playlist while it is in the database mode (memory holds only the window, screens that need the
+     * whole list read `pl_<key>.db`), otherwise null (memory mode, several playlists shown at once, or a sublist).
+     */
+    var dbKey by mutableStateOf<Int?>(null)
+        private set
+
+    /** T-108f: the database of the shown playlist in the database mode, or null. Background thread only. */
+    fun catalog(c: Context): Catalog? = dbKey?.let { k -> runCatching { Catalog.get(c, k) }.getOrNull() }
+
+    @Volatile private var appCtx: Context? = null
+
+    /**
+     * T-108f (F4): titles of the database opened in this session (detail page), so a title the user then adds to favorites,
+     * My list or the history can join the in-memory window ([adopt]) and show up in those rows at once. Small and bounded.
+     */
+    private val opened = object : LinkedHashMap<String, Item>(64, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Item>?): Boolean = size > 200
+    }
+
+    /** T-108f: remembers a title shown on a detail page in the database mode. Main thread. */
+    fun noteOpened(i: Item) { if (dbKey != null && i.kind != Kind.LIVE) synchronized(opened) { opened[i.id] = i } }
+
+    /**
+     * T-108f (F4): the title [id] (opened from the database) joins the in-memory window, so the favorites, My list and history
+     * rows find it before the next load (the next load keeps it anyway: it is a user reference). Main thread; no-op in the
+     * memory mode or when the title is already in memory.
+     */
+    fun adopt(c: Context, id: String) {
+        if (dbKey == null) return
+        val i = synchronized(opened) { opened[id] } ?: return
+        val u = primaryUrl ?: return
+        if (primaryItems.any { it.id == id }) return
+        runCatching { appendItems(c, u, listOf(i)) }
+    }
+
+    /** T-108e: [catalog] where no Context is at hand (detail sources). Background thread only. */
+    fun catalogNow(): Catalog? = appCtx?.let { catalog(it) }
+
+    /**
+     * T-108e: the filters [channels] applies to the in-memory list (parental control, broken titles, ignored categories), for
+     * one title read from the database in the database mode. Same rules as [shownOf].
+     */
+    fun shownFilter(): (Item) -> Boolean {
+        val adult = Parental.hideAdult
+        val broken = DeadLinks.hide
+        val ignored = !IgnoredGroups.isEmpty
+        return { i ->
+            !(adult && ParentalLogic.isAdult(i.group, i.title)) && !(broken && DeadLinks.isDead(i.url)) &&
+                !(ignored && IgnoredGroups.filter(listOf(i)).isEmpty())
+        }
+    }
+
+    /**
+     * T-108f (F5): marker of a stored list that is a database-mode window: the stamp of the database it belongs to (new
+     * key in the existing "ipvio" preferences, nothing renamed). 0 = memory mode.
+     */
+    private fun dbMarkerKey(u: String) = "pl_db_" + key(u)
+    private fun dbMarker(c: Context, u: String): Long = runCatching { prefs(c).getLong(dbMarkerKey(u), 0L) }.getOrDefault(0L)
+    private fun setDbMarker(c: Context, u: String, stamp: Long) {
+        val e = prefs(c).edit()
+        if (stamp == 0L) e.remove(dbMarkerKey(u)) else e.putLong(dbMarkerKey(u), stamp)
+        e.apply()
+    }
+
+    /** T-108g: the database of [u] is complete and belongs to the stored window ([dbMarker]). Background thread only. */
+    private fun dbValid(c: Context, u: String, marker: Long): Boolean =
+        marker != 0L && runCatching { Catalog.get(c, key(u))?.counts?.keysStamp == marker }.getOrDefault(false)
+
+    /**
+     * T-108f/g: after the stored list of a load was written: remember the mode; in the database mode the type counts are
+     * the playlist's real counts (the window is smaller), and the clean-up of old files runs when switched on (G5).
+     */
+    private fun afterStore(c: Context, u: String, b: Built) {
+        setDbMarker(c, u, if (b.db != null) b.stamp else 0L)
+        val w = b.db ?: return
+        prefs(c).edit().putString("cnt_" + key(u), PlaylistCountLogic.encode(PlaylistCountLogic.TypeCounts(w.total[0], w.total[1], w.total[2]))).apply()
+        val gz = gzFile(c, u)
+        if (CatalogModeLogic.cleanup(CatalogSwitch.CLEANUP_OLD_FILES, dbValid(c, u, b.stamp), gz.exists())) {
+            runCatching { gz.delete() }
+            Diag.note("Database mode: stored whole list removed (clean-up)")
+        }
+    }
+
     /** All entries as the app shows them: without hidden languages and, with parental control active, without adult content. */
     val channels: List<Item>
         get() {
@@ -341,6 +425,7 @@ object PlaylistStore {
     private fun prefs(c: Context) = c.getSharedPreferences("ipvio", Context.MODE_PRIVATE)
 
     private fun ensure(c: Context) {
+        if (appCtx == null) appCtx = c.applicationContext   // T-108e: for database reads without a Context at hand
         if (inited) return
         // T-047: also called by the read-ahead thread; other threads wait until the lists are filled
         synchronized(initLock) {
@@ -499,7 +584,7 @@ object PlaylistStore {
                     val cached = readCache(c, u, emptySet())
                     if (cached != null) cached.items else {
                         val (src, cs) = downloadWithRetry(c, u)
-                        val b = build(c, u, src, false, cs, ask = false, null)
+                        val b = build(c, u, src, false, cs, ask = false, null, db = false)
                         b.parsed.items
                     }
                 }
@@ -664,6 +749,7 @@ object PlaylistStore {
 
     private fun deleteFiles(c: Context, url: String) {
         bumpGen(url)
+        setDbMarker(c, url, 0L)   // T-108f
         if (url.startsWith("file://")) runCatching { File(java.net.URI(url)).takeIf { it.path.contains("/imports/") }?.delete() }
         val db = CatalogDb.file(c, key(url))   // T-108b: playlist database and the files SQLite may leave next to it
         Catalog.drop(db)   // T-108c: close a read connection first; the packed search keys go with the database
@@ -1112,7 +1198,14 @@ object PlaylistStore {
 
     // ------------------------------------------------------------------ Reading
 
-    private class Built(val parsed: ParsedPlaylist, val hidden: Set<String>)
+    /**
+     * [db] (T-108f) = the load kept the playlist in the database mode: [ParsedPlaylist.items] holds only the in-memory window
+     * ([CatalogModeLogic.Window]); [stamp] names the database written with it.
+     */
+    private class Built(val parsed: ParsedPlaylist, val hidden: Set<String>, val db: CatalogModeLogic.Window? = null, val stamp: Long = 0L)
+
+    /** T-108f: the database mode could not finish (writer stopped, storage): the load goes back to the old path. */
+    private class DbFailed(why: String) : RuntimeException(why)
 
     /** Reads a file (downloaded or stored compressed) with progress; [teeTo] = store compressed at the same time. */
     private fun <T> readFile(src: File, gz: Boolean, cs: Charset, teeTo: File?, body: (Reader) -> T): T {
@@ -1144,31 +1237,60 @@ object PlaylistStore {
      * it is first counted quickly and then asked ([ask]) – without a question (background) it is aborted.
      * If the user requests the language selection meanwhile, it asks again and parses again.
      */
-    private suspend fun build(c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean = false): Built {
+    private suspend fun build(
+        c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean = false,
+        db: Boolean = true
+    ): Built {
         var force = forceAsk
+        // T-108f: the database mode is allowed ([db] = false for further shown playlists and previews: old path only)
+        var dbAllowed = db && CatalogSwitch.dbMode
         while (true) {
             try {
-                return buildOnce(c, url, src, gz, cs, ask, teeTo, force)
+                return buildOnce(c, url, src, gz, cs, ask, teeTo, force, dbAllowed)
             } catch (e: AskAgain) {
                 if (!ask) throw PlaylistError(MSG_TOO_BIG)
                 force = true
+            } catch (e: DbFailed) {
+                // T-108g (G2): any failure of the database mode: the same load again on the old path
+                PlaylistDiag.log("database mode", "failed, old path")
+                Diag.note("Database mode stopped (" + (e.message ?: "?") + "), old path")
+                dbAllowed = false
+            } catch (e: ParseStop) {
+                // T-108f (F3): the shown languages did not fit after all (chosen languages are not counted first): parse again
+                // into the database instead of failing with "too big"
+                if (!dbAllowed || !CatalogSwitch.dbMode) throw e
+                PlaylistDiag.log("database mode", "memory full while parsing, database mode")
+                try {
+                    return buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true)
+                } catch (e2: DbFailed) {
+                    Diag.note("Database mode stopped (" + (e2.message ?: "?") + "), old path")
+                    throw e   // the old path's result: "too big"
+                }
             }
         }
     }
 
-    private suspend fun buildOnce(c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean): Built {
+    private suspend fun buildOnce(
+        c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean,
+        dbAllowed: Boolean = false, dbNow: Boolean = false
+    ): Built {
         // Hidden languages plus the content mode of this playlist (pseudo codes, never stored in the language filter)
         var hidden = PlaylistMode.withMode(c, url, LangFilter.hidden)
         val budget = budget()
         val wantAsk = ask && (forceAsk || askRequested)
         askRequested = false
         val unchosen = LangFilter.hidden.isEmpty() && !LangFilter.allChosen
-        if (wantAsk || unchosen) {
+        // T-108f (F1, F2): the database mode replaces the forced language question and the "too big" error
+        var useDb = dbAllowed && (dbNow || CatalogSwitch.forced)
+        if (!useDb && (wantAsk || unchosen)) {
             val size = if (gz) src.length() * 12 else src.length()
             if (wantAsk || size > budget) {
                 phase = "Playlist wird geprüft …"
                 val scan = readFile(src, gz, cs, null) { r -> M3uParser.scanStream(r, guard()) }
-                if (wantAsk || LoadLogic.estimate(scan.bytes, hidden) > budget) {
+                val over = LoadLogic.estimate(scan.bytes, hidden) > budget
+                if (!wantAsk && over && dbAllowed) {
+                    useDb = true
+                } else if (wantAsk || over) {
                     if (!ask) {
                         // #73 diagnostics: memory limit and language filter at the moment the list is refused (numbers only)
                         Diag.report("Memory budget ${budget / 1_000_000} MB, heap ${Runtime.getRuntime().maxMemory() / 1_000_000} MB, ${hidden.size} languages hidden")
@@ -1180,34 +1302,72 @@ object PlaylistStore {
                     LangFilter.set(c, scan.counts.keys - shown)
                     hidden = PlaylistMode.withMode(c, url, scan.counts.keys - shown)
                     loadStarted = System.currentTimeMillis()
+                    // The chosen languages may still be too big: then the database mode instead of a failure (F1)
+                    if (dbAllowed && LoadLogic.estimate(scan.bytes, hidden) > budget) useDb = true
                 }
             }
         }
+        if (useDb) {
+            // T-108f (F6): free storage for the database before anything is written; too little: the old path decides
+            val raw = if (gz) src.length() * 12 else src.length()
+            if (!CatalogModeLogic.enoughStorage(c.filesDir.usableSpace, raw)) {
+                Diag.note("Database mode: not enough free storage (" + CatalogLogic.mb(c.filesDir.usableSpace) + " MB free, about " +
+                    CatalogLogic.mb(CatalogModeLogic.neededBytes(raw)) + " MB needed)")
+                if (CatalogSwitch.forced) throw DbFailed("storage") else throw PlaylistError(PlaylistLogic.NO_SPACE)
+            }
+        }
         phase = "Titel werden eingelesen …"
-        // T-108b: the playlist database is written while parsing (test build only, see CatalogSwitch; nothing reads it yet).
+        // T-108b: the playlist database is written while parsing (test build; T-108f: every load in the database mode).
         // The writer must stay on this thread: no suspension point between the parse and finish().
-        val cw = CatalogWriter.start(c, key(url))
+        val cw = CatalogWriter.start(c, key(url), useDb)
+        if (useDb && cw == null) throw DbFailed("writer")
+        val window = if (useDb) CatalogModeLogic.Window(budget, userRefs(c)) else null
+        val both: (Item) -> Unit = { i -> cw?.sink?.invoke(i); window?.offer(i) }
+        val sink: ((Item) -> Unit)? = if (cw == null) null else if (window == null) cw.sink else both
+        // In the database mode the parse result keeps nothing; the window collects what stays in memory
+        val keepNone: (Item) -> Boolean = { false }
+        val keep: ((Item) -> Boolean)? = if (window != null) keepNone else null
         val t0 = SpeedLog.now()
         val parsed = try {
-            readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard(), cw?.sink) }
+            readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard(), sink, keep) }
         } catch (e: Throwable) {
             cw?.abort()
             throw e
         }
         // T-108b: download time not included; time spent writing the database is left out, so the line stays comparable
-        SpeedLog.since("S7", "list read and parsed", t0 + (cw?.insertMs ?: 0L), parsed.items.size)
+        SpeedLog.since("S7", "list read and parsed", t0 + (cw?.insertMs ?: 0L), window?.total?.sum() ?: parsed.items.size)
         if (cw != null) {
             val t1 = SpeedLog.now()
             val epg = epgFor(url, parsed.epgUrls)
             if (cw.finish(parsed, hidden, epg)) {
-                SpeedLog.since("S7", "database written", t1 - cw.insertMs, parsed.items.size)
-                // T-108c: size, rows and read test in Diagnostics (background); T-108d: live channels compared with this list
-                val ref = CatalogProbe.LiveRef(parsed.items.filter { it.kind == Kind.LIVE }, epg, parsed.catchup)
-                Catalog.report(c, key(url), force = true, live = ref)
-            }
+                SpeedLog.since("S7", "database written", t1 - cw.insertMs, window?.total?.sum() ?: parsed.items.size)
+                if (window == null) {
+                    // T-108c: size, rows and read test in Diagnostics (background); T-108d: live channels compared with this list
+                    val ref = CatalogProbe.LiveRef(parsed.items.filter { it.kind == Kind.LIVE }, epg, parsed.catchup)
+                    Catalog.report(c, key(url), force = true, live = ref)
+                } else Catalog.report(c, key(url), force = true)
+            } else if (window != null) throw DbFailed("database not written")
+        }
+        if (window != null) {
+            val kept = window.items()
+            Diag.note(CatalogModeLogic.modeLine(window.total, kept.size, window.dropped, window.bytes, budget, CatalogSwitch.forced))
+            val p = ParsedPlaylist(kept, parsed.epgUrls, parsed.counts, parsed.bytes, parsed.catchup, parsed.report)
+            return Built(p, hidden, window, cw!!.stamp)
         }
         return Built(parsed, hidden)
     }
+
+    /**
+     * T-108f (F4): ids of every title the user refers to (favorites, My list, history, resume points, imported lists). The
+     * database mode keeps them in memory, so every row and lookup by id finds them as before.
+     */
+    private fun userRefs(c: Context): Set<String> = runCatching {
+        val s = HashSet<String>()
+        s.addAll(Library.favs.toList()); s.addAll(Library.watch.toList()); s.addAll(History.ids.toList())
+        for (e in WatchStore.entries.toList()) s.add(e.itemId)
+        s.addAll(ImportedLists.allIds(c))
+        s as Set<String>
+    }.getOrDefault(emptySet())
 
     private suspend fun askLanguages(counts: Map<String, Int>, bytes: Map<String, Long>, budget: Long, preselect: Set<String>): Set<String>? {
         val a = LangAsk(counts, bytes, preselect, budget)
@@ -1630,6 +1790,8 @@ object PlaylistStore {
         sourceNames = names
         epgUrls = epg
         catOrder = MultiLogic.mergeOrder(listOf(primaryOrder) + ex.map { it.second.order })
+        // T-108f: the database serves the screens only for one playlist shown on its own without a sublist (F7)
+        dbKey = if (ex.isEmpty() && sublistFilter?.enabled != true && dbMarker(c, u) != 0L) key(u) else null
         setItems(vis, shownOf(vis))
         Catchup.startAll(c, listOf(u to primaryItems) + ex.map { it.first to it.second.items })
         // Only refetch the TV guide if addresses or channels have changed
@@ -1697,7 +1859,7 @@ object PlaylistStore {
             }
             val gz = gzFile(c, u)
             if (gz.exists()) {
-                val b = build(c, u, gz, true, Charsets.UTF_8, false, null)
+                val b = build(c, u, gz, true, Charsets.UTF_8, false, null, db = false)
                 val p = b.parsed
                 if (p.items.isNotEmpty()) {
                     val epg = head?.epg?.takeIf { it.isNotEmpty() } ?: epgFor(u, p.epgUrls)
@@ -1710,7 +1872,7 @@ object PlaylistStore {
         }
         val (src, cs) = downloadWithRetry(c, u)
         val gzTmp = tmp(gzFile(c, u))
-        val b = build(c, u, src, false, cs, false, gzTmp)
+        val b = build(c, u, src, false, cs, false, gzTmp, db = false)
         val p = b.parsed
         if (p.counts.isEmpty()) throw PlaylistError("Keine Sender in der Playlist gefunden.")
         val urls = epgFor(u, p.epgUrls)
@@ -1746,10 +1908,26 @@ object PlaylistStore {
      * Load without network: from the cache if it matches the current language selection, otherwise from the compressed
      * stored whole list, read in again ([allowGz]).
      */
-    private suspend fun fromLocal(c: Context, u: String, allowGz: Boolean, ask: Boolean): Local {
+    private suspend fun fromLocal(c: Context, u: String, allowGz: Boolean, ask: Boolean, noDbStart: Boolean = false): Local {
         val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden)
         val head = readHeader(c, u)
-        if (head != null) {
+        var useGz = allowGz
+        var skipStored = false
+        // T-108g (G1): a database-mode window needs its database; the test build builds one for every stored playlist.
+        // Missing or not valid: build it from the stored whole list without a download; nothing stored: download.
+        val marker = dbMarker(c, u)
+        if (!noDbStart && CatalogSwitch.dbMode && (marker != 0L || CatalogSwitch.forced)) {
+            val gzOk = gzFile(c, u).exists()
+            when (CatalogModeLogic.start(head != null, marker != 0L, dbValid(c, u, marker), gzOk, CatalogSwitch.forced)) {
+                CatalogModeLogic.Start.STORED -> {}
+                CatalogModeLogic.Start.BUILD_FROM_STORED -> {
+                    Diag.note("Database mode: database built from the stored list (no download)")
+                    skipStored = true; useGz = true
+                }
+                CatalogModeLogic.Start.DOWNLOAD -> { setDbMarker(c, u, 0L); return Local.NONE }
+            }
+        }
+        if (head != null && !skipStored) {
             // Old version (whole list without language counts) with a very large file and no language selection: do not load everything into memory
             val legacyTooBig = head.hidden == null && (hidden - LangTagLogic.PSEUDO).isEmpty() && cacheFile(c, u).length() > budget()
             if (!legacyTooBig && (head.hidden == null || head.hidden == hidden)) {
@@ -1766,9 +1944,21 @@ object PlaylistStore {
             }
         }
         val gz = gzFile(c, u)
-        if (!allowGz || !gz.exists()) return Local.NONE
+        if (!useGz || !gz.exists()) return Local.NONE
         heavy = true
         if (loadStarted == 0L) loadStarted = System.currentTimeMillis()
+        val r = fromGz(c, u, gz, head, ask)
+        // T-108g (G2): the database could not be built from the stored whole list: today's stored list as before
+        if (r == Local.FAILED && skipStored && marker == 0L && head != null) {
+            Diag.note("Database mode: not built from the stored list, stored list used")
+            error = null
+            return fromLocal(c, u, allowGz, ask, noDbStart = true)
+        }
+        return r
+    }
+
+    /** The stored whole list read in again ([fromLocal]); [head] = header of the stored list (EPG addresses, category order). */
+    private suspend fun fromGz(c: Context, u: String, gz: File, head: PlaylistCacheIO.Cached?, ask: Boolean): Local {
         return try {
             val b = build(c, u, gz, true, Charsets.UTF_8, ask, null)
             val p = b.parsed
@@ -1778,6 +1968,7 @@ object PlaylistStore {
             val order = head?.order ?: emptyMap()
             phase = "Playlist wird gespeichert …"; downloadDone = true
             writeCache(c, u, p.items, epg, order, p.counts, p.bytes, b.hidden)
+            afterStore(c, u, b)   // T-108f
             Catchup.saveParsed(c, u, p.catchup)
             show(c, u, p.items, epg, order, p.counts, p.bytes, b.hidden)
             Local.OK
@@ -1872,8 +2063,9 @@ object PlaylistStore {
                 saveTypeCounts(c, u, parsed.items)
                 Catchup.saveParsed(c, u, parsed.catchup)
                 commitGz(c, u, gzTmp)
+                afterStore(c, u, b)   // T-108f: mode marker, real type counts, clean-up (after the whole list is in place)
                 val list = parsed.items
-                if (sig(list) != before || !usedCache || b.hidden != shownHidden) show(c, u, list, urls, order, parsed.counts, parsed.bytes, b.hidden)
+                if (sig(list) != before || !usedCache || b.hidden != shownHidden || (b.db != null) != (dbKey != null)) show(c, u, list, urls, order, parsed.counts, parsed.bytes, b.hidden)
                 else { primaryEpg = urls; primaryOrder = order; langCounts = parsed.counts; langBytes = parsed.bytes; restartCatchup(c) }
                 reportLoad(u, parsed, b.hidden)
                 StalkerApi.probeEpg(u)   // T-083: diagnostics only (no-op for other playlists)
@@ -1992,6 +2184,7 @@ object PlaylistStore {
                     saveTypeCounts(c, u, b.parsed.items)
                     Catchup.saveParsed(c, u, b.parsed.catchup)
                     commitGz(c, u, gzTmp)
+                    afterStore(c, u, b)   // T-108f
                     true
                 } catch (e: CancellationException) {
                     throw e
@@ -2050,6 +2243,7 @@ object PlaylistStore {
         extras.clear(); multi = emptySet(); primaryItems = emptyList(); primaryUrl = null
         merged = MultiLogic.Merged(emptyList(), emptySet(), emptyMap()); sourceNames = emptyList()
         lists.clear(); persist(c); setItems(emptyList()); langCounts = emptyMap(); langBytes = emptyMap()
+        dbKey = null
     }
 }
 

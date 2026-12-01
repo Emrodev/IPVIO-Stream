@@ -224,6 +224,57 @@ object BrowseDbLogic {
         else -> null
     }
 
+    // ------------------------------------------------------------------ T-108e rest: the database mode (E13–E16)
+
+    /**
+     * E13: in the database mode the database is the only complete source, so every Browse view of a provider category or a
+     * whole kind reads it. Only these cases keep the in-memory window: several playlists or a source filter, a sublist, a
+     * portal with categories loaded on demand (the database mode is never used for them, see F7).
+     */
+    fun dbModeReason(w: Want): String? = when {
+        w.source || w.severalPlaylists -> "several playlists"
+        w.sublist -> "sublist"
+        w.stalker -> "portal"
+        else -> null
+    }
+
+    /**
+     * E14 (E5, E7 solved): filters and sorts the index cannot give are done in one pass over the cards of the list in the
+     * database mode ([needsPass]): rating, year, genre, country, parental control, broken titles, ignored and private
+     * categories, and the sorts by popularity, rating and year (TMDB data). The pass keeps only row numbers and one sort
+     * key per title.
+     */
+    fun needsPass(w: Want): Boolean =
+        orderOf(w.sort) == null || w.ratingFilter || w.yearFilter || w.genre || w.country ||
+            w.hideAdult || w.hideBroken || w.ignored || w.privateWhole
+
+    /**
+     * E15: the language filter: [ids] (selected with the language first in [select]'s preferred languages, so a title with a
+     * version in that language shows that version) reduced to the rows of language number [lid], order kept.
+     */
+    fun onlyLang(r: Rows, ids: IntArray, lid: Int): IntArray {
+        var max = 0
+        for (i in 0 until r.size) if (r.rowid[i] > max) max = r.rowid[i]
+        val l = IntArray(max + 1)
+        for (i in 0 until r.size) l[r.rowid[i]] = r.lid[i]
+        return ids.filter { it in 1..max && l[it] == lid }.toIntArray()
+    }
+
+    /**
+     * E14: [ids] ordered by [keys] (same index), ties in the given order, as `sortedBy` / `sortedByDescending` on the old
+     * path ([desc] = largest first). Stable.
+     */
+    fun sortByKeys(ids: IntArray, keys: DoubleArray, desc: Boolean): IntArray {
+        val idx = (ids.indices).sortedWith { a, b ->
+            val c = if (desc) keys[b].compareTo(keys[a]) else keys[a].compareTo(keys[b])
+            if (c != 0) c else a.compareTo(b)
+        }
+        return IntArray(ids.size) { ids[idx[it]] }
+    }
+
+    /** Diagnostics line of a database-mode pass (numbers only). */
+    fun passLine(read: Int, kept: Int, ms: Long): String = "Browse database pass: $read titles read, $kept kept in $ms ms"
+
     // ------------------------------------------------------------------ test build check and Diagnostics lines
 
     /** Position of the first difference between the old list's ids and the database list's ids, -1 when equal. */

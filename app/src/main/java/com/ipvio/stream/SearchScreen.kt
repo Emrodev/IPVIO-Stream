@@ -219,7 +219,13 @@ fun SearchScreen(
         value = q to withContext(Dispatchers.Default) {
             val t0 = SpeedLog.now()
             // T-099: and one hit per movie or series across languages (the app language first)
-            idx.find(q).let { (m, s, l) -> Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l) }
+            // T-108e (E18): database mode: movies and series from the database's search keys (memory holds the window)
+            val db = SearchDb.find(ctx, q)
+            idx.find(q).let { (m0, s0, l) ->
+                val m = db?.first ?: m0
+                val s = db?.second ?: s0
+                Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l)
+            }
                 .also { SpeedLog.since("S4", "search", t0, it.first.size + it.second.size + it.third.size, "hits") }   // T-108b, no search text
         }
     }

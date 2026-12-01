@@ -49,7 +49,7 @@ class CatalogWriter private constructor(
     private val keys = SearchKeysLogic.Writer(keysTmp)
 
     /** Ties the key file to this database (meta `keys`); a key file with another stamp is never used. */
-    private val stamp: Long = (System.currentTimeMillis() shl 16) xor (System.nanoTime() and 0xFFFF) or 1L
+    val stamp: Long = (System.currentTimeMillis() shl 16) xor (System.nanoTime() and 0xFFFF) or 1L
 
     /** Time spent writing rows while the parser ran (so the parse time line can leave it out). */
     val insertMs: Long get() = insertNs / 1_000_000
@@ -267,9 +267,12 @@ class CatalogWriter private constructor(
     }
 
     companion object {
-        /** A writer for the playlist with [key], or null when the switch is off, storage is short or the file cannot be opened. */
-        fun start(c: Context, key: Int): CatalogWriter? {
-            if (!CatalogSwitch.write) return null
+        /**
+         * A writer for the playlist with [key], or null when the switch is off, storage is short or the file cannot be opened.
+         * [dbMode] = T-108f, the load keeps the playlist in the database (release builds write only then).
+         */
+        fun start(c: Context, key: Int, dbMode: Boolean = false): CatalogWriter? {
+            if (!CatalogSwitch.write && !dbMode) return null
             val tmp = CatalogDb.tmpFile(c, key)
             return try {
                 for (f in CatalogDb.filesOf(tmp)) f.delete()

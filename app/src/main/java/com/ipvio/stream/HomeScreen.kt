@@ -173,10 +173,38 @@ private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
     val vodBase = if (tab == 1) data.movies else data.series
     val g = if (data.genresOk) withContext(Dispatchers.Default) { ipvioGroups(vodBase) } else emptyMap()
     // Own imported lists (Letterboxd, Trakt, MyAnimeList) come first, next to the genres
-    val imported = ImportedLists.groups(ctx, if (tab == 1) Kind.MOVIE else Kind.SERIES, data.byId)
-    val prov = if (tab == 1) data.movieP else data.seriesP
+    val kind = if (tab == 1) Kind.MOVIE else Kind.SERIES
+    val imported = ImportedLists.groups(ctx, kind, data.byId)
+    val prov0 = if (tab == 1) data.movieP else data.seriesP
+    // T-108e (E16): in the database mode every category of the playlist comes from the database (memory holds the window)
+    val db = if (PlaylistStore.dbKey != null) withContext(BgWork.io) { runCatching { dbProvider(ctx, kind, prov0) }.getOrNull() } else null
+    val prov = db?.first ?: prov0
     val vodNoun = if (tab == 1) "Filme" else "Serien"
-    return CatReq("$vodNoun · Kategorien", imported + g, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES)
+    return CatReq("$vodNoun · Kategorien", imported + g, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
+        counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null)
+}
+
+/**
+ * T-108e (E16): the provider categories of [kind] in the database mode: every category of the database in the provider's
+ * order and the user's category order ([PlaylistStore.catOrder], as [providerGroups]), without the categories the in-memory
+ * list leaves out (ignored categories; adult categories with parental control). Each maps to its titles in the window, or to
+ * one placeholder card of the category ([CatPlaceholder]); the counts are the database's. Null without a database.
+ */
+private fun dbProvider(ctx: Context, kind: Kind, window: Map<String, List<Item>>): Pair<Map<String, List<Item>>, Map<String, Int>>? {
+    val cat = PlaylistStore.catalog(ctx) ?: return null
+    val order = PlaylistStore.catOrder
+    val adult = Parental.hideAdult
+    val shown = cat.categories(kind).filter { c ->
+        val probe = CatPlaceholder.of(kind, c.name)
+        c.count > 0 && !(adult && ParentalLogic.isAdult(c.name, "")) && (IgnoredGroups.isEmpty || IgnoredGroups.filter(listOf(probe)).isNotEmpty())
+    }.let { l -> if (order.isEmpty()) l else l.sortedBy { order[it.name] ?: 1_000_000 } }
+    val m = LinkedHashMap<String, List<Item>>(shown.size * 2)
+    val counts = HashMap<String, Int>(shown.size * 2)
+    for (c in shown) {
+        m[c.name] = window[c.name] ?: listOf(CatPlaceholder.of(kind, c.name))
+        counts[c.name] = c.count
+    }
+    return m to counts
 }
 
 /**

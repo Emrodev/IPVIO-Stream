@@ -80,34 +80,53 @@ class BrowsePaged internal constructor(
     }
 }
 
-/** T-108e: opens a Browse list from the database, or null (old path). Test build only ([CatalogSwitch.browse]). */
+/**
+ * T-108e: opens a Browse list from the database, or null (old path). The database mode (T-108f, [PlaylistStore.dbKey]) reads
+ * it in every build; the memory mode only in the test build ([CatalogSwitch.browse]) with the comparison of E9.
+ */
 internal object BrowseDb {
+    /** E14: the per-title part of a view the index cannot give (filters and TMDB sorts), for the database mode. */
+    class Pass(val keep: (Item) -> Boolean, val key: ((Item) -> Double)?, val desc: Boolean)
+
     /**
      * The list of [db] in Browse sort [sort], with the pages around [focus] already read (the first screen never shows a
      * placeholder, the remembered title is there at once). [want] describes the filters; [oldIds] gives the old path's ids
-     * for the test build check (E9). Background thread only.
+     * for the test build check (E9); [pass] the filters and sort keys of the view for the database mode ([lang] = language
+     * filter). Background thread only.
      */
-    suspend fun open(c: Context, db: BrowseDbReq?, sort: Int, want: BrowseDbLogic.Want, focus: Int, oldIds: () -> List<String>): BrowsePaged? {
-        if (!CatalogSwitch.browse || db == null) return null
+    suspend fun open(
+        c: Context, db: BrowseDbReq?, sort: Int, want: BrowseDbLogic.Want, focus: Int, oldIds: () -> List<String>,
+        pass: (() -> Pass)? = null, lang: String? = null
+    ): BrowsePaged? {
+        if (db == null) return null
+        val dbMode = PlaylistStore.dbKey != null
+        if (!dbMode && !CatalogSwitch.browse) return null
         try {
-            BrowseDbLogic.oldPathReason(want)?.let { Diag.note("Browse database: old path ($it)"); return null }
-            val order = BrowseDbLogic.orderOf(sort) ?: return null
-            val url = PlaylistStore.shownUrl ?: return null
-            val cat = Catalog.get(c, PlaylistStore.key(url)) ?: run { Diag.note("Browse database: old path (no database)"); return null }
+            if (dbMode) BrowseDbLogic.dbModeReason(want)?.let { Diag.note("Browse database: window ($it)"); return null }
+            else BrowseDbLogic.oldPathReason(want)?.let { Diag.note("Browse database: old path ($it)"); return null }
+            val order = BrowseDbLogic.orderOf(sort) ?: BrowseDbLogic.Order.PROVIDER.takeIf { dbMode } ?: return null
+            val cat = (if (dbMode) PlaylistStore.catalog(c) else PlaylistStore.shownUrl?.let { Catalog.get(c, PlaylistStore.key(it)) })
+                ?: run { Diag.note("Browse database: old path (no database)"); return null }
             if (cat.liveMeta.hidden != PlaylistStore.hiddenNow) { Diag.note("Browse database: old path (other language choice)"); return null }
             val grp = db.category?.let { name -> cat.category(db.kind, name) ?: run { Diag.note("Browse database: old path (category not found)"); return null } }
             val t0 = SpeedLog.now()
             val rows = cat.browseIds(db.kind, grp?.id)
             val idsMs = SpeedLog.now() - t0
-            val prefLids = LangVersions.pref().mapNotNull { cat.langIds[it] }.toIntArray()
+            val langId = lang?.let { cat.langIds[it] }
+            if (dbMode && lang != null && langId == null) return BrowsePaged(cat, IntArray(0), placeholderOf(db.kind))   // no title in it
+            val pref = LangVersions.pref().mapNotNull { cat.langIds[it] }
+            val prefLids = (listOfNotNull(langId) + pref).toIntArray()
             val datedBelow = (CatalogLogic.rankBase(db.kind, cat.count(Kind.MOVIE)) + cat.counts.dated(db.kind)).toInt()
-            val ids = BrowseDbLogic.select(rows, db.kind == Kind.MOVIE, prefLids, order, datedBelow)
-            val placeholder = Item("\u0000browse", db.kind, "", null, "", null, "")
-            val paged = BrowsePaged(cat, ids, placeholder)
+            var ids = BrowseDbLogic.select(rows, db.kind == Kind.MOVIE, prefLids, order, datedBelow)
+            if (dbMode && langId != null) ids = BrowseDbLogic.onlyLang(rows, ids, langId)
+            // E14: filters and TMDB sorts in one pass over the cards (database mode only)
+            if (dbMode && BrowseDbLogic.needsPass(want) && pass != null) ids = runPass(cat, ids, pass())
+            val paged = BrowsePaged(cat, ids, placeholderOf(db.kind))
             val t1 = SpeedLog.now()
             for (p in BrowseDbLogic.pagesFor(focus, ids.size).let { r -> if (r.isEmpty()) r else r.first..minOf(r.last, r.first + 1) }) paged.loadNow(p)
             val pageMs = SpeedLog.now() - t1
             Diag.note(BrowseDbLogic.speedLine(SpeedLog.now() - t0, ids.size, idsMs, rows.size, pageMs, if (grp != null) "category" else "whole kind"))
+            if (dbMode) return paged
             // E9: the test build compares with the old path and keeps the old list when anything differs
             val old = oldIds()
             val full = old.size <= BrowseDbLogic.CHECK_FULL
@@ -122,6 +141,62 @@ internal object BrowseDb {
         } catch (e: Exception) {
             Diag.note("Browse database: old path (" + e.javaClass.simpleName + ")")
             return null
+        }
+    }
+
+    private fun placeholderOf(kind: Kind) = Item("\u0000browse", kind, "", null, "", null, "")
+
+    /** E14: reads the cards of [ids] in chunks (no episodes), keeps those [pass] keeps, then sorts by its key. */
+    private fun runPass(cat: Catalog, ids: IntArray, pass: Pass): IntArray {
+        val t0 = SpeedLog.now()
+        val kept = IntArray(ids.size)
+        val keys = if (pass.key != null) DoubleArray(ids.size) else null
+        var n = 0
+        var from = 0
+        while (from < ids.size) {
+            val to = minOf(from + 500, ids.size)
+            val part = LongArray(to - from) { ids[from + it].toLong() }
+            val got = cat.cardsByRow(part)
+            for (r in part) {
+                val x = got[r] ?: continue
+                if (!pass.keep(x)) continue
+                keys?.set(n, pass.key!!(x))
+                kept[n++] = r.toInt()
+            }
+            from = to
+        }
+        val out = kept.copyOf(n)
+        val sorted = if (keys != null) BrowseDbLogic.sortByKeys(out, keys.copyOf(n), pass.desc) else out
+        Diag.note(BrowseDbLogic.passLine(ids.size, n, SpeedLog.now() - t0))
+        return sorted
+    }
+}
+
+/**
+ * T-108e (E18): search in the database mode. Movies and series come from the packed search keys of the database (the same
+ * hits as [SearchIndex.find], see `SearchKeysLogic`); live channels stay in memory and keep the in-memory index. At most
+ * [MAX_HITS] hits per kind are read as cards (a very short search can hit most of the list). The filters of the in-memory
+ * list apply (parental control, broken titles, ignored categories, private categories). Background thread only.
+ */
+internal object SearchDb {
+    const val MAX_HITS = 2_000
+
+    /** Movies and series for [q], or null (not in the database mode, no database, no key file). */
+    fun find(c: Context, q: String): Pair<List<Item>, List<Item>>? {
+        if (PlaylistStore.dbKey == null) return null
+        val cat = PlaylistStore.catalog(c) ?: return null
+        return try {
+            val h = cat.search(q)
+            if (h.size == 0 && cat.counts.keysStamp == 0L) return null
+            val shown = PlaylistStore.shownFilter()
+            fun read(rows: LongArray): List<Item> {
+                val l = cat.byRowids(if (rows.size > MAX_HITS) rows.copyOf(MAX_HITS) else rows).filter(shown)
+                return PrivateCats.filter(l)
+            }
+            read(h.movies) to read(h.series)
+        } catch (e: Exception) {
+            Diag.note("Search database: not read (" + e.javaClass.simpleName + ")")
+            null
         }
     }
 }

@@ -367,10 +367,10 @@ private fun browseWant(c: Context, req: BrowseReq, k: BrowseKey): BrowseDbLogic.
     )
 }
 
-private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
+/** The filter of a view (rating, year, genre, country, language); shared by the old path and the database mode (T-108e). */
+private fun keepOf(k: BrowseKey): (Item) -> Boolean {
     val minR = RATING_VALUES[k.minRi]
-    // T-099: lists show one language version per title; a language filter takes the version in that language
-    val f = inLanguage(ofSource(items, k.source), k.lang).filter { i ->
+    return { i ->
         val m = MetaRepo.cached(i)
         val r = m?.score() ?: 0.0
         r >= minR &&
@@ -379,6 +379,13 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
             (k.country == null || (m != null && m.countries.contains(k.country))) &&
             (k.lang == null || i.lang == k.lang)
     }
+}
+
+private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
+    // T-099: lists show one language version per title; a language filter takes the version in that language
+    val keep = keepOf(k)
+    // T-108e (E16): a category placeholder of the database mode is never a card
+    val f = inLanguage(ofSource(items, k.source), k.lang).filter { !CatPlaceholder.isPlaceholder(it) && keep(it) }
     return when (k.sort) {
         0 -> RecentSortLogic.newestFirst(f) { it.added }   // #22: provider's added date, playlist order without dates
         1 -> f.sortedByCached(true) { MetaRepo.cached(it)?.votes ?: -1 }
@@ -389,6 +396,26 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
         6 -> f.sortedByCached(false) { it.title.lowercase() }
         7 -> f.sortedByCached(true) { it.title.lowercase() }
         else -> f
+    }
+}
+
+/**
+ * T-108e (E14): the database-mode pass of a view: the same filter as [filterAndSort] plus the filters the in-memory list has
+ * already applied ([PlaylistStore.channels]: parental control, broken titles, ignored categories; private categories for a
+ * whole kind), and the TMDB sort keys of [filterAndSort] (sorts 1–5; the others come from the index).
+ */
+private fun passOf(k: BrowseKey, whole: Boolean): BrowseDb.Pass {
+    val keep = keepOf(k)
+    val shown = PlaylistStore.shownFilter()
+    val priv = whole && PrivateCats.active
+    val all: (Item) -> Boolean = { i -> keep(i) && shown(i) && !(priv && PrivateCats.filter(listOf(i)).isEmpty()) }
+    return when (k.sort) {
+        1 -> BrowseDb.Pass(all, { (MetaRepo.cached(it)?.votes ?: -1).toDouble() }, true)
+        2 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: -1.0 }, true)
+        3 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: 99.0 }, false)
+        4 -> BrowseDb.Pass(all, { yearOf(it).toDouble() }, true)
+        5 -> BrowseDb.Pass(all, { (if (yearOf(it) == 0) 9999 else yearOf(it)).toDouble() }, false)
+        else -> BrowseDb.Pass(all, null, false)
     }
 }
 
@@ -454,9 +481,9 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         // T-108e: the paged list of the return from the detail page is kept with its page cache (S6)
         if (dbRetry == 0 && state.lastKey == key && (state.lastList as? BrowsePaged)?.broken == false) return@produceState
         value = withContext(Dispatchers.Default) {
-            val paged = if (dbRetry == 0) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused) {
+            val paged = if (dbRetry == 0) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused, {
                 filterAndSort(req.items, key).map { it.id }
-            } else null
+            }, pass = { passOf(key, req.db?.category == null) }, lang = key.lang) else null
             paged ?: run {
                 val t0 = SpeedLog.now()
                 filterAndSort(req.items, key).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b

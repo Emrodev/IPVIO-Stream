@@ -12,22 +12,46 @@ import java.io.File
  * `app/build.gradle.kts`), so the writer can be tested on a device. Release builds never write it.
  */
 object CatalogSwitch {
-    /** Set to false to stop the test build from writing the database. */
+    /** Set to false to stop the test build from writing the database on every load (diagnostics probes). */
     private const val WRITE_IN_TEST_BUILD = true
 
-    /** The parser also writes `pl_<key>.db` while loading. */
+    /**
+     * The test build writes `pl_<key>.db` on every load (T-108b–e probes). Release builds write it only for a load in the
+     * database mode ([dbMode], T-108f).
+     */
     val write: Boolean get() = BuildConfig.DEBUG && WRITE_IN_TEST_BUILD
 
-    /** Screens read titles from the database. Off until T-108f. */
-    const val READ = false
+    /**
+     * T-108f (F1): the database mode is on by default. A playlist whose shown titles do not fit the memory budget is kept in
+     * the database instead of asking for languages or failing with "too big for this device's memory". Set to false to
+     * go back to the old path everywhere (memory budget, language question, the old message).
+     */
+    private const val DB_MODE = true
+
+    val dbMode: Boolean get() = DB_MODE
 
     /**
-     * T-108e (E1): the Browse screen pages from the database in the test build only (it is the only build that writes the
-     * file). Set to false to put the test build's Browse back on the old path. Release builds never read the database.
+     * T-108f (F2): the test build uses the database mode for every playlist (also small ones), so the new path can be
+     * tested with any list. Release builds use it only when a list does not fit. Set to false to test the memory mode
+     * (and the T-108e comparison of the Browse lists, E9) in the test build.
+     */
+    private const val FORCE_DB_IN_TEST_BUILD = true
+
+    val forced: Boolean get() = DB_MODE && BuildConfig.DEBUG && FORCE_DB_IN_TEST_BUILD
+
+    /**
+     * T-108e (E1): in the memory mode the test build's Browse also pages from the database and compares the result with the
+     * in-memory list (E9). Release builds read the database only in the database mode.
      */
     private const val BROWSE_IN_TEST_BUILD = true
 
     val browse: Boolean get() = write && BROWSE_IN_TEST_BUILD
+
+    /**
+     * T-108g (G5, maintainer decision 2026-12-01): delete the stored whole list (`pl_<key>.m3u.gz`) once a verified database
+     * of the playlist exists. Built, but **off** until a version with the database was released once.
+     */
+    const val CLEANUP_OLD_FILES = false
 }
 
 /**

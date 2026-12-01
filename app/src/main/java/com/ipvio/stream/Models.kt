@@ -327,8 +327,11 @@ object M3uParser {
      * Reads line by line from a Reader. This way the whole list never has to sit in memory as a single String.
      * [sink] (T-108b): also receives every title as it is created (the playlist database writer); null = not used.
      */
-    fun parseStream(reader: java.io.Reader, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null, sink: ((Item) -> Unit)? = null): ParsedPlaylist =
-        LinePump(reader).use { parseLines(it.lines(), hidden, check, sink) }
+    fun parseStream(
+        reader: java.io.Reader, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null, sink: ((Item) -> Unit)? = null,
+        keep: ((Item) -> Boolean)? = null
+    ): ParsedPlaylist =
+        LinePump(reader).use { parseLines(it.lines(), hidden, check, sink, keep) }
 
     /** Quick pass without creating titles: how many titles and how much data per language (for the language selection). */
     fun scanStream(reader: java.io.Reader, check: (() -> Unit)? = null): PlaylistScan =
@@ -491,12 +494,16 @@ object M3uParser {
      * [check] is called every 2,000 entries (progress, abort, memory guard).
      * [sink] (T-108b) gets every title that goes into the result, in the same order (series at the end).
      */
-    fun parseLines(lines: Sequence<String>, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null, sink: ((Item) -> Unit)? = null): ParsedPlaylist {
+    fun parseLines(
+        lines: Sequence<String>, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null, sink: ((Item) -> Unit)? = null,
+        keep: ((Item) -> Boolean)? = null
+    ): ParsedPlaylist {
         val pool = StringPool()
         val langOf = LangOf(pool)
         val st = Stats()
         val out = ArrayList<Item>()
-        fun emit(i: Item) { out.add(i); sink?.invoke(i) }
+        // T-108f: [keep] = false leaves a title out of the result (database mode: the sink keeps it); null = keep all
+        fun emit(i: Item) { if (keep == null || keep(i)) out.add(i); sink?.invoke(i) }
         val series = LinkedHashMap<String, SeriesAcc>()
         var header: String? = null
         var headCu: CatchupInfo? = null
