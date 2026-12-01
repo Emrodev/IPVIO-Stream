@@ -71,3 +71,20 @@ Decided: the proposed final schema and packed search keys (task file, "Decisions
 - Screens that today filter and sort a full list in Kotlin need queries; this is the bulk of the work (T-108e).
 - More disk use than the gzip copy; a free-space check before the load is required.
 - `PlaylistCacheIO` (`pl_*.bin`) is retired in T-108f/T-108g after an update path that keeps user data.
+
+## Amendment (T-108e rest, T-108f, T-108g, 2026-12-01)
+
+The maintainer left the choices of these stages to the assistant ("best balance"). Recorded in detail in
+`docs/tasks/T-108-playlist-database.md` (decisions E13–E21, F1–F12, G1–G6). Changes to the decision above:
+
+- **Two modes instead of one switch.** A playlist that fits the memory budget stays in the **memory mode** (today's path,
+  `pl_<key>.bin`, every screen unchanged). A playlist that does not fit (the case that asked for languages or failed) uses the
+  **database mode**: all titles in `pl_<key>.db`, and memory keeps a bounded **window** (live channels, the newest movies and
+  series up to half of the budget, every title the user refers to). Reason: Rule 0 (never slower) and "same results as the old
+  path" can only be guaranteed where the old path still runs; 54 readers of the in-memory list keep working on the window,
+  and the screens that need the whole list (categories, Browse, search, detail sources and versions, list import) read the
+  database. The test build uses the database mode for every playlist.
+- **`pl_<key>.bin` is not retired.** It stays the fast-start snapshot in both modes (memory mode: the list; database mode: the
+  window, the same idea as D7). The clean-up (T-108g) deletes only the stored whole list `pl_<key>.m3u.gz` after a verified
+  database and is switched off until a version with the database was released once.
+- Home rows, genres, Top lists, Trakt sync and the phone remote use the window in the database mode (documented limits).

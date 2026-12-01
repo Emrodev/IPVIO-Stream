@@ -659,6 +659,132 @@ Test build (debug, app id `com.ipvio.stream.test`):
 
 Each step: **not device tested.**
 
+## T-108e (rest), T-108f, T-108g – database mode, its screens, update path (2026-12-01, one run)
+
+Maintainer order (2026-12-01, evening; no questions possible, the assistant decides for the best balance and records every
+decision): rest of T-108e, then T-108f and T-108g on this branch; no merge, no pull request. The clean-up of old files is built
+but stays **off** until a version was released once. All three stages are in one commit series on the branch; their
+decisions, checks and device steps are below, one part per stage.
+
+### The central decision (applies to all three stages)
+
+| # | Decision | Reason |
+|---|---|---|
+| F1 | **Two modes.** *Memory mode*: the shown languages fit the memory budget ([`LoadLogic.budget`]) → today's path, unchanged (`pl_<key>.bin`, `List<Item>`, every screen as before, no database written in release). *Database mode*: they do not fit (the case that asked for languages or ended with "too big") → all titles go into `pl_<key>.db`; memory keeps a **window** (F4). The memory budget is no longer a refusal, only the point where the mode changes. | Rule 0 and "same results as the old path" can only be guaranteed where the old path runs: in the memory mode it **is** the old path. Where the old path fails (lists too big), the database mode replaces a failure, so no screen can get slower or worse than today. 54 files read the in-memory list (Analysis); converting all of them at once without a device test would risk regressions for every user, not only for those with very large lists. |
+| F2 | **Switch on by default** (`CatalogSwitch.DB_MODE = true`); `false` gives the old path everywhere (language question, old message). **Test build:** database mode for every playlist (`FORCE_DB_IN_TEST_BUILD = true`), so the maintainer can test the new path with any list. | Maintainer: "Schalter standardmäßig an". Forcing it in the test build makes the new path testable without a huge list; release users with lists that fit see no change. |
+
+### T-108e (rest) – screens in the database mode
+
+What reads the database (only while `PlaylistStore.dbKey` is set, i.e. one playlist shown on its own in the database mode):
+
+| # | Decision | Reason |
+|---|---|---|
+| E13 | **Browse** (provider category, "All", "Newly added") always reads the database in the database mode; only several playlists, a source filter, a sublist or a portal with categories loaded on demand keep the window ([`BrowseDbLogic.dbModeReason`]). No E9 comparison in this mode (the window is not the whole list). | The database is the only complete source in this mode. The test build's memory-mode comparison (E9) stays for `FORCE_DB_IN_TEST_BUILD = false`. |
+| E14 | **Filters as a pass, E7 and E5 solved:** rating, year, genre, country, parental control, broken titles, ignored categories, private categories (whole kind) and the sorts "Popularity", both rating sorts and both year sorts are done in **one pass** over the cards of the selected rows (500 per query, no episodes): the same filter lambda as the old path (`keepOf`, shared code) plus the filters `PlaylistStore.channels` applies (`shownFilter`); keeps only row numbers and one `double` key per title, then a stable sort ([`BrowseDbLogic.sortByKeys`] = `sortedBy`/`sortedByDescending`). | A `WHERE` condition cannot express TMDB data (in `MetaRepo`, not in the database) or the parental and ignore patterns (regex over title and category). The pass gives exactly the old filter and sort on the whole list, with memory of 12 B per title. Cost: one read of the list's rows (seconds for a whole kind of 400,000 on a stick, **unverified**); only when a filter or TMDB sort is chosen. |
+| E15 | **Language filter:** the language is put first in the preferred languages of the selection (one card per title, `select`), then only rows of that language number are kept ([`onlyLang`]). | Same as `inLanguage` + `i.lang == lang` of the old path, without reading titles. |
+| E16 | **Categories page:** provider categories of the database in provider order and the user's order (`catOrder`, as `providerGroups`), without ignored and (with parental control) adult categories; each has its window titles or one placeholder ([`CatPlaceholder`], never shown as a card); the count is the database's number of entries; the preview of the selected category (list view) is its last 40 entries newest first, read from the database ([`dbPreview`]). Auto-genres use the window. | Every category must be reachable, with its real size. **Known difference:** the count is entries, not cards after "one card per title" and duplicate removal (counting those for every category would read every row). |
+| E17 | **Detail page:** movie sources and language versions from every entry of the title in the database ([`Catalog.sameTitle`], [`MovieSourcesLogic.fromRows`] = the same order as `Sources.withLanguages`, proven by a test); kept per title for Play, which runs on the main thread. Series language versions from [`Catalog.versions`] ([`LangVersions.loadDb`]). | S10; the window does not hold every version. |
+| E18 | **Search:** movies and series from the packed search keys of the database (same hits as `SearchIndex.find`, T-108c), at most 2,000 per kind read as cards ([`SearchDb`]); live channels keep the in-memory index. Private categories, parental control, broken titles and ignored categories filtered as before. | R5. The cap keeps a one-letter search from reading most of the list; the result rows show far fewer anyway. |
+| E19 | **Home rows, genres, Top lists, "Because you watched", trending, Billboard:** from the window. The "Newly added" rows equal the whole list's (the window keeps the newest per kind, test `datedWindowGivesTheSameNewestRowAsTheWholeList`); favorites, My list, history and resume rows are complete (F4). Top lists and genres are computed over the window (the newest titles). | Building them from the database would need TMDB data for every title (the genre detection works on the list in memory). Documented limit of the database mode; in the memory mode unchanged. |
+| E20 | **Remaining readers:** `ListImportApply` matches against the whole database in parts ([`ListImportLogic.matchChunks`], same result as the whole-list match, test) in the background. `Boomer`, `PrivateCats` (ids for history), `TraktSync`, `RemoteHub`, `RemoteMore`, `DoneListLogic`, `CreditsLogic`/`LibMatch`, `MultiLogic` and `SportWatch` work on the window (live channels complete). | Live features (Boomer, SportWatch, remote live lists) are complete because every live channel is in memory. Trakt and person pages match only titles in memory: documented limit (a Trakt title outside the window is found once it was opened, or at the next load if it is in the history). `MultiLogic`: several shown playlists never use the database mode (F7). |
+| E21 | **E12 (whole-kind speed rule) closed:** in release the database is read only in the database mode, where the old path does not exist (it failed); in the memory mode Browse stays on the old path. | Rule 0 cannot be broken by a path that only replaces a failure. The test build's numbers still come with the "Speed S2: database list" line. |
+
+### T-108f – load flow on the database
+
+| # | Decision | Reason |
+|---|---|---|
+| F3 | **When the mode is chosen:** in `buildOnce`. Unchosen languages and a large file: the existing quick scan; estimate over the budget → database mode (no question). Languages chosen (no scan today): the parse runs as today; if it stops at 85 % heap (`ParseStop`), the same file is parsed again in the database mode instead of "too big". A language question the user asks for still appears; when the chosen languages still do not fit, the database mode follows. | No extra pass for lists that fit (S7 unchanged); the language question stays as a setting (question 4). |
+| F4 | **Window** ([`CatalogModeLogic.Window`]): every live channel; every title in favorites, My list, history, resume points and imported lists; movies and series newest first (date added; a list without dates keeps its end, as "Newly added") until 50 % of the budget (movies 60 %, series 40 %; at least 2,000 each); 600 B per title, 24 B per episode (R1). Kept in parse order. A title opened from the database and then added to favorites, My list or played joins the window at once ([`PlaylistStore.adopt`]). | Bounded memory (at most half of today's budget for movies and series) and every user reference keeps working (rows, resume, history), so no user data looks lost. |
+| F5 | **Mode marker:** new key `pl_db_<key>` in the existing `ipvio` preferences = the stamp of the database the stored window belongs to; removed by a memory-mode load and when the playlist is removed. `pl_<key>.bin` keeps its format (the window is a normal stored list). | No stored format or existing key changes (protected areas). The stamp ties window and database together (the key file uses the same stamp, C4). |
+| F6 | **Free storage:** before a database-mode load, about 313 B per title × 2 (temporary file, index sort) + 256 MB, titles estimated from the list size ([`CatalogModeLogic.neededBytes`]). Too little: the existing message "not enough free storage" (`PlaylistLogic.NO_SPACE`, translated); the writer also stops below 256 MB while writing (B13). | Criterion 7. No new UI text. |
+| F7 | **Database mode only for one playlist shown on its own without a sublist.** Further shown playlists and previews are parsed on the old path (`build(db = false)`). | `MultiLogic` merges in-memory lists; the database holds one playlist. |
+| F8 | **Write in release only in the database mode.** | Writing the database for lists that fit would cost load time (S7) for no use. |
+| F9 | **Type counts** of a database-mode playlist are the playlist's real counts (the window is smaller). Diagnostics: "Database mode: N live, N movies, N series; N titles in memory (… MB of … MB budget), N only in the database". | The playlist settings show the real sizes. Numbers only. |
+| F10 | **Languages:** the database holds the shown languages (as B14); changing the language choice re-parses the stored whole list (as today) and chooses the mode again. Writing all languages for an S8 change without a parse is **not** done. | S8 is not slower than today; writing all languages would make the file and the write larger for every user of the database mode. Open for a later task. |
+| F11 | **UI texts:** none changed. The language question's "very large for this device – loading can take long" stays true. The old message stays for the fallback (G2). | No translation work; no text became wrong. |
+| F12 | **Threads:** every database read in the new screens runs on `BgWork.io` or `Dispatchers.Default` (`Catalog` checks the thread, C11); Play reads only the sources kept by the detail page. | Design rule 1. |
+
+### T-108g – update path, fallback, clean-up
+
+| # | Decision | Reason |
+|---|---|---|
+| G1 | **Start rule** ([`CatalogModeLogic.start`]): a stored list in the memory mode is used as today; a database-mode window with a valid database (complete, same stamp) too; a window without a valid database, or the test build with a memory-mode list: the database is built from the stored whole list `pl_<key>.m3u.gz` (no download); nothing to build from: download. | Criterion 4: no new download after the update. Release users with lists that fit never take this path. |
+| G2 | **Fallback on any failure:** the database mode failing (writer not started, file not written, storage) parses the same file again on the old path (language question / old message as before); building from the stored whole list failing uses the stored list. | Maintainer: "Rückfall auf den alten Weg bei jedem Fehler". |
+| G3 | **Ids unchanged:** the database stores the same ids (`url.hashCode()`, `"s_" + key`, round trip tested since C1). | Favorites, history, resume points, My list, Trakt keep working (criterion 3). |
+| G4 | **`pl_<key>.bin` is not retired** (amends ADR 0007): it is the fast start in both modes (the window in the database mode, like D7's snapshot). | S1 not slower: reading the window snapshot is today's fastest start; the database opens on the first database read. |
+| G5 | **Clean-up built, switched off** (`CatalogSwitch.CLEANUP_OLD_FILES = false`, maintainer decision): when on, after a database-mode load with a verified database, `pl_<key>.m3u.gz` is deleted ([`CatalogModeLogic.cleanup`]); a language change then downloads again. | Disk space after the first released version; until then the update path (G1) needs the file. |
+| G6 | **Dead budget code and texts kept:** `LoadLogic.budget`, the language question and `MSG_TOO_BIG` are still used (mode point, fallback). | Removing them would remove the fallback (G2). |
+
+### Low-end profile check (256 MB heap, minSdk 24)
+
+- Memory mode: unchanged (no added work in release; one preference read per start).
+- Database mode at 256 MB heap: budget 157 MB; window at most about 79 MB for movies and series (about 130,000 titles at 600 B)
+  plus live channels (as today); parse: one title at a time plus the window heap and the series accumulators (as today); writer
+  +13 B per title for the rank step (B6/E3, 6.5 MB at 500,000). Browse id read 21 B per title for a moment; the pass of E14
+  12 B per title plus 500 cards at a time; search: memory-mapped keys (0.1 MB), at most 2 × 2,000 cards; detail: the title's
+  entries only.
+- SQL: no new statement types (the queries of T-108c/e: `IN (…)` with cast numbers, `merge_key = ?`); SQLite 3.9.2.
+- Main thread: no database read; Play uses the sources the detail page kept (E17).
+
+### Speed table (Rule 0)
+
+| Point | Memory mode (release, lists that fit) | Database mode (lists that do not fit; test build: all) | Note |
+|---|---|---|---|
+| S1 | unchanged | stored window read as today's stored list (smaller) | no device numbers |
+| S2 | unchanged | "Speed S2: database list …"; with a filter or TMDB sort also "Browse database pass: …" | old path fails for these lists |
+| S4 | unchanged | packed keys (T-108c host: as fast as today's index) | "Speed S4: search" line |
+| S5 | unchanged | Home rows over the window (smaller than the list) | |
+| S7 | unchanged (no database written) | parse + database write ("Speed S7: database written") | old path failed |
+| S8 | unchanged | re-parse as today | F10 |
+| S9 | unchanged | unchanged (live channels in memory) | |
+| S10 | unchanged | one query per title for sources and versions | "Opened Detail" |
+
+### T-108e (rest) device test steps (test build, database mode is forced)
+
+1. Movies > Categories (list view): every provider category of the playlist, each with "N" titles; the preview on the right
+   shows covers of the selected category. Tile view: the same counts.
+2. Open a large category: "Speed S2: database list …" in the log; scroll; open a title and go back (focus on the same title).
+3. In that category choose "Popularity", "Rating: best first", "Year: newest first", then a filter (Rating ≥ 7, a genre, a
+   year range, a language): each time a list without placeholders and a log line "Browse database pass: N titles read, N kept
+   in N ms". Please send the lines for a large category and for "All movies".
+4. Search a common word and an exact title: movies and series from the whole playlist (also titles never opened); live channels
+   as before.
+5. Open a movie that exists in several qualities or languages: "Source" lists all of them; play one. A series in several
+   languages: "Language" shows the others.
+6. Settings > Parental control on (hide adult titles): adult categories disappear from the categories page; Browse lists have no
+   adult titles.
+7. Import a Letterboxd file (Settings > lists): the toast counts titles found in the whole playlist.
+
+### T-108f device test steps
+
+Release build (memory mode; a playlist that fits):
+1. Load and reload a normal playlist: everything as before; the log has **no** "Database mode" line; Settings > Memory: no
+   database size increase.
+
+Test build (database mode for every playlist):
+2. Add or reload a playlist: no language question; the log shows "Database mode (test build): N live, N movies, N series; N
+   titles in memory (… MB of … MB budget), N only in the database" and "Speed S7: database written …". Please send both.
+3. Home: rows filled; "Newly added" row shows the newest titles; Continue watching, My list, favorites and history complete.
+4. Open a title from a category that is not in the Home rows, add it to My list and to favorites: Home shows it at once.
+5. Live TV, EPG, zapping, Sports Hub: as before.
+6. Close the app completely and start it again: the playlist appears as fast as before; "Database: …" line once.
+7. Optional, a really large playlist in the **release** build (one that showed the language question or "too big"): it loads
+   without the question; "Database mode: …" line (without "(test build)").
+8. Optional, nearly full storage: "not enough free storage" message, the previous playlist stays.
+
+### T-108g device test steps
+
+1. Install the test APK **over** an older test build that has a loaded playlist (same app id `com.ipvio.stream.test`): the
+   first start shows the playlist without a download; the log shows "Database mode: database built from the stored list (no
+   download)" and then "Database mode (test build): …". Favorites, history, resume points and My list are unchanged.
+2. Settings > Memory: the old playlist files are still there ("Playlist cache" did not shrink: clean-up is off).
+3. Optional (adb): delete `files/pl_<number>.db` of the test build and restart: the database is rebuilt from the stored list,
+   no download.
+4. Optional: airplane mode, delete the database as in 3 and remove `pl_<number>.m3u.gz`: the start downloads (or shows the
+   network error) and the app does not close.
+
+Each step: **not device tested.**
+
 ## Changes
 
 TBD per stage (see the table). This planning step changes only documentation:
@@ -743,7 +869,12 @@ TBD per stage (see the table). This planning step changes only documentation:
   E4, E12 numbers; covering index plan). Android files only syntax-checked locally (no `android.jar`). CI run 46762581561
   (workflow_dispatch on 0c2a828): build and all unit tests green, artifact `ipvio-stream-debug`.
   No device test. Behaviour check: 111 markers, 0 missing (new B-050).
-- Stages T-108e (other screens) to T-108g: not run.
+- T-108e rest, T-108f, T-108g (2026-12-01): `CatalogModeLogicTest` 8/8 and `CatalogScreensLogicTest` 5/5 (new), with every
+  JVM test class that compiles without Android (107 classes, 702 tests, among them `BrowseDbLogicTest`, `CatalogLogicTest`,
+  `CatalogReadLogicTest`, `CatalogLiveLogicTest`, `LangMergeLogicTest`, the parser tests) run locally with the Kotlin 2.0.21
+  compiler of the Gradle installation and JUnit 4.13.2: all green. Android files not compiled locally (no `android.jar`); CI:
+  see WORK_STATE. Behaviour check: 124 markers, 0 missing (B-047 changed, new B-051, B-052, B-053). Protected check against
+  `origin/dev`: no change in protected identifiers. No device test.
 
 ## Status
 
@@ -754,5 +885,7 @@ on the branch (read API `Catalog`, packed search keys memory-mapped, Diagnostics
 database); not device tested. T-108d done on the branch (live channels, EPG addresses and catch-up details from the database,
 memory check, "Database live test" line in the test build; nothing outside the test probe reads it); not device tested.
 T-108e first part done on the branch (Browse pages from the database in the test build, schema 2); not device tested.
+T-108e rest, T-108f and T-108g done on the branch in one run (database mode for lists too big for memory, its screens, update
+path, clean-up built but off); not device tested.
 Next: maintainer runs the T-108b, T-108c, T-108d and T-108e device test steps and sends the "Database …", "Search keys test" and
 "Database live test" lines; then T-108e (Movies and Series screens page from the database).

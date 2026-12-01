@@ -1329,7 +1329,7 @@ object PlaylistStore {
         val keep: ((Item) -> Boolean)? = if (window != null) keepNone else null
         val t0 = SpeedLog.now()
         val parsed = try {
-            readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard(), sink, keep) }
+            readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard(), keep = keep, sink = sink) }
         } catch (e: Throwable) {
             cw?.abort()
             throw e

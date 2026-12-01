@@ -328,10 +328,10 @@ object M3uParser {
      * [sink] (T-108b): also receives every title as it is created (the playlist database writer); null = not used.
      */
     fun parseStream(
-        reader: java.io.Reader, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null, sink: ((Item) -> Unit)? = null,
-        keep: ((Item) -> Boolean)? = null
+        reader: java.io.Reader, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null,
+        keep: ((Item) -> Boolean)? = null, sink: ((Item) -> Unit)? = null
     ): ParsedPlaylist =
-        LinePump(reader).use { parseLines(it.lines(), hidden, check, sink, keep) }
+        LinePump(reader).use { parseLines(it.lines(), hidden, check, keep, sink) }
 
     /** Quick pass without creating titles: how many titles and how much data per language (for the language selection). */
     fun scanStream(reader: java.io.Reader, check: (() -> Unit)? = null): PlaylistScan =
@@ -495,8 +495,8 @@ object M3uParser {
      * [sink] (T-108b) gets every title that goes into the result, in the same order (series at the end).
      */
     fun parseLines(
-        lines: Sequence<String>, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null, sink: ((Item) -> Unit)? = null,
-        keep: ((Item) -> Boolean)? = null
+        lines: Sequence<String>, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null,
+        keep: ((Item) -> Boolean)? = null, sink: ((Item) -> Unit)? = null
     ): ParsedPlaylist {
         val pool = StringPool()
         val langOf = LangOf(pool)
