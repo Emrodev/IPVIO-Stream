@@ -21,9 +21,11 @@ stub of `Item`); not run through Gradle or CI yet. Behaviour check run (see repo
 Not done: Diagnostics timing lines (needs an app change; proposed as the first commit of T-108b); device baseline S1–S10 (no
 old device, question 7).
 
-**Next step:** maintainer confirms (1) proposed final schema, (2) packed search keys instead of FTS4/`LIKE` (R5), (3) timing
-lines as the first commit of T-108b, and sends 1–2 "Memory budget … MB, heap … MB" lines from affected users if available.
-Then ADR 0007 to "Accepted" and T-108b in a new chat.
+**Decided (maintainer left the choice to the assistant):** proposed final schema, packed search keys instead of FTS4/`LIKE`,
+timing lines as the first commit of T-108b; user heap lines optional. ADR 0007 is "Accepted".
+
+**Next step:** T-108b in a new chat (Opus 5.5, effort high): first the Diagnostics timing lines on the old path, then
+`CatalogDb`, `CatalogWriter`, `CatalogLogic` with the schema from the task file, switch off.
 
 
 ## HANDOFF 2026-12-01 (T-108) – read this first

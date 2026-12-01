@@ -289,6 +289,18 @@ parse time without a device. Precomputing rank columns adds about 2.6 s on the h
 - No FTS4 table; search through packed keys (R5).
 - SQL limited to SQLite 3.9.2 (R4).
 
+### Decisions after T-108a (2026-12-01)
+
+The maintainer left these choices to the assistant ("you decide"). Decided as recommended:
+1. **Schema:** the proposed final schema above is used in T-108b (episodes as one block per series, address prefixes split,
+   rank columns per paged sort order, counts in `meta`, SQL limited to SQLite 3.9.2).
+2. **Search:** packed search keys (R5), no FTS4 table, no `LIKE` search. Memory-mapping is measured in T-108c; if it is slow,
+   the keys are read into one byte array (9 MB at 500,000 titles).
+3. **Timing lines:** added as the first commit of T-108b (Diagnostics, numbers only, no addresses), on the old path first.
+4. **Heap sizes of users:** optional; T-108b does not wait for them.
+
+ADR 0007 is "Accepted" with these decisions.
+
 ### Not done in T-108a
 
 - **Diagnostics timing lines** (S1–S10 on the old path): not added, because the maintainer asked for no app change in this
@@ -363,5 +375,5 @@ TBD per stage (see the table). This planning step changes only documentation:
 ## Status
 
 Needs maintainer approval before implementation of each stage (storage format, IPTV core, CLAUDE.md sections 5 and 6).
-Option C approved in principle by the maintainer on 2026-12-01. T-108a done (measurements, no app change). Next: maintainer
-confirms the schema proposal and R5 (packed search keys), then T-108b.
+Option C approved in principle by the maintainer on 2026-12-01. T-108a done (measurements, no app change); decisions recorded in
+"Decisions after T-108a". Next: T-108b (first commit: timing lines).

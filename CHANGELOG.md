@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Internal: plan to store playlist titles in an on-device database instead of working memory, so very large playlists load on devices with little memory (T-108, ADR 0007, proposed). No app change yet.
+- Internal: plan to store playlist titles in an on-device database instead of working memory, so very large playlists load on devices with little memory (T-108, ADR 0007, accepted). No app change yet.
 - Internal: T-108a measurements for the playlist database (memory per title today, database size, search and paging speed, limits of Android 7) with a measurement test and script. No app change.
 
 ## 1.5.4 (versionCode 20)

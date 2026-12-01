@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-01, task T-108). Becomes "Accepted" after the measurements and answers of T-108a. Supersedes ADR 0003 for
+Accepted (2026-12-01, after the measurements of T-108a; choices left to the assistant by the maintainer). Supersedes ADR 0003 for
 playlist titles only.
 
 ## Context
@@ -37,7 +37,7 @@ JVM and host measurements, no device (details: `docs/tasks/T-108-playlist-databa
   precomputed rank columns.
 - Search: packed search keys recommended instead of FTS4 or `LIKE` (same results as today, faster than `LIKE`).
 
-The status stays "Proposed" until the maintainer confirms the schema proposal and the search choice.
+Decided: the proposed final schema and packed search keys (task file, "Decisions after T-108a").
 
 ## Consequences
 
