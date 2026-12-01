@@ -92,6 +92,10 @@ internal fun TransferSection(ctx: Context) {
     }
     UndoRestoreRow(ctx)
     if (DriveSync.available()) DriveSection(ctx)
+    else {
+        SectionTitle("Google Drive")
+        Hint("Google Drive benötigt eine Konfiguration für diese App-Version.")
+    }
 }
 
 /** QR code (black on white, with a border – so phone cameras also read it on a dark screen). */

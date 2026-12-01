@@ -2,6 +2,14 @@ package com.ipvio.stream
 
 // Translations part H (addendum 17): history, replay, delay, frame rate, technical info, OpenSubtitles, update, recommendations
 val DictH = """
+Jahresbereich¦Year range
+Ab Jahr¦From year
+Bis Jahr¦To year
+Xtream am Handy bearbeiten¦Edit Xtream on phone
+Xtream-Verbindung wird geprüft …¦Checking the Xtream connection …
+Xtream-Verbindung nicht bestätigt.¦Could not verify the Xtream connection.
+Xtream-Handyseite nicht verfügbar. Netzwerk prüfen.¦The phone editor is unavailable. Check the network connection.
+Google Drive benötigt eine Konfiguration für diese App-Version.¦Google Drive requires configuration for this app build.
 Verlauf¦History¦Geçmiş¦Povijest¦Povijest¦Istorija¦Historial¦Historique¦Cronologia
 Verlauf · Filme¦History · Movies¦Geçmiş · Filmler¦Povijest · Filmovi¦Povijest · Filmovi¦Istorija · Filmovi¦Historial · Películas¦Historique · Films¦Cronologia · Film
 Verlauf · Serien¦History · Series¦Geçmiş · Diziler¦Povijest · Serije¦Povijest · Serije¦Istorija · Serije¦Historial · Series¦Historique · Séries¦Cronologia · Serie

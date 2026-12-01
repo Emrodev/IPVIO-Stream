@@ -165,6 +165,19 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <p>${t("Die Schlüssel gehören nur dir. Gib sie nicht weiter.", "The keys are yours alone. Do not share them.")}</p></body></html>"""
     }
 
+    internal fun xtreamEditPage(li: Int, failed: Boolean = false): String {
+        fun t(de: String, en: String) = tr(li, de, en)
+        val problem = if (failed) "<p>${t("Xtream-Verbindung nicht bestätigt.", "Could not verify the Xtream connection.")}</p>" else ""
+        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NexoTV</title><style>$CSS</style></head><body>
+<h1>${t("Xtream am Handy bearbeiten", "Edit Xtream on phone")}</h1>$problem
+<form method="post" action="/xtream-edit">
+<label>${t("Code vom Fernseher", "Code from the TV")}<input name="code" inputmode="numeric" maxlength="4" required></label>
+<label>${t("Server (z. B. http://example.com:8080)", "Server (e.g. http://example.com:8080)")}<input name="host" autocapitalize="off" spellcheck="false" required></label>
+<label>${t("Benutzername", "Username")}<input name="user" autocapitalize="off" required></label>
+<label>${t("Passwort", "Password")}<input name="pass" type="password" required></label>
+<button type="submit">${t("Übernehmen", "Apply")}</button></form></body></html>"""
+    }
+
     /** Transfer: download a backup (optionally with playlists) or restore a backup. */
     fun transferPage(li: Int): String {
         fun t(a: String, b: String) = tr(li, a, b)
@@ -254,6 +267,8 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     private val fails = java.util.concurrent.atomic.AtomicInteger(0)
     @Volatile private var lockedAt = 0L
     val code: String = PhoneImportLogic.newCode(SecureRandom())
+    /** Set only for the selected playlist's temporary phone editor. Runs on the connection's worker. */
+    internal var onXtreamEdit: ((PhoneInput) -> Boolean)? = null
     @Volatile var port: Int = 0
         private set
 
@@ -412,6 +427,22 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         val feats = PhoneImportLogic.Features(saveUpload != null, backup != null, crash != null, onEpg != null, onList != null, onKeys != null, onVpn != null)
         val r: Reply = when (h.method + " " + h.path) {
             "GET /" -> html(200, PhoneImportLogic.page(li, feats))
+            "GET /xtream-edit" -> if (onXtreamEdit != null) html(200, PhoneImportLogic.xtreamEditPage(li))
+                else html(404, PhoneImportLogic.message(li, "bad"))
+            "POST /xtream-edit" -> {
+                val edit = onXtreamEdit
+                val form = runCatching { PhoneImportLogic.parseForm(readSmall(ins, h.len).orEmpty()) }.getOrDefault(emptyMap())
+                when (val c = if (edit == null) 404 else codeOk(form["code"])) {
+                    200 -> {
+                        val input = PhoneImportLogic.toInput(form)?.takeIf { it.isXtream }
+                        if (input != null && edit?.invoke(input) == true) html(200, PhoneImportLogic.message(li, "ok"))
+                        else html(400, PhoneImportLogic.xtreamEditPage(li, failed = true))
+                    }
+                    403 -> html(c, PhoneImportLogic.message(li, "code"))
+                    429 -> html(c, PhoneImportLogic.message(li, "lock"))
+                    else -> html(c, PhoneImportLogic.message(li, "bad"))
+                }
+            }
             "POST /send" -> {
                 val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
                 when (val c = codeOk(f["code"])) {

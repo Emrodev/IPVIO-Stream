@@ -148,7 +148,7 @@ fun LiveBanner(item: Item?, title: String, number: Int, epg: List<EpgEntry>, mod
     }
 }
 
-/** T-069: channels by id and by category of the last channel list opened in the player; emptied by [ScreenCaches]. */
+/** Raw channel indexes used by the guide and the player list, emptied by [ScreenCaches]. */
 internal object ChannelOverlayCache {
     val byId = LastResults<Map<String, Item>>(max = 1)
     val groups = LastResults<Map<String, List<Item>>>(max = 1)
@@ -174,7 +174,8 @@ fun ChannelOverlay(
     val byId = remember(liveAll) { ChannelOverlayCache.byId.get(liveAll) { liveAll.associateBy { it.id } } }
     val bundleOn = General.bundleLive
     val autoGenres = LiveSettings.genres && AppSettings.ipvioFilter
-    val hidden = HiddenCats.list.toSet()
+    val hiddenNames = HiddenCats.list.toList()
+    val hidden = remember(hiddenNames) { hiddenNames.toHashSet() }
     val groups = remember(liveAll, bundleOn, LiveSettings.genres, autoGenres, hidden, CatOrder.version) {
         val genres = if (LiveSettings.genres) LiveGenre.listed(liveAll, autoGenres).filterKeys { it !in hidden } else emptyMap()
         if (autoGenres) genres else {

@@ -1,7 +1,7 @@
 # Google Drive device sync (optional)
 
 NexoTV can sync its data between devices over the user's Google Drive
-(Settings > Storage > Google Drive). Every device uploads only its own file, so no device overwrites another one.
+(Settings > Storage > Backup > Google Drive). Every device uploads only its own file, so no device overwrites another one.
 Restoring is always a manual step: pick a backup, see what it contains, choose the areas, confirm.
 
 What travels:
@@ -20,7 +20,7 @@ The app uses the scope `https://www.googleapis.com/auth/drive.file` to access th
 It keeps the original **IPVIO Stream Sync** folder name so existing backups can still be found.
 (The hidden app folder, scope `drive.appdata`, is refused by Google in the TV sign-in with `invalid_scope`.)
 
-Without the two values below the Google Drive section stays hidden. The transfer over Wi-Fi
+Builds without the two values below show a configuration message in the Google Drive section. The transfer over Wi-Fi
 (Settings > Storage > Transfer over Wi-Fi) always works without any setup.
 
 ## Setup (once, free)
@@ -43,8 +43,8 @@ GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-...
 ```
 
-6. Build the app again. Settings > Storage now shows **Google Drive > Connect with Google**.
+6. Build the app again. Settings > Storage > Backup shows **Google Drive > Connect with Google**.
 
 For this client type Google does not treat the client secret as a real secret (it is part of every APK), but keep it
 out of the repository anyway. Since 1.4.3 the release build gets the two values from the GitHub secrets
-`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, so the official release APK shows the Google Drive section. Your own builds need the values above.
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Set both repository secrets for the NexoTV fork's **Personal release** workflow as well. Use the Google account and OAuth client previously used for existing backups.
