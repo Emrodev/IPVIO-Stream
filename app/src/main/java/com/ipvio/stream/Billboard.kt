@@ -122,7 +122,11 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
         }
         // Gradients: strong on the left (text), at the bottom into the background (rows), subtle at the top
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.24f to Bg.copy(alpha = .94f), 0.48f to Bg.copy(alpha = .5f), 0.72f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent, 0.58f to Bg.copy(alpha = .82f), 0.78f to Bg)))
+        // The lower part of the video may contain subtitles rendered into the picture.
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent,
+            0.58f to Bg.copy(alpha = if (hole) .20f else .82f), 0.78f to (if (hole) Bg.copy(alpha = .30f) else Bg)
+        )))
         // Optional extra darkening (search): white text stays readable on bright scene images
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
     }

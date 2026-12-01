@@ -476,7 +476,8 @@ private fun DetailScreenFull(
                 0.8f to Color.Transparent, 0.91f to Color.Transparent, 1f to if (blendEdges) Bg else Color.Transparent
             )))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                0f to Bg.copy(alpha = if (blendEdges) 1f else .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg
+                0f to Bg.copy(alpha = if (blendEdges) 1f else .5f), 0.2f to Color.Transparent,
+                0.55f to Bg.copy(alpha = if (trailerPlaying) .20f else .78f), 0.8f to (if (trailerPlaying) Bg.copy(alpha = .30f) else Bg)
             )))
         }
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = 36.dp)) {
