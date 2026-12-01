@@ -98,8 +98,9 @@ object TrailerLogic {
         return "&hl=$l" + if (captions) "&cc_load_policy=1&cc_lang_pref=$l" else ""
     }
 
-    /** Subtitles are wanted when the trailer is not in the app language (unknown language counts as foreign). */
-    fun wantCaptions(trailerLang: String?, ui: String): Boolean = !trailerLang.equals(ui, ignoreCase = true)
+    /** Request Polish captions even if TMDB labels the trailer as Polish. Other languages use captions for foreign trailers. */
+    fun wantCaptions(trailerLang: String?, ui: String): Boolean =
+        ui.equals("pl", ignoreCase = true) || !trailerLang.equals(ui, ignoreCase = true)
 
     fun embedHtml(key: String?, host: String = NOCOOKIE, origin: String = host, preview: Boolean = false, lang: String = ""): String? {
         if (!validKey(key)) return null

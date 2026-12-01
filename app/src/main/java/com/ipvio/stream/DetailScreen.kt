@@ -597,7 +597,7 @@ private fun DetailScreenFull(
                                     trailerMenu = false
                                     if (i == 0) trailerInApp = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
-                                if (trailerInApp) TrailerDialog(item, previewYear, meta?.trailerKey, youtubeInApp = !General.trailerPreview,
+                                if (trailerInApp) TrailerDialog(item, previewYear, meta?.trailerKey, meta?.trailerLang, youtubeInApp = !General.trailerPreview,
                                     onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
                                 // Other qualities of this movie (bundled entries, see VodBundle)
                                 val qVariants = remember(item.id, General.bundleVod) { if (General.bundleVod) VodBundle.variants(item) else emptyList() }

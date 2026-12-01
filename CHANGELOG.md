@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The Recently added movies row combines quality variants of the same film. A new variant moves the grouped film up the list, and the other qualities remain available in the film details.
+- YouTube trailers request Polish captions in the Polish interface, and the preview keeps the lower edge of the captioned player visible.
 - Live TV groups provider variants with superscript quality labels and recognises channel numbers with or without a space. Channel and category names in the player use the same display settings as the guide.
 - The player's channel list opens the highlighted programme description with Right, then OK. The channel name appears beside Read more, and the list stays open while the description is being read.
 - Holding Play/Pause during live playback opens the current programme description. A short press retains the playback control.

@@ -159,7 +159,9 @@ private fun ofSource(items: List<Item>, k: Int): List<Item> {
 private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Boolean)? = null): List<Item> {
     val minR = RATING_VALUES[k.minRi]
     // The same movie in several qualities: only the best one is listed (VodBundle keeps the others for the detail page)
-    val src = if (k.bundleVod) VodBundle.of(ofSource(items, k.source)) else ofSource(items, k.source)
+    val source = ofSource(items, k.source)
+    val bundle = if (k.bundleVod) VodBundle.of(source) else null
+    val src = bundle?.list ?: source
     val f = src.filter { i ->
         if (keep != null && !keep(i)) return@filter false
         val m = MetaRepo.cached(i)
@@ -173,7 +175,7 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Bool
         (k.genre == null || k.genre in genres) && (k.notGenres.isEmpty() || genres.none { it in k.notGenres })
     }
     return when (k.sort) {
-        0 -> RecentSortLogic.newestFirst(f) { it.added }   // #22: provider's added date, playlist order without dates
+        0 -> RecentSortLogic.newestFirst(f) { bundle?.addedAt(it) ?: it.added }
         1 -> f.sortedByCached(true) { MetaRepo.cached(it)?.votes ?: -1 }
         2 -> f.sortedByCached(true) { MetaRepo.cached(it)?.score() ?: -1.0 }
         3 -> f.sortedByCached(false) { MetaRepo.cached(it)?.score() ?: 99.0 }

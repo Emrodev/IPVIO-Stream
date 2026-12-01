@@ -60,7 +60,10 @@ private const val ATTEMPT_MS = 10_000L
  * embedded playback fails. [youtubeInApp] preserves the external YouTube action for the automatic trailer setting.
  */
 @Composable
-fun TrailerDialog(item: Item, year: Int?, key: String?, youtubeInApp: Boolean, onClose: () -> Unit, onOpenExternal: () -> Unit) {
+fun TrailerDialog(
+    item: Item, year: Int?, key: String?, trailerLang: String?, youtubeInApp: Boolean,
+    onClose: () -> Unit, onOpenExternal: () -> Unit,
+) {
     var filmwebMedia by remember(item.id) { mutableStateOf<String?>(null) }
     var lookupDone by remember(item.id) { mutableStateOf(false) }
     var attempt by remember(item.id) { mutableStateOf(0) }
@@ -68,7 +71,11 @@ fun TrailerDialog(item: Item, year: Int?, key: String?, youtubeInApp: Boolean, o
         filmwebMedia = FilmwebCatalog.trailer(item, year)
         lookupDone = true
     }
-    val ways = remember(filmwebMedia, key, youtubeInApp) { TrailerLogic.playbackAttempts(filmwebMedia, key.takeIf { youtubeInApp }) }
+    val ui = Lang.code()
+    val lang = TrailerLogic.langParams(ui, TrailerLogic.wantCaptions(trailerLang, ui))
+    val ways = remember(filmwebMedia, key, youtubeInApp, lang) {
+        TrailerLogic.playbackAttempts(filmwebMedia, key.takeIf { youtubeInApp }, lang = lang)
+    }
     val way = ways.getOrNull(attempt)?.takeIf { lookupDone }
     val playing = remember(item.id, way) { mutableStateOf(false) }
     val external = {

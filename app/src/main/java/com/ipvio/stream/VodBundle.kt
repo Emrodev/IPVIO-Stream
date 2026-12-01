@@ -1,19 +1,29 @@
 package com.ipvio.stream
 
-/** Result of the last movie bundling ([VodBundleLogic]), so the detail page can offer the other qualities. */
+/** Movie groups for the catalogue and the recent row, available to the detail page. */
 object VodBundle {
-    @Volatile private var forList: List<Item>? = null
-    @Volatile private var result: VodBundleLogic.Result? = null
+    private class Cached(val source: List<Item>, val result: VodBundleLogic.Result)
+    @Volatile private var browse: Cached? = null
+    @Volatile private var recentVariants: Map<String, List<Item>> = emptyMap()
 
-    /** Bundled list; computed once per source list (the browse screen calls this off the main thread). */
-    fun of(items: List<Item>): List<Item> {
-        val r = if (items === forList) result else null
-        if (r != null) return r.list
+    /** Bundled catalogue, computed off the main thread. */
+    fun of(items: List<Item>): VodBundleLogic.Result {
+        browse?.takeIf { it.source === items }?.let { return it.result }
         val n = VodBundleLogic.bundle(items)
-        forList = items; result = n
-        return n.list
+        browse = Cached(items, n)
+        return n
+    }
+
+    /** Group before applying the row limit, and keep the variants of the cards that can be opened. */
+    fun newest(items: List<Item>, limit: Int): List<Item> {
+        val bundle = VodBundleLogic.bundle(items)
+        val row = RecentSortLogic.newestN(bundle.list, limit, bundle::addedAt)
+        recentVariants = buildMap {
+            for (item in row) bundle.variants[item.id]?.let { put(item.id, it) }
+        }
+        return row
     }
 
     /** Other qualities of [item], best first; empty when there is only one version. */
-    fun variants(item: Item): List<Item> = result?.variants?.get(item.id).orEmpty()
+    fun variants(item: Item): List<Item> = browse?.result?.variants?.get(item.id) ?: recentVariants[item.id].orEmpty()
 }

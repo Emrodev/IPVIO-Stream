@@ -112,7 +112,8 @@ fun TrailerPreview(
         started = true
     }
     val ui = Lang.code()
-    val lang = TrailerLogic.langParams(ui, TrailerLogic.wantCaptions(trailerLang, ui))
+    val captions = TrailerLogic.wantCaptions(trailerLang, ui)
+    val lang = TrailerLogic.langParams(ui, captions)
     val ways = remember(filmwebMedia, key, lang) { TrailerLogic.playbackAttempts(filmwebMedia, key, preview = true, lang = lang) }
     val way = ways.getOrNull(attempt)?.takeIf { run && started && !done }
     var playing by remember(item.id, way) { mutableStateOf(false) }
@@ -151,7 +152,8 @@ fun TrailerPreview(
             box = lc.boundsInRoot()
             val b = lc.boundsInWindow()
             val loc = IntArray(2).also { content.getLocationInWindow(it) }
-            val extra = (b.height * EXTRA_HEIGHT).toInt()
+            // YouTube positions captions in the player viewport, including the bottom edge normally cropped here.
+            val extra = if (captions && !way.filmweb) 0 else (b.height * EXTRA_HEIGHT).toInt()
             val lp = FrameLayout.LayoutParams(b.width.toInt(), b.height.toInt() + extra).apply {
                 leftMargin = b.left.toInt() - loc[0]; topMargin = b.top.toInt() - loc[1] - extra / 2
             }
