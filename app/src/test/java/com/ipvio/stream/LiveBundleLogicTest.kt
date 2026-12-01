@@ -4,6 +4,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LiveBundleLogicTest {
+    @Test fun rawGoesLastEvenWhenItAlsoAdvertisesUhd() {
+        val rawUhd = channel("raw-uhd", "PL RAW | Zoom TV ᵁᴴᴰ", "PL| OGÓLNE HD/RAW")
+        val rawGroup = channel("raw-group", "Zoom TV", "PL| OGÓLNE ᴿᴬᵂ").copy(quality = "4K")
+        val hd = channel("hd", "PL| Zoom TV ᴴᴰ", "PL| OGÓLNE HD/RAW").copy(quality = "4K")
+        val fhd = channel("fhd", "Zoom TV FHD", "PL| OGÓLNE")
+        val uhd = channel("uhd", "PL: Zoom TV 4K", "PL| OGÓLNE")
+        val channels = listOf(rawUhd, rawGroup, hd, fhd, uhd)
+        val expected = listOf(uhd, fhd, hd, rawUhd, rawGroup)
+
+        val bundle = LiveBundleLogic.bundle(channels)
+        assertEquals(listOf(uhd), bundle.list)
+        assertEquals(expected, bundle.variants.getValue("uhd"))
+        assertEquals(expected, LiveBundleLogic.variantsOf(hd, channels))
+        assertEquals(listOf("UHD", "FHD", "HD", "UHD · RAW", "RAW"), expected.map(LiveBundleLogic::variantLabel))
+        assertEquals(7, LiveBundleLogic.rank("Film UHD RAW", null))
+    }
+
     @Test fun qualityGroupsAndStreamsKeepTheBestVariantFirst() {
         val raw = channel("raw", "TVN24 RAW", "Informacyjne HD/RAW").copy(quality = "HD")
         val hd = channel("hd", "TVN24 HD", "Informacyjne HD/RAW").copy(quality = "4K")

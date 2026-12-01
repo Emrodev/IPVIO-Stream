@@ -30,13 +30,14 @@ object LiveBundleLogic {
     fun displayName(title: String): String = QUALITY.replace(normalizeQualityLabels(title), " ").replace(EMPTY_BRACKETS, "")
         .replace(SPACES, " ").trim(' ', '|', '/', '–', '—', '-', '_', ':').ifBlank { title }
 
-    private fun isRaw(title: String): Boolean = QUALITY.findAll(title).any { it.value.equals("RAW", ignoreCase = true) }
+    private val RAW = Regex("""(?i)(?<![\p{L}0-9])raw(?![\p{L}0-9])""")
+
+    private fun isRaw(title: String): Boolean = RAW.containsMatchIn(title)
 
     fun variantLabel(item: Item): String {
         val title = normalizeQualityLabels(item.title)
-        val raw = isRaw(title)
-        val resolution = resolutionRank(title)
-        val label = when (resolution ?: if (raw) null else resolutionRank(item.quality.orEmpty())) {
+        val raw = isRawVariant(item, title)
+        val label = when (resolutionRank(title) ?: if (raw) null else sourceResolution(item)) {
             8 -> "8K"
             7 -> "UHD"
             5 -> "FHD"
@@ -46,6 +47,32 @@ object LiveBundleLogic {
         }
         if (raw) return label?.let { "$it · RAW" } ?: "RAW"
         return label ?: item.quality ?: item.title
+    }
+
+    // A mixed "HD/RAW" group says nothing about which streams are raw. A dedicated RAW group does.
+    private fun isRawVariant(item: Item, title: String): Boolean {
+        if (isRaw(title) || isRaw(normalizeQualityLabels(item.quality.orEmpty()))) return true
+        val group = normalizeQualityLabels(item.group)
+        return isRaw(group) && resolutionRank(group) == null
+    }
+
+    private fun sourceResolution(item: Item): Int? =
+        resolutionRank(normalizeQualityLabels(item.quality.orEmpty()))
+            ?: resolutionRank(normalizeQualityLabels(item.group))
+
+    /** RAW is a source type, so even a stream marked "UHD RAW" follows the regular variants. */
+    fun liveRank(item: Item): Int {
+        val title = normalizeQualityLabels(item.title)
+        if (isRawVariant(item, title)) return 0
+        return resolutionRank(title) ?: sourceResolution(item) ?: 3
+    }
+
+    /** Same grouping rules when the player needs the alternatives to a channel already on screen. */
+    fun variantsOf(item: Item, channels: List<Item>): List<Item> {
+        val base = baseName(item.title)
+        if (base.isEmpty()) return emptyList()
+        val bundle = bundle(channels.filter { baseName(it.title) == base })
+        return bundle.variants.values.firstOrNull { group -> group.any { it.id == item.id } }.orEmpty()
     }
 
     /** Keep channel switching on the grouped list when the viewer selects another stream for one row. */
@@ -138,7 +165,7 @@ object LiveBundleLogic {
         val variants = HashMap<String, List<Item>>()
         for (g in groups) {
             if (g.size == 1) { out.add(g[0]); continue }
-            val sorted = g.sortedByDescending { rank(it.title, it.quality) }
+            val sorted = g.map { it to liveRank(it) }.sortedByDescending { it.second }.map { it.first }
             out.add(sorted[0])
             variants[sorted[0].id] = sorted
         }

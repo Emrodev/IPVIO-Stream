@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Live channel variants put UHD, FHD and HD before RAW, including streams tagged with both a resolution and RAW. The TV guide uses the schedule from another variant when the selected stream has no upcoming programmes.
+- The player channel list keeps its position when programme information and the Read more button appear.
+- Live TV includes a Polsat Box lineup category based on the published satellite channel positions. It lists matching channels from the active playlists.
 - Background trailers fade into the page on the left and toward the bottom on the home and details screens. Filmweb previews also soften those edges on supported devices.
 - The Recently added movies row combines quality variants of the same film. A new variant moves the grouped film up the list, and the other qualities remain available in the film details.
 - YouTube trailers request Polish captions in the Polish interface, and the preview keeps the lower edge of the captioned player visible.

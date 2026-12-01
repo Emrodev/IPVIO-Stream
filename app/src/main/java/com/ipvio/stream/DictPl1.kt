@@ -146,6 +146,7 @@ Weiterschauen¦Oglądaj dalej
 Mehr Infos¦Więcej informacji
 Favoriten¦Ulubione
 Alle Sender¦Wszystkie kanały
+Polsat-Box-Senderliste¦Układ Polsat Box
 Noch keine Favoriten. Sender mit OK (gedrückt halten) oder der Menü-Taste als Favorit markieren.¦Brak ulubionych. Oznacz kanały jako ulubione, przytrzymując OK lub naciskając klawisz Menu.
 Keine Sender¦Brak kanałów
 Violett & Türkis¦Fiolet i turkus

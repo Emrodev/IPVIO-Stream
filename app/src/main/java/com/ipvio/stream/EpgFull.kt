@@ -7,6 +7,13 @@ object EpgFull {
     private val cache = LruCache<String, Pair<Long, List<EpgEntry>>>(300)
     fun trim() = cache.clear()
 
+    suspend fun get(item: Item, variants: List<Item>): List<EpgEntry> {
+        if (variants.isEmpty()) return get(item)
+        return withContext(Dispatchers.Default) {
+            channelSchedule(item, variants, System.currentTimeMillis() / 1000, Xmltv::forItem) { get(it) }
+        }
+    }
+
     /**
      * Program of a channel: from 1 h back, for channels with archive (catchup) as far back as the archive reaches.
      * First cache and loaded XMLTV (without network), then Xtream.

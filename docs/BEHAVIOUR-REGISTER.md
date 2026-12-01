@@ -284,3 +284,26 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `showLiveProgramme()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: play a channel with an EPG description. Press Play/Pause briefly and check pause and resume. Hold Play/Pause and verify that the current programme's description appears while the stream keeps playing.
 - Status: verified on the Android TV emulator with short and long media key events. AudioTrack reported paused, then started, and remained started after both long Play and long Play/Pause opened the description.
+
+### B-035 Quality order and shared EPG (T-095)
+
+- Expected: regular UHD, FHD and HD variants are offered ahead of RAW, including RAW streams with an explicit resolution. A channel without upcoming EPG uses programme information from another variant in its bundle.
+- Marker: `fun liveRank(item: Item): Int` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
+- Marker: `value = EpgFull.get(ch, variants)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps: load Zoom TV with UHD, FHD, HD and UHD RAW streams, in RAW-first playlist order. Supply EPG only on the FHD stream. In the guide, check the schedule and hold OK on the channel name to inspect the quality order.
+- Status: verified the menu order and the FHD schedule on the UHD row on an Android TV emulator.
+
+### B-036 In-player channel list keeps its position as EPG loads (T-095)
+
+- Expected: during live playback, Left opens the channel list. Pressing Down moves focus once. Loading the programme, showing Read more and changing the description keep the channel row positions. Right then OK opens the highlighted channel's full description.
+- Marker: `Box(Modifier.fillMaxWidth().height(readRowHeight)` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Test steps: open the player channel list with Left, with a channel without EPG selected. Press Down to a channel with a delayed description. Compare the highlighted row immediately after the key press and after the button appears.
+- Status: verified on an Android TV emulator with the TVN24 to Zoom TV transition and opened Zoom TV's full description.
+
+### B-037 Polsat Box lineup (T-095)
+
+- Expected: when matching channels exist, the guide and player channel list offer the Polsat Box lineup in its satellite order. Repeated positions for the same station use the first position. The layout uses channels visible to the current profile.
+- Marker: `if (polsatBox.isNotEmpty()) add(PolsatBoxOrder.KEY` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `activeCat == PolsatBoxOrder.KEY -> polsatBox` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Test steps: load a playlist containing Polsat, TV4, TVP 1, TVN7, TVN24 and Zoom TV in shuffled order. Select the lineup, check its order and start playback. Press Left and check that the player shows the same lineup. Choose Back to return to the guide.
+- Status: verified the channel order in the guide and the player channel list on an Android TV emulator. JVM tests cover aliases and exclusion of hidden and unmatched channels.

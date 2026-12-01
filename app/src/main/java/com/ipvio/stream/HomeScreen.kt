@@ -721,9 +721,9 @@ fun HomeScreen(
                         onClose = { runCatching { sideFocus.requestFocus() } },
                         position = guidePosition, onPosition = onGuidePosition, onLists = { onLiveLists(true) },
                         onArchive = onGuideArchive,
-                        onPickIn = { channel, list ->
+                        onPickIn = { channel, list, category ->
                             if (!DemoMode.active) {
-                                ZapContext.list = list; ZapContext.key = null
+                                ZapContext.list = list; ZapContext.key = category.takeIf { it == PolsatBoxOrder.KEY }
                                 onOpen(channel)
                             }
                         },
