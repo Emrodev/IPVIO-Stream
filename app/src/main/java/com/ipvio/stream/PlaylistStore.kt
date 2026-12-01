@@ -671,11 +671,13 @@ object PlaylistStore {
     ) {
         bumpGen(url)
         try {
+            val t0 = SpeedLog.now()
             val f = cacheFile(c, url)
             val t = tmp(f)
             BufferedOutputStream(FileOutputStream(t), 1 shl 16).use { PlaylistCacheIO.write(it, url, list, epg, order, counts, bytes, hidden) }
             f.delete()
             t.renameTo(f)
+            SpeedLog.since("S7", "stored list written", t0, list.size)   // T-108b
         } catch (e: Exception) {
         }
     }
@@ -1175,7 +1177,9 @@ object PlaylistStore {
             }
         }
         phase = "Titel werden eingelesen …"
+        val t0 = SpeedLog.now()
         val parsed = readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard()) }
+        SpeedLog.since("S7", "list read and parsed", t0, parsed.items.size)   // T-108b: download time not included
         return Built(parsed, hidden)
     }
 
@@ -1225,6 +1229,7 @@ object PlaylistStore {
         }
         primaryItems = filteredBySublist; primaryUrl = u; primaryEpg = epg; primaryOrder = order
         rebuild(c)
+        SpeedLog.firstTitles(items.size)   // T-108b: S1 timing line, once per app start
     }
 
     /** Set the active sublist for the playlist at [url] before it is loaded. [null] = full playlist. */
@@ -1909,13 +1914,17 @@ object PlaylistStore {
             loading = true; error = null
             phase = "Sprachauswahl wird angewendet …"; bytesRead = 0L; totalBytes = -1L; downloadDone = false
             val prev = shownHidden
+            val t0 = SpeedLog.now()   // T-108b: S8
             PlaylistDiag.log("languages", "hidden=${LangFilter.hidden.sorted()}")
             // Little memory free: release the old list first, otherwise old and new list would be in memory at once
             if (Mem.heapTight(0.45)) setItems(emptyList())
             val r = withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = true, ask = false) }
             when (r) {
                 // Re-parse further playlists with the new language selection
-                Local.OK -> { extras.clear(); withContext(Dispatchers.IO) { runCatching { loadExtras(c, network = false) }.onFailure { if (it is CancellationException) throw it } } }
+                Local.OK -> {
+                    extras.clear(); withContext(Dispatchers.IO) { runCatching { loadExtras(c, network = false) }.onFailure { if (it is CancellationException) throw it } }
+                    SpeedLog.since("S8", "language choice applied", t0, rawChannels.size)
+                }
                 Local.NONE -> return loadInner(c, u, false, false, false, false).let { true }
                 Local.FAILED -> {
                     // New selection does not fit: restore the old selection (and, if already released, parse again)

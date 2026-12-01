@@ -121,6 +121,21 @@ a small list (about 20,000 titles), on the weakest test device the maintainer ha
 - **Timing lines in Diagnostics** (`Diag.note`, numbers only, no addresses): start to first titles, category open, search,
   load parse and write time, and per screen the slowest database query. Added in T-108a to the **old** path first, so the
   baseline exists before anything changes; the new path writes the same lines.
+- **Timing lines added (T-108b, first commit, old path):** Settings > Diagnostics > Log, each line starts with "Speed".
+  Numbers only; never an address, a title or a search text.
+
+  | Line | Point | Where it is measured |
+  |---|---|---|
+  | `Speed S1: app start to first titles N ms, M titles` | S1 | process start (`Process.getStartElapsedRealtime`) to the first frame after the first titles were handed to the screens; once per app start. If Android started the process earlier for background work, the wait is included. |
+  | `Speed S2: category list filtered and sorted N ms, M titles` | S2 | Movies or Series category: filtering and sorting of the list (the part the database replaces); the screen time is the existing line `Opened Browse: N ms` |
+  | `Speed S4: search index built N ms, M titles` | S4 | first search after a load (index built once) |
+  | `Speed S4: search N ms, M hits` | S4 | one search after the typing pause (the 250 ms pause is not included) |
+  | `Speed S7: list read and parsed N ms, M titles` | S7 | reading the downloaded or stored list and parsing it; download time not included |
+  | `Speed S7: stored list written N ms, M titles` | S7 | writing `pl_<key>.bin` |
+  | `Speed S8: language choice applied N ms, M titles` | S8 | changing the language choice in Settings, until the new list is shown |
+
+  S5 (Home), S6 (back to the remembered title), S9 (zapping) and S10 (detail page) use the existing lines `Opened Tab 0`,
+  `Opened Browse`, `Opened Player` and `Opened Detail` (`ScreenTimer`); S3 (holding a key) needs `dumpsys gfxinfo`.
 - **A/B with the switch:** the internal switch (old path / database) makes old and new comparable on the same device and list.
 - **Maintainer runs:** same device, same playlist, three runs each, median written into the stage's table in this file.
   Frame drops: `adb shell dumpsys gfxinfo com.ipvio.stream` after scrolling (optional).

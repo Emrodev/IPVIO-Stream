@@ -432,7 +432,10 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     }
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
-        value = withContext(Dispatchers.Default) { filterAndSort(req.items, key) }.also { state.lastKey = key; state.lastList = it }
+        value = withContext(Dispatchers.Default) {
+            val t0 = SpeedLog.now()
+            filterAndSort(req.items, key).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
+        }.also { state.lastKey = key; state.lastList = it }
     }
     val list = listOrNull.orEmpty()
     val ready = listOrNull != null

@@ -148,7 +148,9 @@ fun SearchScreen(
     val index by produceState(SearchCache.get(all), all) {
         value = withContext(Dispatchers.Default) {
             if (Mem.heapTight(0.6)) Mem.trim(ctx)
-            try { SearchCache.build(all) } catch (e: OutOfMemoryError) {
+            // T-108b: S4 timing line, only when the index is really built (not when the kept one is reused)
+            val t0 = if (SearchCache.get(all) == null) SpeedLog.now() else -1L
+            try { SearchCache.build(all).also { if (t0 >= 0) SpeedLog.since("S4", "search index built", t0, all.size) } } catch (e: OutOfMemoryError) {
                 Mem.trim(ctx)
                 try { SearchCache.build(all) } catch (e2: OutOfMemoryError) { null }
             }
@@ -215,8 +217,10 @@ fun SearchScreen(
         // Also the de-duplication of movie versions runs here in the background (for short queries it can be tens of
         // thousands of hits, before it ran on the main thread while typing)
         value = q to withContext(Dispatchers.Default) {
+            val t0 = SpeedLog.now()
             // T-099: and one hit per movie or series across languages (the app language first)
             idx.find(q).let { (m, s, l) -> Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l) }
+                .also { SpeedLog.since("S4", "search", t0, it.first.size + it.second.size + it.third.size, "hits") }   // T-108b, no search text
         }
     }
     val searching = q.length >= 2 && found.first != q
