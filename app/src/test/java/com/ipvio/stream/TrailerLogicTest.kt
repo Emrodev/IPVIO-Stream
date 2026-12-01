@@ -157,9 +157,20 @@ class TrailerLogicTest {
         assertEquals("&hl=pl", TrailerLogic.langParams("pl", false))
         assertEquals("&hl=pl&cc_load_policy=1&cc_lang_pref=pl", TrailerLogic.langParams("pl", true))
         assertEquals("", TrailerLogic.langParams("p\"l", true))
-        assertFalse(TrailerLogic.wantCaptions("pl", "pl"))
+        assertTrue(TrailerLogic.wantCaptions("pl", "pl"))
+        assertFalse(TrailerLogic.wantCaptions("de", "de"))
         assertTrue(TrailerLogic.wantCaptions("en", "pl"))
         assertTrue(TrailerLogic.wantCaptions(null, "pl"))
         assertTrue(TrailerLogic.attempt(0, "dQw4w9WgXcQ", preview = true, lang = "&hl=pl")!!.html.contains("&hl=pl"))
+    }
+
+    @Test
+    fun youtubeAttemptsRequestPolishCaptionsInPreviewAndFullscreen() {
+        val lang = TrailerLogic.langParams("pl", TrailerLogic.wantCaptions("pl", "pl"))
+        for (preview in listOf(false, true)) {
+            val ways = TrailerLogic.playbackAttempts(null, "dQw4w9WgXcQ", preview = preview, lang = lang)
+            assertEquals(TrailerLogic.ATTEMPTS, ways.size)
+            assertTrue(ways.all { it.html.contains("&cc_load_policy=1&cc_lang_pref=pl") })
+        }
     }
 }

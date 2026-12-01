@@ -13,7 +13,10 @@ object VodBundleLogic {
         val list: List<Item>,
         /** Id of the shown entry → all versions, best first (only where there is more than one). */
         val variants: Map<String, List<Item>>,
-    )
+    ) {
+        /** A newly added version makes the film recent even when the highest quality was already in the catalogue. */
+        fun addedAt(item: Item): Long = variants[item.id]?.maxOf { it.added } ?: item.added
+    }
 
     /** Name without quality words, provider tag and language tag; "" when nothing is left. */
     fun baseName(title: String): String =
