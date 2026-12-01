@@ -277,3 +277,11 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `awaitListIdle()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps: 5, 9 and 10 in `docs/tasks/T-093-start-speed-and-live-stability.md`.
 - Status: not device tested.
+
+### B-034 The app does not close after the playlist has loaded (T-095)
+
+- Expected: after a cold start the playlist loads and the app stays open (1.5.3 closed with "Unsupported concurrent change during composition"). The diagnostics log still shows the load lines; the "Downloads" sidebar entry still appears when a download exists.
+- Marker: `onMain { history = DiagLogic.append(history, now, msg) }` in `app/src/main/java/com/ipvio/stream/Diag.kt`
+- Marker: `if (manager == null) startSoon(c)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Test steps: see `docs/tasks/T-095-crash-after-playlist-load-1.5.3.md`.
+- Status: not device tested.

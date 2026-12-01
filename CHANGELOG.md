@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: 1.5.3 could close by itself right after the playlist had loaded (Fire TV and Android). The diagnostics log was written by the playlist load and, at the same moment, by the download engine started while the sidebar was drawn. The log is now written on the main thread only, and the sidebar no longer starts the download engine while it is drawn (T-095, B-034). Not built, not device tested yet
 - Internal: guided full app audit in stages (`/app-audit`). T-094. No app change.
 - TV guide: the guide is stored on the device and shown right after a start; the guide file is downloaded again only when the stored copy is older than 12 hours, the guide address or the channels changed, or "Reload" is pressed in Settings > Live TV & guide. Before, the whole file was downloaded and read again at every start. A failed download keeps the shown guide (T-093, B-031). Not built, not device tested yet
 - Live TV: short drop-outs are retried at once and quietly (only the loading circle); "Connection lost – retrying" appears from the third try. Falling behind the live picture jumps back without a message. A channel whose provider ends the stream regularly keeps reconnecting in long sessions (before: it stopped after 30 ends). A frozen live picture reconnects after 10 s instead of 15 s. Movies and episodes are unchanged (T-093, B-032). Not built, not device tested yet

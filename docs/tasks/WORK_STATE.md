@@ -1,5 +1,7 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+Last update: 2026-12-01, T-095 (`docs/tasks/T-095-crash-after-playlist-load-1.5.3.md`): 1.5.3 closes after the playlist load (Reddit report, "Unsupported concurrent change during composition"). Cause: `Diag.history` written by the playlist load (IO thread) and by the download engine started during sidebar composition. Fix: `Diag` writes on the main thread only; `DownloadStore.hasAny` starts the engine after the frame. Also affects `dev`. Not built, not device tested. Next: CI, device test, then a 1.5.4 hotfix release (maintainer decides). Next free task ID: T-096.
+
 Last update: 2026-11-30, T-094 (`docs/tasks/T-094-app-audit-skill.md`): skill `/app-audit` added (staged full audit, text by the maintainer). No app code changed. Next: run `/app-audit` in a new chat after the T-093 pull request is merged into `dev` (stage 0, inventory). Next free task ID: T-095.
 
 Last update: 2026-11-30, T-093 (`docs/tasks/T-093-start-speed-and-live-stability.md`), branch `claude/inspiring-galileo-ae2ti8` from `dev` 77bc472. Maintainer asked for a faster and steadier start, instant screens and Live TV without drop-outs. Done: stored TV guide (no download at every start, `EpgCacheLogic`), TMDB metadata index read at the start (`MetaRepo.indexReady`), background work at lower priority and after the playlist refresh (`BgWork`, `awaitListIdle`), error guard on background scopes (no app crash, also OOM in the guide parser), quiet and endless live recovery (`LiveRecoverLogic`), screens visible from the first frame, Drive token check off the main thread. JVM tests: 683/683 of the 110 runnable classes (new: EpgCacheLogicTest, LiveRecoverLogicTest, BgWorkLogicTest); `BgWork` compiled and run on the JVM with an Android stub jar; syntax check of the changed files without errors; behaviour check 61 markers, 0 missing (new B-031, B-032, B-033). Not built, not device tested. Next: maintainer builds and runs the 12 steps in the task file. Release blocker: no new UI text was added (status texts reuse existing rows). Next free task ID: T-094.
@@ -117,7 +119,7 @@ The full list with test steps is in `docs/tasks/WORK_STATE-history.md`, section 
 
 ## Task IDs
 
-- Highest ID in `docs/tasks/`: T-093 (checked 2026-11-30). **Next free ID: T-095** (use `/new-task`, which checks this).
+- Highest ID in `docs/tasks/`: T-093 (checked 2026-11-30). **Next free ID: T-096** (use `/new-task`, which checks this).
 - IDs used by more than one file: T-009, T-014, T-026, T-027, T-032. The files are not renamed here, because the old log and other task files refer to them by name. Renaming needs a decision.
 
 ## Conventions
