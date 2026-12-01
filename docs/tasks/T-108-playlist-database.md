@@ -578,7 +578,7 @@ TBD per stage (see the table). This planning step changes only documentation:
   above) run locally with the Kotlin 2.0.21 compiler of the Gradle installation and JUnit 4.13.2 (stub of `Models.kt` up to
   `StringPool`). `Catalog`, `CatalogDb` and `CatalogWriter` type-checked against hand-written stubs of the Android classes
   (not the real `android.jar`). SQL checked on the host's SQLite 3.53 (see "Host check"); this found and fixed C2. Gradle
-  build and unit tests in CI: see WORK_STATE. No device test. Behaviour check: 104 markers, 0 missing (new B-048).
+  build and all unit tests in CI green (run 46724923916, artifact `ipvio-stream-debug`). No device test. Behaviour check: 104 markers, 0 missing (new B-048).
 - Stages T-108d to T-108g: not run.
 
 ## Status

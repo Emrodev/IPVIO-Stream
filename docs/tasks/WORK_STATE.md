@@ -27,7 +27,8 @@ Tests: `CatalogLogicTest` 16/16, `CatalogReadLogicTest` 12/12, `SearchKeysLogicT
 `PlaylistMeasureTest` 5/5 run locally (Kotlin 2.0.21 compiler of the Gradle installation, stub of `Models.kt`); search key
 measurement at 500,000 titles (two runs); `Catalog`/`CatalogDb`/`CatalogWriter` type-checked against Android stubs; SQL run on
 the host's SQLite 3.53. Behaviour check 104 markers, 0 missing (new B-048); protected check against `origin/dev` clean; English
-check clean. CI (Gradle build, unit tests, test APK): see the update line below. **No device test.**
+check clean. CI run 46724923916 (workflow_dispatch on 6f6dc23): unit tests (`testDebugUnitTest`, all classes) and debug build
+green; test APK = artifact `ipvio-stream-debug` of that run (Actions > Build > run of 2026-12-01). **No device test.**
 
 **Next step:** maintainer installs the test APK, runs "T-108b device test steps" and "T-108c device test steps" and sends the
 lines "Database test write", "Database: …", "Database read test: …", "Search keys test: …" and "Speed …". Then T-108d (live
