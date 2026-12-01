@@ -14,22 +14,27 @@ The choice works (screenshot 2 shows the small big-preview title). What the main
 
 Unchanged: Classic home, the setting, the font, all texts (the two button texts already exist and are translated). The calm mode is not used for live channels.
 
+## Follow-up (maintainer, 1 Dec 2026)
+- The new home has **no quick tiles** (Live TV, Movies, Series, Favorites ...): `homeOrder` drops "tiles"; the Live TV row takes their place. Classic keeps them.
+- The home trailer fills the screen, **centred and not cut** (largest 16:9 picture that fits; before: 72 % of the width, top right). Applies whenever the home trailer plays, not only in the calm state.
+
 ## Risks
 - Visible change for users of the new home (first view, block order of the Live TV row and quick tiles, sidebar fades with the trailer).
 - The key handler consumes the key that wakes the screen and the keys while calm; Back also only wakes.
-- The trailer keeps its size and place (top right); only gradients and text fade.
+- The trailer picture is as big as the screen allows; on a screen that is not 16:9 there are bars. The sidebar is drawn over its left part until the calm state.
 
 ## Tests
 `BillboardLogicTest` 16/16 (5 new) run here. Syntax check of `HomeScreen.kt` and `Billboard.kt`: no syntax errors (no type check, Android classes missing). Behaviour check 89 markers, 0 missing. Not built, not device tested.
 
 ## Device test steps
-1. Settings > View > Start page: "Big preview". Open Home: big picture with smaller title, meta line, description, buttons, the Live TV row directly below (quick tiles below it).
-2. Switch to "Classic": quick tiles under the picture again, title 80 points.
+1. Settings > View > Start page: "Big preview". Open Home: big picture with smaller title, meta line, description, buttons, the Live TV row directly below (no quick tiles).
+2. Switch to "Classic": quick tiles back under the picture again, title 80 points.
 3. Big preview: move down to a title row, rest 2 s: trailer starts. Do not press anything for 3 s: rows, text and sidebar fade out; only "Watch now" and "Stop trailer" are seen, the trailer clean.
 4. Press any key (Up, Down, Back): everything fades back, focus unchanged. Press OK: opens the title as before.
 5. While faded: Left/Right switch between the buttons; OK on "Watch now" plays the title; OK on "Stop trailer" stops it and shows everything. Next title: the trailer plays again.
 6. Live TV row: no fading (live preview is muted channel video, not a trailer).
-7. Detail page and player after the trailer: start without errors.
+7. The trailer fills the screen, centred, nothing cut off.
+8. Detail page and player after the trailer: start without errors.
 
 ## Status
 Implemented, not built, not device tested. Behaviour register B-045.

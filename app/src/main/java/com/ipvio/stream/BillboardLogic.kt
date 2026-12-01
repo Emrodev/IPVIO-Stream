@@ -68,17 +68,16 @@ object BillboardLogic {
     // ───────── T-107: first view of the new home screen and the calm trailer ─────────
 
     /**
-     * Order of the home blocks. In the new home screen the Live TV row ("chnow") sits directly under the big picture, where the
-     * quick tiles were (reference picture). The tiles move to the place of the Live TV row; every other block keeps its place.
-     * Classic, or a layout without one of the two blocks, is returned unchanged.
+     * Order of the home blocks. The new home screen has no quick tiles (Live TV, Movies, Series, Favorites ...; the sidebar does
+     * that): "tiles" is dropped, and the Live TV row ("chnow") takes its place directly under the big picture (reference picture).
+     * Every other block keeps its place. Classic is returned unchanged.
      */
     fun homeOrder(order: List<String>, classic: Boolean): List<String> {
         if (classic) return order
         val t = order.indexOf("tiles")
         val c = order.indexOf("chnow")
-        if (t < 0 || c < 0 || c < t) return order
-        // "chnow" is below "tiles": swap the two, nothing else moves
-        return order.toMutableList().also { it[t] = "chnow"; it[c] = "tiles" }
+        val moved = if (t >= 0 && c > t) order.toMutableList().also { it[t] = "chnow"; it[c] = "tiles" } else order
+        return moved.filter { it != "tiles" }
     }
 
     /** Height of the big picture on the home start page, in design points: the screen minus the Live TV row (title and cards). */

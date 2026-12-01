@@ -68,17 +68,15 @@ class BillboardLogicTest {
 
     // T-107
 
-    @Test fun newHomePutsLiveRowUnderTheBigPicture() {
+    @Test fun newHomeHasNoTilesAndLiveRowUnderTheBigPicture() {
         val order = listOf("hero", "tiles", "resume", "chnow", "newm")
-        assertEquals(listOf("hero", "chnow", "resume", "tiles", "newm"), BillboardLogic.homeOrder(order, classic = false))
+        assertEquals(listOf("hero", "chnow", "resume", "newm"), BillboardLogic.homeOrder(order, classic = false))
         assertEquals(order, BillboardLogic.homeOrder(order, classic = true))
     }
 
-    @Test fun homeOrderStaysWhenLiveRowIsAlreadyFirstOrMissing() {
-        val a = listOf("hero", "chnow", "tiles")
-        assertEquals(a, BillboardLogic.homeOrder(a, false))
-        val b = listOf("hero", "tiles", "newm")
-        assertEquals(b, BillboardLogic.homeOrder(b, false))
+    @Test fun homeOrderDropsTilesAlsoWithoutLiveRow() {
+        assertEquals(listOf("hero", "chnow"), BillboardLogic.homeOrder(listOf("hero", "chnow", "tiles"), false))
+        assertEquals(listOf("hero", "newm"), BillboardLogic.homeOrder(listOf("hero", "tiles", "newm"), false))
     }
 
     @Test fun heroFillsScreenDownToLiveRow() {
