@@ -7,6 +7,8 @@ The former log is kept unchanged in `docs/tasks/WORK_STATE-history.md`. Do not a
 
 ## Current task
 
+Last update: 2026-12-01. T-093 ([Guide and catalogue performance](T-093-guide-and-catalogue-performance.md)) reuses TV guide indexes, builds quality choices as needed and avoids repeated metadata reads during catalogue filtering. The debug APK built, all 848 JVM tests passed, Android Lint reported 0 errors and all 62 behaviour markers were present. Verified quality selection, guide restoration, year filtering and oldest-first sorting on an Android TV emulator.
+
 Last update: 2026-11-30. T-092 ([TV channel labels and programme descriptions](T-092-tv-provider-names-and-read-more.md)) recognises superscript quality suffixes and optional spaces in channel numbers. The player's channel list respects displayed country prefixes and groups, and Read more follows the highlighted channel. Verified grouping, the full second-row description and short/long Play/Pause on the Android TV emulator with synthetic data.
 
 Last update: 2026-11-30. T-091 ([BuyCoffee.to QR code and Polish donation label](T-091-polish-donation-label.md)) adds the supplied QR image and public profile address to the donation page and updates the Polish label to “Postaw mi kawę”. Both resources are in the debug APK. All 14 translation tests and 59 behaviour markers passed.

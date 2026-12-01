@@ -28,6 +28,12 @@
 - Polish: every dictionary text has a Polish translation, including the phone pages
 - CI: GitHub Actions on Node 24 (checkout v7, setup-java v6, setup-gradle v6, upload-artifact v7)
 
+## 1.5.7 (versionCode 23)
+- Movies and Series support an inclusive year range. Press OK on an active filter chip to clear that filter.
+- Edit an Xtream playlist's server and login from a phone. NexoTV checks the new connection before applying changes from the phone or TV.
+- Personal releases pass through the Google Drive OAuth configuration. Builds missing it show a message in Settings > Storage > Backup.
+- The TV guide reuses channel indexes and prepares quality choices on demand. Movie and series filters reuse the metadata already read for each title.
+
 ## 1.5.5 (versionCode 21)
 - Live TV opens the programme guide directly. OK starts the selected channel and Back restores the same group and channel. Channel list tools are available from the guide toolbar.
 - Read programme descriptions with Read more or Info. In the guide, holding OK on the selected programme also opens the description. Use the remote arrows to scroll the full text supplied by EPG.

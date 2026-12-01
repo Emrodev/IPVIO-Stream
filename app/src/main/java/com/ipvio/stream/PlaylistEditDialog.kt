@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,8 +65,15 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
     var link by remember(url) { mutableStateOf(if (acct == null && !isFile) url else "") }
     var urlErr by remember { mutableStateOf<String?>(null) }
     var backupErr by remember { mutableStateOf<String?>(null) }
+    var editOnPhone by remember(url) { mutableStateOf(false) }
+    var verifying by remember(url) { mutableStateOf(false) }
+    val editScope = rememberCoroutineScope()
     val first = remember { FocusRequester() }
 
+    if (editOnPhone) {
+        PhoneXtreamEditDialog(ctx, url, onApplied = onClose) { editOnPhone = false }
+        return
+    }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Never taller than the screen: the middle part scrolls, title and the "Apply" / "Cancel" row always stay visible
         // (on a phone in landscape and on a 1080p TV a fixed 420 dp middle part pushed the buttons off the screen)
@@ -86,6 +94,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     Field(xHost, { xHost = it; urlErr = null }, "Server (z. B. http://example.com:8080)")
                     Field(xUser, { xUser = it; urlErr = null }, "Benutzername")
                     Field(xPass, { xPass = it; urlErr = null }, "Passwort", password = true)
+                    PillButton("Xtream am Handy bearbeiten", icon = AIcon.Phone) { if (!verifying) editOnPhone = true }
                 } else if (!isFile) {
                     Field(link, { link = it; urlErr = null }, "Adresse der Playlist")
                 }
@@ -123,7 +132,8 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             }
             Hint("Änderungen gelten erst, wenn du „Übernehmen“ wählst.")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Übernehmen", light = true) {
+                PillButton(if (verifying) "Xtream-Verbindung wird geprüft …" else "Übernehmen", light = true) {
+                    if (verifying) return@PillButton
                     val now = PlaylistManageLogic.Draft(name, mode, shown, backups.toList(), refresh)
                     val ch = PlaylistManageLogic.changes(orig, now)
                     if (ch.backups && !backupsValid(backups)) { backupErr = BACKUP_INVALID; return@PillButton }
@@ -138,29 +148,36 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     }
                     if (newUrl == null) { urlErr = "Server, Benutzername und Passwort ausfüllen."; return@PillButton }
                     val urlChanged = newUrl != url
-                    if (urlChanged && !PlaylistStore.changeUrl(ctx, index, newUrl)) {
-                        urlErr = "Diese Adresse kann nicht verwendet werden (ungültig oder schon als Playlist vorhanden)."; return@PillButton
+                    editScope.launch {
+                        if (urlChanged && acct != null) {
+                            verifying = true
+                            val valid = try { verifyEditedXtream(newUrl) } finally { verifying = false }
+                            if (!valid) {
+                                urlErr = "Xtream-Verbindung nicht bestätigt."
+                                return@launch
+                            }
+                        }
+                        if (PlaylistStore.lists.getOrNull(index)?.url != url) return@launch
+                        if (urlChanged && !PlaylistStore.changeUrl(ctx, index, newUrl)) {
+                            urlErr = "Diese Adresse kann nicht verwendet werden (ungültig oder schon als Playlist vorhanden)."
+                            return@launch
+                        }
+                        if (ch.rename) PlaylistStore.rename(ctx, index, now.name)
+                        if (ch.backups) PlaylistStore.setBackups(ctx, newUrl, now.backups)
+                        if (ch.mode) PlaylistMode.set(ctx, newUrl, now.mode)
+                        if (ch.refresh) { PlaylistRefresh.set(ctx, newUrl, now.refresh); Updater.apply(ctx) }
+                        if (ch.shown && !now.shown) PlaylistStore.setShown(ctx, index, false)
+                        if (urlChanged && index == PlaylistStore.active) scope.launch { PlaylistStore.load(ctx, newUrl, false) }
+                        // Reapply the mode and update extra lists in the caller's scope.
+                        val mainMode = ch.mode && index == PlaylistStore.active
+                        if (mainMode) PlaylistStore.modeChanged(ctx)
+                        if ((ch.mode && !mainMode) || (ch.shown && !now.shown)) scope.launch {
+                            if (ch.mode && !mainMode && !PlaylistStore.reapplyLanguages(ctx)) PlaylistStore.applyMode(ctx)
+                            if (ch.shown) PlaylistStore.applyMulti(ctx)
+                        }
+                        if (ch.shown && now.shown) PlaylistStore.showAsync(ctx, listOf(index))
+                        onClose()
                     }
-                    val target = if (urlChanged) newUrl else url
-                    if (ch.rename) PlaylistStore.rename(ctx, index, name)
-                    if (ch.backups) PlaylistStore.setBackups(ctx, target, backups.toList())
-                    if (ch.mode) PlaylistMode.set(ctx, target, mode)
-                    if (ch.refresh) { PlaylistRefresh.set(ctx, target, refresh); Updater.apply(ctx) }
-                    if (ch.shown && !shown) PlaylistStore.setShown(ctx, index, false)
-                    // The main playlist under its new address: load it now (other playlists load when they are used)
-                    if (urlChanged && isActive) scope.launch { PlaylistStore.load(ctx, target, false) }
-                    // Main list: the mode is applied while parsing the stored list again (no download); retried while a
-                    // load runs, in a scope that outlives this window
-                    val mainMode = ch.mode && index == PlaylistStore.active
-                    if (mainMode) PlaylistStore.modeChanged(ctx)
-                    if ((ch.mode && !mainMode) || (ch.shown && !shown)) scope.launch {
-                        // The mode is applied while parsing the stored list again (no download); then the extra lists are rebuilt
-                        if (ch.mode && !mainMode && !PlaylistStore.reapplyLanguages(ctx)) PlaylistStore.applyMode(ctx)
-                        if (ch.shown) PlaylistStore.applyMulti(ctx)
-                    }
-                    // Switched on: loaded in a scope that outlives this window (stored copy first, otherwise the server)
-                    if (ch.shown && shown) PlaylistStore.showAsync(ctx, listOf(index))
-                    onClose()
                 }
                 PillButton("Abbrechen", light = false) { onClose() }
             }

@@ -168,19 +168,24 @@ fun Guide(
     }
     val favs = Library.favs.toList()
     val channelLists = ChannelLists.lists.toList()
-    val hidden = HiddenCats.list.toList()
+    val hiddenNames = HiddenCats.list.toList()
+    val hidden = remember(hiddenNames) { hiddenNames.toHashSet() }
     val cats = remember(visibleList, visible, bundleOn, favs, channelLists, hidden, AppSettings.ipvioFilter, LiveSettings.genres, CatOrder.version) {
-        guideCategories(visibleList, visible, bundleOn)
+        guideCategories(visibleList, visible, bundleOn, favs, channelLists, hidden)
     }
     var categoryKey by remember { mutableStateOf(position?.categoryKey) }
-    val catIdx = guideIndex(cats, categoryKey, GuideCat::key)
+    val catIdx = remember(cats, categoryKey) { guideIndex(cats, categoryKey, GuideCat::key) }
     val selected = cats[catIdx]
     val selectedKey = selected.key
     val shown = selected.items
     val catState = rememberLazyListState(maxOf(catIdx - 1, 0))
-    val categoryFocus = remember(cats.map { it.key }) { List(cats.size) { FocusRequester() } }
+    val categoryKeys = remember(cats) { cats.map { it.key } }
+    val categoryFocus = remember(categoryKeys) { List(categoryKeys.size) { FocusRequester() } }
     val catReq = if (shown.isEmpty() && standalone) focus else categoryFocus[catIdx]
-    val idx = shown.indexOfFirst { it.id == restoreChannel || selected.variants[it.id].orEmpty().any { option -> option.id == restoreChannel } }.coerceAtLeast(0)
+    val idx = remember(selected, restoreChannel) {
+        if (restoreChannel.isEmpty()) 0
+        else shown.indexOfFirst { it.id == restoreChannel || selected.variants[it.id].orEmpty().any { option -> option.id == restoreChannel } }.coerceAtLeast(0)
+    }
     var choosingQuality by remember(selectedKey) { mutableStateOf<Item?>(null) }
     val ls = key(selectedKey) { rememberLazyListState(maxOf(idx - 1, 0)) }
     // Row with the focus (-1 = none yet) and the first/last row requesters for the Up/Down wrap-around (#107)
@@ -320,7 +325,7 @@ fun Guide(
                     Box {
                         SmallPill("", icon = AIcon.Gear) { showSettings = true }
                         choosingQuality?.let { channel ->
-                            val choices = selected.qualityChoices[channel.id].orEmpty()
+                            val choices = selected.qualityChoices(channel.id)
                             if (choices.size > 1) OptionPopup(choices.map(LiveBundleLogic::variantLabel), 0,
                                 onDismiss = { choosingQuality = null; GuideBack.mutedUntil = System.currentTimeMillis() + 400 }) { index ->
                                 choosingQuality = null
@@ -372,7 +377,7 @@ fun Guide(
                                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             if (programme.desc.isNotBlank()) SmallPill("Mehr lesen", readButtonModifier, icon = AIcon.Info) { readProgramme() }
                         } else Spacer(Modifier.weight(1f))
-                        infoItem?.takeIf { selected.qualityChoices[it.id].orEmpty().size > 1 }?.let { channel ->
+                        infoItem?.takeIf { selected.qualityChoices(it.id).size > 1 }?.let { channel ->
                             SmallPill("Qualität", onClick = { choosingQuality = channel })
                         }
                     }
@@ -486,7 +491,7 @@ fun Guide(
                                 // Left from the channel column: to the categories (before: close)
                                 onClose = { focusCategory() },
                                 grouped = ch.id in selected.variants,
-                                onChooseQuality = if (selected.qualityChoices[ch.id].orEmpty().size > 1) ({ choosingQuality = ch }) else null,
+                                onChooseQuality = if (selected.qualityChoices(ch.id).size > 1) ({ choosingQuality = ch }) else null,
                                 onRead = { readProgramme(ch, it) },
                                 onArchive = { e -> onPosition(GuidePosition(selectedKey, ch.id)); onArchive(ch, e, shown) },
                                 onPick = { pick(ch, shown, selectedKey) }
@@ -520,7 +525,12 @@ private class GuideCat(val key: String, val name: String, private val channels: 
     private val bundle by lazy(LazyThreadSafetyMode.NONE) { if (bundleOn) LiveBundleLogic.bundle(channels) else null }
     val items get() = bundle?.list ?: channels
     val variants get() = bundle?.variants.orEmpty()
-    val qualityChoices by lazy(LazyThreadSafetyMode.NONE) { variants.mapValues { (_, options) -> options.distinctBy(LiveBundleLogic::variantLabel) } }
+    private val choicesByChannel = HashMap<String, List<Item>>()
+
+    fun qualityChoices(channelId: String): List<Item> {
+        val options = variants[channelId] ?: return emptyList()
+        return choicesByChannel.getOrPut(channelId) { options.distinctBy(LiveBundleLogic::variantLabel) }
+    }
 
     fun displayName(): String = when (icon) {
         null -> ShowName.of(name)
@@ -534,7 +544,10 @@ private class GuideCat(val key: String, val name: String, private val channels: 
  * (as in Live TV: sport, movies, documentaries, kids, news, music), then the provider's groups. With "Automatic genres"
  * switched on the provider's groups are left out, so only the automatic ones remain.
  */
-private fun guideCategories(list: List<Item>, all: List<Item>, bundleOn: Boolean): List<GuideCat> {
+private fun guideCategories(
+    list: List<Item>, all: List<Item>, bundleOn: Boolean,
+    favouriteIds: List<String>, channelLists: List<ChList>, hidden: Set<String>
+): List<GuideCat> {
     val out = ArrayList<GuideCat>()
     fun add(key: String, name: String, channels: List<Item>, icon: AIcon?) {
         out.add(GuideCat(key, name, channels, icon, bundleOn))
@@ -542,23 +555,24 @@ private fun guideCategories(list: List<Item>, all: List<Item>, bundleOn: Boolean
     val allIds = all.size
     if (list.size != allIds && list.isNotEmpty()) add("current", "Aktuelle Liste", list, AIcon.Play)
     add(GuidePosition.ALL, "Alle Sender", all, AIcon.Grid)
-    val byId = all.associateBy { it.id }
-    val favs = Library.favs.mapNotNull { byId[it] }
+    val byId = if (favouriteIds.isEmpty() && channelLists.isEmpty()) emptyMap()
+        else ChannelOverlayCache.byId.get(all) { all.associateBy { it.id } }
+    val favs = favouriteIds.mapNotNull { byId[it] }
     if (favs.isNotEmpty()) add("favorites", "Favoriten", favs, AIcon.Star)
-    for (l in ChannelLists.lists.toList()) {
+    for (l in channelLists) {
         val items = l.ids.mapNotNull { byId[it] }
         if (items.isNotEmpty()) add(ChannelListLogic.key(l), l.name, items, AIcon.Lists)
     }
     // Genre labels are the app's own words (translated): they get an icon, provider groups none
     val genres = if (LiveSettings.genres) LiveGenre.listed(all, AppSettings.ipvioFilter) else emptyMap()
-    for ((k, l) in genres) if (k !in HiddenCats.list) LiveGenre.byKey(k)?.let { add("genre:$k", it.label, l, AIcon.Live) }
+    for ((k, l) in genres) if (k !in hidden) LiveGenre.byKey(k)?.let { add("genre:$k", it.label, l, AIcon.Live) }
     if (AppSettings.ipvioFilter && LiveSettings.genres) return out
-    val groups = LinkedHashMap<String, ArrayList<Item>>()
-    for (it in all) if (it.group !in HiddenCats.list) groups.getOrPut(it.group) { ArrayList() }.add(it)
+    val rawGroups = ChannelOverlayCache.groups.get(all) { all.groupBy { it.group } }
+    val groups = if (hidden.isEmpty()) rawGroups else rawGroups.filterKeys { it !in hidden }
     val ordered = CatOrder.sorted(CatOrder.LIVE, groups.keys.toList()).associateWith { groups.getValue(it) }
     val providerGroups = if (bundleOn) CatBundleLogic.merge(ordered) else ordered
     for ((group, channels) in providerGroups) {
-        if (group !in HiddenCats.list) add("provider:$group", group, channels, null)
+        if (group !in hidden) add("provider:$group", group, channels, null)
     }
     return out
 }

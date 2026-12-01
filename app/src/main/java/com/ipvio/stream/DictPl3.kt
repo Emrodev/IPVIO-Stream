@@ -2,6 +2,14 @@ package com.ipvio.stream
 
 // Polish translations (part 3/6): German-Polish rows, in addition to the languages in DictA–O
 val DictPl3 = """
+Jahresbereich¦Zakres lat
+Ab Jahr¦Od roku
+Bis Jahr¦Do roku
+Xtream am Handy bearbeiten¦Edytuj Xtream z telefonu
+Xtream-Verbindung wird geprüft …¦Sprawdzanie połączenia Xtream …
+Xtream-Verbindung nicht bestätigt.¦Nie udało się potwierdzić połączenia Xtream.
+Xtream-Handyseite nicht verfügbar. Netzwerk prüfen.¦Edycja z telefonu jest niedostępna. Sprawdź połączenie z siecią.
+Google Drive benötigt eine Konfiguration für diese App-Version.¦Google Drive wymaga konfiguracji w tej wersji aplikacji.
 Sender mit Archiv tragen das Archiv-Symbol. Im TV-Guide lassen sich vergangene Sendungen dieser Sender mit OK abspielen (Spulen-Tasten = einen Tag zurück/vor). Im Player: „Von Anfang an“ startet die laufende Sendung neu, „Archiv“ listet die verpassten Sendungen. Am Ende einer Sendung geht es mit der nächsten weiter, Zurück führt zum Live-Bild. Welche Sender ein Archiv haben und wie viele Tage es reicht, bestimmt dein Anbieter.¦Kanały z archiwum mają ikonę archiwum. W programie TV możesz odtwarzać minione audycje tych kanałów przyciskiem OK (przewijanie do tyłu/do przodu = dzień wstecz/naprzód). W odtwarzaczu „Od początku” uruchamia bieżącą audycję od nowa, a „Archiwum” pokazuje przegapione audycje. Gdy audycja się skończy, startuje następna; Wstecz wraca do obrazu na żywo. To dostawca decyduje, które kanały mają archiwum i z ilu dni.
 Rating: beste zuerst¦Ocena: najlepsze najpierw
 Rating: schwächste zuerst¦Ocena: najniższe najpierw

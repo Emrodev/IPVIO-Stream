@@ -33,20 +33,20 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         .header("Connection", "keep-alive")
         .build()
 
-    private fun text(url: String): String {
+    private fun text(url: String, limit: Long? = null): String {
         client.newCall(req(url)).execute().use { r ->
             if (!r.isSuccessful) throw PlaylistError(PlaylistLogic.httpError(r.code))
-            return r.body?.string() ?: ""
+            return if (limit == null) r.body?.string().orEmpty() else r.peekBody(limit).string()
         }
     }
 
     /** Checks the login. Throws an understandable message if the login is rejected. */
-    fun verify(a: XtreamLogic.Acct) {
-        val body = text(XtreamLogic.api(a))
+    fun verify(a: XtreamLogic.Acct, requireAuth: Boolean = false) {
+        val body = text(XtreamLogic.api(a), if (requireAuth) 64 * 1024L else null)
         val o = runCatching { JSONObject(body) }.getOrNull() ?: throw PlaylistError("Die Schnittstelle des Anbieters antwortet nicht wie erwartet.")
         val ui = o.optJSONObject("user_info")
         val ok = XtreamLogic.authOk(ui?.opt("auth")?.toString(), ui?.optString("status"))
-        if (ok == false) throw PlaylistError("Zugang abgelehnt. Benutzername, Passwort oder Abo prüfen.")
+        if (ok == false || (requireAuth && ok != true)) throw PlaylistError("Zugang abgelehnt. Benutzername, Passwort oder Abo prüfen.")
     }
 
     /** Names of the live categories (small request), to check a list from get.php for completeness. Empty on error. */

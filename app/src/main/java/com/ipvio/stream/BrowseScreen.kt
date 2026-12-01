@@ -36,6 +36,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -50,6 +52,7 @@ class BrowseState(req0: BrowseReq) {
     var sort by mutableIntStateOf(defaultSort(req.sort))
     var minRi by mutableIntStateOf(0)
     var year by mutableStateOf("Alle")
+    var yearRange by mutableStateOf<IntRange?>(null)
     var genre by mutableStateOf<String?>(null)
     /** Genres to leave out ("all but animation"); several at once. */
     var notGenres by mutableStateOf<Set<String>>(emptySet())
@@ -74,7 +77,8 @@ class BrowseState(req0: BrowseReq) {
 }
 
 internal data class BrowseKey(val sort: Int, val minRi: Int, val year: String, val genre: String?, val country: String?, val ver: Int, val source: Int = -1, val lang: String? = null,
-    val tracks: Boolean = false, val scanVer: Int = 0, val notGenres: Set<String> = emptySet(), val bundleVod: Boolean = false)
+    val tracks: Boolean = false, val scanVer: Int = 0, val notGenres: Set<String> = emptySet(), val bundleVod: Boolean = false,
+    val yearRange: IntRange? = null)
 
 /** Choices for the filters (genres, countries, years) – from the titles of the list. */
 internal class Facets(val genres: List<String>, val countries: List<Pair<String, String>>, val years: List<String>)
@@ -113,9 +117,10 @@ private fun <K : Comparable<K>> List<Item>.sortedByCached(descending: Boolean, k
     return sorted.map { it.first }
 }
 
-private fun yearOf(i: Item): Int = MetaRepo.cached(i)?.year?.toIntOrNull() ?: i.year ?: 0
+private fun yearOf(i: Item, meta: Meta? = MetaRepo.cached(i)): Int =
+    meta?.year?.toIntOrNull() ?: i.year ?: 0
 
-private fun yearMatches(label: String, y: Int): Boolean = when (label) {
+internal fun yearMatches(label: String, y: Int, range: IntRange? = null): Boolean = if (range != null) y > 0 && y in range else when (label) {
     "Alle" -> true
     "2020er" -> y in 2020..2029
     "2010er" -> y in 2010..2019
@@ -133,7 +138,7 @@ private fun facetsOf(items: List<Item>): Facets {
     for (i in items) {
         val m = MetaRepo.cached(i)
         if (m != null) { g.addAll(Genres.categoriesOf(m)); c.addAll(m.countries) }
-        val yr = yearOf(i)
+        val yr = yearOf(i, m)
         if (yr > 0) y.add(yr)
     }
     c.remove("--")
@@ -159,13 +164,13 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Bool
         if (keep != null && !keep(i)) return@filter false
         val m = MetaRepo.cached(i)
         val r = m?.score() ?: 0.0
-        r >= minR &&
-            (k.year == "Alle" || yearMatches(k.year, yearOf(i))) &&
-            (k.genre == null || (m != null && Genres.categoriesOf(m).contains(k.genre))) &&
-            // Left out genres: titles without known genres stay (nothing to say they are animation)
-            (k.notGenres.isEmpty() || m == null || Genres.categoriesOf(m).none { it in k.notGenres }) &&
-            (k.country == null || (m != null && m.countries.contains(k.country))) &&
-            (k.lang == null || i.lang == k.lang)
+        if (!(r >= minR) || ((k.year != "Alle" || k.yearRange != null) && !yearMatches(k.year, yearOf(i, m), k.yearRange)) ||
+            (k.country != null && m?.countries?.contains(k.country) != true) ||
+            (k.lang != null && i.lang != k.lang)) return@filter false
+        if (k.genre == null && k.notGenres.isEmpty()) return@filter true
+        val genres = m?.let(Genres::categoriesOf).orEmpty()
+        // A title with no genre can pass exclusions, but cannot match an included genre.
+        (k.genre == null || k.genre in genres) && (k.notGenres.isEmpty() || genres.none { it in k.notGenres })
     }
     return when (k.sort) {
         0 -> RecentSortLogic.newestFirst(f) { it.added }   // #22: provider's added date, playlist order without dates
@@ -173,7 +178,7 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Bool
         2 -> f.sortedByCached(true) { MetaRepo.cached(it)?.score() ?: -1.0 }
         3 -> f.sortedByCached(false) { MetaRepo.cached(it)?.score() ?: 99.0 }
         4 -> f.sortedByCached(true) { yearOf(it) }
-        5 -> f.sortedByCached(false) { if (yearOf(it) == 0) 9999 else yearOf(it) }
+        5 -> f.sortedByCached(false) { yearOf(it).takeUnless { year -> year == 0 } ?: 9999 }
         6 -> f.sortedByCached(false) { it.title.lowercase() }
         7 -> f.sortedByCached(true) { it.title.lowercase() }
         else -> f
@@ -196,12 +201,15 @@ fun BrowseScreen(
     val rows = AppSettings.gridRows
     val sideFocus = remember { FocusRequester() }
     val filterFocus = remember { FocusRequester() }
+    val yearFocus = remember { FocusRequester() }
     val restoreFocus = remember { FocusRequester() }
 var restoreIdx by remember { mutableIntStateOf(state.focused) }
     // Round 18: "New info · refresh" reloads the list and puts the focus on the first title (instead of into the sidebar)
     var jumpFirst by remember { mutableStateOf(false) }
     var jumpTick by remember { mutableIntStateOf(0) }
     val listState = rememberLazyListState()
+    val filtersListState = rememberLazyListState()
+    val filterScope = rememberCoroutineScope()
     var inSidebar by remember { mutableStateOf(false) }
     var inFilters by remember { mutableStateOf(false) }
 
@@ -224,6 +232,9 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     }
     val countries = facets?.countries.orEmpty()
     val yearOptions = listOf("Alle") + DECADES + facets?.years.orEmpty()
+    val rangeYears = remember(facets) { facets?.years.orEmpty().mapNotNull(String::toIntOrNull) }
+    var choosingYearRange by remember { mutableStateOf(false) }
+    val yearLabel = state.yearRange?.let { "${it.first}–${it.last}" } ?: state.year
 
     val browseKind = remember(req) { req.items.firstOrNull()?.kind }
     // Restore the saved language once, before the first list is computed
@@ -237,13 +248,46 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         // Track languages (movies only): the app language as audio or subtitles, from the language check
     val uiLang = Lang.code()
     val key = BrowseKey(state.sort, state.minRi, state.year, state.genre, state.country, ver, state.source, state.lang,
-        state.tracks, if (state.tracks) LangScan.version else 0, state.notGenres, General.bundleVod)
+        state.tracks, if (state.tracks) LangScan.version else 0, state.notGenres, General.bundleVod, state.yearRange)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
         val keep: ((Item) -> Boolean)? = if (key.tracks) { i -> LangScan.result(ctx, i)?.has(uiLang) == true } else null
         value = withContext(Dispatchers.Default) { filterAndSort(req.items, key, keep) }.also { state.lastKey = key; state.lastList = it }
     }
     val list = listOrNull.orEmpty()
     val ready = listOrNull != null
+    val srcNames = PlaylistStore.sourceNames.toList()
+    fun clearYear() { state.year = "Alle"; state.yearRange = null }
+    fun clearLanguage() { state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null) }
+    fun clearFilters() {
+        state.minRi = 0; clearYear(); state.genre = null; state.country = null; clearLanguage()
+        state.source = -1; state.tracks = false; state.notGenres = emptySet(); state.sort = defaultSort(req.sort)
+    }
+    val activeFilters = remember(key, facets, srcNames, uiLang, browseKind) {
+        buildList<Pair<String, () -> Unit>> {
+            if (key.minRi > 0) add("${Lang.tr("Rating")} ${RATING_LABELS[key.minRi]}" to { state.minRi = 0 })
+            if (key.year != "Alle" || key.yearRange != null) add(Lang.tr(yearLabel) to { clearYear() })
+            key.genre?.let { genre -> add(Lang.tr(genre) to { state.genre = null }) }
+            for (genre in key.notGenres) add("${Lang.tr("Ohne")} ${Lang.tr(genre)}" to { state.notGenres = state.notGenres - genre })
+            key.country?.let { country -> add((countries.firstOrNull { it.first == country }?.second ?: country) to { state.country = null }) }
+            key.lang?.let { lang ->
+                add((if (lang == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(lang)) to { clearLanguage() })
+            }
+            srcNames.getOrNull(key.source)?.let { add(it to { state.source = -1 }) }
+            if (key.tracks) add(Lang.tr("Tonspuren") to { state.tracks = false })
+        }
+    }
+    fun closeYearRange() {
+        choosingYearRange = false
+        filterScope.launch {
+            delay(100)
+            focusSoon(500) { runCatching { yearFocus.requestFocus() }.getOrDefault(false) }
+        }
+    }
+    if (choosingYearRange && rangeYears.isNotEmpty()) BrowseYearRangeDialog(rangeYears, state.yearRange, ::closeYearRange) {
+        state.year = "Alle"
+        state.yearRange = it
+        closeYearRange()
+    }
     // The list with every other filter (sort, rating, year, genre, language tag …) but without the track filter: the
     // language check works on exactly the titles shown, not on the whole section (which can be tens of thousands)
     val untracked = key.copy(tracks = false, scanVer = 0)
@@ -308,9 +352,11 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.onFocusChanged { inFilters = it.hasFocus }) {
+                Column {
                 // Padding: the enlarged selected button would otherwise be cut off at the left/right/top
                 LazyRow(
-                    Modifier.offset(x = (-14).dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    Modifier.offset(x = (-14).dp), state = filtersListState,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     item {
@@ -321,7 +367,13 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         DropdownPill("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
-                        DropdownPill("Jahr", state.year, yearOptions, yearOptions.indexOf(state.year).coerceAtLeast(0), active = state.year != "Alle", icon = FIcon.Year) { state.year = yearOptions[it] }
+                        val options = if (rangeYears.size > 1) listOf("Alle", "Jahresbereich") + yearOptions.drop(1) else yearOptions
+                        val selected = if (state.yearRange != null) options.indexOf("Jahresbereich") else options.indexOf(state.year)
+                        DropdownPill("Jahr", yearLabel, options, selected.coerceAtLeast(0),
+                            active = state.year != "Alle" || state.yearRange != null, modifier = Modifier.focusRequester(yearFocus), icon = FIcon.Year) {
+                            if (options[it] == "Jahresbereich") choosingYearRange = true
+                            else { state.yearRange = null; state.year = options[it] }
+                        }
                     }
                     if (genres.isNotEmpty()) item {
                         val go = listOf("Alle") + genres
@@ -377,16 +429,13 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         }
                     }
                     // Several playlists at once: filter by source
-                    val srcNames = PlaylistStore.sourceNames
                     if (srcNames.size > 1) item {
                         val so = listOf("Alle") + srcNames
                         DropdownPill("Quelle", if (state.source < 0) "Alle" else srcNames.getOrElse(state.source) { "Alle" }, so, state.source + 1,
                             active = state.source >= 0, icon = FIcon.Grid) { state.source = it - 1 }
                     }
                     item {
-                        FilterPill("Zurücksetzen", false, icon = FIcon.Reset) {
-                            state.minRi = 0; state.year = "Alle"; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.tracks = false; state.notGenres = emptySet(); state.sort = defaultSort(req.sort)
-                        }
+                        FilterPill("Zurücksetzen", false, icon = FIcon.Reset, onClick = ::clearFilters)
                     }
                     // View and grid: rarely needed, hence at the very end
                     item {
@@ -406,13 +455,28 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         }
                     }
                 }
+                if (activeFilters.isNotEmpty()) LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 6.dp)
+                ) {
+                    itemsIndexed(activeFilters) { _, (label, remove) ->
+                        FilterPill(label, true, aicon = AIcon.Close, raw = true) {
+                            filterScope.launch {
+                                filtersListState.scrollToItem(0)
+                                focusSoon(500) { runCatching { filterFocus.requestFocus() }.getOrDefault(false) }
+                                remove()
+                            }
+                        }
+                    }
+                }
+                }
             }
             Spacer(Modifier.height(2.dp))
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 if (ready && list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(AIcon.Sliders, "Keine Treffer", "Mit diesen Filtern gibt es hier keine Titel.", action = "Filter zurücksetzen") {
                         runCatching { filterFocus.requestFocus() }
-                        state.minRi = 0; state.year = "Alle"; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.tracks = false; state.notGenres = emptySet(); state.sort = defaultSort(req.sort)
+                        clearFilters()
                     }
                 }
                 if (!ready) {
@@ -474,6 +538,37 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
 private fun FocusCounter(state: BrowseState, size: Int) {
     Text("${minOf(state.focused + 1, size)} / $size", color = Color.White, fontSize = 15.sp,
         fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(50)).background(Surf2).padding(horizontal = 14.dp, vertical = 5.dp))
+}
+
+@Composable
+private fun BrowseYearRangeDialog(years: List<Int>, applied: IntRange?, onClose: () -> Unit, onApply: (IntRange) -> Unit) {
+    var from by remember { mutableIntStateOf(applied?.first?.takeIf { it in years } ?: years.last()) }
+    var to by remember { mutableIntStateOf(applied?.last?.takeIf { it in years && it >= from } ?: years.first()) }
+    val first = remember { FocusRequester() }
+    val labels = remember(years) { years.map(Int::toString) }
+    val toYears = remember(years, from) { years.filter { it >= from } }
+    val toLabels = remember(toYears) { toYears.map(Int::toString) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        LaunchedEffect(Unit) { focusSoon(500) { runCatching { first.requestFocus() }.getOrDefault(false) } }
+        Column(
+            Modifier.padding(18.dp).widthIn(max = 430.dp).fillMaxWidth()
+                .clip(RoundedCornerShape(DS.RadiusL)).background(Tok.GlassStrong).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("Jahresbereich", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DropdownPill("Ab Jahr", from.toString(), labels, years.indexOf(from), modifier = Modifier.focusRequester(first)) {
+                    from = years[it]
+                    if (to < from) to = from
+                }
+                DropdownPill("Bis Jahr", to.toString(), toLabels, toYears.indexOf(to)) { to = toYears[it] }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton("Übernehmen", light = true) { onApply(from..to) }
+                PillButton("Abbrechen", onClick = onClose)
+            }
+        }
+    }
 }
 
 /**
