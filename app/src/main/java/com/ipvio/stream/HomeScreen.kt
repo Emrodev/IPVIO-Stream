@@ -734,7 +734,7 @@ fun HomeScreen(
     }
     val calmA: () -> Float = remember(calmAnim) { { calmAnim.value } }
     val swallowed = remember { HashSet<Key>() }
-    val pivotSpec = remember(tab, General.homeClassic) { PivotSpec(BillboardLogic.rowPivot(General.homeClassic) { states[tab.coerceIn(0, states.lastIndex)] } }
+    val pivotSpec = remember(tab, General.homeClassic) { PivotSpec(BillboardLogic.rowPivot(General.homeClassic)) { states[tab.coerceIn(0, states.lastIndex)] } }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { ev ->
         val k = ev.key
         if (ev.type == KeyEventType.KeyUp) return@onPreviewKeyEvent swallowed.remove(k)
