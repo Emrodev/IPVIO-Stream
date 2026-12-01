@@ -40,7 +40,7 @@ android {
         minSdk = 24
         targetSdk = 37
         // Increase versionCode for every published APK that should install as an update.
-        versionCode = 26
+        versionCode = 27
         versionName = "1.5.7"
 
         buildConfigField("String", "TMDB_KEY", "\"${secret("TMDB_KEY")}\"")
