@@ -740,7 +740,8 @@ TBD per stage (see the table). This planning step changes only documentation:
   every category, four orders), `CatalogLogicTest` 16/16 (insert has 25 columns), `CatalogReadLogicTest` 12/12,
   `CatalogLiveLogicTest` 10/10, `LangMergeLogicTest` run locally with the Kotlin 2.0.21 compiler of the Gradle installation and
   JUnit 4.13.2 (real `Models.kt` and its pure dependencies), 53 tests in total. SQL on the host's SQLite 3.53 at 500,000 rows (E3,
-  E4, E12 numbers; covering index plan). Android files only syntax-checked locally (no `android.jar`); CI result in WORK_STATE.
+  E4, E12 numbers; covering index plan). Android files only syntax-checked locally (no `android.jar`). CI run 46762581561
+  (workflow_dispatch on 0c2a828): build and all unit tests green, artifact `ipvio-stream-debug`.
   No device test. Behaviour check: 111 markers, 0 missing (new B-050).
 - Stages T-108e (other screens) to T-108g: not run.
 

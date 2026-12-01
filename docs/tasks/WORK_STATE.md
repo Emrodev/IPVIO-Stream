@@ -18,11 +18,15 @@ Search, Detail, remaining readers.
 
 Tests: 53 JVM tests run locally (`BrowseDbLogicTest` 7/7 new, `CatalogLogicTest`, `CatalogReadLogicTest`, `CatalogLiveLogicTest`,
 `LangMergeLogicTest`), SQL on the host's SQLite 3.53 (500,000 rows). Behaviour check 111 markers, 0 missing (new B-050).
-CI: see the line below. **No device test.**
+CI run 46762581561 (workflow_dispatch on 0c2a828): unit tests and debug build green; test APK = artifact `ipvio-stream-debug` of that
+run. **No device test.**
 
 **Next step:** maintainer installs the test APK, reloads the playlist once, runs "T-108e device test steps" and sends the lines
 "Speed S2: database list …", "Browse database check: …" and the old "Speed S2: category list filtered and sorted …" for the same
-list. Then the next part of T-108e (Categories screen) in a new chat. Next free task ID: **T-109**.
+list. **Maintainer decision (2026-12-01, evening):** a new chat does the rest of T-108e (Categories, Home rows, Search, Detail,
+remaining readers), then T-108f and T-108g in one run on this branch; **no merge, no pull request**; T-108g builds the clean-up of
+old files (`pl_*.bin`, `pl_*.m3u.gz`) but keeps it **switched off** until a version was released once. The maintainer builds a test
+APK for affected users from the branch. Next free task ID: **T-109**.
 
 
 ## HANDOFF 2026-12-01 (T-108d) – read this first
