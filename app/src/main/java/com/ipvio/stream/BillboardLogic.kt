@@ -64,4 +64,42 @@ object BillboardLogic {
 
     /** Live channels mark the preview (channel info, muted preview, still pictures) only in the new home screen. */
     fun liveInPreview(classic: Boolean): Boolean = !classic
+
+    // ───────── T-107: first view of the new home screen and the calm trailer ─────────
+
+    /**
+     * Order of the home blocks. In the new home screen the Live TV row ("chnow") sits directly under the big picture, where the
+     * quick tiles were (reference picture). The tiles move to the place of the Live TV row; every other block keeps its place.
+     * Classic, or a layout without one of the two blocks, is returned unchanged.
+     */
+    fun homeOrder(order: List<String>, classic: Boolean): List<String> {
+        if (classic) return order
+        val t = order.indexOf("tiles")
+        val c = order.indexOf("chnow")
+        if (t < 0 || c < 0 || c < t) return order
+        // "chnow" is below "tiles": swap the two, nothing else moves
+        return order.toMutableList().also { it[t] = "chnow"; it[c] = "tiles" }
+    }
+
+    /** Height of the big picture on the home start page, in design points: the screen minus the Live TV row (title and cards). */
+    fun heroHeightDp(screenDp: Int, classic: Boolean, default: Int): Int =
+        if (classic) default else (screenDp - LIVE_ROW_DP).coerceIn(default, MAX_HERO_DP)
+
+    const val LIVE_ROW_DP = 230
+    const val MAX_HERO_DP = 640
+
+    /** Calm trailer: no key for this long while the trailer is on the screen, then everything but the two buttons fades out. */
+    const val CALM_IDLE_MS = 3_000L
+    const val CALM_FADE_MS = 700
+    const val CALM_WAKE_MS = 250
+
+    /** Buttons of the calm trailer. */
+    const val CALM_PLAY = 0
+    const val CALM_STOP = 1
+
+    /** Left / Right move between the two buttons; the result always stays 0 or 1. */
+    fun calmMove(sel: Int, dx: Int): Int = (sel + dx).coerceIn(CALM_PLAY, CALM_STOP)
+
+    /** Calm only while the trailer is really on the screen, the preview is shown and the home screen is not hidden under a page. */
+    fun calmWanted(trailerVisible: Boolean, previewShown: Boolean, hidden: Boolean): Boolean = trailerVisible && previewShown && !hidden
 }

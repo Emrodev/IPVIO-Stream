@@ -372,3 +372,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-106-classic-home-choice.md`.
 - Status: not device tested.
 
+### B-045 Home: first view with the Live TV row under the big picture, calm trailer (T-107)
+
+- Expected: in "Big preview" the Home start page shows the big picture (title of the big preview, meta line, description, buttons) with the Live TV row directly below; quick tiles follow below it. Classic is unchanged. While the home trailer is on the screen and no key is pressed for 3 s, rows, info and sidebar fade out; "Watch now" and "Stop trailer" stay (Left/Right choose, OK activates); any other key brings everything back.
+- Marker: `for (blockId in BillboardLogic.homeOrder(HomeLayout.order, General.homeClassic)) {` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (bbTab) CalmButtons(calmA,` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `var trailerStopped by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
+- Status: not device tested.
+

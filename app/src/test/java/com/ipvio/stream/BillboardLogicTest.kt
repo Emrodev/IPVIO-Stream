@@ -65,4 +65,40 @@ class BillboardLogicTest {
         assertTrue(BillboardLogic.showsFor("chnow", classic = false))
         assertTrue(BillboardLogic.liveInPreview(false))
     }
+
+    // T-107
+
+    @Test fun newHomePutsLiveRowUnderTheBigPicture() {
+        val order = listOf("hero", "tiles", "resume", "chnow", "newm")
+        assertEquals(listOf("hero", "chnow", "resume", "tiles", "newm"), BillboardLogic.homeOrder(order, classic = false))
+        assertEquals(order, BillboardLogic.homeOrder(order, classic = true))
+    }
+
+    @Test fun homeOrderStaysWhenLiveRowIsAlreadyFirstOrMissing() {
+        val a = listOf("hero", "chnow", "tiles")
+        assertEquals(a, BillboardLogic.homeOrder(a, false))
+        val b = listOf("hero", "tiles", "newm")
+        assertEquals(b, BillboardLogic.homeOrder(b, false))
+    }
+
+    @Test fun heroFillsScreenDownToLiveRow() {
+        assertEquals(540, BillboardLogic.heroHeightDp(700, classic = true, default = 540))
+        assertEquals(540, BillboardLogic.heroHeightDp(700, classic = false, default = 540))
+        assertEquals(600, BillboardLogic.heroHeightDp(830, classic = false, default = 540))
+        assertEquals(BillboardLogic.MAX_HERO_DP, BillboardLogic.heroHeightDp(2000, classic = false, default = 540))
+    }
+
+    @Test fun calmButtonsMoveBetweenTwoPositions() {
+        assertEquals(BillboardLogic.CALM_STOP, BillboardLogic.calmMove(BillboardLogic.CALM_PLAY, 1))
+        assertEquals(BillboardLogic.CALM_STOP, BillboardLogic.calmMove(BillboardLogic.CALM_STOP, 1))
+        assertEquals(BillboardLogic.CALM_PLAY, BillboardLogic.calmMove(BillboardLogic.CALM_STOP, -1))
+        assertEquals(BillboardLogic.CALM_PLAY, BillboardLogic.calmMove(BillboardLogic.CALM_PLAY, -1))
+    }
+
+    @Test fun calmOnlyWhileTrailerIsReallyShown() {
+        assertTrue(BillboardLogic.calmWanted(true, true, false))
+        assertFalse(BillboardLogic.calmWanted(false, true, false))
+        assertFalse(BillboardLogic.calmWanted(true, false, false))
+        assertFalse(BillboardLogic.calmWanted(true, true, true))
+    }
 }

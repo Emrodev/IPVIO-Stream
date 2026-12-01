@@ -58,11 +58,19 @@ object Billboard {
     var focusCo: LayoutCoordinates? = null
     /** true while the background with the info at the top is really shown (then the big picture pauses). */
     var active by mutableStateOf(false)
+    /** T-107: counts key presses on the home screen; the calm trailer waits for this to stay still. */
+    var keyTick by mutableStateOf(0)
+    /** T-107: true while everything but the two trailer buttons is faded out. */
+    var calm by mutableStateOf(false)
+    /** T-107: selected button while calm ([BillboardLogic.CALM_PLAY] / [BillboardLogic.CALM_STOP]). */
+    var calmSel by mutableStateOf(BillboardLogic.CALM_PLAY)
+    /** T-107: the user stopped the trailer of the title in [focused]; the next title plays again. */
+    var trailerStopped by mutableStateOf(false)
     fun mark(item: Item) {
         // T-104: live channels too (channel info and a muted preview in the big picture); not in the classic home (T-106)
         if (item.kind == Kind.LIVE && !BillboardLogic.liveInPreview(General.homeClassic)) return
         cardFocus = true
-        if (focused?.id != item.id) focused = item
+        if (focused?.id != item.id) { focused = item; trailerStopped = false }
     }
 }
 
@@ -100,7 +108,7 @@ class PivotSpec(private val pivot: Float, private val list: () -> androidx.compo
 
 /** Full-screen background with the scene image of the title; without an image a gradient from the title color. */
 @Composable
-fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false) {
+fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }) {
     // While a trailer plays under the page (TrailerPreview), the background leaves a hole and the picture steps aside
     val hole = trailerOn && TrailerHole.rect != null
     Box(modifier.holeBackground(Bg)) {
@@ -135,8 +143,9 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
                 modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).aspectRatio(16f / 9f))
         }
         // Gradients: strong on the left (text), at the bottom into the background (rows), subtle at the top
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.24f to Bg.copy(alpha = .94f), 0.48f to Bg.copy(alpha = .5f), 0.72f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent, 0.58f to Bg.copy(alpha = .82f), 0.78f to Bg)))
+        // T-107: the calm trailer fades the gradients out too, so the video is seen as it is
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.horizontalGradient(0f to Bg, 0.24f to Bg.copy(alpha = .94f), 0.48f to Bg.copy(alpha = .5f), 0.72f to Color.Transparent)))
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }.background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.16f to Color.Transparent, 0.38f to Color.Transparent, 0.58f to Bg.copy(alpha = .82f), 0.78f to Bg)))
         // Optional extra darkening (search): white text stays readable on bright scene images
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
     }

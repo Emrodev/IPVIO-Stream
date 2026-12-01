@@ -1,5 +1,8 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## UPDATE 2026-12-01 (T-107, same branch, PR #198)
+Open problem solved in code: the slideshow at the top was the same in both modes (hypothesis 1). T-107 (`docs/tasks/T-107-home-first-view-and-calm-trailer.md`): new home first view (Live TV row under the picture, smaller title) and calm trailer (fade-out after 3 s, "Watch now" / "Stop trailer"). JVM `BillboardLogicTest` 16/16, syntax check clean, behaviour check 89 markers 0 missing (new B-045). Not built, not device tested. Next free task ID: T-108.
+
 ## HANDOFF 2026-12-01 (session end) – read this first
 
 Branch `claude/vibrant-maxwell-i5k4ic`. Open pull request: #198 (T-105 + T-106 + T-106 fix) into `dev`, CI green, **not merged**, the maintainer installed it.
