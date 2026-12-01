@@ -26,6 +26,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Choose the next APK version code
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MANIFEST="$RUNNER_TEMP/release-base-update.json"
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern update.json --output "$MANIFEST"
+          if ! MINIMUM_CODE=$(jq -er '.versionCode | numbers | select(. == floor and . >= 1 and . < 2100000000) | floor + 1' "$MANIFEST"); then
+            echo "::error::The latest update.json must contain a positive integer versionCode below 2100000000."
+            exit 1
+          fi
+          echo "minimum=$MINIMUM_CODE" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -55,9 +67,12 @@ jobs:
         run: chmod +x gradlew
       - name: Build debug APK
         env:
+          NEXOTV_RELEASE_MIN_VERSION_CODE: ${{ steps.version.outputs.minimum }}
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
           OMDB_KEY: ${{ secrets.OMDB_KEY }}
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           UPDATE_REPO: ${{ github.repository }}
         run: ./gradlew --no-daemon assembleDebug
       - name: Collect APK, version and update.json
@@ -88,7 +103,7 @@ jobs:
             exit 1
           fi
           gh release download --repo "$GITHUB_REPOSITORY" --pattern update.json --output "$RUNNER_TEMP/previous-update.json"
-          PREVIOUS_CODE=$(jq -er '.versionCode | select(type == "number")' "$RUNNER_TEMP/previous-update.json")
+          PREVIOUS_CODE=$(jq -er '.versionCode | numbers | select(. == floor and . >= 1 and . <= 2100000000) | floor' "$RUNNER_TEMP/previous-update.json")
           if (( VC <= PREVIOUS_CODE )); then
             echo "::error::versionCode $VC must be greater than the published versionCode $PREVIOUS_CODE."
             exit 1
