@@ -204,7 +204,7 @@ object PlaylistStore {
         val w = b.db ?: return
         prefs(c).edit().putString("cnt_" + key(u), PlaylistCountLogic.encode(PlaylistCountLogic.TypeCounts(w.total[0], w.total[1], w.total[2]))).apply()
         val gz = gzFile(c, u)
-        if (CatalogModeLogic.cleanup(CatalogSwitch.CLEANUP_OLD_FILES, dbValid(c, u, b.stamp), gz.exists())) {
+        if (CatalogSwitch.CLEANUP_OLD_FILES && CatalogModeLogic.cleanup(true, dbValid(c, u, b.stamp), gz.exists())) {
             runCatching { gz.delete() }
             Diag.note("Database mode: stored whole list removed (clean-up)")
         }

@@ -1,4 +1,46 @@
-Last update: 2026-12-01 (T-108e first part done on the branch: Browse pages from the playlist database in the test build, schema 2; not device tested). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-01 (T-108e rest, T-108f, T-108g done on the branch in one run: database mode for playlists too big for memory; not device tested). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-01 night (T-108e rest, T-108f, T-108g) – read this first
+
+Branch **`feature/T-108-playlist-database`**. **No pull request, no merge** (maintainer order). Nothing on `dev` or `main`.
+
+Done (decisions F1–F12, E13–E21, G1–G6, low-end check, speed table and device steps in `docs/tasks/T-108-playlist-database.md`,
+section "T-108e (rest), T-108f, T-108g"; ADR 0007 amended):
+1. **Two modes (F1):** a playlist that fits the memory budget loads exactly as before (memory mode, release writes no database).
+   A playlist that does not fit (before: language question or "too big") goes into the **database mode**: all titles in
+   `pl_<key>.db`, memory keeps a window (live channels, newest movies/series up to half the budget, every user reference).
+   Free-storage check (existing "not enough free storage" message). Any failure → old path. Switch on (`CatalogSwitch.DB_MODE`);
+   the **test build forces the database mode for every playlist** (`FORCE_DB_IN_TEST_BUILD`).
+2. **Screens in the database mode (T-108e rest):** Categories (all categories, real counts, preview from the database), Browse
+   (filters and TMDB sorts as one pass, language filter), search (packed keys, max 2,000 per kind), detail sources and language
+   versions, list import. Home rows/genres/Top lists, Trakt, remote and person pages use the window (documented limits E19/E20).
+3. **Update path (T-108g):** a window without a valid database (or, in the test build, any stored playlist) is rebuilt from
+   `pl_<key>.m3u.gz` without a download; failure → stored list. Ids unchanged. **Clean-up built, switched off**
+   (`CatalogSwitch.CLEANUP_OLD_FILES = false`); it would delete only `.m3u.gz` (the `.bin` stays the fast start, G4).
+
+New files: `CatalogModeLogic.kt`, tests `CatalogModeLogicTest` (8), `CatalogScreensLogicTest` (5). Changed: `PlaylistStore`,
+`CatalogDb` (switches), `CatalogWriter`, `Catalog`, `BrowseDb`, `BrowseDbLogic`, `BrowseScreen`, `CategoriesScreen`,
+`HomeScreen`, `SearchScreen`, `DetailScreen`, `Playback` (`Sources`), `LangVersions`, `MovieSourcesLogic`, `ListImport`,
+`ListImportApply`, `Store` (adopt), `MainActivity` (pushTop), `Models` (parser `keep` hook). No UI text changed; no stored
+format or preference key renamed (new key `pl_db_<key>` in `ipvio`).
+
+Checks: 702 JVM tests of 107 classes that compile without Android, run locally (Kotlin 2.0.21, JUnit 4.13.2): green. Behaviour
+check 124 markers, 0 missing (B-047 changed; new B-051, B-052, B-053). Protected check against `origin/dev`: clean. English
+check: clean except one existing UI key line. CI: run 46767127533 (e7a7f44) green; final run see below. **No device test.**
+
+**Test APK:** Actions > Build > run RUN_ID (workflow_dispatch on the branch), artifact **`ipvio-stream-debug`** (debug build,
+app id `com.ipvio.stream.test`, own data next to the normal app).
+
+**What to test first on the PC (emulator):** install the test APK, add or reload the usual playlist (no language question;
+Settings > Diagnostics > Log: "Database mode (test build): …"), then Movies > Categories (all categories with counts and
+previews), open a large category and change the sort to "Popularity" ("Browse database pass: …"), search a title, open a movie
+with several sources, add a title from a category to My list (Home shows it at once), restart the app (fast start, no
+download). Then the device steps of T-108e (rest), T-108f, T-108g in the task file. Please send the "Database mode", "Speed S2:
+database list", "Browse database pass", "Speed S7: database written" and "Database: …" lines.
+
+Next free task ID: **T-109**. Open after the device test: device numbers for Rule 0; writing all languages for S8 (F10);
+Home rows/Top lists/Trakt over the whole database (E19/E20); switching the clean-up on after the first release (G5).
+
 
 ## HANDOFF 2026-12-01 (T-108e, first part: Browse) – read this first
 
