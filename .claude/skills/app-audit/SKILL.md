@@ -24,21 +24,29 @@ and every finding is recorded before anything is changed. Follows CLAUDE.md (pro
 | # | Stage | Files (by area) | Model | Effort | New chat? |
 |---|-------|-----------------|-------|--------|-----------|
 | 0 | Inventory | list all files, size, area, owner screen; skip `Dict*.kt` except wording stage | Sonnet 5.5 | medium | yes |
-| 1 | Start and loading | MainActivity, Profiles, PlaylistStore, PlaylistCacheIO, Models (parser), LinePump, Load*, Startup*, Lang, I18nCore | Opus 5.5 | high | yes |
-| 2 | Player and Live TV | PlayerScreen, Player*, LiveTimeshift, LiveTap, HostFailover, Playback*, SoftAudio, Recorder, MultiView, DualView | Opus 5.5 | high | yes |
-| 3 | Sources and EPG | XtreamApi/Logic, StalkerApi/Logic/More/Link, M3u*, Epg, EpgFull, EpgMatchLogic, Catchup*, LazySeries, SeasonMerge* | Opus 5.5 | high | yes |
-| 4 | Screens (performance and focus) | HomeScreen, HomeParts, LiveTab, SearchScreen, BrowseScreen, CategoriesScreen, DetailScreen, Sidebar, Header, Nav, Components, Ui, Visuals | Opus 5.5 | high | yes |
-| 5 | Settings and data safety | SettingsHub, Settings*, Backup, DriveSync, LiveSync, TraktSync/Auth, Secrets, Store, General, Config | Opus 5.5 | high | yes |
-| 6 | Network, phone remote, security | Net, AppDns, AppVpn, TlsFallback, PhoneImport, PhoneEdit, RemoteHub, Updater, AppUpdate, UpdateVerify | Opus 5.5 | max | yes |
-| 7 | Downloads, Sport Hub, extras | Download*, VodDownloadService, Sport*, Meta, Credits, Trailer*, Boomer, DemoMode | Sonnet 5.5 | high | yes |
-| 8 | UI and UX review | all screens: layout, focus paths, D-pad flow, empty/error states, consistency | Opus 5.5 | high | yes |
-| 9 | Wording | English column of `Dict*.kt`, hints, error texts: clarity, length, consistency (proposals only, UI strings are protected) | Sonnet 5.5 | medium | yes |
-| 10 | Tests and tech debt | `app/src/test`, `*Logic.kt` coverage, TECH-DEBT.md, duplicate code, dead code | Sonnet 5.5 | high | yes |
-| 11 | Summary and roadmap | merge all findings, rank, propose fix order and task IDs | Opus 5.5 | high | yes |
+| 1 | Feature scope | every feature from `docs/FEATURES.md` and the Settings pages: usage evidence, overlaps, candidates to merge or remove, language list, runtime cost (background jobs, extra players, start steps). Output is a scope list, not a finding table (see below) | Opus 5.5 | high | yes |
+| 2 | Start and loading | MainActivity, Profiles, PlaylistStore, PlaylistCacheIO, Models (parser), LinePump, Load*, Startup*, Lang, I18nCore | Opus 5.5 | high | yes |
+| 3 | Player and Live TV | PlayerScreen, Player*, LiveTimeshift, LiveTap, HostFailover, Playback*, SoftAudio, Recorder, MultiView, DualView, LivePreview | Opus 5.5 | high | yes |
+| 4 | Sources and EPG | XtreamApi/Logic, StalkerApi/Logic/More/Link, M3u*, Epg, EpgFull, EpgMatchLogic, Catchup*, LazySeries, SeasonMerge* | Opus 5.5 | high | yes |
+| 5 | Screens (performance and focus) | HomeScreen, HomeParts, LiveTab, SearchScreen, BrowseScreen, CategoriesScreen, DetailScreen, Sidebar, Header, Nav, Components, Ui, Visuals | Opus 5.5 | high | yes |
+| 6 | Settings and data safety | SettingsHub, Settings*, Backup, DriveSync, LiveSync, TraktSync/Auth, Secrets, Store, General, Config | Opus 5.5 | high | yes |
+| 7 | Network, phone remote, security | Net, AppDns, AppVpn, TlsFallback, PhoneImport, PhoneEdit, RemoteHub, Updater, AppUpdate, UpdateVerify | Opus 5.5 | max | yes |
+| 8 | Downloads, Sport Hub, extras | Download*, VodDownloadService, Sport*, Meta, Credits, Trailer*, Boomer, DemoMode | Sonnet 5.5 | high | yes |
+| 9 | UI and UX review | all screens: layout, focus paths, D-pad flow, empty/error states, consistency | Opus 5.5 | high | yes |
+| 10 | Wording | English column of `Dict*.kt`, hints, error texts: clarity, length, consistency (proposals only, UI strings are protected) | Sonnet 5.5 | medium | yes |
+| 11 | Tests and tech debt | `app/src/test`, `*Logic.kt` coverage, TECH-DEBT.md, duplicate code, dead code | Sonnet 5.5 | high | yes |
+| 12 | Summary and roadmap | merge all findings and the scope list, rank, propose fix order and task IDs | Opus 5.5 | high | yes |
 
-Model guide: Opus 5.5 for anything where a wrong conclusion is costly (threading, crashes, player, data, security).
+Model guide: Opus 5.5 for anything where a wrong conclusion is costly (threading, crashes, player, data, security, scope decisions).
 Sonnet 5.5 for wide, more mechanical passes. Do not use Haiku for the audit.
-Effort: "high" by default, "max" only for stage 6, "medium" for inventory and wording.
+Effort: "high" by default, "max" only for stage 7, "medium" for inventory and wording.
+
+## Stage 1: feature scope (special rules)
+- Goal: a list of candidates, not a verdict. Nothing is removed or changed; removing a feature needs the maintainer's decision (CLAUDE.md section 6).
+- For each feature: what it does, code size (from stage 0), whether it is on by default, what runs in the background or at start, and what usage evidence exists (only documented device tests or maintainer statements; if none, say "no usage data").
+- Mark overlaps (features that solve the same job) and out-of-scope features for an IPTV player (e.g. own DNS, VPN).
+- Languages: list which UI languages exist in code and docs, and note the mismatch (docs disagree on the count).
+- Output file `docs/audit/stage-1-feature-scope.md`: one table with columns Feature | Code anchor | Size | Default on | Background or start cost | Overlap with | Usage evidence | Suggestion (keep / merge / remove candidate / unknown) | Decision needed from. The table has no fix proposals and no severity.
 
 ## What to check in every file
 1. **Bugs and crashes**: unhandled exceptions (also OutOfMemoryError), null risks (`!!`), races between threads,
@@ -63,7 +71,7 @@ Rules:
 - At most 40 findings per stage; if more, keep the most severe and list the rest in one line each.
 - Every finding that touches a protected area (CLAUDE.md section 5) needs the maintainer's approval before a fix.
 
-## Fix rounds (after stage 11)
+## Fix rounds (after stage 12)
 - One chat per fix group, model Opus 5.5, effort high, branch `audit-fix/<group>` from `dev`.
 - Each fix: test in `app/src/test` where possible, behaviour register check, CHANGELOG, device test steps.
 - Order: critical crashes → data safety → Live TV stability → start speed → screen speed → UX → UI → wording.
