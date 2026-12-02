@@ -334,9 +334,9 @@ object M3uParser {
      */
     fun parseStream(
         reader: java.io.Reader, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null,
-        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, sink: ((Item) -> Unit)? = null
+        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, spill: SpillCtl? = null, sink: ((Item) -> Unit)? = null
     ): ParsedPlaylist =
-        LinePump(reader).use { parseLines(it.lines(), hidden, check, keep, allLangs, sink) }
+        LinePump(reader).use { parseLines(it.lines(), hidden, check, keep, allLangs, spill, sink) }
 
     /** Quick pass without creating titles: how many titles and how much data per language (for the language selection). */
     fun scanStream(reader: java.io.Reader, check: (() -> Unit)? = null): PlaylistScan =
@@ -446,7 +446,9 @@ object M3uParser {
      */
     private class SeriesAcc(
         val title: String, val logo: String?, val group: String, val q: String?, val lang: String,
-        val dist: String? = null, val placeholder: Boolean = false
+        val dist: String? = null, val placeholder: Boolean = false,
+        /** T-108 (F22): number of this series in the order first seen (key of its episodes in an [EpisodeSpill]). */
+        val id: Int = 0
     ) {
         /** T-067: split off from the first series of the same name (then its year or country tells them apart). */
         var split = false
@@ -488,6 +490,21 @@ object M3uParser {
             return out
         }
 
+        /** T-108 (F22): episodes already written to an [EpisodeSpill]; [total] counts all (the episode number default uses it). */
+        var moved = 0
+        val total: Int get() = moved + n
+
+        /** T-108 (F22): the episodes collected since the last time handed to [s] as blocks, then the arrays emptied. */
+        fun moveTo(s: EpisodeSpill): Int {
+            if (n == 0) return 0
+            val l = raw()
+            s.put(id, l.map { EpisodeSpill.Ep(it.season, it.num, it.url, it.label, it.q, it.lang) })
+            moved += n
+            n = 0
+            ss = IntArray(4); nn = IntArray(4); pre = arrayOfNulls(4); lab = arrayOfNulls(4); qq = arrayOfNulls(4); vl = arrayOfNulls(4); sufEnd = IntArray(4); suf = ByteArray(32); sufLen = 0
+            return l.size
+        }
+
         fun free() { done = true; n = 0; ss = IntArray(0); nn = IntArray(0); pre = arrayOfNulls(0); lab = arrayOfNulls(0); qq = arrayOfNulls(0); vl = arrayOfNulls(0); sufEnd = IntArray(0); suf = ByteArray(0) }
     }
 
@@ -502,7 +519,7 @@ object M3uParser {
     fun parseLines(
         lines: Sequence<String>, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null,
         // T-108 (F10): [allLangs] stays before [sink], so a trailing lambda of existing callers still means [sink]
-        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, sink: ((Item) -> Unit)? = null
+        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, spill: SpillCtl? = null, sink: ((Item) -> Unit)? = null
     ): ParsedPlaylist {
         // T-108 (F10): [allLangs] (database mode): entries of hidden languages are not left out but handed on as well (the
         // database keeps every language, the caller's window drops them). Their series are grouped per language ("partition"),
@@ -523,7 +540,22 @@ object M3uParser {
         val cross = if (allLangs) CatalogModeLogic.Cross() else null
 
         var nEntries = 0; var nSep = 0; var nLang = 0; var nMode = 0; var nEp = 0
-        entries(lines, check, onHeader = { header = it; headCu = CatchupLogic.fromInfo(it, "") }) { e ->
+        // T-108 (F22): [spill] (database mode only): once its memory guard asks for it, the collected episodes go to device
+        // storage and every later one too; the series are built from it at the end in the same order. Null: as before.
+        var spilled: EpisodeSpill? = null
+        val chk: (() -> Unit)? = if (spill == null) check else ({
+            check?.invoke()
+            if (spill.want) {
+                val s = spilled ?: spill.open().also { spilled = it }
+                var moved = 0L
+                for (a in series.values) if (!a.done) moved += a.moveTo(s)
+                spill.moved += moved
+                spill.flushes++
+                spill.want = false
+            }
+        })
+        try {
+        entries(lines, chk, onHeader = { header = it; headCu = CatchupLogic.fromInfo(it, "") }) { e ->
             nEntries++
             val kd = classify(e, st, langOf) ?: run { nSep++; return@entries }
             var part = ""
@@ -561,11 +593,11 @@ object M3uParser {
                     }
                     val title = TitleText.title(cleaned)
                     val acc = series.getOrPut(part + key) {
-                        SeriesAcc(title, attr(e.info, "tvg-logo")?.ifBlank { null }, group, q, kd.lang, dist, ph)
+                        SeriesAcc(title, attr(e.info, "tvg-logo")?.ifBlank { null }, group, q, kd.lang, dist, ph, series.size)
                             .also { if (key != base) it.split = true }
                     }
                     if (acc.done) return@entries
-                    val num = m?.groupValues?.get(3)?.toIntOrNull() ?: (acc.n + 1)
+                    val num = m?.groupValues?.get(3)?.toIntOrNull() ?: (acc.total + 1)
                     val vl = pool.ofOrNull(LANG.find(e.name)?.groupValues?.get(1)?.uppercase())
                     val label = pool.of(listOfNotNull(vl, q, group.take(18)).joinToString(" · "))
                     acc.add(season, num, pool.of(EpisodeTable.prefixOf(e.url)), e.url, label, q, vl)
@@ -590,7 +622,10 @@ object M3uParser {
         for ((pkey, acc) in series) {
             if (acc.done) continue
             val key = CatalogModeLogic.keyOf(pkey)   // T-108 (F10): without the language partition
-            val raw = acc.raw()
+            val sp = spilled
+            // T-108 (F22): the blocks written to the spill first (collected earlier), then what is still in memory
+            val raw = if (sp == null || acc.moved == 0) acc.raw()
+            else sp.episodes(acc.id).mapTo(ArrayList()) { EpRaw(it.season, it.num, it.url, it.label, it.q, it.lang) }.also { it.addAll(acc.raw()) }
             acc.free()   // release immediately: episodes are rebuilt series by series
             raw.sortWith(compareBy({ it.season }, { it.num }))
             val eps = ArrayList<Episode>()
@@ -616,5 +651,8 @@ object M3uParser {
         }
         out.trimToSize()
         return ParsedPlaylist(out, epgFromHeader(header), st.counts(), st.bytes, catchup, ParseReport(nEntries, nSep, nLang, nMode, nEp), cross?.sets())
+        } finally {
+            spilled?.close()   // T-108 (F22): the temporary episode storage is removed in every case
+        }
     }
 }

@@ -262,6 +262,10 @@ object CatalogModeLogic {
     fun langLine(kept: Int, read: Int, ms: Long): String =
         "Database mode: language choice applied from the database, $kept titles in memory ($read rows read) in $ms ms"
 
+    /** F22: Diagnostics line when the episodes were moved to device storage while parsing (numbers only). */
+    fun spillLine(usedMb: Long, maxMb: Long): String =
+        "Database mode: memory tight while reading (heap $usedMb of $maxMb MB), episodes moved to storage, load goes on"
+
     /** F21: Diagnostics line when the heap got tight during a database-mode parse (numbers only). */
     fun tightLine(ok: Boolean, usedMb: Long, maxMb: Long, kept: Int, live: Int, shrunk: Int): String =
         "Database mode: memory tight while reading (heap $usedMb of $maxMb MB, $kept titles in memory, $live live), " +

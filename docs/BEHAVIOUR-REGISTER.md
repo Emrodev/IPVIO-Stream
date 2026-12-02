@@ -493,3 +493,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `fun cardCounts(r: Rows, grp: IntArray, movies: Boolean, prefLids: IntArray): Map<Int, Int>? {` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", step 13.
 - Status: not device tested.
+
+### B-057 Database mode: episodes moved to storage when memory gets tight while reading (T-108, F21/F22)
+
+- Expected: in the database mode a playlist whose episodes or titles do not fit into memory while it is read still loads: the collected episodes are moved to a temporary file (removed afterwards) and, if still needed, fewer of the newest titles are kept in memory. Series, episodes, ids, favorites, history and progress are the same as without it. Only when nothing more can be freed does the old message appear. Lists that fit are read exactly as before.
+- Marker: `val raw = if (sp == null || acc.moved == 0) acc.raw()` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?): () -> Unit {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `class EpisodeSpillDb private constructor(private val file: File, private val db: SQLiteDatabase) : EpisodeSpill {` in `app/src/main/java/com/ipvio/stream/EpisodeSpillDb.kt`
+- Test steps: load the large Xtream list of the maintainer's emulator test; Settings > Diagnostics > Log shows "episodes moved to storage" and "N episodes kept in storage while reading", then "Database mode (test build): …"; open a series with many episodes: every episode is there; Continue watching works.
+- Status: not device tested.

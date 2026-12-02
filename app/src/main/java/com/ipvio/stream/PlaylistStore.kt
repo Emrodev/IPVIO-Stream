@@ -866,12 +866,26 @@ object PlaylistStore {
      * window smaller ([CatalogModeLogic.Window.shrink]) and the parse goes on; only when nothing is left to drop does it stop
      * as before (then F17 and the old message). One Diagnostics line with the numbers when it had to shrink or stop.
      */
-    private fun dbGuard(w: CatalogModeLogic.Window): () -> Unit {
+    private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?): () -> Unit {
         val base = guard()
-        return {
+        var flushedLast = false
+        return check@{
             try {
                 base()
+                flushedLast = false
             } catch (e: ParseStop) {
+                // T-108 (F22): first move the collected episodes to device storage (the parser does it right after this
+                // check); only when the heap is still tight at the next check, right after a move, is the window made smaller
+                if (spill != null && !flushedLast) {
+                    spill.want = true
+                    flushedLast = true
+                    if (spill.flushes == 0) {
+                        val rt = Runtime.getRuntime()
+                        Diag.note(CatalogModeLogic.spillLine((rt.totalMemory() - rt.freeMemory()) / 1_000_000, rt.maxMemory() / 1_000_000))
+                    }
+                    return@check
+                }
+                flushedLast = false
                 var ok = false
                 while (w.shrink()) {
                     System.gc()
@@ -1378,17 +1392,29 @@ object PlaylistStore {
         val sink: ((Item) -> Unit)? = if (cw == null) null else if (window == null) cw.sink else both
         // In the database mode the parse result keeps nothing; the window collects what stays in memory
         val keepNone: (Item) -> Boolean = { false }
+        // T-108 (F22): episodes go to a temporary file when the heap gets tight (database mode only)
+        val spill = if (window == null) null else SpillCtl {
+            try {
+                EpisodeSpillDb.open(c, key(url))
+            } catch (e: ParseStop) {
+                throw e
+            } catch (e: Exception) {
+                Diag.note("Database mode: episode storage not opened (" + e.javaClass.simpleName + ")")
+                throw ParseStop("storage")
+            }
+        }
         val keep: ((Item) -> Boolean)? = if (window != null) keepNone else null
         val t0 = SpeedLog.now()
         val parsed = try {
             readFile(src, gz, cs, teeTo) { r ->
-                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window) else guard(), keep = keep, sink = sink, allLangs = all)
+                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill) else guard(), keep = keep, sink = sink, allLangs = all, spill = spill)
             }
         } catch (e: Throwable) {
             cw?.abort()
             if (e is ParseStop && all) throw AllLangsFull()
             throw e
         }
+        if (spill != null && spill.flushes > 0) Diag.note("Database mode: ${spill.moved} episodes kept in storage while reading (${spill.flushes} times)")
         // T-108b: download time not included; time spent writing the database is left out, so the line stays comparable
         SpeedLog.since("S7", "list read and parsed", t0 + (cw?.insertMs ?: 0L), window?.total?.sum() ?: parsed.items.size)
         if (cw != null) {
