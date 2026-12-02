@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -706,20 +707,49 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     // Phone search shows what is playing now (also after switching / next episode)
     LaunchedEffect(cur) { RemoteHub.nowTitle = cur.title; RemoteHub.nowLive = cur.live }
     DisposableEffect(Unit) {
-        // If the player hangs in buffering for a long time (dead connection without an error): reconnect up to twice
+        val videoWatchdog = LiveVideoWatchdog()
         var bufSince = 0L
         var wdTries = 0
+        var watchedRequest = cur
+        fun recoverStalledLive() {
+            // prepare() alone does not reopen a source while Media3 is still READY or BUFFERING.
+            player.stop()
+            LiveTimeshift.reconnect(player)
+        }
         val tick = object : Runnable {
             override fun run() {
                 saveProgress()
-                val nowT = System.currentTimeMillis()
-                if (player.playbackState == Player.STATE_BUFFERING && player.playWhenReady && !pError) {
+                val nowT = SystemClock.elapsedRealtime()
+                if (watchedRequest != cur) {
+                    watchedRequest = cur
+                    bufSince = 0L
+                    wdTries = 0
+                    videoWatchdog.reset()
+                }
+                val liveNow = cur.live && cur.archive == null
+                val frames = if (liveNow && foreground && player.isPlaying) {
+                    player.videoDecoderCounters?.let { counters ->
+                        counters.ensureUpdated()
+                        counters.renderedOutputBufferCount
+                    }
+                } else null
+                if (videoWatchdog.stalled(nowT, frames)) {
+                    Diag.note("Live TV: stalled video, reconnecting")
+                    recoverStalledLive()
+                } else if (player.playbackState == Player.STATE_BUFFERING && player.playWhenReady && !pError && (!liveNow || foreground)) {
+                    val stallMs = when {
+                        liveNow -> LIVE_STALL_MS
+                        cur.live -> 15_000L
+                        else -> 30_000L
+                    }
                     if (bufSince == 0L) bufSince = nowT
-                    else if (nowT - bufSince > (if (cur.live) 15_000L else 30_000L) && (cur.live || wdTries < 2)) {
+                    else if (nowT - bufSince >= stallMs && (cur.live || wdTries < 2)) {
                         // Live: reconnect without limit (like a receiver), movie/series: twice
                         wdTries++; bufSince = nowT
-                        msg = if (cur.live) "Verbindung hängt – neuer Versuch ($wdTries)" else "Verbindung hängt – neuer Versuch ($wdTries/2)"
-                        if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else player.prepare()
+                        if (!liveNow || wdTries > 2) {
+                            msg = if (cur.live) "Verbindung hängt – neuer Versuch ($wdTries)" else "Verbindung hängt – neuer Versuch ($wdTries/2)"
+                        }
+                        if (liveNow) recoverStalledLive() else player.prepare()
                     }
                 } else {
                     bufSince = 0L
@@ -770,9 +800,17 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 val liveNow = cur.live && cur.archive == null
                 if (retries < (if (liveNow) 50 else 3) && !isPermanentHttp(status) && !decoder) {
                     retries++
-                    msg = if (liveNow) "Verbindung unterbrochen – neuer Versuch ($retries)" else "Verbindung unterbrochen – neuer Versuch ($retries/3)"
-                    // Live: keep trying with a growing pause (at most 15 s), and back to the live picture
-                    h.postDelayed({ if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() }, minOf(1500L * retries, 15_000L))
+                    val behindLiveWindow = e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
+                    if (!liveNow || (!behindLiveWindow && retries > 2)) {
+                        msg = if (liveNow) "Verbindung unterbrochen – neuer Versuch ($retries)" else "Verbindung unterbrochen – neuer Versuch ($retries/3)"
+                    }
+                    val failedRequest = cur
+                    val retryDelay = if (liveNow) liveRetryDelayMs(retries, behindLiveWindow) else minOf(1500L * retries, 15_000L)
+                    h.postDelayed({
+                        if (cur == failedRequest && pError) {
+                            if (liveNow) LiveTimeshift.reconnect(player) else player.prepare()
+                        }
+                    }, retryDelay)
                 } else {
                     // Finally failed: remember the link (only if the link is the cause) and try another source
                     if (cur.archive == null && DeadLinkLogic.counts(status, decoder, DeviceCaps.online(ctx))) DeadLinks.fail(ctx, cur.url, DeadLinkLogic.permanent(status))
@@ -816,9 +854,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 }
             }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+                videoWatchdog.reset()
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) lastSeekT = System.currentTimeMillis()
             }
-            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                playing = isPlaying
+                if (!isPlaying) videoWatchdog.reset()
+            }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { pWhenReady = playWhenReady; if (playWhenReady) sleepExpired = false }
             override fun onTracksChanged(tracks: Tracks) {
                 tracksVer++

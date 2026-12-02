@@ -7,6 +7,8 @@ The former log is kept unchanged in `docs/tasks/WORK_STATE-history.md`. Do not a
 
 ## Current task
 
+2026-12-02. [Live TV recovery and playlist startup stability](T-097-fire-tv-stability.md) adapts two upstream fixes. The player reopens a stalled live source, and playlist diagnostics and download initialization run outside screen composition. The APK built, all 862 unit tests passed and an emulator cold start restored the guide. Fire TV checks are recorded in B-038 and B-039.
+
 2026-12-01. [Live channel order, programme preview and Polsat Box](T-095-live-channel-order.md) ranks RAW after regular streams, looks up programme information on bundled variants and keeps the in-player channel list steady. Verified the quality menu, shared EPG, delayed description and satellite lineup on an Android TV emulator.
 
 2026-12-01. [Background trailer previews](T-084-category-trailers-filmweb.md) blend their left and lower edges into the page. Verified the widescreen picture and Polish subtitles of The Odyssey on an Android TV emulator. A separate debug APK includes the title for testing on a physical TV.

@@ -307,3 +307,18 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `activeCat == PolsatBoxOrder.KEY -> polsatBox` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
 - Test steps: load a playlist containing Polsat, TV4, TVP 1, TVN7, TVN24 and Zoom TV in shuffled order. Select the lineup, check its order and start playback. Press Left and check that the player shows the same lineup. Choose Back to return to the guide.
 - Status: verified the channel order in the guide and the player channel list on an Android TV emulator. JVM tests cover aliases and exclusion of hidden and unmatched channels.
+
+### B-038 Live TV recovers from a stalled stream (T-097)
+
+- Expected: reconnect when live buffering or a stalled video counter persists for about ten seconds. Brief transient connection errors are retried quietly. Paused playback is excluded from the video watchdog.
+- Marker: `if (videoWatchdog.stalled(nowT, frames))` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: play a live source with a controllable server. Halt the response and verify that a fresh request arrives. With an HLS test stream, stop sending video frames while audio continues. Verify that recovery happens without switching channels. Pause and seek, and check that both actions leave playback under user control.
+- Status: unit tests cover frame progress and retry timing. Physical-device verification is pending.
+
+### B-039 Playlist startup keeps diagnostics and downloads responsive (T-097)
+
+- Expected: background playlist diagnostics are recorded while the sidebar loads. The Downloads entry becomes visible after existing downloads are read.
+- Marker: `main.post { history = DiagLogic.append(history, now, msg) }` in `app/src/main/java/com/ipvio/stream/Diag.kt`
+- Marker: `if (showDownloads) DownloadStore.manager(ctx)` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps: cold-start with a large playlist whose refresh is due. After loading, open the diagnostics log. Repeat with a saved download, check that the sidebar shows Downloads, and open the saved download.
+- Status: physical-device verification is pending.

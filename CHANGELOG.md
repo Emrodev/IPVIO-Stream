@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Live TV reconnects sooner after a stream stalls, including when audio continues while the picture is frozen. Short connection errors are retried quietly.
+- Playlist loading and download startup no longer update diagnostics state concurrently with screen composition.
 - Live channel variants put UHD, FHD and HD before RAW, including streams tagged with both a resolution and RAW. The TV guide uses the schedule from another variant when the selected stream has no upcoming programmes.
 - The player channel list keeps its position when programme information and the Read more button appear.
 - Live TV includes a Polsat Box lineup category based on the published satellite channel positions. It lists matching channels from the active playlists.

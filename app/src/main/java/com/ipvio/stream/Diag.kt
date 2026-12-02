@@ -1,5 +1,7 @@
 package com.ipvio.stream
 
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -18,18 +20,22 @@ object Diag {
     var history by mutableStateOf<List<Pair<Long, String>>>(emptyList())
         private set
 
+    // Playlist loading can log from IO while Compose is building a screen.
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+
     /** A neutral line for the log in Settings > Diagnostics (timings and the like): not counted as an error. */
-    @Synchronized
     fun note(msg: String) {
-        history = DiagLogic.append(history, System.currentTimeMillis(), msg)
+        val now = System.currentTimeMillis()
+        main.post { history = DiagLogic.append(history, now, msg) }
     }
 
-    @Synchronized
     fun report(msg: String) {
         val now = System.currentTimeMillis()
-        lastError = msg.take(160)
-        lastErrorAt = now
-        errorCount++
-        history = DiagLogic.append(history, now, msg)
+        main.post {
+            lastError = msg.take(160)
+            lastErrorAt = now
+            errorCount++
+            history = DiagLogic.append(history, now, msg)
+        }
     }
 }

@@ -100,6 +100,10 @@ object DownloadStore {
         m.setMaxParallelDownloads(1)
         m.setRequirements(requirementsFor(wifiOnly(app)))
         m.addListener(object : DownloadManager.Listener {
+            override fun onInitialized(manager: DownloadManager) {
+                manager.currentDownloads.forEach { update(it) }
+            }
+
             override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) = update(download)
             override fun onDownloadRemoved(manager: DownloadManager, download: Download) {
                 progress.remove(download.request.id)
@@ -190,10 +194,7 @@ object DownloadStore {
     }
 
     /** True when at least one download exists (the sidebar tab is shown only then). */
-    fun hasAny(c: Context): Boolean {
-        manager(c)
-        return progress.isNotEmpty()
-    }
+    fun hasAny(): Boolean = progress.isNotEmpty()
 
     /** Removes a download by id and its file (and its use record). */
     fun removeId(c: Context, id: String) {
