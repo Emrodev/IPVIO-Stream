@@ -46,6 +46,14 @@ F23: database-mode guard at 75 % heap, also while the series are built, OutOfMem
 Fourth log: "window at its minimum" at 205 MB used with 400 titles, 213 MB one second into the retry. F24: Android's
 System.gc() does not collect; the database-mode guard now runs Runtime.gc() before deciding. Open point (maintainer): the
 memory-mode guard (85 %, `PlaylistStore.guard`) has the same flaw and can report "too big" on garbage.
+**First successful device run (2026-12-02, maintainer, Android 7.1.1 TV emulator, 268 MB heap, commit 5fc31b2):** the 562 MB
+Xtream get.php list (1,827,668 entries) loads in the database mode: 297,284 titles (56,607 live, 187,042 movies, 53,635
+series), 1,426,691 episodes, database 121 MB, search keys 7.7 MB; 1,582,975 episodes moved to storage (3 times), window
+shrunk once, 109,761 titles in memory (40 MB). Times: parse 316 s, database write 92 s (insert 42 s, ranks 45 s, indexes
+4.6 s), stored list 5 s. Read test: first page 18 ms, category A-Z 71 ms, deep A-Z 25 ms, 300 by id 20 ms; search "many hits"
+70–94 ms, "no hit" (typo pass) 625–872 ms. Follow-ups: rank pass 45 s and the typo pass above the S4 target (300 ms) on this
+emulator; the load report and Diagnostics counts showed the window (fixed in d7eaa47); "saved playlist list could not be
+decrypted" at the first start after a reinstall is the existing #112 behaviour (restored preferences), not T-108.
 Next: the maintainer loads the same list again and sends the log.
 
 Open points (next chat, in this order): the final device test of all T-108 stages (device steps of T-108b–g and the new
