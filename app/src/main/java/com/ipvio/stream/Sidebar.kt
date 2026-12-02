@@ -200,7 +200,12 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
     // T-052a: the Downloads entry is shown only when at least one download exists
-    val visible = AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) }
+    val enabled = AppSettings.menuOrder.filter { it !in AppSettings.menuHidden }
+    val showDownloads = MenuLogic.DOWNLOADS in enabled
+    LaunchedEffect(ctx, showDownloads) {
+        if (showDownloads) DownloadStore.manager(ctx)
+    }
+    val visible = enabled.filter { it != MenuLogic.DOWNLOADS || DownloadStore.hasAny() }
     val activeVisible = tab in visible
     // Entry that receives the "active" focus requester: the active tab, or the first entry when the active tab is hidden
     // (Search is hidden by default); without it Back from the search results had no sidebar item to go to (T-013)
