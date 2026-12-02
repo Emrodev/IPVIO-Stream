@@ -2202,7 +2202,7 @@ object PlaylistStore {
                 val list = parsed.items
                 if (sig(list) != before || !usedCache || b.hidden != shownHidden || (b.db != null) != (dbKey != null)) show(c, u, list, urls, order, parsed.counts, parsed.bytes, b.hidden)
                 else { primaryEpg = urls; primaryOrder = order; langCounts = parsed.counts; langBytes = parsed.bytes; restartCatchup(c) }
-                reportLoad(u, parsed, b.hidden)
+                reportLoad(u, parsed, b.hidden, b.db?.total)
                 StalkerApi.probeEpg(u)   // T-083: diagnostics only (no-op for other playlists)
                 // Renew further shown playlists from the server as well
                 loadExtras(c, network = true)
@@ -2234,13 +2234,16 @@ object PlaylistStore {
     }
 
     /** T-067: load report for Settings > Diagnostics (where the provider's entries went). Never fails the load. */
-    private fun reportLoad(u: String, p: ParsedPlaylist, hidden: Set<String>) {
+    private fun reportLoad(u: String, p: ParsedPlaylist, hidden: Set<String>, real: IntArray? = null) {
         runCatching {
             var live = 0; var movies = 0; var series = 0
             for (i in p.items) when (i.kind) { Kind.LIVE -> live++; Kind.MOVIE -> movies++; Kind.SERIES -> series++ }
             val filters = Parental.hideAdult || DeadLinks.hide || !IgnoredGroups.isEmpty
-            val shown = if (filters) shownOf(p.items).size else p.items.size
-            Diag.note(LoadReportLogic.line(hostOf(u), p.report, live, movies, series, shown, p.items.size, hidden - LangTagLogic.PSEUDO))
+            var shown = if (filters) shownOf(p.items).size else p.items.size
+            var total = p.items.size
+            // T-108: database mode: the playlist's real counts ([p] holds only the window); the filter count is not known there
+            if (real != null) { live = real[0]; movies = real[1]; series = real[2]; total = real.sum(); shown = total }
+            Diag.note(LoadReportLogic.line(hostOf(u), p.report, live, movies, series, shown, total, hidden - LangTagLogic.PSEUDO))
             // #73: memory side of the size check (numbers only), so a "too large" report can be read from the log
             Diag.note(LoadReportLogic.memoryLine(Runtime.getRuntime().maxMemory(), budget(), langBytes, hidden))
         }

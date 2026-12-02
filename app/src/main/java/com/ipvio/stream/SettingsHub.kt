@@ -944,7 +944,10 @@ private fun DesignPage(ctx: Context) {
 internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
     val cfg = ctx.resources.configuration
     val items = PlaylistStore.channels
-    val counts = Triple(items.count { it.kind == Kind.LIVE }, items.count { it.kind == Kind.MOVIE }, items.count { it.kind == Kind.SERIES })
+    // T-108: database mode: the playlist's real counts (memory holds only the window)
+    val real = if (PlaylistStore.dbKey != null) PlaylistStore.shownUrl?.let { PlaylistStore.typeCounts(ctx, it) } else null
+    val counts = real?.let { Triple(it.live, it.movies, it.series) }
+        ?: Triple(items.count { it.kind == Kind.LIVE }, items.count { it.kind == Kind.MOVIE }, items.count { it.kind == Kind.SERIES })
     val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
     val dens = ctx.resources.displayMetrics.density
     val err = Diag.lastError?.let { it + "  (" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(Diag.lastErrorAt)) + ")" } ?: "keiner seit dem Start"
