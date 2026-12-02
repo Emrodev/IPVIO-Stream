@@ -7,6 +7,8 @@ The former log is kept unchanged in `docs/tasks/WORK_STATE-history.md`. Do not a
 
 ## Current task
 
+2026-12-02. [Christmas movies with incomplete metadata](T-099-christmas-movie-duplicates.md) restores cached TMDB matching and groups undated entries across playlists when their names match and the available metadata agrees. All 868 unit tests passed. The Android TV emulator showed five films from eight entries in the Christmas category.
+
 2026-12-02. [Movie cards across playlists](T-098-cross-playlist-movie-bundles.md) keeps playlists' film entries available and groups them in the catalogue after filtering. All 865 JVM tests passed. Verified grouped cards and the named sources with two playlists on an Android TV emulator.
 
 2026-12-02. [Live TV recovery and playlist startup stability](T-097-fire-tv-stability.md) adapts two upstream fixes. The player reopens a stalled live source, and playlist diagnostics and download initialization run outside screen composition. The APK built, all 862 unit tests passed and an emulator cold start restored the guide. Fire TV checks are recorded in B-038 and B-039.

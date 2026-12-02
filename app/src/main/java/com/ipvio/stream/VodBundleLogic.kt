@@ -21,23 +21,53 @@ object VodBundleLogic {
     fun baseName(title: String): String =
         LiveBundleLogic.baseName(MatchLogic.searchTitle(title))
 
-    internal class Identity(items: List<Item>) {
+    internal class Identity(items: List<Item>, cachedId: (Item) -> Int = { 0 }) {
+        private val metadataIds = HashMap<String, Int>()
         private val known = HashMap<String, Int>()
+        private val yearless = HashMap<String, Any>()
+        private object Ambiguous
 
         init {
             for (movie in items) {
-                if (movie.kind != Kind.MOVIE || movie.tmdb <= 0 || movie.year == null || movie.movieTitleKey.isEmpty()) continue
-                val key = titleAndYear(movie)
-                val previous = known.putIfAbsent(key, movie.tmdb)
-                if (previous != null && previous != movie.tmdb) known[key] = 0
+                if (movie.kind != Kind.MOVIE) continue
+                val id = if (movie.tmdb > 0) movie.tmdb else cachedId(movie)
+                if (id > 0) {
+                    if (movie.tmdb <= 0) metadataIds[movie.id] = id
+                    if (movie.year == null || movie.movieTitleKey.isEmpty()) continue
+                    val key = titleAndYear(movie)
+                    val previous = known.putIfAbsent(key, id)
+                    if (previous != null && previous != id) known[key] = 0
+                } else if (movie.year == null && movie.movieTitleKey.isNotEmpty()) {
+                    yearless[movie.movieTitleKey] = Unit
+                }
+            }
+            // A yearless entry can join a single known film of that title. A second candidate makes it ambiguous.
+            if (yearless.isNotEmpty()) for (movie in items) {
+                if (movie.kind != Kind.MOVIE) continue
+                val candidate = identifiedKey(movie) ?: continue
+                val title = movie.movieTitleKey
+                val previous = yearless[title] ?: continue
+                if (previous == Unit) yearless[title] = candidate
+                else if (previous != candidate) yearless[title] = Ambiguous
             }
         }
 
+        private fun id(movie: Item): Int = if (movie.tmdb > 0) movie.tmdb else metadataIds[movie.id] ?: 0
+
         fun key(movie: Item): Any {
-            if (movie.tmdb > 0) return movie.tmdb
+            identifiedKey(movie)?.let { return it }
             if (movie.movieTitleKey.isEmpty()) return "id:${movie.id}"
-            // An unknown year cannot establish a cross-playlist match.
-            if (movie.year == null) return "source:${movie.src}|${movie.movieTitleKey}"
+            return when (val match = yearless[movie.movieTitleKey]) {
+                Ambiguous -> "source:${movie.src}|${movie.movieTitleKey}"
+                null, Unit -> "undated:${movie.movieTitleKey}"
+                else -> match
+            }
+        }
+
+        private fun identifiedKey(movie: Item): Any? {
+            val id = id(movie)
+            if (id > 0) return id
+            if (movie.year == null || movie.movieTitleKey.isEmpty()) return null
             val fallback = titleAndYear(movie)
             return when (val id = known[fallback]) {
                 null -> fallback
@@ -49,8 +79,8 @@ object VodBundleLogic {
         private fun titleAndYear(movie: Item): String = "${movie.movieTitleKey}|${movie.year}"
     }
 
-    fun bundle(items: List<Item>, preferFirst: Boolean = false): Result {
-        val identity = Identity(items)
+    fun bundle(items: List<Item>, preferFirst: Boolean = false, cachedId: (Item) -> Int = { 0 }): Result {
+        val identity = Identity(items, cachedId)
         val positions = HashMap<Any, Int>()
         val out = ArrayList<Item>(items.size)
         val versions = HashMap<Int, MutableList<Item>>()

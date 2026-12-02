@@ -196,8 +196,8 @@ private fun DetailScreenFull(
     val multi = item.kind == Kind.SERIES && item.episodes.any { it.variants.size > 1 }
     // Movies: the same movie in other qualities (own entries of the provider)
     val privateVersion = PrivateCats.version
-    val movieAlts by produceState(listOf(item), item, all, privateVersion) {
-        if (item.kind == Kind.MOVIE) value = withContext(Dispatchers.Default) { Sources.alternatives(item, all) }
+    val movieAlts by produceState(listOf(item), item, all, privateVersion, showActions) {
+        value = if (item.kind == Kind.MOVIE && showActions) withContext(Dispatchers.Default) { Sources.alternatives(item, all) } else listOf(item)
     }
     val movieQs = remember(item.lang, movieAlts) { QORDER.filter { q -> movieAlts.any { it.quality == q && it.lang == item.lang } } }
     // Round 14: choose the source of a movie explicitly (same movie several times in the playlist, e.g. HD and 4K)

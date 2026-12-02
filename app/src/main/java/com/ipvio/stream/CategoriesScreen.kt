@@ -146,7 +146,12 @@ fun CategoriesScreen(
         if (mode == 1 && f != null) { folder = f.prefix } else { onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
     }
     // Christmas titles of the whole area (provider categories hold every title once or more)
-    val xmas = remember(provider) { if (SeasonLogic.isXmasSeason()) SeasonLogic.xmas(provider.values.asSequence().flatten().asIterable()) { MetaRepo.cached(it)?.xmasKw == true } else emptyList() }
+    val xmas = remember(provider, PrivateCats.version) {
+        if (SeasonLogic.isXmasSeason()) PrivateCats.filter(
+            SeasonLogic.xmas(provider.values.asSequence().flatten().asIterable()) { MetaRepo.cached(it)?.xmasKw == true }
+        ) else emptyList()
+    }
+    val xmasCards = bundledMovieCards(xmas)
     val entries = remember(map, az, saved, CatOrder.version, req.recent, req.watch, xmas) {
         val l = map.entries.map { it.key to it.value }
         val base = if (saved && area != null) CatOrder.sorted(area, map.keys.toList()).mapNotNull { k -> map[k]?.let { k to it } }
@@ -204,7 +209,10 @@ fun CategoriesScreen(
             if (mode == 0 && req.ipvio.isEmpty()) {
                 AutoGenresOff()
                 // The Christmas collection needs no automatic genres: offer it here too
-                if (xmas.isNotEmpty()) PillButton(Lang.tr(CAT_XMAS) + " (" + xmas.size + ")", modifier = Modifier.padding(top = 12.dp), raw = true) { onPick(CAT_XMAS, xmas, req.sort, null) }
+                if (xmas.isNotEmpty()) {
+                    val count = if (xmasCards.isEmpty()) "" else " (${xmasCards.size})"
+                    PillButton(Lang.tr(CAT_XMAS) + count, modifier = Modifier.padding(top = 12.dp), raw = true) { onPick(CAT_XMAS, xmas, req.sort, null) }
+                }
             }
             else {
                 if (mode == 0 && Classifier.running) Text("Genres werden gerade im Hintergrund erkannt. Die Kategorien erscheinen nach und nach.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))

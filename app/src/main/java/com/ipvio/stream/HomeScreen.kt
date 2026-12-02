@@ -299,7 +299,7 @@ fun HomeScreen(
     // Row lists that were built anew inside the rows on every recomposition
     val bundleMovies = General.bundleVod
     val recentMovies = rowMovies
-    val movieSummary by produceState(0 to emptyList<Item>(), movies, recentMovies, bundleMovies, General.ownTags) {
+    val movieSummary by produceState(0 to emptyList<Item>(), movies, recentMovies, bundleMovies, General.ownTags, ver) {
         value = withContext(Dispatchers.Default) {
             if (bundleMovies) VodBundle.of(movies).list.size to VodBundle.newest(recentMovies, 40)
             else movies.size to RecentSortLogic.newestN(recentMovies, 40) { it.added }
@@ -308,9 +308,7 @@ fun HomeScreen(
     val (movieTotal, newMovies) = movieSummary
     val newSeries = remember(rowSeries) { RecentSortLogic.newestN(rowSeries, 40) { it.added } }
     val histTop = remember(histHome) { histHome.take(30) }
-    val trendItems = remember(data.trendItems, bundleMovies) {
-        if (bundleMovies) VodBundleLogic.bundle(data.trendItems).list else data.trendItems
-    }
+    val trendItems = bundledMovieCards(data.trendItems)
     val trendTop = remember(trendItems) { trendItems.take(10) }
     val wlVod = remember(watchHome) { watchHome.filter { it.kind != Kind.LIVE } }
     // Live TV opens faster: genres and quality bundling of all channels are prepared in the background (both keep their result)
@@ -367,7 +365,7 @@ fun HomeScreen(
             2 -> (trendItems.filter { it.kind == Kind.SERIES }.take(8) + rowSeries.takeLast(30).reversed())
             else -> (trendItems.take(8) + newMovies.take(25) + rowSeries.takeLast(15).reversed())
         }.distinctBy { it.id }
-        if (bundleMovies) VodBundleLogic.bundle(candidates).list else candidates
+        if (bundleMovies) VodBundle.bundle(candidates).list else candidates
     }
     // Movies/series: tabs at the top next to the search (instead of the big buttons under the picture)
     val isVod = tab == 1 || tab == 2
@@ -997,7 +995,7 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
     val visible = remember(list, bundleMovies) {
         if (!bundleMovies) list else {
             val movies = list.map { it.second }
-            val identity = VodBundleLogic.Identity(movies)
+            val identity = VodBundleLogic.Identity(movies, MetaRepo::cachedMovieTmdbId)
             val seen = HashSet<Any>()
             list.filter { (_, item) -> item.kind != Kind.MOVIE || seen.add(identity.key(item)) }
         }

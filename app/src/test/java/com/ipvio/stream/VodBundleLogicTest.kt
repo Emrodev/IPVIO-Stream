@@ -45,14 +45,47 @@ class VodBundleLogicTest {
         assertEquals(listOf(translated, main, fallback), MovieSourceIndex.build(all).alternatives(translated))
     }
 
-    @Test fun conflictingIdsAndYearlessTitlesStaySeparateAcrossPlaylists() {
+    @Test fun conflictingIdsStaySeparateAndYearlessCopiesGroupAcrossPlaylists() {
         val one = m("one", "Title", 2020).copy(tmdb = 1)
         val two = m("two", "Title 4K", 2020).copy(tmdb = 2, src = 1)
         val ambiguous = m("unknown", "Title HD", 2020).copy(src = 2)
         val yearless = m("yearless", "Other", null)
         val otherSource = m("other", "Other", null).copy(src = 1)
         val all = listOf(one, two, ambiguous, yearless, otherSource)
-        assertEquals(all, VodBundleLogic.bundle(all).list)
-        assertEquals(listOf(ambiguous), MovieSourceIndex.build(all).alternatives(ambiguous))
+        assertEquals(listOf(one, two, ambiguous, yearless), VodBundleLogic.bundle(all).list)
+        val index = MovieSourceIndex.build(all)
+        assertEquals(listOf(ambiguous), index.alternatives(ambiguous))
+        assertEquals(listOf(yearless, otherSource), index.alternatives(yearless))
+    }
+
+    @Test fun christmasEntryWithoutYearJoinsItsOnlyDatedVersion() {
+        val dated = m("dated", "The Christmas Switch", 2014, "4K")
+        val missing = m("missing", "The Christmas Switch FHD", null, "FHD").copy(src = 1)
+        val films = listOf(missing, dated)
+        assertEquals(listOf(dated), VodBundleLogic.bundle(SeasonLogic.xmas(films)).list)
+        assertEquals(listOf(dated, missing), MovieSourceIndex.build(films).alternatives(dated))
+    }
+
+    @Test fun missingYearDoesNotJoinOneOfTwoFilmsWithTheSameName() {
+        val earlier = m("earlier", "Christmas in Love", 2004)
+        val later = m("later", "Christmas in Love", 2018)
+        val missing = m("missing", "Christmas in Love FHD", null, "FHD").copy(src = 1)
+        val films = listOf(earlier, missing, later)
+        assertEquals(films, VodBundleLogic.bundle(films).list)
+        assertEquals(listOf(missing), MovieSourceIndex.build(films).alternatives(missing))
+    }
+
+    @Test fun christmasAliasesShareCachedTmdbIdAndKeepProviderIdPriority() {
+        val palacePl = m("palace-pl", "Gwiazdka w pałacu", null, "FHD")
+        val palaceEn = m("palace-en", "Christmas at the Palace", 2018, "4K").copy(src = 1)
+        val dogPl = m("dog-pl", "O psie, który uratował święta", null, "FHD")
+        val dogEn = m("dog-en", "The Dog Who Saved Christmas", 2009, "4K").copy(src = 1)
+        val other = m("other", "Christmas in Love", 2018).copy(tmdb = 3)
+        val films = SeasonLogic.xmas(listOf(palacePl, palaceEn, dogPl, dogEn, other))
+        val cachedId: (Item) -> Int = { if (it.id.startsWith("dog")) 2 else 1 }
+        assertEquals(listOf(palaceEn, dogEn, other), VodBundleLogic.bundle(films, cachedId = cachedId).list)
+        val index = MovieSourceIndex.build(films, cachedId = cachedId)
+        assertEquals(listOf(palaceEn, palacePl), index.alternatives(palaceEn))
+        assertEquals(listOf(dogEn, dogPl), index.alternatives(dogEn))
     }
 }

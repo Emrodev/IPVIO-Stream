@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Movie grouping uses cached TMDB matches and combines copies without a year across playlists when the title matches and the known metadata agrees. The Christmas shortcut counts grouped films.
 - Home, Movies and Categories group matching movies from several playlists. One card opens the available qualities and named playlist sources. Selecting a playlist keeps its own entries.
 - Live TV reconnects sooner after a stream stalls, including when audio continues while the picture is frozen. Short connection errors are retried quietly.
 - Playlist loading and download startup no longer update diagnostics state concurrently with screen composition.

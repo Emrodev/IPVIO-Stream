@@ -217,7 +217,7 @@ fun SearchScreen(
         // thousands of hits, before it ran on the main thread while typing)
         value = q to withContext(Dispatchers.Default) {
             idx.find(q).let { (m, s, l) ->
-                val movies = if (bundleMovies) VodBundleLogic.bundle(m).list else PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }
+                val movies = if (bundleMovies) VodBundle.bundle(m).list else PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }
                 Triple(movies, s, l)
             }
         }
