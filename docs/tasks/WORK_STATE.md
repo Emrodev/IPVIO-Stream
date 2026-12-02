@@ -38,7 +38,11 @@ with several sources, add a title from a category to My list (Home shows it at o
 download). Then the device steps of T-108e (rest), T-108f, T-108g in the task file. Please send the "Database mode", "Speed S2:
 database list", "Browse database pass", "Speed S7: database written" and "Database: …" lines.
 
-Next free task ID: **T-109**. Open after the device test: device numbers for Rule 0; writing all languages for S8 (F10);
+**Maintainer decision (2026-12-02):** no device tests until all of T-108 is finished; the device test comes once at the end.
+The next chat continues with the open points without waiting for device numbers (Rule 0 stays: nothing may become slower;
+device numbers are collected in the final test).
+
+Next free task ID: **T-109**. Open points (next chat, in this order): device numbers for Rule 0; writing all languages for S8 (F10);
 Home rows/Top lists/Trakt over the whole database (E19/E20); switching the clean-up on after the first release (G5).
 
 
