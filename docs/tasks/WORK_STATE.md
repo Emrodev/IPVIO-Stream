@@ -1,4 +1,38 @@
-Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-02 (GitHub issues #202 to #209, see the section below). Read `CLAUDE.md` first, then this file.
+
+## UPDATE 2026-12-02 (issues #202 to #209, session branch `claude/ipvio-issues-202-209-pnhgff`)
+
+Scope: issues #202 to #209 in Emrodev/IPVIO-Stream. Draft PR #207 (T-109, memory guard) was not touched. Nothing pushed, no pull request. Each fix is on its own local branch from `origin/dev`. No task IDs assigned in this round: T-108 (`feature/T-108-playlist-database`) and T-109 (PR #207) are taken, and no free ID was confirmed.
+
+**Done (local commits, not pushed):**
+- #208 SubDL Brazilian Portuguese: branch `fix/issue-208-subdl-pt-br`, commit `579449b`. `SubSearchLogic.sdLanguages` asks SubDL for `PT,BR_PT` when Portuguese is wanted. JVM `SubSearchLogicTest` 11/11 run locally (new test `subdlPortugueseAsksForPortugalAndBrazil`). CHANGELOG (Unreleased), behaviour register B-046. OpenSubtitles left unchanged (see open points).
+- #206 Person page Filmography: branch `fix/issue-206-person-filmo-focus`, commit `42da7a6`. `MissingCard` is focusable (focus border, full brightness when focused, OK does nothing). Five fixed columns from 720 dp wide (`PersonGridLogic.columns`), phones keep `GridCells.Adaptive(150.dp)`. JVM `PersonGridLogicTest` 2/2 run locally. `CastUi.kt` NOT compiled (no Compose here), only parse-checked. CHANGELOG (Unreleased), behaviour register B-047.
+
+**Analysed, no code changed (plans wait for approval):** #204 update fails on Mi Box, #202 m3u8 playlist does not play, #203 language and caption menu, #205 multiple guide links, #209 black screen on 2 GB TCL (ION out of memory). Plans are in the chat report of 2026-12-02.
+
+**Checks run:**
+- `.claude/scripts/behaviour-check.sh`: 94 markers, 0 missing (on both branches).
+- `.claude/scripts/protected-check.sh`: no change in protected identifiers.
+- Kotlin 2.0.21 compiler from the Gradle install and JUnit 4.13.2 (no Gradle build, no Android SDK): `SubSearchLogic.kt` + `SubSearchLogicTest.kt` (11/11 OK), `PersonGridLogic.kt` + `PersonGridLogicTest.kt` (2/2 OK). org.json 20250517 taken from Maven Central for the test.
+- NOT run: Gradle build, full JVM test suite, lint, any device test. `CastUi.kt` was only parse-checked.
+
+**Overlap with T-108 and T-109 (checked against branch `feature/T-108-playlist-database` and PR #207, read only):**
+- T-108 changes `PlaylistStore.kt` (+484), `MainActivity.kt`, `Store.kt`, `Models.kt`, `LoadLogic.kt`, `HomeDb*`, `EpisodeSpill*`. T-109 changes `Mem.kt`, `PlaylistStore.kt` (+14/-4), adds `HeapGuardLogic.kt`.
+- #209 touches `MainActivity.onTrimMemory` / `Mem.trim` (the memory-trim path that T-109 changes in `Mem.kt`) and possibly the player lifecycle. Overlap with T-109 and with `MainActivity.kt` of T-108. Must be planned against those branches.
+- #202 touches playlist loading only if the cause is in the M3U parser (`PlaylistStore` / `Models` parsing, which T-108 rewrites). The playback side (`TapLogic`, `LiveUrlLogic`, `HlsLogic`) is not touched by T-108 or T-109.
+
+**Open points:**
+- #208: OpenSubtitles `pt` is unchanged. Adding `pt-pt,pt-br` changes existing results and cannot be verified without the live API. Needs the maintainer's decision.
+- #204: root cause not found in the code (see plan). Needs a logcat from the Mi Box.
+- #209: a hypothesis was checked and rejected: the home live preview is released on pause (its composable leaves on `ON_PAUSE`, so the ExoPlayer is released). The cause is not known yet.
+- Task files for #202 to #209 not created (CLAUDE.md section 7 asks for them); to be decided with the maintainer.
+- Commit messages carry no model name (system rule); the Co-Authored-By line from the harness reminder was left out for that reason.
+
+**Device test steps (for the maintainer):**
+- #208: Settings, app language Portuguese, SubDL key set. Search subtitles for "The King's Speech" (2010). A Brazilian Portuguese subtitle appears and plays.
+- #206: 1080p TV, open a title with cast, select an actor, Filmography tab. D-pad moves through every card, including the dimmed "Nicht in der Playlist" cards; the focused one is shown at full brightness with the accent border; OK does nothing on it. Five cards per row. On a phone, the grid still shows about 2 to 3 cards per row. Repeat on Fire TV.
+
+**Next step:** maintainer decides on the plans for #204, #202, #203, #205, #209; then implement the approved ones one by one, each on its own branch. Requested logs: #204 logcat during the install (`PackageInstaller`, `IPVIO-UPD`, `ActivityManager`), installer package name, Android version; #202 the failing M3U URL type (sample line from the playlist, not the credentials), logcat of the player error; #209 `dumpsys meminfo` and `dumpsys media.player` taken while the app is black.
 
 ## UPDATE 2026-12-01 (T-107, same branch, PR #198)
 Open problem solved in code: the slideshow at the top was the same in both modes (hypothesis 1). T-107 (`docs/tasks/T-107-home-first-view-and-calm-trailer.md`): new home first view (Live TV row under the picture, smaller title) and calm trailer (fade-out after 3 s, "Watch now" / "Stop trailer"). JVM `BillboardLogicTest` 16/16, syntax check clean, behaviour check 89 markers 0 missing (new B-045). Not built, not device tested. Next free task ID: T-108.
