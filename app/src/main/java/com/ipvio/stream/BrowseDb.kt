@@ -225,6 +225,40 @@ internal object SearchDb {
 }
 
 /**
+ * T-108 (R6): the filter choices of a Browse list read from the database: the old path takes them from the titles of the list,
+ * which in the database mode are only the window's. Genres and countries come from the titles with metadata (only those have
+ * any), read with their whole title groups as the Top lists ([Catalog.byMks]); years from the database plus the metadata years;
+ * languages from the per-language counts in `meta`. Background thread; null outside the database mode.
+ */
+internal object BrowseFacetsDb {
+    class Result(val items: List<Item>, val years: List<Int>, val langs: List<String>)
+
+    /** The last result, so the filter choices and the language choices of one list read the database once. */
+    @Volatile private var last: Triple<Any, Long, Result>? = null
+
+    fun read(c: Context, db: BrowseDbReq): Result? {
+        if (PlaylistStore.dbKey == null) return null
+        val key = listOf(db, PlaylistStore.hiddenNow, PlaylistStore.dbKey)
+        last?.let { (k, at, r) -> if (k == key && SpeedLog.now() - at < 10_000L) return r }
+        return readNow(c, db)?.also { last = Triple(key, SpeedLog.now(), it) }
+    }
+
+    private fun readNow(c: Context, db: BrowseDbReq): Result? {
+        val cat = PlaylistStore.catalog(c) ?: return null
+        val grp = db.category?.let { cat.category(db.kind, it) ?: return null }
+        val shown = PlaylistStore.shownFilter()
+        val meta = cat.byMks(MetaRepo.knownKeys().filter { it.startsWith(db.kind.name + "|") })
+            .filter { (grp == null || it.group == grp.name) && shown(it) }
+        val years = cat.years(db.kind, grp?.id, PlaylistStore.hiddenNow)
+        val counts = cat.langCounts(db.kind, grp?.id, PlaylistStore.hiddenNow)
+        // the order of BrowseLangPrefs.availableOf: most titles first, unknown last
+        val langs = counts.entries.filter { it.value > 0 && it.key != LangTagLogic.UNKNOWN }.sortedByDescending { it.value }.map { it.key } +
+            (if ((counts[LangTagLogic.UNKNOWN] ?: 0) > 0) listOf(LangTagLogic.UNKNOWN) else emptyList())
+        return Result(meta, years, langs)
+    }
+}
+
+/**
  * T-108 (E16): card counts of the categories page in the database mode (the old path shows the number of cards of each
  * category, not of entries). Counted once per database, kind, language choice and preferred language in the background
  * ([prefetch], a few seconds after the playlist is shown) and kept, so opening the categories page never waits for it;
@@ -251,6 +285,7 @@ internal object CatCounts {
         scope.launch {
             try {
                 kotlinx.coroutines.delay(delayMs)
+                Calm.await()   // T-108 (R7): a full read of each kind; only while the remote is not in use (T-096)
                 val cat = PlaylistStore.catalog(app) ?: return@launch
                 for (kind in listOf(Kind.MOVIE, Kind.SERIES)) {
                     if (get(cat, kind) != null) continue

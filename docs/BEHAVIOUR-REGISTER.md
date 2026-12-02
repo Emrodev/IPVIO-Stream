@@ -525,3 +525,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `class GcGate(private val minGapMs: Long, private val usedShare: () -> Double, private val now: () -> Long, private val collect: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/GcGateLogic.kt`
 - Test steps: load a playlist close to the device's limit (or the large test list in the test build): no "too big"; the Diagnostics log shows "Database mode: N forced memory collections while reading" with a small N (about one per 15 s of reading) and "Speed S7: list read and parsed" clearly below the previous 331 s on the same device.
 - Status: not device tested.
+
+### B-061 Database mode: your titles stay in their rows, database series play (T-108 review R1–R3)
+
+- Expected: in the database mode a title added to favorites, My list or the history (from its detail page, with a long press, from the phone, by a list import or a Trakt sync) shows in its row at once or within seconds, and still after a restart; a series opened from search, a Top list or a person page shows its seasons and episodes and plays; the phone remote shows episodes of a series in a shown language.
+- Marker: `fun syncRefs(c: Context) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `private fun fromDb(i: Item): Boolean = i.kind == Kind.SERIES && i.episodes.isEmpty() && PlaylistStore.dbKey != null` in `app/src/main/java/com/ipvio/stream/LazySeries.kt`
+- Marker: `fun byIdsShown(ids: Collection<String>, hidden: Set<String>): List<Item> {` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Test steps: test build with the large list: search an old series, open it (episodes appear after a moment), play an episode; add an old movie to favorites with a long press on its card in "All movies": Favorites row shows it; close and reopen the app: still there, log line "Database mode: N of your titles read from the database into memory".
+- Status: not device tested.

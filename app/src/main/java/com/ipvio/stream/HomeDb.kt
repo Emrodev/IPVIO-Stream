@@ -34,11 +34,14 @@ internal object DbMatch {
     /** A finder for [LibMatch.Index.find] over the whole database (person pages), or null outside the database mode. */
     fun finder(): ((Ref) -> Item?)? = lookup()?.let { l -> { r: Ref -> LibMatch.findWith(r, l) } }
 
-    /** The title with [id] from the database, filtered as the in-memory list; null outside the database mode or when missing. */
-    fun byId(id: String, withEpisodes: Boolean = false): Item? {
+    /**
+     * The title with [id] from the database in a shown language (R1: a series id exists once per language partition), with its
+     * episodes, filtered as the in-memory list; null outside the database mode or when missing.
+     */
+    fun byId(id: String, @Suppress("UNUSED_PARAMETER") withEpisodes: Boolean = true): Item? {
         if (PlaylistStore.dbKey == null) return null
         val cat = PlaylistStore.catalogNow() ?: return null
-        return runCatching { cat.byId(id, withEpisodes) }.getOrNull()?.takeIf(PlaylistStore.shownFilter())
+        return runCatching { cat.byIdsShown(listOf(id), PlaylistStore.hiddenNow) }.getOrNull()?.firstOrNull()?.takeIf(PlaylistStore.shownFilter())
     }
 
     /**

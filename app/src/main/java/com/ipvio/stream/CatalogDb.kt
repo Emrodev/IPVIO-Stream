@@ -6,10 +6,9 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.io.File
 
 /**
- * T-108: internal switch of the playlist database (ADR 0007). Until T-108f nothing reads the database, so users see no change.
- *
- * T-108b: the database is written next to the old cache only in the test build (debug build, own app id and own data, see
- * `app/build.gradle.kts`), so the writer can be tested on a device. Release builds never write it.
+ * T-108: switches of the playlist database (ADR 0007). Release builds write and read it only for a playlist in the database
+ * mode (one that does not fit into memory, T-108f); every other playlist loads exactly as before. The test build (debug build,
+ * own app id and own data, see `app/build.gradle.kts`) writes it on every load and uses the database mode for every playlist.
  */
 object CatalogSwitch {
     /** Set to false to stop the test build from writing the database on every load (diagnostics probes). */

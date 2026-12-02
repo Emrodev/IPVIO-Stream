@@ -145,6 +145,7 @@ object TraktSync {
             ImportedLists.set(c, "Trakt", ListImportLogic.Status.WATCHED, plan.watchedIds)
             ImportedLists.set(c, "Trakt", ListImportLogic.Status.WATCHLIST, plan.watchlistIds)
             for ((id, keys) in plan.marks) EpProgress.addWatched(c, id, keys)
+            PlaylistStore.syncRefs(c)   // T-108 (R3): database mode: the found titles join the in-memory window
         }
         val summary = "${plan.watchedIds.size} gesehen · ${plan.watchlistIds.size} auf der Merkliste"
         prefs(c).edit().putLong(LAST, System.currentTimeMillis()).putString(SUMMARY, summary).apply()

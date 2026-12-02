@@ -163,10 +163,41 @@ object PlaylistStore {
      */
     fun adopt(c: Context, id: String) {
         if (dbKey == null) return
-        val i = synchronized(opened) { opened[id] } ?: return
         val u = primaryUrl ?: return
         if (primaryItems.any { it.id == id }) return
-        runCatching { appendItems(c, u, listOf(i)) }
+        val i = synchronized(opened) { opened[id] }
+        // R3: a movie opened on its detail page joins at once; anything else (a series without its episodes, a favorite set
+        // with a long press, from the phone, an import) is read from the database with the other missing references
+        if (i != null && (i.kind != Kind.SERIES || i.episodes.isNotEmpty())) runCatching { appendItems(c, u, listOf(i)) }
+        else syncRefs(c)
+    }
+
+    private val refScope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
+    @Volatile private var refJob: Job? = null
+
+    /**
+     * T-108 (R3): database mode: every title the user refers to (favorites, My list, history, resume points, imported lists)
+     * that is not in the in-memory window is read from the database (shown languages, with episodes) and joins the window, so
+     * its rows show it. Runs after every list is shown (the stored window of a later start does not hold titles adopted
+     * since), after an import or a Trakt sync, and for a reference made without opening the title. Background; small (only
+     * the missing references are read).
+     */
+    fun syncRefs(c: Context) {
+        if (dbKey == null || refJob?.isActive == true) return
+        val app = c.applicationContext
+        refJob = refScope.launch {
+            runCatching {
+                val u = primaryUrl ?: return@launch
+                val have = HashSet<String>(primaryItems.size * 2).also { s -> primaryItems.forEach { s.add(it.id) } }
+                val missing = userRefs(app).filter { it !in have }
+                if (missing.isEmpty()) return@launch
+                val cat = catalog(app) ?: return@launch
+                val items = cat.byIdsShown(missing, hiddenNow)
+                if (items.isEmpty()) return@launch
+                withContext(Dispatchers.Main) { if (primaryUrl == u) appendItems(app, u, items) }
+                Diag.note("Database mode: ${items.size} of your titles read from the database into memory")
+            }
+        }
     }
 
     /** T-108e: [catalog] where no Context is at hand (detail sources). Background thread only. */
@@ -1291,6 +1322,9 @@ object PlaylistStore {
      */
     private class Built(val parsed: ParsedPlaylist, val hidden: Set<String>, val db: CatalogModeLogic.Window? = null, val stamp: Long = 0L)
 
+    /** T-108 (R4): the last parse attempt was in the database mode (an OutOfMemoryError there is not retried into the database). */
+    @Volatile private var lastBuildDb = false
+
     /** T-108f: the database mode could not finish (writer stopped, storage): the load goes back to the old path. */
     private class DbFailed(why: String) : RuntimeException(why)
 
@@ -1349,11 +1383,13 @@ object PlaylistStore {
                 PlaylistDiag.log("database mode", "failed, old path")
                 Diag.note("Database mode stopped (" + (e.message ?: "?") + "), old path")
                 dbAllowed = false
-            } catch (e: ParseStop) {
+            } catch (e: Throwable) {
                 // T-108f (F3): the shown languages did not fit after all (chosen languages are not counted first): parse again
-                // into the database instead of failing with "too big"
+                // into the database instead of failing with "too big". R4: also after an OutOfMemoryError of a memory-mode parse.
+                if (e !is ParseStop && !(e is OutOfMemoryError && !lastBuildDb)) throw e
                 if (!dbAllowed || !CatalogSwitch.dbMode) throw e
                 PlaylistDiag.log("database mode", "memory full while parsing, database mode")
+                if (e is OutOfMemoryError) Diag.note("Database mode: memory ran out while reading into memory, read again into the database")
                 try {
                     return try {
                         buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true)
@@ -1380,7 +1416,11 @@ object PlaylistStore {
         askRequested = false
         val unchosen = LangFilter.hidden.isEmpty() && !LangFilter.allChosen
         // T-108f (F1, F2): the database mode replaces the forced language question and the "too big" error
-        var useDb = dbAllowed && (dbNow || CatalogSwitch.forced)
+        // R5: a playlist that was in the database mode last time and whose shown languages still do not fit goes there at once
+        // (before: a reload with chosen languages first read the whole list into memory, failed, and read it again)
+        val stillTooBig = primaryUrl == url && dbMarker(c, url) != 0L && langBytes.isNotEmpty() && LoadLogic.estimate(langBytes, hidden) > budget
+        var useDb = dbAllowed && (dbNow || CatalogSwitch.forced || stillTooBig)
+        lastBuildDb = useDb
         if (!useDb && (wantAsk || unchosen)) {
             val size = if (gz) src.length() * 12 else src.length()
             if (wantAsk || size > budget) {
@@ -1406,6 +1446,7 @@ object PlaylistStore {
                 }
             }
         }
+        lastBuildDb = useDb
         if (useDb) {
             // T-108f (F6): free storage for the database before anything is written; too little: the old path decides
             val raw = if (gz) src.length() * 12 else src.length()
@@ -1548,6 +1589,7 @@ object PlaylistStore {
         SpeedLog.firstTitles(items.size)   // T-108b: S1 timing line, once per app start
         Catalog.report(c, key(u), force = false)   // T-108c: test build only, size and rows of the database once per app start
         CatCounts.prefetch(c)   // T-108 (E16): card counts of the categories page in the background (database mode only)
+        syncRefs(c)   // T-108 (R3): references not in the stored window (adopted since it was written) back into memory
     }
 
     /** Set the active sublist for the playlist at [url] before it is loaded. [null] = full playlist. */
@@ -2424,6 +2466,7 @@ object PlaylistStore {
         merged = MultiLogic.Merged(emptyList(), emptySet(), emptyMap()); sourceNames = emptyList()
         lists.clear(); persist(c); setItems(emptyList()); langCounts = emptyMap(); langBytes = emptyMap()
         dbKey = null
+        dbVodTotal = null   // T-108: no genre limit of a playlist that is gone
     }
 }
 

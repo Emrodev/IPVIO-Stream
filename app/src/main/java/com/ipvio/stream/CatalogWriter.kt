@@ -9,8 +9,8 @@ import java.io.RandomAccessFile
 
 /**
  * T-108b: writes the playlist database (`pl_<key>.db`, ADR 0007) while the parser reads the list. The parser hands every
- * title to [sink] (movies and live channels as they are read, series at the end with their episodes). Nothing reads the
- * database yet (see [CatalogSwitch]).
+ * title to [sink] (movies and live channels as they are read, series at the end with their episodes). Release builds write it
+ * only in the database mode; the screens read it there (see [CatalogSwitch]).
  *
  * Safety:
  * - Built in a temporary file and renamed into place only after it is complete and flushed; a crash, a full disk or a

@@ -907,6 +907,26 @@ E16 (counts):
 
 Each step: **not device tested.**
 
+## T-108 review (2026-12-02, maintainer order "go through T-108 again, optimise, fix what you can")
+
+Code review of the whole branch against `main` (assistant's review tool, high level, 9 findings), each finding checked in the
+code before it was changed.
+
+| # | Finding (checked) | Fix |
+|---|---|---|
+| R0 | The Category pill of a Browse view kept showing the previous category when the list came from the database (the kept paged list was reused for the same filter key, the request was not compared). | `BrowseState.lastReq`: the kept list is reused only for the same request. |
+| R1 | Looking a title up by id took the first row of the id; with every language in the database (F14) a series id exists once per language, so a hidden-language row could be taken and then dropped (phone remote episodes and play, the origin title of a person page). | `Catalog.byIdsShown` / `CatalogLogic.firstShownRows`: the first row in a shown language, with episodes (`DbMatch.byId`). Test `CatalogRefsTest`. |
+| R2 | A series opened from a database list (search, Top lists, trending, person pages, similar titles) had no episodes and could not be played. | `LazySeries`: a database-mode series without episodes is a placeholder whose episodes are read from the database when it is opened or played (a provider placeholder among them is then loaded as before). |
+| R3 | Titles added to favorites, My list or the history were kept in memory only until the next start (the stored window was not rewritten), and titles referred to without opening them (long press, phone, list import, Trakt) never joined it. | `PlaylistStore.syncRefs`: after every shown list, after an import, a Trakt sync and a reference without a detail page, the missing references are read from the database (shown languages, with episodes) into the window. Line "Database mode: N of your titles read from the database into memory". |
+| R4 | An `OutOfMemoryError` of a memory-mode read ended as "too big" without trying the database mode. | `build`: also retried into the database (`lastBuildDb` keeps a database-mode failure from being retried). |
+| R5 | A playlist that was in the database mode and still does not fit (stored language sizes) was first read into memory on every reload with chosen languages, failed and was read again. | `buildOnce`: straight into the database mode (`stillTooBig`). |
+| R6 | Genre, country, year and language choices of a database Browse list came from the window only. | `BrowseFacetsDb`: genres and countries from the titles with metadata (whole title groups), years from the database plus metadata years, languages from the per-language counts in `meta`; kept 10 s. Small difference: a title whose metadata year differs from its playlist year can add both years. |
+| R7 | The card count of the categories page (a full read of each kind) could run while the user moves through the first screens. | It waits for a calm moment (`Calm.await`, T-096). |
+| R8 | `dbVodTotal` stayed after all playlists were removed. | Reset with `dbKey`. |
+| R9 | Stale documentation (architecture line, `CatalogSwitch` and `CatalogWriter` KDoc) said only the test build writes the database. | Describes the database mode. |
+
+Checked and kept: everything else the review read. Not device tested.
+
 ## Changes
 
 TBD per stage (see the table). This planning step changes only documentation:

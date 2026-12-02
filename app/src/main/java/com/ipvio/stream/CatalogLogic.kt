@@ -413,6 +413,19 @@ object CatalogLogic {
     /** Statement text for [n] ids: `WHERE id IN (?, …)`, first row per id in playlist order. */
     fun byIdsSql(n: Int): String = "SELECT $COLS FROM item WHERE id IN (${marks(n)}) ORDER BY rowid"
 
+    /** T-108 (R1): row number, id and language of the rows of [n] ids, in playlist order. */
+    fun refRowsSql(n: Int): String = "SELECT rowid, id, lang FROM item WHERE id IN (${marks(n)}) ORDER BY rowid"
+
+    /**
+     * T-108 (R1): the row to use for each id: the first in playlist order whose language is not in [hidden] (a database with every
+     * language holds a series id once per language partition, F14). Rows as (rowid, id, lang) in playlist order.
+     */
+    fun firstShownRows(rows: List<Triple<Long, String, String>>, hidden: Set<String>): Map<String, Long> {
+        val out = LinkedHashMap<String, Long>()
+        for ((rowid, id, lang) in rows) if (lang !in hidden && id !in out) out[id] = rowid
+        return out
+    }
+
     /** Statement text for [n] row numbers (search hits, pages kept by row number). */
     fun byRowidsSql(n: Int): String = "SELECT $COLS FROM item WHERE rowid IN (${marks(n)})"
 
@@ -421,6 +434,11 @@ object CatalogLogic {
     fun episodesInSql(n: Int): String = "SELECT series, pre, data FROM episodes WHERE series IN (${marks(n)})"
 
     const val VERSIONS_SQL = "SELECT $COLS FROM item WHERE merge_key IS NOT NULL AND merge_key = ? AND kind = ? ORDER BY rowid"
+
+    /** T-108 (R6): the years of a kind or a category ([inCategory]) in the shown languages ([hidden] placeholders, as text). */
+    fun yearsSql(inCategory: Boolean, hidden: Int): String =
+        "SELECT DISTINCT year FROM item WHERE kind = $ARG" + (if (inCategory) " AND grp = $ARG" else "") + " AND year > 0" +
+            (if (hidden > 0) " AND lang NOT IN (" + marks(hidden) + ")" else "")
 
     /** T-108 (schema 3): titles of one title key ([libHash]) and kind in playlist order (index `item_lib`). */
     const val BY_LIB_SQL = "SELECT $COLS FROM item WHERE lib = $ARG AND kind = $ARG ORDER BY rowid"
@@ -531,6 +549,9 @@ object CatalogLogic {
             for ((l, c) in m) if (l in hidden) n -= c
             return n.toInt().coerceAtLeast(0)
         }
+
+        /** T-108 (R6): titles per language of category [grp] (empty in an older file). */
+        fun groupLangs(grp: Int): Map<String, Long> = groupLangs[grp] ?: emptyMap()
 
         /** F10: titles of [k] in the languages not in [hidden]. */
         fun count(k: Kind, hidden: Set<String>): Int {

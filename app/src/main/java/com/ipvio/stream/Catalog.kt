@@ -133,6 +133,26 @@ class Catalog private constructor(
         return item(r, eps)
     }
 
+    /**
+     * T-108 (R1): the titles of [ids] in a shown language (not in [hidden], see [CatalogLogic.firstShownRows]), with their
+     * episodes, in the order asked; missing ids are left out. For titles that must work like in-memory ones (references the
+     * window keeps, a series opened from a database list). Background thread only.
+     */
+    fun byIdsShown(ids: Collection<String>, hidden: Set<String>): List<Item> {
+        val langs = hiddenLangs(hidden)
+        val rows = ArrayList<Triple<Long, String, String>>()
+        for (chunk in CatalogLogic.chunks(ids)) {
+            rows.addAll(query(CatalogLogic.refRowsSql(chunk.size), chunk.toTypedArray()) { c -> Triple(c.getLong(0), c.getString(1), c.getString(2)) })
+        }
+        rows.sortBy { it.first }
+        val first = CatalogLogic.firstShownRows(rows, langs)
+        val rowids = ids.mapNotNull { first[it] }.distinct()
+        if (rowids.isEmpty()) return emptyList()
+        val out = ArrayList<Item>(rowids.size)
+        for (chunk in rowids.chunked(CatalogLogic.MAX_ARGS)) out.addAll(cards(IntArray(chunk.size) { chunk[it].toInt() }))
+        return out
+    }
+
     /** Titles for [ids] in the order asked (favorites, history, My list); missing ids are left out. Without episodes. */
     fun byIds(ids: List<String>): List<Item> {
         val rows = ArrayList<CatalogLogic.Row>()
@@ -338,6 +358,20 @@ class Catalog private constructor(
         if (!BrowseDbLogic.storedUsable(ordPref, ordHidden, pref, hiddenLangs(hidden), langFilter = false)) return null
         val parts = query(CatalogLogic.ORD_SQL, arrayOf(CatalogLogic.kindCode(kind).toString(), o.ordinal.toString())) { it.getBlob(0) }
         return if (parts.isEmpty()) null else BrowseDbLogic.decodeIds(parts)
+    }
+
+    /** T-108 (R6): the years of the titles of [kind] (or of category [grp]) in the languages not in [hidden]. Background only. */
+    fun years(kind: Kind, grp: Int?, hidden: Set<String>): List<Int> {
+        val langs = hiddenLangs(hidden).toList()
+        val args = listOf(CatalogLogic.kindCode(kind).toString()) + listOfNotNull(grp?.toString()) + langs
+        return query(CatalogLogic.yearsSql(grp != null, langs.size), args.toTypedArray()) { it.getInt(0) }
+    }
+
+    /** T-108 (R6): titles per language of [kind] (or of category [grp]) in the languages not in [hidden], from `meta`. */
+    fun langCounts(kind: Kind, grp: Int?, hidden: Set<String>): Map<String, Int> {
+        val langs = hiddenLangs(hidden)
+        val m: Map<String, Number> = if (grp != null) counts.groupLangs(grp) else counts.langs(kind)
+        return m.filterKeys { it !in langs }.mapValues { it.value.toInt() }
     }
 
     /** Category of [kind] named [name] (as in [Item.group]), or null. */

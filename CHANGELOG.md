@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Very large playlists (database mode), fixes from a review: switching the category with the "Category" pill shows the new category; a series found in search, Top lists or on a person page shows its episodes and plays; titles added to favorites, My list or the history (also with a long press, from the phone, from a list import or Trakt) stay in their rows after a restart; filter choices (genre, country, year, language) cover the whole list; a list that does not fit is read into the database at once instead of after a failed attempt (T-108 review R0–R9, B-061). Not device tested yet
 - Very large playlists load faster: the downloaded list is checked in one read instead of two, series episode lines are read with less work, and episodes are written to the playlist database without rebuilding every address (T-108, F28–F31). Not device tested yet
 - Fixed: loading a playlist could stop with "The selected content is too large for this device's memory" although enough memory was free (the memory check counted memory that was no longer in use). Very large playlists load faster (fewer forced memory clean-ups while reading) and no longer ask for far more free storage than they need (T-108, F26, F27, B-060). Not device tested yet
 - Fixed: after adding a playlist (or reloading it by hand), the next app start no longer downloads and reads the whole playlist again; the playlist is updated again at its next planned time (daily by default) (T-108, E32, B-059). Not device tested yet

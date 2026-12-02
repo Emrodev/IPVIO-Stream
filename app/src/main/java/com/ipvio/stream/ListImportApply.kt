@@ -89,5 +89,6 @@ object ListImportApply {
                 " · " + Lang.tr("Kategorien") + " > " + source,
             Toast.LENGTH_LONG
         ).show()
+        PlaylistStore.syncRefs(ctx)   // T-108 (R3): database mode: the found titles join the in-memory window
     }
 }

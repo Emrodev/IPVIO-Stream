@@ -92,6 +92,8 @@ class BrowseState(req0: BrowseReq) {
     // Last computed result: returning from the detail page shows the same list again immediately
     internal var lastKey: BrowseKey? = null
     internal var lastList: List<Item>? = null
+    /** T-108: the request [lastList] was built for (the Category pill changes the request but not the key). */
+    internal var lastReq: BrowseReq? = null
     internal var lastFacets: Pair<Int, Facets>? = null
     /** T-069: language choices of [req]'s titles (counted in the background, kept for the return from the detail page) */
     internal var lastLangs: Pair<List<Item>, List<String>>? = null
@@ -450,7 +452,12 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
 
     // Filter choices and result list are computed in the background ("All movies" can have 60,000 titles)
     val facets by produceState(state.lastFacets?.takeIf { it.first == ver }?.second, req, ver) {
-        value = withContext(Dispatchers.Default) { facetsOf(req.items) }.also { state.lastFacets = ver to it }
+        value = withContext(Dispatchers.Default) {
+            // T-108 (R6): database mode: the choices of the whole list, not only of the titles in memory
+            val db = req.db?.let { d -> runCatching { BrowseFacetsDb.read(ctx, d) }.getOrNull() }
+            if (db != null) facetsOf(db.items).let { f -> Facets(f.genres, f.countries, (f.years.mapNotNull { it.toIntOrNull() } + db.years).distinct().sortedDescending().map { it.toString() }) }
+            else facetsOf(req.items)
+        }.also { state.lastFacets = ver to it }
     }
     val genres = facets?.genres.orEmpty()
     // #27: opened from an IPVIO genre category: show it in the Genre pill. The list already is that genre, so it does not change.
@@ -472,14 +479,18 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         val items = req.items
         state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
         // T-099: also the languages of the versions the list does not show
-        value = withContext(Dispatchers.Default) { BrowseLangPrefs.availableOf(items.flatMap { LangVersions.langsOf(it) }) }.also { state.lastLangs = items to it }
+        value = withContext(Dispatchers.Default) {
+            // T-108 (R6): database mode: every language of the whole list
+            req.db?.let { d -> runCatching { BrowseFacetsDb.read(ctx, d) }.getOrNull()?.langs?.takeIf { it.isNotEmpty() } }
+                ?: BrowseLangPrefs.availableOf(items.flatMap { LangVersions.langsOf(it) })
+        }.also { state.lastLangs = items to it }
     }
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     // T-108e: a database page could not be read (playlist reloaded meanwhile): compute the list on the old path again
     var dbRetry by remember { mutableIntStateOf(0) }
-    val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key, dbRetry) {
-        // T-108e: the paged list of the return from the detail page is kept with its page cache (S6)
-        if (dbRetry == 0 && state.lastKey == key && (state.lastList as? BrowsePaged)?.broken == false) return@produceState
+    val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key && state.lastReq === req }, req, key, dbRetry) {
+        // T-108e: the paged list of the return from the detail page is kept with its page cache (S6); only for the same request
+        if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) return@produceState
         value = withContext(Dispatchers.Default) {
             val paged = if (dbRetry == 0) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused, {
                 filterAndSort(req.items, key).map { it.id }
@@ -488,7 +499,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 val t0 = SpeedLog.now()
                 filterAndSort(req.items, key).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
             }
-        }.also { state.lastKey = key; state.lastList = it }
+        }.also { state.lastKey = key; state.lastList = it; state.lastReq = req }
     }
     val list = listOrNull.orEmpty()
     val ready = listOrNull != null
