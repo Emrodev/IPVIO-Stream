@@ -68,6 +68,32 @@ class SearchKeysLogicTest {
         } finally { dir.deleteRecursively() }
     }
 
+    /** T-108 (F33): the pigeonhole pre-filter of the typo pass keeps exactly the hits of the search index. */
+    @Test
+    fun typoPassWithPiecesEqualsTheSearchIndex() {
+        val dir = Files.createTempDirectory("keys").toFile()
+        try {
+            val r = Random(11)
+            val vocab = listOf("night", "knight", "batman", "returns", "interstellar", "inception", "matrix", "reloaded", "dune", "arrival", "gravity", "alien")
+            val items = List(3_000) { i -> Item("$i", if (i % 4 == 0) Kind.SERIES else Kind.MOVIE, List(1 + r.nextInt(3)) { vocab[r.nextInt(vocab.size)] }.joinToString(" ") + " $i", null, "u", null, "g") }
+            val f = write(items, dir, 5L)
+            val k = SearchKeysLogic.open(f, 5L, mapped = false)!!
+            repeat(300) {
+                val w = StringBuilder(vocab[r.nextInt(vocab.size)])
+                repeat(1 + r.nextInt(2)) {
+                    val p = r.nextInt(w.length)
+                    when (r.nextInt(3)) { 0 -> w.setCharAt(p, 'a' + r.nextInt(26)); 1 -> if (w.length > 4) w.deleteCharAt(p); else -> w.insert(p, 'a' + r.nextInt(26)) }
+                }
+                val q = w.toString()
+                val (m, s) = expect(items, q)
+                assertEquals(q, m, k.find(q).movies.toList())
+                assertEquals(q, s, k.find(q).series.toList())
+            }
+            assertEquals(3, SearchKeysLogic.pieces("abcdef".toByteArray(), 3).size)
+            assertEquals("ab|cd|ef", SearchKeysLogic.pieces("abcdef".toByteArray(), 3).joinToString("|") { String(it) })
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test
     fun typoPassOnASmallList() {
         val dir = Files.createTempDirectory("keys").toFile()

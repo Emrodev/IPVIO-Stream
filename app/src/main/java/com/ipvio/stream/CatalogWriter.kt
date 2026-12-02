@@ -37,6 +37,10 @@ class CatalogWriter private constructor(
     private val counts = CatalogLogic.Counts()
     private val liveRange = CatalogLiveLogic.Range()   // T-108d: rowid range of the live channels (D1)
     private var rows = 0
+    // T-108 (F32): kind, date added and year per row (index = row number), so two rank orders need no sorted read
+    private var kindOf = ByteArray(1024)
+    private var addedOf = LongArray(1024)
+    private var yearOf = LongArray(1024)
     private var inBatch = 0
     private var episodes = 0
     private var failed = false
@@ -94,6 +98,11 @@ class CatalogWriter private constructor(
         }
         val ord = ++groupOrd[grp - 1][0]
         val rowid = ++rows
+        if (rowid >= kindOf.size) {
+            val n = kindOf.size * 2
+            kindOf = kindOf.copyOf(n); addedOf = addedOf.copyOf(n); yearOf = yearOf.copyOf(n)
+        }
+        kindOf[rowid] = kind.toByte(); addedOf[rowid] = i.added; yearOf[rowid] = CatalogLogic.yearKey(i.year)
         // T-108c: the stored form comes from CatalogLogic.rowFor, the reader's CatalogLogic.toItem is its inverse (tested)
         val r = CatalogLogic.rowFor(i, rowid.toLong(), grp, prefixes)
         val s = insItem
@@ -186,15 +195,16 @@ class CatalogWriter private constructor(
      */
     private fun writeRanks() {
         val ts = SystemClock.elapsedRealtime()
-        val ranks = CatalogLogic.Order.values().map { o ->
-            val r = IntArray(rows + 1)
-            var n = 0
-            db.rawQuery(CatalogLogic.rankQuery(o), null).use { c -> while (c.moveToNext()) r[c.getInt(0)] = ++n }
-            r
-        }
-        // T-108e (E2): title groups, merge groups, language numbers and duplicate flags for the Browse id read
+        // T-108 (F32): the title order and the title groups come from one sorted read (TITLE_PASS_SQL has the order of
+        // rankQuery(TITLE): kind, lower-case title, row number); NEW and YEAR are sorted in memory from the numbers kept per row.
+        // Before: five sorted reads of every row.
         val tp = BrowseDbLogic.TitlePass(rows)
-        db.rawQuery(BrowseDbLogic.TITLE_PASS_SQL, null).use { c -> while (c.moveToNext()) tp.add(c.getInt(0), c.getString(1)) }
+        val titleRank = IntArray(rows + 1)
+        var tn = 0
+        db.rawQuery(BrowseDbLogic.TITLE_PASS_SQL, null).use { c ->
+            while (c.moveToNext()) { val rid = c.getInt(0); titleRank[rid] = ++tn; tp.add(rid, c.getString(1)) }
+        }
+        val ranks = listOf(titleRank, CatalogLogic.ranksDesc(kindOf, addedOf, rows), CatalogLogic.ranksDesc(kindOf, yearOf, rows))
         val mp = BrowseDbLogic.MergePass(rows)
         db.rawQuery(BrowseDbLogic.MERGE_PASS_SQL, null).use { c ->
             while (c.moveToNext()) mp.add(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3) ?: "")

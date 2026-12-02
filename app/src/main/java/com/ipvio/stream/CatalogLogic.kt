@@ -104,6 +104,27 @@ object CatalogLogic {
         return "SELECT rowid FROM item WHERE kind IN (1, 2) ORDER BY kind, $by"
     }
 
+    /**
+     * T-108 (F32): the ranks of [Order.NEW] or [Order.YEAR] computed from one number per row instead of a sorted read of the
+     * table: movies (kind 1) then series (kind 2), the larger [key] first, ties by row number, the same order as [rankQuery]
+     * (NEW: `added DESC, rowid`; YEAR: `CASE WHEN year > 0 THEN year ELSE 0 END DESC, rowid`, give the year key as
+     * [yearKey]). [kind] and [key] are indexed by row number (1..[rows]); live channels (kind 0) get no rank.
+     */
+    fun ranksDesc(kind: ByteArray, key: LongArray, rows: Int): IntArray {
+        val r = IntArray(rows + 1)
+        var n = 0
+        for (k in 1..2) {
+            val ids = ArrayList<Int>()
+            for (rowid in 1..rows) if (kind[rowid].toInt() == k) ids.add(rowid)
+            ids.sortWith { a, b -> val c = key[b].compareTo(key[a]); if (c != 0) c else a.compareTo(b) }
+            for (rowid in ids) r[rowid] = ++n
+        }
+        return r
+    }
+
+    /** The YEAR sort key of a row: its year when above 0, else 0 (unknown years last, all equal). */
+    fun yearKey(year: Int?): Long = if (year != null && year > 0) year.toLong() else 0L
+
     // ------------------------------------------------------------------ column values
 
     /** Separator inside `merge_key`; below every printable character, so a shorter title sorts first. */

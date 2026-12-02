@@ -205,6 +205,9 @@ object SearchKeysLogic {
             val k = SearchIndex.maxErrors(n.length)
             val ascii = qb.size == n.length
             val col = IntArray(qb.size + 1)
+            // T-108 (F33): with at most k edits one of k + 1 pieces of the search text stays whole (pigeonhole), so a key
+            // that contains none of them cannot be a hit; the distance table is computed only for the others. Same hits.
+            val pieces = pieces(qb, k + 1)
             val hits = ArrayList<Fuzzy>()
             for (s in keys.sections) {
                 if (s.kind != 1 && s.kind != 2) continue
@@ -218,6 +221,7 @@ object SearchKeysLogic {
                         if (asciiKey) {
                             len = e - a
                             if (len < n.length - k || indexOf(buf, a, e, qb) >= 0) continue
+                            if (pieces.none { indexOf(buf, a, e, it) >= 0 }) continue
                             d = approxDist(qb, buf, a, e, col)
                         } else {
                             val key = String(buf, a, e - a, Charsets.UTF_8)
@@ -287,6 +291,12 @@ object SearchKeysLogic {
             }
             i++
         }
+    }
+
+    /** [q] cut into [parts] pieces of nearly equal length (none empty while [q] has at least [parts] bytes). */
+    internal fun pieces(q: ByteArray, parts: Int): List<ByteArray> {
+        val p = parts.coerceIn(1, maxOf(1, q.size))
+        return (0 until p).map { i -> q.copyOfRange(i * q.size / p, (i + 1) * q.size / p) }
     }
 
     private fun isAscii(b: ByteArray, from: Int, to: Int): Boolean {
