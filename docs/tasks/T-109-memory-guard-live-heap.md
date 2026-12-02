@@ -225,7 +225,9 @@ and `dalvik.vm.heapsize` show it).
   - Steps 1 (baseline), 5, 6, 8, 9: not run.
   - Cause: that APK was built from this branch, which starts from `dev` and has no database mode (T-108 is not merged yet).
 - Device test 2026-12-02, second run (maintainer): debug build of `feature/T-108-playlist-database` with this branch merged
-  locally (merge reported by the maintainer; the merge commit itself was not checked). Same device, same list (1,826,042 entries).
+  locally at `603643f` (the APK was built from the working tree while the merge was not committed yet; the maintainer
+  committed it afterwards as `3ac333e` on a local test branch, 5 commits ahead of T-108, not pushed). Same device, same list
+  (1,826,042 entries).
   The database mode (forced in the debug build) loaded the whole list in about 7 min: episodes moved to storage once, the
   window made smaller once, no stop, no crash. The memory-mode guard of T-109 did not stop the load. This run does not
   exercise the T-109 code paths (debug builds go straight to the database mode); it shows only that the merge builds and does
