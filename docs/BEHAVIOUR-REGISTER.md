@@ -498,7 +498,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 - Expected: in the database mode a playlist whose episodes or titles do not fit into memory while it is read still loads: the collected episodes are moved to a temporary file (removed afterwards) and, if still needed, fewer of the newest titles are kept in memory. Series, episodes, ids, favorites, history and progress are the same as without it. Only when nothing more can be freed does the old message appear. Lists that fit are read exactly as before.
 - Marker: `val raw = if (sp == null || acc.moved == 0) acc.raw()` in `app/src/main/java/com/ipvio/stream/Models.kt`
-- Marker: `private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?, release: () -> Unit): () -> Unit {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?, gate: GcGate, release: () -> Unit): () -> Unit {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `class EpisodeSpillDb private constructor(private val file: File, private val db: SQLiteDatabase) : EpisodeSpill {` in `app/src/main/java/com/ipvio/stream/EpisodeSpillDb.kt`
 - Test steps: load the large Xtream list of the maintainer's emulator test; Settings > Diagnostics > Log shows "episodes moved to storage" and "N episodes kept in storage while reading", then "Database mode (test build): …"; open a series with many episodes: every episode is there; Continue watching works.
 - Status: not device tested.
@@ -516,4 +516,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: after a playlist was added or reloaded by hand, closing and opening the app shows the stored list and does not download or read it again until its next planned update (Settings > Playlists > update plan; daily by default). The start's own update and the background job work as before.
 - Marker: `runCatching { PlaylistRefresh.markFor(c, u) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: clear the test app's data, add a playlist and wait until it is loaded; close the app completely and open it again: no loading screen and, in Settings > Diagnostics > Log, no new "download: …" line after the start (only "Speed S1 …"). Then Settings > Playlists > reload: one download; close and open again: no download.
+- Status: not device tested.
+
+### B-060 Memory checks while reading decide on the memory really in use (T-108, F26)
+
+- Expected: a playlist that fits into memory loads without "The selected content is too large for this device's memory"; the check runs a real memory clean-up before it gives up, at most every few seconds, so reading does not slow down. In the database mode the same with a 15 s gap.
+- Marker: `if (gate.tight(0.85)) throw ParseStop("Speicher")` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `class GcGate(private val minGapMs: Long, private val usedShare: () -> Double, private val now: () -> Long, private val collect: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/GcGateLogic.kt`
+- Test steps: load a playlist close to the device's limit (or the large test list in the test build): no "too big"; the Diagnostics log shows "Database mode: N forced memory collections while reading" with a small N (about one per 15 s of reading) and "Speed S7: list read and parsed" clearly below the previous 331 s on the same device.
 - Status: not device tested.

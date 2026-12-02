@@ -876,23 +876,15 @@ object PlaylistStore {
         runCatching { LibMatch.reset() }
     }
 
-    private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?, release: () -> Unit): () -> Unit {
+    private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?, gate: GcGate, release: () -> Unit): () -> Unit {
         val j = job
         var flushedLast = false
         var released = false
-        var sinceGc = GC_EVERY
         val rt = Runtime.getRuntime()
         fun usedMb() = (rt.totalMemory() - rt.freeMemory()) / 1_000_000
-        // F24: on Android System.gc() normally does nothing (it only runs after runFinalization), so the heap use the general
-        // guard reads includes garbage. The database mode decides on the live heap: a real collection (Runtime.gc) before
-        // every decision, at most every GC_EVERY checks while the heap stays above DB_TIGHT (the runtime collects in between).
-        fun tightAfterGc(): Boolean {
-            if (!Mem.heapTight(DB_TIGHT)) return false
-            if (sinceGc < GC_EVERY) { sinceGc++; return false }
-            sinceGc = 0
-            rt.gc()
-            return Mem.heapTight(DB_TIGHT)
-        }
+        // F24/F26: on Android System.gc() normally does nothing, so the heap use includes garbage; the database mode decides on
+        // the live heap after a real collection (Runtime.gc), forced at most every 15 s (or at once near the limit, GcGate)
+        fun tightAfterGc(): Boolean = gate.tight(DB_TIGHT)
         return check@{
             if (j != null && !j.isActive) throw CancellationException("abgebrochen")
             if (askRequested) throw AskAgain()
@@ -902,7 +894,7 @@ object PlaylistStore {
             if (spill != null && !flushedLast) {
                 spill.want = true
                 flushedLast = true
-                sinceGc = GC_EVERY   // decide again at the next check, after the move
+                gate.soon()   // decide again at the next check, after the move
                 if (spill.flushes == 0) Diag.note(CatalogModeLogic.spillLine(usedMb(), rt.maxMemory() / 1_000_000))
                 return@check
             }
@@ -920,27 +912,33 @@ object PlaylistStore {
                 ok = !Mem.heapTight(DB_TIGHT)
                 Diag.note("Database mode: caches freed while reading, heap ${usedMb()} of ${rt.maxMemory() / 1_000_000} MB")
             }
-            sinceGc = GC_EVERY
+            gate.soon()
             Diag.note(CatalogModeLogic.tightLine(ok, usedMb(), rt.maxMemory() / 1_000_000, w.kept, w.total[0], w.shrunk))
             if (!ok) throw ParseStop("Speicher")
         }
     }
 
-    /** T-108 (F24): checks (2,000 entries each) between two forced collections while the heap stays above [DB_TIGHT]. */
-    private const val GC_EVERY = 5
+    /** T-108 (F26): least time between two forced collections of the database-mode guard. */
+    private const val DB_GC_GAP_MS = 15_000L
+
+    /** T-108 (F26): a [GcGate] on this process's heap. */
+    private fun heapGate(gapMs: Long): GcGate {
+        val rt = Runtime.getRuntime()
+        return GcGate(gapMs, { (rt.totalMemory() - rt.freeMemory()).toDouble() / rt.maxMemory() }, { android.os.SystemClock.elapsedRealtime() }, { rt.gc() })
+    }
 
     /** T-108 (F23): heap use at which the database mode moves episodes or shrinks the window. */
     private const val DB_TIGHT = 0.75
 
     private fun guard(askable: Boolean = true): () -> Unit {
         val j = job
+        // T-108 (F26, maintainer approval 2026-12-02): System.gc() normally does not collect on Android, so this guard stopped
+        // loads ("too big") because of garbage; it now decides after a real collection, forced at most every 5 s
+        val gate = heapGate(5_000L)
         return {
             if (j != null && !j.isActive) throw CancellationException("abgebrochen")
             if (askable && askRequested) throw AskAgain()
-            if (Mem.heapTight(0.85)) {
-                System.gc()
-                if (Mem.heapTight(0.85)) throw ParseStop("Speicher")
-            }
+            if (gate.tight(0.85)) throw ParseStop("Speicher")
         }
     }
 
@@ -1430,6 +1428,8 @@ object PlaylistStore {
         val sink: ((Item) -> Unit)? = if (cw == null) null else if (window == null) cw.sink else both
         // In the database mode the parse result keeps nothing; the window collects what stays in memory
         val keepNone: (Item) -> Boolean = { false }
+        // T-108 (F26): forced collections of the database-mode guard, at most every 15 s
+        val gate = heapGate(DB_GC_GAP_MS)
         // T-108 (F22): episodes go to a temporary file when the heap gets tight (database mode only)
         val spill = if (window == null) null else SpillCtl {
             try {
@@ -1445,7 +1445,7 @@ object PlaylistStore {
         val t0 = SpeedLog.now()
         val parsed = try {
             readFile(src, gz, cs, teeTo) { r ->
-                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill)
+                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill, gate) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill)
             }
         } catch (e: Throwable) {
             cw?.abort()
@@ -1459,6 +1459,7 @@ object PlaylistStore {
             throw e
         }
         if (spill != null && spill.flushes > 0) Diag.note("Database mode: ${spill.moved} episodes kept in storage while reading (${spill.flushes} times)")
+        if (window != null) Diag.note("Database mode: ${gate.forced} forced memory collections while reading")
         // T-108b: download time not included; time spent writing the database is left out, so the line stays comparable
         SpeedLog.since("S7", "list read and parsed", t0 + (cw?.insertMs ?: 0L), window?.total?.sum() ?: parsed.items.size)
         if (cw != null) {

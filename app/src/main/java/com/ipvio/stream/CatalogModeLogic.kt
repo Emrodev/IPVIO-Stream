@@ -41,15 +41,17 @@ object CatalogModeLogic {
         allowed && (forced || estimate > budget)
 
     /**
-     * The free storage the database needs before a load: about 290 B per title on disk (R2) plus the search keys (23 B),
-     * doubled for the temporary file and the sort space of the indexes, plus a fixed reserve ([CatalogLogic.MIN_FREE_BYTES]).
+     * The free storage a database-mode load needs before it starts, plus a fixed reserve ([CatalogLogic.MIN_FREE_BYTES]).
      * [rawBytes] = size of the list text (a stored `.m3u.gz` is counted 12 times, as the budget check does).
+     *
+     * T-108 (F27): measured on the maintainer's 562 MB Xtream list (1.83 million entries, most of them episode lines): database
+     * 121 MB and search keys 8 MB (23 % of the text), episodes moved to storage while reading about 30 %, the compressed copy of
+     * the list about 10 %, and on a reload the previous database and copy stay until the new ones are complete (another 33 %).
+     * 90 % of the text covers all of it. The old estimate (titles from 330 B of text each, 626 B per title) asked for 1.3 GB
+     * for this list and would have shown "not enough free storage" on sticks that have enough. The writer and the episode
+     * storage still stop when less than the reserve is left while writing.
      */
-    fun neededBytes(rawBytes: Long): Long {
-        // About 1 title per 330 bytes of list text (generated lists of T-108a: 500,000 titles ≈ 165 MB of text)
-        val titles = (rawBytes / 330L).coerceAtLeast(0L)
-        return titles * (290L + 23L) * 2L + CatalogLogic.MIN_FREE_BYTES
-    }
+    fun neededBytes(rawBytes: Long): Long = rawBytes.coerceAtLeast(0L) / 10L * 9L + CatalogLogic.MIN_FREE_BYTES
 
     /** Is there enough free storage ([free]) for a database of a list with [rawBytes] of text? */
     fun enoughStorage(free: Long, rawBytes: Long): Boolean = free >= neededBytes(rawBytes)
