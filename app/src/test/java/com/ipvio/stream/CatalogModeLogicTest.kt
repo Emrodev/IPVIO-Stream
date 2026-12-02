@@ -105,4 +105,29 @@ class CatalogModeLogicTest {
         assertFalse(CatalogModeLogic.cleanup(enabled = true, dbValid = true, gzExists = false))
         assertTrue(CatalogModeLogic.cleanup(enabled = true, dbValid = true, gzExists = true))
     }
+
+    /** T-108 (F21): a tight heap makes the window smaller (oldest first) instead of stopping the load. */
+    @Test
+    fun shrinkDropsTheOldestDownToTheTightMinimum() {
+        val w = CatalogModeLogic.Window(budget = 100_000_000L, refs = setOf("m1"))
+        repeat(3) { w.offer(live(it)) }
+        val n = 20_000
+        for (i in 0 until n) w.offer(movie(i, added = i.toLong() + 1))
+        assertEquals(n + 3, w.kept)
+        var times = 0
+        while (w.shrink()) times++
+        val kept = w.items()
+        val movies = kept.filter { it.kind == Kind.MOVIE && it.id != "m1" }
+        assertEquals(CatalogModeLogic.MIN_PER_KIND_TIGHT, movies.size)
+        // the newest stay, live channels and references are never dropped
+        assertTrue(movies.all { it.added > n - CatalogModeLogic.MIN_PER_KIND_TIGHT })
+        assertEquals(3, kept.count { it.kind == Kind.LIVE })
+        assertTrue(kept.any { it.id == "m1" })
+        assertEquals(times, w.shrunk)
+        assertTrue(times > 0)
+        // later titles still go in, within the smaller share
+        w.offer(movie(n + 1, added = n + 10L))
+        assertTrue(w.items().any { it.id == "m${n + 1}" })
+        assertTrue(CatalogModeLogic.tightLine(true, 90, 128, 300, 3, 2).contains("load goes on"))
+    }
 }

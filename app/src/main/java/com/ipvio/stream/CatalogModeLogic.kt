@@ -30,6 +30,9 @@ object CatalogModeLogic {
     /** Never fewer movies or series in the window than this (Home rows, "Newly added", Top lists need a base). */
     const val MIN_PER_KIND = 2_000
 
+    /** T-108 (F21): the window may shrink to this many movies and series per kind when the heap gets tight while parsing. */
+    const val MIN_PER_KIND_TIGHT = 200
+
     /**
      * Database mode for this load? [allowed] = the switch ([CatalogSwitch.dbMode]), [forced] = test build, [estimate] =
      * bytes the shown languages need in memory ([LoadLogic.estimate]), [budget] = [LoadLogic.budget].
@@ -82,6 +85,34 @@ object CatalogModeLogic {
         private val used = LongArray(2)
         private val pinned = ArrayList<Held>()
         private var seq = 0
+        private var floor = MIN_PER_KIND
+
+        /** How often [shrink] made the window smaller (Diagnostics). */
+        var shrunk = 0
+            private set
+
+        /** Titles kept at the moment (live channels and references included). */
+        val kept: Int get() = pinned.size + heaps[0].size + heaps[1].size
+
+        /**
+         * F21: the heap is tight while parsing: halve the memory of movies and series in use (and their minimum, down to
+         * [MIN_PER_KIND_TIGHT]) and drop the oldest at once, instead of stopping the load. False when nothing could be dropped.
+         */
+        fun shrink(): Boolean {
+            // halve what is used now (the budget estimate was too high for this heap), not only the planned share
+            for (k in 0..1) caps[k] = minOf(caps[k], used[k]) / 2
+            floor = maxOf(MIN_PER_KIND_TIGHT, floor / 2)
+            var out = 0
+            for (k in 0..1) {
+                while (used[k] > caps[k] && heaps[k].size > floor) {
+                    val h = heaps[k].poll() ?: break
+                    used[k] -= h.bytes
+                    dropped++; out++
+                }
+            }
+            if (out > 0) shrunk++
+            return out > 0
+        }
 
         /** Titles offered per kind (live, movies, series) in the shown languages: the playlist's real counts. */
         val total = IntArray(3)
@@ -108,7 +139,7 @@ object CatalogModeLogic {
             val k = if (kind == Kind.MOVIE) 0 else 1
             val h = Held(i, row, added, s, TITLE_BYTES + EPISODE_BYTES * episodes)
             heaps[k].add(h); used[k] += h.bytes
-            while (used[k] > caps[k] && heaps[k].size > MIN_PER_KIND) {
+            while (used[k] > caps[k] && heaps[k].size > floor) {
                 val out = heaps[k].poll() ?: break
                 used[k] -= out.bytes
                 dropped++
@@ -230,6 +261,11 @@ object CatalogModeLogic {
     /** Diagnostics line after a language change served by the database (numbers only). */
     fun langLine(kept: Int, read: Int, ms: Long): String =
         "Database mode: language choice applied from the database, $kept titles in memory ($read rows read) in $ms ms"
+
+    /** F21: Diagnostics line when the heap got tight during a database-mode parse (numbers only). */
+    fun tightLine(ok: Boolean, usedMb: Long, maxMb: Long, kept: Int, live: Int, shrunk: Int): String =
+        "Database mode: memory tight while reading (heap $usedMb of $maxMb MB, $kept titles in memory, $live live), " +
+            (if (ok) "window made smaller ($shrunk times), load goes on" else "window at its minimum, load stopped")
 
     /** One numbers-only line for Settings > Diagnostics after a load in the database mode. */
     fun modeLine(total: IntArray, kept: Int, dropped: Int, windowBytes: Long, budget: Long, forced: Boolean): String =

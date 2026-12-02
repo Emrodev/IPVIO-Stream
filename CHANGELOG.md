@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Very large playlists (database mode): when memory gets tight while a playlist is read, fewer of the newest titles are kept in memory and the load goes on, instead of ending with "The selected content is too large for this device's memory". The whole playlist stays in the database (T-108, F21). Not device tested yet
 - Very large playlists (database mode): changing "Content languages" no longer reads the whole playlist again in most cases. The database now keeps every language and the new choice is taken from it; only when a series exists under the same name in languages that would be shown together for the first time is the playlist read again as before. Favorites, history, resume points and My list stay the same. The database file is larger because it holds every language (T-108, F10, B-054). Not device tested yet
 - Very large playlists (database mode): "Top rated", "Top 10 today", the similar titles after watching something and on the detail page, the person pages, the Trakt sync, list imports and the phone remote (search, categories, starting a title) now see the whole playlist instead of only the titles kept in memory. Automatic genres follow the size of the whole playlist (T-108, E19/E20, B-055). Not device tested yet
 - Very large playlists (database mode): the Movies and Series categories page shows how many titles a category opens with (as for smaller playlists), counted in the background; the preview shows one card per title (T-108, E16, B-056). Not device tested yet

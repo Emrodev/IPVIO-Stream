@@ -37,6 +37,10 @@ CI: run 46816316317 (workflow_dispatch on 507a2e5, the code commit): unit tests 
 
 **Test APK:** Actions > Build > artifact **`ipvio-stream-debug`** (debug build, app id `com.ipvio.stream.test`, own data next to the normal app). The test build forces the database mode for every playlist. Its database schema is 3: the first start rebuilds the database from the stored list (no download).
 
+**Update 2026-12-02 (later):** the maintainer's first emulator test (Android 7.1.1 TV, 512 MB RAM, commit 002d050) still showed
+"too big". F21 added (window shrinks on a tight heap instead of stopping; log line "Database mode: memory tight while reading
+…"); cause not confirmed without the log. Ask for the Diagnostics log of the next try.
+
 Open points (next chat, in this order): the final device test of all T-108 stages (device steps of T-108b–g and the new
 steps 1–13; Rule 0 numbers); switching the clean-up on after the first release (G5, stays off). Next free task ID: **T-109**.
 

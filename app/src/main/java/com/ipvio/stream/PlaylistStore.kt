@@ -861,6 +861,30 @@ object PlaylistStore {
      * Guard for long reads (every 2,000 entries): abort by the user, and stop before memory runs out.
      * A controlled abort with a notice is better than a crash in the middle of parsing.
      */
+    /**
+     * T-108 (F21): the guard of a database-mode parse. Memory holds only the window there, so a tight heap first makes the
+     * window smaller ([CatalogModeLogic.Window.shrink]) and the parse goes on; only when nothing is left to drop does it stop
+     * as before (then F17 and the old message). One Diagnostics line with the numbers when it had to shrink or stop.
+     */
+    private fun dbGuard(w: CatalogModeLogic.Window): () -> Unit {
+        val base = guard()
+        return {
+            try {
+                base()
+            } catch (e: ParseStop) {
+                var ok = false
+                while (w.shrink()) {
+                    System.gc()
+                    if (!Mem.heapTight(0.85)) { ok = true; break }
+                }
+                val rt = Runtime.getRuntime()
+                Diag.note(CatalogModeLogic.tightLine(ok, (rt.totalMemory() - rt.freeMemory()) / 1_000_000, rt.maxMemory() / 1_000_000,
+                    w.kept, w.total[0], w.shrunk))
+                if (!ok) throw e
+            }
+        }
+    }
+
     private fun guard(askable: Boolean = true): () -> Unit {
         val j = job
         return {
@@ -1357,7 +1381,9 @@ object PlaylistStore {
         val keep: ((Item) -> Boolean)? = if (window != null) keepNone else null
         val t0 = SpeedLog.now()
         val parsed = try {
-            readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard(), keep = keep, sink = sink, allLangs = all) }
+            readFile(src, gz, cs, teeTo) { r ->
+                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window) else guard(), keep = keep, sink = sink, allLangs = all)
+            }
         } catch (e: Throwable) {
             cw?.abort()
             if (e is ParseStop && all) throw AllLangsFull()
