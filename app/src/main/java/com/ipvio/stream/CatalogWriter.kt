@@ -185,6 +185,7 @@ class CatalogWriter private constructor(
      * three, so every page of the table is written once and in order (measured: as fast as a separate rank table).
      */
     private fun writeRanks() {
+        val ts = SystemClock.elapsedRealtime()
         val ranks = CatalogLogic.Order.values().map { o ->
             val r = IntArray(rows + 1)
             var n = 0
@@ -199,6 +200,7 @@ class CatalogWriter private constructor(
             while (c.moveToNext()) mp.add(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3) ?: "")
         }
         langIds = mp.langs
+        val tu = SystemClock.elapsedRealtime()
         val up = db.compileStatement(CatalogLogic.UPDATE_RANKS)
         db.beginTransaction()
         try {
@@ -215,7 +217,10 @@ class CatalogWriter private constructor(
             db.endTransaction()
             up.close()
         }
+        val to = SystemClock.elapsedRealtime()
         writeOrders(ranks, tp, mp)
+        // T-108 (F31): where the rank step spends its time, for the next device measurement (numbers only)
+        Diag.note("Database ranks: sort passes ${tu - ts} ms, update ${to - tu} ms, stored orders ${SystemClock.elapsedRealtime() - to} ms")
     }
 
     /**

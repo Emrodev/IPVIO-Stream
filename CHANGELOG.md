@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Very large playlists load faster: the downloaded list is checked in one read instead of two, series episode lines are read with less work, and episodes are written to the playlist database without rebuilding every address (T-108, F28–F31). Not device tested yet
 - Fixed: loading a playlist could stop with "The selected content is too large for this device's memory" although enough memory was free (the memory check counted memory that was no longer in use). Very large playlists load faster (fewer forced memory clean-ups while reading) and no longer ask for far more free storage than they need (T-108, F26, F27, B-060). Not device tested yet
 - Fixed: after adding a playlist (or reloading it by hand), the next app start no longer downloads and reads the whole playlist again; the playlist is updated again at its next planned time (daily by default) (T-108, E32, B-059). Not device tested yet
 - Fixed: a playlist you add stays in your playlists when its first update after the start fails while it is already shown (before, it was shown but not saved and was gone after the next start); the failed update is shown as an update error (T-108, E31). Not device tested yet

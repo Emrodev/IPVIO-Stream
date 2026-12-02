@@ -61,6 +61,14 @@ class EpisodeTable private constructor(
 ) : AbstractList<Episode>(), RandomAccess {
     override val size: Int get() = se.size
 
+    // T-108 (F30): the parts of an episode without building it (the database writer encodes millions of episodes)
+    fun seasonAt(index: Int): Int = se[index] ushr 16
+    fun numAt(index: Int): Int = se[index] and 0xFFFF
+    fun prefixAt(index: Int): String = pre[preIdx?.get(index)?.toInt() ?: 0]
+    fun suffixAt(index: Int): String = suf.substring(if (index == 0) 0 else sufEnd[index - 1], sufEnd[index])
+    fun qualityAt(index: Int): String? = Q[q[index].toInt()]
+    fun variantsAt(index: Int): List<Variant> = vars?.get(index) ?: emptyList()
+
     override fun get(index: Int): Episode {
         val k = se[index]
         val n = k and 0xFFFF
@@ -361,6 +369,17 @@ object M3uParser {
             bytes[lang] = (bytes[lang] ?: 0L) + size
             if (seriesKey == null || series.add(lang + "\u0001" + seriesKey)) titles[lang] = (titles[lang] ?: 0) + 1
         }
+
+        // T-108 (F28): episode lines of one series follow each other; the same name and language again counts nothing new
+        private var lastRaw: String? = null
+        private var lastLang: String? = null
+
+        /** [add] for a series line whose name (before trim and lower case) is [raw]: the key is built only for a new name. */
+        fun addSeries(lang: String, size: Int, raw: String) {
+            if (raw == lastRaw && lang == lastLang) { bytes[lang] = (bytes[lang] ?: 0L) + size; return }
+            lastRaw = raw; lastLang = lang
+            add(lang, size, raw.trim().lowercase())
+        }
         fun counts(): Map<String, Int> = titles
     }
 
@@ -431,8 +450,8 @@ object M3uParser {
         val liveUrl = isLiveUrl(e.url)
         val kind = if (liveUrl) Kind.LIVE else if (m != null || isSeriesUrl) Kind.SERIES else if (isMovie) Kind.MOVIE else Kind.LIVE
         val lang = langOf.of(e.group, e.name, kind == Kind.LIVE)
-        val countKey = if (kind == Kind.SERIES) (m?.groupValues?.get(1) ?: e.name).trim().lowercase() else null
-        st.add(lang, e.info.length + e.url.length + 2, countKey)
+        if (kind == Kind.SERIES) st.addSeries(lang, e.info.length + e.url.length + 2, m?.groupValues?.get(1) ?: e.name)
+        else st.add(lang, e.info.length + e.url.length + 2, null)
         return Kinded(kind, lang, m)
     }
 
@@ -543,6 +562,10 @@ object M3uParser {
         // T-108 (F22): [spill] (database mode only): once its memory guard asks for it, the collected episodes go to device
         // storage and every later one too; the series are built from it at the end in the same order. Null: as before.
         var spilled: EpisodeSpill? = null
+        // T-108 (F28): the last series name and label (episode lines of one series follow each other)
+        var memoRaw: String? = null; var memoClean = ""; var memoDist: String? = null
+        var memoBaseOf: String? = null; var memoBase = ""
+        var memoVl: String? = null; var memoQ: String? = null; var memoGroup: String? = null; var memoLabel = ""
         val chk: (() -> Unit)? = if (spill == null) check else ({
             check?.invoke()
             if (spill.want) {
@@ -572,34 +595,37 @@ object M3uParser {
                     val m = kd.se
                     // Key (= series ID) as before from the cleaned name, so Resume/My list are preserved
                     val rawName = m?.groupValues?.get(1) ?: e.name
-                    var cleaned = clean(rawName)
+                    // T-108 (F28): the episode lines of one series repeat its name: clean it (and find its year or country) once
+                    if (rawName != memoRaw) { memoRaw = rawName; memoClean = clean(rawName); memoDist = SeriesKeyLogic.distinguisher(rawName) }
+                    var cleaned = memoClean
                     var season = m?.groupValues?.get(2)?.toIntOrNull() ?: 1
                     // #151: a provider series that is one season of a show ("Show S02") joins the other seasons of that show
                     var seasonOf = false
                     if (mergeSeasons && e.url.endsWith("." + XtreamLogic.LAZY_EXT)) {
                         SeasonMergeLogic.split(cleaned)?.let { (b, s) -> cleaned = b; season = s; seasonOf = true }
                     }
-                    val base = cleaned.lowercase()
+                    val base = if (cleaned === memoBaseOf) memoBase else cleaned.lowercase().also { memoBaseOf = cleaned; memoBase = it }
                     if (allLangs) cross?.add(base, kd.lang)
                     // T-067: same name, but another provider series (placeholder in another category, or other year or
                     // country): own key. The first one keeps its key, title and year, so its ID and data stay the same.
                     // A season joined by #151 is never split off again.
-                    val dist = SeriesKeyLogic.distinguisher(rawName)
+                    val dist = memoDist
                     val ph = SeriesKeyLogic.isPlaceholder(e.url)
                     var key = base
                     val first = series[part + base]
                     if (!seasonOf && first != null && SeriesKeyLogic.differs(first.group, first.dist, first.placeholder, group, dist, ph)) {
                         key = SeriesKeyLogic.altKey(base, group, dist, first.group != group)
                     }
-                    val title = TitleText.title(cleaned)
+                    // T-108 (F28): the title is made only for a new series
                     val acc = series.getOrPut(part + key) {
-                        SeriesAcc(title, attr(e.info, "tvg-logo")?.ifBlank { null }, group, q, kd.lang, dist, ph, series.size)
+                        SeriesAcc(TitleText.title(cleaned), attr(e.info, "tvg-logo")?.ifBlank { null }, group, q, kd.lang, dist, ph, series.size)
                             .also { if (key != base) it.split = true }
                     }
                     if (acc.done) return@entries
                     val num = m?.groupValues?.get(3)?.toIntOrNull() ?: (acc.total + 1)
                     val vl = pool.ofOrNull(LANG.find(e.name)?.groupValues?.get(1)?.uppercase())
-                    val label = pool.of(listOfNotNull(vl, q, group.take(18)).joinToString(" · "))
+                    val label = if (vl === memoVl && q === memoQ && group === memoGroup) memoLabel
+                    else pool.of(listOfNotNull(vl, q, group.take(18)).joinToString(" · ")).also { memoVl = vl; memoQ = q; memoGroup = group; memoLabel = it }
                     acc.add(season, num, pool.of(EpisodeTable.prefixOf(e.url)), e.url, label, q, vl)
                 }
                 Kind.MOVIE -> {

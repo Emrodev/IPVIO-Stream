@@ -1018,7 +1018,7 @@ object PlaylistStore {
      */
     private fun vodViaApi(c: Context, u: String, acct: XtreamLogic.Acct, got: Pair<File, Charset>): Pair<File, Charset> {
         val host = hostOf(u)
-        val groups = runCatching { got.first.bufferedReader(got.second).useLines { LoadLogic.vodGroups(it) } }.getOrNull() ?: return got
+        val groups = runCatching { scanOf(got.first, got.second).vod }.getOrNull() ?: return got
         if (cancelled()) throw CancellationException("abgebrochen")
         val api = XtreamApi(client, uaFor(c, u))
         if (groups.movies.isNotEmpty() || groups.series.isNotEmpty()) {
@@ -1262,18 +1262,22 @@ object PlaylistStore {
      * Xtream list from get.php without a known size: compare its categories with the provider's live categories.
      * true = most of them are missing (list cut off). If the provider does not answer, the list is accepted.
      */
+    /** T-108 (F29): the one read of a downloaded list for both checks, kept for the same file (path, size, time). */
+    private var scanned: Pair<String, LoadLogic.Scanned>? = null
+
+    private fun scanOf(f: File, cs: Charset): LoadLogic.Scanned {
+        val stamp = f.path + "|" + f.length() + "|" + f.lastModified()
+        scanned?.let { if (it.first == stamp) return it.second }
+        val s = f.bufferedReader(cs).useLines { LoadLogic.scanGroups(it) { if (cancelled()) throw CancellationException("abgebrochen") } }
+        scanned = stamp to s
+        return s
+    }
+
     private fun missesCategories(acct: XtreamLogic.Acct, f: File, cs: Charset): Boolean {
         val api = runCatching { XtreamApi(client, UA).liveCategoryNames(acct) }.getOrNull().orEmpty()
         if (api.size < 5) return false
         phase = "Playlist wird geprüft …"
-        val found = HashSet<String>()
-        var k = 0
-        f.bufferedReader(cs).useLines { lines ->
-            for (l in lines) {
-                if (l.startsWith("#EXTINF")) LoadLogic.groupTitle(l)?.let { found.add(LoadLogic.normGroup(it)) }
-                if (++k % 20_000 == 0 && cancelled()) throw CancellationException("abgebrochen")
-            }
-        }
+        val found = scanOf(f, cs).all
         val missing = LoadLogic.missingCategories(api, found)
         PlaylistDiag.log("categories", "provider=${api.size} inList=${found.size} cut=$missing")
         return missing

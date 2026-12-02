@@ -138,9 +138,11 @@ object CatalogLogic {
         val size: Int get() = texts.size
 
         /** Id of the beginning of [url], 0 when it has none or the table is full and it is new. */
-        fun idOf(url: String): Int {
-            val p = prefixOf(url)
-            if (p.isEmpty()) return 0
+        fun idOf(url: String): Int = idOfPrefix(prefixOf(url))
+
+        /** T-108 (F30): [idOf] for the beginning [p] of an address (up to and including its last "/") already known. */
+        fun idOfPrefix(p: String): Int {
+            if (p.length < MIN_PREFIX) return 0
             ids[p]?.let { return it }
             if (texts.size >= cap) return 0
             texts.add(p)
@@ -620,6 +622,7 @@ object CatalogLogic {
      * number, title, address, quality and all sources ([Variant]). [prefixes] gives the ids of address beginnings.
      */
     fun encodeEpisodes(eps: List<Episode>, prefixes: PrefixTable): Block {
+        if (eps is EpisodeTable) return encodeTable(eps, prefixes)
         val n = eps.size
         val strings = LinkedHashMap<String, Int>()
         fun str(s: String): Int = strings.getOrPut(s) { strings.size }
@@ -645,6 +648,58 @@ object CatalogLogic {
             if (e.variants.isNotEmpty()) {
                 body.varint(e.variants.size)
                 for (v in e.variants) {
+                    val vid = prefixes.idOf(v.url)
+                    body.varint(vid)
+                    body.text(prefixes.suffix(v.url, vid))
+                    body.varint(str(v.label))
+                    body.varint(qualityCode(v.quality, ::str))
+                    body.varint(if (v.lang == null) 0 else str(v.lang) + 1)
+                }
+            }
+        }
+        val out = Bytes()
+        out.varint(BLOCK_VERSION)
+        out.varint(strings.size)
+        for (s in strings.keys) out.text(s)
+        out.raw(body)
+        return Block(pre, out.toByteArray(), n)
+    }
+
+    /**
+     * T-108 (F30): [encodeEpisodes] for the compact [EpisodeTable] (every series the parser builds): the same bytes, but the
+     * addresses are taken as beginning and end as stored instead of being built and split again for every episode (the
+     * writer's largest cost: about 0.6 s per 1.5 million episodes on a PC, many times that on a stick). Its titles are always
+     * the default ones ([EpTitles.of]).
+     */
+    private fun encodeTable(t: EpisodeTable, prefixes: PrefixTable): Block {
+        val n = t.size
+        val strings = LinkedHashMap<String, Int>()
+        fun str(s: String): Int = strings.getOrPut(s) { strings.size }
+        val ids = IntArray(n)
+        val freq = HashMap<Int, Int>()
+        var lastPre: String? = null
+        var lastId = 0
+        for (i in 0 until n) {
+            val p = t.prefixAt(i)
+            val id = if (p === lastPre) lastId else prefixes.idOfPrefix(p).also { lastPre = p; lastId = it }
+            ids[i] = id
+            freq[id] = (freq[id] ?: 0) + 1
+        }
+        val pre = freq.maxByOrNull { it.value }?.key ?: 0
+        val body = Bytes()
+        body.varint(n)
+        for (i in 0 until n) {
+            val vs = t.variantsAt(i)
+            var f = 0
+            if (vs.isNotEmpty()) f = f or F_VARIANTS
+            if (ids[i] != pre) f = f or F_OWN_PRE
+            body.varint(t.seasonAt(i)); body.varint(t.numAt(i)); body.varint(f)
+            if (ids[i] != pre) body.varint(ids[i])
+            body.text(if (ids[i] == 0) t.prefixAt(i) + t.suffixAt(i) else t.suffixAt(i))
+            body.varint(qualityCode(t.qualityAt(i), ::str))
+            if (vs.isNotEmpty()) {
+                body.varint(vs.size)
+                for (v in vs) {
                     val vid = prefixes.idOf(v.url)
                     body.varint(vid)
                     body.text(prefixes.suffix(v.url, vid))
