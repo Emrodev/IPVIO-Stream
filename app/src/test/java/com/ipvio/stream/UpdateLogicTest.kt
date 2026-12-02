@@ -123,6 +123,12 @@ class UpdateLogicTest {
         assertEquals("https://github.com/Emrodev/IPVIO-Stream/releases/latest/download/IPVIO-Stream.apk", UpdateLogic.resolve(base, "IPVIO-Stream.apk"))
     }
 
+    @Test fun resolvesBrandedApkRelativeToNexoTvRelease() {
+        val base = "https://github.com/Seba882/NexoTV/releases/latest/download/update.json"
+        assertEquals("https://github.com/Seba882/NexoTV/releases/latest/download/NexoTV.apk",
+            UpdateLogic.resolve(base, "NexoTV.apk"))
+    }
+
     @Test fun signer_verdict_never_blocks_when_unreadable() {
         val a = setOf("aa"); val b = setOf("bb")
         assertEquals(UpdateLogic.SignerVerdict.MATCH, UpdateLogic.signerVerdict(a, a, emptySet()))

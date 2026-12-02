@@ -42,11 +42,13 @@ jobs:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           # Optional own API keys built in (repository secrets); empty = enter them in the app as before
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
-          # Personal build: the update check looks at this fork's releases ("owner/name")
-          UPDATE_REPO: ${{ secrets.UPDATE_REPO }}
+          # Default to the repository that built this APK.
+          UPDATE_REPO: ${{ secrets.UPDATE_REPO || github.repository }}
           OMDB_KEY: ${{ secrets.OMDB_KEY }}
         run: ./gradlew --no-daemon assembleDebug
+      - name: Prepare NexoTV APK artifact
+        run: cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/NexoTV-debug.apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: ipvio-stream-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: NexoTV-debug
+          path: ${{ runner.temp }}/NexoTV-debug.apk

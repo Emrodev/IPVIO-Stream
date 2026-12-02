@@ -14,6 +14,7 @@ permissions:
   contents: write
 
 env:
+  APK_ASSET_NAME: NexoTV.apk
   # Signing certificate from the published pl-1.5.2-2 APK.
   EXPECTED_CERT_SHA256: 18663ab0bbdf45192108433f003cf339bbd9aaf7ad7d5a56fddfd54e2666710e
 
@@ -108,11 +109,11 @@ jobs:
             echo "::error::versionCode $VC must be greater than the published versionCode $PREVIOUS_CODE."
             exit 1
           fi
-          cp "$APK_DIR/$APK" ipvio-stream.apk
-          SHA=$(sha256sum ipvio-stream.apk | cut -d' ' -f1)
+          cp "$APK_DIR/$APK" "$APK_ASSET_NAME"
+          SHA=$(sha256sum "$APK_ASSET_NAME" | cut -d' ' -f1)
           TAG="pl-$NAME-$VC"
-          jq -n --argjson code "$VC" --arg name "$NAME" --arg sha "$SHA" --arg notes "$RELEASE_NOTES" \
-            '{versionCode: $code, versionName: $name, apk: "ipvio-stream.apk", sha256: $sha, notes: $notes}' > update.json
+          jq -n --argjson code "$VC" --arg name "$NAME" --arg apk "$APK_ASSET_NAME" --arg sha "$SHA" --arg notes "$RELEASE_NOTES" \
+            '{versionCode: $code, versionName: $name, apk: $apk, sha256: $sha, notes: $notes}' > update.json
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           cat update.json
       - name: Publish the release
@@ -121,5 +122,5 @@ jobs:
           RELEASE_NOTES: ${{ inputs.notes }}
           RELEASE_TAG: ${{ steps.pack.outputs.tag }}
         run: |
-          gh release create "$RELEASE_TAG" ipvio-stream.apk update.json \
+          gh release create "$RELEASE_TAG" "$APK_ASSET_NAME" update.json \
             --target "$GITHUB_SHA" --title "$RELEASE_TAG" --notes "$RELEASE_NOTES" --latest
