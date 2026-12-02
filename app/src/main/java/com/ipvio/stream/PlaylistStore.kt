@@ -754,12 +754,22 @@ object PlaylistStore {
      */
     private fun guard(askable: Boolean = true): () -> Unit {
         val j = job
+        // T-109: the heap use read here includes uncollected garbage, and on Android System.gc() normally does not collect.
+        // A tight heap is therefore confirmed by a real collection (Runtime.gc) before the load stops (HeapGuardLogic).
+        val rt = Runtime.getRuntime()
+        var sinceGc = HeapGuardLogic.GC_EVERY
         return {
             if (j != null && !j.isActive) throw CancellationException("abgebrochen")
             if (askable && askRequested) throw AskAgain()
-            if (Mem.heapTight(0.85)) {
-                System.gc()
-                if (Mem.heapTight(0.85)) throw ParseStop("Speicher")
+            val step = HeapGuardLogic.step(rt.totalMemory() - rt.freeMemory(), rt.maxMemory(), HeapGuardLogic.PARSE_LIMIT, sinceGc)
+            sinceGc = HeapGuardLogic.after(step, sinceGc)
+            if (step == HeapGuardLogic.Step.COLLECT) {
+                rt.gc()
+                val used = rt.totalMemory() - rt.freeMemory()
+                if (HeapGuardLogic.tight(used, rt.maxMemory(), HeapGuardLogic.PARSE_LIMIT)) {
+                    Diag.note(HeapGuardLogic.stopLine(used, rt.maxMemory()))
+                    throw ParseStop("Speicher")
+                }
             }
         }
     }
@@ -1636,7 +1646,7 @@ object PlaylistStore {
         for (url in urls) {
             if (!network && extras.containsKey(url)) continue
             if (cancelled()) throw CancellationException("abgebrochen")
-            if (Mem.heapTight(0.6)) { extraError = "Zu wenig Speicher für eine weitere Playlist auf diesem Gerät."; break }
+            if (Mem.heapTightAfterGc(0.6)) { extraError = "Zu wenig Speicher für eine weitere Playlist auf diesem Gerät."; break }
             phase = "Weitere Playlist wird geladen: " + nameOf(url)
             val r = try {
                 loadExtra(c, url, network)

@@ -117,10 +117,11 @@ See the sections below.
 - `app/src/main/java/com/ipvio/stream/PlaylistStore.kt` – `guard()` uses `HeapGuardLogic` and `Runtime.gc()` (P2);
   `loadExtras` one collection before the "not enough memory" message (P3, only with D2 = yes).
 - `app/src/test/java/com/ipvio/stream/HeapGuardLogicTest.kt` (new) – unit tests for P1.
-- `docs/BEHAVIOUR-REGISTER.md` – new entry B-046.
+- `docs/BEHAVIOUR-REGISTER.md` – new entry B-058 (T-108 already uses B-046 to B-057 on its branch).
 - `CHANGELOG.md` – entry under `## Unreleased`.
-- `docs/TESTING.md` – the new test in the test list.
-- `docs/IPTV.md` – the memory guard paragraph, if it describes the guard (check at implementation time).
+- `docs/TESTING.md` – the new test in the test list (row T34; T-108 uses T24 to T33).
+- `docs/TECH-DEBT.md` – item 17: the `heapTight` places that still count garbage.
+- `app/src/main/java/com/ipvio/stream/Mem.kt` – `heapTightAfterGc` for P3.
 
 ## Not changed
 
@@ -142,7 +143,7 @@ See the sections below.
 4. Cancellation and "ask again" keep their order and behaviour (code review of the diff).
 5. Weak-device test (below): a list that showed `MSG_TOO_BIG` before loads, **or** the Diagnostics line shows a live heap above
    85 % at the stop. A list that is really too big still shows `MSG_TOO_BIG` and the app does not close.
-6. `.claude/scripts/behaviour-check.sh` passes with the new marker of B-046, and B-034 (no close after load) is re-tested.
+6. `.claude/scripts/behaviour-check.sh` passes with the new markers of B-058, and B-034 (no close after load) is re-tested.
 7. CHANGELOG entry in English, no German UI text quoted.
 
 ## Risks
@@ -163,14 +164,16 @@ See the sections below.
 - `CHANGELOG.md`, `## Unreleased`, draft:
   "Fixed: on devices with little memory a playlist could stop loading with "The selected content is too large for this
   device's memory" although enough memory was free; the app now frees unused memory before it decides (also before loading
-  a further playlist). (T-109, B-046). Not built, not device tested yet"
+  a further playlist). (T-109, B-058). Not built, not device tested yet"
 - `docs/BEHAVIOUR-REGISTER.md`, draft entry:
-  - `### B-046 A playlist stops as "too large" only when the memory in use is really too full (T-109)`
+  - `### B-058 A playlist stops as "too large" only when the memory in use is really too full (T-109)`
   - Expected: the load stops with the "too large" message only after a real collection found the heap above 85 %; one
     Diagnostics line with the numbers. A list that fits loads on weak devices.
   - Marker: `HeapGuardLogic.step(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
   - Test steps: this file. Status: not device tested.
-- `docs/TESTING.md`: `HeapGuardLogicTest`.
+- `docs/TESTING.md`: `HeapGuardLogicTest` (T34).
+- `docs/TECH-DEBT.md`: item 17.
+- `docs/IPTV.md` does not exist (CLAUDE.md section 13 lists it); nothing written there.
 
 ## Device test steps (maintainer)
 
@@ -193,15 +196,24 @@ and `dalvik.vm.heapsize` show it).
 8. **Strong device** (Fire TV Stick 4K or similar): load the usual playlist; load time about the same as 1.5.4.
 9. **Cancel**: start a large load and press Back / cancel. Expected: stops at once as before.
 
+## Decisions (maintainer, 2026-12-02: "approved", all recommendations)
+
+- D1 = B: T-108's rule plus the 95 % ceiling (`HeapGuardLogic.HARD`).
+- D2 = yes: `loadExtras` confirms with one collection (`Mem.heapTightAfterGc`).
+- D3: implemented now on a branch from `dev`; merge **after** T-108. A trial merge of this branch with
+  `feature/T-108-playlist-database` (commit `5fc31b2`) merged `PlaylistStore.kt` without conflict. The `dbGuard` follow-up
+  (use `HeapGuardLogic` there too) is not part of this task.
+
 ## Test results
 
-- Unit tests (`HeapGuardLogicTest`): not run (not written yet).
-- CI build: not run.
-- `behaviour-check.sh`: run on the unchanged `dev` content before planning: 92 markers, 0 missing. Not run after implementation.
+- `HeapGuardLogicTest`: 8 of 8 passed, run here outside Gradle (Kotlin compiler 2.0.21 shipped with Gradle 8.14.3, JUnit 4.13.2;
+  the project uses Kotlin 2.2.10). CI run: not yet.
+- `PlaylistStore.kt`, `Mem.kt`: not compiled here (Android imports). CI build: not run yet.
+- `behaviour-check.sh`: 94 markers, 0 missing (with B-058).
+- Behaviour register entries touched: B-058 (new), B-034 (app stays open after a load) – device steps listed below, not run.
+- English labels in CHANGELOG and B-058 checked against the English column of `DictF.kt` and `DictJ.kt`.
 - Device tests: not run.
 
 ## Status
 
-Needs maintainer approval before implementation (CLAUDE.md section 6: user-visible behaviour, IPTV core load path).
-
-planned – waiting for decisions D1, D2, D3.
+implemented – waiting for CI, the device tests above, and the merge of T-108.
