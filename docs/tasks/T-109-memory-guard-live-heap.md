@@ -212,7 +212,17 @@ and `dalvik.vm.heapsize` show it).
 - `behaviour-check.sh`: 94 markers, 0 missing (with B-058).
 - Behaviour register entries touched: B-058 (new), B-034 (app stays open after a load) – device steps listed below, not run.
 - English labels in CHANGELOG and B-058 checked against the English column of `DictF.kt` and `DictJ.kt`.
-- Device tests: not run.
+- Device test 2026-12-02 (maintainer, T-109 build, version shown 1.5.4, device with 1,006 MB RAM, "low" memory class, app
+  heap maximum 268 MB, Xtream list via `get.php` with movies and series, 447/449 movie and 381/394 series categories):
+  - The load stopped with the new line "Playlist load stopped: 228 MB of 268 MB in use after a memory collection", then
+    "load failed: ParseStop". 228 of 268 MB is 85.1 %, just above the 85 % limit (227.8 MB): after a real collection the live
+    heap was still too full, so this stop is the guard working as planned, not a false stop. This list does not fit in memory
+    mode on this device; that is what T-108 (database mode) is for.
+  - The app stayed open after the stop (tabs opened, "Last crash: none") – B-034 holds for this case.
+  - 20 min 28 s from the category line (13:19:26) to the stop (13:39:54). How much of that was download and how much parsing
+    is not in the log, and no 1.5.4 baseline of the same list exists yet, so it is **unknown** whether T-109 made this load
+    slower or let it run further.
+  - Steps 1 (baseline), 5, 6, 8, 9: not run.
 
 ## Status
 
