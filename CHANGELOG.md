@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: after adding a playlist (or reloading it by hand), the next app start no longer downloads and reads the whole playlist again; the playlist is updated again at its next planned time (daily by default) (T-108, E32, B-059). Not device tested yet
 - Fixed: a playlist you add stays in your playlists when its first update after the start fails while it is already shown (before, it was shown but not saved and was gone after the next start); the failed update is shown as an update error (T-108, E31). Not device tested yet
 - Very large playlists (database mode): "All movies" and "All series" open at once from an order prepared while the playlist is loaded; reloading such a playlist while it is shown frees caches first and keeps memory for the list on screen; the search builds its in-memory index only for live channels. Settings > Diagnostics keeps the last 300 log lines instead of 60 (T-108, F25, E30, E31). Not device tested yet
 - Very large playlists with millions of series episodes (for example Xtream lists with every episode as its own line): while such a playlist is read, the episodes collected so far are moved to a temporary file on the device whenever memory gets tight, so the load no longer ends with "The selected content is too large for this device's memory". Series, episodes and your progress stay the same; the temporary file is removed afterwards (T-108, F22). Not device tested yet

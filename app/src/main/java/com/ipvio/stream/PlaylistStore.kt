@@ -2231,6 +2231,10 @@ object PlaylistStore {
                 // Renew further shown playlists from the server as well
                 loadExtras(c, network = true)
                 if (save) finishSave(c, u)
+                // T-108 (E32): every successful download counts as the playlist's refresh (adding, reloading by hand, the start).
+                // Before, only the start and the background job remembered it, so the first start after adding a playlist
+                // downloaded and read the whole list again.
+                runCatching { PlaylistRefresh.markFor(c, u) }
                 askNext = false
                 refreshError = null
                 true

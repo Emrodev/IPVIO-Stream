@@ -510,3 +510,10 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `fun keepAfterFailedAdd(save: Boolean, usedCache: Boolean, shown: Boolean): Boolean = save && usedCache && shown` in `app/src/main/java/com/ipvio/stream/LoadLogic.kt`
 - Test steps: add a playlist, let it load once, close the app during "adding" of a second load or switch off the network after the stored list is shown: Settings > Playlists lists it; Diagnostics shows no loading error, Settings > Playlists the update error.
 - Status: not device tested.
+
+### B-059 A playlist that was just loaded is not loaded again at the next start (T-108, E32)
+
+- Expected: after a playlist was added or reloaded by hand, closing and opening the app shows the stored list and does not download or read it again until its next planned update (Settings > Playlists > update plan; daily by default). The start's own update and the background job work as before.
+- Marker: `runCatching { PlaylistRefresh.markFor(c, u) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: clear the test app's data, add a playlist and wait until it is loaded; close the app completely and open it again: no loading screen and, in Settings > Diagnostics > Log, no new "download: …" line after the start (only "Speed S1 …"). Then Settings > Playlists > reload: one download; close and open again: no download.
+- Status: not device tested.
