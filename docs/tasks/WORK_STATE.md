@@ -40,6 +40,9 @@ CI: run 46816316317 (workflow_dispatch on 507a2e5, the code commit): unit tests 
 Open points (next chat, in this order): the final device test of all T-108 stages (device steps of T-108b–g and the new
 steps 1–13; Rule 0 numbers); switching the clean-up on after the first release (G5, stays off). Next free task ID: **T-109**.
 
+Final CI: run **46816754429** (workflow_dispatch on 002d050, documentation commit; code identical to 507a2e5): unit tests
+and debug build green, artifact `ipvio-stream-debug` = the test APK for the final test.
+
 
 ## HANDOFF 2026-12-01 night (T-108e rest, T-108f, T-108g) – read this first
 
