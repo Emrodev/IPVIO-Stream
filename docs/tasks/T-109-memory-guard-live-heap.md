@@ -223,6 +223,13 @@ and `dalvik.vm.heapsize` show it).
     is not in the log, and no 1.5.4 baseline of the same list exists yet, so it is **unknown** whether T-109 made this load
     slower or let it run further.
   - Steps 1 (baseline), 5, 6, 8, 9: not run.
+  - Cause: that APK was built from this branch, which starts from `dev` and has no database mode (T-108 is not merged yet).
+- Device test 2026-12-02, second run (maintainer): debug build of `feature/T-108-playlist-database` with this branch merged
+  locally (merge reported by the maintainer; the merge commit itself was not checked). Same device, same list (1,826,042 entries).
+  The database mode (forced in the debug build) loaded the whole list in about 7 min: episodes moved to storage once, the
+  window made smaller once, no stop, no crash. The memory-mode guard of T-109 did not stop the load. This run does not
+  exercise the T-109 code paths (debug builds go straight to the database mode); it shows only that the merge builds and does
+  not get in the way of T-108.
 
 ## Status
 
