@@ -434,7 +434,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-051 Database mode: a playlist too big for memory loads without the language question (T-108f)
 
 - Expected: a playlist whose shown languages do not fit the memory budget loads completely: no forced language question and no "The chosen content is too big for this device's memory" message. All titles go into the playlist database; memory keeps every live channel, the newest movies and series up to half of the budget, and every title in favorites, My list, history, resume points and imported lists. Settings > Diagnostics shows "Database mode: N live, N movies, N series; N titles in memory (…), N only in the database". A playlist that fits is loaded exactly as before (memory mode). A language question the user asks for still appears. Too little free storage for the database gives the existing "not enough free storage" message. Any failure of the database mode loads the playlist on the old path (old behaviour, old messages). The test build uses the database mode for every playlist.
-- Marker: `var useDb = dbAllowed && (dbNow || CatalogSwitch.forced)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `var useDb = dbAllowed && (dbNow || CatalogSwitch.forced || stillTooBig)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `if (!wantAsk && over && dbAllowed) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `if (!CatalogModeLogic.enoughStorage(c.filesDir.usableSpace, raw)) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `private const val DB_MODE = true` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
