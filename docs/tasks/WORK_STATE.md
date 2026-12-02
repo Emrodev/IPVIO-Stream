@@ -41,7 +41,9 @@ CI: run 46816316317 (workflow_dispatch on 507a2e5, the code commit): unit tests 
 "too big". F21 added (window shrinks on a tight heap instead of stopping). The next log (heap 268 MB, 562 MB get.php list,
 56,607 live) showed the real cause: the parser keeps every series episode until the end. F22 (maintainer approved the parser
 change): in the database mode the collected episodes are moved to a temporary file whenever the heap gets tight
-(`EpisodeSpill`, `EpisodeSpillDb`, test `EpisodeSpillTest`, B-057). Next: the maintainer loads the same list again and sends the log.
+(`EpisodeSpill`, `EpisodeSpillDb`, test `EpisodeSpillTest`, B-057). Third log: one move, then OutOfMemoryError during the parse.
+F23: database-mode guard at 75 % heap, also while the series are built, OutOfMemoryError retried with the shown languages.
+Next: the maintainer loads the same list again and sends the log.
 
 Open points (next chat, in this order): the final device test of all T-108 stages (device steps of T-108b–g and the new
 steps 1–13; Rule 0 numbers); switching the clean-up on after the first release (G5, stays off). Next free task ID: **T-109**.

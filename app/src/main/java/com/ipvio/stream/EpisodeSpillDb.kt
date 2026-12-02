@@ -17,7 +17,10 @@ class EpisodeSpillDb private constructor(private val file: File, private val db:
     private val ins: SQLiteStatement = db.compileStatement("INSERT INTO ep(acc, data) VALUES(?,?)")
     private var cur: Cursor? = null
     private var has = false
+    /** Blocks were added after the read began (a move while the series are built): the read starts again from there. */
+    private var dirty = false
     private var closed = false
+    private var indexed = false
 
     /** One block per [EpisodeSpill.BLOCK] episodes; one transaction per call (a flush writes every series in a few calls). */
     override fun put(acc: Int, eps: List<EpisodeSpill.Ep>) {
@@ -32,15 +35,20 @@ class EpisodeSpillDb private constructor(private val file: File, private val db:
         } finally {
             db.endTransaction()
         }
+        if (cur != null) dirty = true
         if (!CatalogLogic.enoughSpace(file.parentFile?.usableSpace ?: 0L)) throw ParseStop("storage")
     }
 
     override fun episodes(acc: Int): List<EpisodeSpill.Ep> {
         var c = cur
+        if (c != null && dirty) {
+            // F23: blocks of later series were added meanwhile; read again from this series on (the index keeps the order)
+            c.close(); c = null; dirty = false
+        }
         if (c == null) {
             // A small index (one row per block), then one pass in series order: the blocks of one flush lie together
-            db.execSQL("CREATE INDEX ep_acc ON ep(acc)")
-            c = db.rawQuery("SELECT acc, data FROM ep ORDER BY acc, rowid", null)
+            if (!indexed) { db.execSQL("CREATE INDEX ep_acc ON ep(acc)"); indexed = true }
+            c = db.rawQuery("SELECT acc, data FROM ep WHERE acc >= ${CatalogLogic.ARG} ORDER BY acc, rowid", arrayOf(acc.toString()))
             cur = c
             has = c.moveToNext()
         }

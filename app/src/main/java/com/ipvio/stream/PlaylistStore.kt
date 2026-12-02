@@ -870,10 +870,16 @@ object PlaylistStore {
         val base = guard()
         var flushedLast = false
         return check@{
-            try {
+            // F23: the database mode acts already at [DB_TIGHT] heap use (the general guard stops at 85 %), so a large block
+            // cannot run into an OutOfMemoryError before the episodes are moved or the window is made smaller
+            val tight = try {
                 base()
-                flushedLast = false
+                Mem.heapTight(DB_TIGHT) && run { System.gc(); Mem.heapTight(DB_TIGHT) }
             } catch (e: ParseStop) {
+                true
+            }
+            if (!tight) { flushedLast = false; return@check }
+            run {
                 // T-108 (F22): first move the collected episodes to device storage (the parser does it right after this
                 // check); only when the heap is still tight at the next check, right after a move, is the window made smaller
                 if (spill != null && !flushedLast) {
@@ -889,15 +895,18 @@ object PlaylistStore {
                 var ok = false
                 while (w.shrink()) {
                     System.gc()
-                    if (!Mem.heapTight(0.85)) { ok = true; break }
+                    if (!Mem.heapTight(DB_TIGHT)) { ok = true; break }
                 }
                 val rt = Runtime.getRuntime()
                 Diag.note(CatalogModeLogic.tightLine(ok, (rt.totalMemory() - rt.freeMemory()) / 1_000_000, rt.maxMemory() / 1_000_000,
                     w.kept, w.total[0], w.shrunk))
-                if (!ok) throw e
+                if (!ok) throw ParseStop("Speicher")
             }
         }
     }
+
+    /** T-108 (F23): heap use at which the database mode moves episodes or shrinks the window. */
+    private const val DB_TIGHT = 0.75
 
     private fun guard(askable: Boolean = true): () -> Unit {
         val j = job
@@ -1411,6 +1420,12 @@ object PlaylistStore {
             }
         } catch (e: Throwable) {
             cw?.abort()
+            if (window != null && e is OutOfMemoryError) {
+                // F23: database mode: the heap ran out between two checks; free what this load holds and report it
+                val rt = Runtime.getRuntime()
+                Diag.note("Database mode: out of memory while reading (heap ${(rt.totalMemory() - rt.freeMemory()) / 1_000_000} of ${rt.maxMemory() / 1_000_000} MB, ${window.kept} titles in memory)")
+                if (all) throw AllLangsFull()
+            }
             if (e is ParseStop && all) throw AllLangsFull()
             throw e
         }

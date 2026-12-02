@@ -61,6 +61,11 @@ class EpisodeSpillTest {
                 assertTrue(c2.moved > 0)
                 assertEquals(3, c2.flushes)
                 assertTrue(s2.closed)
+                // F23: also while the series are built at the end (the guard runs every 200 series there)
+                val s3 = MemorySpill()
+                val c3 = SpillCtl { s3 }
+                assertEquals("$seed $ph $hidden end", want, parse(text, hidden, all, c3, (1..400).toSet()))
+                assertTrue(c3.flushes > 4)
             }
         }
     }

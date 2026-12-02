@@ -619,8 +619,12 @@ object M3uParser {
             }
         }
 
+        var built = 0
         for ((pkey, acc) in series) {
             if (acc.done) continue
+            // T-108 (F23): database mode: the memory guard also runs while the series are built (it can move the episodes of
+            // the series not built yet, or make the window smaller)
+            if (spill != null && ++built % 200 == 0) chk?.invoke()
             val key = CatalogModeLogic.keyOf(pkey)   // T-108 (F10): without the language partition
             val sp = spilled
             // T-108 (F22): the blocks written to the spill first (collected earlier), then what is still in memory
