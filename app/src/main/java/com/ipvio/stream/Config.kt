@@ -24,7 +24,7 @@ object Config {
      * secret or secrets.properties); empty = the project itself. A personal build points this at its own fork, so its
      * own releases are offered.
      */
-    val UPDATE_REPO: String = BuildConfig.UPDATE_REPO.trim().ifBlank { "Emrodev/IPVIO-Stream" }
+    val UPDATE_REPO: String = BuildConfig.UPDATE_REPO.trim().ifBlank { "Seba882/NexoTV" }
 
     @Volatile var TMDB_KEY: String = clean(BuildConfig.TMDB_KEY)
         private set

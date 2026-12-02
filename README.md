@@ -12,7 +12,7 @@ NexoTV is based on [IPVIO Stream](https://github.com/Emrodev/IPVIO-Stream).
 
 ## Quick start
 
-1. Download `ipvio-stream.apk` from the [latest GitHub release](https://github.com/Seba882/NexoTV/releases/latest) and copy it to your TV device.
+1. Download the APK from the [latest GitHub release](https://github.com/Seba882/NexoTV/releases/latest) and copy it to your TV device. Current builds use the filename `NexoTV.apk`.
 2. Open the APK and allow **Install unknown apps** for your file manager when prompted.
 3. Start the app, choose **Add playlist** and enter your Xtream login, M3U address or Stalker portal.
 

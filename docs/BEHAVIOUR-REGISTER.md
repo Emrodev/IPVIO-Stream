@@ -181,6 +181,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `android:label="@string/app_name"` in `app/src/main/AndroidManifest.xml`
 - Marker: `android:banner="@drawable/banner"` in `app/src/main/AndroidManifest.xml`
 - Marker: `painterResource(R.drawable.ic_brand_mark)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
+- Marker: `APK_ASSET_NAME: NexoTV.apk` in `.github/workflows/personal-release.yml`
 - Test steps: on Android TV, check the app name and banner in the launcher. Open NexoTV and check the startup logo, sidebar and About screen. Open the playlist setup page and scan its phone QR code to check the heading and browser tab.
 - Status: not device tested.
 
