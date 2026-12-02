@@ -1,4 +1,45 @@
-Last update: 2026-12-01 (T-108e rest, T-108f, T-108g done on the branch in one run: database mode for playlists too big for memory; not device tested). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-02 (T-108 F10, E19/E20, E16 done on the branch: every language in the database, language change as a query, Home/Trakt/person pages/remote over the whole database, card counts; not device tested). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-02 (T-108 F10, E19/E20, E16) – read this first
+
+Branch **`feature/T-108-playlist-database`**. **No pull request, no merge** (maintainer order). Nothing on `dev` or `main`.
+Maintainer decision (2026-12-02) still applies: **no device tests until all of T-108 is finished**; one final device test.
+
+Done (decisions F13–F20, E22–E29, low-end check, speed table and the final device steps 1–13 in
+`docs/tasks/T-108-playlist-database.md`, section "T-108 F10, E19/E20, E16"):
+1. **F10 → F13–F20:** the database mode writes every language (`CatalogSwitch.allLangs`). Series of hidden languages are
+   grouped per language so the shown series stay exactly as a normal parse; names in several languages are recorded
+   (`meta lang.cross`). A language change the database can serve exactly (`CatalogModeLogic.servesChoice`) takes the window
+   from the database (`PlaylistStore.windowFromDb`, `Catalog.window`), no parse; otherwise the old re-parse. Heap full while
+   reading every language → shown languages only (F17). Every database reader leaves hidden languages out. Schema 3
+   (`episodes.n`, `item.lib` + index); old test databases are rebuilt from the stored list at the next start.
+2. **E19/E20 → E22–E28:** Top lists and "Top 10 today" over the whole database (titles with metadata / trending names, read
+   with their whole title groups, `HomeDb`, `HomeDbLogic`); similar titles, "Because you watched", person pages through the
+   title key (`DbMatch`); Trakt and list import in one pass over the database; phone remote search, episodes, play (adopts
+   the title into the window) and categories from the database; automatic genres follow the whole playlist
+   (`PlaylistStore.dbVodTotal`). Kept on the window (E26): "Newly added", first provider category rows, big preview.
+3. **E16 → E29:** categories page counts cards as the old path (background count per kind, `CatCounts`, no wait on the page);
+   preview = the old path's cards. Remaining difference: title-level filters (adult title in a non-adult category, broken titles)
+   are not subtracted.
+
+New files: `HomeDb.kt`, `HomeDbLogic.kt`; tests `CatalogAllLangsTest` (7), `HomeDbLogicTest` (5), `BrowseDbLogicTest` (+3).
+Changed: `Models` (parser `allLangs`, kept before `sink`), `CatalogModeLogic`, `CatalogLogic`, `CatalogWriter`, `CatalogDb`,
+`Catalog`, `PlaylistStore`, `BrowseDb`, `BrowseDbLogic`, `CategoriesScreen`, `HomeScreen`, `DetailScreen`, `CastUi`,
+`CreditsLogic`, `ListImport`, `ListImportApply`, `TraktSync`, `TraktSyncLogic`, `RemoteHub`, `RemoteMore`, `LangVersions`,
+`Meta` (`knownKeys`), `Store` (Classifier gate), `SettingsHub` (genre hint count). No UI text changed; no stored format,
+file name or preference key of the app changed (only the rebuildable cache file `pl_<key>.db`, schema 3).
+
+Checks: 923 JVM tests (every class that compiles without Android, incl. org.json) run locally: green. Behaviour check 138
+markers, 0 missing (B-052 text, new B-054, B-055, B-056). Host SQLite measurements in the task file. CI: see the line below.
+**No device test.**
+
+CI: run 46816316317 (workflow_dispatch on 507a2e5, the code commit): unit tests and debug build green. Final run on the documentation commit: see the last line of this handoff.
+
+**Test APK:** Actions > Build > artifact **`ipvio-stream-debug`** (debug build, app id `com.ipvio.stream.test`, own data next to the normal app). The test build forces the database mode for every playlist. Its database schema is 3: the first start rebuilds the database from the stored list (no download).
+
+Open points (next chat, in this order): the final device test of all T-108 stages (device steps of T-108b–g and the new
+steps 1–13; Rule 0 numbers); switching the clean-up on after the first release (G5, stays off). Next free task ID: **T-109**.
+
 
 ## HANDOFF 2026-12-01 night (T-108e rest, T-108f, T-108g) – read this first
 

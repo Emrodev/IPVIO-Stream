@@ -682,11 +682,11 @@ What reads the database (only while `PlaylistStore.dbKey` is set, i.e. one playl
 | E13 | **Browse** (provider category, "All", "Newly added") always reads the database in the database mode; only several playlists, a source filter, a sublist or a portal with categories loaded on demand keep the window ([`BrowseDbLogic.dbModeReason`]). No E9 comparison in this mode (the window is not the whole list). | The database is the only complete source in this mode. The test build's memory-mode comparison (E9) stays for `FORCE_DB_IN_TEST_BUILD = false`. |
 | E14 | **Filters as a pass, E7 and E5 solved:** rating, year, genre, country, parental control, broken titles, ignored categories, private categories (whole kind) and the sorts "Popularity", both rating sorts and both year sorts are done in **one pass** over the cards of the selected rows (500 per query, no episodes): the same filter lambda as the old path (`keepOf`, shared code) plus the filters `PlaylistStore.channels` applies (`shownFilter`); keeps only row numbers and one `double` key per title, then a stable sort ([`BrowseDbLogic.sortByKeys`] = `sortedBy`/`sortedByDescending`). | A `WHERE` condition cannot express TMDB data (in `MetaRepo`, not in the database) or the parental and ignore patterns (regex over title and category). The pass gives exactly the old filter and sort on the whole list, with memory of 12 B per title. Cost: one read of the list's rows (seconds for a whole kind of 400,000 on a stick, **unverified**); only when a filter or TMDB sort is chosen. |
 | E15 | **Language filter:** the language is put first in the preferred languages of the selection (one card per title, `select`), then only rows of that language number are kept ([`onlyLang`]). | Same as `inLanguage` + `i.lang == lang` of the old path, without reading titles. |
-| E16 | **Categories page:** provider categories of the database in provider order and the user's order (`catOrder`, as `providerGroups`), without ignored and (with parental control) adult categories; each has its window titles or one placeholder ([`CatPlaceholder`], never shown as a card); the count is the database's number of entries; the preview of the selected category (list view) is its last 40 entries newest first, read from the database ([`dbPreview`]). Auto-genres use the window. | Every category must be reachable, with its real size. **Known difference:** the count is entries, not cards after "one card per title" and duplicate removal (counting those for every category would read every row). |
+| E16 | **(Counts and preview refined by E29, 2026-12-02.)** **Categories page:** provider categories of the database in provider order and the user's order (`catOrder`, as `providerGroups`), without ignored and (with parental control) adult categories; each has its window titles or one placeholder ([`CatPlaceholder`], never shown as a card); the count is the database's number of entries; the preview of the selected category (list view) is its last 40 entries newest first, read from the database ([`dbPreview`]). Auto-genres use the window. | Every category must be reachable, with its real size. **Known difference:** the count is entries, not cards after "one card per title" and duplicate removal (counting those for every category would read every row). |
 | E17 | **Detail page:** movie sources and language versions from every entry of the title in the database ([`Catalog.sameTitle`], [`MovieSourcesLogic.fromRows`] = the same order as `Sources.withLanguages`, proven by a test); kept per title for Play, which runs on the main thread. Series language versions from [`Catalog.versions`] ([`LangVersions.loadDb`]). | S10; the window does not hold every version. |
 | E18 | **Search:** movies and series from the packed search keys of the database (same hits as `SearchIndex.find`, T-108c), at most 2,000 per kind read as cards ([`SearchDb`]); live channels keep the in-memory index. Private categories, parental control, broken titles and ignored categories filtered as before. | R5. The cap keeps a one-letter search from reading most of the list; the result rows show far fewer anyway. |
-| E19 | **Home rows, genres, Top lists, "Because you watched", trending, Billboard:** from the window. The "Newly added" rows equal the whole list's (the window keeps the newest per kind, test `datedWindowGivesTheSameNewestRowAsTheWholeList`); favorites, My list, history and resume rows are complete (F4). Top lists and genres are computed over the window (the newest titles). | Building them from the database would need TMDB data for every title (the genre detection works on the list in memory). Documented limit of the database mode; in the memory mode unchanged. |
-| E20 | **Remaining readers:** `ListImportApply` matches against the whole database in parts ([`ListImportLogic.matchChunks`], same result as the whole-list match, test) in the background. `Boomer`, `PrivateCats` (ids for history), `TraktSync`, `RemoteHub`, `RemoteMore`, `DoneListLogic`, `CreditsLogic`/`LibMatch`, `MultiLogic` and `SportWatch` work on the window (live channels complete). | Live features (Boomer, SportWatch, remote live lists) are complete because every live channel is in memory. Trakt and person pages match only titles in memory: documented limit (a Trakt title outside the window is found once it was opened, or at the next load if it is in the history). `MultiLogic`: several shown playlists never use the database mode (F7). |
+| E19 | **(Partly replaced by E22–E26, 2026-12-02.)** **Home rows, genres, Top lists, "Because you watched", trending, Billboard:** from the window. The "Newly added" rows equal the whole list's (the window keeps the newest per kind, test `datedWindowGivesTheSameNewestRowAsTheWholeList`); favorites, My list, history and resume rows are complete (F4). Top lists and genres are computed over the window (the newest titles). | Building them from the database would need TMDB data for every title (the genre detection works on the list in memory). Documented limit of the database mode; in the memory mode unchanged. |
+| E20 | **(Partly replaced by E24, E27, E28, 2026-12-02.)** **Remaining readers:** `ListImportApply` matches against the whole database in parts ([`ListImportLogic.matchChunks`], same result as the whole-list match, test) in the background. `Boomer`, `PrivateCats` (ids for history), `TraktSync`, `RemoteHub`, `RemoteMore`, `DoneListLogic`, `CreditsLogic`/`LibMatch`, `MultiLogic` and `SportWatch` work on the window (live channels complete). | Live features (Boomer, SportWatch, remote live lists) are complete because every live channel is in memory. Trakt and person pages match only titles in memory: documented limit (a Trakt title outside the window is found once it was opened, or at the next load if it is in the history). `MultiLogic`: several shown playlists never use the database mode (F7). |
 | E21 | **E12 (whole-kind speed rule) closed:** in release the database is read only in the database mode, where the old path does not exist (it failed); in the memory mode Browse stays on the old path. | Rule 0 cannot be broken by a path that only replaces a failure. The test build's numbers still come with the "Speed S2: database list" line. |
 
 ### T-108f – load flow on the database
@@ -700,7 +700,7 @@ What reads the database (only while `PlaylistStore.dbKey` is set, i.e. one playl
 | F7 | **Database mode only for one playlist shown on its own without a sublist.** Further shown playlists and previews are parsed on the old path (`build(db = false)`). | `MultiLogic` merges in-memory lists; the database holds one playlist. |
 | F8 | **Write in release only in the database mode.** | Writing the database for lists that fit would cost load time (S7) for no use. |
 | F9 | **Type counts** of a database-mode playlist are the playlist's real counts (the window is smaller). Diagnostics: "Database mode: N live, N movies, N series; N titles in memory (… MB of … MB budget), N only in the database". | The playlist settings show the real sizes. Numbers only. |
-| F10 | **Languages:** the database holds the shown languages (as B14); changing the language choice re-parses the stored whole list (as today) and chooses the mode again. Writing all languages for an S8 change without a parse is **not** done. | S8 is not slower than today; writing all languages would make the file and the write larger for every user of the database mode. Open for a later task. |
+| F10 | **(Replaced by F13–F20, 2026-12-02.)** **Languages:** the database holds the shown languages (as B14); changing the language choice re-parses the stored whole list (as today) and chooses the mode again. Writing all languages for an S8 change without a parse is **not** done. | S8 is not slower than today; writing all languages would make the file and the write larger for every user of the database mode. Open for a later task. |
 | F11 | **UI texts:** none changed. The language question's "very large for this device – loading can take long" stays true. The old message stays for the fallback (G2). | No translation work; no text became wrong. |
 | F12 | **Threads:** every database read in the new screens runs on `BgWork.io` or `Dispatchers.Default` (`Catalog` checks the thread, C11); Play reads only the sources kept by the detail page. | Design rule 1. |
 
@@ -782,6 +782,108 @@ Test build (database mode for every playlist):
    no download.
 4. Optional: airplane mode, delete the database as in 3 and remove `pl_<number>.m3u.gz`: the start downloads (or shows the
    network error) and the app does not close.
+
+Each step: **not device tested.**
+
+## T-108 F10, E19/E20, E16 – every language in the database, Home and other readers over the whole database (2026-12-02)
+
+Maintainer order (2026-12-02; no questions possible, the assistant decides for the best balance and records every decision):
+1. F10: the database mode writes every language; a language change becomes a query (S8 target at most 2 s), the window in
+   memory must follow. 2. E19/E20: Home rows, genres, Top lists, "Because you watched", Trakt, person pages and the phone
+   remote see the whole database; where that is not certain to give the same results, the window stays as the fallback.
+3. E16: check the counts on the categories page and align them if possible without a speed loss. Clean-up (G5) stays off.
+Device tests only in the final test (maintainer decision 2026-12-02). Commit `507a2e5` and the documentation commit after it.
+
+### F10 – every language in the database
+
+| # | Decision | Reason |
+|---|---|---|
+| F13 | **F10 replaced:** in the database mode the parser hands on the titles of hidden languages as well and the database keeps every language (switch `CatalogSwitch.allLangs`, on; `false` = the shown languages only, as before). Memory (the window) and every screen still show only the chosen languages. | Maintainer order. A language change can then be served from the file without reading the whole list again. |
+| F14 | **Series stay exact:** the series grouping depends on which languages are read (the same name in two languages is one series in an episode list, two series with different keys for Xtream placeholders, T-067). The parser therefore groups the series of each hidden language on its own ("partition", map key prefix, the id `"s_" + key` stays without it) and the series of the shown languages jointly as before. For every series name it records the languages it occurs in; the distinct language sets of names in two or more languages go into `meta` `lang.cross` (at most 1,000 sets and 63 languages, else unknown). | The titles of the shown languages are exactly those of a normal parse (test `CatalogAllLangsTest`, every choice of 4 languages, episode lists and placeholder lists). Ids, favorites, history, resume points and My list are unchanged. |
+| F15 | **When a language change is a query** ([`CatalogModeLogic.servesChoice`]): the content mode must be the same, and for every name in several languages the languages shown now equal those shown at write time, or at most one of them is shown now and at most one was shown then. Otherwise (for example a series name in German and English, both shown after the change while only one was shown before) the stored whole list is parsed again, exactly as before F10. | Only then is the stored grouping the grouping a parse would make. The test checks every served choice against a real parse and that some choices are refused. A content-mode change ("Live TV only", "Combine seasons") always parses again. |
+| F16 | **Language change from the database** (`PlaylistStore.windowFromDb`, `Catalog.window`): one pass over row number, kind, date and episode count of the shown languages in row order (`SELECT … LEFT JOIN episodes … WHERE lang NOT IN (…) ORDER BY rowid`), the same window rules as the parse ([`CatalogModeLogic.Window.offerRow`], test: same rows as `offer` on the items), then the kept rows as cards with episodes. The window is stored as `pl_<key>.bin` with the new choice, the type counts are updated, the mode marker stays (same database). The playlist stays in the database mode even if the new choice would fit into memory; the next load chooses the mode again (F1). Heap above 80 % while reading: the old way (parse). | No parse, no download; the same window a parse would keep, so Home, rows and references behave the same. Switching to the memory mode would mean reading every title of the new choice into memory now; the next load does that anyway. |
+| F17 | **Memory fallback:** when the heap fills up while every language is parsed (`ParseStop`), the same load runs again with the shown languages only (as before F10, line "Database mode: memory tight with every language, …"). | Series of hidden languages are collected while parsing (compact accumulators); on a small heap that could otherwise turn a working load into a failure. |
+| F18 | **Readers leave hidden languages out:** Browse (rows of hidden language numbers dropped before the selection, [`BrowseDbLogic.withoutLids`], test against the old path), search (before the 2,000 cap), category counts (per-language counts per category in `meta` `l.g<grp>`), category preview, detail sources and language versions, list import, Trakt, person pages, Home lists (`PlaylistStore.shownFilter` includes the language). A file written with the shown languages only behaves as before. | Every screen shows the chosen languages only, as in the memory mode. |
+| F19 | **Schema 3:** `episodes.n` (episode count, for F16 without decoding) and `item.lib` (title key hash, E23/E24) with the partial index `item_lib`. A test database of schema 2 is not used; the first start builds it again from the stored list without a download (G1). | Cache file; no user data in it. |
+| F20 | **Cost:** the database file, the search keys and the write time grow with the hidden languages (every title is written). The free-storage check already counts the whole list text (F6), so it needs no change. In the memory mode nothing is written in release (F8 unchanged). | The database mode replaces a failure ("too big") or the language question; the old path does not exist for these lists (E21). Device numbers come with the final test ("Speed S7: database written"). |
+
+Host check (SQLite 3.53, 500,000 titles, Python fetch included, indication only): the window pass reads 500,000 rows in
+266 ms (200,000 rows of the shown languages in 159 ms); reading 130,000 kept rows by row number takes 204 ms (without
+building the cards). A weak stick is several times slower (factor unknown); for a 500,000-title list S8 may be above 2 s
+there, but there is no parse of the whole list any more (today: the whole list is read and parsed again). **Not measured on a device.**
+
+### E19/E20 – Home and the remaining readers over the whole database
+
+| # | Decision | Reason |
+|---|---|---|
+| E22 | **Top lists ("Top rated · Movies/Series") over the whole database** ([`HomeDb.lists`]): only titles with metadata can be in a Top list, so the keys the metadata store knows ([`MetaRepo.knownKeys`]) are looked up by `merge_key`, every entry of those titles is read (all languages and qualities, [`Catalog.byMks`]) and Home's steps run on them ([`HomeDbLogic.rows`]: one entry per title and language, private categories, one card per title across languages, no adult titles on Home), then the same Top list step. Read in the background; until it is done Home shows the window's lists. | Each step works per title group and keeps the playlist order, so on complete groups it gives the whole list's result restricted to them (test `rowsOnCompleteGroupsEqualTheWholeListRestricted`). |
+| E23 | **Trending row ("Top 10 today") over the whole database:** the trending names are looked up with the title key (`lib`), then their whole groups as in E22 ([`HomeDbLogic.trendOf`], test). | Same proof as E22. |
+| E24 | **"Because you watched", similar titles on the detail page, person pages over the whole database** ([`DbMatch`]): the TMDB titles are looked up by the title key hash (`lib`, [`CatalogLogic.libHash`]); the real title is compared, the candidates are filtered as the in-memory list and taken in playlist order ([`LibMatch.findWith`], test against `LibMatch.Index`). The title a person page was opened from is found in the database when it is not in memory. | Exact, and one indexed query per title instead of an index of the whole list in memory. |
+| E25 | **Automatic genres follow the whole playlist:** in the database mode the genre detection and the genre rows are allowed only when the playlist's movies and series in the shown languages are at most 60,000 (`PlaylistStore.dbVodTotal`, the real type counts), as the memory mode decides on the whole list; the Settings hint uses the same number. | The window must not switch genres on for a list the memory mode would refuse. Small difference: duplicates of the same movie count each (the memory mode counts the first per language). |
+| E26 | **Window kept (fallback):** "Newly added" rows (already equal to the whole list, F4), the rows of the first three provider categories (shown when automatic genres are off), the big preview candidates, Continue watching, My list, favorites, history (complete, F4), Live TV and every live feature (complete). Opening a provider category row's "more" still shows the window titles of that row. | Reading whole categories for Home rows would add database reads to every Home build (S5) for rows that show a few titles; the categories page and Browse already show the whole category (E13, E16). |
+| E27 | **Trakt sync and list import** in one pass over the database in parts, filtered as the in-memory list ([`DbMatch.hits`], [`TraktSyncLogic.plan`] with a matcher, test: same plan as on the whole list). The list import now also applies the in-memory filters (shown languages, parental control, broken titles, ignored categories), which its database path of T-108e did not. | Exact; one read of the database per sync instead of one per Trakt entry. |
+| E28 | **Phone remote:** search reads movies and series from the database as the TV search (E18, live channels from memory); episodes and Play of a title that is not in memory read it from the database, Play first adds it to the window ([`PlaylistStore.adopt`], as a title opened on the TV) and the TV starts it as soon as it is there; the movie and series categories of the configure page come from the database with the counts of E29. | The phone sees what the TV shows. |
+
+### E16 follow-up – counts on the categories page
+
+| # | Decision | Reason |
+|---|---|---|
+| E29 | **Card counts as the old path:** the categories page shows the number of cards of each category (one entry per title and language for movies, one card per title across languages, shown languages), counted in one background pass per kind over the covering index ([`BrowseDbLogic.cardCounts`], test: equal to the size of the old path's category list for every category, language choice and preferred language). Counted a few seconds after the playlist is shown and kept per database, language choice and app language ([`CatCounts`]); until then the page shows the entries of the shown languages, as before, so opening the page never waits. A category without a card is left out (as the old path). The preview of a category shows the old path's cards (merged, newest first) instead of raw entries. | No speed loss on the page (Rule 0); exact numbers once counted. **Remaining difference:** titles hidden by a title-level filter (an adult title in a category that is not adult, "hide broken titles") are not subtracted (as before). Host: the count pass reads 410,000 movie rows in 281 ms. |
+
+### Low-end profile check (256 MB heap, minSdk 24)
+
+- Memory mode: unchanged (no added work in release; no new reads).
+- Database-mode parse: series of hidden languages are collected while parsing (compact accumulators, about 20–30 B per
+  episode), plus one map entry per series name for F14. If the heap fills up, F17 parses again with the shown languages.
+- Language change (F16): 21 B per row for the pass is not kept (streamed); the window itself as at load time (at most half the
+  budget); the old window is released first when the heap is tight (existing rule in `reapplyLanguages`).
+- E29: 21 B per row of a kind plus 8 B sort key for the count pass (about 12 MB at 410,000 movies, freed after the pass).
+- E22: one card per entry of the titles with metadata (usually a few thousand). E24: one indexed query per TMDB title.
+- SQL: `LEFT JOIN` on a primary key, `NOT IN` with text arguments, `IN` with text arguments plus `CAST(? AS INTEGER)`, a
+  partial index used through `lib = …`; all in SQLite 3.9.2.
+- Main thread: no database read (every new read runs in `BgWork.io`, `Dispatchers.Default` or the remote's server thread).
+
+### Speed table (Rule 0)
+
+| Point | Memory mode | Database mode | Note |
+|---|---|---|---|
+| S1 | unchanged | unchanged (window from `pl_<key>.bin`) | |
+| S2 | unchanged | Browse: hidden language rows dropped from the id read (cheaper selection) | |
+| S5 | unchanged | Home from the window as before; Top lists and trending row follow in the background | "Home (database): …" line |
+| S7 | unchanged | larger write (every language); F17 fallback | "Speed S7: database written" |
+| S8 | unchanged | no parse when the database serves the choice (F15): "Database mode: language choice applied from the database, … in N ms" and "Speed S8: …" | host indication above; device not measured |
+| S10 | unchanged | sources and versions filtered by language (same queries) | |
+| Categories page | unchanged | counts from memory (E29), no wait | "Category counts (database): …" |
+
+### Device test steps (final test; test build forces the database mode)
+
+F10 (languages):
+1. Settings > Playlists > "Content languages": hide one language that has no series also in a shown language (for example a
+   language with only live channels or movies). The change is applied quickly; Settings > Diagnostics > Log shows "Database
+   mode: language choice applied from the database, N titles in memory (N rows read) in N ms" and "Speed S8: language choice
+   applied …". Movies, Series, search and Live TV no longer show titles of that language. Please send both lines.
+2. Show the language again: same lines, the titles are back; favorites, history, resume points and My list unchanged.
+3. Show two languages that share series names (for example German and English): the log shows "Database mode: this language
+   choice needs a new parse (series in several languages)" and the list is parsed as before (loading screen).
+4. Movies > Categories after a language change: categories of a hidden language are gone; counts follow the choice.
+5. Detail page of a movie in two languages, one of them hidden: "Source" lists only the shown language.
+
+E19/E20 (whole database):
+6. Home: "Top rated · Movies" and "Top rated · Series" may change a few seconds after the start; the log shows "Home
+   (database): Top lists from N titles with metadata …". Titles outside the newest ones can appear.
+7. "Top 10 today" row: trending titles that are older than the newest titles appear too.
+8. Play a movie, return to Home: the row of similar titles ("Because you watched …") can show older titles of the playlist.
+9. Open a person from a detail page: the filmography marks titles of the whole playlist as available.
+10. Trakt (Settings > Trakt > sync now) and a Letterboxd import: the counts of titles found include titles outside the newest.
+11. Phone remote: search an old title (not in the Home rows), start it from the phone: the TV plays it; a series shows its
+    episodes on the phone. Configure page: Movies and Series categories with counts.
+12. A playlist with at most 60,000 movies and series: automatic genres work as before; with more: Settings shows the "too big for
+    automatic genres" hint.
+
+E16 (counts):
+13. Movies > Categories (list view), a few seconds after the start: the counts equal the number of cards when the category is
+    opened (scroll to the end of a small category to compare). The log shows "Category counts (database): N categories of
+    movie counted in N ms". The preview on the right shows one card per title.
 
 Each step: **not device tested.**
 
@@ -876,6 +978,14 @@ TBD per stage (see the table). This planning step changes only documentation:
   see WORK_STATE. Behaviour check: 124 markers, 0 missing (B-047 changed, new B-051, B-052, B-053). Protected check against
   `origin/dev`: no change in protected identifiers. CI run 46767703305 (workflow_dispatch on 61c5df7): unit tests and debug
   build green, artifact `ipvio-stream-debug` = test APK. No device test.
+- F10, E19/E20, E16 (2026-12-02): new `CatalogAllLangsTest` (7; every served language choice equals a real parse, on
+  placeholder and episode lists), `HomeDbLogicTest` (5; Home steps on complete groups, trending, genres rule, `LibMatch`
+  lookup, Trakt plan with a matcher), `BrowseDbLogicTest` +3 (hidden languages, card counts, count SQL), `CatalogLogicTest`
+  (26 insert columns). Every JVM test class that compiles without Android: 923 tests run locally (Kotlin 2.0.21 compiler of
+  the Gradle installation, JUnit 4.13.2, org.json 20250517): all green. Android files not compiled locally; CI: see
+  WORK_STATE. SQL of F16 and E29 run on the host's SQLite 3.53 (plans: rowid scan with primary-key join, covering index,
+  `item_lib`). Behaviour check: 138 markers, 0 missing. CI run 46816316317 (workflow_dispatch on 507a2e5): unit tests and
+  debug build green, artifact `ipvio-stream-debug`. No device test.
 
 ## Status
 
@@ -888,5 +998,8 @@ memory check, "Database live test" line in the test build; nothing outside the t
 T-108e first part done on the branch (Browse pages from the database in the test build, schema 2); not device tested.
 T-108e rest, T-108f and T-108g done on the branch in one run (database mode for lists too big for memory, its screens, update
 path, clean-up built but off); not device tested.
+F10 (every language in the database, language change as a query), E19/E20 (Top lists, trending, similar titles, person
+pages, Trakt, list import, phone remote over the whole database; genres follow the whole playlist) and the E16 counts done on
+the branch (2026-12-02); not device tested. Device tests of all T-108 stages come once at the end (maintainer decision).
 Next: maintainer runs the T-108b, T-108c, T-108d and T-108e device test steps and sends the "Database …", "Search keys test" and
 "Database live test" lines; then T-108e (Movies and Series screens page from the database).

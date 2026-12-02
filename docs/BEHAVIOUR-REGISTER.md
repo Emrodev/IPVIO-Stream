@@ -444,7 +444,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-052 Database mode: screens that need the whole playlist read the database (T-108e rest)
 
-- Expected: in the database mode Movies and Series > Categories list every provider category with its number of entries and a preview read from the database; opening a category, "All movies"/"All series" and "Newly added" page through the database with every filter and sort (filters and the popularity, rating and year sorts in one pass); search finds movies and series in the whole playlist (at most 2,000 per kind); the detail page shows every source and language version. Home rows, genres, Top lists and the phone remote work on the titles in memory. In the memory mode every screen works exactly as before.
+- Expected: in the database mode Movies and Series > Categories list every provider category with its number of entries and a preview read from the database; opening a category, "All movies"/"All series" and "Newly added" page through the database with every filter and sort (filters and the popularity, rating and year sorts in one pass); search finds movies and series in the whole playlist (at most 2,000 per kind); the detail page shows every source and language version. Home rows other than the Top lists and the trending row work on the titles in memory (B-055 for the rest). In the memory mode every screen works exactly as before.
 - Marker: `val db = if (PlaylistStore.dbKey != null) withContext(BgWork.io)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `if (dbMode && BrowseDbLogic.needsPass(want) && pass != null) ids = runPass(cat, ids, pass())` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
 - Marker: `val db = SearchDb.find(ctx, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
@@ -460,4 +460,36 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `const val CLEANUP_OLD_FILES = false` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
 - Marker: `if (r == Local.FAILED && skipStored && marker == 0L && head != null) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108g device test steps".
+- Status: not device tested.
+
+### B-054 Database mode: every language in the database, language change without a new parse (T-108, F10)
+
+- Expected: in the database mode the playlist database keeps every language; memory and every screen show only the chosen languages. Changing "Content languages" is applied from the database without reading the playlist again when the database can serve the choice exactly (log: "Database mode: language choice applied from the database, …"); when a series name exists in several languages that the change would show together for the first time, the playlist is read again as before. Titles, ids, favorites, history, resume points and My list are the same as after a full read. When memory gets tight while every language is read, the database keeps the shown languages only. In the memory mode nothing changes.
+- Marker: `if (windowFromDb(c, u, head, hidden, marker)) return Local.OK` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val all = useDb && allLangs && CatalogSwitch.allLangs` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun servesChoice(written: Set<String>, all: Boolean, cross: List<Set<String>>?, now: Set<String>): Boolean {` in `app/src/main/java/com/ipvio/stream/CatalogModeLogic.kt`
+- Marker: `val acc = series.getOrPut(part + key) {` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `val rows = BrowseDbLogic.withoutLids(cat.browseIds(db.kind, grp?.id), cat.lidsOf(cat.hiddenLangs(PlaylistStore.hiddenNow)))` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", steps 1–5.
+- Status: not device tested.
+
+### B-055 Database mode: Top lists, trending, similar titles, person pages, Trakt and the phone remote see the whole playlist (T-108, E19/E20)
+
+- Expected: in the database mode "Top rated · Movies/Series" and "Top 10 today" are built from the whole playlist (in the background, a few seconds after Home appears), the row of similar titles after watching something, the similar titles on the detail page and the person pages find titles of the whole playlist, the Trakt sync and list imports match the whole playlist, and the phone remote searches, lists categories and starts titles of the whole playlist. Automatic genres are allowed only when the whole playlist has at most 60,000 movies and series. "Newly added", the first provider category rows and the big preview stay on the titles in memory. In the memory mode nothing changes.
+- Marker: `val dbLists by produceState(HomeDb.cached(data), data) {` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `homeSafe((DbMatch.matches(c.similar, 40) ?: LibMatch.matches(PlaylistStore.channels, c.similar, 40)).filter` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val find: (Ref) -> Item? = DbMatch.finder() ?: LibMatch.indexFor(all).let { idx -> { r: Ref -> idx.find(r) } }` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
+- Marker: `val hits = DbMatch.hits(c) ?: { rows: List<ListImportLogic.Row> -> ListImportLogic.hitsChunks(rows, sequenceOf(items)) }` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
+- Marker: `val db = appCtx?.let { runCatching { SearchDb.find(it, text) }.getOrNull() }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `PlaylistStore.dbVodTotal?.let { if (!supported(it)) return@launch }` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", steps 6–12.
+- Status: not device tested.
+
+### B-056 Database mode: categories page counts cards, as the memory mode (T-108, E16/E29)
+
+- Expected: in the database mode Movies and Series > Categories show for each category the number of cards it opens with (one entry per title and language for movies, one card per title across languages, shown languages), counted in the background a few seconds after the start; until then the number of entries of the shown languages. Opening the page never waits for the count. The preview shows the same cards as the category list. In the memory mode nothing changes.
+- Marker: `val shown = DbCats.shown(ctx, cat, kind)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `CatCounts.prefetch(c)   // T-108 (E16): card counts of the categories page in the background (database mode only)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun cardCounts(r: Rows, grp: IntArray, movies: Boolean, prefLids: IntArray): Map<Int, Int>? {` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", step 13.
 - Status: not device tested.
