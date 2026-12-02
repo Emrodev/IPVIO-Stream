@@ -106,6 +106,7 @@ jobs:
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          UPDATE_REPO: ${{ github.repository }}
           # Trakt sign-in and sync (T-031): read by app/build.gradle.kts into BuildConfig.TRAKT_CLIENT_ID
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
         run: ./gradlew --no-daemon assembleRelease
