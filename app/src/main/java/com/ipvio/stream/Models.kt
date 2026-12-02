@@ -158,7 +158,12 @@ class ParsedPlaylist(
     /** Channels with archive (catchup) according to the playlist: channel ID → details. */
     val catchup: Map<String, CatchupInfo> = emptyMap(),
     /** T-067: what parsing left out and why (for the load report on the Diagnostics page). */
-    val report: ParseReport = ParseReport()
+    val report: ParseReport = ParseReport(),
+    /**
+     * T-108 (F10): only for a parse with `allLangs`: the language sets of every series name found in more than one language
+     * (distinct sets, see [CatalogModeLogic.servesChoice]); null = not collected or too many to keep.
+     */
+    val cross: List<Set<String>>? = null
 )
 
 /**
@@ -329,9 +334,9 @@ object M3uParser {
      */
     fun parseStream(
         reader: java.io.Reader, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null,
-        keep: ((Item) -> Boolean)? = null, sink: ((Item) -> Unit)? = null
+        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, sink: ((Item) -> Unit)? = null
     ): ParsedPlaylist =
-        LinePump(reader).use { parseLines(it.lines(), hidden, check, keep, sink) }
+        LinePump(reader).use { parseLines(it.lines(), hidden, check, keep, allLangs, sink) }
 
     /** Quick pass without creating titles: how many titles and how much data per language (for the language selection). */
     fun scanStream(reader: java.io.Reader, check: (() -> Unit)? = null): PlaylistScan =
@@ -496,8 +501,14 @@ object M3uParser {
      */
     fun parseLines(
         lines: Sequence<String>, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null,
-        keep: ((Item) -> Boolean)? = null, sink: ((Item) -> Unit)? = null
+        // T-108 (F10): [allLangs] stays before [sink], so a trailing lambda of existing callers still means [sink]
+        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, sink: ((Item) -> Unit)? = null
     ): ParsedPlaylist {
+        // T-108 (F10): [allLangs] (database mode): entries of hidden languages are not left out but handed on as well (the
+        // database keeps every language, the caller's window drops them). Their series are grouped per language ("partition"),
+        // so the series of the shown languages are exactly those of a parse without [allLangs]; series names found in more
+        // than one language are recorded ([ParsedPlaylist.cross]) so a later language change knows when the stored grouping
+        // is still exact. Without [allLangs] nothing changes.
         val pool = StringPool()
         val langOf = LangOf(pool)
         val st = Stats()
@@ -509,13 +520,19 @@ object M3uParser {
         var headCu: CatchupInfo? = null
         val catchup = HashMap<String, CatchupInfo>()
         val mergeSeasons = LangTagLogic.MERGE_SEASONS in hidden   // #151
+        val cross = if (allLangs) CatalogModeLogic.Cross() else null
 
         var nEntries = 0; var nSep = 0; var nLang = 0; var nMode = 0; var nEp = 0
         entries(lines, check, onHeader = { header = it; headCu = CatchupLogic.fromInfo(it, "") }) { e ->
             nEntries++
             val kd = classify(e, st, langOf) ?: run { nSep++; return@entries }
-            if (LangTagLogic.hides(hidden, kd.lang, kd.kind)) { if (kd.lang in hidden) nLang++ else nMode++; return@entries }
-            if (kd.kind == Kind.SERIES) nEp++
+            var part = ""
+            if (LangTagLogic.hides(hidden, kd.lang, kd.kind)) {
+                if (kd.lang in hidden) nLang++ else nMode++
+                if (!allLangs || !CatalogModeLogic.onlyLangHidden(hidden, kd.lang, kd.kind)) return@entries
+                part = CatalogModeLogic.partOf(kd.lang)
+            }
+            if (kd.kind == Kind.SERIES && part.isEmpty()) nEp++
             val group = pool.of(e.group)
             val q = quality(e.name, e.group)
             when (kd.kind) {
@@ -531,18 +548,19 @@ object M3uParser {
                         SeasonMergeLogic.split(cleaned)?.let { (b, s) -> cleaned = b; season = s; seasonOf = true }
                     }
                     val base = cleaned.lowercase()
+                    if (allLangs) cross?.add(base, kd.lang)
                     // T-067: same name, but another provider series (placeholder in another category, or other year or
                     // country): own key. The first one keeps its key, title and year, so its ID and data stay the same.
                     // A season joined by #151 is never split off again.
                     val dist = SeriesKeyLogic.distinguisher(rawName)
                     val ph = SeriesKeyLogic.isPlaceholder(e.url)
                     var key = base
-                    val first = series[base]
+                    val first = series[part + base]
                     if (!seasonOf && first != null && SeriesKeyLogic.differs(first.group, first.dist, first.placeholder, group, dist, ph)) {
                         key = SeriesKeyLogic.altKey(base, group, dist, first.group != group)
                     }
                     val title = TitleText.title(cleaned)
-                    val acc = series.getOrPut(key) {
+                    val acc = series.getOrPut(part + key) {
                         SeriesAcc(title, attr(e.info, "tvg-logo")?.ifBlank { null }, group, q, kd.lang, dist, ph)
                             .also { if (key != base) it.split = true }
                     }
@@ -569,8 +587,9 @@ object M3uParser {
             }
         }
 
-        for ((key, acc) in series) {
+        for ((pkey, acc) in series) {
             if (acc.done) continue
+            val key = CatalogModeLogic.keyOf(pkey)   // T-108 (F10): without the language partition
             val raw = acc.raw()
             acc.free()   // release immediately: episodes are rebuilt series by series
             raw.sortWith(compareBy({ it.season }, { it.num }))
@@ -596,6 +615,6 @@ object M3uParser {
             emit(Item("s_$key", Kind.SERIES, title, year, "", acc.logo, acc.group, EpisodeTable.of(eps, pool), acc.q, lang = acc.lang))
         }
         out.trimToSize()
-        return ParsedPlaylist(out, epgFromHeader(header), st.counts(), st.bytes, catchup, ParseReport(nEntries, nSep, nLang, nMode, nEp))
+        return ParsedPlaylist(out, epgFromHeader(header), st.counts(), st.bytes, catchup, ParseReport(nEntries, nSep, nLang, nMode, nEp), cross?.sets())
     }
 }

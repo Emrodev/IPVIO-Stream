@@ -38,7 +38,7 @@ class CatalogLogicTest {
     @Test
     fun insertStatementHasOnePlaceholderPerColumn() {
         val cols = CatalogLogic.INSERT_ITEM.substringAfter("(").substringBefore(")").split(',').size
-        assertEquals(25, cols)   // T-108e: schema 2 adds tgrp, mkid, lid, dup
+        assertEquals(26, cols)   // T-108e: schema 2 adds tgrp, mkid, lid, dup; schema 3 adds lib
         assertEquals(cols, CatalogLogic.INSERT_ITEM.count { it == '?' })
     }
 

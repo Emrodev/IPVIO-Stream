@@ -133,8 +133,10 @@ object TraktSync {
         val movies = TraktSyncLogic.parseWatchedMovies(lists[0])
         val shows = TraktSyncLogic.parseWatchedShows(lists[1])
         val watchlist = TraktSyncLogic.parseWatchlist(lists[2], false) + TraktSyncLogic.parseWatchlist(lists[3], true)
+        // T-108 (E20): database mode: matched against the whole database in one pass (memory holds only the window)
+        val hits = DbMatch.hits(c) ?: { rows: List<ListImportLogic.Row> -> ListImportLogic.hitsChunks(rows, sequenceOf(items)) }
         val plan = TraktSyncLogic.plan(
-            movies, shows, watchlist, items,
+            movies, shows, watchlist, hits,
             existing = { id -> EpProgress.of(c, id).keys.takeIf { it.isNotEmpty() } },
             stored = EpProgress.count(c),
             capacity = EpProgress.capacity(),

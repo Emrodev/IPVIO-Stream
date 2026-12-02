@@ -59,18 +59,22 @@ object CatalogModeLogic {
      * Live channels and [refs] always stay; movies and series stay newest first (date added, as "Newly added"; a list
      * without dates keeps its end, the same as [RecentSortLogic.newestN]) until their kind's share of [budget] is used.
      * [items] returns them in parse order, so every in-memory reader sees a smaller playlist in the same order.
+     *
+     * T-108 (F10): [hidden] = the language choice; titles of hidden languages (the database keeps them, the parser hands them
+     * on) are not kept and not counted. The same window can be chosen from the database ([offerRow], [rows]) after a language
+     * change: offered in row order (= parse order) with the same sizes, it keeps the same titles as a parse would.
      */
-    class Window(budget: Long, private val refs: Set<String>) {
+    class Window(budget: Long, private val refs: Set<String>, private val hidden: Set<String> = emptySet()) {
         private val vodBytes = (budget * WINDOW_SHARE).toLong()
         private val caps = longArrayOf((vodBytes * MOVIE_SHARE).toLong(), (vodBytes * (1.0 - MOVIE_SHARE)).toLong())
-        private class Held(val item: Item, val seq: Int, val bytes: Long)
+        private class Held(val item: Item?, val row: Long, val added: Long, val seq: Int, val bytes: Long)
 
         /** The head is the weakest title: the oldest, among equal dates the later one; undated: the earlier one. */
         private val order = Comparator<Held> { a, b ->
-            val c = a.item.added.compareTo(b.item.added)
+            val c = a.added.compareTo(b.added)
             when {
                 c != 0 -> c
-                a.item.added == 0L -> a.seq.compareTo(b.seq)
+                a.added == 0L -> a.seq.compareTo(b.seq)
                 else -> b.seq.compareTo(a.seq)
             }
         }
@@ -79,7 +83,7 @@ object CatalogModeLogic {
         private val pinned = ArrayList<Held>()
         private var seq = 0
 
-        /** Titles offered per kind (live, movies, series): the playlist's real counts. */
+        /** Titles offered per kind (live, movies, series) in the shown languages: the playlist's real counts. */
         val total = IntArray(3)
 
         /** Movies and series not kept in memory (only in the database). */
@@ -87,11 +91,22 @@ object CatalogModeLogic {
             private set
 
         fun offer(i: Item) {
+            if (hidden.isNotEmpty() && LangTagLogic.hides(hidden, i.lang, i.kind)) return
+            add(i, 0L, i.kind, i.added, i.episodes.size, i.id in refs)
+        }
+
+        /**
+         * F10: one row of the database in row order, already of a shown language ([episodes] = its stored episode count,
+         * [ref] = its id is a user reference). Used with [rows]; never mixed with [offer].
+         */
+        fun offerRow(row: Long, kind: Kind, added: Long, episodes: Int, ref: Boolean) = add(null, row, kind, added, episodes, ref)
+
+        private fun add(i: Item?, row: Long, kind: Kind, added: Long, episodes: Int, ref: Boolean) {
             val s = seq++
-            total[i.kind.ordinal]++
-            if (i.kind == Kind.LIVE || i.id in refs) { pinned.add(Held(i, s, 0L)); return }
-            val k = if (i.kind == Kind.MOVIE) 0 else 1
-            val h = Held(i, s, bytesOf(i))
+            total[kind.ordinal]++
+            if (kind == Kind.LIVE || ref) { pinned.add(Held(i, row, added, s, 0L)); return }
+            val k = if (kind == Kind.MOVIE) 0 else 1
+            val h = Held(i, row, added, s, TITLE_BYTES + EPISODE_BYTES * episodes)
             heaps[k].add(h); used[k] += h.bytes
             while (used[k] > caps[k] && heaps[k].size > MIN_PER_KIND) {
                 val out = heaps[k].poll() ?: break
@@ -100,17 +115,121 @@ object CatalogModeLogic {
             }
         }
 
-        /** The kept titles in parse order. */
-        fun items(): List<Item> {
+        private fun kept(): List<Held> {
             val all = ArrayList<Held>(pinned.size + heaps[0].size + heaps[1].size)
             all.addAll(pinned); all.addAll(heaps[0]); all.addAll(heaps[1])
             all.sortBy { it.seq }
-            return all.map { it.item }
+            return all
         }
+
+        /** The kept titles in parse order. */
+        fun items(): List<Item> = kept().mapNotNull { it.item }
+
+        /** F10: the row numbers of the kept rows ([offerRow]) in row order. */
+        fun rows(): LongArray = kept().map { it.row }.toLongArray()
 
         /** Bytes the kept movies and series take (estimate). */
         val bytes: Long get() = used[0] + used[1]
     }
+
+    // ------------------------------------------------------------------ T-108 (F10): every language in the database
+
+    /** Entry hidden by the language choice only (not by the content mode): the database mode still keeps it. */
+    fun onlyLangHidden(hidden: Set<String>, lang: String, kind: Kind): Boolean =
+        lang in hidden && !(if (kind == Kind.LIVE) LangTagLogic.NO_LIVE in hidden else LangTagLogic.NO_VOD in hidden)
+
+    private const val PART = '\u0002'
+
+    /** Prefix of the parser's series map for a hidden language: its series are grouped apart from the shown ones. */
+    fun partOf(lang: String): String = PART + lang + PART
+
+    /** Series key without the partition prefix of [partOf]. */
+    fun keyOf(mapKey: String): String =
+        if (mapKey.isEmpty() || mapKey[0] != PART) mapKey else mapKey.substring(mapKey.indexOf(PART, 1) + 1)
+
+    /** More distinct language sets than this: not kept ([Cross.sets] null), a language change then parses again. */
+    const val MAX_CROSS = 1_000
+
+    /**
+     * Series names and the languages they occur in (only names in more than one language matter). Memory: one entry per
+     * series name, while the parser runs.
+     */
+    class Cross {
+        private val langs = HashMap<String, Int>()
+        private val names = HashMap<String, Long>()
+        private var overflow = false
+
+        fun add(base: String, lang: String) {
+            if (overflow) return
+            val bit = langs.getOrPut(lang) { langs.size }
+            if (bit >= 63) { overflow = true; names.clear(); return }
+            names[base] = (names[base] ?: 0L) or (1L shl bit)
+        }
+
+        /** Distinct language sets of names in at least two languages; null when too many or too many languages. */
+        fun sets(): List<Set<String>>? {
+            if (overflow) return null
+            val byBit = arrayOfNulls<String>(langs.size)
+            for ((l, b) in langs) byBit[b] = l
+            val masks = HashSet<Long>()
+            for (m in names.values) {
+                if (java.lang.Long.bitCount(m) < 2) continue
+                masks.add(m)
+                if (masks.size > MAX_CROSS) return null
+            }
+            return masks.map { m -> (0 until langs.size).filter { m and (1L shl it) != 0L }.mapNotNull { byBit[it] }.toSet() }
+        }
+    }
+
+    /**
+     * F10: can a database written with every language ([all]) for the choice [written] (hidden languages and content-mode codes)
+     * serve the choice [now] exactly, without a new parse? Movies and live channels always can (every entry stands alone).
+     * Series are grouped jointly over the languages shown at write time and per language for the others, so for every series
+     * name the stored grouping equals a parse with [now] when the name's languages shown now are the same as at write time,
+     * or when at most one of them is shown now and at most one was shown at write time ([cross] = the language sets of names
+     * found in more than one language; null = unknown). The content mode ([LangTagLogic.PSEUDO]) must be the same.
+     */
+    fun servesChoice(written: Set<String>, all: Boolean, cross: List<Set<String>>?, now: Set<String>): Boolean {
+        if (written == now) return true
+        if (!all || cross == null) return false
+        if (written.intersect(LangTagLogic.PSEUDO) != now.intersect(LangTagLogic.PSEUDO)) return false
+        for (m in cross) {
+            val a = m.filterTo(HashSet()) { it !in now }
+            if (a.isEmpty()) continue
+            val b = m.filterTo(HashSet()) { it !in written }
+            if (a == b) continue
+            if (a.size <= 1 && b.size <= 1) continue
+            return false
+        }
+        return true
+    }
+
+    /** `meta` value of [ParsedPlaylist.cross] ("?" = unknown) and back. */
+    fun encodeCross(c: List<Set<String>>?): String =
+        if (c == null) "?" else c.joinToString("\u0001") { it.sorted().joinToString("\u0002") }
+
+    fun decodeCross(s: String?): List<Set<String>>? = when {
+        s == null || s == "?" -> null
+        s.isEmpty() -> emptyList()
+        else -> s.split('\u0001').map { it.split('\u0002').toSet() }
+    }
+
+    /**
+     * F10: the rows a window is chosen from after a language change: row number, kind, date added and episode count of every
+     * title in the [hiddenLangs] shown languages, in row order (= parse order). [hiddenLangs] placeholders, passed as text.
+     * SQLite 3.9.2: a plain `LEFT JOIN` on the primary key of `episodes`.
+     */
+    fun windowSql(hiddenLangs: Int): String =
+        "SELECT i.rowid, i.kind, i.added, e.n FROM item i LEFT JOIN episodes e ON e.series = i.rowid" +
+            (if (hiddenLangs > 0) " WHERE i.lang NOT IN (" + List(hiddenLangs) { "?" }.joinToString(",") + ")" else "") +
+            " ORDER BY i.rowid"
+
+    /** F10: row numbers of the titles with these ids (user references), [n] placeholders (index `item_id`). */
+    fun refRowsSql(n: Int): String = "SELECT rowid FROM item WHERE id IN (" + List(n) { "?" }.joinToString(",") + ")"
+
+    /** Diagnostics line after a language change served by the database (numbers only). */
+    fun langLine(kept: Int, read: Int, ms: Long): String =
+        "Database mode: language choice applied from the database, $kept titles in memory ($read rows read) in $ms ms"
 
     /** One numbers-only line for Settings > Diagnostics after a load in the database mode. */
     fun modeLine(total: IntArray, kept: Int, dropped: Int, windowBytes: Long, budget: Long, forced: Boolean): String =

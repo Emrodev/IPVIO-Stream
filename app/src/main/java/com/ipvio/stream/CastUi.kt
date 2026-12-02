@@ -122,10 +122,11 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
     val entries by produceState(emptyList<FilmoEntry>(), info, all) {
         val i = info ?: return@produceState
         value = withContext(Dispatchers.Default) {
-            val idx = LibMatch.indexFor(all)
-            val list = i.titles.map { r -> FilmoEntry(r.title, r.year?.toIntOrNull(), r.isTv, r.poster, idx.find(r)) }
+            // T-108 (E20): database mode: every title of the person is looked up in the whole database
+            val find: (Ref) -> Item? = DbMatch.finder() ?: LibMatch.indexFor(all).let { idx -> { r: Ref -> idx.find(r) } }
+            val list = i.titles.map { r -> FilmoEntry(r.title, r.year?.toIntOrNull(), r.isTv, r.poster, find(r)) }
             // The title they came from is always included (TMDB does not know every work for some people)
-            val origin = ref.from?.let { id -> all.firstOrNull { it.id == id } }
+            val origin = ref.from?.let { id -> all.firstOrNull { it.id == id } ?: DbMatch.byId(id) }
             if (origin != null && list.none { it.item?.id == origin.id })
                 listOf(FilmoEntry(origin.title, origin.year, origin.kind == Kind.SERIES, origin.logo, origin)) + list
             else list

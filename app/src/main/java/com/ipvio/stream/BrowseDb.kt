@@ -107,10 +107,11 @@ internal object BrowseDb {
             val order = BrowseDbLogic.orderOf(sort) ?: BrowseDbLogic.Order.PROVIDER.takeIf { dbMode } ?: return null
             val cat = (if (dbMode) PlaylistStore.catalog(c) else PlaylistStore.shownUrl?.let { Catalog.get(c, PlaylistStore.key(it)) })
                 ?: run { Diag.note("Browse database: old path (no database)"); return null }
-            if (cat.liveMeta.hidden != PlaylistStore.hiddenNow) { Diag.note("Browse database: old path (other language choice)"); return null }
+            if (!cat.serves(PlaylistStore.hiddenNow)) { Diag.note("Browse database: old path (other language choice)"); return null }
             val grp = db.category?.let { name -> cat.category(db.kind, name) ?: run { Diag.note("Browse database: old path (category not found)"); return null } }
             val t0 = SpeedLog.now()
-            val rows = cat.browseIds(db.kind, grp?.id)
+            // F10: a database with every language: rows of hidden languages are left out before the selection
+            val rows = BrowseDbLogic.withoutLids(cat.browseIds(db.kind, grp?.id), cat.lidsOf(cat.hiddenLangs(PlaylistStore.hiddenNow)))
             val idsMs = SpeedLog.now() - t0
             val langId = lang?.let { cat.langIds[it] }
             if (dbMode && lang != null && langId == null) return BrowsePaged(cat, IntArray(0), placeholderOf(db.kind))   // no title in it
@@ -189,14 +190,92 @@ internal object SearchDb {
             val h = cat.search(q)
             if (h.size == 0 && cat.counts.keysStamp == 0L) return null
             val shown = PlaylistStore.shownFilter()
+            // F10: hits of hidden languages (a database with every language) are left out before the cap
+            val langs = cat.hiddenLangs(PlaylistStore.hiddenNow)
             fun read(rows: LongArray): List<Item> {
-                val l = cat.byRowids(if (rows.size > MAX_HITS) rows.copyOf(MAX_HITS) else rows).filter(shown)
-                return PrivateCats.filter(l)
+                if (langs.isEmpty()) return PrivateCats.filter(cat.byRowids(if (rows.size > MAX_HITS) rows.copyOf(MAX_HITS) else rows).filter(shown))
+                val out = ArrayList<Item>()
+                var from = 0
+                while (from < rows.size && out.size < MAX_HITS) {
+                    val to = minOf(from + CatalogLogic.MAX_ARGS, rows.size)
+                    for (i in cat.byRowids(rows.copyOfRange(from, to))) if (out.size < MAX_HITS && i.lang !in langs) out.add(i)
+                    from = to
+                }
+                return PrivateCats.filter(out.filter(shown))
             }
             read(h.movies) to read(h.series)
         } catch (e: Exception) {
             Diag.note("Search database: not read (" + e.javaClass.simpleName + ")")
             null
         }
+    }
+}
+
+/**
+ * T-108 (E16): card counts of the categories page in the database mode (the old path shows the number of cards of each
+ * category, not of entries). Counted once per database, kind, language choice and preferred language in the background
+ * ([prefetch], a few seconds after the playlist is shown) and kept, so opening the categories page never waits for it;
+ * until a count is ready the page shows the number of entries in the shown languages, as before.
+ */
+internal object CatCounts {
+    private class Done(val cat: Catalog, val kind: Kind, val hidden: Set<String>, val pref: List<String>, val counts: Map<Int, Int>)
+    @Volatile private var done: List<Done> = emptyList()
+    private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
+    @Volatile private var running = false
+
+    /** The counts of [kind] for the current state, or null when not counted yet. */
+    fun get(cat: Catalog, kind: Kind): Map<Int, Int>? {
+        val hidden = PlaylistStore.hiddenLangs()
+        val pref = LangVersions.pref()
+        return done.firstOrNull { it.cat === cat && it.kind == kind && it.hidden == hidden && it.pref == pref }?.counts
+    }
+
+    /** Counts movies and series in the background (database mode only); no-op while counting or when already counted. */
+    fun prefetch(c: Context, delayMs: Long = 8_000L) {
+        if (PlaylistStore.dbKey == null || running) return
+        running = true
+        val app = c.applicationContext
+        scope.launch {
+            try {
+                kotlinx.coroutines.delay(delayMs)
+                val cat = PlaylistStore.catalog(app) ?: return@launch
+                for (kind in listOf(Kind.MOVIE, Kind.SERIES)) {
+                    if (get(cat, kind) != null) continue
+                    val hidden = PlaylistStore.hiddenLangs()
+                    val pref = LangVersions.pref()
+                    val t0 = SpeedLog.now()
+                    val m = cat.cardCounts(kind, cat.hiddenLangs(PlaylistStore.hiddenNow), pref) ?: continue
+                    done = (done.filter { it.cat === cat && it.kind != kind } + Done(cat, kind, hidden, pref, m))
+                    Diag.note("Category counts (database): ${m.size} categories of ${kind.name.lowercase()} counted in ${SpeedLog.now() - t0} ms")
+                }
+            } catch (e: Exception) {
+                Diag.note("Category counts (database) not read: " + e.javaClass.simpleName)
+            } finally {
+                running = false
+            }
+        }
+    }
+
+    /**
+     * The preview of a category on the categories page: its last [n] cards newest first, the same as `takeLast(n).reversed()`
+     * of the old path's category list (one entry per title and language, one card per title across languages, shown
+     * languages and the in-memory filters). Background thread.
+     */
+    fun preview(c: Context, kind: Kind, name: String, n: Int = 40): List<Item>? {
+        val cat = PlaylistStore.catalog(c) ?: return null
+        val g = cat.category(kind, name) ?: return null
+        val rows = BrowseDbLogic.withoutLids(cat.browseIds(kind, g.id), cat.lidsOf(cat.hiddenLangs(PlaylistStore.hiddenNow)))
+        val prefLids = LangVersions.pref().mapNotNull { cat.langIds[it] }.toIntArray()
+        val ids = BrowseDbLogic.select(rows, kind == Kind.MOVIE, prefLids, BrowseDbLogic.Order.PROVIDER, 0)
+        val shown = PlaylistStore.shownFilter()
+        val out = ArrayList<Item>(n)
+        var end = ids.size
+        // newest first; titles the in-memory filters leave out are skipped (read a little more than needed)
+        while (end > 0 && out.size < n) {
+            val from = maxOf(0, end - n)
+            out.addAll(cat.cards(ids.copyOfRange(from, end)).asReversed().filter(shown))
+            end = from
+        }
+        return out.take(n)
     }
 }

@@ -68,6 +68,14 @@ object BrowseDbLogic {
         }
     }
 
+    /** F10: [r] without the rows of the language numbers in [lids] (hidden languages of a database with every language). */
+    fun withoutLids(r: Rows, lids: Set<Int>): Rows {
+        if (lids.isEmpty()) return r
+        val out = Rows(r.size)
+        for (i in 0 until r.size) if (r.lid[i] !in lids) out.add(r.rowid[i], r.tgrp[i], r.rankNew[i], r.mkid[i], r.lid[i], r.dup[i])
+        return out
+    }
+
     /**
      * The row numbers of the list in display order.
      * - [movies]: drop later entries of the same title and language (`dup`), as the old path does for movies only.
@@ -125,6 +133,69 @@ object BrowseDbLogic {
         }
         keys.sort()
         return IntArray(kept) { (keys[it] and 0xFFFFFFFFL).toInt() }
+    }
+
+    // ------------------------------------------------------------------ T-108 (E16): card counts per category
+
+    /** One query per kind: category, row number and the selection numbers of every movie or series (covering index). */
+    fun countSql(): String =
+        "SELECT grp, rowid, tgrp, rank_new, mkid, lid, dup FROM item INDEXED BY item_kgo WHERE kind = ${CatalogLogic.ARG}"
+
+    /**
+     * E16: the number of cards each category shows, the same as `select(rows of the category).size` (old path: the
+     * category's list after "one entry per title and language" for movies and "one card per title across languages"):
+     * [grp] = category of each row of [r]. Rows of hidden languages must already be left out ([withoutLids]). Null when the
+     * numbers do not fit the packed sort key (more than 524,287 categories or 4,194,303 rows or merge groups).
+     */
+    fun cardCounts(r: Rows, grp: IntArray, movies: Boolean, prefLids: IntArray): Map<Int, Int>? {
+        val n = r.size
+        if (n == 0) return emptyMap()
+        val keys = LongArray(n)
+        for (i in 0 until n) {
+            val g = grp[i].toLong(); val m = r.mkid[i].coerceAtLeast(0).toLong()
+            if (g >= (1L shl 19) || m >= (1L shl 22) || i >= (1 shl 22)) return null
+            keys[i] = (g shl 44) or (m shl 22) or i.toLong()
+        }
+        keys.sort()
+        val out = HashMap<Int, Int>()
+        var a = 0
+        while (a < n) {
+            val gm = keys[a] ushr 22
+            var b = a + 1
+            while (b < n && keys[b] ushr 22 == gm) b++
+            // one merge group of one category: rows a until b (row order inside: index order = row order of the read)
+            var kept = 0; var firstLid = 0; var minRow = Int.MAX_VALUE; var multi = false; var pref = Int.MAX_VALUE
+            val mk = ((gm and ((1L shl 22) - 1))).toInt()
+            for (k in a until b) {
+                val i = (keys[k] and ((1L shl 22) - 1)).toInt()
+                if (movies && r.dup[i]) continue
+                val l = r.lid[i]
+                if (kept == 0) firstLid = l else if (l != firstLid) multi = true
+                kept++
+                if (r.rowid[i] < minRow) minRow = r.rowid[i]
+                val p = prefLids.indexOf(l)
+                if (p in 0 until pref) pref = p
+            }
+            if (kept > 0) {
+                val cards = if (multi && mk > 0) {
+                    var chosen = if (pref != Int.MAX_VALUE) prefLids[pref] else 0
+                    if (chosen == 0) for (k in a until b) {
+                        val i = (keys[k] and ((1L shl 22) - 1)).toInt()
+                        if (!(movies && r.dup[i]) && r.rowid[i] == minRow) chosen = r.lid[i]
+                    }
+                    var c = 0
+                    for (k in a until b) {
+                        val i = (keys[k] and ((1L shl 22) - 1)).toInt()
+                        if (!(movies && r.dup[i]) && r.lid[i] == chosen) c++
+                    }
+                    c
+                } else kept
+                val g = (gm ushr 22).toInt()
+                out[g] = (out[g] ?: 0) + cards
+            }
+            a = b
+        }
+        return out
     }
 
     // ------------------------------------------------------------------ write side (schema 2 columns)

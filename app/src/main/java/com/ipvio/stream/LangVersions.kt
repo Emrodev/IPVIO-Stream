@@ -19,7 +19,9 @@ object LangVersions {
     fun loadDb(c: android.content.Context, i: Item) {
         if (PlaylistStore.dbKey == null || i.kind == Kind.LIVE || dbIndex.containsKey(i.mk)) return
         val cat = PlaylistStore.catalog(c) ?: return
-        val v = runCatching { cat.versions(i.mk) }.getOrNull() ?: return
+        // T-108 (F10): a database with every language also holds the hidden ones: they are not offered
+        val langs = PlaylistStore.hiddenLangs()
+        val v = runCatching { cat.versions(i.mk) }.getOrNull()?.filter { it.lang !in langs } ?: return
         if (dbIndex.size > 300) dbIndex.clear()
         dbIndex[i.mk] = if (v.map { it.lang }.distinct().size > 1) v else emptyList()
     }

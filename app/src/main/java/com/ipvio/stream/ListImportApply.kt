@@ -65,9 +65,9 @@ object ListImportApply {
         if (PlaylistStore.dbKey != null) {
             val app = ctx.applicationContext
             dbScope.launch {
-                val hits = runCatching {
-                    PlaylistStore.catalog(app)?.let { cat -> ListImportLogic.matchChunks(rows, cat.allInParts()) }
-                }.getOrNull() ?: ListImportLogic.match(rows, PlaylistStore.channels)
+                // Same titles as the in-memory list: shown languages, parental control, broken titles, ignored categories
+                val hits = runCatching { DbMatch.hits(app)?.let { ListImportLogic.pairs(rows, it(rows)) } }.getOrNull()
+                    ?: ListImportLogic.match(rows, PlaylistStore.channels)
                 withContext(Dispatchers.Main) { apply(app, rows, hits, bytes) }
             }
             return

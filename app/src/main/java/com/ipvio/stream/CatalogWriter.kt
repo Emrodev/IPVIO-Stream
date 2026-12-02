@@ -119,6 +119,8 @@ class CatalogWriter private constructor(
             for (col in 19..21) s.bindLong(col, rowid.toLong())
             // T-108e: placeholders for title group, merge group and language (dup stays NULL for most rows)
             s.bindLong(22, rowid.toLong()); s.bindLong(23, rowid.toLong()); s.bindLong(24, 1L)
+            // T-108 (schema 3): title key hash for the person pages, "Because you watched" and trending (CatalogLogic.libHash)
+            s.bindLong(26, CatalogLogic.libHash(i.kind == Kind.SERIES, i.title))
         }
         s.executeInsert()
         counts.add(kind, i.lang, grp, i.added > 0)
@@ -126,6 +128,7 @@ class CatalogWriter private constructor(
         if (i.kind == Kind.SERIES && i.episodes.isNotEmpty()) {
             val b = CatalogLogic.encodeEpisodes(i.episodes, prefixes)
             insEpisodes.bindLong(1, rowid.toLong()); insEpisodes.bindLong(2, b.pre.toLong()); insEpisodes.bindBlob(3, b.data)
+            insEpisodes.bindLong(4, i.episodes.size.toLong())   // F10: episode count for the window chosen from the database
             insEpisodes.executeInsert()
             episodes += b.count
         }
@@ -134,9 +137,10 @@ class CatalogWriter private constructor(
     /**
      * Ranks, indexes and counts, then the file is put in place. Returns false (and keeps the previous database) on any
      * problem. [parsed] gives the language counts of the whole list, the parse report and the catch-up details; [epg] are
-     * the EPG addresses the playlist is shown with (T-108d, the same list `pl_<key>.bin` stores).
+     * the EPG addresses the playlist is shown with (T-108d, the same list `pl_<key>.bin` stores). [all] (F10) = the parser
+     * handed on every language (the database mode), [hidden] is then only the choice the window was made for.
      */
-    fun finish(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>): Boolean {
+    fun finish(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>, all: Boolean = false): Boolean {
         if (failed || done) return false
         if (rows == 0) { fail("no titles"); return false }
         return try {
@@ -147,7 +151,7 @@ class CatalogWriter private constructor(
             for (s in CatalogLogic.INDEXES) db.execSQL(s)
             db.execSQL("ANALYZE")
             val t3 = SystemClock.elapsedRealtime()
-            writeMeta(parsed, hidden, epg)
+            writeMeta(parsed, hidden, epg, all)
             keys.finish(stamp)
             done = true
             closeStatements()
@@ -208,7 +212,7 @@ class CatalogWriter private constructor(
         }
     }
 
-    private fun writeMeta(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>) {
+    private fun writeMeta(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>, all: Boolean) {
         val m = db.compileStatement(CatalogLogic.INSERT_META)
         fun put(k: String, v: String) { m.bindString(1, k); m.bindString(2, v); m.executeInsert() }
         db.beginTransaction()
@@ -220,6 +224,11 @@ class CatalogWriter private constructor(
             put("groups", groups.size.toString())
             put("prefixes", prefixes.size.toString())
             put("hidden", CatalogLogic.encodeSet(hidden))
+            if (all) {
+                // F10: every language is in the file; which language changes it can serve without a new parse
+                put(CatalogLogic.K_ALL, "1")
+                put(CatalogLogic.K_CROSS, CatalogModeLogic.encodeCross(parsed.cross))
+            }
             put("keys", stamp.toString())
             put(BrowseDbLogic.K_LANGS, BrowseDbLogic.encodeLangs(langIds))   // T-108e: language numbers of `lid`
             put("lang.counts", CatalogLogic.encodeMap(parsed.counts))

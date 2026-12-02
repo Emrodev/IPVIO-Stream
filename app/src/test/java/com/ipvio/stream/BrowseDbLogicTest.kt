@@ -98,6 +98,62 @@ class BrowseDbLogicTest {
         }
     }
 
+    /** T-108 (F10): a database with every language, rows of hidden languages left out: the old path's list of the shown ones. */
+    @Test
+    fun hiddenLanguagesLeftOutGiveTheShownLanguagesList() {
+        for (seed in 1..6) {
+            val all = gen(seed, 300)
+            val db = Db(all)
+            val hidden = setOf("TR", "?")
+            val shownItems = all.filter { it.lang !in hidden }
+            val hideLids = hidden.mapNotNull { db.mp.langs[it] }.toSet()
+            val pref = listOf("EN")
+            val prefLids = pref.mapNotNull { db.mp.langs[it] }.toIntArray()
+            for (kind in listOf(Kind.MOVIE, Kind.SERIES)) {
+                val base = shownItems.filter { it.kind == kind }.let { l -> if (kind == Kind.MOVIE) PlaylistLogic.firstPerKey(l) { it.mk + "|" + it.lang } else l }
+                for ((cat, list) in listOf<Pair<String?, List<Item>>>(null to base) + base.groupBy { it.group }.map { it.key to it.value }) {
+                    val merged = LangMergeLogic.merge(list, { it.mk }, { it.lang }, pref)
+                    val rows = BrowseDbLogic.withoutLids(db.rowsOf(kind, cat), hideLids)
+                    val got = BrowseDbLogic.select(rows, kind == Kind.MOVIE, prefLids, BrowseDbLogic.Order.PROVIDER, db.datedBelow(kind))
+                    assertEquals("$seed $kind $cat", merged.map { it.id }, got.map { all[it - 1].id })
+                }
+            }
+        }
+    }
+
+    /** T-108 (E16): card counts per category equal the sizes of the old path's category lists (shown languages, pref). */
+    @Test
+    fun cardCountsEqualTheOldCategoryLists() {
+        for (seed in 1..8) {
+            val all = gen(seed, 400)
+            val db = Db(all)
+            for (hidden in listOf(emptySet(), setOf("DE"))) {
+                for (pref in listOf(listOf("EN"), listOf("DE", "TR"), emptyList())) {
+                    val prefLids = pref.mapNotNull { db.mp.langs[it] }.toIntArray()
+                    val hideLids = hidden.mapNotNull { db.mp.langs[it] }.toSet()
+                    for (kind in listOf(Kind.MOVIE, Kind.SERIES)) {
+                        val shown = all.filter { it.kind == kind && it.lang !in hidden }
+                        val base = if (kind == Kind.MOVIE) PlaylistLogic.firstPerKey(shown) { it.mk + "|" + it.lang } else shown
+                        val want = base.groupBy { it.group }.mapValues { LangMergeLogic.merge(it.value, { i -> i.mk }, { i -> i.lang }, pref).size }
+                            .mapKeys { db.grp[kind.name + "|" + it.key]!! }
+                        val rows = BrowseDbLogic.withoutLids(db.rowsOf(kind, null), hideLids)
+                        val grp = IntArray(rows.size) { db.grpOf[rows.rowid[it]] }
+                        val got = BrowseDbLogic.cardCounts(rows, grp, kind == Kind.MOVIE, prefLids)!!.filterValues { it > 0 }
+                        assertEquals("$seed $hidden $pref $kind", want, got)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun countSqlIsCoveredAndCast() {
+        assertTrue(BrowseDbLogic.countSql().contains("INDEXED BY item_kgo"))
+        assertTrue(BrowseDbLogic.countSql().contains(CatalogLogic.ARG))
+        val idx = CatalogLogic.INDEXES.first { it.contains("item_kgo") }
+        for (col in listOf("grp", "tgrp", "rank_new", "mkid", "lid", "dup")) assertTrue(col, idx.contains(col))
+    }
+
     @Test
     fun sameAsOldPathOnGeneratedLists() {
         for (seed in 1..12) check(gen(seed, 400), listOf("DE"))

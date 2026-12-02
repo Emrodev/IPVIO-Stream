@@ -168,7 +168,8 @@ private fun DetailScreenFull(
     // Match against the whole playlist in the background (an index is built the first time)
     val similar by produceState(emptyList<Item>(), credits, all) {
         val c = credits ?: return@produceState
-        value = withContext(Dispatchers.Default) { LibMatch.matches(all, c.similar, 30).filter { s -> s.id != item.id } }
+        // T-108 (E20): database mode: matched against the whole database
+        value = withContext(Dispatchers.Default) { (DbMatch.matches(c.similar, 30) ?: LibMatch.matches(all, c.similar, 30)).filter { s -> s.id != item.id } }
     }
 
     val seasons = remember(item) { item.episodes.map { it.season }.distinct().sorted() }

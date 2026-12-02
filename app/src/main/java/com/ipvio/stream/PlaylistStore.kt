@@ -133,6 +133,13 @@ object PlaylistStore {
     var dbKey by mutableStateOf<Int?>(null)
         private set
 
+    /**
+     * T-108 (E19): in the database mode, the movies and series of the whole playlist in the shown languages (its real type
+     * counts, [afterStore]); null otherwise. Automatic genres follow the whole list, not the window.
+     */
+    @Volatile var dbVodTotal: Int? = null
+        private set
+
     /** T-108f: the database of the shown playlist in the database mode, or null. Background thread only. */
     fun catalog(c: Context): Catalog? = dbKey?.let { k -> runCatching { Catalog.get(c, k) }.getOrNull() }
 
@@ -173,11 +180,18 @@ object PlaylistStore {
         val adult = Parental.hideAdult
         val broken = DeadLinks.hide
         val ignored = !IgnoredGroups.isEmpty
+        val langs = hiddenLangs()
         return { i ->
             !(adult && ParentalLogic.isAdult(i.group, i.title)) && !(broken && DeadLinks.isDead(i.url)) &&
-                !(ignored && IgnoredGroups.filter(listOf(i)).isEmpty())
+                !(ignored && IgnoredGroups.filter(listOf(i)).isEmpty()) && (langs.isEmpty() || i.lang !in langs)
         }
     }
+
+    /**
+     * T-108 (F10): languages the database readers leave out: the database mode keeps every language in the file, memory and
+     * the screens show only the chosen ones (no effect on a file that holds only the shown languages).
+     */
+    fun hiddenLangs(): Set<String> = shownHidden.filterTo(HashSet()) { it !in LangTagLogic.PSEUDO }
 
     /**
      * T-108f (F5): marker of a stored list that is a database-mode window: the stamp of the database it belongs to (new
@@ -1207,6 +1221,9 @@ object PlaylistStore {
     /** T-108f: the database mode could not finish (writer stopped, storage): the load goes back to the old path. */
     private class DbFailed(why: String) : RuntimeException(why)
 
+    /** T-108 (F10): the heap got tight while every language went into the database: the same load with the shown ones only. */
+    private class AllLangsFull : RuntimeException("every language")
+
     /** Reads a file (downloaded or stored compressed) with progress; [teeTo] = store compressed at the same time. */
     private fun <T> readFile(src: File, gz: Boolean, cs: Charset, teeTo: File?, body: (Reader) -> T): T {
         totalBytes = src.length(); bytesRead = 0L; downloadDone = false
@@ -1247,6 +1264,10 @@ object PlaylistStore {
         while (true) {
             try {
                 return buildOnce(c, url, src, gz, cs, ask, teeTo, force, dbAllowed)
+            } catch (e: AllLangsFull) {
+                // F10: every language did not fit while parsing: the database keeps the shown languages (as before F10)
+                Diag.note("Database mode: memory tight with every language, database written with the shown languages")
+                return buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true, allLangs = false)
             } catch (e: AskAgain) {
                 if (!ask) throw PlaylistError(MSG_TOO_BIG)
                 force = true
@@ -1261,7 +1282,12 @@ object PlaylistStore {
                 if (!dbAllowed || !CatalogSwitch.dbMode) throw e
                 PlaylistDiag.log("database mode", "memory full while parsing, database mode")
                 try {
-                    return buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true)
+                    return try {
+                        buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true)
+                    } catch (e3: AllLangsFull) {
+                        Diag.note("Database mode: memory tight with every language, database written with the shown languages")
+                        buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true, allLangs = false)
+                    }
                 } catch (e2: DbFailed) {
                     Diag.note("Database mode stopped (" + (e2.message ?: "?") + "), old path")
                     throw e   // the old path's result: "too big"
@@ -1272,7 +1298,7 @@ object PlaylistStore {
 
     private suspend fun buildOnce(
         c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean,
-        dbAllowed: Boolean = false, dbNow: Boolean = false
+        dbAllowed: Boolean = false, dbNow: Boolean = false, allLangs: Boolean = true
     ): Built {
         // Hidden languages plus the content mode of this playlist (pseudo codes, never stored in the language filter)
         var hidden = PlaylistMode.withMode(c, url, LangFilter.hidden)
@@ -1321,7 +1347,9 @@ object PlaylistStore {
         // The writer must stay on this thread: no suspension point between the parse and finish().
         val cw = CatalogWriter.start(c, key(url), useDb)
         if (useDb && cw == null) throw DbFailed("writer")
-        val window = if (useDb) CatalogModeLogic.Window(budget, userRefs(c)) else null
+        // T-108 (F10): the database mode writes every language (a language change is then a query, S8); the window keeps the shown ones
+        val all = useDb && allLangs && CatalogSwitch.allLangs
+        val window = if (useDb) CatalogModeLogic.Window(budget, userRefs(c), if (all) hidden else emptySet()) else null
         val both: (Item) -> Unit = { i -> cw?.sink?.invoke(i); window?.offer(i) }
         val sink: ((Item) -> Unit)? = if (cw == null) null else if (window == null) cw.sink else both
         // In the database mode the parse result keeps nothing; the window collects what stays in memory
@@ -1329,9 +1357,10 @@ object PlaylistStore {
         val keep: ((Item) -> Boolean)? = if (window != null) keepNone else null
         val t0 = SpeedLog.now()
         val parsed = try {
-            readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard(), keep = keep, sink = sink) }
+            readFile(src, gz, cs, teeTo) { r -> M3uParser.parseStream(r, hidden, guard(), keep = keep, sink = sink, allLangs = all) }
         } catch (e: Throwable) {
             cw?.abort()
+            if (e is ParseStop && all) throw AllLangsFull()
             throw e
         }
         // T-108b: download time not included; time spent writing the database is left out, so the line stays comparable
@@ -1339,7 +1368,7 @@ object PlaylistStore {
         if (cw != null) {
             val t1 = SpeedLog.now()
             val epg = epgFor(url, parsed.epgUrls)
-            if (cw.finish(parsed, hidden, epg)) {
+            if (cw.finish(parsed, hidden, epg, all)) {
                 SpeedLog.since("S7", "database written", t1 - cw.insertMs, window?.total?.sum() ?: parsed.items.size)
                 if (window == null) {
                     // T-108c: size, rows and read test in Diagnostics (background); T-108d: live channels compared with this list
@@ -1417,6 +1446,7 @@ object PlaylistStore {
         rebuild(c)
         SpeedLog.firstTitles(items.size)   // T-108b: S1 timing line, once per app start
         Catalog.report(c, key(u), force = false)   // T-108c: test build only, size and rows of the database once per app start
+        CatCounts.prefetch(c)   // T-108 (E16): card counts of the categories page in the background (database mode only)
     }
 
     /** Set the active sublist for the playlist at [url] before it is loaded. [null] = full playlist. */
@@ -1792,6 +1822,7 @@ object PlaylistStore {
         catOrder = MultiLogic.mergeOrder(listOf(primaryOrder) + ex.map { it.second.order })
         // T-108f: the database serves the screens only for one playlist shown on its own without a sublist (F7)
         dbKey = if (ex.isEmpty() && sublistFilter?.enabled != true && dbMarker(c, u) != 0L) key(u) else null
+        dbVodTotal = if (dbKey == null) null else typeCounts(c, u)?.let { it.movies + it.series }
         setItems(vis, shownOf(vis))
         Catchup.startAll(c, listOf(u to primaryItems) + ex.map { it.first to it.second.items })
         // Only refetch the TV guide if addresses or channels have changed
@@ -1927,6 +1958,10 @@ object PlaylistStore {
                 CatalogModeLogic.Start.DOWNLOAD -> { setDbMarker(c, u, 0L); return Local.NONE }
             }
         }
+        // T-108 (F10, S8): a database-mode window and a new language choice: the window for it comes from the database (no parse)
+        if (!skipStored && marker != 0L && head != null && head.hidden != null && head.hidden != hidden && CatalogSwitch.dbMode) {
+            if (windowFromDb(c, u, head, hidden, marker)) return Local.OK
+        }
         if (head != null && !skipStored) {
             // Old version (whole list without language counts) with a very large file and no language selection: do not load everything into memory
             val legacyTooBig = head.hidden == null && (hidden - LangTagLogic.PSEUDO).isEmpty() && cacheFile(c, u).length() > budget()
@@ -1955,6 +1990,34 @@ object PlaylistStore {
             return fromLocal(c, u, allowGz, ask, noDbStart = true)
         }
         return r
+    }
+
+    /**
+     * T-108 (F10, S8): the language choice changed while the playlist is in the database mode and its database holds every
+     * language: the window for the new choice is chosen from the database ([Catalog.window]) and stored, instead of parsing
+     * the stored whole list again. false (the caller parses as before) when the database cannot serve the choice exactly
+     * ([Catalog.serves]: series names in several languages), is not valid, or the heap is tight.
+     */
+    private fun windowFromDb(c: Context, u: String, head: PlaylistCacheIO.Cached, hidden: Set<String>, marker: Long): Boolean {
+        return try {
+            if (!dbValid(c, u, marker)) return false
+            val cat = Catalog.get(c, key(u)) ?: return false
+            if (!cat.serves(hidden)) { Diag.note("Database mode: this language choice needs a new parse (series in several languages)"); return false }
+            val counts = cat.counts.langCounts
+            if (counts.isEmpty()) return false
+            val t0 = SpeedLog.now()
+            val w = cat.window(hidden, userRefs(c), budget()) ?: return false
+            writeCache(c, u, w.items, head.epg, head.order, counts, cat.counts.langBytes, hidden)
+            prefs(c).edit().putString("cnt_" + key(u), PlaylistCountLogic.encode(PlaylistCountLogic.TypeCounts(w.total[0], w.total[1], w.total[2]))).apply()
+            show(c, u, w.items, head.epg, head.order, counts, cat.counts.langBytes, hidden)
+            Diag.note(CatalogModeLogic.langLine(w.items.size, w.read, SpeedLog.now() - t0))
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Diag.note("Database mode: language choice not read from the database (" + e.javaClass.simpleName + "), parsed again")
+            false
+        }
     }
 
     /** The stored whole list read in again ([fromLocal]); [head] = header of the stored list (EPG addresses, category order). */

@@ -52,6 +52,14 @@ object CatalogSwitch {
      * of the playlist exists. Built, but **off** until a version with the database was released once.
      */
     const val CLEANUP_OLD_FILES = false
+
+    /**
+     * T-108 (F10, maintainer order 2026-12-02): the database mode writes every language into the database, so a change of
+     * the language choice is a query instead of a new parse (S8). Set to false to write only the shown languages again.
+     */
+    private const val ALL_LANGS = true
+
+    val allLangs: Boolean get() = ALL_LANGS
 }
 
 /**

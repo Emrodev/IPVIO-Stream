@@ -159,6 +159,25 @@ class Catalog private constructor(
         return query(CatalogLogic.VERSIONS_SQL, arrayOf(key, kind.toString()), ::rowOf).mapNotNull { item(it) }
     }
 
+    /** T-108 (E20): titles with the title key [hash] ([CatalogLogic.libHash]) of [kind] in playlist order, no episodes. */
+    fun byLib(hash: Long, kind: Kind): List<Item> =
+        query(CatalogLogic.BY_LIB_SQL, arrayOf(hash.toString(), CatalogLogic.kindCode(kind).toString()), ::rowOf).mapNotNull { item(it) }
+
+    /**
+     * T-108 (E19): every entry of the titles [mks] ([Item.mk]) in playlist order, no episodes (complete groups of one title
+     * across languages and qualities, so the in-memory steps give the same result on them as on the whole list).
+     */
+    fun byMks(mks: Collection<String>): List<Item> {
+        val byKind = HashMap<Int, ArrayList<String>>()
+        for (mk in mks) CatalogLogic.mergeKeyOfMk(mk)?.let { (key, kind) -> byKind.getOrPut(kind) { ArrayList() }.add(key) }
+        val rows = ArrayList<CatalogLogic.Row>()
+        for ((kind, keys) in byKind) for (chunk in CatalogLogic.chunks(keys)) {
+            rows.addAll(query(CatalogLogic.byMergeKeysSql(chunk.size), (chunk + kind.toString()).toTypedArray(), ::rowOf))
+        }
+        rows.sortBy { it.rowid }
+        return rows.mapNotNull { item(it) }
+    }
+
     /** Episodes of the series with [id] as [EpisodeTable]; empty when it has none. */
     fun episodes(id: String): List<Episode> =
         query(CatalogLogic.EPISODES_BY_ID_SQL, arrayOf(id)) { c -> c.getInt(0) to c.getBlob(1) }.firstOrNull()
@@ -184,6 +203,7 @@ class Catalog private constructor(
      */
     fun live(hidden: Set<String>, rt: Runtime = Runtime.getRuntime()): LiveSet? {
         if (liveMeta.hidden != hidden) return null
+        val langs = hiddenLangs(hidden)
         val n = counts.count(Kind.LIVE)
         fun used() = rt.totalMemory() - rt.freeMemory()
         if (!CatalogLiveLogic.fits(n, rt.maxMemory(), used())) return null
@@ -194,12 +214,68 @@ class Catalog private constructor(
             query(q.sql, q.args) { c ->
                 if (++seen % CatalogLiveLogic.CHECK_EVERY == 0 && !CatalogLiveLogic.enoughHeap(rt.maxMemory(), used())) throw NoRoom()
                 item(rowOf(c))
-            }.filterNotNull()
+            }.filterNotNull().let { l -> if (langs.isEmpty()) l else l.filter { it.lang !in langs } }   // F10
         } catch (e: NoRoom) {
             return null
         }
         val cu = CatalogLiveLogic.decodeCatchup(query(CatalogLiveLogic.CU_SQL, null) { it.getString(0) ?: "" })
         return LiveSet(items, liveMeta.epg, cu, q.range, SystemClock.elapsedRealtime() - t0)
+    }
+
+    // ------------------------------------------------------------------ T-108 (F10): every language in the file
+
+    /** Can this file serve the language choice [hidden] exactly ([CatalogModeLogic.servesChoice])? */
+    fun serves(hidden: Set<String>): Boolean = CatalogModeLogic.servesChoice(liveMeta.hidden, counts.all, counts.cross, hidden)
+
+    /** Languages a reader has to leave out for the choice [hidden]: none when the file holds only the shown ones. */
+    fun hiddenLangs(hidden: Set<String>): Set<String> =
+        if (!counts.all) emptySet() else hidden.filterTo(HashSet()) { it !in LangTagLogic.PSEUDO }
+
+    /** F10: language numbers (`lid`) of the languages in [langs]. */
+    fun lidsOf(langs: Set<String>): Set<Int> = langs.mapNotNullTo(HashSet()) { langIds[it] }
+
+    /** F10: titles of category [grp] in the shown languages. */
+    fun count(grp: Category, hidden: Set<String>): Int = counts.count(grp.id, hiddenLangs(hidden))
+
+    /** F10: the in-memory window for the language choice [hidden], chosen from the database (no parse). */
+    class WindowSet(val items: List<Item>, val total: IntArray, val dropped: Int, val bytes: Long, val read: Int)
+
+    /**
+     * F10 (S8): the window a parse with the choice [hidden] would keep ([CatalogModeLogic.Window], same sizes, rows in parse
+     * order), read from the database: one pass over the row numbers, dates and episode counts of the shown languages, then
+     * the kept rows as cards with episodes. Null when this file cannot serve [hidden] or the heap gets tight. Background only.
+     */
+    fun window(hidden: Set<String>, refs: Set<String>, budget: Long): WindowSet? {
+        if (!serves(hidden)) return null
+        val langs = hiddenLangs(hidden).toList()
+        val refRows = HashSet<Long>()
+        for (chunk in CatalogLogic.chunks(refs)) {
+            query(CatalogModeLogic.refRowsSql(chunk.size), chunk.toTypedArray()) { it.getLong(0) }.forEach { refRows.add(it) }
+        }
+        val w = CatalogModeLogic.Window(budget, emptySet())
+        var read = 0
+        offMain()
+        lock.read {
+            check(!closed) { "closed" }
+            db.rawQuery(CatalogModeLogic.windowSql(langs.size), langs.toTypedArray()).use { c ->
+                while (c.moveToNext()) {
+                    val kind = CatalogLogic.kindOf(c.getInt(1)) ?: continue
+                    val row = c.getLong(0)
+                    w.offerRow(row, kind, c.getLong(2), if (c.isNull(3)) 0 else c.getInt(3), row in refRows)
+                    if (++read % 20_000 == 0 && Mem.heapTight(0.80)) return null
+                }
+            }
+        }
+        val rows = w.rows()
+        val items = ArrayList<Item>(rows.size)
+        var from = 0
+        while (from < rows.size) {
+            val to = minOf(from + CatalogLogic.MAX_ARGS, rows.size)
+            items.addAll(cards(IntArray(to - from) { rows[from + it].toInt() }))
+            from = to
+            if (Mem.heapTight(0.85)) return null
+        }
+        return WindowSet(items, w.total, w.dropped, w.bytes, read)
     }
 
     // ------------------------------------------------------------------ T-108e: Browse
@@ -223,6 +299,32 @@ class Catalog private constructor(
             }
         }
         return rows
+    }
+
+    /**
+     * E16: cards per category of [kind] (category id → count) for the languages not in [hiddenLangs] and the preferred
+     * languages [prefLangs] ([BrowseDbLogic.cardCounts]); one read of the covering index. Null when the numbers do not fit.
+     * Background thread only.
+     */
+    fun cardCounts(kind: Kind, hiddenLangs: Set<String>, prefLangs: List<String>): Map<Int, Int>? {
+        offMain()
+        val n = counts.count(kind)
+        val rows = BrowseDbLogic.Rows(n)
+        var grp = IntArray(maxOf(16, n))
+        val hide = lidsOf(hiddenLangs)
+        lock.read {
+            check(!closed) { "closed" }
+            db.rawQuery(BrowseDbLogic.countSql(), arrayOf(CatalogLogic.kindCode(kind).toString())).use { c ->
+                while (c.moveToNext()) {
+                    val lid = c.getInt(5)
+                    if (lid in hide) continue
+                    if (rows.size == grp.size) grp = grp.copyOf(grp.size * 2)
+                    grp[rows.size] = c.getInt(0)
+                    rows.add(c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), lid, !c.isNull(6) && c.getInt(6) != 0)
+                }
+            }
+        }
+        return BrowseDbLogic.cardCounts(rows, grp, kind == Kind.MOVIE, prefLangs.mapNotNull { langIds[it] }.toIntArray())
     }
 
     /** Category of [kind] named [name] (as in [Item.group]), or null. */

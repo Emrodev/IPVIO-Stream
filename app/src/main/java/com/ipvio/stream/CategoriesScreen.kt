@@ -64,15 +64,12 @@ object CatPlaceholder {
 }
 
 /**
- * T-108e (E16): preview of a provider category in the database mode: its last 40 titles in playlist order, newest first
+ * T-108e (E16): preview of a provider category in the database mode: its last 40 cards in playlist order, newest first
  * (the same as `takeLast(40).reversed()` on the in-memory category), read from the database. Background thread.
  */
 private suspend fun dbPreview(ctx: Context, kind: Kind, name: String): List<Item>? = withContext(BgWork.io) {
-    runCatching {
-        val cat = PlaylistStore.catalog(ctx) ?: return@runCatching null
-        val c = cat.category(kind, name) ?: return@runCatching null
-        cat.page(kind, c.id, CatalogLogic.Sort.PROVIDER, true, null).rows.take(40)
-    }.getOrNull()
+    // T-108 (E16): the same cards as the old path's category list (merged, shown languages), not raw entries
+    runCatching { CatCounts.preview(ctx, kind, name) }.getOrNull()
 }
 
 const val CAT_RECENT = "Zuletzt geschaut"

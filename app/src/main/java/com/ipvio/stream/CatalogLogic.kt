@@ -12,7 +12,7 @@ import java.io.ByteArrayOutputStream
  */
 object CatalogLogic {
     /** Raised whenever the schema or the meaning of a column changes; an older file is then rebuilt (it is a cache). */
-    const val SCHEMA_VERSION = 2
+    const val SCHEMA_VERSION = 3
 
     /** Titles per write transaction. */
     const val BATCH = 5_000
@@ -44,8 +44,11 @@ object CatalogLogic {
             " quality TEXT, tvg_id TEXT, lang TEXT NOT NULL, src INTEGER NOT NULL, added INTEGER NOT NULL, tmdb INTEGER," +
             " merge_key TEXT, rank_title INTEGER, rank_new INTEGER, rank_year INTEGER," +
             // T-108e (schema 2): numbers for the Browse list (BrowseDbLogic): title group, merge group, language, duplicate
-            " tgrp INTEGER, mkid INTEGER, lid INTEGER, dup INTEGER)",
-        "CREATE TABLE episodes(series INTEGER PRIMARY KEY, pre INTEGER NOT NULL, data BLOB NOT NULL)"
+            " tgrp INTEGER, mkid INTEGER, lid INTEGER, dup INTEGER," +
+            // T-108 (schema 3): hash of the title key the person pages, "Because you watched" and the trending row match on
+            " lib INTEGER)",
+        // T-108 (schema 3, F10): `n` = number of episodes, so the window can be chosen from the database without decoding them
+        "CREATE TABLE episodes(series INTEGER PRIMARY KEY, pre INTEGER NOT NULL, data BLOB NOT NULL, n INTEGER NOT NULL)"
     )
 
     /** Created after all rows are written (faster than keeping them up to date row by row). */
@@ -58,17 +61,18 @@ object CatalogLogic {
         "CREATE INDEX item_rn ON item(kind, rank_new) WHERE rank_new IS NOT NULL",
         "CREATE INDEX item_ry ON item(kind, rank_year) WHERE rank_year IS NOT NULL",
         "CREATE INDEX item_tmdb ON item(tmdb) WHERE tmdb IS NOT NULL",
-        "CREATE INDEX item_mk ON item(merge_key) WHERE merge_key IS NOT NULL"
+        "CREATE INDEX item_mk ON item(merge_key) WHERE merge_key IS NOT NULL",
+        "CREATE INDEX item_lib ON item(lib) WHERE lib IS NOT NULL"
     )
 
     val DROP: List<String> = listOf("meta", "prefix", "grp", "item", "episodes").map { "DROP TABLE IF EXISTS $it" }
 
     const val INSERT_ITEM = "INSERT INTO item(rowid, id, kind, title, year, url_pre, url_suf, logo_pre, logo_suf, grp, ord, quality," +
-        " tvg_id, lang, src, added, tmdb, merge_key, rank_title, rank_new, rank_year, tgrp, mkid, lid, dup)" +
-        " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        " tvg_id, lang, src, added, tmdb, merge_key, rank_title, rank_new, rank_year, tgrp, mkid, lid, dup, lib)" +
+        " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
     const val INSERT_PREFIX = "INSERT INTO prefix(id, text) VALUES(?,?)"
     const val INSERT_GROUP = "INSERT INTO grp(id, kind, name, ord) VALUES(?,?,?,?)"
-    const val INSERT_EPISODES = "INSERT INTO episodes(series, pre, data) VALUES(?,?,?)"
+    const val INSERT_EPISODES = "INSERT INTO episodes(series, pre, data, n) VALUES(?,?,?,?)"
     const val INSERT_META = "INSERT OR REPLACE INTO meta(k, v) VALUES(?,?)"
     const val UPDATE_RANKS = "UPDATE item SET rank_title = ?, rank_new = ?, rank_year = ?, tgrp = ?, mkid = ?, lid = ?, dup = ? WHERE rowid = ?"
 
@@ -156,6 +160,7 @@ object CatalogLogic {
         private val kindsDated = IntArray(3)
         private val langs = HashMap<String, Int>()
         private val groups = HashMap<Int, IntArray>()
+        private val groupLangs = HashMap<Int, HashMap<String, Int>>()
 
         fun add(kind: Int, lang: String, grp: Int, dated: Boolean) {
             if (kind !in 0..2) return
@@ -166,19 +171,36 @@ object CatalogLogic {
             val g = groups.getOrPut(grp) { IntArray(2) }
             g[0]++
             if (dated) g[1]++
+            // F10: titles per language of each category, so a category's count follows the language choice
+            val gl = groupLangs.getOrPut(grp) { HashMap(2) }
+            gl[lang] = (gl[lang] ?: 0) + 1
         }
 
         fun total(): Int = kinds.sum()
 
-        /** Meta rows: `n.k<kind>`, `dated.k<kind>`, `n.k<kind>.<lang>`, `n.g<grp>`, `dated.g<grp>`. */
+        /** Meta rows: `n.k<kind>`, `dated.k<kind>`, `n.k<kind>.<lang>`, `n.g<grp>`, `dated.g<grp>`, `l.g<grp>` (per language). */
         fun meta(): List<Pair<String, String>> {
             val out = ArrayList<Pair<String, String>>(6 + langs.size + groups.size * 2)
             for (k in 0..2) { out.add("n.k$k" to kinds[k].toString()); out.add("dated.k$k" to kindsDated[k].toString()) }
             for ((k, v) in langs) out.add(k to v.toString())
             for ((g, v) in groups) { out.add("n.g$g" to v[0].toString()); out.add("dated.g$g" to v[1].toString()) }
+            for ((g, m) in groupLangs) out.add("l.g$g" to encodeMap(m))
             return out
         }
     }
+
+    /** F10: `meta` keys: every language written ("1"), and the language sets of series names ([CatalogModeLogic.encodeCross]). */
+    const val K_ALL = "all"
+    const val K_CROSS = "lang.cross"
+
+    /**
+     * T-108 (schema 3): `lib` column: hash of the title key the person pages, "Because you watched" and the trending row match
+     * on ([LibMatch.norm] with the kind, as [LibMatch.Index]); null for live channels. A hit is always checked against the
+     * real title ([libKeyOf]), so hash collisions never give a wrong title.
+     */
+    fun libKeyOf(series: Boolean, title: String): String = (if (series) "s|" else "m|") + LibMatch.norm(title)
+
+    fun libHash(series: Boolean, title: String): Long = libKeyOf(series, title).hashCode().toLong()
 
     /** A map of numbers as one meta value ("DE\u0002120\u0001EN\u000260"); language codes never contain the separators. */
     fun encodeMap(m: Map<String, Number>): String =
@@ -390,6 +412,16 @@ object CatalogLogic {
 
     const val VERSIONS_SQL = "SELECT $COLS FROM item WHERE merge_key IS NOT NULL AND merge_key = ? AND kind = ? ORDER BY rowid"
 
+    /** T-108 (schema 3): titles of one title key ([libHash]) and kind in playlist order (index `item_lib`). */
+    const val BY_LIB_SQL = "SELECT $COLS FROM item WHERE lib = $ARG AND kind = $ARG ORDER BY rowid"
+
+    /** T-108 (E19): every entry of these `merge_key`s ([n] placeholders) of one kind, with the row number for the order. */
+    fun byMergeKeysSql(n: Int): String {
+        require(n in 1..MAX_ARGS) { "keys" }
+        return "SELECT $COLS FROM item WHERE merge_key IS NOT NULL AND merge_key IN (" + List(n) { "?" }.joinToString(",") +
+            ") AND kind = $ARG"
+    }
+
     /** Episode block of a series by its row. */
     const val EPISODES_SQL = "SELECT pre, data FROM episodes WHERE series = ?"
 
@@ -466,9 +498,37 @@ object CatalogLogic {
         val schema: Int, val complete: Boolean, val titles: Int, val episodes: Int, val groups: Int, val keysStamp: Long,
         private val kinds: IntArray, private val kindsDated: IntArray,
         private val groupN: IntArray, private val groupDated: IntArray,
-        private val langs: Map<Int, Map<String, Int>>
+        private val langs: Map<Int, Map<String, Int>>,
+        private val groupLangs: Map<Int, Map<String, Long>> = emptyMap(),
+        /** F10: every language was written (`all`); [cross] = series names in several languages ([CatalogModeLogic.decodeCross]). */
+        val all: Boolean = false,
+        val cross: List<Set<String>>? = null,
+        /** F10: language counts and bytes of the whole list (`lang.counts`, `lang.bytes`), as the parse gave them. */
+        val langCounts: Map<String, Int> = emptyMap(),
+        val langBytes: Map<String, Long> = emptyMap()
     ) {
         fun count(k: Kind): Int = kinds[kindCode(k)]
+
+        /**
+         * F10: titles of category [grp] in the languages not in [hidden] (a database with every language holds the hidden
+         * ones too). Without per-language numbers (older file) or without hidden languages: [count].
+         */
+        fun count(grp: Int, hidden: Set<String>): Int {
+            val all = count(grp)
+            if (hidden.isEmpty()) return all
+            val m = groupLangs[grp] ?: return all
+            var n = all.toLong()
+            for ((l, c) in m) if (l in hidden) n -= c
+            return n.toInt().coerceAtLeast(0)
+        }
+
+        /** F10: titles of [k] in the languages not in [hidden]. */
+        fun count(k: Kind, hidden: Set<String>): Int {
+            if (hidden.isEmpty()) return count(k)
+            var n = count(k)
+            for ((l, c) in langs(k)) if (l in hidden) n -= c
+            return n.coerceAtLeast(0)
+        }
         fun dated(k: Kind): Int = kindsDated[kindCode(k)]
         fun count(grp: Int): Int = if (grp in groupN.indices) groupN[grp] else 0
         fun dated(grp: Int): Int = if (grp in groupDated.indices) groupDated[grp] else 0
@@ -481,6 +541,9 @@ object CatalogLogic {
                 val kinds = IntArray(3); val dated = IntArray(3)
                 val gn = HashMap<Int, Int>(); val gd = HashMap<Int, Int>()
                 val langs = HashMap<Int, HashMap<String, Int>>()
+                val gl = HashMap<Int, Map<String, Long>>()
+                var all = false; var cross: List<Set<String>>? = null
+                var lc: Map<String, Int> = emptyMap(); var lb: Map<String, Long> = emptyMap()
                 for ((k, v) in rows) {
                     val n = v.toIntOrNull() ?: 0
                     when {
@@ -501,12 +564,17 @@ object CatalogLogic {
                         k.startsWith("dated.k") -> k.substring(7).toIntOrNull()?.let { if (it in 0..2) dated[it] = n }
                         k.startsWith("n.g") -> k.substring(3).toIntOrNull()?.let { gn[it] = n }
                         k.startsWith("dated.g") -> k.substring(7).toIntOrNull()?.let { gd[it] = n }
+                        k.startsWith("l.g") -> k.substring(3).toIntOrNull()?.let { gl[it] = decodeMap(v) }
+                        k == K_ALL -> all = v == "1"
+                        k == K_CROSS -> cross = CatalogModeLogic.decodeCross(v)
+                        k == "lang.counts" -> lc = decodeMap(v).mapValues { it.value.toInt() }
+                        k == "lang.bytes" -> lb = decodeMap(v)
                     }
                 }
                 val size = (maxOf(gn.keys.maxOrNull() ?: 0, gd.keys.maxOrNull() ?: 0, groups)) + 1
                 val gnA = IntArray(size); for ((g, n) in gn) if (g in 0 until size) gnA[g] = n
                 val gdA = IntArray(size); for ((g, n) in gd) if (g in 0 until size) gdA[g] = n
-                return MetaCounts(schema, complete, titles, episodes, groups, stamp, kinds, dated, gnA, gdA, langs)
+                return MetaCounts(schema, complete, titles, episodes, groups, stamp, kinds, dated, gnA, gdA, langs, gl, all, cross, lc, lb)
             }
         }
     }

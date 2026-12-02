@@ -770,6 +770,8 @@ object Classifier {
         job = scope.launch {
             old?.cancelAndJoin()
             if (!MetaRepo.enabled() || all.isEmpty()) return@launch
+            // T-108 (E19): database mode: the whole playlist decides, not the window in memory
+            PlaylistStore.dbVodTotal?.let { if (!supported(it)) return@launch }
             run(app, all.filter { it.kind == Kind.SERIES } + all.filter { it.kind == Kind.MOVIE })
         }
     }
