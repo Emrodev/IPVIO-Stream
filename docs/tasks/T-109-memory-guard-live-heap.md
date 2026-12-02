@@ -10,7 +10,7 @@ Today `PlaylistStore.guard()` (memory mode) does:
 ```kotlin
 if (Mem.heapTight(0.85)) {
     System.gc()
-    if (Mem.heapTight(0.85)) throw ParseStop("Speicher")
+    if (Mem.heapTight(0.85)) throw ParseStop(...)
 }
 ```
 
@@ -88,11 +88,11 @@ of the heap that can end in `OutOfMemoryError` instead of the clean message. The
 ### P2 – Memory-mode guard
 
 `PlaylistStore.guard()`: replace the `System.gc()` pair by `HeapGuardLogic.step` with a `sinceGc` counter per guard (the
-lambda already has its own state per call of `guard()`), `Runtime.getRuntime().gc()` on `COLLECT`, and `ParseStop("Speicher")`
+lambda already has its own state per call of `guard()`), `Runtime.getRuntime().gc()` on `COLLECT`, and `ParseStop(...)`
 only when the heap is still tight after the collection. The limit stays 0.85. Cancellation and "ask again" stay first and
 unchanged. One `Diag.note` line with used / max MB when the guard stops (so a maintainer log shows whether it was live memory).
 
-`ParseStop("Speicher")` and `MSG_TOO_BIG` stay exactly as they are (UI strings are protected, section 5).
+`ParseStop(...)` and `MSG_TOO_BIG` stay exactly as they are (UI strings are protected, section 5).
 
 ### P3 – Extra playlists (only with D2 = yes)
 
@@ -138,7 +138,7 @@ See the sections below.
 1. `grep -rn "System.gc()" app/src/main` finds nothing on the T-109 branch.
 2. `HeapGuardLogicTest` covers: below the limit → `OK`; first tight check → `COLLECT`; the next `GC_EVERY - 1` tight checks
    → `SKIP`; then `COLLECT` again; above `HARD` → always `COLLECT`; `max <= 0` → never tight. CI runs it green.
-3. `guard()` throws `ParseStop("Speicher")` only after a `Runtime.getRuntime().gc()` in the same check found the heap still above 0.85.
+3. `guard()` throws `ParseStop(...)` only after a `Runtime.getRuntime().gc()` in the same check found the heap still above 0.85.
 4. Cancellation and "ask again" keep their order and behaviour (code review of the diff).
 5. Weak-device test (below): a list that showed `MSG_TOO_BIG` before loads, **or** the Diagnostics line shows a live heap above
    85 % at the stop. A list that is really too big still shows `MSG_TOO_BIG` and the app does not close.
