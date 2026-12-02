@@ -66,6 +66,16 @@ object Mem {
         return r.totalMemory() - r.freeMemory() > r.maxMemory() * limit
     }
 
+    /**
+     * T-109: like [heapTight], but a tight heap is confirmed by a real collection first (on Android `System.gc()` normally
+     * does not collect, so `Runtime.gc()` is used). Blocks for the collection: background threads only.
+     */
+    fun heapTightAfterGc(limit: Double): Boolean {
+        if (!heapTight(limit)) return false
+        Runtime.getRuntime().gc()
+        return heapTight(limit)
+    }
+
     /** T-069b: counts [trim] calls; the home screen kept under a detail page checks the memory again on each one. */
     var trimTick by androidx.compose.runtime.mutableIntStateOf(0)
         private set

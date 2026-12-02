@@ -1,5 +1,8 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## UPDATE 2026-12-02 (T-109, branch `claude/happy-galileo-45cmou`)
+T-109 (`docs/tasks/T-109-memory-guard-live-heap.md`), approved by the maintainer: the memory guard of a playlist load and the further-playlist check confirm a tight heap with `Runtime.gc()` before they stop (on Android `System.gc()` normally does not collect). New `HeapGuardLogic.kt`, `Mem.heapTightAfterGc`; B-058, TESTING T34, TECH-DEBT 17. JVM `HeapGuardLogicTest` 8/8 (run here, outside Gradle); behaviour check 94 markers, 0 missing. Not built, not device tested. Merge order: after T-108 (trial merge clean). Next free task ID: T-110 (T-108 is on its own branch).
+
 ## UPDATE 2026-12-01 (T-107, same branch, PR #198)
 Open problem solved in code: the slideshow at the top was the same in both modes (hypothesis 1). T-107 (`docs/tasks/T-107-home-first-view-and-calm-trailer.md`): new home first view (Live TV row under the picture, smaller title) and calm trailer (fade-out after 3 s, "Watch now" / "Stop trailer"). JVM `BillboardLogicTest` 16/16, syntax check clean, behaviour check 89 markers 0 missing (new B-045). Not built, not device tested. Next free task ID: T-108.
 

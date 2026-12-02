@@ -381,3 +381,10 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
 - Status: not device tested.
 
+### B-058 A playlist stops as "too large" only when the memory in use is really too full (T-109)
+
+- Expected: a playlist load stops with "The selected content is too large for this device's memory" only after a real memory collection found more than 85 % of the app's memory still in use; Settings > Diagnostics then shows one line "Playlist load stopped: X MB of Y MB in use after a memory collection". A further playlist is skipped with "Not enough memory for another playlist on this device." only when more than 60 % is still in use after a collection. Cancelling a load and the language question work as before.
+- Marker: `val step = HeapGuardLogic.step(rt.totalMemory() - rt.freeMemory(), rt.maxMemory(), HeapGuardLogic.PARSE_LIMIT, sinceGc)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (Mem.heapTightAfterGc(0.6)) { extraError =` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-109-memory-guard-live-heap.md`.
+- Status: not device tested.

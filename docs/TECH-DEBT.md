@@ -42,6 +42,7 @@ Planned split order (P5, each with tests and approval): `SettingsHub`, `LiveTab`
 | 14 | Lint check disabled | `UnsafeOptInUsageError` is off globally (`app/build.gradle.kts:85-87`) | later |
 | 15 | CI | actions pinned to `@v4`, not SHAs; Java 21 in CI vs toolchain 25; run status unknown (`build.yml:13-25`, `gradle-daemon-jvm.properties`) | later (approval needed) |
 | 16 | Lint findings | 9 errors (3 ByteOrderMark in `ListImport.kt:19, 38` and `XtreamLogic.kt:183`), 203 warnings, 10 hints (baseline 2026-11-11) | after baseline |
+| 17 | Heap checks count garbage | `Mem.heapTight` reads `totalMemory - freeMemory`, which includes uncollected garbage. T-109 confirms the playlist load guard and the further-playlist check with a real collection; still unconfirmed: guide read/parse stop (`Epg.kt`, 0.70), genre matching pause (`Store.kt` `lowMemory`), search caches (`SearchScreen.kt`), home kept under a page (`HomeKeepLogic.HEAP_LIMIT`). These run often or on the main thread, so a forced collection there needs its own plan | later |
 
 ## Resolved since the audit
 
