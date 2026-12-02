@@ -198,6 +198,50 @@ object BrowseDbLogic {
         return out
     }
 
+    // ------------------------------------------------------------------ T-108 (E30): finished orders of a whole kind
+
+    /** Row numbers per stored part (400 KB, well below the 2 MB cursor window of Android). */
+    const val ORD_PART = 100_000
+
+    /** `meta` keys: the preferred languages and the hidden languages the stored orders were made for. */
+    const val K_ORD_PREF = "ord.pref"
+    const val K_ORD_HIDDEN = "ord.hidden"
+
+    /** Row numbers [ids] from [from] until [to] as bytes (4 per number, big-endian). */
+    fun encodeIds(ids: IntArray, from: Int, to: Int): ByteArray {
+        val b = ByteArray((to - from) * 4)
+        var p = 0
+        for (i in from until to) {
+            val v = ids[i]
+            b[p++] = (v ushr 24).toByte(); b[p++] = (v ushr 16).toByte(); b[p++] = (v ushr 8).toByte(); b[p++] = v.toByte()
+        }
+        return b
+    }
+
+    /** The parts of [encodeIds] back into one array. */
+    fun decodeIds(parts: List<ByteArray>): IntArray {
+        val out = IntArray(parts.sumOf { it.size } / 4)
+        var k = 0
+        for (b in parts) {
+            var p = 0
+            while (p + 3 < b.size) {
+                out[k++] = ((b[p].toInt() and 0xFF) shl 24) or ((b[p + 1].toInt() and 0xFF) shl 16) or
+                    ((b[p + 2].toInt() and 0xFF) shl 8) or (b[p + 3].toInt() and 0xFF)
+                p += 4
+            }
+        }
+        return out
+    }
+
+    /**
+     * A stored order can stand for [select] when it was made for the same preferred languages and the same hidden languages
+     * (both decide which language version of a title is shown), and the view has no language filter.
+     */
+    fun storedUsable(storedPref: String?, storedHidden: String?, pref: List<String>, hidden: Set<String>, langFilter: Boolean): Boolean =
+        !langFilter && storedPref != null && storedHidden != null && storedPref == encodePref(pref) && storedHidden == CatalogLogic.encodeSet(hidden)
+
+    fun encodePref(pref: List<String>): String = pref.joinToString("\u0001")
+
     // ------------------------------------------------------------------ write side (schema 2 columns)
 
     /**

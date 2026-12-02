@@ -40,7 +40,10 @@ class Catalog private constructor(
     /** T-108d: live range, EPG addresses and hidden languages from `meta` ([CatalogLiveLogic.Meta]). */
     val liveMeta: CatalogLiveLogic.Meta,
     /** T-108e: language → number of the `lid` column ([BrowseDbLogic.MergePass]). */
-    val langIds: Map<String, Int> = emptyMap()
+    val langIds: Map<String, Int> = emptyMap(),
+    /** T-108 (E30): what the stored whole-kind orders were made for (`meta`), null in an older file. */
+    private val ordPref: String? = null,
+    private val ordHidden: String? = null
 ) {
     /** A category of the database: [id] for page queries, [name] as in [Item.group], [count] titles. */
     class Category(val id: Int, val kind: Kind, val name: String, val ord: Int, val count: Int, val dated: Int)
@@ -327,6 +330,16 @@ class Catalog private constructor(
         return BrowseDbLogic.cardCounts(rows, grp, kind == Kind.MOVIE, prefLangs.mapNotNull { langIds[it] }.toIntArray())
     }
 
+    /**
+     * T-108 (E30): the stored Browse order [o] of the whole [kind] (row numbers in display order), or null when it was made
+     * for other languages ([BrowseDbLogic.storedUsable]) or the file has none. Background thread only.
+     */
+    fun storedOrder(kind: Kind, o: BrowseDbLogic.Order, hidden: Set<String>, pref: List<String>): IntArray? {
+        if (!BrowseDbLogic.storedUsable(ordPref, ordHidden, pref, hiddenLangs(hidden), langFilter = false)) return null
+        val parts = query(CatalogLogic.ORD_SQL, arrayOf(CatalogLogic.kindCode(kind).toString(), o.ordinal.toString())) { it.getBlob(0) }
+        return if (parts.isEmpty()) null else BrowseDbLogic.decodeIds(parts)
+    }
+
     /** Category of [kind] named [name] (as in [Item.group]), or null. */
     fun category(kind: Kind, name: String): Category? = groups.firstOrNull { it != null && it.kind == kind && it.name == name }
 
@@ -484,7 +497,9 @@ class Catalog private constructor(
                 val groups = arrayOfNulls<Category>((gl.maxOfOrNull { it.id } ?: 0) + 1)
                 for (g in gl) groups[g.id] = g
                 Catalog(db, f, counts.keysStamp, prefixes, groups, counts, CatalogLiveLogic.Meta.parse(meta),
-                    BrowseDbLogic.decodeLangs(meta.firstOrNull { it.first == BrowseDbLogic.K_LANGS }?.second))
+                    BrowseDbLogic.decodeLangs(meta.firstOrNull { it.first == BrowseDbLogic.K_LANGS }?.second),
+                    meta.firstOrNull { it.first == BrowseDbLogic.K_ORD_PREF }?.second,
+                    meta.firstOrNull { it.first == BrowseDbLogic.K_ORD_HIDDEN }?.second)
             } catch (e: Exception) {
                 runCatching { db.close() }
                 Diag.note("Database not opened: " + e.javaClass.simpleName)

@@ -44,6 +44,9 @@ class CatalogWriter private constructor(
     private var inTx = false
     private var insertNs = 0L
     private var langIds: Map<String, Int> = emptyMap()
+    /** T-108 (E30): the language choice and preferred languages the stored whole-kind orders are made for. */
+    private var ordHidden: Set<String> = emptySet()
+    private var ordPref: List<String> = emptyList()
 
     /** T-108c: packed search keys of movies and series, written next to the database ([SearchKeysLogic]). */
     private val keys = SearchKeysLogic.Writer(keysTmp)
@@ -140,9 +143,11 @@ class CatalogWriter private constructor(
      * the EPG addresses the playlist is shown with (T-108d, the same list `pl_<key>.bin` stores). [all] (F10) = the parser
      * handed on every language (the database mode), [hidden] is then only the choice the window was made for.
      */
-    fun finish(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>, all: Boolean = false): Boolean {
+    fun finish(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>, all: Boolean = false, pref: List<String> = emptyList()): Boolean {
         if (failed || done) return false
         if (rows == 0) { fail("no titles"); return false }
+        ordHidden = if (all) hidden.filterTo(HashSet()) { it !in LangTagLogic.PSEUDO } else emptySet()
+        ordPref = pref
         return try {
             if (inTx) commit()
             val t1 = SystemClock.elapsedRealtime()
@@ -210,6 +215,51 @@ class CatalogWriter private constructor(
             db.endTransaction()
             up.close()
         }
+        writeOrders(ranks, tp, mp)
+    }
+
+    /**
+     * T-108 (E30): the Browse list of a whole kind ("All movies", "Newly added") in every database order, finished now
+     * ([BrowseDbLogic.select] on the same numbers the reader would read), so opening it reads one stored array instead of
+     * every row of the kind (3.4 s for 187,000 movies on the maintainer's emulator). Valid for the language choice and the
+     * preferred languages of this load ([BrowseDbLogic.storedUsable]); otherwise the reader computes it as before.
+     */
+    private fun writeOrders(ranks: List<IntArray>, tp: BrowseDbLogic.TitlePass, mp: BrowseDbLogic.MergePass) {
+        val movies = counts.kind(1)
+        val hideLids = ordHidden.mapNotNullTo(HashSet()) { mp.langs[it] }
+        val prefLids = ordPref.mapNotNull { mp.langs[it] }.toIntArray()
+        val ins = db.compileStatement(CatalogLogic.INSERT_ORD)
+        db.beginTransaction()
+        try {
+            for (kind in listOf(Kind.MOVIE, Kind.SERIES)) {
+                val code = CatalogLogic.kindCode(kind)
+                val r = BrowseDbLogic.Rows(counts.kind(code))
+                for (rowid in 1..rows) {
+                    val t = ranks[0][rowid]
+                    if (t == 0 || (t <= movies) != (kind == Kind.MOVIE)) continue   // ranks: movies first, then series
+                    if (mp.lid[rowid] in hideLids) continue
+                    r.add(rowid, tp.tgrp[rowid], ranks[1][rowid], mp.mkid[rowid], mp.lid[rowid], mp.dup[rowid])
+                }
+                val datedBelow = (CatalogLogic.rankBase(kind, movies) + counts.dated(code)).toInt()
+                for (o in BrowseDbLogic.Order.values()) {
+                    val ids = BrowseDbLogic.select(r, kind == Kind.MOVIE, prefLids, o, datedBelow)
+                    var part = 0
+                    var from = 0
+                    while (from < ids.size || part == 0) {
+                        val to = minOf(from + BrowseDbLogic.ORD_PART, ids.size)
+                        ins.bindLong(1, code.toLong()); ins.bindLong(2, o.ordinal.toLong()); ins.bindLong(3, part.toLong())
+                        ins.bindBlob(4, BrowseDbLogic.encodeIds(ids, from, to))
+                        ins.executeInsert()
+                        part++; from = to
+                        if (from >= ids.size) break
+                    }
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+            ins.close()
+        }
     }
 
     private fun writeMeta(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>, all: Boolean) {
@@ -231,6 +281,9 @@ class CatalogWriter private constructor(
             }
             put("keys", stamp.toString())
             put(BrowseDbLogic.K_LANGS, BrowseDbLogic.encodeLangs(langIds))   // T-108e: language numbers of `lid`
+            // T-108 (E30): what the stored whole-kind orders were made for
+            put(BrowseDbLogic.K_ORD_PREF, BrowseDbLogic.encodePref(ordPref))
+            put(BrowseDbLogic.K_ORD_HIDDEN, CatalogLogic.encodeSet(ordHidden))
             put("lang.counts", CatalogLogic.encodeMap(parsed.counts))
             put("lang.bytes", CatalogLogic.encodeMap(parsed.bytes))
             val r = parsed.report

@@ -502,3 +502,11 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `class EpisodeSpillDb private constructor(private val file: File, private val db: SQLiteDatabase) : EpisodeSpill {` in `app/src/main/java/com/ipvio/stream/EpisodeSpillDb.kt`
 - Test steps: load the large Xtream list of the maintainer's emulator test; Settings > Diagnostics > Log shows "episodes moved to storage" and "N episodes kept in storage while reading", then "Database mode (test build): …"; open a series with many episodes: every episode is there; Continue watching works.
 - Status: not device tested.
+
+### B-058 An added playlist that is already shown stays added when its update fails (T-108, E31)
+
+- Expected: while a playlist is being added (also when the add continues after a crash or restart), once its stored list is read and shown, the playlist is in Settings > Playlists even if the following download or read fails; the failure is shown as an update error, not as the loading error. A playlist that never showed any title is not added (as before).
+- Marker: `if (LoadLogic.keepAfterFailedAdd(save, usedCache, rawChannels.isNotEmpty())) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun keepAfterFailedAdd(save: Boolean, usedCache: Boolean, shown: Boolean): Boolean = save && usedCache && shown` in `app/src/main/java/com/ipvio/stream/LoadLogic.kt`
+- Test steps: add a playlist, let it load once, close the app during "adding" of a second load or switch off the network after the stored list is shown: Settings > Playlists lists it; Diagnostics shows no loading error, Settings > Playlists the update error.
+- Status: not device tested.

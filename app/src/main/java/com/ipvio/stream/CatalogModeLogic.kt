@@ -54,6 +54,12 @@ object CatalogModeLogic {
     /** Is there enough free storage ([free]) for a database of a list with [rawBytes] of text? */
     fun enoughStorage(free: Long, rawBytes: Long): Boolean = free >= neededBytes(rawBytes)
 
+    /**
+     * T-108 (F25): the window budget of a database-mode load while a list of [shownBytes] (estimate, [bytesOf]) is still in
+     * memory: what is left beside it, at least a quarter of [budget] (the window then shrinks further when needed, F21).
+     */
+    fun refreshBudget(budget: Long, shownBytes: Long): Long = (budget - shownBytes).coerceAtLeast(budget / 4)
+
     /** Heap estimate of one title in memory. */
     fun bytesOf(i: Item): Long = TITLE_BYTES + EPISODE_BYTES * i.episodes.size
 

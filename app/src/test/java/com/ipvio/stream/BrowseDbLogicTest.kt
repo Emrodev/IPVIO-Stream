@@ -146,6 +146,40 @@ class BrowseDbLogicTest {
         }
     }
 
+    /** T-108 (E30): stored whole-kind orders: codec in parts, and when a stored order may stand for the selection. */
+    @Test
+    fun storedOrdersRoundTripAndRules() {
+        val ids = IntArray(250_001) { (it * 7919) % 1_000_003 + 1 }
+        val parts = ArrayList<ByteArray>()
+        var from = 0
+        while (from < ids.size) { val to = minOf(from + BrowseDbLogic.ORD_PART, ids.size); parts.add(BrowseDbLogic.encodeIds(ids, from, to)); from = to }
+        assertEquals(3, parts.size)
+        assertTrue(ids.contentEquals(BrowseDbLogic.decodeIds(parts)))
+        val pref = BrowseDbLogic.encodePref(listOf("de", "en"))
+        val hid = CatalogLogic.encodeSet(setOf("tr"))
+        assertTrue(BrowseDbLogic.storedUsable(pref, hid, listOf("de", "en"), setOf("tr"), false))
+        assertFalse(BrowseDbLogic.storedUsable(pref, hid, listOf("en", "de"), setOf("tr"), false))   // other app language
+        assertFalse(BrowseDbLogic.storedUsable(pref, hid, listOf("de", "en"), emptySet(), false))   // other language choice
+        assertFalse(BrowseDbLogic.storedUsable(pref, hid, listOf("de", "en"), setOf("tr"), true))   // language filter
+        assertFalse(BrowseDbLogic.storedUsable(null, null, listOf("de"), emptySet(), false))        // older file
+        // the writer tells movies from series by the title rank (movies first)
+        assertTrue(CatalogLogic.rankQuery(CatalogLogic.Order.TITLE).contains("ORDER BY kind,"))
+        assertTrue(CatalogLogic.TABLES.any { it.startsWith("CREATE TABLE ord(") })
+        assertTrue(CatalogLogic.DROP.any { it.endsWith(" ord") })
+    }
+
+    /** T-108: an added playlist already shown stays added when its update fails; the reload budget leaves room for the shown list. */
+    @Test
+    fun failedAddAndReloadBudget() {
+        assertTrue(LoadLogic.keepAfterFailedAdd(save = true, usedCache = true, shown = true))
+        assertFalse(LoadLogic.keepAfterFailedAdd(save = true, usedCache = false, shown = true))
+        assertFalse(LoadLogic.keepAfterFailedAdd(save = false, usedCache = true, shown = true))
+        assertFalse(LoadLogic.keepAfterFailedAdd(save = true, usedCache = true, shown = false))
+        assertEquals(100L, CatalogModeLogic.refreshBudget(160L, 60L))
+        assertEquals(40L, CatalogModeLogic.refreshBudget(160L, 150L))
+        assertEquals(160L, CatalogModeLogic.refreshBudget(160L, 0L))
+    }
+
     @Test
     fun countSqlIsCoveredAndCast() {
         assertTrue(BrowseDbLogic.countSql().contains("INDEXED BY item_kgo"))

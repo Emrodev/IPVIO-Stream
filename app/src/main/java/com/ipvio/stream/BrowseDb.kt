@@ -110,23 +110,34 @@ internal object BrowseDb {
             if (!cat.serves(PlaylistStore.hiddenNow)) { Diag.note("Browse database: old path (other language choice)"); return null }
             val grp = db.category?.let { name -> cat.category(db.kind, name) ?: run { Diag.note("Browse database: old path (category not found)"); return null } }
             val t0 = SpeedLog.now()
-            // F10: a database with every language: rows of hidden languages are left out before the selection
-            val rows = BrowseDbLogic.withoutLids(cat.browseIds(db.kind, grp?.id), cat.lidsOf(cat.hiddenLangs(PlaylistStore.hiddenNow)))
-            val idsMs = SpeedLog.now() - t0
-            val langId = lang?.let { cat.langIds[it] }
-            if (dbMode && lang != null && langId == null) return BrowsePaged(cat, IntArray(0), placeholderOf(db.kind))   // no title in it
-            val pref = LangVersions.pref().mapNotNull { cat.langIds[it] }
-            val prefLids = (listOfNotNull(langId) + pref).toIntArray()
-            val datedBelow = (CatalogLogic.rankBase(db.kind, cat.count(Kind.MOVIE)) + cat.counts.dated(db.kind)).toInt()
-            var ids = BrowseDbLogic.select(rows, db.kind == Kind.MOVIE, prefLids, order, datedBelow)
-            if (dbMode && langId != null) ids = BrowseDbLogic.onlyLang(rows, ids, langId)
+            // T-108 (E30): the whole kind without a language filter: the order finished when the database was written
+            val stored = if (dbMode && grp == null && lang == null) cat.storedOrder(db.kind, order, PlaylistStore.hiddenNow, LangVersions.pref()) else null
+            var ids: IntArray
+            val rowCount: Int
+            val idsMs: Long
+            if (stored != null) {
+                ids = stored; rowCount = stored.size; idsMs = SpeedLog.now() - t0
+            } else {
+                // F10: a database with every language: rows of hidden languages are left out before the selection
+                val rows = BrowseDbLogic.withoutLids(cat.browseIds(db.kind, grp?.id), cat.lidsOf(cat.hiddenLangs(PlaylistStore.hiddenNow)))
+                rowCount = rows.size
+                idsMs = SpeedLog.now() - t0
+                val langId = lang?.let { cat.langIds[it] }
+                if (dbMode && lang != null && langId == null) return BrowsePaged(cat, IntArray(0), placeholderOf(db.kind))   // no title in it
+                val pref = LangVersions.pref().mapNotNull { cat.langIds[it] }
+                val prefLids = (listOfNotNull(langId) + pref).toIntArray()
+                val datedBelow = (CatalogLogic.rankBase(db.kind, cat.count(Kind.MOVIE)) + cat.counts.dated(db.kind)).toInt()
+                ids = BrowseDbLogic.select(rows, db.kind == Kind.MOVIE, prefLids, order, datedBelow)
+                if (dbMode && langId != null) ids = BrowseDbLogic.onlyLang(rows, ids, langId)
+            }
             // E14: filters and TMDB sorts in one pass over the cards (database mode only)
             if (dbMode && BrowseDbLogic.needsPass(want) && pass != null) ids = runPass(cat, ids, pass())
             val paged = BrowsePaged(cat, ids, placeholderOf(db.kind))
             val t1 = SpeedLog.now()
             for (p in BrowseDbLogic.pagesFor(focus, ids.size).let { r -> if (r.isEmpty()) r else r.first..minOf(r.last, r.first + 1) }) paged.loadNow(p)
             val pageMs = SpeedLog.now() - t1
-            Diag.note(BrowseDbLogic.speedLine(SpeedLog.now() - t0, ids.size, idsMs, rows.size, pageMs, if (grp != null) "category" else "whole kind"))
+            Diag.note(BrowseDbLogic.speedLine(SpeedLog.now() - t0, ids.size, idsMs, rowCount, pageMs,
+                if (grp != null) "category" else if (stored != null) "whole kind, stored order" else "whole kind"))
             if (dbMode) return paged
             // E9: the test build compares with the old path and keeps the old list when anything differs
             val old = oldIds()
@@ -139,6 +150,8 @@ internal object BrowseDb {
             }
             Diag.note(BrowseDbLogic.checkLine(ids.size, diff, full))
             return if (diff < 0) paged else null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e   // T-108: the view was left while it was read: nothing to show, and no old-path list either
         } catch (e: Exception) {
             Diag.note("Browse database: old path (" + e.javaClass.simpleName + ")")
             return null

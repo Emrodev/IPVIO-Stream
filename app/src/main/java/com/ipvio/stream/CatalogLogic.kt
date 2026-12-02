@@ -12,7 +12,7 @@ import java.io.ByteArrayOutputStream
  */
 object CatalogLogic {
     /** Raised whenever the schema or the meaning of a column changes; an older file is then rebuilt (it is a cache). */
-    const val SCHEMA_VERSION = 3
+    const val SCHEMA_VERSION = 4
 
     /** Titles per write transaction. */
     const val BATCH = 5_000
@@ -48,7 +48,9 @@ object CatalogLogic {
             // T-108 (schema 3): hash of the title key the person pages, "Because you watched" and the trending row match on
             " lib INTEGER)",
         // T-108 (schema 3, F10): `n` = number of episodes, so the window can be chosen from the database without decoding them
-        "CREATE TABLE episodes(series INTEGER PRIMARY KEY, pre INTEGER NOT NULL, data BLOB NOT NULL, n INTEGER NOT NULL)"
+        "CREATE TABLE episodes(series INTEGER PRIMARY KEY, pre INTEGER NOT NULL, data BLOB NOT NULL, n INTEGER NOT NULL)",
+        // T-108 (schema 4, E30): finished Browse orders of a whole kind (row numbers in display order, in parts)
+        "CREATE TABLE ord(kind INTEGER NOT NULL, o INTEGER NOT NULL, part INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(kind, o, part))"
     )
 
     /** Created after all rows are written (faster than keeping them up to date row by row). */
@@ -65,7 +67,7 @@ object CatalogLogic {
         "CREATE INDEX item_lib ON item(lib) WHERE lib IS NOT NULL"
     )
 
-    val DROP: List<String> = listOf("meta", "prefix", "grp", "item", "episodes").map { "DROP TABLE IF EXISTS $it" }
+    val DROP: List<String> = listOf("meta", "prefix", "grp", "item", "episodes", "ord").map { "DROP TABLE IF EXISTS $it" }
 
     const val INSERT_ITEM = "INSERT INTO item(rowid, id, kind, title, year, url_pre, url_suf, logo_pre, logo_suf, grp, ord, quality," +
         " tvg_id, lang, src, added, tmdb, merge_key, rank_title, rank_new, rank_year, tgrp, mkid, lid, dup, lib)" +
@@ -74,6 +76,8 @@ object CatalogLogic {
     const val INSERT_GROUP = "INSERT INTO grp(id, kind, name, ord) VALUES(?,?,?,?)"
     const val INSERT_EPISODES = "INSERT INTO episodes(series, pre, data, n) VALUES(?,?,?,?)"
     const val INSERT_META = "INSERT OR REPLACE INTO meta(k, v) VALUES(?,?)"
+    const val INSERT_ORD = "INSERT INTO ord(kind, o, part, data) VALUES(?,?,?,?)"
+    const val ORD_SQL = "SELECT data FROM ord WHERE kind = CAST(? AS INTEGER) AND o = CAST(? AS INTEGER) ORDER BY part"   // numbers cast (C2)
     const val UPDATE_RANKS = "UPDATE item SET rank_title = ?, rank_new = ?, rank_year = ?, tgrp = ?, mkid = ?, lid = ?, dup = ? WHERE rowid = ?"
 
     // ------------------------------------------------------------------ sort orders (rank columns)
@@ -177,6 +181,10 @@ object CatalogLogic {
         }
 
         fun total(): Int = kinds.sum()
+
+        /** T-108 (E30): titles and titles with a date of a kind code so far. */
+        fun kind(code: Int): Int = kinds[code]
+        fun dated(code: Int): Int = kindsDated[code]
 
         /** Meta rows: `n.k<kind>`, `dated.k<kind>`, `n.k<kind>.<lang>`, `n.g<grp>`, `dated.g<grp>`, `l.g<grp>` (per language). */
         fun meta(): List<Pair<String, String>> {

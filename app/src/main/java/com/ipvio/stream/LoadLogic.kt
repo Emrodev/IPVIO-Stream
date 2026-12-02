@@ -47,6 +47,13 @@ object LoadLogic {
         return VodGroups(movies, series)
     }
 
+    /**
+     * T-108: a playlist being added ([save]) whose stored list was already read and is shown ([usedCache], [shown]) stays in
+     * the playlist list when the update afterwards fails (it works, only the update did not); the error is shown as an update
+     * error. Before, the playlist was shown but not saved ("no playlist" after the next start).
+     */
+    fun keepAfterFailedAdd(save: Boolean, usedCache: Boolean, shown: Boolean): Boolean = save && usedCache && shown
+
     /** How many bytes of playlist fit in memory (memory share [SHARE] divided by [FACTOR]). */
     fun budget(maxHeap: Long): Long = (maxHeap * SHARE / FACTOR).toLong()
 

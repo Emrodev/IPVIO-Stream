@@ -64,8 +64,26 @@ private const val S_SORT_PLAYLIST = 8
 /** Index of the current list – is kept when leaving and coming back. */
 internal object SearchCache {
     private var idx: SearchIndex? = null
-    @Synchronized fun get(all: List<Item>): SearchIndex? = idx?.takeIf { it.all === all }
-    @Synchronized fun build(all: List<Item>): SearchIndex = get(all) ?: SearchIndex(all).also { idx = it }
+    // T-108: in the database mode movies and series are searched in the database (SearchDb); the in-memory index then
+    // holds only the live channels (before: every title of the window, about 2 s and several MB for 110,000 titles)
+    private var src: List<Item>? = null
+    private var live: List<Item>? = null
+
+    private fun targetOf(all: List<Item>): List<Item> {
+        if (PlaylistStore.dbKey == null) return all
+        live?.let { if (src === all) return it }
+        return all.filter { it.kind == Kind.LIVE }.also { src = all; live = it }
+    }
+
+    @Synchronized fun get(all: List<Item>): SearchIndex? {
+        val t = if (PlaylistStore.dbKey == null) all else (if (src === all) live else null) ?: return null
+        return idx?.takeIf { it.all === t }
+    }
+
+    @Synchronized fun build(all: List<Item>): SearchIndex { val t = targetOf(all); return idx?.takeIf { it.all === t } ?: SearchIndex(t).also { idx = it } }
+
+    /** T-108: releases the index and the word suggestions (before a database-mode reload, to make room). */
+    @Synchronized fun clear() { idx = null; sug = null; src = null; live = null }
 
     private var sug: Pair<List<Item>, WordSuggest>? = null
     @Synchronized fun suggest(all: List<Item>): WordSuggest = sug?.takeIf { it.first === all }?.second ?: WordSuggest(all).also { sug = all to it }

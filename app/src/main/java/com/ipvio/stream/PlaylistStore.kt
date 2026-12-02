@@ -866,9 +866,20 @@ object PlaylistStore {
      * window smaller ([CatalogModeLogic.Window.shrink]) and the parse goes on; only when nothing is left to drop does it stop
      * as before (then F17 and the old message). One Diagnostics line with the numbers when it had to shrink or stop.
      */
-    private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?): () -> Unit {
+    /**
+     * T-108 (F25): frees what the app can rebuild (image cache, metadata cache, guide caches, screen caches, the search index,
+     * the title index of the person pages) before or during a database-mode read while a list is shown.
+     */
+    private fun releaseCaches(c: Context) {
+        runCatching { Mem.trim(c) }
+        runCatching { SearchCache.clear() }
+        runCatching { LibMatch.reset() }
+    }
+
+    private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?, release: () -> Unit): () -> Unit {
         val j = job
         var flushedLast = false
+        var released = false
         var sinceGc = GC_EVERY
         val rt = Runtime.getRuntime()
         fun usedMb() = (rt.totalMemory() - rt.freeMemory()) / 1_000_000
@@ -900,6 +911,14 @@ object PlaylistStore {
             while (w.shrink()) {
                 rt.gc()
                 if (!Mem.heapTight(DB_TIGHT)) { ok = true; break }
+            }
+            if (!ok && !released) {
+                // F25: the window is at its minimum: free the caches the app can rebuild before giving up
+                released = true
+                release()
+                rt.gc()
+                ok = !Mem.heapTight(DB_TIGHT)
+                Diag.note("Database mode: caches freed while reading, heap ${usedMb()} of ${rt.maxMemory() / 1_000_000} MB")
             }
             sinceGc = GC_EVERY
             Diag.note(CatalogModeLogic.tightLine(ok, usedMb(), rt.maxMemory() / 1_000_000, w.kept, w.total[0], w.shrunk))
@@ -1401,7 +1420,12 @@ object PlaylistStore {
         if (useDb && cw == null) throw DbFailed("writer")
         // T-108 (F10): the database mode writes every language (a language change is then a query, S8); the window keeps the shown ones
         val all = useDb && allLangs && CatalogSwitch.allLangs
-        val window = if (useDb) CatalogModeLogic.Window(budget, userRefs(c), if (all) hidden else emptySet()) else null
+        // T-108 (F25): a reload while a list is shown: that list stays in memory until the new one is ready, so the new window
+        // gets only the budget left beside it, and the caches the app can rebuild are freed first
+        val shownBytes = if (useDb) primaryItems.sumOf { CatalogModeLogic.bytesOf(it) } else 0L
+        if (useDb && shownBytes > 0L) releaseCaches(c)
+        val winBudget = CatalogModeLogic.refreshBudget(budget, shownBytes)
+        val window = if (useDb) CatalogModeLogic.Window(winBudget, userRefs(c), if (all) hidden else emptySet()) else null
         val both: (Item) -> Unit = { i -> cw?.sink?.invoke(i); window?.offer(i) }
         val sink: ((Item) -> Unit)? = if (cw == null) null else if (window == null) cw.sink else both
         // In the database mode the parse result keeps nothing; the window collects what stays in memory
@@ -1421,7 +1445,7 @@ object PlaylistStore {
         val t0 = SpeedLog.now()
         val parsed = try {
             readFile(src, gz, cs, teeTo) { r ->
-                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill) else guard(), keep = keep, sink = sink, allLangs = all, spill = spill)
+                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill)
             }
         } catch (e: Throwable) {
             cw?.abort()
@@ -1440,7 +1464,7 @@ object PlaylistStore {
         if (cw != null) {
             val t1 = SpeedLog.now()
             val epg = epgFor(url, parsed.epgUrls)
-            if (cw.finish(parsed, hidden, epg, all)) {
+            if (cw.finish(parsed, hidden, epg, all, LangVersions.pref())) {
                 SpeedLog.since("S7", "database written", t1 - cw.insertMs, window?.total?.sum() ?: parsed.items.size)
                 if (window == null) {
                     // T-108c: size, rows and read test in Diagnostics (background); T-108d: live channels compared with this list
@@ -2218,14 +2242,23 @@ object PlaylistStore {
                 val msg = if (e is ParseStop) MSG_TOO_BIG else PlaylistLogic.friendlyError(e)
                 if (e is ParseStop) askNext = true
                 PlaylistDiag.log("load failed", e.javaClass.simpleName)
-                if (rawChannels.isEmpty() || save) error = msg else refreshError = msg
-                if (save) failPending(c, msg)
+                if (LoadLogic.keepAfterFailedAdd(save, usedCache, rawChannels.isNotEmpty())) {
+                    // T-108: an added playlist whose stored list is already shown stays added; only the update failed
+                    finishSave(c, u); refreshError = msg
+                } else {
+                    if (rawChannels.isEmpty() || save) error = msg else refreshError = msg
+                    if (save) failPending(c, msg)
+                }
                 usedCache
             } catch (e: OutOfMemoryError) {
                 askNext = true
-                if (save) failPending(c, MSG_TOO_BIG)
                 PlaylistDiag.log("load failed", "OutOfMemoryError")
-                if (rawChannels.isEmpty() || save) error = MSG_TOO_BIG else refreshError = MSG_TOO_BIG
+                if (LoadLogic.keepAfterFailedAdd(save, usedCache, rawChannels.isNotEmpty())) {
+                    finishSave(c, u); refreshError = MSG_TOO_BIG
+                } else {
+                    if (save) failPending(c, MSG_TOO_BIG)
+                    if (rawChannels.isEmpty() || save) error = MSG_TOO_BIG else refreshError = MSG_TOO_BIG
+                }
                 usedCache
             }
         }

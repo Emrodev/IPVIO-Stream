@@ -54,6 +54,11 @@ shrunk once, 109,761 titles in memory (40 MB). Times: parse 316 s, database writ
 70–94 ms, "no hit" (typo pass) 625–872 ms. Follow-ups: rank pass 45 s and the typo pass above the S4 target (300 ms) on this
 emulator; the load report and Diagnostics counts showed the window (fixed in d7eaa47); "saved playlist list could not be
 decrypted" at the first start after a reinstall is the existing #112 behaviour (restored preferences), not T-108.
+Maintainer test run 2 (same emulator): categories, Browse, filters, search and My list work; "All movies" 3.4 s; a restart
+left "Playlist: none" and "too big" (add continued after the 14:35 start crash, update ran out of memory). Start crash
+(Compose snapshot, `PlaylistStore` first touched by the "list-preread" thread, T-047) is pre-existing and left to its own
+task. Fixes F25, E30, E31 (schema 4: the test database is rebuilt from the stored list at the next start). Next: maintainer
+re-tests with the new APK; open: search typo pass above 300 ms, rank pass 44 s.
 Next: the maintainer loads the same list again and sends the log.
 
 Open points (next chat, in this order): the final device test of all T-108 stages (device steps of T-108b–g and the new
