@@ -83,8 +83,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-012 Movies and Category grids: the same film is shown once (T-076)
 
 - Expected: the same film from several provider entries (e.g. "Der Pate" and "The Godfather", both TMDB 238) appears once in a
-  category grid and in "Top rated". Categories use the provider ID and the title-and-year fallback described in B-040. "Top rated"
-  also uses IDs from the metadata cache.
+  category grid and in "Top rated". Categories use the provider ID or a cached TMDB match and fall back to the title and year.
 - Marker: `val bundle = if (k.bundleVod) VodBundle.of` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `TopRatedLogic.keyOf(t.first.tmdb` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `(f["tmdb"] ?: f["tmdb_id"])` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
@@ -332,3 +331,11 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `bundledMovieCards(source` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Test steps: load two playlists with the same film in FHD, 4K and HD and with different categories. Check Home, Movies, the category preview and its full title list. Check the playlist names and qualities in Sources. Select the FHD playlist alone and open its version. Use a second test with two remakes or conflicting TMDB IDs.
 - Status: verified the grouped cards, category membership, three named sources and single-playlist selection on an Android TV emulator. Unit tests verify TMDB aliases, the year fallback and remake separation.
+
+### B-041 Christmas movies with incomplete metadata (T-099)
+
+- Expected: the Christmas shortcut and its title list count grouped films. Undated copies can share a card across playlists when their titles match and no conflicting film is identified. Different release years and conflicting TMDB IDs keep distinct films separate.
+- Marker: `val xmasCards = bundledMovieCards(xmas)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `when (val match = yearless[movie.movieTitleKey])` in `app/src/main/java/com/ipvio/stream/VodBundleLogic.kt`
+- Test steps: load two copies of The Christmas Switch with the same title, with the release year on one entry only. Check that Christmas contains one card with both sources. Add Christmas in Love from 2004 and 2018 and check that both have separate cards. Verify the heading count.
+- Status: verified on Android TV with two synthetic playlists, including two undated copies and two films with the same title and different years. Cached aliases are covered by unit tests.

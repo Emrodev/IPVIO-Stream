@@ -239,9 +239,12 @@ object Sources {
     /** T-069c: number index of the movies of the shown playlist, built in the background ([buildIndex], [use]); null until then. */
     @Volatile private var index: MovieSourceIndex? = null
 
-    /** Same result as before; uses the index when it was built for this list, otherwise the pass over [all]. */
+    /** Resolve off the UI thread. Refresh the index after the playlist or its cached metadata changes. */
     fun alternatives(item: Item, all: List<Item>): List<Item> {
-        val matches = index?.takeIf { it.all === all }?.alternatives(item) ?: MovieSourcesLogic.scan(item, all)
+        if (item.kind != Kind.MOVIE) return listOf(item)
+        val current = buildIndex(all)
+        use(current)
+        val matches = current.alternatives(item)
         if (!PrivateCats.active || matches.size <= 1) return matches
         val keys = PrivateCats.keys
         val parental = PrivateCats.parental
@@ -250,7 +253,10 @@ object Sources {
     }
 
     /** The index for [all]: the current one if it was built for this list, otherwise a new one (call off the main thread). */
-    fun buildIndex(all: List<Item>): MovieSourceIndex = index?.takeIf { it.all === all } ?: MovieSourceIndex.build(all)
+    fun buildIndex(all: List<Item>): MovieSourceIndex {
+        val version = Classifier.version
+        return index?.takeIf { it.all === all && it.metadataVersion == version } ?: MovieSourceIndex.build(all, version, MetaRepo::cachedMovieTmdbId)
+    }
 
     /** Makes [idx] the index used by [alternatives] (replaces the previous list's index). */
     fun use(idx: MovieSourceIndex) { index = idx }

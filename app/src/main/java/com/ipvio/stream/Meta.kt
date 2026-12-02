@@ -247,6 +247,14 @@ object MetaRepo {
     fun cached(i: Item): Meta? = key(i).let { k ->
         memGet(k) ?: slim[k] ?: (if (!enabled() || k in misses) provMem["P|$k"] else null)   // provider info only without a TMDB hit
     }
+
+    /** Catalogue identity reads the lightweight cache without changing the full metadata LRU order. */
+    internal fun cachedMovieTmdbId(item: Item): Int {
+        val meta = slim[key(item)] ?: return 0
+        val year = meta.year?.toIntOrNull()
+        return if (!meta.isTv && (item.year == null || year == null || year == item.year)) meta.tmdbId else 0
+    }
+
     fun missed(i: Item): Boolean = key(i) in misses
 
     private fun httpGet(url: String): String? = try {

@@ -23,7 +23,7 @@ object MovieSourcesLogic {
  */
 class MovieSourceIndex private constructor(
     val all: List<Item>, private val identity: VodBundleLogic.Identity,
-    private val hashes: IntArray, private val movies: Array<Item?>
+    private val hashes: IntArray, private val movies: Array<Item?>, val metadataVersion: Int
 ) {
     fun alternatives(item: Item): List<Item> {
         if (item.kind != Kind.MOVIE) return listOf(item)
@@ -40,12 +40,12 @@ class MovieSourceIndex private constructor(
     }
 
     companion object {
-        fun build(all: List<Item>): MovieSourceIndex {
+        fun build(all: List<Item>, metadataVersion: Int = 0, cachedId: (Item) -> Int = { 0 }): MovieSourceIndex {
             var n = 0
             for (x in all) if (x.kind == Kind.MOVIE) n++
             val hashes = IntArray(n)
             val movies = arrayOfNulls<Item>(n)
-            val identity = VodBundleLogic.Identity(all)
+            val identity = VodBundleLogic.Identity(all, cachedId)
             var j = 0
             for (x in all) {
                 if (x.kind != Kind.MOVIE || j >= n) continue
@@ -53,7 +53,7 @@ class MovieSourceIndex private constructor(
                 movies[j] = x
                 j++
             }
-            return MovieSourceIndex(all, identity, hashes, movies)
+            return MovieSourceIndex(all, identity, hashes, movies, metadataVersion)
         }
     }
 }
