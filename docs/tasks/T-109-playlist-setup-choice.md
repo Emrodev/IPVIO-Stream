@@ -1,6 +1,7 @@
 # T-109 – Choose languages and categories before a playlist is loaded
 
-Status: **plan, waiting for the maintainer's approval** (2026-12-02). No code yet.
+Status: **plan approved by the maintainer (2026-12-02)**, decisions below. No code yet; T-109a starts after the T-108 device
+test.
 Branch: `feature/T-109-playlist-setup-choice`, started from `feature/T-108-playlist-database` (its state at commit 4a1b0d4
 plus this plan). Depends on T-108 (database mode); T-108 is finished and tested first.
 
@@ -109,16 +110,16 @@ older version) keeps exactly today's behaviour.
   (`get_live_streams&category_id=…` etc.) instead of the whole get.php list: smaller and faster download, but a different
   download path for these users.
 
-## Decisions for the maintainer (please answer before T-109a)
+## Decisions (maintainer, 2026-12-02: every recommendation approved)
 
-1. Languages **and** categories, languages first (recommended), as described? (Only categories: 1,749 check boxes on the
+1. **Approved:** languages **and** categories, languages first, as described. (Only categories: 1,749 check boxes on the
    maintainer's list; only languages: 190 MB stay "?".)
-2. Preselected languages: device language **and English** (recommended), or the device language only?
-3. Unknown categories kept by default (recommended) or removed by default?
-4. Script detection for every list with the one-time migration of a hidden "?" (recommended), or only inside the choice screen?
-5. Database with a choice: chosen content only (recommended, fast load; a later change reads the stored list again) or every
-   language as in F10 (slow load, fast change)?
-6. T-109d (download only the chosen categories through the Xtream API): later, separately (recommended), or now?
+2. **Approved:** preselected languages are the device language **and English**.
+3. **Approved:** unknown categories are kept by default.
+4. **Approved:** script detection for every list, with the one-time migration of a hidden "?".
+5. **Approved:** with a choice the database stores the chosen content only (fast load; a later change reads the stored list
+   again); without a choice F10 stays.
+6. **Approved:** T-109d (download only the chosen categories through the Xtream API) later, as its own task.
 
 ## New UI texts (English wording; keys and all 14 languages in T-109b)
 
