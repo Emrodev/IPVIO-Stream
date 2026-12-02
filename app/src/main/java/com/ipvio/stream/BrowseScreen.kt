@@ -149,20 +149,16 @@ private fun facetsOf(items: List<Item>): Facets {
     )
 }
 
-/** Only titles of one source; duplicate movies are replaced by the version of this source. */
 private fun ofSource(items: List<Item>, k: Int): List<Item> {
     if (k < 0) return items
-    val seen = HashSet<String>()
-    return items.mapNotNull { i -> (if (PlaylistStore.inSource(i, k)) i else PlaylistStore.twin(i, k))?.takeIf { seen.add(it.id) } }
+    return items.filter { PlaylistStore.inSource(it, k) }
 }
 
 private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Boolean)? = null): List<Item> {
     val minR = RATING_VALUES[k.minRi]
-    // The same movie in several qualities: only the best one is listed (VodBundle keeps the others for the detail page)
+    // Apply playlist and language filters before choosing a representative.
     val source = ofSource(items, k.source)
-    val bundle = if (k.bundleVod) VodBundle.of(source) else null
-    val src = bundle?.list ?: source
-    val f = src.filter { i ->
+    val matches = source.filter { i ->
         if (keep != null && !keep(i)) return@filter false
         val m = MetaRepo.cached(i)
         val r = m?.score() ?: 0.0
@@ -174,6 +170,8 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Bool
         // A title with no genre can pass exclusions, but cannot match an included genre.
         (k.genre == null || k.genre in genres) && (k.notGenres.isEmpty() || genres.none { it in k.notGenres })
     }
+    val bundle = if (k.bundleVod) VodBundle.of(if (matches.size == source.size) source else matches) else null
+    val f = bundle?.list ?: matches
     return when (k.sort) {
         0 -> RecentSortLogic.newestFirst(f) { bundle?.addedAt(it) ?: it.added }
         1 -> f.sortedByCached(true) { MetaRepo.cached(it)?.votes ?: -1 }

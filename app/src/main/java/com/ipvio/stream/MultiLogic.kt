@@ -4,8 +4,7 @@ package com.ipvio.stream
  * Several playlists at once (round 20). Without Android, testable.
  *
  * - Channels: all stay (each source has its own addresses); in Live TV you can filter by source.
- * - Movies: the same title + year from a later source is hidden in "All" ([Merged.shadow]),
- *   but is still reachable via the source filter.
+ * - Movies: keep every source. Catalogue views group equivalent films after filtering.
  * - Series: the same series from several sources becomes ONE series; the same episode from the second source becomes a
  *   further source of the episode (like several qualities) with the playlist name in the label. The series ID stays,
  *   so Continue watching, My list and history are preserved.
@@ -14,14 +13,9 @@ package com.ipvio.stream
 object MultiLogic {
     class Merged(
         val items: List<Item>,
-        /** IDs not shown in "All" (duplicate movies of later sources). */
-        val shadow: Set<String>,
         /** Series from several sources: ID → bit mask of the sources (bit k = source k). */
         val seriesSrc: Map<String, Int>
     ) {
-        /** Everything "All" shows. */
-        fun visible(): List<Item> = if (shadow.isEmpty()) items else items.filter { it.id !in shadow }
-
         /** Does the title belong to source [k]? */
         fun inSource(i: Item, k: Int): Boolean {
             if (i.src == k) return true
@@ -31,16 +25,13 @@ object MultiLogic {
     }
 
     fun merge(lists: List<List<Item>>, names: List<String>, pool: StringPool? = null): Merged {
-        if (lists.size <= 1) return Merged(lists.firstOrNull() ?: emptyList(), emptySet(), emptyMap())
+        if (lists.size <= 1) return Merged(lists.firstOrNull() ?: emptyList(), emptyMap())
         val out = ArrayList<Item>(lists.sumOf { it.size })
         val ids = HashSet<String>(out.size * 2)
         val seriesAt = HashMap<String, Int>()
-        val movieKeys = HashSet<String>()
-        val shadow = HashSet<String>()
         val seriesSrc = HashMap<String, Int>()
         for ((k, l) in lists.withIndex()) {
             val name = names.getOrElse(k) { "Playlist ${k + 1}" }
-            val kMovies = HashSet<String>()
             for (it0 in l) {
                 when (it0.kind) {
                     Kind.SERIES -> {
@@ -65,19 +56,13 @@ object MultiLogic {
                     else -> {
                         if (!ids.add(it0.id)) continue
                         val it = if (k == 0) it0 else it0.copy(src = k)
-                        if (it.kind == Kind.MOVIE) {
-                            // Duplicates within the same source stay visible as before; only duplicates of later sources
-                            if (k > 0 && it.mk in movieKeys) shadow.add(it.id)
-                            kMovies.add(it.mk)
-                        }
                         out.add(it)
                     }
                 }
             }
-            movieKeys.addAll(kMovies)
         }
         out.trimToSize()
-        return Merged(out, shadow, seriesSrc)
+        return Merged(out, seriesSrc)
     }
 
     /** Merge the episodes of two sources: same season/episode → one episode with several sources. */

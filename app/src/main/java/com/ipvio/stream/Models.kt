@@ -146,6 +146,9 @@ data class Item(
     // Own field instead of "by lazy": saves two helper objects per title with 100,000+ titles.
     private var mkCache: String? = null
     val mk: String get() = mkCache ?: (kind.name + "|" + title.lowercase() + "|" + (year ?: 0)).also { mkCache = it }
+
+    private var movieKeyCache: String? = null
+    internal val movieTitleKey: String get() = movieKeyCache ?: VodBundleLogic.baseName(title).also { movieKeyCache = it }
 }
 
 /**

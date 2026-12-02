@@ -75,17 +75,11 @@ object AreaSource {
 
     /**
      * Only titles of the sources [ks] for the area [tab] (1 movies, 2 series); other kinds stay unchanged.
-     * Duplicate movies are replaced by the version of one of the sources (like in the title list filter).
      * [ks] empty = no restriction.
      */
     fun filter(items: List<Item>, tab: Int, ks: Set<Int>): List<Item> {
         if (ks.isEmpty() || tab !in 1..2) return items
         val kind = if (tab == 1) Kind.MOVIE else Kind.SERIES
-        val seen = HashSet<String>()
-        return items.mapNotNull { i ->
-            if (i.kind != kind) i
-            else (if (ks.any { PlaylistStore.inSource(i, it) }) i else ks.firstNotNullOfOrNull { PlaylistStore.twin(i, it) })
-                ?.takeIf { seen.add(it.id) }
-        }
+        return items.filter { item -> item.kind != kind || ks.any { PlaylistStore.inSource(item, it) } }
     }
 }

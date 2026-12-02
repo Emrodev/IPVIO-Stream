@@ -191,8 +191,8 @@ object PlaylistStore {
     /** Further playlists shown in addition to the active one (key = hash of the address, see [MultiLogic]). */
     var multi by mutableStateOf<Set<Int>>(emptySet())
         private set
-    /** Merged list of all shown sources (with the duplicates hidden in "All"). */
-    var merged by mutableStateOf(MultiLogic.Merged(emptyList(), emptySet(), emptyMap()))
+    /** All entries and source memberships for the currently shown playlists. */
+    var merged by mutableStateOf(MultiLogic.Merged(emptyList(), emptyMap()))
         private set
     /** Names of the shown sources: 0 = active playlist, then the others. */
     var sourceNames by mutableStateOf<List<String>>(emptyList())
@@ -1481,7 +1481,7 @@ object PlaylistStore {
         // No suspension point between here and load(), so its lock is still free.
         loading = true
         primaryItems = emptyList(); primaryUrl = null
-        merged = MultiLogic.Merged(emptyList(), emptySet(), emptyMap()); sourceNames = emptyList()
+        merged = MultiLogic.Merged(emptyList(), emptyMap()); sourceNames = emptyList()
         setItems(emptyList())
         // Read the playlist stored on the device; download only when there is none yet (a switch back must not reload
         // the whole list from the server). Refreshing follows the refresh plan at app start or "Refresh" in the settings.
@@ -1651,7 +1651,7 @@ object PlaylistStore {
         primaryItems = next; idsFor = next
         if (fresh.isEmpty()) return fresh
         if (extras.isEmpty()) {
-            merged = MultiLogic.Merged(next, emptySet(), emptyMap())
+            merged = MultiLogic.Merged(next, emptyMap())
             // Extend the shown list by the new titles only instead of running all filters over the whole list
             val raw = rawChannels
             val shown = if (filteredFor === raw && filteredVer == filterVer()) filtered else shownOf(raw)
@@ -1671,14 +1671,12 @@ object PlaylistStore {
         val names = listOf(nameOf(u)) + ex.map { nameOf(it.first) }
         // Content mode per playlist (Live only / VOD only) is applied here, before merging
         val m = MultiLogic.merge(listOf(PlaylistMode.filter(c, u, primaryItems)) + ex.map { PlaylistMode.filter(c, it.first, it.second.items) }, names)
-        val vis = m.visible()
         val epg = (primaryEpg + ex.flatMap { it.second.epg }).distinct()
-        twins = if (m.shadow.isEmpty()) emptyMap() else HashMap<String, Item>().also { t -> for (it in m.items) if (it.id in m.shadow) t.putIfAbsent("${it.src}|" + it.mk, it) }
         merged = m
         sourceNames = names
         epgUrls = epg
         catOrder = MultiLogic.mergeOrder(listOf(primaryOrder) + ex.map { it.second.order })
-        setItems(vis, shownOf(vis))
+        setItems(m.items, shownOf(m.items))
         Catchup.startAll(c, listOf(u to primaryItems) + ex.map { it.first to it.second.items })
         // Only refetch the TV guide if addresses or channels have changed
         // Only the shown channels: ignored groups and hidden languages are left out, so a big guide file fits into memory
@@ -1695,12 +1693,7 @@ object PlaylistStore {
 
     private fun nameOf(u: String): String = lists.firstOrNull { it.url == u }?.name ?: hostOf(u)
 
-    @Volatile private var twins: Map<String, Item> = emptyMap()
-
-    /** Same movie from source [k] that is hidden in "All" (for the source filter), otherwise null. */
-    fun twin(i: Item, k: Int): Item? = if (i.kind == Kind.MOVIE) twins["$k|" + i.mk] else null
-
-    /** Does the title belong to source [k]? */
+    /** Whether an item belongs to one of the loaded sources. */
     fun inSource(i: Item, k: Int): Boolean = merged.inSource(i, k)
 
     /** Titles of one source (0 = active playlist), with parental-control filter. */
@@ -2107,7 +2100,7 @@ object PlaylistStore {
         ensure(c)
         lists.forEach { deleteFiles(c, it.url) }
         extras.clear(); multi = emptySet(); primaryItems = emptyList(); primaryUrl = null
-        merged = MultiLogic.Merged(emptyList(), emptySet(), emptyMap()); sourceNames = emptyList()
+        merged = MultiLogic.Merged(emptyList(), emptyMap()); sourceNames = emptyList()
         lists.clear(); persist(c); setItems(emptyList()); langCounts = emptyMap(); langBytes = emptyMap()
     }
 }

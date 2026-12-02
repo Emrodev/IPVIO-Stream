@@ -233,16 +233,21 @@ object DeadLinks {
 }
 
 /**
- * Several sources of the same movie (e.g. "Matrix" in 4K, FHD and HD as separate entries of the provider):
- * same kind, same cleaned title and same year. The language stays the same – the app never switches the language by itself.
+ * Sources of the same catalogue film. A public film never exposes a source from a private category.
  */
 object Sources {
     /** T-069c: number index of the movies of the shown playlist, built in the background ([buildIndex], [use]); null until then. */
     @Volatile private var index: MovieSourceIndex? = null
 
     /** Same result as before; uses the index when it was built for this list, otherwise the pass over [all]. */
-    fun alternatives(item: Item, all: List<Item>): List<Item> =
-        index?.takeIf { it.all === all }?.alternatives(item) ?: MovieSourcesLogic.scan(item, all)
+    fun alternatives(item: Item, all: List<Item>): List<Item> {
+        val matches = index?.takeIf { it.all === all }?.alternatives(item) ?: MovieSourcesLogic.scan(item, all)
+        if (!PrivateCats.active || matches.size <= 1) return matches
+        val keys = PrivateCats.keys
+        val parental = PrivateCats.parental
+        if (PrivateLogic.isPrivate(item, keys, parental)) return matches.filter { it.group == item.group }
+        return matches.filterNot { PrivateLogic.isPrivate(it, keys, parental) }
+    }
 
     /** The index for [all]: the current one if it was built for this list, otherwise a new one (call off the main thread). */
     fun buildIndex(all: List<Item>): MovieSourceIndex = index?.takeIf { it.all === all } ?: MovieSourceIndex.build(all)
@@ -253,11 +258,13 @@ object Sources {
     /** Frees the index (new playlist, low memory); [alternatives] then scans until [prepare] runs again. */
     fun clearIndex() { index = null }
 
-    fun asVariants(list: List<Item>): List<Variant> {
+    fun asVariants(list: List<Item>, playlistNames: List<String> = emptyList()): List<Variant> {
         // Make labels unique (same quality in the same folder: "HD · Movies (2)") so they can be selected
         val seen = HashMap<String, Int>()
+        val acrossPlaylists = list.firstOrNull()?.let { first -> list.any { it.src != first.src } } == true
         return list.map {
-            val base = listOfNotNull(it.quality, it.group.take(18)).joinToString(" · ").ifBlank { "Quelle" }
+            val playlist = if (acrossPlaylists) playlistNames.getOrNull(it.src) else null
+            val base = listOfNotNull(it.quality, playlist, it.group.take(18)).joinToString(" · ").ifBlank { "Quelle" }
             val n = (seen[base] ?: 0) + 1
             seen[base] = n
             Variant(it.url, if (n == 1) base else "$base ($n)", it.quality, it.lang)
