@@ -1,5 +1,17 @@
 Last update: 2026-12-02 (GitHub issues #202 to #209, see the section below). Read `CLAUDE.md` first, then this file.
 
+## BEFORE RELEASE: open items from issues #202 to #209 (reminder, read first)
+
+Not finished, do not forget before a release:
+- Local, not pushed (push only after the maintainer's approval): `fix/issue-208-subdl-pt-br` (579449b), `fix/issue-206-person-filmo-focus` (42da7a6), `claude/ipvio-issues-202-209-pnhgff` (c3beab0).
+- #205 (multiple guide links): blocked by T-108 (`PlaylistStore.kt` EPG code). Wait for T-108 to merge.
+- #202 (m3u8 channels do not play): needs a sample playlist line (no credentials) and the player error from logcat.
+- #203 (combined language and caption menu): protected `PlayerScreen.kt`, not built; needs a decision.
+- #204 (update fails on Mi Box): needs logcat during install and the installer package name.
+- #209 (black screen on 2 GB TCL): needs `dumpsys meminfo` and `dumpsys media.player` while black. Overlaps T-109 in `Mem.kt`.
+- #208: OpenSubtitles `pt-pt,pt-br` still open (maintainer decision).
+- #206 and #208 are not built or device tested.
+
 ## UPDATE 2026-12-02 (issues #202 to #209, session branch `claude/ipvio-issues-202-209-pnhgff`)
 
 Scope: issues #202 to #209 in Emrodev/IPVIO-Stream. Draft PR #207 (T-109, memory guard) was not touched. Nothing pushed, no pull request. Each fix is on its own local branch from `origin/dev`. No task IDs assigned in this round: T-108 (`feature/T-108-playlist-database`) and T-109 (PR #207) are taken, and no free ID was confirmed.
