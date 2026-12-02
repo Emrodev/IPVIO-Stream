@@ -45,20 +45,18 @@ class MultiLogicTest {
         val a = listOf(movie("1", "Dune", 2021))
         val m = MultiLogic.merge(listOf(a), listOf("A"))
         assertTrue(m.items === a)
-        assertTrue(m.shadow.isEmpty())
     }
 
-    @Test fun mergesSourcesAndShadowsDuplicateMovies() {
+    @Test fun mergedPlaylistsKeepMovieSourcesAndTheirOwnMembership() {
         val a = listOf(movie("1", "Dune", 2021), live("10", "Das Erste"))
         val b = listOf(movie("2", "Dune", 2021), movie("3", "Heat", 1995), live("11", "Das Erste"), movie("1", "Dune", 2021))
         val m = MultiLogic.merge(listOf(a, b), listOf("A", "B"))
         assertEquals(5, m.items.size)   // duplicate ID "1" only once
-        assertEquals(setOf("2"), m.shadow)
-        assertEquals(4, m.visible().size)
         val heat = m.items.first { it.id == "3" }
         assertEquals(1, heat.src)
         assertTrue(m.inSource(m.items.first { it.id == "2" }, 1))
         assertFalse(m.inSource(m.items.first { it.id == "1" }, 1))
+        assertEquals(listOf("1", "3"), VodBundleLogic.bundle(m.items.filter { it.kind == Kind.MOVIE }).list.map { it.id })
         assertEquals(2, m.items.count { it.kind == Kind.LIVE })
     }
 

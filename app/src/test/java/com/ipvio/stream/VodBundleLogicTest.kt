@@ -27,10 +27,32 @@ class VodBundleLogicTest {
 
         val row = VodBundle.newest(movies, 2)
         assertEquals(listOf(uhd, other), row)
-        VodBundle.of(listOf(other))
-        assertEquals(listOf(uhd, hd), VodBundle.variants(uhd))
+        assertEquals(listOf(uhd, hd), MovieSourceIndex.build(movies).alternatives(uhd))
 
         val catalogue = VodBundle.of(movies)
         assertEquals(row, RecentSortLogic.newestFirst(catalogue.list, catalogue::addedAt))
+    }
+
+    @Test fun combinesTmdbAliasesAndJoinsAnUnambiguousTitleWithoutId() {
+        val main = m("a", "The Fugitive 4K", 1993, "4K").copy(tmdb = 5503)
+        val translated = m("b", "Ścigany", 1993, "FHD").copy(src = 1, tmdb = 5503, group = "Action")
+        val fallback = m("c", "EN - The Fugitive HD", 1993, "HD").copy(src = 2)
+        val otherFilm = m("d", "The Fugitive", 1947).copy(src = 1)
+        val all = listOf(main, translated, fallback, otherFilm)
+
+        assertEquals(listOf(main, otherFilm), VodBundleLogic.bundle(all).list)
+        assertEquals(listOf(translated, otherFilm), VodBundleLogic.bundle(all.filter { it.src == 1 }).list)
+        assertEquals(listOf(translated, main, fallback), MovieSourceIndex.build(all).alternatives(translated))
+    }
+
+    @Test fun conflictingIdsAndYearlessTitlesStaySeparateAcrossPlaylists() {
+        val one = m("one", "Title", 2020).copy(tmdb = 1)
+        val two = m("two", "Title 4K", 2020).copy(tmdb = 2, src = 1)
+        val ambiguous = m("unknown", "Title HD", 2020).copy(src = 2)
+        val yearless = m("yearless", "Other", null)
+        val otherSource = m("other", "Other", null).copy(src = 1)
+        val all = listOf(one, two, ambiguous, yearless, otherSource)
+        assertEquals(all, VodBundleLogic.bundle(all).list)
+        assertEquals(listOf(ambiguous), MovieSourceIndex.build(all).alternatives(ambiguous))
     }
 }

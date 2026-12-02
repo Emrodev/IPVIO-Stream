@@ -195,12 +195,14 @@ private fun DetailScreenFull(
     val labels = remember(item) { allVars.map { it.label }.filter { it.isNotBlank() }.distinct() }
     val multi = item.kind == Kind.SERIES && item.episodes.any { it.variants.size > 1 }
     // Movies: the same movie in other qualities (own entries of the provider)
-    val movieAlts by produceState(listOf(item), item, all) {
+    val privateVersion = PrivateCats.version
+    val movieAlts by produceState(listOf(item), item, all, privateVersion) {
         if (item.kind == Kind.MOVIE) value = withContext(Dispatchers.Default) { Sources.alternatives(item, all) }
     }
-    val movieQs = remember(movieAlts) { QORDER.filter { q -> movieAlts.any { it.quality == q } } }
+    val movieQs = remember(item.lang, movieAlts) { QORDER.filter { q -> movieAlts.any { it.quality == q && it.lang == item.lang } } }
     // Round 14: choose the source of a movie explicitly (same movie several times in the playlist, e.g. HD and 4K)
-    val movieVars: List<Variant> = remember(movieAlts) { Sources.asVariants(movieAlts) }
+    val sourceNames = PlaylistStore.sourceNames
+    val movieVars: List<Variant> = remember(movieAlts, sourceNames) { Sources.asVariants(movieAlts, sourceNames) }
 
     fun save() = VariantPref.set(ctx, item.id, prefQ, prefLang, prefLabel)
     val qCap = remember { PlaybackPrefs.cap(ctx) }
@@ -601,14 +603,17 @@ private fun DetailScreenFull(
                                 if (trailerInApp) TrailerDialog(item, previewYear, meta?.trailerKey, meta?.trailerLang, youtubeInApp = !General.trailerPreview,
                                     onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
                                 // Other qualities of this movie (bundled entries, see VodBundle)
-                                val qVariants = remember(item.id, General.bundleVod) { if (General.bundleVod) VodBundle.variants(item) else emptyList() }
                                 var qMenu by remember { mutableStateOf(false) }
-                                if (qVariants.size > 1) {
+                                if (General.bundleVod && movieVars.size > 1) {
                                     HeroButton(Lang.tr("Qualität") + ": " + (qualityOf(item) ?: Lang.tr("Standard")), AIcon.Tag, false, Modifier, bh) { qMenu = true }
-                                    if (qMenu) OptionPopup(qVariants.map { v -> (qualityOf(v) ?: Lang.tr("Standard")) + "  ·  " + ShowName.of(v.title) },
-                                        qVariants.indexOfFirst { it.id == item.id }, { qMenu = false }) { i ->
+                                    if (qMenu) OptionPopup(movieVars.map { it.label },
+                                        movieVars.indexOfFirst { it.label == prefLabel || (prefLabel == null && it.url == item.url) }, { qMenu = false }) { i ->
                                         qMenu = false
-                                        qVariants.getOrNull(i)?.let { v -> onPlay(v.url, ShowName.of(v.title), 0L) }
+                                        movieVars.getOrNull(i)?.let { v ->
+                                            prefLabel = v.label
+                                            save()
+                                            onPlay(v.url, ShowName.of(movieAlts[i].title), 0L)
+                                        }
                                     }
                                 }
                                 // Reviews of this title from TMDB (T-083)

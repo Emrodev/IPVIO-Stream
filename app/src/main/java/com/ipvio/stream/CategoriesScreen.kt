@@ -270,13 +270,16 @@ private fun ListMode(
     val previewState = remember(cur?.first) { androidx.compose.foundation.lazy.grid.LazyGridState() }
     // Stalker portal: titles of the category loaded on demand belong to it (see [StalkerMore])
     val more = cur?.let { StalkerMore.added[it.first] }
-    val prev = remember(cur?.first, cur?.second, more) {
-        val c = cur
-        // T-076: the same film from several entries (e.g. German and English title) is shown once
-        val unique = { l: List<Item> -> TopRatedLogic.collapse(l, { it.tmdb }, { MetaRepo.cached(it)?.tmdbId ?: 0 }, { it.kind == Kind.SERIES }) }
-        if (c == null) emptyList<Item>()
-        else if (isTopEntry(c.first)) unique(c.second).take(40)
-        else unique(StalkerMore.withAdded(c.first, c.second)).takeLast(40).reversed()
+    val source = remember(cur?.first, cur?.second, more) {
+        cur?.let { if (isTopEntry(it.first)) it.second else StalkerMore.withAdded(it.first, it.second) }.orEmpty()
+    }
+    val unique = if (source.firstOrNull()?.kind == Kind.MOVIE) {
+        bundledMovieCards(source, preferFirst = cur?.first == CAT_RECENT || cur?.first == CAT_WATCH)
+    } else remember(source) {
+        TopRatedLogic.collapse(source, { it.tmdb }, { MetaRepo.cached(it)?.tmdbId ?: 0 }, { it.kind == Kind.SERIES })
+    }
+    val prev = remember(cur?.first, unique) {
+        if (isTopEntry(cur?.first.orEmpty())) unique.take(40) else unique.takeLast(40).asReversed()
     }
     val ctx = LocalContext.current
     // Stayed on the category briefly: fetch the next portion from the portal (not while scrolling quickly)
@@ -308,20 +311,22 @@ private fun ListMode(
     var floating by remember { mutableStateOf<String?>(null) }
     BackHandler(enabled = floating != null) { floating = null }
     BackHandler(enabled = inPreview) { runCatching { firstFocus.requestFocus() } }
-    LaunchedEffect(cur?.first) {
+    LaunchedEffect(cur?.first, prev.firstOrNull()) {
         focusedItem = prev.firstOrNull()
         focusedItem?.let(onFocusItem)
     }
-    LaunchedEffect(Unit) {
-        if (restoreIdx != null && restoreIdx in prev.indices) {
+    var restorePending by remember { mutableStateOf(restoreIdx != null) }
+    LaunchedEffect(prev.isNotEmpty()) {
+        if (restorePending && restoreIdx != null && restoreIdx in prev.indices) {
+            restorePending = false
             previewState.scrollToItem(restoreIdx)
             withFrameNanos { }
             withFrameNanos { }
             runCatching { (if (restoreIdx == 0) firstPreview else restoreReq).requestFocus() }
         }
     }
-    LaunchedEffect(sel, pendingPreview) {
-        if (pendingPreview) {
+    LaunchedEffect(sel, pendingPreview, prev.isNotEmpty()) {
+        if (pendingPreview && prev.isNotEmpty()) {
             catState.scrollToItem(maxOf(sel - 3, 0))
             withFrameNanos { }
             withFrameNanos { }
@@ -330,6 +335,10 @@ private fun ListMode(
         }
     }
     fun focusPreview() {
+        if (prev.isEmpty()) {
+            pendingPreview = source.isNotEmpty()
+            return
+        }
         scope.launch {
             previewState.scrollToItem(0)
             withFrameNanos { }
@@ -349,12 +358,16 @@ private fun ListMode(
         LazyColumn(Modifier.width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
-                val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
+                val loaded = StalkerMore.added[e.first]
+                val all = remember(e, loaded) { if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second) }
+                val cards = if (i == sel) unique else bundledMovieCards(all, preferFirst = e.first == CAT_RECENT || e.first == CAT_WATCH)
+                val count = StalkerMore.total(ctx, e.first, setOfNotNull(e.second.firstOrNull()?.kind))
+                    ?: cards.takeIf { it.isNotEmpty() || all.isEmpty() }?.size
                 val isFloating = floating == e.first
                 val privKind = if (provider && !isTopEntry(e.first)) e.second.firstOrNull()?.kind else null
                 Box {
                     CatListRow(
-                        e.first, StalkerMore.total(ctx, e.first, setOfNotNull(e.second.firstOrNull()?.kind)) ?: all.size, i == sel,
+                        e.first, count, i == sel,
                         (if (i == sel) Modifier.focusRequester(firstFocus) else Modifier).then(
                             if (isFloating && onMove != null) Modifier.onPreviewKeyEvent { k ->
                                 // While floating every key belongs to the move: Up/Down move, OK puts it down, Left/Right do nothing
@@ -437,7 +450,7 @@ private fun ListMode(
 
 @Composable
 private fun CatListRow(
-    name: String, count: Int, selected: Boolean, modifier: Modifier,
+    name: String, count: Int?, selected: Boolean, modifier: Modifier,
     onFocus: () -> Unit, onRight: () -> Unit, onMenu: (() -> Unit)? = null, floating: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
@@ -459,7 +472,7 @@ private fun CatListRow(
     ) {
         Text(ShowName.of(name), color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 14.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp) else Text("$count", color = Muted, fontSize = 13.sp)
+        if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp) else Text(count?.toString().orEmpty(), color = Muted, fontSize = 13.sp)
     }
 }
 
@@ -487,7 +500,8 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, onClick
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, label = "tile")
     val shape = RoundedCornerShape(DS.RadiusL)
-    val picks = remember(items) { (if (isTopEntry(name)) items.take(3) else items.takeLast(3).reversed()) }
+    val cards = bundledMovieCards(items, preferFirst = name == CAT_RECENT || name == CAT_WATCH)
+    val picks = remember(cards) { if (isTopEntry(name)) cards.take(3) else cards.takeLast(3).asReversed() }
     val ver = Classifier.version
     val posters = remember(picks, ver) { picks.mapNotNull { MetaRepo.cached(it)?.poster?.let { p -> cardPoster(p) } } }
     val backdrop = remember(picks, ver) { picks.firstNotNullOfOrNull { MetaRepo.cached(it)?.backdrop } }
@@ -506,7 +520,7 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, onClick
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(ShowName.of(name), color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${items.size} Titel", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("${cards.size} Titel", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         if (posters.isNotEmpty()) {
             Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).width(118.dp).height(100.dp)) {

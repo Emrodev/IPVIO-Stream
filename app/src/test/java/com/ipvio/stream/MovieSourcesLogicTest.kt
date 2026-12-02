@@ -24,7 +24,7 @@ class MovieSourcesLogicTest {
     fun indexGivesTheSameSourcesAsTheScan() {
         val idx = MovieSourceIndex.build(list)
         for (item in list) assertEquals(item.id, MovieSourcesLogic.scan(item, list), idx.alternatives(item))
-        assertEquals(listOf("3", "1", "8"), idx.alternatives(list[2]).map { it.id })
+        assertEquals(listOf("3", "1", "4", "8"), idx.alternatives(list[2]).map { it.id })
     }
 
     @Test
@@ -33,7 +33,7 @@ class MovieSourcesLogicTest {
         val outside = movie("dl", "matrix", 1999)
         val idx = MovieSourceIndex.build(list)
         assertEquals(MovieSourcesLogic.scan(outside, list), idx.alternatives(outside))
-        assertEquals(listOf("dl", "1", "3", "8"), idx.alternatives(outside).map { it.id })
+        assertEquals(listOf("dl", "1", "3", "4", "8"), idx.alternatives(outside).map { it.id })
         val alone = movie("x", "Nothing like it", 2000)
         assertEquals(listOf(alone), idx.alternatives(alone))
     }

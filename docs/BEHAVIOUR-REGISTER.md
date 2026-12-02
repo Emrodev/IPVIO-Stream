@@ -83,9 +83,9 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-012 Movies and Category grids: the same film is shown once (T-076)
 
 - Expected: the same film from several provider entries (e.g. "Der Pate" and "The Godfather", both TMDB 238) appears once in a
-  category grid and in "Top rated". The provider's TMDB id is used when it is sent; the metadata cache is the fallback.
-  Titles without any id stay as they are. Series are not covered yet (see T-076).
-- Marker: `TopRatedLogic.collapse(l, { it.tmdb }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+  category grid and in "Top rated". Categories use the provider ID and the title-and-year fallback described in B-040. "Top rated"
+  also uses IDs from the metadata cache.
+- Marker: `val bundle = if (k.bundleVod) VodBundle.of` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `TopRatedLogic.keyOf(t.first.tmdb` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `(f["tmdb"] ?: f["tmdb_id"])` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
 - Marker: `const val VERSION = 7` in `app/src/main/java/com/ipvio/stream/PlaylistCacheIO.kt`
@@ -323,3 +323,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `if (showDownloads) DownloadStore.manager(ctx)` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Test steps: cold-start with a large playlist whose refresh is due. After loading, open the diagnostics log. Repeat with a saved download, check that the sidebar shows Downloads, and open the saved download.
 - Status: physical-device verification is pending.
+
+### B-040 Movie cards across playlists (T-098)
+
+- Expected: Home and Movies rows, category previews and the full title grid show one card per movie with Bundle movie qualities enabled. The details show each available quality and its playlist. Selecting one playlist keeps its own card and category membership. Remakes remain separate.
+- Marker: `val identity = VodBundleLogic.Identity(all)` in `app/src/main/java/com/ipvio/stream/MovieSourcesLogic.kt`
+- Marker: `val cards = bundledMovieCards(list` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `bundledMovieCards(source` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps: load two playlists with the same film in FHD, 4K and HD and with different categories. Check Home, Movies, the category preview and its full title list. Check the playlist names and qualities in Sources. Select the FHD playlist alone and open its version. Use a second test with two remakes or conflicting TMDB IDs.
+- Status: verified the grouped cards, category membership, three named sources and single-playlist selection on an Android TV emulator. Unit tests verify TMDB aliases, the year fallback and remake separation.

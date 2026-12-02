@@ -122,41 +122,36 @@ private class HomeData(
     val genresOk: Boolean,
     /** Movies/series for the home rows: without adult titles when Parental control > "never on the home pages" is on. */
     val rowMovies: List<Item> = movies, val rowSeries: List<Item> = series,
-    val rowMovieVersions: List<Item> = rowMovies,
 )
 
 private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false): HomeData {
     val live = ArrayList<Item>(); val movies0 = ArrayList<Item>(); val series0 = ArrayList<Item>()
     for (i in all) when (i.kind) { Kind.LIVE -> live.add(i); Kind.MOVIE -> movies0.add(i); Kind.SERIES -> series0.add(i) }
-    // Show the same movie in several versions (HD, 4K, …) only once; the version is chosen on the detail page (source)
-    val moviesAll = PlaylistLogic.firstPerKey(movies0) { it.mk + "|" + it.lang }
-    val genresOk = MetaRepo.enabled() && Classifier.supported(moviesAll.size + series0.size)
+    val genresOk = MetaRepo.enabled() && Classifier.supported(movies0.size + series0.size)
     val ipvio = ipvioWanted && genresOk
     // Provider categories keep everything; private categories (T-028) are left out of "All", genres, rows and Top lists
-    val movieP = providerGroups(moviesAll)
+    val movieP = providerGroups(movies0)
     val seriesP = providerGroups(series0)
-    val movies = PrivateCats.filter(moviesAll)
+    val movies = PrivateCats.filter(movies0)
     val series = PrivateCats.filter(series0)
     // Home rows never show adult titles if wanted; categories, "All movies" and Live TV keep them (whoever looks finds them there)
     val rm = if (noAdult) movies.filterNot { ParentalLogic.isAdult(it.group, it.title) } else movies
     val rs = if (noAdult) series.filterNot { ParentalLogic.isAdult(it.group, it.title) } else series
-    val recentVersions = if (movies0.size == moviesAll.size) rm else homeSafe(PrivateCats.filter(movies0), noAdult)
     val trendItems = if (trend.isEmpty()) emptyList() else (rm.asSequence() + rs.asSequence()).filter { Trending.norm(it.title) in trend }.toList()
-    val rowMP = if (rm === movies) movieP else providerGroups(rm)
-    val rowSP = if (rs === series) seriesP else providerGroups(rs)
+    val rowMP = if (rm === movies0) movieP else providerGroups(rm)
+    val rowSP = if (rs === series0) seriesP else providerGroups(rs)
     return HomeData(
         live, movies, series, providerGroups(live), movieP, seriesP,
         if (ipvio) ipvioGroups(rm) else rowMP, if (ipvio) ipvioGroups(rs) else rowSP,
-        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs, recentVersions
+        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs
     )
 }
 
 /**
- * Applies the user's category order ([CatOrder]) and ignored categories ([IgnoredGroups]) to the provider groups, so the
- * home rows match the category page. Genre groups ([g] is not [provider]) are left as they are.
+ * Applies the user's category order ([CatOrder]) and ignored categories ([IgnoredGroups]) to provider rows.
  */
-private fun orderedGroups(g: Map<String, List<Item>>, provider: Map<String, List<Item>>, area: String, kind: Kind): Map<String, List<Item>> {
-    if (g !== provider) return g
+private fun orderedGroups(g: Map<String, List<Item>>, genre: Boolean, area: String, kind: Kind): Map<String, List<Item>> {
+    if (genre) return g
     val names = g.keys.filter { !IgnoredGroups.has(IgnoredGroups.groupKey(kind, it)) }
     return CatOrder.sorted(area, names).associateWith { g.getValue(it) }
 }
@@ -173,7 +168,7 @@ private fun keepLiveLists(d: HomeData, prev: HomeData?): HomeData {
         d.liveP.all { (k, l) -> sameItems(l, prev.liveP[k]) }) prev.liveP else d.liveP
     if (live === d.live && liveP === d.liveP) return d
     return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId,
-        d.trendItems, d.genresOk, d.rowMovies, d.rowSeries, d.rowMovieVersions)
+        d.trendItems, d.genresOk, d.rowMovies, d.rowSeries)
 }
 
 private fun sameItems(a: List<Item>, b: List<Item>?): Boolean {
@@ -282,8 +277,9 @@ fun HomeScreen(
     CatOrder.init(ctx)
     val catVer = CatOrder.version
     val ignVer = IgnoredGroups.version
-    val movieG = remember(data.movieG, data.movieP, catVer, ignVer) { orderedGroups(data.movieG, data.movieP, CatOrder.MOVIE, Kind.MOVIE) }
-    val seriesG = remember(data.seriesG, data.seriesP, catVer, ignVer) { orderedGroups(data.seriesG, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
+    val genreRows = wantIpvio && data.genresOk
+    val movieG = remember(data.movieG, genreRows, catVer, ignVer) { orderedGroups(data.movieG, genreRows, CatOrder.MOVIE, Kind.MOVIE) }
+    val seriesG = remember(data.seriesG, genreRows, catVer, ignVer) { orderedGroups(data.seriesG, genreRows, CatOrder.SERIES, Kind.SERIES) }
     val topM = data.topM
     val topS = data.topS
     val byId = data.byId
@@ -302,15 +298,19 @@ fun HomeScreen(
     val rowSeries = data.rowSeries
     // Row lists that were built anew inside the rows on every recomposition
     val bundleMovies = General.bundleVod
-    val recentMovies = if (bundleMovies) data.rowMovieVersions else rowMovies
-    val newMovies by produceState(emptyList<Item>(), recentMovies, bundleMovies, General.ownTags) {
+    val recentMovies = rowMovies
+    val movieSummary by produceState(0 to emptyList<Item>(), movies, recentMovies, bundleMovies, General.ownTags) {
         value = withContext(Dispatchers.Default) {
-            if (bundleMovies) VodBundle.newest(recentMovies, 40) else RecentSortLogic.newestN(recentMovies, 40) { it.added }
+            if (bundleMovies) VodBundle.of(movies).list.size to VodBundle.newest(recentMovies, 40)
+            else movies.size to RecentSortLogic.newestN(recentMovies, 40) { it.added }
         }
     }
+    val (movieTotal, newMovies) = movieSummary
     val newSeries = remember(rowSeries) { RecentSortLogic.newestN(rowSeries, 40) { it.added } }
     val histTop = remember(histHome) { histHome.take(30) }
-    val trendItems = data.trendItems
+    val trendItems = remember(data.trendItems, bundleMovies) {
+        if (bundleMovies) VodBundleLogic.bundle(data.trendItems).list else data.trendItems
+    }
     val trendTop = remember(trendItems) { trendItems.take(10) }
     val wlVod = remember(watchHome) { watchHome.filter { it.kind != Kind.LIVE } }
     // Live TV opens faster: genres and quality bundling of all channels are prepared in the background (both keep their result)
@@ -361,12 +361,13 @@ fun HomeScreen(
     val ready = remember { mutableStateListOf<Item>() }
     // Also use the sizes of movies/series as a key: if the computed home screen arrives only after the list (and without trend titles,
     // i.e. the same empty trend list), the selection stayed empty and the big picture was missing.
-    val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab) {
-        when (tab) {
-            1 -> (trendItems.filter { it.kind == Kind.MOVIE }.take(8) + rowMovies.takeLast(30).reversed())
+    val candidates = remember(all, trendItems, newMovies, rowSeries.size, tab, bundleMovies) {
+        val candidates = when (tab) {
+            1 -> (trendItems.filter { it.kind == Kind.MOVIE }.take(8) + newMovies.take(30))
             2 -> (trendItems.filter { it.kind == Kind.SERIES }.take(8) + rowSeries.takeLast(30).reversed())
-            else -> (trendItems.take(8) + rowMovies.takeLast(25).reversed() + rowSeries.takeLast(15).reversed())
+            else -> (trendItems.take(8) + newMovies.take(25) + rowSeries.takeLast(15).reversed())
         }.distinctBy { it.id }
+        if (bundleMovies) VodBundleLogic.bundle(candidates).list else candidates
     }
     // Movies/series: tabs at the top next to the search (instead of the big buttons under the picture)
     val isVod = tab == 1 || tab == 2
@@ -471,9 +472,9 @@ fun HomeScreen(
     // #109: the same for movies and series (their lists are rebuilt after playback as well)
     val lastMovies = remember { IntArray(1) }
     val lastSeries = remember { IntArray(1) }
-    if (movies.isNotEmpty()) lastMovies[0] = movies.size
+    if (movieTotal > 0) lastMovies[0] = movieTotal
     if (series.isNotEmpty()) lastSeries[0] = series.size
-    val movieCount = if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movies.size
+    val movieCount = if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movieTotal
     val seriesCount = if (series.isEmpty() && PlaylistStore.loading) lastSeries[0] else series.size
     val tiles = listOf(
         QuickTile("Live TV", "$liveCount Sender", 3, Color(0xFF6B3A0E), Color(0xFF2B1708), Color(0xFFF59E0B), logos = liveLogos) { onTab(3) },
@@ -984,13 +985,23 @@ private fun ItemsRow(
     }
     // Picture type from "View" (default: cover); Top 10 always cover
     val st = if (style >= 0) style else if (General.cardArt == 1) CARD_LAND else CARD_POSTER
-    CardRow(title, list, st, onOpen, { PillMemory.key = key; onAll() }, RowStates.get("${NavState.tab}|$title"), headerReq, firstCard,
+    val cards = bundledMovieCards(list, preferFirst = title == CAT_RECENT || title == CAT_WATCH)
+    CardRow(title, cards, st, onOpen, { PillMemory.key = key; onAll() }, RowStates.get("${NavState.tab}|$title"), headerReq, firstCard,
         upReq = upReq, leftReq = leftReq)
 }
 
 @Composable
 private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entry, Item) -> Unit) {
     val ctx = LocalContext.current
+    val bundleMovies = General.bundleVod
+    val visible = remember(list, bundleMovies) {
+        if (!bundleMovies) list else {
+            val movies = list.map { it.second }
+            val identity = VodBundleLogic.Identity(movies)
+            val seen = HashSet<Any>()
+            list.filter { (_, item) -> item.kind != Kind.MOVIE || seen.add(identity.key(item)) }
+        }
+    }
     Column {
         val g = LocalCardGrid.current
         Row(Modifier.padding(start = dpx(29), top = dpx(26), end = dpx(28)), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
@@ -1002,7 +1013,7 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
             contentPadding = PaddingValues(start = RowPadX, end = RowPadX, top = dpx(12), bottom = dpx(10)),
             horizontalArrangement = Arrangement.spacedBy(g.gap)
         ) {
-            items(list) { pair ->
+            items(visible) { pair ->
                 val e = pair.first
                 val item = pair.second
                 val se = if (e.season > 0 || e.ep > 0) e.season to e.ep else ResumeLogic.seasonEp(e.title)

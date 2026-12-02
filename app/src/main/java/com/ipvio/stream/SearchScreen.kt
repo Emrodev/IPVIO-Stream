@@ -208,14 +208,18 @@ fun SearchScreen(
     val q = SearchState.query.trim()
     val none = Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())
     // A result always belongs to exactly one input: while still searching it says "Searching …" instead of "No hits"
-    val found by produceState("" to none, q, index) {
+    val bundleMovies = General.bundleVod
+    val found by produceState("" to none, q, index, bundleMovies) {
         val idx = index ?: return@produceState
         if (q.length < 2) { value = q to none; return@produceState }
         delay(250)
         // Also the de-duplication of movie versions runs here in the background (for short queries it can be tens of
         // thousands of hits, before it ran on the main thread while typing)
         value = q to withContext(Dispatchers.Default) {
-            idx.find(q).let { (m, s, l) -> Triple(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }, s, l) }
+            idx.find(q).let { (m, s, l) ->
+                val movies = if (bundleMovies) VodBundleLogic.bundle(m).list else PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }
+                Triple(movies, s, l)
+            }
         }
     }
     val searching = q.length >= 2 && found.first != q

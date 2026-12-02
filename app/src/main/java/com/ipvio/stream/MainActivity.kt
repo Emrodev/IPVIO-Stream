@@ -9,7 +9,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -343,7 +345,7 @@ private fun AppContent() {
         Sources.use(idx)
     }
 
-    fun start(item: Item, title: String, url: String, startMs: Long = 0L) {
+    fun startWithSources(item: Item, title: String, url: String, startMs: Long, sources: List<Item>) {
         if (DemoMode.active) return   // sample entries have no stream address
         LangScan.stop()   // the language check holds a provider connection: free it for playback
         History.add(ctx, item.id)
@@ -354,34 +356,48 @@ private fun AppContent() {
         var playUrl = url
         var alts = emptyList<Variant>()
         var note: String? = null
-        if (item.kind == Kind.MOVIE && !item.id.startsWith("rec:")) {
-            // Same movie in other qualities (own entries of the provider): choose to suit the device, the rest as fallbacks
-            val list = Sources.alternatives(item, all)
-            if (list.size > 1) {
-                alts = Sources.asVariants(list)
-                val chosen = alts.indexOfFirst { it.url == url }.coerceAtLeast(0)
-                val cap = PlaybackPrefs.cap(ctx)
-                val best = QualityLogic.order(alts.map { it.quality }, cap).first()
-                val rc = QualityLogic.rank(alts[chosen].quality)
-                // Quality chosen explicitly on the detail page takes precedence over the automatic mode
-                val vp = VariantPref.get(ctx, item.id)
-                // Explicitly chosen source (detail page, round 14) before explicitly chosen quality before automatic
-                val fixedSrc = vp.third?.let { l -> alts.indexOfFirst { it.label == l } }?.takeIf { it >= 0 }
-                val fixed = vp.first?.let { q -> alts.indexOfFirst { it.quality == q } }?.takeIf { it >= 0 }
-                if (fixedSrc != null && !DeadLinks.isDead(alts[fixedSrc].url)) {
-                    playUrl = alts[fixedSrc].url
-                } else if (fixed != null) {
-                    playUrl = alts[fixed].url
-                } else if (PlaybackPrefs.quality == QualityLogic.AUTO && rc > cap && QualityLogic.rank(alts[best].quality) <= cap) {
-                    playUrl = alts[best].url
-                    note = (alts[chosen].quality ?: "Diese Qualität") + " passt nicht zu diesem Gerät – spiele " + (alts[best].quality ?: "SD")
-                } else if (DeadLinks.isDead(url)) {
-                    // chosen source is known to be broken: take another one right away
-                    alts.indices.firstOrNull { it != chosen && !DeadLinks.isDead(alts[it].url) }?.let { playUrl = alts[it].url; note = "Quelle gestört – spiele eine andere" }
-                }
+        if (sources.size > 1) {
+            alts = Sources.asVariants(sources, PlaylistStore.sourceNames)
+            val chosen = alts.indexOfFirst { it.url == url }.coerceAtLeast(0)
+            val sameLanguage = alts.indices.filter { alts[it].lang == alts[chosen].lang }
+            val cap = PlaybackPrefs.cap(ctx)
+            val best = sameLanguage[QualityLogic.order(sameLanguage.map { alts[it].quality }, cap).first()]
+            val rc = QualityLogic.rank(alts[chosen].quality)
+            // Quality chosen explicitly on the detail page takes precedence over the automatic mode
+            val vp = VariantPref.get(ctx, item.id)
+            // Explicitly chosen source (detail page, round 14) before explicitly chosen quality before automatic
+            val fixedSrc = vp.third?.let { l -> alts.indexOfFirst { it.label == l } }?.takeIf { it >= 0 }
+            val fixed = vp.first?.let { q -> sameLanguage.firstOrNull { alts[it].quality == q } }
+            if (fixedSrc != null && !DeadLinks.isDead(alts[fixedSrc].url)) {
+                playUrl = alts[fixedSrc].url
+            } else if (fixed != null) {
+                playUrl = alts[fixed].url
+            } else if (PlaybackPrefs.quality == QualityLogic.AUTO && rc > cap && QualityLogic.rank(alts[best].quality) <= cap) {
+                playUrl = alts[best].url
+                note = (alts[chosen].quality ?: "Diese Qualität") + " passt nicht zu diesem Gerät – spiele " + (alts[best].quality ?: "SD")
+            } else if (DeadLinks.isDead(url)) {
+                // chosen source is known to be broken: take another one right away
+                sameLanguage.firstOrNull { it != chosen && !DeadLinks.isDead(alts[it].url) }?.let { playUrl = alts[it].url; note = "Quelle gestört – spiele eine andere" }
             }
+            // Automatic recovery keeps the audio language of the selected source.
+            val selectedLanguage = alts.firstOrNull { it.url == playUrl }?.lang ?: alts[chosen].lang
+            alts = alts.filter { it.lang == selectedLanguage }
         }
         playing = PlayReq(title, playUrl, item.id, item.kind == Kind.LIVE, startMs, tmdb, season, ep, alts, note)
+    }
+
+    val playScope = rememberCoroutineScope()
+    var playLookup by remember { mutableStateOf<Job?>(null) }
+    fun start(item: Item, title: String, url: String, startMs: Long = 0L) {
+        playLookup?.cancel()
+        if (item.kind != Kind.MOVIE || item.id.startsWith("rec:")) {
+            startWithSources(item, title, url, startMs, emptyList())
+            return
+        }
+        playLookup = playScope.launch {
+            val sources = withContext(Dispatchers.Default) { Sources.alternatives(item, all) }
+            if (PlaylistStore.channels === all) startWithSources(item, title, url, startMs, sources)
+        }
     }
 
     // Area switched (tile, "Show all", sidebar): put the focus into the new content.

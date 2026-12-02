@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Home, Movies and Categories group matching movies from several playlists. One card opens the available qualities and named playlist sources. Selecting a playlist keeps its own entries.
 - Live TV reconnects sooner after a stream stalls, including when audio continues while the picture is frozen. Short connection errors are retried quietly.
 - Playlist loading and download startup no longer update diagnostics state concurrently with screen composition.
 - Published NexoTV releases use the NexoTV.apk filename. Builds in the fork check NexoTV releases by default.
