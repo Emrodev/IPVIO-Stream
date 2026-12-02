@@ -867,43 +867,48 @@ object PlaylistStore {
      * as before (then F17 and the old message). One Diagnostics line with the numbers when it had to shrink or stop.
      */
     private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?): () -> Unit {
-        val base = guard()
+        val j = job
         var flushedLast = false
+        var sinceGc = GC_EVERY
+        val rt = Runtime.getRuntime()
+        fun usedMb() = (rt.totalMemory() - rt.freeMemory()) / 1_000_000
+        // F24: on Android System.gc() normally does nothing (it only runs after runFinalization), so the heap use the general
+        // guard reads includes garbage. The database mode decides on the live heap: a real collection (Runtime.gc) before
+        // every decision, at most every GC_EVERY checks while the heap stays above DB_TIGHT (the runtime collects in between).
+        fun tightAfterGc(): Boolean {
+            if (!Mem.heapTight(DB_TIGHT)) return false
+            if (sinceGc < GC_EVERY) { sinceGc++; return false }
+            sinceGc = 0
+            rt.gc()
+            return Mem.heapTight(DB_TIGHT)
+        }
         return check@{
-            // F23: the database mode acts already at [DB_TIGHT] heap use (the general guard stops at 85 %), so a large block
-            // cannot run into an OutOfMemoryError before the episodes are moved or the window is made smaller
-            val tight = try {
-                base()
-                Mem.heapTight(DB_TIGHT) && run { System.gc(); Mem.heapTight(DB_TIGHT) }
-            } catch (e: ParseStop) {
-                true
+            if (j != null && !j.isActive) throw CancellationException("abgebrochen")
+            if (askRequested) throw AskAgain()
+            if (!tightAfterGc()) { flushedLast = false; return@check }
+            // T-108 (F22): first move the collected episodes to device storage (the parser does it right after this check);
+            // only when the live heap is still tight at the next decision, right after a move, is the window made smaller
+            if (spill != null && !flushedLast) {
+                spill.want = true
+                flushedLast = true
+                sinceGc = GC_EVERY   // decide again at the next check, after the move
+                if (spill.flushes == 0) Diag.note(CatalogModeLogic.spillLine(usedMb(), rt.maxMemory() / 1_000_000))
+                return@check
             }
-            if (!tight) { flushedLast = false; return@check }
-            run {
-                // T-108 (F22): first move the collected episodes to device storage (the parser does it right after this
-                // check); only when the heap is still tight at the next check, right after a move, is the window made smaller
-                if (spill != null && !flushedLast) {
-                    spill.want = true
-                    flushedLast = true
-                    if (spill.flushes == 0) {
-                        val rt = Runtime.getRuntime()
-                        Diag.note(CatalogModeLogic.spillLine((rt.totalMemory() - rt.freeMemory()) / 1_000_000, rt.maxMemory() / 1_000_000))
-                    }
-                    return@check
-                }
-                flushedLast = false
-                var ok = false
-                while (w.shrink()) {
-                    System.gc()
-                    if (!Mem.heapTight(DB_TIGHT)) { ok = true; break }
-                }
-                val rt = Runtime.getRuntime()
-                Diag.note(CatalogModeLogic.tightLine(ok, (rt.totalMemory() - rt.freeMemory()) / 1_000_000, rt.maxMemory() / 1_000_000,
-                    w.kept, w.total[0], w.shrunk))
-                if (!ok) throw ParseStop("Speicher")
+            flushedLast = false
+            var ok = false
+            while (w.shrink()) {
+                rt.gc()
+                if (!Mem.heapTight(DB_TIGHT)) { ok = true; break }
             }
+            sinceGc = GC_EVERY
+            Diag.note(CatalogModeLogic.tightLine(ok, usedMb(), rt.maxMemory() / 1_000_000, w.kept, w.total[0], w.shrunk))
+            if (!ok) throw ParseStop("Speicher")
         }
     }
+
+    /** T-108 (F24): checks (2,000 entries each) between two forced collections while the heap stays above [DB_TIGHT]. */
+    private const val GC_EVERY = 5
 
     /** T-108 (F23): heap use at which the database mode moves episodes or shrinks the window. */
     private const val DB_TIGHT = 0.75

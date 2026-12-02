@@ -43,6 +43,9 @@ CI: run 46816316317 (workflow_dispatch on 507a2e5, the code commit): unit tests 
 change): in the database mode the collected episodes are moved to a temporary file whenever the heap gets tight
 (`EpisodeSpill`, `EpisodeSpillDb`, test `EpisodeSpillTest`, B-057). Third log: one move, then OutOfMemoryError during the parse.
 F23: database-mode guard at 75 % heap, also while the series are built, OutOfMemoryError retried with the shown languages.
+Fourth log: "window at its minimum" at 205 MB used with 400 titles, 213 MB one second into the retry. F24: Android's
+System.gc() does not collect; the database-mode guard now runs Runtime.gc() before deciding. Open point (maintainer): the
+memory-mode guard (85 %, `PlaylistStore.guard`) has the same flaw and can report "too big" on garbage.
 Next: the maintainer loads the same list again and sends the log.
 
 Open points (next chat, in this order): the final device test of all T-108 stages (device steps of T-108b–g and the new
