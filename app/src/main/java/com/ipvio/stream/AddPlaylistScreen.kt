@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
 import android.content.ClipboardManager
 import android.content.Context
@@ -155,7 +156,9 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     ) {
     Row(
         Modifier.fillMaxSize()
-            .background(Brush.radialGradient(listOf(lerp(Bg, Accent1, 0.14f), Bg), radius = 1400f))
+            .background(Bg)
+            // T-119 (DESIGN.md 4.6): vignette (edges slightly darker) instead of a coloured glow
+            .background(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)), radius = 1400f))
             .padding(horizontal = if (compact) 10.dp else 28.dp, vertical = if (compact) 6.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 28.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -173,7 +176,10 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
             }
             // Many new users ask which link to enter: say clearly that the app brings no content of its own
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x14FFFFFF)).border(1.dp, Surf2, RoundedCornerShape(DS.RadiusM)).padding(10.dp),
+                // T-119 (DESIGN.md 4.3): notice = accent stripe on the left, no surface or frame
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard))
+                    .drawBehind { drawRect(Accent1, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
+                    .padding(start = 14.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text("Wichtig zu wissen", color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -290,11 +296,11 @@ val InstantSpec = object : androidx.compose.foundation.gestures.BringIntoViewSpe
 /** Card with instructions: enter the playlist conveniently on the phone instead of with the remote. */
 @Composable
 private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
-    val shape = RoundedCornerShape(DS.RadiusXl)
+    val shape = RoundedCornerShape(DS.RadiusPanel)
     var bigQr by remember { mutableStateOf(false) }
     // The card scrolls (the focused QR code brings the rest into view), so nothing is cut off on small screens
     Column(
-        modifier.fillMaxHeight().clip(shape).background(Surf).border(2.dp, Surf2, shape).verticalScroll(rememberScrollState()).padding(22.dp),
+        modifier.fillMaxHeight().clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text("Einfacher mit dem Handy", color = Accent2, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -305,20 +311,24 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
         if (address == null) {
             Text(
                 "Die Übertragung vom Handy ist gerade nicht verfügbar. Das Gerät muss mit dem WLAN verbunden sein.",
-                color = Color(0xFFFFB86B), fontSize = 17.sp, lineHeight = 24.sp
+                color = DS.Gold, fontSize = 17.sp, lineHeight = 24.sp
             )
-        } else {
+        } else Column(
+            // T-119 (DESIGN.md 4.3): numbers joined by a thin line; the rows between the steps are indented to the text
+            Modifier.drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (size.height - 48.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Step(1, "Handy mit demselben WLAN verbinden wie dieses Gerät.")
             Step(2, "Im Browser des Handys diese Adresse öffnen:")
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 40.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(DS.RadiusM)).background(Bg).padding(horizontal = 18.dp, vertical = 12.dp)
+                    Modifier.weight(1f).clip(RoundedCornerShape(DS.RadiusField)).background(Bg).padding(horizontal = 18.dp, vertical = 12.dp)
                 ) {
                     Text(address, color = Accent2, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 }
                 var qf by remember { mutableStateOf(false) }
                 Column(
-                    Modifier.clip(RoundedCornerShape(DS.RadiusM)).border(if (qf) 3.dp else 0.dp, Color.White, RoundedCornerShape(DS.RadiusM))
+                    Modifier.clip(RoundedCornerShape(DS.RadiusCard)).border(if (qf) DS.PictureFocusBorder else 0.dp, DS.FocusFill, RoundedCornerShape(DS.RadiusCard))
                         .onFocusChanged { qf = it.isFocused }.clickable { bigQr = true }.padding(4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -328,7 +338,7 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
             }
             Step(3, "Den Code von hier eingeben:")
             Row(
-                Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Bg).padding(horizontal = 18.dp, vertical = 10.dp),
+                Modifier.padding(start = 40.dp).clip(RoundedCornerShape(DS.RadiusField)).background(Bg).padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -341,7 +351,7 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
     if (bigQr && address != null) Dialog(onDismissRequest = { bigQr = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val close = remember { FocusRequester() }
         LaunchedEffect(Unit) { delay(100); runCatching { close.requestFocus() } }
-        Box(Modifier.fillMaxSize().background(Color(0xE6000000)).clickable { bigQr = false }.focusRequester(close).focusable(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f)).clickable { bigQr = false }.focusRequester(close).focusable(), contentAlignment = Alignment.Center) {
             Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
                 QrImage(address, 440.dp)
                 Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -361,10 +371,11 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
 private fun Step(n: Int, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
         Box(
-            Modifier.size(28.dp).clip(RoundedCornerShape(50)).background(Accent1),
+            Modifier.size(28.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Surf)
+                .border(DS.Line, Accent1, RoundedCornerShape(DS.RadiusPillPercent)),
             contentAlignment = Alignment.Center
         ) {
-            Text(n.toString(), color = OnAccent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(n.toString(), color = Accent1, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Text(text, color = Color.White, fontSize = 17.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 2.dp))
     }
