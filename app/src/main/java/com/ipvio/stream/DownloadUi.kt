@@ -348,7 +348,11 @@ private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((Download
         if (playable) titleMod = titleMod.clickable { onPlay?.invoke(r) }
         Column(titleMod) {
             Text(raw = true, text = r.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(status + "  ·  " + SettingsLogic.fmtBytes(r.bytes), color = Muted, fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // T-127 (DESIGN.md 4.5): ring that fills while it loads or is paused
+                if (r.state == DownloadState.DOWNLOADING || r.state == DownloadState.STOPPED) ProgressRing(r.percent / 100f, ringSize = 18.dp)
+                Text(status + "  ·  " + SettingsLogic.fmtBytes(r.bytes), color = Muted, fontSize = 13.sp)
+            }
         }
         // Queue actions. Pause and resume are one button (same place in the row), so the focus stays on it when the label changes
         if (r.state == DownloadState.COMPLETED && onPlay != null && !r.missing) PillButton("Abspielen", light = true) { onPlay(r) }

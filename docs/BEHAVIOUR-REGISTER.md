@@ -492,3 +492,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `val freshLook = LookDefaultsLogic.isFreshInstall(` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps: see `docs/tasks/T-126-design-stage-c-default-background.md`.
 - Status: not device tested.
+
+### B-084 Season numbers and download ring (T-127)
+
+- Expected: the season list on a series page shows round numbers; Right or OK on a number shows that season and jumps to its first episode, Left from the episodes returns to the numbers. The download list shows a filling ring in front of the status while a download runs or is paused.
+- Marker: `private fun SeasonEntry(season: Int, selected: Boolean, modifier: Modifier, onRight: () -> Unit)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `fun ProgressRing(fraction: Float` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
+- Test steps: see `docs/tasks/T-127-design-stage-c-seasons-ring.md`.
+- Status: not device tested.
