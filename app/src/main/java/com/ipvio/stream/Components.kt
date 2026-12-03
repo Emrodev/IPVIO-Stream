@@ -222,7 +222,7 @@ fun PosterCard(
             Box(Modifier.align(Alignment.TopStart).padding(8.dp)) {
                 // Broken (on playback "no longer available" or failed several times): warning icon instead of artwork
                 // kindBadge = false inside a list whose heading already names the kind (search results)
-                if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) Badge("Gestört", DS.Scrim, DS.Gold, AIcon.Warning) else if (kindBadge) Badge(kindLabel(item.kind), DS.Scrim)
+                if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) Badge("Gestört", DS.Scrim, DS.Warning, AIcon.Warning) else if (kindBadge) Badge(kindLabel(item.kind), DS.Scrim)
             }
             qualityOf(item)?.let { Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { QualityBadge(it) } }
             m?.rating?.let {
@@ -275,7 +275,7 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
             Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { Badge("LIVE", DS.Scrim, DS.LiveRed) }
             if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd).padding(10.dp), 20.dp)
             else qualityOf(item)?.let { Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { QualityBadge(it) } }
-            if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Gold, Modifier.align(Alignment.BottomEnd).padding(8.dp), 20.dp)
+            if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Warning, Modifier.align(Alignment.BottomEnd).padding(8.dp), 20.dp)
         }
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(raw = true, text = item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

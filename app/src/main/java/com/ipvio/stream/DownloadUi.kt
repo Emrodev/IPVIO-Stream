@@ -93,7 +93,7 @@ fun VodDownloadButton(item: Item, url: String, h: Int) {
                 else -> askNotice = true
             }
         }
-        if (message.isNotEmpty()) Text(message, color = DS.Danger, fontSize = 14.sp)
+        if (message.isNotEmpty()) Text(message, color = DS.Error, fontSize = 14.sp)
     }
     if (askNotice) Dialog(onDismissRequest = { askNotice = false }) {
         Column(
@@ -268,7 +268,7 @@ fun DownloadsSettings(ctx: Context) {
             }
         }
     }
-    moveMsg?.let { Text(it, color = DS.Danger, fontSize = 14.sp) }
+    moveMsg?.let { Text(it, color = DS.Error, fontSize = 14.sp) }
     SelectRow("Automatisch löschen", if (autoIdx == 0) "Aus" else Lang.tr("{0} Tage").replace("{0}", dayChoices[autoIdx].toString()),
         listOf("Aus", "14 Tage", "30 Tage", "90 Tage"), autoIdx, active = autoIdx > 0) { i ->
         autoIdx = i

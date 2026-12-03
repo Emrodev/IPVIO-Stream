@@ -277,11 +277,11 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
             Column {
                 Text(
                     if (shown.isEmpty()) "Bitte mindestens eine Sprache wählen." else "Gewählt: " + nf.format(ask.titlesOf(shown)) + " Titel",
-                    color = if (shown.isEmpty()) DS.Danger else Color.White, fontSize = 15.sp
+                    color = if (shown.isEmpty()) DS.Error else Color.White, fontSize = 15.sp
                 )
                 if (shown.isNotEmpty()) Text(
                     if (fits) "Passt in den Speicher dieses Geräts." else "Sehr groß für dieses Gerät – das Laden kann lange dauern.",
-                    color = if (fits) Accent2 else DS.Gold, fontSize = 13.sp
+                    color = if (fits) Accent2 else DS.Warning, fontSize = 13.sp
                 )
             }
         }

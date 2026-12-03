@@ -71,7 +71,7 @@ private fun RecordingsList(ctx: Context) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text((if (f.running) "● " else "") + f.title, color = if (f.running) DS.Danger else Color.White, fontSize = 17.sp,
+                    Text((if (f.running) "● " else "") + f.title, color = if (f.running) DS.Error else Color.White, fontSize = 17.sp,
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true)
                     Text(
                         listOf(f.channel, dayLabel(f.startMs / 1000) + " " + hhmm(f.startMs / 1000), (f.bytes / (1024 * 1024)).toString() + " MB").filter { it.isNotBlank() }.joinToString("  ·  "),

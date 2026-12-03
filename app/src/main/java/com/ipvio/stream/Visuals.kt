@@ -133,6 +133,30 @@ private fun Modifier.ghostOutline(): Modifier = this.drawBehind {
     )
 }
 
+/**
+ * T-125 (DESIGN.md 4.5): error state, large text on the left. Same content as [EmptyState] (icon, title, text, action),
+ * no ghost posters. DESIGN.md also wants an error code in grey; none of the callers has one yet.
+ */
+@Composable
+fun ErrorState(
+    title: String, text: String, modifier: Modifier = Modifier,
+    action: String? = null, actionModifier: Modifier = Modifier, onAction: (() -> Unit)? = null
+) {
+    Column(
+        modifier.widthIn(max = dpx(900)).padding(dpx(24)),
+        horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(dpx(14))
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
+            AppIcon(AIcon.Warning, DS.Warning, size = dpx(40))
+            Text(title, color = Tok.TextHi, fontSize = spx(38), fontWeight = FontWeight.Bold)
+        }
+        Text(text, color = Tok.TextLow, fontSize = spx(19), lineHeight = spx(27))
+        if (action != null && onAction != null) Row(Modifier.padding(top = dpx(8))) {
+            HeroButton(action, AIcon.Right, true, actionModifier, 48) { onAction() }
+        }
+    }
+}
+
 /** Empty or faulty area: icon, title, explanation and (optionally) an action that helps further. */
 @Composable
 fun EmptyState(

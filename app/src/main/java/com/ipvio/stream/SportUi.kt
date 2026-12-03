@@ -186,9 +186,9 @@ internal fun MatchStatus(g: SportData.Game, big: Boolean = false) {
                 Text(raw = true, text = statusText(g), color = Tok.TextHi, fontSize = fs, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             3, 4 -> Box(
-                Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, if (k == 3) DS.Gold else DS.Danger, RoundedCornerShape(DS.RadiusBadge))
+                Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, if (k == 3) DS.Warning else DS.Error, RoundedCornerShape(DS.RadiusBadge))
                     .padding(horizontal = dpx(8), vertical = dpx(2))
-            ) { Text(raw = true, text = statusText(g), color = if (k == 3) DS.Gold else DS.Danger, fontSize = fs, fontWeight = FontWeight.Bold) }
+            ) { Text(raw = true, text = statusText(g), color = if (k == 3) DS.Warning else DS.Error, fontSize = fs, fontWeight = FontWeight.Bold) }
             2 -> Text(raw = true, text = statusText(g), color = Muted, fontSize = fs, fontWeight = FontWeight.Bold, maxLines = 1)
             else -> Text(raw = true, text = statusText(g), color = Accent2, fontSize = fs, fontWeight = FontWeight.Bold, maxLines = 1)
         }
@@ -461,7 +461,11 @@ internal fun HubLoading(text: String = "Lade Daten …") {
 /** Empty, no-result or error state of an area (always with a way out if one exists). */
 @Composable
 internal fun HubEmpty(icon: AIcon, title: String, text: String, action: String? = null, actionModifier: Modifier = Modifier, onAction: (() -> Unit)? = null) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    // T-125: a failed load (warning icon) is an error state: large text on the left
+    if (icon == AIcon.Warning) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        ErrorState(title, text, action = action, actionModifier = actionModifier, onAction = onAction)
+    }
+    else Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         EmptyState(icon, title, text, action = action, actionModifier = actionModifier, onAction = onAction)
     }
 }
@@ -530,7 +534,7 @@ internal fun EventMark(type: String) {
     Box(Modifier.width(dpx(26)), contentAlignment = Alignment.Center) {
         when {
             t.contains("yellow") -> Box(Modifier.size(dpx(12), dpx(16)).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Gold))
-            t.contains("red card") -> Box(Modifier.size(dpx(12), dpx(16)).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Danger))
+            t.contains("red card") -> Box(Modifier.size(dpx(12), dpx(16)).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Error))
             t.contains("goal") || t.contains("touchdown") || t.contains("penalty - scored") -> AppIcon(AIcon.Dot, Accent2, size = dpx(18))
             t.contains("substitution") -> AppIcon(AIcon.Refresh, Muted, size = dpx(16))
             else -> {}

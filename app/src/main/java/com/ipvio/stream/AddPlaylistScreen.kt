@@ -231,7 +231,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 }
                 Text(BACKUP_HINT, color = Muted, fontSize = 15.sp)
             }
-            PlaylistStore.error?.let { Text(it, color = DS.Danger, fontSize = 14.sp, lineHeight = 18.sp) }
+            PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = 14.sp, lineHeight = 18.sp) }
             // #90: some providers reject the VLC user-agent (403); this playlist can send the app's own identifier instead
             var nativeUa by remember { mutableStateOf(false) }
             // #75: box model for portals that accept only certain models (pressed again for the next one)
@@ -311,7 +311,7 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
         if (address == null) {
             Text(
                 "Die Übertragung vom Handy ist gerade nicht verfügbar. Das Gerät muss mit dem WLAN verbunden sein.",
-                color = DS.Gold, fontSize = 17.sp, lineHeight = 24.sp
+                color = DS.Warning, fontSize = 17.sp, lineHeight = 24.sp
             )
         } else Column(
             // T-119 (DESIGN.md 4.3): numbers joined by a thin line; the rows between the steps are indented to the text
@@ -407,7 +407,7 @@ internal fun HostHealthLine(addr: String) {
     HostFailover.healthVersion   // recompose when the state changes
     val h = HostFailoverLogic.normalize(addr)?.let { HostFailover.health(it) } ?: return
     // Symbols are drawn (AppIcons), the dictionary texts contain none (I18nCoreTest.noEmojisInDictionaries)
-    val color = if (h.ok) Accent2 else DS.Danger
+    val color = if (h.ok) DS.Success else DS.Error
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         AppIcon(if (h.ok) AIcon.Check else AIcon.Close, color, size = 16.dp)
         if (h.ok) Text("Erreichbar", color = color, fontSize = 14.sp)

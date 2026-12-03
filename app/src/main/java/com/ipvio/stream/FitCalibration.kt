@@ -62,7 +62,7 @@ fun FitCalibration(onDone: () -> Unit) {
                 val dx = size.width * General.fitX / 100f
                 val dy = size.height * General.fitY / 100f
                 // Outer edge of the picture (what the TV might cut off)
-                drawRect(DS.Danger, Offset.Zero, size, style = Stroke(2.dp.toPx()))
+                drawRect(DS.Error, Offset.Zero, size, style = Stroke(2.dp.toPx()))
                 // Safe frame at the current margin
                 val tl = Offset(dx + 3.dp.toPx(), dy + 3.dp.toPx())
                 val sz = Size(size.width - 2 * dx - 6.dp.toPx(), size.height - 2 * dy - 6.dp.toPx())

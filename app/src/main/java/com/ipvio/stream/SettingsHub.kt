@@ -396,7 +396,7 @@ internal fun PinPad(title: String, hint: String?, error: String?, onSubmit: (Str
             repeat(4) { i ->
                 Box(Modifier.size(22.dp).clip(CircleShape).background(if (i < pin.length) Accent2 else DS.Overlay3))
             }
-            if (error != null) Text(error, color = DS.Danger, fontSize = 15.sp)
+            if (error != null) Text(error, color = DS.Error, fontSize = 15.sp)
         }
         val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "ESC")
         keys.chunked(3).forEach { row ->
@@ -514,7 +514,7 @@ private fun GeneralPage(ctx: Context) {
             IconLabel(
                 if (granted) AIcon.Check else AIcon.Warning,
                 if (granted) "Berechtigung erteilt" else "Berechtigung „Über anderen Apps einblenden“ fehlt",
-                if (granted) Accent2 else DS.Gold, 15.sp, iconSize = 16.dp, maxLines = 2
+                if (granted) DS.Success else DS.Warning, 15.sp, iconSize = 16.dp, maxLines = 2
             )
             if (!granted) SmallPill("Einstellung öffnen") { openOverlaySettings(ctx) }
             SmallPill("Prüfen") { tick++; reportOverlayState(ctx) }
@@ -870,7 +870,7 @@ private fun DesignPage(ctx: Context) {
             if (slot == 1 && Look.custom2 >= 0) PillButton("Automatisch") { save(custom2 = -1) }
         }
         if (Look.custom2 >= 0 && ThemeMath.contrast(Look.custom2, Look.BGS[Look.bgIdx.coerceIn(0, Look.BGS.lastIndex)].bg) < 3.0) {
-            Text("Farbe 2 ist auf diesem Hintergrund schwer lesbar.", color = DS.Gold, fontSize = 15.sp)
+            Text("Farbe 2 ist auf diesem Hintergrund schwer lesbar.", color = DS.Warning, fontSize = 15.sp)
         }
         Hint("Farbe 1 färbt Knöpfe, Balken und markierte Flächen – die Schrift darauf wird automatisch hell oder dunkel, damit sie lesbar bleibt. Farbe 2 färbt Hervorhebungen, Rahmen und farbige Schrift. „Automatisch“ berechnet Farbe 2 passend zu Farbe 1.")
     }
@@ -1003,7 +1003,7 @@ private fun DiagPage(ctx: Context) {
             Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Gold, fontSize = 16.sp)
+            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)
             else {
                 Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
                 val addr = "http://$ip:${server.port}/transfer"
@@ -1162,7 +1162,7 @@ private fun GenresFilterBlock(ctx: Context) {
     val vod = remember(all) { all.count { it.kind != Kind.LIVE } }
     if (!Classifier.supported(vod)) Hint("Deine Bibliothek ist für automatische Genres zu groß (über 60.000 Filme und Serien). Es werden die Kategorien deines Anbieters verwendet. Blende unter „Playlists“ > „Sprachen der Inhalte“ Sprachen aus, die du nicht brauchst – dann passt es wieder.")
     Hint("Automatische Genres sortieren Titel nach Genre (Anime = Animation aus Japan). Beim ersten Mal dauert das einige Minuten, danach ist alles gespeichert. Aus = die Kategorien deines Anbieters in der Reihenfolge deines Anbieters. In der Ansicht „Kategorien“ kannst du jederzeit zwischen beiden wechseln.")
-    if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = DS.Danger, fontSize = 15.sp)
+    if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = DS.Error, fontSize = 15.sp)
     if (Classifier.running) Text("${Classifier.phase} werden geladen … ${Classifier.progress} / ${Classifier.total}", color = Accent2, fontSize = 15.sp)
 }
 
@@ -1345,8 +1345,8 @@ private fun LanguageFilterSection(ctx: Context) {
         val t = PlaylistStore.totalBytes
         val pct = if (t > 0) "  " + (PlaylistStore.bytesRead * 100 / t).coerceIn(0, 100) + " %" else ""
         Text(Lang.tr("Sprachauswahl wird angewendet …") + pct, color = Accent2, fontSize = 15.sp, raw = true)
-    } else if (PlaylistStore.error == PlaylistStore.MSG_TOO_BIG) Text(PlaylistStore.MSG_TOO_BIG, color = DS.Danger, fontSize = 15.sp)
-    if (big) Text("Diese Auswahl ist sehr groß für dieses Gerät – das Laden kann lange dauern.", color = DS.Gold, fontSize = 15.sp)
+    } else if (PlaylistStore.error == PlaylistStore.MSG_TOO_BIG) Text(PlaylistStore.MSG_TOO_BIG, color = DS.Error, fontSize = 15.sp)
+    if (big) Text("Diese Auswahl ist sehr groß für dieses Gerät – das Laden kann lange dauern.", color = DS.Warning, fontSize = 15.sp)
     val mine = Lang.code()
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PillButton("Nur meine Sprache") { edit(list.map { it.first }.filter { it != mine && it != LangTagLogic.UNKNOWN }.toSet()) }
@@ -1355,7 +1355,7 @@ private fun LanguageFilterSection(ctx: Context) {
     }
     @Composable
     fun ApplyRow() {
-        if (warn) Text("Mindestens eine Sprache muss sichtbar bleiben.", color = DS.Danger, fontSize = 15.sp)
+        if (warn) Text("Mindestens eine Sprache muss sichtbar bleiben.", color = DS.Error, fontSize = 15.sp)
         if (changed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PillButton("Übernehmen und laden", light = true, icon = AIcon.Check) { apply() }
             PillButton("Verwerfen") { edit(hidden) }
@@ -1441,7 +1441,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
                 val nb = PlaylistStore.backups(ctx, pl.url).size
                 if (nb > 0) Text("Backup-Server: $nb", color = Muted, fontSize = 13.sp, maxLines = 1)
                 val down = PlaylistStore.downServers(ctx, pl.url)
-                if (down.isNotEmpty()) Text("Nicht erreichbar: " + down.joinToString(", "), color = DS.Danger, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (down.isNotEmpty()) Text("Nicht erreichbar: " + down.joinToString(", "), color = DS.Error, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             // Reload and Edit; everything else is in the edit window (T-048)
             if (PlaylistStore.reloadingOther == pl.url) Text("Wird neu geladen …", color = Accent2, fontSize = 14.sp)
@@ -1456,7 +1456,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
             SmallPill("Bearbeiten") { editing = i }
         }
     }
-    PlaylistStore.extraError?.let { Text(it, color = DS.Danger, fontSize = 15.sp) }
+    PlaylistStore.extraError?.let { Text(it, color = DS.Error, fontSize = 15.sp) }
     if (editing in PlaylistStore.lists.indices) PlaylistEditDialog(ctx, editing, scope, onAdd) { editing = -1 }
     // T-082: edit the playlists (name, main server, backup servers, content) on the phone
     var phoneEdit by remember { mutableStateOf(false) }
@@ -1467,7 +1467,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     }
     // T-100: live status of the reload right below the buttons (the full loading screen does not appear while a list is shown)
     PlaylistLoadInline()
-    PlaylistStore.refreshError?.let { Text(Lang.tr("Aktualisierung fehlgeschlagen: {0}").replace("{0}", Lang.tr(it)), color = DS.Danger, fontSize = 15.sp, raw = true) }
+    PlaylistStore.refreshError?.let { Text(Lang.tr("Aktualisierung fehlgeschlagen: {0}").replace("{0}", Lang.tr(it)), color = DS.Error, fontSize = 15.sp, raw = true) }
     // Stored list broken or incomplete (e.g. a cut-off download): forget everything stored and download it again
     if (PlaylistStore.lists.isNotEmpty()) {
         ConfirmPill("Playlist komplett neu laden") { scope.launch { PlaylistStore.reloadFromScratch(ctx) } }
@@ -1698,7 +1698,7 @@ private fun ApiKeysPhoneEntry(ctx: Context, onKeys: (Map<String, String>) -> Uni
             Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Gold, fontSize = 16.sp)
+            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)
             else {
                 Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
                 val addr = "http://$ip:${server.port}/keys"

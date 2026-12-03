@@ -93,7 +93,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     Field(id1, { id1 = it; addressErr = null }, "Device ID (optional)")
                     Field(id2, { id2 = it; addressErr = null }, "Device ID 2 (optional)")
                 }
-                StatusLine(addressErr, color = DS.Danger, fontSize = 15.sp)
+                StatusLine(addressErr, color = DS.Error, fontSize = 15.sp)
                 SelectRow("Inhalt der Playlist", PlaylistMode.labels[mode], PlaylistMode.labels, mode, active = mode != PlaylistMode.ALL) { mode = it }
                 // T-051 (23 Nov 2026): can be switched on again; the section menus load playlists the same way
                 if (!isActive) {
@@ -108,7 +108,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     BackupFields(backups)
                     PillButton("+ Backup-Server") { backups.add("") }
                     Hint(BACKUP_HINT)
-                    StatusLine(backupErr, color = DS.Danger, fontSize = 15.sp)
+                    StatusLine(backupErr, color = DS.Error, fontSize = 15.sp)
                 }
                 // Actions (not part of the draft)
                 if (!isActive) PillButton("Zur Hauptliste machen", modifier = Modifier.fillMaxWidth(), light = true) {

@@ -43,7 +43,7 @@ internal fun ListImportPage(ctx: Context) {
     PillButton("Datei vom Gerät wählen", light = true, icon = AIcon.Download) {
         try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
     }
-    if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = DS.Gold, fontSize = 15.sp)
+    if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = DS.Warning, fontSize = 15.sp)
 
     var serving by remember { mutableStateOf(false) }
     // Which panel the running server shows: the list upload or the Trakt sign-in (own button)
@@ -71,7 +71,7 @@ internal fun ListImportPage(ctx: Context) {
             Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Gold, fontSize = 16.sp)
+            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)
             else {
                 Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
                 if (!traktMode) {
