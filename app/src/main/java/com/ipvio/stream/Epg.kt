@@ -132,7 +132,8 @@ object Xmltv {
                 // Short pause: the first frame of the home screen comes first
                 if (delayMs > 0) kotlinx.coroutines.delay(minOf(delayMs, 1_500L))
                 val t0 = System.currentTimeMillis()
-                val d = runCatching { file.inputStream().buffered(1 shl 16).use { EpgCacheLogic.read(it) { Mem.heapTight(0.70) } } }.getOrNull()
+                val g = memGate()
+                val d = runCatching { file.inputStream().buffered(1 shl 16).use { EpgCacheLogic.read(it) { g.tight(0.70) } } }.getOrNull()
                 if (d != null && d.urlsKey == uk && d.progs.isNotEmpty()) {
                     publish(d.progs, d.redirect, d.byItem, d.truncated, null)
                     memKey = uk; memSig = d.channelSig; memAt = d.savedAt
@@ -207,6 +208,15 @@ object Xmltv {
         return ch to shows
     }
 
+    /**
+     * T-108 (F39): memory check of the guide reads. On Android System.gc() normally does not collect, so the heap use includes
+     * garbage; the check decides after a real collection, forced at most every 5 s ([GcGate]).
+     */
+    private fun memGate(): GcGate {
+        val rt = Runtime.getRuntime()
+        return GcGate(5_000L, { (rt.totalMemory() - rt.freeMemory()).toDouble() / rt.maxMemory() }, { System.nanoTime() / 1_000_000 }, { rt.gc() })
+    }
+
     /** Puts a guide on screen (network or stored copy) and sets the status line. */
     private fun publish(m: Map<String, List<EpgEntry>>, red: Map<String, String>, bi: Map<String, String>, cut: Boolean, err: String?) {
         progs.clear()
@@ -248,6 +258,7 @@ object Xmltv {
             p.setInput(ins, null)
             val now = System.currentTimeMillis() / 1000
             val pool = StringPool()
+            val gate = memGate()
             var seen = 0
             var ev = p.eventType
             while (ev != XmlPullParser.END_DOCUMENT) {
@@ -298,7 +309,9 @@ object Xmltv {
                         if (l.size < MAX_PER_CHANNEL + pd * 48) l.add(EpgEntry(pool.of(title), shortDesc(desc), s, e))
                     }
                     // Memory is getting tight: stop and keep what has been read so far (better gaps in the program than a crash)
-                    if (++seen % 5000 == 0 && Mem.heapTight(0.70)) { truncated = true; return }
+                    // T-108 (F39): decided after a real collection (GcGate, as the playlist guards since F26): garbage counted as
+                    // used memory cut the guide on a weak device ("truncated, memory tight", 3,048 of 3,062 channels)
+                    if (++seen % 5000 == 0 && gate.tight(0.70)) { truncated = true; return }
                 }
                 ev = p.next()
             }
