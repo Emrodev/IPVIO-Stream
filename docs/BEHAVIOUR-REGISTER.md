@@ -545,3 +545,11 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `?: run { releaseCaches(c); releaseGuide(); readWindow(budget) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: test build with the large list, data cleared; add the playlist and wait until the guide is loaded (the guide line on the Diagnostics page shows the loaded channels); reload the playlist. Log: "memory keeps N titles … while the playlist is read again", no "window at its minimum, load stopped", no "load failed", then "window of N titles read from the new database" (ideally without "quarter budget"). If "TV guide freed from memory while reading" appears, Live TV shows the guide again within about 10 s after the reload. Cancel a second reload halfway: the stored list and the guide come back.
 - Status: not device tested.
+
+### B-063 Automatic device test: test build only (T-110)
+
+- Expected: the release app ignores the start extra `autotest` and never loads a playlist by itself. The test build runs the T-108 sequence only when started by `tools/device-test/t108-autotest.sh`, and reads the playlist address only from its private file, which it deletes at once.
+- Marker: `if (!BuildConfig.DEBUG) return` in `app/src/main/java/com/ipvio/stream/AutoTest.kt`
+- Marker: `AutoTest.maybeStart(this, intent)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps: run the script against the test APK: report with RESULT lines. Release build: `adb shell am start -n com.ipvio.stream/com.ipvio.stream.MainActivity --es autotest 1`: the app starts normally, no load, no files `autotest-*` in its folder.
+- Status: not device tested.

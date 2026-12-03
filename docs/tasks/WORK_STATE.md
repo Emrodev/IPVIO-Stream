@@ -1,6 +1,10 @@
 Last update: 2026-12-03 (T-108: device tests on the maintainer's emulator, fixes F21–F37, review R0–R9; T-109 planned and approved). Read `CLAUDE.md` first, then this file.
 
-## HANDOFF 2026-12-03, later (T-108 F37 after the F36 device test) – read this first
+## HANDOFF 2026-12-03, T-110 (automatic device test) – read this first
+
+Maintainer was tired of manual test rounds: **T-110** (decision "one command on the PC"): `tools/device-test/t108-autotest.sh` + `AutoTest.kt` (test build only) + `AutoTestLogic.kt` (`AutoTestLogicTest`). Same branch `feature/T-108-playlist-database`, no PR. Task file `docs/tasks/T-110-device-autotest.md`. **Next step:** maintainer puts the address into `~/.ipvio-autotest-url`, runs the script (it takes the newest green CI run), sends `autotest-report-<date>.txt`. Next free task ID: **T-111**.
+
+## HANDOFF 2026-12-03, later (T-108 F37 after the F36 device test)
 
 Branch **`feature/T-108-playlist-database`**, no pull request, no merge. Maintainer log of run 47084358817 (F36): the first load
 worked (download ~1.5 min, parse 182 s, database write 64 s, 110,727 titles in memory). The reload printed the F36 line, but its
@@ -63,7 +67,7 @@ several shown playlists / sublists never use the database mode (F7, known limit)
 
 **Checks:** 939 JVM tests (every class that compiles without Android, incl. org.json) green locally (Kotlin 2.0.21 compiler of
 the Gradle installation; script in the session scratchpad, not in the repo); behaviour check 149 markers, 0 missing;
-English check clean; CI green on 4636616. **No device test of F36.** Next free task ID: **T-110** (T-109 is taken).
+English check clean; CI green on 4636616. **No device test of F36.** Next free task ID: **T-111** (T-109, T-110 are taken).
 
 
 ## HANDOFF 2026-12-02 (T-108 F10, E19/E20, E16) – read this first

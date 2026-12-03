@@ -191,6 +191,12 @@ object Xmltv {
         }
     }
 
+    /** T-110 (automatic device test): a guide load or read is running. */
+    val busy: Boolean get() = job?.isActive == true
+
+    /** T-110 (automatic device test): the shown guide was cut for memory. */
+    val cut: Boolean get() = truncated
+
     /**
      * T-108 (F37): frees the guide held in memory (the stored copy in the cache folder stays) when a database-mode read
      * runs out of memory. The next [start] reads the stored copy again. Returns the channels and shows freed (0, 0 = none).

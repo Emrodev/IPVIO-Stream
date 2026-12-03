@@ -81,6 +81,12 @@ Not planned now: instrumented tests on an emulator in CI.
 
 `PlayerLogic.kt` imports Media3. Therefore `PlayerLogicTest`, `PlayerBufferTest` and `CoreLogicTest` depend on Media3 classes. The audit could not run them outside Gradle. Detaching `PlayerLogic` from Media3 is a prerequisite for splitting `PlayerScreen.kt` (P5). All other `*Logic.kt` files have no Android imports.
 
+## Automatic device test (T-110, test build)
+
+`tools/device-test/t108-autotest.sh` runs the T-108 device sequence on an emulator or device with one command (add a large playlist,
+guide, favorite from the database, reload, cancelled reload, restart) and writes `autotest-report-<date>.txt`. Address in
+`~/.ipvio-autotest-url`. Details: `docs/tasks/T-110-device-autotest.md`. Checks: `AutoTestLogic.kt` (`AutoTestLogicTest`).
+
 ## Only meaningful on a device
 
 Unit tests cannot cover these. Each needs a test step for the maintainer after a change:
