@@ -3,6 +3,9 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 
 
 
+## UPDATE 2026-12-03 (T-120, stage B package 7a: dialogs)
+Branch `ui/stage-b-7a-dialogs` (from `ui/redesign`), task `docs/tasks/T-120-design-stage-b-dialogs.md`. Changed: `UpdatePrompt.kt`, `WhatsNew.kt`, `PhoneEdit.kt`, `RemoteUi.kt`, `LoadingOverlay.kt`, `DriveUi.kt`, `VpnSettings.kt`, `TransferUi.kt`, `LiveSettingsUi.kt` (look only). Not changed by the playlist branches (checked). Not built, not device tested. No pull request yet. Packages 1 to 6 and 7a are on their own branches, not merged into `ui/redesign`. Next: package 7b (GuideSearch, FitCalibration, MultiView, DualView, Sidebar, T-121, B-078).
+
 ## UPDATE 2026-12-03 (redesign branch)
 **Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
 - `ui/redesign` starts from `dev` and holds T-112 and T-113.

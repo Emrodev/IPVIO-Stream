@@ -381,6 +381,14 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
 - Status: not device tested.
 
+### B-077 Dialogs and language list with the new look (T-120)
+
+- Expected: update, what's new, phone edit, remote and slow-load windows have 22 dp corners and a thin line. In the language list the focused row is white with dark text; chosen languages keep the accent surface. Warnings are gold, errors red. Behaviour unchanged.
+- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, Accent1, 0.18f) else Surf, focusTween(), label = "langBg")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `.background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(32.dp)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
+- Test steps: see `docs/tasks/T-120-design-stage-b-dialogs.md`.
+- Status: not device tested.
+
 ### B-070 One focus look for the shared controls and cards (T-113)
 
 Numbered B-070 because B-046 to B-063 are used on the open playlist branches.

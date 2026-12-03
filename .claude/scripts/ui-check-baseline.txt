@@ -14,7 +14,6 @@ color app/src/main/java/com/ipvio/stream/DetailScreen.kt 11
 radius app/src/main/java/com/ipvio/stream/DetailScreen.kt 4
 color app/src/main/java/com/ipvio/stream/DownloadUi.kt 7
 radius app/src/main/java/com/ipvio/stream/DownloadUi.kt 2
-color app/src/main/java/com/ipvio/stream/DriveUi.kt 2
 color app/src/main/java/com/ipvio/stream/Dropdown.kt 10
 radius app/src/main/java/com/ipvio/stream/Dropdown.kt 1
 color app/src/main/java/com/ipvio/stream/DualView.kt 4
@@ -32,14 +31,10 @@ radius app/src/main/java/com/ipvio/stream/HomeScreen.kt 3
 color app/src/main/java/com/ipvio/stream/ListImportUi.kt 4
 color app/src/main/java/com/ipvio/stream/LiveNow.kt 4
 radius app/src/main/java/com/ipvio/stream/LiveNow.kt 3
-color app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt 2
 color app/src/main/java/com/ipvio/stream/LiveTab.kt 7
 radius app/src/main/java/com/ipvio/stream/LiveTab.kt 1
-color app/src/main/java/com/ipvio/stream/LoadingOverlay.kt 1
-radius app/src/main/java/com/ipvio/stream/LoadingOverlay.kt 3
 color app/src/main/java/com/ipvio/stream/MultiView.kt 1
 radius app/src/main/java/com/ipvio/stream/MultiView.kt 1
-color app/src/main/java/com/ipvio/stream/PhoneEdit.kt 2
 color app/src/main/java/com/ipvio/stream/PlayerArchive.kt 1
 color app/src/main/java/com/ipvio/stream/PlayerControls.kt 9
 radius app/src/main/java/com/ipvio/stream/PlayerControls.kt 3
@@ -52,7 +47,6 @@ color app/src/main/java/com/ipvio/stream/PlayerTech.kt 1
 radius app/src/main/java/com/ipvio/stream/PlayerTech.kt 1
 color app/src/main/java/com/ipvio/stream/PlayerTheme.kt 9
 color app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt 2
-color app/src/main/java/com/ipvio/stream/RemoteUi.kt 4
 color app/src/main/java/com/ipvio/stream/SearchScreen.kt 1
 radius app/src/main/java/com/ipvio/stream/SearchScreen.kt 3
 color app/src/main/java/com/ipvio/stream/SettingsHub.kt 24
@@ -64,16 +58,9 @@ radius app/src/main/java/com/ipvio/stream/SportTab.kt 1
 color app/src/main/java/com/ipvio/stream/SportTable.kt 4
 radius app/src/main/java/com/ipvio/stream/SportUi.kt 3
 radius app/src/main/java/com/ipvio/stream/SportWatch.kt 1
-color app/src/main/java/com/ipvio/stream/TransferUi.kt 2
-radius app/src/main/java/com/ipvio/stream/TransferUi.kt 1
 radius app/src/main/java/com/ipvio/stream/UpdateCard.kt 1
-color app/src/main/java/com/ipvio/stream/UpdatePrompt.kt 1
-radius app/src/main/java/com/ipvio/stream/UpdatePrompt.kt 1
 color app/src/main/java/com/ipvio/stream/ViewLive.kt 8
 radius app/src/main/java/com/ipvio/stream/ViewLive.kt 4
 color app/src/main/java/com/ipvio/stream/ViewSettings.kt 28
 radius app/src/main/java/com/ipvio/stream/ViewSettings.kt 8
 radius app/src/main/java/com/ipvio/stream/Visuals.kt 1
-color app/src/main/java/com/ipvio/stream/VpnSettings.kt 3
-color app/src/main/java/com/ipvio/stream/WhatsNew.kt 1
-radius app/src/main/java/com/ipvio/stream/WhatsNew.kt 1

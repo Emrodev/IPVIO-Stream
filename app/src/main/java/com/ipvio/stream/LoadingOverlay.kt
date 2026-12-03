@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -117,9 +118,9 @@ fun PlaylistLoadingOverlay() {
             }
             Spacer(Modifier.height(28.dp))
             // thin progress line
-            Box(Modifier.width(barW).height(3.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.08f))) {
+            Box(Modifier.width(barW).height(3.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.08f))) {
                 if (known) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(frac).clip(RoundedCornerShape(50)).background(line))
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(frac).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(line))
                 } else {
                     val seg = barW * 0.28f
                     val x = if (moving) (barW + seg) * sweep - seg else (barW - seg) / 2
@@ -169,9 +170,9 @@ fun PlaylistLoadingOverlay() {
 private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(150); runCatching { first.requestFocus() } }
-    val shape = RoundedCornerShape(DS.RadiusL)
+    val shape = RoundedCornerShape(DS.RadiusPanel)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(Surf).border(DS.Border, Accent2.copy(alpha = 0.6f), shape).padding(20.dp),
+        Modifier.fillMaxWidth().clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Das dauert gerade sehr lange.", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -300,27 +301,31 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
 @Composable
 private fun LangTile(code: String, count: String, checked: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val shape = RoundedCornerShape(DS.RadiusField)
     val unknown = code == LangTagLogic.UNKNOWN
+    // T-120 (DESIGN.md 3): focus = white row with dark ink; a chosen language keeps its accent surface and line
+    val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, Accent1, 0.18f) else Surf, focusTween(), label = "langBg")
+    val ink = if (f) DS.FocusInk else Color.White
+    val inkMuted = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted
     Row(
         Modifier.fillMaxWidth().height(68.dp).clip(shape)
-            .background(if (f) RowFocus else if (checked) lerp(Surf, Accent1, 0.18f) else Surf)
-            .border(if (checked || f) DS.Border else 1.dp, if (f) Accent2 else if (checked) Accent1 else DS.Hairline, shape)
+            .background(bgC)
+            .border(if (checked && !f) DS.Border else DS.Line, if (f) DS.FocusFill else if (checked) Accent1 else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
-            Modifier.size(24.dp).clip(RoundedCornerShape(DS.RadiusXs)).background(if (checked) Accent1 else DS.Overlay2),
+            Modifier.size(24.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(if (checked) Accent1 else DS.Overlay2),
             contentAlignment = Alignment.Center
         ) { if (checked) AppIcon(AIcon.Check, OnAccent, size = 18.dp) }
         Column(Modifier.weight(1f)) {
-            if (unknown) Text("Ohne Kennung", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            else Text(LangTagLogic.name(code), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
-            Text(count, color = Muted, fontSize = 13.sp, maxLines = 1)
+            if (unknown) Text("Ohne Kennung", color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            else Text(LangTagLogic.name(code), color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
+            Text(count, color = inkMuted, fontSize = 13.sp, maxLines = 1)
         }
-        if (!unknown) Text(code.uppercase(), color = Muted.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, raw = true)
+        if (!unknown) Text(code.uppercase(), color = inkMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold, raw = true)
     }
 }
 
@@ -346,9 +351,9 @@ fun PlaylistLoadInline() {
         if (loading) done = false
     }
     if (!loading && !done) return
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(Color(0x14FFFFFF)).padding(16.dp),
+        Modifier.fillMaxWidth().clip(shape).background(DS.Overlay1).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (!loading) {
@@ -361,7 +366,7 @@ fun PlaylistLoadInline() {
         val f = ReloadStatusLogic.fraction(PlaylistStore.totalBytes, read, PlaylistStore.downloadDone)
         val frac by animateFloatAsState(f ?: 0f, tween(400), label = "reloadFrac")
         val line = Accent1.copy(alpha = 0.85f)
-        BoxWithConstraints(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.08f))) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.08f))) {
             if (f != null) Box(Modifier.fillMaxHeight().fillMaxWidth(frac).background(line))
             else {
                 // Size unknown: a short segment moves through (still with "Animations: off", then it stays in the middle)

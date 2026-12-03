@@ -167,7 +167,7 @@ private fun DriveConnect(ctx: Context, onStatus: (String) -> Unit) {
             runCatching { req.bringIntoView() }
         }
         Column(
-            Modifier.bringIntoViewRequester(req).clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x14FFFFFF)).padding(16.dp),
+            Modifier.bringIntoViewRequester(req).clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("Am Handy öffnen und den Code eingeben:", color = Muted, fontSize = 15.sp)
@@ -225,7 +225,7 @@ private fun DriveRestore(ctx: Context, list: List<DriveSync.Remote>, pass: Strin
     val su = sum ?: return
     val t = text ?: return
     Column(
-        Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x14FFFFFF)).padding(16.dp),
+        Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Inhalt der Sicherung", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
