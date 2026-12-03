@@ -105,7 +105,8 @@ class Pulse(private val anim: Animatable<Float, androidx.compose.animation.core.
         if (Look.motion == 0) return
         scope.launch {
             anim.snapTo(0.93f)
-            anim.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium))
+            // T-113: back to full size without bouncing (docs/DESIGN.md section 3: no overshoot). Before: damping 0.45
+            anim.animateTo(1f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium))
         }
     }
 }

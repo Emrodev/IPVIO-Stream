@@ -1,6 +1,6 @@
 # IPVIO Stream design rules
 
-Status: **decided, not yet implemented** (T-112, December 2026). The maintainer picked every rule below element by element from visual drafts. The app code still shows the older look, and the "Today in code" column says what is there now. Moving the code to these rules happens in later tasks, step by step. Each step has a visible effect on users, so each needs its own approved plan (CLAUDE.md section 6).
+Status: **decided; stage A implemented** (T-112 rules, T-113 stage A, December 2026). The maintainer picked every rule below element by element from visual drafts. The "Today in code" columns describe the code before T-113; section 8 lists what T-113 already moved. The rest follows in later tasks, step by step. Each step has a visible effect on users, so each needs its own approved plan (CLAUDE.md section 6).
 
 This file is the single source for how the UI looks. The skill `/ui-system` (`.claude/skills/ui-system/SKILL.md`) applies it, and `.claude/scripts/ui-check.sh` stops new hard-coded values from slipping in.
 
@@ -227,3 +227,10 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 7. Default background for new installs, status colours.
 8. Logo and app icons.
 9. Player parts (protected area).
+
+## 8. Implementation status
+
+**Stage A (T-113, not device tested):** focus scale capped at 1.04 everywhere (also the player buttons), 160 ms, no shadow, no bounce; radius, line and progress tokens in `DS`; buttons, small pills and header tabs as glass with a 1 dp line and white focus; round header buttons without a surface; posters and live tiles 6 dp with a 4 dp white focus frame and a progress hairline; badges as outlines (on pictures with a dark scrim underneath for readability); section headers 26 sp without the accent bar; input fields with a line and a white focus ring; dropdown popups 6 dp without border, white focused row.
+
+**Open:** Manrope font, posters without title, active tab dot, toggle and select rows, settings screens, dialogs, toasts, empty and error states, status colours, default background, logo, player parts, and the screens changed by the playlist branches (after those are merged into `dev`).
+

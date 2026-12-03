@@ -8,8 +8,6 @@ color app/src/main/java/com/ipvio/stream/Boomer.kt 19
 radius app/src/main/java/com/ipvio/stream/Boomer.kt 1
 radius app/src/main/java/com/ipvio/stream/BrowseScreen.kt 2
 color app/src/main/java/com/ipvio/stream/CastUi.kt 1
-color app/src/main/java/com/ipvio/stream/Components.kt 5
-radius app/src/main/java/com/ipvio/stream/Components.kt 4
 color app/src/main/java/com/ipvio/stream/DesignPreview.kt 5
 radius app/src/main/java/com/ipvio/stream/DesignPreview.kt 6
 color app/src/main/java/com/ipvio/stream/DetailScreen.kt 11
@@ -23,8 +21,8 @@ color app/src/main/java/com/ipvio/stream/DualView.kt 4
 radius app/src/main/java/com/ipvio/stream/DualView.kt 1
 color app/src/main/java/com/ipvio/stream/FitCalibration.kt 5
 color app/src/main/java/com/ipvio/stream/GuideSearch.kt 2
-color app/src/main/java/com/ipvio/stream/Header.kt 11
-radius app/src/main/java/com/ipvio/stream/Header.kt 3
+color app/src/main/java/com/ipvio/stream/Header.kt 8
+radius app/src/main/java/com/ipvio/stream/Header.kt 2
 color app/src/main/java/com/ipvio/stream/HomeLayout.kt 4
 radius app/src/main/java/com/ipvio/stream/HomeLayout.kt 2
 color app/src/main/java/com/ipvio/stream/HomeParts.kt 33
@@ -68,7 +66,6 @@ radius app/src/main/java/com/ipvio/stream/SportUi.kt 3
 radius app/src/main/java/com/ipvio/stream/SportWatch.kt 1
 color app/src/main/java/com/ipvio/stream/TransferUi.kt 2
 radius app/src/main/java/com/ipvio/stream/TransferUi.kt 1
-radius app/src/main/java/com/ipvio/stream/Ui.kt 2
 radius app/src/main/java/com/ipvio/stream/UpdateCard.kt 1
 color app/src/main/java/com/ipvio/stream/UpdatePrompt.kt 1
 radius app/src/main/java/com/ipvio/stream/UpdatePrompt.kt 1

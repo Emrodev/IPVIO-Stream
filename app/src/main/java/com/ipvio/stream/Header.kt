@@ -143,8 +143,8 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean) {
 @Composable
 private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?) {
     var f by remember { mutableStateOf(false) }
-    val s by animateFloatAsState(if (f) focusScale(1.05f) else 1f, label = "navtab")
-    val shape = RoundedCornerShape(50)
+    val s by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "navtab")
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
     // Back from "All …", "Newly added", "Top rated" or "Categories": highlight the same tab again
     // Only ONE focusRequester per element (two on one element: the return focus did not work for the first tab)
     val own = remember { FocusRequester() }
@@ -158,7 +158,9 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?) {
     }
     Row(
         Modifier.graphicsLayer { scaleX = s; scaleY = s }.height(dpx(44)).clip(shape)
-            .background(if (f) DS.FocusFill else Color(0x14FFFFFF))
+            // T-113: glass pill with a hairline at rest, white on focus (docs/DESIGN.md 4.1)
+            .background(if (f) DS.FocusFill else DS.Overlay1)
+            .border(DS.Line, if (f) DS.FocusFill else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus(back)
             .clickable { HeaderFocus.returnTo = t.id; t.onClick() }
@@ -176,8 +178,8 @@ private fun RoundHeaderButton(icon: AIcon, modifier: Modifier = Modifier, onClic
     var f by remember { mutableStateOf(false) }
     Box(
         modifier.size(dpx(48)).clip(CircleShape)
-            .background(if (f) DS.FocusFill else Tok.Glass)
-            .border(1.dp, if (f) DS.FocusFill else Color(0x26FFFFFF), CircleShape)
+            // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
+            .background(if (f) DS.FocusFill else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick),
@@ -194,8 +196,8 @@ private fun TextHeaderButton(label: String, modifier: Modifier = Modifier, onCli
     var f by remember { mutableStateOf(false) }
     Box(
         modifier.height(dpx(48)).clip(CircleShape)
-            .background(if (f) DS.FocusFill else Tok.Glass)
-            .border(1.dp, if (f) DS.FocusFill else Color(0x26FFFFFF), CircleShape)
+            // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
+            .background(if (f) DS.FocusFill else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
