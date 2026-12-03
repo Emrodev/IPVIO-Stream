@@ -1,4 +1,4 @@
-# T-108 Design rules and UI consistency skill
+# T-112 Design rules and UI consistency skill
 
 Status: done as documentation and tooling (3 Dec 2026). No app code changed.
 Branch: `claude/youthful-volta-v2p1ef`.
