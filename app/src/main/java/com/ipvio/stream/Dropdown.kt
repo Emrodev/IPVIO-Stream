@@ -44,10 +44,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 fun FilterPill(text: String, active: Boolean, modifier: Modifier = Modifier, icon: FIcon? = null, caret: Boolean = false, aicon: AIcon? = null, raw: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, label = "fp")
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
     // Consistent with the buttons of the detail page (round 15): slightly transparent with a fine border, selection filled light
     val c = ButtonColors(
-        if (f) DS.FocusFill else if (active) Color(0x4DFFFFFF) else Color(0x33FFFFFF),
+        if (f) DS.FocusFill else if (active) Color.White.copy(alpha = 0.3f) else DS.Overlay3,
         if (f) DS.FocusInk else Color.White
     )
     Box(
@@ -55,7 +55,7 @@ fun FilterPill(text: String, active: Boolean, modifier: Modifier = Modifier, ico
             .height(dpx(42))
             .clip(shape)
             .background(c.bg)
-            .border(1.dp, if (f) DS.FocusFill else if (active) Color(0xB3FFFFFF) else Color(0x40FFFFFF), shape)
+            .border(1.dp, if (f) DS.FocusFill else if (active) Color.White.copy(alpha = 0.7f) else DS.Overlay4, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(18)),
@@ -84,8 +84,8 @@ fun FilterTile(value: String, label: String?, active: Boolean, modifier: Modifie
         modifier.graphicsLayer { scaleX = s; scaleY = s }
             .widthIn(min = dpx(150)).height(dpx(54))
             .clip(shape)
-            .background(if (f) DS.FocusFill else if (active) Color(0x4DFFFFFF) else Color(0x26FFFFFF))
-            .border(1.dp, if (f) DS.FocusFill else if (active) Color(0xB3FFFFFF) else Color(0x33FFFFFF), shape)
+            .background(if (f) DS.FocusFill else if (active) Color.White.copy(alpha = 0.3f) else DS.Overlay2)
+            .border(1.dp, if (f) DS.FocusFill else if (active) Color.White.copy(alpha = 0.7f) else DS.Overlay3, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(14)),
@@ -120,8 +120,8 @@ fun ActiveChip(text: String, close: Boolean = true, modifier: Modifier = Modifie
     val ink = if (f) DS.FocusInk else Color.White
     Row(
         modifier.height(dpx(32)).clip(shape)
-            .background(if (f) DS.FocusFill else Color(0x26FFFFFF))
-            .border(1.dp, if (f) DS.FocusFill else Color(0x33FFFFFF), shape)
+            .background(if (f) DS.FocusFill else DS.Overlay2)
+            .border(1.dp, if (f) DS.FocusFill else DS.Overlay3, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(12)),

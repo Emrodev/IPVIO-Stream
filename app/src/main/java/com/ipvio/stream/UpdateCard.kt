@@ -59,7 +59,7 @@ fun UpdateCardHost() {
             // Compact card in the bottom-right corner, so it does not cover the content of the start screen.
             Modifier.align(Alignment.BottomEnd).padding(end = 40.dp, bottom = 28.dp)
                 .widthIn(max = 560.dp)
-                .clip(RoundedCornerShape(14.dp)).background(Tok.GlassStrong).padding(14.dp),
+                .clip(RoundedCornerShape(DS.RadiusCard)).background(Tok.GlassStrong).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {

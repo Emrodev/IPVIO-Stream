@@ -19,6 +19,7 @@
 - New look, stage 3 (seasons and downloads): seasons on the detail page are round numbers, and the download list shows a ring that fills (T-127, B-084). Not built, not device tested yet
 - New look, stage 3 (calibration and phone pairing): the screen margin test shows corner marks only, and the phone card on the add playlist screen has the QR code on the left and the steps on the right (T-128, B-085). Not built, not device tested yet
 - New look, stage 3 (logo): the new IPVIO mark (a remote with a round hole and a play sign) replaces the old ribbon in the app icon, the themed icon, the TV banner and the loading screen (T-129, B-086). Not built, not device tested yet
+- Internal: last hard-coded colours and corners in the header, the filter pills and two cards moved to the design tokens (T-130)
 - Internal: design rules for the whole UI (`docs/DESIGN.md`, chosen by the maintainer element by element), the new logo as SVG (`docs/brand/`), the `/ui-system` skill and `.claude/scripts/ui-check.sh` (stops new hard-coded colours and corner radii). T-112. No app change; the app does not look different yet.
 
 ## 1.5.4 (versionCode 20)
