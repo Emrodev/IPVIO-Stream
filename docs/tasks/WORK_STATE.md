@@ -3,6 +3,9 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 
 
 
+## UPDATE 2026-12-03 (stage B merged into `ui/redesign`)
+Packages 1 to 7b (T-114 to T-121) are merged into `ui/redesign` with merge commits; conflicts were only in the shared docs files and the ui-check baseline (all kept, baseline recomputed). Checks on the merged state: ui-check exit 0, behaviour check 112 markers 0 missing, protected check clean, english check only existing translation keys, syntax check of the 37 changed files shows no syntax or redeclaration error. Not built, not device tested. No pull request. Next free task ID: **T-122**, next behaviour entry **B-079**.
+
 ## UPDATE 2026-12-03 (T-114, stage B package 1: Live TV)
 Branch `ui/stage-b-1-live-tv` (from `ui/redesign`), task `docs/tasks/T-114-design-stage-b-live-tv.md`. Changed: `LiveTab.kt`, `ViewLive.kt`, `LiveNow.kt` (look only). Checks: syntax check no new errors (25 before and after), ui-check exit 0 (baseline 306 colours / 74 radii), behaviour check 0 missing (new B-071), protected and english check clean. Not built, not device tested. No pull request yet (waiting for the maintainer).
 Next: maintainer says OK or reports changes; then package 2 (HomeParts, HomeLayout, Billboard: plan first). Next free task ID: **T-115**, next behaviour entry **B-072**.
