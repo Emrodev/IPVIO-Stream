@@ -301,7 +301,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     fun newList(first: String?) {
         val id = ChannelLists.create(ctx, Lang.tr("Senderliste " + (myLists.size + 1)), first)
         sel = ChannelListLogic.PREFIX + id
-        if (first == null) Toast.makeText(ctx, Lang.tr("Liste angelegt. Mit „Sender hinzufügen“ füllen."), Toast.LENGTH_SHORT).show()
+        if (first == null) AppToast.show(ctx, Lang.tr("Liste angelegt. Mit „Sender hinzufügen“ füllen."))
     }
 
     // Round 17b: the selected channel determines the background and the big display on the right ("What is on now")
@@ -593,7 +593,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             if (addList != null) {
                                 val has = ch.id in addList.ids
                                 if (has) ChannelLists.remove(ctx, addList.id, ch.id) else ChannelLists.add(ctx, addList.id, ch.id)
-                                Toast.makeText(ctx, (if (has) Lang.tr("Entfernt: ") else Lang.tr("Hinzugefügt: ")) + ch.title, Toast.LENGTH_SHORT).show()
+                                AppToast.show(ctx, (if (has) Lang.tr("Entfernt: ") else Lang.tr("Hinzugefügt: ")) + ch.title)
                             } else if (sel == "REC") onPlayNow(ch)   // Recording: play like a movie (seekable)
                             else { ZapContext.list = list; ZapContext.key = sel; LiveMemory.setSel(ctx, sel); onOpen(ch) }
                         }
@@ -890,5 +890,5 @@ private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: Li
 /** W-009: removes a channel from "Recently watched" (long OK on the card). Playing it again adds it back. */
 internal fun removeRecent(ctx: android.content.Context, item: Item) {
     History.remove(ctx, item.id)
-    android.widget.Toast.makeText(ctx, Lang.tr("Aus „Zuletzt gesehen“ entfernt"), android.widget.Toast.LENGTH_SHORT).show()
+    AppToast.show(ctx, Lang.tr("Aus „Zuletzt gesehen“ entfernt"))
 }

@@ -57,7 +57,7 @@ fun openTrailer(ctx: Context, key: String?, title: String) {
     try {
         ctx.startActivity(i)
     } catch (e: Exception) {
-        Toast.makeText(ctx, Lang.tr("Keine App zum Öffnen des Trailers gefunden"), Toast.LENGTH_LONG).show()
+        AppToast.show(ctx, Lang.tr("Keine App zum Öffnen des Trailers gefunden"), true)
     }
 }
 
@@ -66,7 +66,7 @@ fun openExternal(ctx: Context, url: String, title: String) {
     try {
         ctx.startActivity(Intent.createChooser(i, "Externer Player").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
     } catch (e: Exception) {
-        Toast.makeText(ctx, Lang.tr("Kein externer Player installiert (z. B. VLC)"), Toast.LENGTH_LONG).show()
+        AppToast.show(ctx, Lang.tr("Kein externer Player installiert (z. B. VLC)"), true)
     }
 }
 
@@ -374,7 +374,7 @@ private fun DetailScreenFull(
         // Number in the season, in another season or as total number across all seasons (e.g. 100)
         val tgt = EpisodeLogic.locate(item.episodes, season, n0)
         if (tgt == null) {
-            Toast.makeText(ctx, Lang.tr("Es gibt nur ${item.episodes.size} Folgen"), Toast.LENGTH_SHORT).show()
+            AppToast.show(ctx, Lang.tr("Es gibt nur ${item.episodes.size} Folgen"))
             return
         }
         val (tSeason, n) = tgt

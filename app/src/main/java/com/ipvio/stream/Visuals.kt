@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -120,6 +121,18 @@ fun rememberPulse(): Pulse {
 
 // ---------------------------------------------------------------------------------------------------------- Empty/error state
 
+/** T-124: dashed outline of a poster (empty states). */
+private fun Modifier.ghostOutline(): Modifier = this.drawBehind {
+    val sw = DS.Line.toPx()
+    val r = DS.RadiusCard.toPx()
+    drawRoundRect(
+        Color.White.copy(alpha = 0.22f), topLeft = androidx.compose.ui.geometry.Offset(sw / 2, sw / 2),
+        size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(sw * 2, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(sw * 8, sw * 6)))
+    )
+}
+
 /** Empty or faulty area: icon, title, explanation and (optionally) an action that helps further. */
 @Composable
 fun EmptyState(
@@ -130,11 +143,15 @@ fun EmptyState(
         modifier.widthIn(max = dpx(760)).padding(dpx(24)),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(dpx(14))
     ) {
-        Box(
-            Modifier.size(dpx(84)).clip(RoundedCornerShape(50))
-                .background(Brush.radialGradient(listOf(Accent1.copy(alpha = 0.28f), Color.Transparent))),
-            contentAlignment = Alignment.Center
-        ) { AppIcon(icon, Accent2, size = dpx(40)) }
+        // T-124 (DESIGN.md 4.5): ghost posters (dashed outlines) with the icon in the middle one, no glow
+        Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
+            repeat(3) { i ->
+                Box(
+                    Modifier.size(dpx(70), dpx(105)).ghostOutline(),
+                    contentAlignment = Alignment.Center
+                ) { if (i == 1) AppIcon(icon, Accent2, size = dpx(36)) }
+            }
+        }
         Text(title, color = Tok.TextHi, fontSize = spx(30), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(text, color = Tok.TextLow, fontSize = spx(19), lineHeight = spx(27), textAlign = TextAlign.Center)
         if (action != null && onAction != null) Row(Modifier.padding(top = dpx(8))) {

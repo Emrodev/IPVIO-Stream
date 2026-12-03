@@ -307,10 +307,10 @@ private fun BellButton(onReminder: (Reminder) -> Unit, onNewEpisode: (String) ->
                         scope.launch {
                             AppUpdate.downloadAndInstall(ctx, upd) { st ->
                                 upStatus = st
-                                if (!st.startsWith("Lade")) android.widget.Toast.makeText(ctx, Lang.tr(st), android.widget.Toast.LENGTH_LONG).show()
+                                if (!st.startsWith("Lade")) AppToast.show(ctx, Lang.tr(st), true)
                             }
                         }
-                        android.widget.Toast.makeText(ctx, Lang.tr("Update wird geladen …"), android.widget.Toast.LENGTH_SHORT).show()
+                        AppToast.show(ctx, Lang.tr("Update wird geladen …"))
                         return@OptionPopup
                     }
                     val i = i0 - up.size

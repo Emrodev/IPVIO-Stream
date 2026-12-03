@@ -374,20 +374,20 @@ fun startEpisodeDownload(c: Context, item: Item, ep: Episode, url: String, annou
         else -> null
     }
     if (msg != null) {
-        android.widget.Toast.makeText(c, Lang.tr(msg), android.widget.Toast.LENGTH_LONG).show()
+        AppToast.show(c, Lang.tr(msg), true)
         return
     }
     DownloadStore.startBest(c, episodeDownloadItem(item, ep), url)
     // Short confirmation for a single episode; batches show one message for all (see announceQueued)
     if (announce) {
         val title = episodeDownloadItem(item, ep).title
-        android.widget.Toast.makeText(c, Lang.tr("Download gestartet: {0}").replace("{0}", title), android.widget.Toast.LENGTH_SHORT).show()
+        AppToast.show(c, Lang.tr("Download gestartet: {0}").replace("{0}", title))
     }
 }
 
 /** One short message for a whole batch, so many queued episodes do not stack up as separate pop-ups. */
 fun announceQueued(c: Context, count: Int) {
-    android.widget.Toast.makeText(c, Lang.tr("{0} Folgen in der Warteschlange").replace("{0}", count.toString()), android.widget.Toast.LENGTH_SHORT).show()
+    AppToast.show(c, Lang.tr("{0} Folgen in der Warteschlange").replace("{0}", count.toString()))
 }
 
 /** Downloads tab in the sidebar (T-052a): the list with queue actions, with the sidebar beside it. */
