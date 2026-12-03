@@ -6,6 +6,9 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 ## UPDATE 2026-12-03 (stage B merged into `ui/redesign`)
 Packages 1 to 7b (T-114 to T-121) are merged into `ui/redesign` with merge commits; conflicts were only in the shared docs files and the ui-check baseline (all kept, baseline recomputed). Checks on the merged state: ui-check exit 0, behaviour check 112 markers 0 missing, protected check clean, english check only existing translation keys, syntax check of the 37 changed files shows no syntax or redeclaration error. Not built, not device tested. No pull request. Next free task ID: **T-122**, next behaviour entry **B-079**.
 
+## UPDATE 2026-12-03 (T-128, stage C: calibration and phone pairing)
+Branch `ui/stage-c-6-numbers-calibration` (from `ui/redesign`). Maintainer: "finish the complete UI adjustment yourself, all rounds in one" (3 Dec 2026). Corner marks, QR on the left. Channel numbers and loading counters not done (reasons in the task file). Not built, not device tested. Next free task ID: **T-129**, next behaviour entry **B-086**.
+
 ## UPDATE 2026-12-03 (T-127, stage C: seasons and download ring)
 Branch `ui/stage-c-5-poster-seasons-ring` (from `ui/redesign`; T-126 is already merged into `ui/redesign`). Seasons as round numbers, `ProgressRing`. Loading counters not done (core). Not built, not device tested. Next free task ID: **T-128**, next behaviour entry **B-085**.
 
