@@ -1,4 +1,54 @@
-Last update: 2026-12-02 (T-108 F10, E19/E20, E16 done on the branch: every language in the database, language change as a query, Home/Trakt/person pages/remote over the whole database, card counts; not device tested). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-03 (T-108: device tests on the maintainer's emulator, fixes F21–F36, review R0–R9; T-109 planned and approved). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-03 (T-108 device-test fixes, review, speed; T-109 plan) – read this first
+
+Branches: **`feature/T-108-playlist-database`** (head 4636616 + this handoff) and **`feature/T-109-playlist-setup-choice`**
+(plan only, approved). **No pull request, no merge** (maintainer order). Nothing on `dev` or `main`.
+
+**Maintainer test device:** Android 7.1.1 TV emulator ("TV-schwach-512MB", x86, 1 core, heap 268 MB), test APK (debug build),
+Xtream get.php list of 562 MB: 1,827,668 entries → 56,607 live, 187,042 movies, 53,635 series, 1,426,691 episodes, 1,762
+categories, 34 languages ("?" = 190 MB). The maintainer clears the test app's data before each run
+(`adb shell pm clear com.ipvio.stream.test`; Android otherwise restores old preferences: "saved playlist list could not be decrypted").
+
+**State:** the first load works (last run 2026-12-03: about 7.5 min in total, download ~2 min, parse 210 s, database write
+72 s; database 125 MB). Last open problem: a **reload while the list is shown** stopped for memory ("window at its minimum",
+202–205 MB live with 0 titles in the parse window) → fixed in **F36** (commit 4636616, CI run **47084358817** green, test APK =
+artifact `ipvio-stream-debug`): before the reload memory keeps only live channels and the user's titles, the soft list copy
+(`stash`) and `HomeCache` are dropped; failed/cancelled reload restores the stored list. **Not yet device tested.**
+
+**Next step (new chat):** maintainer installs run 47084358817 (data cleared), adds the playlist, waits, triggers a reload,
+sends the log. Expected lines: "Database mode: memory keeps N titles … while the playlist is read again", "Database mode:
+window of N titles read from the new database …", no "load failed". Then: remaining final device tests (list in the
+scratchpad test plan `T-108-Geraetetest.md` sent to the maintainer on 2026-12-02; sections C–I), ideally one **release
+build** run (the debug build is 30–80× slower in Kotlin/JNI code than the host; Rule 0 and the speed target must be measured
+in release). Then T-109a (plan `docs/tasks/T-109-playlist-setup-choice.md`, all six decisions approved: languages first,
+device language + English preselected, unknown categories kept, script detection with migration of a hidden "?", chosen
+content only in the database, T-109d later).
+
+**Done since the last handoff (details in `docs/tasks/T-108-playlist-database.md`, rows F21–F36, E30–E32, R0–R9):**
+- Memory: window shrinks on a tight heap (F21); series episodes moved to a temporary file (`EpisodeSpill`, F22/F23);
+  guards decide after a real collection, rationed (`GcGate`, F24/F26; the general guard too, maintainer approval);
+  reload room (F25); no second window while a list is shown (F34); slim list during a reload (F36); failed memory update waits
+  for the next planned time (F35).
+- Speed: storage check 90 % of the text (F27); parser memo for episode lines (F28, same SHA-256 over every title); one read
+  for both pre-checks (F29); episode blocks from `EpisodeTable` parts (F30, same bytes); rank step 2 sorted reads instead of 5
+  (F32); stored whole-kind Browse orders, schema 4 (E30); typo pass with pigeonhole pre-filter (F33); search index live only
+  in the database mode (E31).
+- Fixes: added playlist stays added when its update fails (E31, also memory mode, maintainer decision); a download counts as
+  the refresh, no second load at the next start (E32); review fixes R0–R9 (category pill, hidden-language ids, database series
+  episodes via `LazySeries`, `syncRefs` for user titles across restarts, OOM retry, direct database mode `stillTooBig`,
+  filter choices from the database, calm category counting, docs).
+- Diagnostics log keeps 300 lines; real counts in the load report and the Diagnostics page.
+
+**Open (not done):** search with typo/no hit was 395–583 ms on the emulator (target 300 ms, after F33 not re-measured);
+rank "sort passes" still 27–29 s on the emulator (debug); parse during the download (bigger change, not started);
+pre-existing start crash (Compose snapshot, `PlaylistStore` first touched by the "list-preread" thread) left to its own task;
+several shown playlists / sublists never use the database mode (F7, known limit); G5 clean-up stays off.
+
+**Checks:** 939 JVM tests (every class that compiles without Android, incl. org.json) green locally (Kotlin 2.0.21 compiler of
+the Gradle installation; script in the session scratchpad, not in the repo); behaviour check 149 markers, 0 missing;
+English check clean; CI green on 4636616. **No device test of F36.** Next free task ID: **T-110** (T-109 is taken).
+
 
 ## HANDOFF 2026-12-02 (T-108 F10, E19/E20, E16) – read this first
 
