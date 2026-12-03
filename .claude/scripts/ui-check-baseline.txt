@@ -8,8 +8,6 @@ color app/src/main/java/com/ipvio/stream/Boomer.kt 19
 radius app/src/main/java/com/ipvio/stream/Boomer.kt 1
 radius app/src/main/java/com/ipvio/stream/BrowseScreen.kt 2
 color app/src/main/java/com/ipvio/stream/CastUi.kt 1
-color app/src/main/java/com/ipvio/stream/DesignPreview.kt 5
-radius app/src/main/java/com/ipvio/stream/DesignPreview.kt 6
 color app/src/main/java/com/ipvio/stream/DetailScreen.kt 11
 radius app/src/main/java/com/ipvio/stream/DetailScreen.kt 4
 color app/src/main/java/com/ipvio/stream/DownloadUi.kt 7
@@ -71,8 +69,6 @@ color app/src/main/java/com/ipvio/stream/UpdatePrompt.kt 1
 radius app/src/main/java/com/ipvio/stream/UpdatePrompt.kt 1
 color app/src/main/java/com/ipvio/stream/ViewLive.kt 8
 radius app/src/main/java/com/ipvio/stream/ViewLive.kt 4
-color app/src/main/java/com/ipvio/stream/ViewSettings.kt 28
-radius app/src/main/java/com/ipvio/stream/ViewSettings.kt 8
 radius app/src/main/java/com/ipvio/stream/Visuals.kt 1
 color app/src/main/java/com/ipvio/stream/VpnSettings.kt 3
 color app/src/main/java/com/ipvio/stream/WhatsNew.kt 1
