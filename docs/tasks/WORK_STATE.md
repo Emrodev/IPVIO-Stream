@@ -1,4 +1,9 @@
-Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-03 (T-108 design rules and `/ui-system` skill, no app code changed). Read `CLAUDE.md` first, then this file.
+
+
+## UPDATE 2026-12-03 (T-108, branch `claude/youthful-volta-v2p1ef`)
+T-108 (`docs/tasks/T-108-design-rules-and-ui-skill.md`): the maintainer chose the whole UI look in eight rounds of visual drafts, plus the logo (remote with a round hole and a white play sign). Written down as `docs/DESIGN.md` (status: decided, not yet implemented) and `docs/brand/ipvio-mark*.svg`. New skill `/ui-system`, new check `.claude/scripts/ui-check.sh` with baseline (333 raw colours, 89 raw radii; only to be lowered). No app code changed. Checks: ui-check exit 0 and negative test exit 1; behaviour check 92 markers, 0 missing; english-check clean. No pull request yet (not asked).
+Next: the maintainer approves the implementation order in `DESIGN.md` section 7; each step becomes its own task. Open question for the maintainer: the font pick Manrope also replaces Outfit in the page title and section headers (drafts said Outfit); `DESIGN.md` assumes Manrope everywhere. Next free task ID: **T-109**.
 
 ## UPDATE 2026-12-01 (T-107, same branch, PR #198)
 Open problem solved in code: the slideshow at the top was the same in both modes (hypothesis 1). T-107 (`docs/tasks/T-107-home-first-view-and-calm-trailer.md`): new home first view (Live TV row under the picture, smaller title) and calm trailer (fade-out after 3 s, "Watch now" / "Stop trailer"). JVM `BillboardLogicTest` 16/16, syntax check clean, behaviour check 89 markers 0 missing (new B-045). Not built, not device tested. Next free task ID: T-108.
