@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -705,15 +706,14 @@ private fun DetailScreenFull(
                     horizontalArrangement = Arrangement.spacedBy(dpx(28))
                 ) {
                     LazyColumn(
-                        Modifier.width(dpx(250)).fillMaxHeight(),
+                        Modifier.width(dpx(96)).fillMaxHeight(),
                         state = seasonRowState,
                         verticalArrangement = Arrangement.spacedBy(dpx(6)),
                         contentPadding = PaddingValues(vertical = dpx(8))
                     ) {
                         items(seasons, key = { it }) { sn ->
-                            val cnt = remember(item.id, sn) { item.episodes.count { it.season == sn } }
                             SeasonEntry(
-                                sn, cnt, sn == season,
+                                sn, sn == season,
                                 if (sn == season) Modifier.focusRequester(seasonReq) else Modifier,
                                 onRight = {
                                     // Right or OK: show the season and jump to the first episode (same season: to the last position)
@@ -890,34 +890,25 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
     }
 }
 
-/** Season list entry: bar at the left and episode count for the shown season, light frame on focus. */
+/** Season list entry (T-127, DESIGN.md 4.2): a round number only. White with dark ink on focus, accent line for the shown season. */
 @Composable
-private fun SeasonEntry(season: Int, count: Int, selected: Boolean, modifier: Modifier, onRight: () -> Unit) {
+private fun SeasonEntry(season: Int, selected: Boolean, modifier: Modifier, onRight: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)
-    Row(
-        modifier.fillMaxWidth().clip(shape)
-            // T-122: focus = white row with dark ink; the shown season keeps its green shimmer
-            .background(
-                if (f) Brush.horizontalGradient(listOf(DS.FocusFill, DS.FocusFill))
-                else if (selected) Brush.horizontalGradient(listOf(Accent1.copy(alpha = 0.18f), Color.Transparent))
-                else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-            )
-            .onFocusChanged { f = it.isFocused }
-            .onPreviewKeyEvent { ev ->
-                if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false
-            }
-            .clickable(onClick = onRight)
-            .padding(horizontal = dpx(14), vertical = dpx(12)),
-        horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically
+    val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) Accent1.copy(alpha = 0.18f) else Color.Transparent, focusTween(), label = "seasonBg")
+    Box(
+        modifier.fillMaxWidth(), contentAlignment = Alignment.Center
     ) {
         Box(
-            Modifier.width(dpx(5)).height(dpx(if (selected) 46 else 24))
-                .clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (selected) Accent1 else Color.Transparent)
-        )
-        Column {
-            Text("Staffel $season", color = if (f) DS.FocusInk else if (selected) Tok.TextHi else Tok.TextLow, fontSize = spx(26), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-            if (selected) Text(text = if (count == 1) "1 Folge" else "$count Folgen", color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted, fontSize = spx(15))
+            Modifier.size(dpx(64)).clip(CircleShape).background(bgC)
+                .border(DS.Line, if (f) DS.FocusFill else if (selected) Accent1 else DS.Hairline, CircleShape)
+                .onFocusChanged { f = it.isFocused }
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false
+                }
+                .clickable(onClick = onRight),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(season.toString(), color = if (f) DS.FocusInk else if (selected) Tok.TextHi else Tok.TextMid, fontSize = spx(26), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, raw = true)
         }
     }
 }

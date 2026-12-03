@@ -121,6 +121,25 @@ fun rememberPulse(): Pulse {
 
 // ---------------------------------------------------------------------------------------------------------- Empty/error state
 
+/**
+ * T-127 (DESIGN.md 4.5): ring that fills with [fraction] (0 to 1), for downloads. Thin track, accent arc from the top.
+ * Draws only; the caller shows the number as text.
+ */
+@Composable
+fun ProgressRing(fraction: Float, modifier: Modifier = Modifier, ringSize: androidx.compose.ui.unit.Dp = dpx(26)) {
+    val f = fraction.coerceIn(0f, 1f)
+    val track = DS.Overlay3
+    val arc = Accent2
+    androidx.compose.foundation.Canvas(modifier.size(ringSize)) {
+        val w = DS.ProgressHeight.toPx()
+        val inset = w / 2
+        val sz = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
+        val tl = androidx.compose.ui.geometry.Offset(inset, inset)
+        drawArc(track, 0f, 360f, false, tl, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+        if (f > 0f) drawArc(arc, -90f, 360f * f, false, tl, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    }
+}
+
 /** T-124: dashed outline of a poster (empty states). */
 private fun Modifier.ghostOutline(): Modifier = this.drawBehind {
     val sw = DS.Line.toPx()
