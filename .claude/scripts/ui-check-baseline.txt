@@ -30,11 +30,7 @@ radius app/src/main/java/com/ipvio/stream/HomeParts.kt 5
 color app/src/main/java/com/ipvio/stream/HomeScreen.kt 19
 radius app/src/main/java/com/ipvio/stream/HomeScreen.kt 3
 color app/src/main/java/com/ipvio/stream/ListImportUi.kt 4
-color app/src/main/java/com/ipvio/stream/LiveNow.kt 4
-radius app/src/main/java/com/ipvio/stream/LiveNow.kt 3
 color app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt 2
-color app/src/main/java/com/ipvio/stream/LiveTab.kt 7
-radius app/src/main/java/com/ipvio/stream/LiveTab.kt 1
 color app/src/main/java/com/ipvio/stream/LoadingOverlay.kt 1
 radius app/src/main/java/com/ipvio/stream/LoadingOverlay.kt 3
 color app/src/main/java/com/ipvio/stream/MultiView.kt 1
@@ -69,8 +65,6 @@ radius app/src/main/java/com/ipvio/stream/TransferUi.kt 1
 radius app/src/main/java/com/ipvio/stream/UpdateCard.kt 1
 color app/src/main/java/com/ipvio/stream/UpdatePrompt.kt 1
 radius app/src/main/java/com/ipvio/stream/UpdatePrompt.kt 1
-color app/src/main/java/com/ipvio/stream/ViewLive.kt 8
-radius app/src/main/java/com/ipvio/stream/ViewLive.kt 4
 color app/src/main/java/com/ipvio/stream/ViewSettings.kt 28
 radius app/src/main/java/com/ipvio/stream/ViewSettings.kt 8
 radius app/src/main/java/com/ipvio/stream/Visuals.kt 1

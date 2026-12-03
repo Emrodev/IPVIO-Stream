@@ -3,6 +3,10 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 
 
 
+## UPDATE 2026-12-03 (T-114, stage B package 1: Live TV)
+Branch `ui/stage-b-1-live-tv` (from `ui/redesign`), task `docs/tasks/T-114-design-stage-b-live-tv.md`. Changed: `LiveTab.kt`, `ViewLive.kt`, `LiveNow.kt` (look only). Checks: syntax check no new errors (25 before and after), ui-check exit 0 (baseline 306 colours / 74 radii), behaviour check 0 missing (new B-071), protected and english check clean. Not built, not device tested. No pull request yet (waiting for the maintainer).
+Next: maintainer says OK or reports changes; then package 2 (HomeParts, HomeLayout, Billboard: plan first). Next free task ID: **T-115**, next behaviour entry **B-072**.
+
 ## UPDATE 2026-12-03 (redesign branch)
 **Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
 - `ui/redesign` starts from `dev` and holds T-112 and T-113.
