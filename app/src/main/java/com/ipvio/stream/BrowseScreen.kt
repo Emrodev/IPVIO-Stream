@@ -40,6 +40,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -154,7 +155,7 @@ private fun ofSource(items: List<Item>, k: Int): List<Item> {
     return items.filter { PlaylistStore.inSource(it, k) }
 }
 
-private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Boolean)? = null): List<Item> {
+private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Boolean)? = null, checkpoint: () -> Unit): List<Item> {
     val minR = RATING_VALUES[k.minRi]
     // Apply playlist and language filters before choosing a representative.
     val source = ofSource(items, k.source)
@@ -170,7 +171,7 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey, keep: ((Item) -> Bool
         // A title with no genre can pass exclusions, but cannot match an included genre.
         (k.genre == null || k.genre in genres) && (k.notGenres.isEmpty() || genres.none { it in k.notGenres })
     }
-    val bundle = if (k.bundleVod) VodBundle.of(if (matches.size == source.size) source else matches) else null
+    val bundle = if (k.bundleVod) VodBundle.of(if (matches.size == source.size) source else matches, checkpoint) else null
     val f = bundle?.list ?: matches
     return when (k.sort) {
         0 -> RecentSortLogic.newestFirst(f) { bundle?.addedAt(it) ?: it.added }
@@ -251,7 +252,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         state.tracks, if (state.tracks) LangScan.version else 0, state.notGenres, General.bundleVod, state.yearRange)
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
         val keep: ((Item) -> Boolean)? = if (key.tracks) { i -> LangScan.result(ctx, i)?.has(uiLang) == true } else null
-        value = withContext(Dispatchers.Default) { filterAndSort(req.items, key, keep) }.also { state.lastKey = key; state.lastList = it }
+        value = withContext(VodBundle.worker) { filterAndSort(req.items, key, keep) { ensureActive() } }.also { state.lastKey = key; state.lastList = it }
     }
     val list = listOrNull.orEmpty()
     val ready = listOrNull != null
@@ -292,7 +293,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     // language check works on exactly the titles shown, not on the whole section (which can be tens of thousands)
     val untracked = key.copy(tracks = false, scanVer = 0)
     val scanBase by produceState<List<Item>?>(null, req, untracked, state.tracks, listOrNull) {
-        value = if (!state.tracks) listOrNull else withContext(Dispatchers.Default) { filterAndSort(req.items, untracked) }
+        value = if (!state.tracks) listOrNull else withContext(VodBundle.worker) { filterAndSort(req.items, untracked) { ensureActive() } }
     }
 
     LaunchedEffect(ready) {

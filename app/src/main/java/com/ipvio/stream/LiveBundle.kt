@@ -85,13 +85,13 @@ object LiveBundleLogic {
     /** Normalized channel name used as bundle key (without language). */
     fun baseName(title: String): String {
         baseCache[title]?.let { return it }
-        val r = baseNameNow(title)
+        val r = uncachedBaseName(title)
         if (baseCache.size > 200_000) baseCache.clear()
         baseCache[title] = r
         return r
     }
 
-    private fun baseNameNow(title: String): String {
+    internal fun uncachedBaseName(title: String): String {
         // "DE - Das Erste" only for known language codes (a plain 3-letter prefix like "ZDF - neo" is part of the name)
         // "PL VIP: Cinemax RAW", "PL | Cinemax": country code with provider words first (same rule as the display option)
         var t = LangTagLogic.stripDashTag(LangTagLogic.stripLeadingTag(normalizeQualityLabels(title)))

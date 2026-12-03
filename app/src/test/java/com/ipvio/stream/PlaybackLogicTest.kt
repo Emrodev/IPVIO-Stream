@@ -94,6 +94,38 @@ class PlaybackLogicTest {
 class SegLogicTest {
     private val dur = 3_300_000L   // 55-minute episode
 
+    @Test fun rejectsTimingsFromASubstantiallyDifferentCut() {
+        assertEquals(false, SegLogic.fitsTimeline(dur, null, dur + 20_000))
+        assertEquals(false, SegLogic.fitsTimeline(dur, dur - 12_000, dur - 30_000))
+        assertEquals(true, SegLogic.fitsTimeline(dur, dur + 1_000, dur - 60_000))
+    }
+
+    @Test fun automaticIntroUsesCurrentPositionAndSkipsOnlyOnce() {
+        val segment = Seg("Intro überspringen", 30_000, 60_000)
+        assertEquals(60_000L, SegLogic.autoIntroEnd(segment, 40_000, false))
+        assertEquals(null, SegLogic.autoIntroEnd(segment, 20_000, false))
+        assertEquals(null, SegLogic.autoIntroEnd(segment, 60_000, false))
+        assertEquals(null, SegLogic.autoIntroEnd(segment, 40_000, true))
+    }
+
+    @Test fun shiftsHumansIntroWithoutMovingRecapOrCredits() {
+        val intro = Seg("Intro überspringen", 168_000, 213_000)
+        val recap = Seg("Rückblick überspringen", 0, 60_000)
+        val credits = Seg("Abspann überspringen", 2_569_000, 2_700_000)
+        val shifted = IntroOffsetLogic.apply(listOf(intro, recap, credits), 59_000, 2_700_000)
+        assertEquals(listOf(Seg(intro.label, 227_000, 272_000), recap, credits), shifted)
+        assertEquals(null, SegLogic.autoIntroEnd(shifted.first(), 167_000, false))
+        assertEquals(272_000L, SegLogic.autoIntroEnd(shifted.first(), 227_000, false))
+        assertEquals(listOf(recap), IntroOffsetLogic.apply(listOf(intro, recap), 59_000, 250_000))
+    }
+
+    @Test fun introOffsetIsSharedWithinASeriesSourceAndSeparateAcrossSources() {
+        val key = IntroOffsetLogic.key("humans", "https://test.invalid/series/a/p/100.mp4")
+        assertEquals(key, IntroOffsetLogic.key("humans", "https://test.invalid/series/a/p/101.mp4?token=example"))
+        org.junit.Assert.assertNotEquals(key, IntroOffsetLogic.key("humans", "https://test.invalid/series/b/p/100.mp4"))
+        org.junit.Assert.assertNotEquals(key, IntroOffsetLogic.key("other", "https://test.invalid/series/a/p/100.mp4"))
+    }
+
     @org.junit.Test fun introUndRueckblick() {
         org.junit.Assert.assertEquals(60_000L to 150_000L, SegLogic.clean(SegLogic.INTRO, 60_000, 150_000, dur))
         org.junit.Assert.assertEquals(0L to 90_000L, SegLogic.clean(SegLogic.RECAP, null, 90_000, dur))

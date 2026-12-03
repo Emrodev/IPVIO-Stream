@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Loading several playlists reuses the movie source index and releases old catalogue selections. Android diagnostics can report a system exit due to low memory, an unresponsive app, or a native crash.
+- Automatic intro skipping uses the current episode and seekable stream duration. It discards incompatible timing data and skips at most once per episode.
+- The player can shift an intro earlier or later for a series and stream source, keeping recap and credits timing intact.
 - Movie grouping uses cached TMDB matches and combines copies without a year across playlists when the title matches and the known metadata agrees. The Christmas shortcut counts grouped films.
 - Home, Movies and Categories group matching movies from several playlists. One card opens the available qualities and named playlist sources. Selecting a playlist keeps its own entries.
 - Live TV reconnects sooner after a stream stalls, including when audio continues while the picture is frozen. Short connection errors are retried quietly.

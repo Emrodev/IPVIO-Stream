@@ -185,6 +185,15 @@ object SegLogic {
     const val RECAP = 1
     const val CREDITS = 2
 
+    fun fitsTimeline(duration: Long, referenceDuration: Long?, lastStart: Long): Boolean {
+        if (duration <= 0 || lastStart >= duration + 5_000L) return false
+        return referenceDuration == null || referenceDuration <= 0 || referenceDuration in (duration - 5_000L)..(duration + 5_000L)
+    }
+
+    fun autoIntroEnd(segment: Seg?, currentPosition: Long, alreadySkipped: Boolean): Long? =
+        segment?.takeIf { !alreadySkipped && it.label.startsWith("Intro") &&
+            currentPosition >= it.start && currentPosition < it.end - 1_000 }?.end
+
     fun clean(kind: Int, start: Long?, end: Long?, dur: Long): Pair<Long, Long>? {
         val d = if (dur > 0) dur else Long.MAX_VALUE / 4
         when (kind) {
@@ -209,5 +218,29 @@ object SegLogic {
             }
         }
         return null
+    }
+}
+
+/** Intro corrections apply only to the selected series and the stream source. */
+internal object IntroOffsetLogic {
+    fun clamp(ms: Int): Int = ms.coerceIn(-300_000, 300_000)
+
+    fun key(itemId: String, stream: String): String {
+        val prefix = EpisodeTable.prefixOf(stream.substringBefore('?').substringBefore('#'))
+        val source = prefix.ifEmpty { stream.substringBefore('?').substringBefore('#') }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("$itemId\u0000$source".toByteArray(Charsets.UTF_8))
+        return "intro_" + digest.joinToString("") { "%02x".format(it) }
+    }
+
+    fun apply(segments: List<Seg>, offsetMs: Int, durationMs: Long): List<Seg> {
+        if (offsetMs == 0) return segments
+        val shift = clamp(offsetMs).toLong()
+        return segments.mapNotNull { segment ->
+            if (!segment.label.startsWith("Intro")) return@mapNotNull segment
+            val start = (segment.start + shift).coerceAtLeast(0L)
+            val end = segment.end + shift
+            if (end <= durationMs && end - start >= 5_000L) segment.copy(start = start, end = end) else null
+        }
     }
 }

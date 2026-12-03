@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.input.key.Key
@@ -197,7 +198,9 @@ private fun DetailScreenFull(
     // Movies: the same movie in other qualities (own entries of the provider)
     val privateVersion = PrivateCats.version
     val movieAlts by produceState(listOf(item), item, all, privateVersion, showActions) {
-        value = if (item.kind == Kind.MOVIE && showActions) withContext(Dispatchers.Default) { Sources.alternatives(item, all) } else listOf(item)
+        value = if (item.kind == Kind.MOVIE && showActions) withContext(VodBundle.worker) {
+            Sources.alternatives(item, all) { ensureActive() }
+        } else listOf(item)
     }
     val movieQs = remember(item.lang, movieAlts) { QORDER.filter { q -> movieAlts.any { it.quality == q && it.lang == item.lang } } }
     // Round 14: choose the source of a movie explicitly (same movie several times in the playlist, e.g. HD and 4K)

@@ -239,12 +239,18 @@ object Sources {
     /** T-069c: number index of the movies of the shown playlist, built in the background ([buildIndex], [use]); null until then. */
     @Volatile private var index: MovieSourceIndex? = null
 
-    /** Resolve off the UI thread. Refresh the index after the playlist or its cached metadata changes. */
-    fun alternatives(item: Item, all: List<Item>): List<Item> {
+    /** Resolve off the UI thread. Keep the metadata snapshot until the playlist or memory cache changes. */
+    fun alternatives(item: Item, all: List<Item>, checkpoint: () -> Unit = {}): List<Item> {
         if (item.kind != Kind.MOVIE) return listOf(item)
-        val current = buildIndex(all)
-        use(current)
-        val matches = current.alternatives(item)
+        val cached = index?.takeIf { it.all === all }
+        val matches = when {
+            cached != null -> cached.alternatives(item)
+            Mem.heapTight(0.65) -> MovieSourcesLogic.scan(item, all, MetaRepo::cachedMovieTmdbId, checkpoint)
+            else -> buildIndex(all, checkpoint).also {
+                checkpoint()
+                use(it)
+            }.alternatives(item)
+        }
         if (!PrivateCats.active || matches.size <= 1) return matches
         val keys = PrivateCats.keys
         val parental = PrivateCats.parental
@@ -253,9 +259,8 @@ object Sources {
     }
 
     /** The index for [all]: the current one if it was built for this list, otherwise a new one (call off the main thread). */
-    fun buildIndex(all: List<Item>): MovieSourceIndex {
-        val version = Classifier.version
-        return index?.takeIf { it.all === all && it.metadataVersion == version } ?: MovieSourceIndex.build(all, version, MetaRepo::cachedMovieTmdbId)
+    fun buildIndex(all: List<Item>, checkpoint: () -> Unit = {}): MovieSourceIndex {
+        return index?.takeIf { it.all === all } ?: MovieSourceIndex.build(all, MetaRepo::cachedMovieTmdbId, checkpoint)
     }
 
     /** Makes [idx] the index used by [alternatives] (replaces the previous list's index). */
