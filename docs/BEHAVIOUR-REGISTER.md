@@ -508,3 +508,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `// T-128 (DESIGN.md 4.6): QR code on the left, the steps on the right.` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Test steps: see `docs/tasks/T-128-design-stage-c-calibration-pairing.md`.
 - Status: not device tested.
+
+### B-086 New logo in the icons, banner and loading screen (T-129)
+
+- Expected: the app icon, the themed icon, the TV banner and the mark on the loading screen show the remote mark with the round hole and the white play sign; the app still starts from the launcher and the banner shows on the TV home screen.
+- Marker: `def mark(px: int, mono: bool = False)` in `docs/brand/make_assets.py`
+- Marker: `<monochrome android:drawable="@drawable/ic_launcher_monochrome" />` in `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
+- Test steps: see `docs/tasks/T-129-design-stage-c-logo.md`.
+- Status: not device tested.
