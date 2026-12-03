@@ -121,7 +121,7 @@ internal fun BlockLayoutPage(ctx: Context, layout: BlockLayout, intro: String) {
     // Live overview: the rows exactly as they will appear, top to bottom (hidden ones are left out)
     val shownNow = layout.order.filter { layout.shown(it) }.mapNotNull { layout.block(it)?.title }
     Column(
-        Modifier.widthIn(max = 900.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x22FFFFFF)).padding(12.dp),
+        Modifier.widthIn(max = 900.dp).clip(RoundedCornerShape(DS.RadiusField)).background(DS.Overlay2).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text("So sieht die Reihenfolge aus", color = Muted, fontSize = 13.sp)
@@ -202,12 +202,12 @@ internal fun HomeEditBar(ctx: Context, id: String, modifier: Modifier = Modifier
     val b = HomeLayout.block(id) ?: return
     val on = HomeLayout.shown(id)
     Row(
-        modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = 8.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (on) Color(0x33FFFFFF) else Color(0x22FF8A4C)).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = 8.dp).clip(RoundedCornerShape(DS.RadiusField))
+            .background(if (on) DS.Overlay3 else DS.GoldSoft).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(b.title, color = if (on) Color.White else Muted, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        if (!on) Text("Versteckt", color = Color(0xFFFFB86B), fontSize = 14.sp)
+        if (!on) Text("Versteckt", color = DS.Gold, fontSize = 14.sp)
         SmallPill(if (on) "Ausblenden" else "Einblenden", icon = if (on) AIcon.EyeOff else AIcon.Eye) { HomeLayout.setShown(ctx, id, !on) }
         if (b.fixed) Text("Immer oben", color = Muted, fontSize = 13.sp)
         else {

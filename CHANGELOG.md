@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New look, stage 2 (Live TV): the focused category and channel row is white with dark text, channel rows have round corners and thin progress lines, quality marks and the LIVE badge are outlines, the reminder card is a glass panel (T-114, B-071). Not built, not device tested yet
+- New look, stage 2 (home parts): cards on the home screen have a white focus frame and small corners, progress is a thin line, the top picture fades into the background from the bottom only, hero buttons are glass pills (T-115, B-072). Not built, not device tested yet
 - New look, stage 1: one calm focus everywhere (grows a little, no shadow, no bounce), buttons and header tabs as glass pills with a thin line and white focus, posters and live tiles with small corners, a white focus frame and a thin progress line, badges as outlines, section titles without the green bar, input fields with a white focus ring, dropdown lists with a white focused row (T-113, B-070). Not built, not device tested yet
 - Internal: design rules for the whole UI (`docs/DESIGN.md`, chosen by the maintainer element by element), the new logo as SVG (`docs/brand/`), the `/ui-system` skill and `.claude/scripts/ui-check.sh` (stops new hard-coded colours and corner radii). T-112. No app change; the app does not look different yet.
 
