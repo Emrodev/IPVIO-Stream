@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.delay
 import android.content.Context
@@ -96,7 +97,7 @@ fun VodDownloadButton(item: Item, url: String, h: Int) {
     }
     if (askNotice) Dialog(onDismissRequest = { askNotice = false }) {
         Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusL)).background(Tok.GlassStrong).padding(24.dp),
+            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Downloads sind nur für Inhalte gedacht, die du rechtmäßig nutzen darfst. Die Bedingungen deines Anbieters gelten. Die Dateien bleiben auf diesem Gerät.",
@@ -110,7 +111,7 @@ fun VodDownloadButton(item: Item, url: String, h: Int) {
     }
     if (picking) Dialog(onDismissRequest = { picking = false }) {
         Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusL)).background(Tok.GlassStrong).padding(24.dp),
+            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Qualität wählen", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -142,7 +143,7 @@ fun SeasonDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> Str
     }
     if (askNotice) Dialog(onDismissRequest = { askNotice = false }) {
         Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusL)).background(Tok.GlassStrong).padding(24.dp),
+            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Downloads sind nur für Inhalte gedacht, die du rechtmäßig nutzen darfst. Die Bedingungen deines Anbieters gelten. Die Dateien bleiben auf diesem Gerät.",
@@ -184,7 +185,7 @@ private fun EpisodePickDialog(ctx: Context, item: Item, eps: List<Episode>, urlO
     Dialog(onDismissRequest = onClose) {
         // Fixed height: the list takes the space between title and buttons, so the buttons always stay visible
         Column(
-            Modifier.width(720.dp).fillMaxHeight(0.9f).clip(RoundedCornerShape(DS.RadiusL)).background(Tok.GlassStrong).padding(24.dp),
+            Modifier.width(720.dp).fillMaxHeight(0.9f).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (askNotice) {
@@ -200,14 +201,14 @@ private fun EpisodePickDialog(ctx: Context, item: Item, eps: List<Episode>, urlO
                 LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     itemsIndexed(eps) { i, ep ->
                         val on = i in picked.value
-                        // Focus = white frame and lighter background; selected = green box with a check mark and green text.
+                        // T-118 (DESIGN.md 3): focus = white row with dark ink; selected = green box with a check mark and green text.
                         // Both at once are easy to tell apart on the TV.
                         var focused by remember { mutableStateOf(false) }
-                        val rowShape = RoundedCornerShape(12.dp)
+                        val rowShape = RoundedCornerShape(DS.RadiusField)
+                        val rowBg by animateColorAsState(if (focused) DS.FocusFill else if (on) DS.SuccessSoft else DS.Overlay1, focusTween(), label = "epRow")
                         Row(
                             Modifier.fillMaxWidth().clip(rowShape)
-                                .background(if (focused) Color(0x40FFFFFF) else if (on) Color(0x1F6BD39A) else Color(0x08FFFFFF))
-                                .border(if (focused) 3.dp else 0.dp, if (focused) Color.White else Color.Transparent, rowShape)
+                                .background(rowBg)
                                 .onFocusChanged { focused = it.isFocused }
                                 .clickable { picked.value = if (on) picked.value - i else picked.value + i }
                                 .padding(14.dp),
@@ -215,12 +216,12 @@ private fun EpisodePickDialog(ctx: Context, item: Item, eps: List<Episode>, urlO
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
-                                Modifier.size(30.dp).clip(RoundedCornerShape(6.dp))
-                                    .background(if (on) Color(0xFF6BD39A) else Color(0x33FFFFFF)),
+                                Modifier.size(30.dp).clip(RoundedCornerShape(DS.RadiusCard))
+                                    .background(if (on) DS.Success else if (focused) DS.Overlay4 else DS.Overlay3),
                                 contentAlignment = Alignment.Center
-                            ) { if (on) AppIcon(AIcon.Check, Color(0xFF05070D), size = 20.dp) }
+                            ) { if (on) AppIcon(AIcon.Check, DS.FocusInk, size = 20.dp) }
                             Text(raw = true, text = "S${ep.season}E${ep.num}  ${ep.title}",
-                                color = if (on) Color(0xFF6BD39A) else Color.White,
+                                color = if (focused) DS.FocusInk else if (on) DS.Success else Color.White,
                                 fontSize = 18.sp, fontWeight = if (focused) FontWeight.Bold else FontWeight.Normal,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }

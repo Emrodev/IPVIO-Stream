@@ -3,6 +3,10 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 
 
 
+## UPDATE 2026-12-03 (T-118, stage B package 5: simple mode and downloads)
+Branch `ui/stage-b-5-boomer-downloads` (from `ui/redesign`), task `docs/tasks/T-118-design-stage-b-simple-mode-downloads.md`. Changed: `Boomer.kt`, `DownloadUi.kt` (look only), `Ui.kt` (tokens `Success`, `SuccessSoft` added). Maintainer decisions: simple-mode tile keeps 1.06 enlargement and the user highlight colour. Not done: big channel numbers (DESIGN.md 4.6), download ring (4.5). Checks: syntax check no new errors (16 before and after), ui-check exit 0 (305 colours / 79 radii), behaviour check 0 missing (new B-075), protected and english check clean. Not built, not device tested. No pull request yet.
+Packages 1 to 4 are on their own branches and not merged into `ui/redesign` yet (shared docs files and `Ui.kt` token lists will conflict when merged). Next: package 6 (AddPlaylistScreen, PlaylistEditDialog, ListImportUi; check the DB branches first). Next free task ID: **T-119**, next behaviour entry **B-076**.
+
 ## UPDATE 2026-12-03 (redesign branch)
 **Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
 - `ui/redesign` starts from `dev` and holds T-112 and T-113.
