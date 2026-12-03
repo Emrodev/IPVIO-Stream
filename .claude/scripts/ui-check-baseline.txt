@@ -1,6 +1,4 @@
 # ui-check baseline: metric file count. Lower only (see ui-check.sh).
-color app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt 3
-radius app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt 1
 color app/src/main/java/com/ipvio/stream/AppIcons.kt 1
 color app/src/main/java/com/ipvio/stream/Billboard.kt 2
 radius app/src/main/java/com/ipvio/stream/Billboard.kt 3
@@ -29,7 +27,6 @@ color app/src/main/java/com/ipvio/stream/HomeParts.kt 33
 radius app/src/main/java/com/ipvio/stream/HomeParts.kt 5
 color app/src/main/java/com/ipvio/stream/HomeScreen.kt 19
 radius app/src/main/java/com/ipvio/stream/HomeScreen.kt 3
-color app/src/main/java/com/ipvio/stream/ListImportUi.kt 4
 color app/src/main/java/com/ipvio/stream/LiveNow.kt 4
 radius app/src/main/java/com/ipvio/stream/LiveNow.kt 3
 color app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt 2
@@ -51,7 +48,6 @@ color app/src/main/java/com/ipvio/stream/PlayerScreen.kt 15
 color app/src/main/java/com/ipvio/stream/PlayerTech.kt 1
 radius app/src/main/java/com/ipvio/stream/PlayerTech.kt 1
 color app/src/main/java/com/ipvio/stream/PlayerTheme.kt 9
-color app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt 2
 color app/src/main/java/com/ipvio/stream/RemoteUi.kt 4
 color app/src/main/java/com/ipvio/stream/SearchScreen.kt 1
 radius app/src/main/java/com/ipvio/stream/SearchScreen.kt 3
