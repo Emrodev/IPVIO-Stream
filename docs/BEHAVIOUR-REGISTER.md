@@ -393,3 +393,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: see `docs/tasks/T-113-design-stage-a.md`.
 - Status: not device tested.
 
+### B-071 Live TV with the new look (T-114)
+
+- Expected: in Live TV the focused category row and the focused channel row are white with dark text and icons (readable, no shadow). Quality marks and "+N" are outlines, the guide progress is a thin line without a track, the LIVE badge is a red outline. Behaviour is unchanged: keys, focus order, scrolling, menus.
+- Marker: `private class RowInk(val hi: Color, val mid: Color, val acc: Color, val gold: Color)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `DS.LiveRed.copy(alpha = 0.6f)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Test steps: see `docs/tasks/T-114-design-stage-b-live-tv.md`.
+- Status: not device tested.
