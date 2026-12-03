@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
@@ -205,7 +206,7 @@ fun Modifier.fitScreenInset(on: Boolean): Modifier = if (!on || (General.fitX ==
     layout(c.maxWidth, c.maxHeight) { pl.place(dx, dy) }
 }
 
-private val SE_RE = Regex("""S(\d+)E(\d+)""")
+private val SE_RE = Regex("""S(\d+)E(\d+)\s*$""")
 
 /**
  * T-069b: like a Box around [content]; with [hidden] the content stays composed (state, rows, images) but is neither
@@ -340,8 +341,10 @@ private fun AppContent() {
         ScreenCaches.clear()
         if (all.isEmpty()) return@LaunchedEffect
         delay(StartupLogic.SOURCES_INDEX_DELAY_MS)
+        // Leave the catalogue heap to the initial screen if several playlists are loaded or memory is tight.
+        if (PlaylistStore.sourceNames.size > 1 || Mem.heapTight(0.55)) return@LaunchedEffect
         // Assigned only if this list is still the current one (a list change cancels the effect, and the result is dropped)
-        val idx = withContext(Dispatchers.Default) { runCatching { Sources.buildIndex(all) }.getOrNull() } ?: return@LaunchedEffect
+        val idx = withContext(VodBundle.worker) { Sources.buildIndex(all) { ensureActive() } }
         Sources.use(idx)
     }
 
@@ -349,7 +352,7 @@ private fun AppContent() {
         if (DemoMode.active) return   // sample entries have no stream address
         LangScan.stop()   // the language check holds a provider connection: free it for playback
         History.add(ctx, item.id)
-        val sm = SE_RE.find(title)
+        val sm = if (item.kind == Kind.SERIES) SE_RE.find(title) else null
         val season = sm?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val ep = sm?.groupValues?.get(2)?.toIntOrNull() ?: 0
         val tmdb = MetaRepo.cached(item)?.tmdbId?.takeIf { it > 0 } ?: 0
@@ -395,7 +398,7 @@ private fun AppContent() {
             return
         }
         playLookup = playScope.launch {
-            val sources = withContext(Dispatchers.Default) { Sources.alternatives(item, all) }
+            val sources = withContext(VodBundle.worker) { Sources.alternatives(item, all) { ensureActive() } }
             if (PlaylistStore.channels === all) startWithSources(item, title, url, startMs, sources)
         }
     }

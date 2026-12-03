@@ -70,6 +70,16 @@ object PlayerSync {
         Profiles.sp(c, PREFS).edit().putInt("av_ms", avMs).apply()
     }
 
+    fun introOffset(c: Context, key: String): Int =
+        IntroOffsetLogic.clamp(Profiles.sp(c, PREFS).getInt(key, 0))
+
+    fun setIntroOffset(c: Context, key: String, ms: Int) {
+        val value = IntroOffsetLogic.clamp(ms)
+        val edit = Profiles.sp(c, PREFS).edit()
+        if (value == 0) edit.remove(key) else edit.putInt(key, value)
+        edit.apply()
+    }
+
     /**
      * Wraps the renderers of [base]: the text renderer works with the shifted position (subtitle delay), the video renderer
      * with the audio delay. The audio renderer stays the clock, so nothing else in the player changes.

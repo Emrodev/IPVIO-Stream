@@ -8,15 +8,16 @@ class VodBundleLogicTest {
         Item(id, Kind.MOVIE, t, y, "http://x/$id", null, "g", quality = q, added = added)
 
     @Test fun sameMovieDifferentQualities_bestFirst() {
-        val r = VodBundleLogic.bundle(listOf(m("1", "Dune", 2021), m("2", "NF - Dune 4K", 2021, "4K"), m("3", "Dune FHD", 2021, "FHD")))
+        val movies = listOf(m("1", "Dune", 2021), m("2", "NF - Dune 4K", 2021, "4K"), m("3", "Dune FHD", 2021, "FHD"))
+        val r = VodBundleLogic.bundle(movies)
         assertEquals(listOf("2"), r.list.map { it.id })
-        assertEquals(listOf("2", "3", "1"), r.variants["2"]!!.map { it.id })
+        assertEquals(listOf("2", "1", "3"), MovieSourceIndex.build(movies).alternatives(r.list.single()).map { it.id })
     }
 
     @Test fun differentYearsAndTitlesStayApart() {
         val r = VodBundleLogic.bundle(listOf(m("1", "Dune", 2021), m("2", "Dune", 1984), m("3", "Dune: Part Two", 2024)))
         assertEquals(listOf("1", "2", "3"), r.list.map { it.id })
-        assertEquals(0, r.variants.size)
+        assertEquals(r.list.map { it.added }, r.list.map(r::addedAt))
     }
 
     @Test fun recentlyAddedRowShowsTheBestQualityAtTheNewestVariantsDate() {
@@ -25,7 +26,8 @@ class VodBundleLogicTest {
         val other = m("other", "Arrival", 2016, added = 20)
         val movies = listOf(uhd, other, hd)
 
-        val row = VodBundle.newest(movies, 2)
+        val bundle = VodBundle.of(movies)
+        val row = RecentSortLogic.newestN(bundle.list, 2, bundle::addedAt)
         assertEquals(listOf(uhd, other), row)
         assertEquals(listOf(uhd, hd), MovieSourceIndex.build(movies).alternatives(uhd))
 
@@ -86,6 +88,14 @@ class VodBundleLogicTest {
         assertEquals(listOf(palaceEn, dogEn, other), VodBundleLogic.bundle(films, cachedId = cachedId).list)
         val index = MovieSourceIndex.build(films, cachedId = cachedId)
         assertEquals(listOf(palaceEn, palacePl), index.alternatives(palaceEn))
+        assertEquals(index.alternatives(palaceEn), MovieSourcesLogic.scan(palaceEn, films, cachedId))
         assertEquals(listOf(dogEn, dogPl), index.alternatives(dogEn))
+    }
+
+    @Test(expected = java.util.concurrent.CancellationException::class)
+    fun cancelledGroupingStopsDuringIdentityConstruction() {
+        VodBundleLogic.bundle(listOf(m("1", "Dune", 2021)), checkpoint = {
+            throw java.util.concurrent.CancellationException()
+        })
     }
 }

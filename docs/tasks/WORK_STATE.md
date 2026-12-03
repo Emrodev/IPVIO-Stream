@@ -7,6 +7,8 @@ The former log is kept unchanged in `docs/tasks/WORK_STATE-history.md`. Do not a
 
 ## Current task
 
+2026-12-03. [Catalogue memory and episode intro timing](T-100-catalogue-memory-and-intro.md) bounds memory used by movie grouping and adds Android process exit reporting. The player validates intro timing and supports a saved offset for the series and source. The APK built and 873 unit tests passed. An Android TV emulator handled 16,000 entries and retained +59 s for the next episode. Testing on Shield is pending.
+
 2026-12-02. [Christmas movies with incomplete metadata](T-099-christmas-movie-duplicates.md) restores cached TMDB matching and groups undated entries across playlists when their names match and the available metadata agrees. All 868 unit tests passed. The Android TV emulator showed five films from eight entries in the Christmas category.
 
 2026-12-02. [Movie cards across playlists](T-098-cross-playlist-movie-bundles.md) keeps playlists' film entries available and groups them in the catalogue after filtering. All 865 JVM tests passed. Verified grouped cards and the named sources with two playlists on an Android TV emulator.

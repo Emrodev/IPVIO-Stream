@@ -250,6 +250,7 @@ object MetaRepo {
 
     /** Catalogue identity reads the lightweight cache without changing the full metadata LRU order. */
     internal fun cachedMovieTmdbId(item: Item): Int {
+        if (slim.isEmpty()) return 0
         val meta = slim[key(item)] ?: return 0
         val year = meta.year?.toIntOrNull()
         return if (!meta.isTv && (item.year == null || year == null || year == item.year)) meta.tmdbId else 0

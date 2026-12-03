@@ -72,4 +72,6 @@ Gesehen¦Watched
 Download gestartet: {0}¦Download started: {0}
 {0} Folgen in der Warteschlange¦{0} episodes queued
 Mit Trakt verbinden¦Connect Trakt
+Intro-Verschiebung¦Intro offset
+Gilt für diese Serie und Quelle. Später verschiebt den Anfang und das Ende des Intros nach hinten.¦Applies to this series and source. Later moves both ends of the intro forward.
 """

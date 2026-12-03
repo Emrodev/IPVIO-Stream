@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -122,13 +123,35 @@ private class HomeData(
     val genresOk: Boolean,
     /** Movies/series for the home rows: without adult titles when Parental control > "never on the home pages" is on. */
     val rowMovies: List<Item> = movies, val rowSeries: List<Item> = series,
+    val rowMovieP: Map<String, List<Item>> = movieP, val rowSeriesP: Map<String, List<Item>> = seriesP,
 )
 
-private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false): HomeData {
-    val live = ArrayList<Item>(); val movies0 = ArrayList<Item>(); val series0 = ArrayList<Item>()
-    for (i in all) when (i.kind) { Kind.LIVE -> live.add(i); Kind.MOVIE -> movies0.add(i); Kind.SERIES -> series0.add(i) }
-    val genresOk = MetaRepo.enabled() && Classifier.supported(movies0.size + series0.size)
+private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean,
+                      reuse: HomeData?, checkpoint: () -> Unit): HomeData {
+    val base = reuse ?: buildHomeBase(all, noAdult, checkpoint)
+    val rm = base.rowMovies
+    val rs = base.rowSeries
+    val genresOk = MetaRepo.enabled() && Classifier.supported(rm.size + rs.size)
     val ipvio = ipvioWanted && genresOk
+    val trendItems = if (trend.isEmpty()) emptyList() else (rm.asSequence() + rs.asSequence()).filter { Trending.norm(it.title) in trend }.toList()
+    checkpoint()
+    val topM = topRated(rm)
+    checkpoint()
+    val topS = topRated(rs)
+    checkpoint()
+    return HomeData(base.live, base.movies, base.series, base.liveP, base.movieP, base.seriesP,
+        if (ipvio) ipvioGroups(rm) else base.rowMovieP, if (ipvio) ipvioGroups(rs) else base.rowSeriesP,
+        topM, topS, base.byId, trendItems, genresOk, rm, rs, base.rowMovieP, base.rowSeriesP)
+}
+
+private fun buildHomeBase(all: List<Item>, noAdult: Boolean, checkpoint: () -> Unit): HomeData {
+    val live = ArrayList<Item>(); val movies0 = ArrayList<Item>(); val series0 = ArrayList<Item>()
+    val byId = HashMap<String, Item>()
+    for ((index, item) in all.withIndex()) {
+        if (index and 255 == 0) checkpoint()
+        byId[item.id] = item
+        when (item.kind) { Kind.LIVE -> live.add(item); Kind.MOVIE -> movies0.add(item); Kind.SERIES -> series0.add(item) }
+    }
     // Provider categories keep everything; private categories (T-028) are left out of "All", genres, rows and Top lists
     val movieP = providerGroups(movies0)
     val seriesP = providerGroups(series0)
@@ -137,14 +160,10 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     // Home rows never show adult titles if wanted; categories, "All movies" and Live TV keep them (whoever looks finds them there)
     val rm = if (noAdult) movies.filterNot { ParentalLogic.isAdult(it.group, it.title) } else movies
     val rs = if (noAdult) series.filterNot { ParentalLogic.isAdult(it.group, it.title) } else series
-    val trendItems = if (trend.isEmpty()) emptyList() else (rm.asSequence() + rs.asSequence()).filter { Trending.norm(it.title) in trend }.toList()
     val rowMP = if (rm === movies0) movieP else providerGroups(rm)
     val rowSP = if (rs === series0) seriesP else providerGroups(rs)
-    return HomeData(
-        live, movies, series, providerGroups(live), movieP, seriesP,
-        if (ipvio) ipvioGroups(rm) else rowMP, if (ipvio) ipvioGroups(rs) else rowSP,
-        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs
-    )
+    return HomeData(live, movies, series, providerGroups(live), movieP, seriesP, rowMP, rowSP,
+        emptyList(), emptyList(), byId, emptyList(), false, rm, rs, rowMP, rowSP)
 }
 
 /**
@@ -168,7 +187,7 @@ private fun keepLiveLists(d: HomeData, prev: HomeData?): HomeData {
         d.liveP.all { (k, l) -> sameItems(l, prev.liveP[k]) }) prev.liveP else d.liveP
     if (live === d.live && liveP === d.liveP) return d
     return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId,
-        d.trendItems, d.genresOk, d.rowMovies, d.rowSeries)
+        d.trendItems, d.genresOk, d.rowMovies, d.rowSeries, d.rowMovieP, d.rowSeriesP)
 }
 
 private fun sameItems(a: List<Item>, b: List<Item>?): Boolean {
@@ -179,13 +198,18 @@ private fun sameItems(a: List<Item>, b: List<Item>?): Boolean {
 
 /** Filtered lists per area, so the same list object comes back and [HomeCache] can recognize it (no full recompute on every tab switch). */
 private object AreaCache {
-    private val m = HashMap<String, Pair<List<Item>, List<Item>>>()
-    @Synchronized fun get(all: List<Item>, tab: Int, ks: Set<Int>): List<Item> {
-        val key = "$tab|" + ks.sorted().joinToString(",")
-        m[key]?.let { if (it.first === all) return it.second }
-        return AreaSource.filter(all, tab, ks).also { m[key] = all to it }
+    private class Entry(val all: List<Item>, val sources: Set<Int>, val result: List<Item>)
+    private val entries = HashMap<Int, Entry>()
+    fun get(all: List<Item>, tab: Int, ks: Set<Int>): List<Item> {
+        synchronized(this) { entries[tab]?.let { if (it.all === all && it.sources == ks) return it.result } }
+        val filtered = AreaSource.filter(all, tab, ks)
+        synchronized(this) { entries[tab] = Entry(all, ks, filtered) }
+        return filtered
     }
+    @Synchronized fun clear() { entries.clear() }
 }
+
+internal fun clearMovieAreaCache() = AreaCache.clear()
 
 /** Last result: when returning to the home screen (e.g. from the detail page) nothing has to be recomputed. */
 private object HomeCache {
@@ -194,15 +218,21 @@ private object HomeCache {
     private var want = false
     private var noAdult = false
     private var ver = -1
+    private var privateVersion = -1
     private var trend: Set<String>? = null
     private var data: HomeData? = null
 
     @Synchronized fun get(all: List<Item>, order: Map<String, Int>, want: Boolean, ver: Int, trend: Set<String>, noAdult: Boolean): HomeData? =
         if (all === this.all && order === this.order && want == this.want && ver == this.ver && trend === this.trend && noAdult == this.noAdult) data else null
 
-    @Synchronized fun put(all: List<Item>, order: Map<String, Int>, want: Boolean, ver: Int, trend: Set<String>, noAdult: Boolean, d: HomeData) {
+    @Synchronized fun put(all: List<Item>, order: Map<String, Int>, want: Boolean, ver: Int, trend: Set<String>, noAdult: Boolean,
+                         privateVersion: Int, d: HomeData) {
         this.all = all; this.order = order; this.want = want; this.ver = ver; this.trend = trend; this.noAdult = noAdult; data = d
+        this.privateVersion = privateVersion
     }
+
+    @Synchronized fun base(all: List<Item>, order: Map<String, Int>, noAdult: Boolean, privateVersion: Int): HomeData? =
+        data?.takeIf { all === this.all && order === this.order && noAdult == this.noAdult && privateVersion == this.privateVersion }
 
     /** For the wait after a change: better show the previous state than an empty skeleton. */
     @Synchronized fun last(): HomeData? = data
@@ -245,7 +275,12 @@ fun HomeScreen(
     val areaK = remember(tab, areaVer, PlaylistStore.sourceNames, PlaylistMode.version) {
         if (tab in 1..2) AreaSource.sources(ctx, tab) else emptySet()
     }
-    val all = remember(allRaw, areaK, tab) { if (areaK.isEmpty()) allRaw else AreaCache.get(allRaw, tab, areaK) }
+    val scoped by produceState<Triple<List<Item>, Set<Int>, List<Item>>?>(null, allRaw, areaK, tab) {
+        value = if (areaK.isEmpty()) null else withContext(VodBundle.worker) {
+            Triple(allRaw, areaK, AreaCache.get(allRaw, tab, areaK))
+        }
+    }
+    val all = if (areaK.isEmpty()) allRaw else scoped?.takeIf { it.first == allRaw && it.second == areaK }?.third.orEmpty()
     val order = PlaylistStore.catOrder
     // Adopt genre progress at most every 45 s: every adoption recomputes rows and top lists
     var ver by remember { mutableIntStateOf(HomeVer.value.takeIf { it >= 0 } ?: Classifier.version) }
@@ -255,12 +290,17 @@ fun HomeScreen(
     val wantIpvio = AppSettings.ipvioFilter
     val noAdult = Parental.adultOffHome
     // Private categories (T-028) change the rows too: their version is part of the cache key
-    val verP = ver * 1000 + PrivateCats.version
+    val privateVersion = PrivateCats.version
+    val verP = ver * 1000 + privateVersion
     val cached = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
     // When inputs change, the previous state stays visible until the new result (produceState keeps the value)
     val dataState = produceState(cached, all, order, wantIpvio, verP, trend, noAdult) {
+        if (PlaylistStore.loading && all.isNotEmpty()) delay(180)
         value = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
-            ?: withContext(Dispatchers.Default) { keepLiveLists(buildHome(all, wantIpvio, trend, noAdult), HomeCache.last()) }.also { HomeCache.put(all, order, wantIpvio, verP, trend, noAdult, it) }
+            ?: withContext(VodBundle.worker) {
+                val base = HomeCache.base(all, order, noAdult, privateVersion)
+                keepLiveLists(buildHome(all, wantIpvio, trend, noAdult, base) { ensureActive() }, HomeCache.last())
+            }.also { HomeCache.put(all, order, wantIpvio, verP, trend, noAdult, privateVersion, it) }
     }
     // While recomputing: show the previous state, the loading skeleton only the very first time
     val prev = HomeCache.last()
@@ -299,9 +339,13 @@ fun HomeScreen(
     // Row lists that were built anew inside the rows on every recomposition
     val bundleMovies = General.bundleVod
     val recentMovies = rowMovies
-    val movieSummary by produceState(0 to emptyList<Item>(), movies, recentMovies, bundleMovies, General.ownTags, ver) {
-        value = withContext(Dispatchers.Default) {
-            if (bundleMovies) VodBundle.of(movies).list.size to VodBundle.newest(recentMovies, 40)
+    val movieSummary by produceState(0 to emptyList<Item>(), movies, recentMovies, bundleMovies, General.ownTags) {
+        value = withContext(VodBundle.worker) {
+            if (bundleMovies) {
+                val allFilms = VodBundle.of(movies) { ensureActive() }
+                val recent = if (movies === recentMovies) allFilms else VodBundle.of(recentMovies) { ensureActive() }
+                allFilms.list.size to RecentSortLogic.newestN(recent.list, 40, recent::addedAt)
+            }
             else movies.size to RecentSortLogic.newestN(recentMovies, 40) { it.added }
         }
     }

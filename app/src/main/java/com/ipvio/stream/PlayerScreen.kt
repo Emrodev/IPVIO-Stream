@@ -120,7 +120,7 @@ private const val STALKER_NO_ADDRESS = "Das Portal hat keine Abspiel-Adresse gel
 private val SLEEP_MIN = listOf(0, 15, 30, 45, 60, 90, 120)
 private const val LIVE_PLAY_INFO_HOLD_MS = 550L
 
-private enum class Panel { NONE, TRACKS, SUBSEARCH, SUBSTYLE, QUALITY, SPEED, ASPECT, MENU, STEP, EPISODES, SLEEP, ARCHIVE, CLOCK, SUBDELAY, AVDELAY }
+private enum class Panel { NONE, TRACKS, SUBSEARCH, SUBSTYLE, QUALITY, SPEED, ASPECT, MENU, STEP, EPISODES, SLEEP, ARCHIVE, CLOCK, SUBDELAY, AVDELAY, INTRODELAY }
 
 private class Flash(val icon: PIcon?, val text: String?)
 
@@ -255,7 +255,17 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var lastRepeatT by remember { mutableLongStateOf(0L) }
     var turbo by remember { mutableIntStateOf(0) }
     var ctrlLabel by remember { mutableStateOf("") }
-    var segs by remember { mutableStateOf<List<Seg>>(emptyList()) }
+    var rawSegments by remember { mutableStateOf<List<Seg>>(emptyList()) }
+    var introDuration by remember { mutableLongStateOf(0L) }
+    var preparedSource by remember { mutableStateOf<String?>(null) }
+    var introSkipped by remember(cur.itemId, cur.season, cur.episode) { mutableStateOf(false) }
+    val introOffsetKey = remember(seriesItem?.id, cur.url) { seriesItem?.let { IntroOffsetLogic.key(it.id, cur.url) } }
+    var introOffset by remember(introOffsetKey, Profiles.active) {
+        mutableIntStateOf(introOffsetKey?.let { PlayerSync.introOffset(ctx, it) } ?: 0)
+    }
+    val segs = remember(rawSegments, introOffset, introDuration) {
+        IntroOffsetLogic.apply(rawSegments, introOffset, introDuration)
+    }
     var epg by remember(cur.url) { mutableStateOf<List<EpgEntry>>(emptyList()) }
     var banner by remember { mutableStateOf(false) }
     var bannerTick by remember { mutableIntStateOf(0) }
@@ -331,8 +341,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
     // These values change only rarely although pos ticks every 500 ms – hence "derived":
     // the player is only recomposed when the result really changes.
-    val hasDur by remember { derivedStateOf { dur > 0 } }
-    val activeSeg by remember { derivedStateOf { val p = pos; segs.firstOrNull { p >= it.start && p < it.end - 1000 } } }
+    val activeSeg by remember(segs) { derivedStateOf { val p = pos; segs.firstOrNull { p >= it.start && p < it.end - 1000 } } }
     val showNextCard by remember(hasNext) {
         derivedStateOf { hasNext && !cur.live && dur > 0 && dur - pos < 30_000 && !nextDismissed }
     }
@@ -953,7 +962,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
     LaunchedEffect(cur.url) {
         readyOnce = false; stalls = emptyList()
-        retries = 0; msg = null; boomerFail = false; buffering = true; segs = emptyList(); pos = 0; dur = 0; buffered = 0
+        retries = 0; msg = null; boomerFail = false; buffering = true; rawSegments = emptyList(); pos = 0; dur = 0; buffered = 0
+        preparedSource = null
+        introDuration = 0L
         infoFor = ""; info = null; badges = emptyList(); nextDismissed = false
         if (cur.live) bannerTick++
         scrubTarget = -1L
@@ -968,6 +979,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             return@LaunchedEffect
         }
         resolvedUrl = playUrl
+        preparedSource = cur.url
         if (cur.live && cur.archive == null && (LiveTimeshift.wanted(playUrl) || Recorder.isRecording(cur.itemId))) {
             // Live via the buffer on the device (rewind; with a running recording the same connection)
             if (!LiveTimeshift.start(ctx, player, playUrl)) {
@@ -988,6 +1000,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 pos = player.currentPosition
                 dur = player.duration.coerceAtLeast(0)
                 buffered = player.bufferedPosition
+                if (preparedSource == cur.url && player.playbackState == Player.STATE_READY &&
+                    player.isCurrentMediaItemSeekable && player.currentMediaItem?.localConfiguration?.uri?.toString() == resolvedUrl) {
+                    introDuration = dur
+                }
                 // Some servers never report the end: move to the next episode myself shortly before the end
                 if (!cur.live && cur.archive == null && hasNext && AppSettings.autoNext && !nextDismissed && dur > 0 && dur - pos in 0..700L && player.isPlaying) onEnded()
             }
@@ -1003,15 +1019,38 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             turbo = 0
         }
     }
-    LaunchedEffect(cur.url, hasDur) {
-        if (!cur.live && cur.tmdbId > 0 && hasDur && AppSettings.skipIntro) segs = IntroDb.get(cur.tmdbId, cur.season, cur.episode, dur)
+    LaunchedEffect(cur.url, cur.tmdbId, cur.season, cur.episode, introDuration, AppSettings.skipIntro) {
+        rawSegments = emptyList()
+        val request = cur
+        val length = introDuration
+        if (!request.live && request.archive == null && request.tmdbId > 0 && length > 0 &&
+            preparedSource == request.url && AppSettings.skipIntro &&
+            (seriesItem == null || (request.season > 0 && request.episode > 0))) {
+            val timings = IntroDb.get(request.tmdbId, request.season, request.episode, length)
+            if (cur == request && introDuration == length) rawSegments = timings
+        }
     }
-    // Optional: skip the intro automatically
-    LaunchedEffect(activeSeg) {
+    val adjustingIntro = panel == Panel.INTRODELAY
+    LaunchedEffect(cur.url, activeSeg, playing, adjustingIntro, AppSettings.autoSkipIntro, AppSettings.autoSkipOutro) {
         val s = activeSeg
-        if (s != null && AppSettings.autoSkipIntro && s.label.startsWith("Intro")) player.seekTo(s.end)
+        if (!player.isPlaying || preparedSource != cur.url || introDuration <= 0L || scrubTarget >= 0 || adjustingIntro) return@LaunchedEffect
+        val actual = player.currentPosition
+        if (AppSettings.autoSkipIntro) SegLogic.autoIntroEnd(s, actual, introSkipped)?.let { target ->
+            introSkipped = true
+            val request = cur
+            val episode = "TMDB ${request.tmdbId} S${request.season}E${request.episode}"
+            Diag.note("Intro $episode: start ${s?.start} ms, seek $actual → $target ms, duration $introDuration ms")
+            player.seekTo(target)
+            scope.launch {
+                delay(1_000)
+                if (cur == request && preparedSource == request.url) {
+                    Diag.note("Intro $episode: player position ${player.currentPosition} ms after seek")
+                }
+            }
+        }
         // Credits start: go straight to the next episode (only if the credits time is known)
-        if (s != null && AppSettings.autoSkipOutro && s.label.startsWith("Abspann") && hasNext && !nextDismissed && player.isPlaying) playEpisode(epList[epIdx + 1])
+        if (s != null && AppSettings.autoSkipOutro && s.label.startsWith("Abspann") &&
+            actual >= s.start && actual < s.end && hasNext && !nextDismissed) playEpisode(epList[epIdx + 1])
     }
     // Skip button: visible for 10 s, then hidden. If the control bar is opened in that time (or afterwards while the section runs)
     // it appears again.
@@ -1923,6 +1962,20 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         "Später = der Ton kommt später als das Bild. Gilt für alle Titel auf diesem Gerät.") { PlayerSync.setAv(ctx, it) }
                 }
 
+                Panel.INTRODELAY -> PSimplePanel(440.dp, "Intro-Verschiebung", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
+                    SyncRows(introOffset, 1_000, 60_000, panelFocus, "Später", "Früher",
+                        "Gilt für diese Serie und Quelle. Später verschiebt den Anfang und das Ende des Intros nach hinten.") { value ->
+                        introOffsetKey?.let {
+                            val next = IntroOffsetLogic.clamp(value)
+                            if (next != introOffset) {
+                                introOffset = next
+                                introSkipped = false
+                                PlayerSync.setIntroOffset(ctx, it, next)
+                            }
+                        }
+                    }
+                }
+
                 Panel.STEP -> PSimplePanel(400.dp, "Sprungweite", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
                     Text("Gilt für Links/Rechts, Halten und die Zeitleiste.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 12.dp))
                     PChoiceList(STEP_OPTIONS.map { "$it s" }, STEP_OPTIONS.indexOf(AppSettings.seekStep).coerceAtLeast(0), panelFocus) { i ->
@@ -1946,6 +1999,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         add(MenuEntry(1, "Untertitel-Stil", null, true))
                         add(MenuEntry(30, "Untertitel-Verzögerung", PlayerSync.label(PlayerSync.subMs), true))
                         add(MenuEntry(31, "Ton-Verzögerung", PlayerSync.label(PlayerSync.avMs), true))
+                        if (introOffsetKey != null) add(MenuEntry(32, "Intro-Verschiebung", PlayerSync.label(introOffset), true))
                         add(MenuEntry(2, "Videoqualität", currentAlts().size.takeIf { it > 1 }?.let { "$it Quellen" }, true))
                         add(MenuEntry(3, "Wiedergabe-Tempo", speedLabel(SPEEDS[speedIdx]), true))
                         add(MenuEntry(4, "Bildformat", ASPECTS[aspect].substringBefore(" ("), true))
@@ -1977,6 +2031,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                     10 -> openPanel(Panel.CLOCK, Panel.MENU)
                                     30 -> openPanel(Panel.SUBDELAY, Panel.MENU)
                                     31 -> openPanel(Panel.AVDELAY, Panel.MENU)
+                                    32 -> openPanel(Panel.INTRODELAY, Panel.MENU)
                                     11 -> techOn = !techOn
                                     13 -> AppSettings.setAutoOutro(ctx, !AppSettings.autoSkipOutro)
                                     9 -> { panel = Panel.NONE; panelParent = Panel.NONE; lastChannel() }

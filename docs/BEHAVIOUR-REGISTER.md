@@ -326,7 +326,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-040 Movie cards across playlists (T-098)
 
 - Expected: Home and Movies rows, category previews and the full title grid show one card per movie with Bundle movie qualities enabled. The details show each available quality and its playlist. Selecting one playlist keeps its own card and category membership. Remakes remain separate.
-- Marker: `val identity = VodBundleLogic.Identity(all)` in `app/src/main/java/com/ipvio/stream/MovieSourcesLogic.kt`
+- Marker: `val identity = VodBundleLogic.Identity(all, cachedId, checkpoint)` in `app/src/main/java/com/ipvio/stream/MovieSourcesLogic.kt`
 - Marker: `val cards = bundledMovieCards(list` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `bundledMovieCards(source` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Test steps: load two playlists with the same film in FHD, 4K and HD and with different categories. Check Home, Movies, the category preview and its full title list. Check the playlist names and qualities in Sources. Select the FHD playlist alone and open its version. Use a second test with two remakes or conflicting TMDB IDs.
@@ -339,3 +339,21 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `when (val match = yearless[movie.movieTitleKey])` in `app/src/main/java/com/ipvio/stream/VodBundleLogic.kt`
 - Test steps: load two copies of The Christmas Switch with the same title, with the release year on one entry only. Check that Christmas contains one card with both sources. Add Christmas in Love from 2004 and 2018 and check that both have separate cards. Verify the heading count.
 - Status: verified on Android TV with two synthetic playlists, including two undated copies and two films with the same title and different years. Cached aliases are covered by unit tests.
+
+### B-042 Movie catalogue memory with multiple playlists (T-100)
+
+- Expected: only one filtered list per content tab is cached. Movie indexing and grouping do not build several copies at once. Android 11 and newer can show a recent system exit reason in Diagnostics.
+- Marker: `Dispatchers.Default.limitedParallelism(1)` in `app/src/main/java/com/ipvio/stream/VodBundle.kt`
+- Marker: `getHistoricalProcessExitReasons(app.packageName` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Test steps: load two large playlists and switch source selections several times. Open a grouped title and verify both sources remain available. On a device with a recorded low-memory exit, open Diagnostics after restart.
+- Status: start, navigation, source selection and both movie sources verified with 16,000 synthetic entries on an Android TV emulator. A low-memory exit has not been reproduced on hardware.
+
+### B-043 Intro timing matches the loaded episode (T-100)
+
+- Expected: timing data is fetched for the active seekable source. A different episode or incompatible stream duration is ignored. Rewinding after an automatic intro skip allows the intro to play.
+- Marker: `SegLogic.fitsTimeline(durMs` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `SegLogic.autoIntroEnd(s, actual, introSkipped)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `IntroOffsetLogic.apply(rawSegments, introOffset, introDuration)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: play an episode with valid timings and rewind to the intro after the first skip. Switch to another episode or a cut ending before the returned credits, and check that the old skip does not run.
+- Status: JVM tests cover a mismatched cut, current position checks and the one-skip guard. Playback of the affected episode on the reported source is pending.
+- Offset check: in the player's settings for Humans, use Later by one minute and Earlier by one second. An intro reported at 2:48–3:33 now spans 3:47–4:32. Play another episode from the same source and check that it retains the correction.

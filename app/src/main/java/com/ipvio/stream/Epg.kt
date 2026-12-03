@@ -372,6 +372,10 @@ object IntroDb {
         val out = ArrayList<Seg>()
         try {
             val o = JSONObject(body)
+            if (o.optInt("tmdb_id", tmdbId) != tmdbId ||
+                (season > 0 && o.optInt("season", season) != season) ||
+                (episode > 0 && o.optInt("episode", episode) != episode)) return emptyList()
+            var lastStart = 0L
             // Only plausible sections (see SegLogic): missing end times for intro/recap or an "intro" in the middle of the episode
             // would otherwise lead to buttons that do not fit
             fun read(key: String, kind: Int, label: String) {
@@ -380,12 +384,14 @@ object IntroDb {
                     val s = a.optJSONObject(x) ?: continue
                     val st = if (!s.has("start_ms") || s.isNull("start_ms")) null else s.optLong("start_ms")
                     val en = if (!s.has("end_ms") || s.isNull("end_ms")) null else s.optLong("end_ms")
+                    if (kind == SegLogic.CREDITS && st != null && st > lastStart) lastStart = st
                     SegLogic.clean(kind, st, en, durMs)?.let { (a0, b0) -> out.add(Seg(label, a0, b0)) }
                 }
             }
             read("intro", SegLogic.INTRO, "Intro überspringen")
             read("recap", SegLogic.RECAP, "Rückblick überspringen")
             read("credits", SegLogic.CREDITS, "Abspann überspringen")
+            if (!SegLogic.fitsTimeline(durMs, o.optLong("duration_ms").takeIf { it > 0 }, lastStart)) return emptyList()
         } catch (e: Exception) {
         }
         return out

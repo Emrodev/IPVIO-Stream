@@ -10,25 +10,25 @@ object VodBundleLogic {
     class Result(
         /** One entry per movie: the best version, in the order of the first appearance. */
         val list: List<Item>,
-        /** Id of the shown entry → all versions, best first (only where there is more than one). */
-        val variants: Map<String, List<Item>>,
+        private val laterAdditions: Map<String, Long>,
     ) {
         /** A newly added version makes the film recent even when the highest quality was already in the catalogue. */
-        fun addedAt(item: Item): Long = variants[item.id]?.maxOf { it.added } ?: item.added
+        fun addedAt(item: Item): Long = laterAdditions[item.id] ?: item.added
     }
 
     /** Name without quality words, provider tag and language tag; "" when nothing is left. */
     fun baseName(title: String): String =
-        LiveBundleLogic.baseName(MatchLogic.searchTitle(title))
+        LiveBundleLogic.uncachedBaseName(MatchLogic.searchTitle(title))
 
-    internal class Identity(items: List<Item>, cachedId: (Item) -> Int = { 0 }) {
+    internal class Identity(items: List<Item>, cachedId: (Item) -> Int = { 0 }, checkpoint: () -> Unit = {}) {
         private val metadataIds = HashMap<String, Int>()
         private val known = HashMap<String, Int>()
         private val yearless = HashMap<String, Any>()
         private object Ambiguous
 
         init {
-            for (movie in items) {
+            for ((index, movie) in items.withIndex()) {
+                if (index and 255 == 0) checkpoint()
                 if (movie.kind != Kind.MOVIE) continue
                 val id = if (movie.tmdb > 0) movie.tmdb else cachedId(movie)
                 if (id > 0) {
@@ -42,7 +42,8 @@ object VodBundleLogic {
                 }
             }
             // A yearless entry can join a single known film of that title. A second candidate makes it ambiguous.
-            if (yearless.isNotEmpty()) for (movie in items) {
+            if (yearless.isNotEmpty()) for ((index, movie) in items.withIndex()) {
+                if (index and 255 == 0) checkpoint()
                 if (movie.kind != Kind.MOVIE) continue
                 val candidate = identifiedKey(movie) ?: continue
                 val title = movie.movieTitleKey
@@ -79,23 +80,24 @@ object VodBundleLogic {
         private fun titleAndYear(movie: Item): String = "${movie.movieTitleKey}|${movie.year}"
     }
 
-    fun bundle(items: List<Item>, preferFirst: Boolean = false, cachedId: (Item) -> Int = { 0 }): Result {
-        val identity = Identity(items, cachedId)
+    fun bundle(items: List<Item>, preferFirst: Boolean = false, cachedId: (Item) -> Int = { 0 }, checkpoint: () -> Unit = {}): Result {
+        val identity = Identity(items, cachedId, checkpoint)
         val positions = HashMap<Any, Int>()
         val out = ArrayList<Item>(items.size)
-        val versions = HashMap<Int, MutableList<Item>>()
-        for (i in items) {
+        val latestByPosition = HashMap<Int, Long>()
+        for ((index, i) in items.withIndex()) {
+            if (index and 255 == 0) checkpoint()
             if (i.kind != Kind.MOVIE) { out.add(i); continue }
             val position = positions.putIfAbsent(identity.key(i), out.size)
             if (position == null) out.add(i)
-            else versions.getOrPut(position) { arrayListOf(out[position]) }.add(i)
+            else {
+                val current = out[position]
+                val latest = maxOf(latestByPosition[position] ?: current.added, i.added)
+                if (!preferFirst && LiveBundleLogic.rank(i.title, i.quality) > LiveBundleLogic.rank(current.title, current.quality)) out[position] = i
+                if (latest > out[position].added) latestByPosition[position] = latest
+                else latestByPosition.remove(position)
+            }
         }
-        val variants = HashMap<String, List<Item>>()
-        for ((position, group) in versions) {
-            val ordered = group.sortedByDescending { LiveBundleLogic.rank(it.title, it.quality) }
-            if (!preferFirst) out[position] = ordered.first()
-            variants[out[position].id] = ordered
-        }
-        return Result(out, variants)
+        return Result(out, latestByPosition.mapKeys { (position, _) -> out[position].id })
     }
 }

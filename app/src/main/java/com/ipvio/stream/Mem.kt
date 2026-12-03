@@ -1,7 +1,9 @@
 package com.ipvio.stream
 
 import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -77,6 +79,7 @@ object Mem {
         runCatching { MetaRepo.trim() }
         runCatching { Epg.trim(); EpgFull.trim(); CreditsRepo.trim() }
         runCatching { ScreenCaches.clear() }
+        runCatching { clearMovieAreaCache() }
     }
 }
 
@@ -91,6 +94,7 @@ object ScreenCaches {
         ChannelOverlayCache.clear()
         CatFolderCache.v.clear()
         Sources.clearIndex()
+        VodBundle.clear()
     }
 }
 
@@ -100,9 +104,30 @@ object ScreenCaches {
  */
 object CrashLog {
     private const val PREFS = "ipvio_crash"
+    private val installed = java.util.concurrent.atomic.AtomicBoolean()
+    private var systemExit by androidx.compose.runtime.mutableStateOf<Pair<String, Long>?>(null)
 
     fun install(ctx: Context) {
+        if (!installed.compareAndSet(false, true)) return
         val app = ctx.applicationContext
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Thread({
+                systemExit = runCatching {
+                    val am = app.getSystemService(ActivityManager::class.java)
+                    am?.getHistoricalProcessExitReasons(app.packageName, 0, 8)?.asSequence()
+                        ?.filter { it.processName == app.packageName }
+                        ?.mapNotNull {
+                            val reason = when (it.reason) {
+                                ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
+                                ApplicationExitInfo.REASON_ANR -> "ANR"
+                                ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
+                                else -> return@mapNotNull null
+                            }
+                            "Android: $reason" to it.timestamp
+                        }?.maxByOrNull { it.second }
+                }.getOrNull()
+            }, "app-exit-reason").start()
+        }
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             runCatching {
@@ -119,7 +144,8 @@ object CrashLog {
 
     fun last(ctx: Context): Pair<String, Long>? {
         val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val s = sp.getString("last", null) ?: return null
-        return s to sp.getLong("at", 0L)
+        val crash = sp.getString("last", null)?.let { it to sp.getLong("at", 0L) }
+        val exit = systemExit
+        return if (exit != null && exit.second > (crash?.second ?: 0L)) exit else crash
     }
 }
