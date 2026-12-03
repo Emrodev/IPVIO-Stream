@@ -6,6 +6,9 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 ## UPDATE 2026-12-03 (stage B merged into `ui/redesign`)
 Packages 1 to 7b (T-114 to T-121) are merged into `ui/redesign` with merge commits; conflicts were only in the shared docs files and the ui-check baseline (all kept, baseline recomputed). Checks on the merged state: ui-check exit 0, behaviour check 112 markers 0 missing, protected check clean, english check only existing translation keys, syntax check of the 37 changed files shows no syntax or redeclaration error. Not built, not device tested. No pull request. Next free task ID: **T-122**, next behaviour entry **B-079**.
 
+## UPDATE 2026-12-03 (T-129, stage C: logo and app icons)
+Branch `ui/stage-c-7-logo` (from `ui/stage-c-6-numbers-calibration`). New mark rendered by `docs/brand/make_assets.py` into the drawables, the themed icon and the legacy mipmaps; no code change. Check the icon and the banner on a real device. Not built, not device tested. Next free task ID: **T-130**, next behaviour entry **B-087**.
+
 ## UPDATE 2026-12-03 (T-128, stage C: calibration and phone pairing)
 Branch `ui/stage-c-6-numbers-calibration` (from `ui/redesign`). Maintainer: "finish the complete UI adjustment yourself, all rounds in one" (3 Dec 2026). Corner marks, QR on the left. Channel numbers and loading counters not done (reasons in the task file). Not built, not device tested. Next free task ID: **T-129**, next behaviour entry **B-086**.
 

@@ -205,7 +205,7 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 - No other colours or gradients inside the mark.
 - Wordmark: "IPVIO" in Manrope bold, white on dark, next to the mark.
 - Monochrome (Android themed icon, small sizes): the body in one colour, the play stays a cut-out shape.
-- Today in code: 3D ribbon play mark (`res/drawable/ic_brand_mark.png`, `banner.png`, `ic_logo_fg.png`, adaptive icon). Replacing them (app icon, monochrome icon, TV banner, `BrandMark`) is a separate task that needs approval.
+- In code since T-129: the chosen mark in `res/drawable/ic_brand_mark.png`, `banner.png`, `ic_logo_fg.png`, `ic_logo_mono.png` and the legacy launcher icons, all rendered by `docs/brand/make_assets.py`. The wordmark is not Manrope (no new font): the banner uses Inter Bold.
 
 ## 6. Rules for new code
 
@@ -270,6 +270,8 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 **Stage C, package 6 (T-127, seasons and download ring, not device tested):** `DetailScreen.kt` seasons as round numbers, `ProgressRing` in `Visuals.kt`, used in the download list. Not done: loading screen counters (no live counts in the playlist core), posters without title (titles stay, maintainer brief).
 
 **Stage C, package 7 (T-128, calibration and pairing, not device tested):** `FitCalibration.kt` corner marks, `AddPlaylistScreen.kt` QR on the left. Not done: big channel numbers in simple mode (no channel number in the data), loading screen counters (playlist core).
+
+**Stage C, package 8 (T-129, logo, not device tested):** the chosen mark in the in-app mark, adaptive and themed icon, TV banner and legacy icons (`docs/brand/make_assets.py`). Not done: Manrope wordmark (no new font).
 
 **Open:** Manrope font, posters without title, active tab dot, toggle and select rows, settings screens, dialogs, toasts, empty and error states, status colours, default background, logo, player parts, and the screens changed by the playlist branches (after those are merged into `dev`).
 
