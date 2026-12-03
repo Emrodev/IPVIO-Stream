@@ -27,6 +27,9 @@ Packages 1 to 4 are on their own branches and not merged into `ui/redesign` yet 
 Branch `ui/stage-b-6-playlist-import` (from `ui/redesign`), task `docs/tasks/T-119-design-stage-b-playlist-import.md`. Changed: `AddPlaylistScreen.kt`, `PlaylistEditDialog.kt`, `ListImportUi.kt` (look only). The three files are not changed by the playlist branches (checked again at the start). Not done: phone pairing layout with the QR on the left (touches the focus order, own task). Checks: syntax check no new errors (18 before and after), ui-check exit 0 (316 colours / 81 radii), behaviour check 0 missing (new B-076), protected check clean, english check only two existing translation keys (`KEY`). Not built, not device tested. No pull request yet.
 Packages 1 to 5 are on their own branches and not merged into `ui/redesign` yet (shared docs files and token lists in `Ui.kt` will conflict when merged). Next: package 7 (dialogs and messages, 14 files, plan it in two parts). Next free task ID: **T-120**, next behaviour entry **B-077**.
 
+## UPDATE 2026-12-03 (T-120, stage B package 7a: dialogs)
+Branch `ui/stage-b-7a-dialogs` (from `ui/redesign`), task `docs/tasks/T-120-design-stage-b-dialogs.md`. Changed: `UpdatePrompt.kt`, `WhatsNew.kt`, `PhoneEdit.kt`, `RemoteUi.kt`, `LoadingOverlay.kt`, `DriveUi.kt`, `VpnSettings.kt`, `TransferUi.kt`, `LiveSettingsUi.kt` (look only). Not changed by the playlist branches (checked). Not built, not device tested. No pull request yet. Packages 1 to 6 and 7a are on their own branches, not merged into `ui/redesign`. Next: package 7b (GuideSearch, FitCalibration, MultiView, DualView, Sidebar, T-121, B-078).
+
 ## UPDATE 2026-12-03 (redesign branch)
 **Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
 - `ui/redesign` starts from `dev` and holds T-112 and T-113.

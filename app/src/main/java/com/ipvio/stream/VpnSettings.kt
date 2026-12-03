@@ -109,15 +109,15 @@ internal fun VpnSection(ctx: Context) {
         }
         ConfirmPill("VPN-Konfiguration löschen") { scope.launch { AppVpn.disconnect(ctx); AppVpn.remove(ctx); info = null } }
     }
-    if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = Color(0xFFFFB86B), fontSize = 15.sp)
+    if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = DS.Gold, fontSize = 15.sp)
 
     if (!serving) PillButton("Import im WLAN starten", icon = AIcon.Phone) { serving = server.start() }
     else {
         Column(
-            Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x14FFFFFF)).padding(16.dp),
+            Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = Color(0xFFFFB86B), fontSize = 16.sp)
+            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Gold, fontSize = 16.sp)
             else {
                 Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
                 val addr = "http://$ip:${server.port}/"
