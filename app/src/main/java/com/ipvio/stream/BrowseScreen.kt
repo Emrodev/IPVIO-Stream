@@ -248,7 +248,7 @@ private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> U
 @Composable
 private fun YearChip(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
     Box(
         modifier.height(30.dp).clip(shape)
             .background(if (f) SolidColor(DS.FocusFill) else if (primary) SolidColor(lerp(DS.Overlay3, Look.accent1, 0.32f)) else SolidColor(DS.Overlay3))
@@ -287,11 +287,11 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
     }
     val newest = yrs.take(8)
     val rest = yrs.drop(8)
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val shape = RoundedCornerShape(DS.RadiusCard)
     val full = Modifier.fillMaxWidth()
     Popup(alignment = Alignment.Center, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
-            Modifier.width(300.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(8.dp),
+            Modifier.width(300.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             val p = pick
@@ -504,8 +504,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             val chipReq = remember { mutableMapOf<String, FocusRequester>() }
             // T-071: title, counter and filters in one card (title next to the filters, no extra title line above)
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusM)).background(Surf2.copy(alpha = 0.55f))
-                    .border(1.dp, Tok.Line, RoundedCornerShape(DS.RadiusM)).padding(start = 18.dp, end = 18.dp, top = 10.dp)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(Surf2.copy(alpha = 0.55f))
+                    .border(DS.Line, Tok.Line, RoundedCornerShape(DS.RadiusCard)).padding(start = 18.dp, end = 18.dp, top = 10.dp)
             ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(req.title, color = Color.White, fontSize = spx(26), fontWeight = FontWeight.ExtraBold, maxLines = 1)
@@ -644,7 +644,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     Column(verticalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.padding(vertical = 6.dp)) {
                         repeat(rows) {
                             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                                repeat(cols) { SkeletonBox(Modifier.width(w).height(h), sk, RoundedCornerShape(DS.RadiusM)) }
+                                repeat(cols) { SkeletonBox(Modifier.width(w).height(h), sk, RoundedCornerShape(DS.RadiusCard)) }
                             }
                         }
                     }
@@ -695,7 +695,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
 @Composable
 private fun FocusCounter(state: BrowseState, size: Int) {
     Text("${minOf(state.focused + 1, size)} / $size", color = Color.White, fontSize = 15.sp,
-        fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(50)).background(Surf2).padding(horizontal = 14.dp, vertical = 5.dp))
+        fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Surf2).padding(horizontal = 14.dp, vertical = 5.dp))
 }
 
 /**
@@ -752,7 +752,7 @@ private fun CinemaView(
         // Hint: Down continues here
         if (t < 0.99f) Row(
             Modifier.align(Alignment.BottomEnd).padding(end = dpx(28), bottom = dpx(18)).graphicsLayer { alpha = 1f - t }
-                .clip(RoundedCornerShape(dpx(20))).background(Tok.Glass).padding(horizontal = dpx(16), vertical = dpx(6)),
+                .clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.Glass).padding(horizontal = dpx(16), vertical = dpx(6)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
         ) {
             IconLabel(AIcon.Down, "Runter für Details und Abspielen", Muted, 14.sp, iconSize = 16.dp, maxLines = 1)

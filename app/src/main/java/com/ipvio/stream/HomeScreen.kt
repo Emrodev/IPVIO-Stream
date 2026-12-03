@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.animateColorAsState
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
@@ -1038,11 +1039,11 @@ private fun CalmButtons(fade: () -> Float, modifier: Modifier) {
 @Composable
 private fun CalmButton(text: String, icon: AIcon, selected: Boolean) {
     val h = 52
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
     Row(
         Modifier.height(dpx(h)).clip(shape)
-            .background(if (selected) DS.FocusFill else Color(0x66000000))
-            .border(1.dp, if (selected) DS.FocusFill else Color(0x80FFFFFF), shape)
+            .background(if (selected) DS.FocusFill else Color.Black.copy(alpha = 0.4f))
+            .border(DS.Line, if (selected) DS.FocusFill else DS.GlassLine, shape)
             .padding(horizontal = dpx(h * 0.6f)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
     ) {
@@ -1132,21 +1133,22 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
 private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifier, onClick: () -> Unit) {
     val m = rememberMeta(item)
     var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, label = "wide")
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "wide")
+    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "wideFb")
+    val shape = RoundedCornerShape(DS.RadiusCard)
     val img = m?.backdrop ?: m?.poster ?: item.logo
     Column(modifier.graphicsLayer { scaleX = sc; scaleY = sc }.billboardFocus(item) { f = it }.clickable(onClick = onClick)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).focusGlow(f, shape).clip(shape)
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
                 .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))
-                .border(DS.FocusBorder, if (f) Accent2 else Color.Transparent, shape)
+                .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
         ) {
             if (img != null) ArtImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xDD000000))))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.87f))))
             AppIcon(AIcon.Play, Color.White, Modifier.align(Alignment.Center), 30.dp)
             Text(raw = true, text = item.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 12.dp, bottom = if (progress > 0f) 14.dp else 10.dp))
-            if (progress > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(5.dp).background(Color(0x66FFFFFF))) {
+            if (progress > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(DS.ProgressHeight)) {
                 Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Accent2))
             }
         }
@@ -1240,13 +1242,13 @@ private fun Hero(
             }
             featured.indices.forEach { i ->
                 // 17c: progress only drawn (no rebuild on every frame)
-                if (i == idx) Box(Modifier.width(dpx(40)).height(dpx(7)).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = .3f))) {
+                if (i == idx) Box(Modifier.width(dpx(40)).height(dpx(7)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = .3f))) {
                     Box(Modifier.fillMaxSize().graphicsLayer {
                         scaleX = if (runBar) prog.value.coerceIn(0.08f, 1f) else 1f
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                     }.background(Accent1))
                 }
-                else Box(Modifier.width(dpx(7)).height(dpx(7)).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = .45f)))
+                else Box(Modifier.width(dpx(7)).height(dpx(7)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = .45f)))
             }
         }
     }
@@ -1262,7 +1264,7 @@ private fun SkeletonHome() {
     Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX).padding(top = 24.dp).graphicsLayer { alpha = a.value }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(DS.RadiusXl)).background(col))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            repeat(5) { Box(Modifier.width(150.dp).height(225.dp).clip(RoundedCornerShape(DS.RadiusM)).background(col)) }
+            repeat(5) { Box(Modifier.width(150.dp).height(225.dp).clip(RoundedCornerShape(DS.RadiusCard)).background(col)) }
         }
     }
 }
