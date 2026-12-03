@@ -11,6 +11,10 @@ Next: maintainer says OK or reports changes; then package 2 (HomeParts, HomeLayo
 Branch `ui/stage-b-2-home-parts` (from `ui/redesign`), task `docs/tasks/T-115-design-stage-b-home-parts.md`. Changed: `HomeParts.kt`, `HomeLayout.kt`, `Billboard.kt` (look only), `Ui.kt` (3 tokens added). Billboard strictly as DESIGN.md 4.6 (bottom fade only), to be judged on the device. Checks: syntax check no new errors (59 before and after), ui-check exit 0 (286 colours / 72 radii), behaviour check 0 missing (new B-072), protected and english check clean. Not built, not device tested. No pull request yet.
 Package 1 (T-114, branch `ui/stage-b-1-live-tv`) is not merged into `ui/redesign` yet; merge it before package 3 touches the shared files. Next: package 3 (Sport). Next free task ID: **T-116**, next behaviour entry **B-073**.
 
+## UPDATE 2026-12-03 (T-116, stage B package 3: Sport)
+Branch `ui/stage-b-3-sport` (from `ui/redesign`), task `docs/tasks/T-116-design-stage-b-sport.md`. Changed: `SportTab.kt`, `SportUi.kt`, `SportTable.kt`, `SportAlerts.kt` (look only). Game alert now a glass pill at the bottom, centred (maintainer decision). `FRow` is not white yet because the row contents of `SportLeague`, `SportMatch`, `SportWatch` set their own colours: separate step. Checks: syntax check 2 new messages that are not real errors (`i % 2` in untyped lambdas), ui-check exit 0 (301 colours / 78 radii), behaviour check 0 missing (new B-073), protected and english check clean. Not built, not device tested. No pull request yet.
+Packages 1 and 2 are on their own branches and not merged into `ui/redesign` yet (the shared docs files will conflict when merged). Next: package 4 (ViewSettings, DesignPreview). Next free task ID: **T-117**, next behaviour entry **B-074**.
+
 ## UPDATE 2026-12-03 (redesign branch)
 **Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
 - `ui/redesign` starts from `dev` and holds T-112 and T-113.
