@@ -15,6 +15,10 @@ Package 1 (T-114, branch `ui/stage-b-1-live-tv`) is not merged into `ui/redesign
 Branch `ui/stage-b-3-sport` (from `ui/redesign`), task `docs/tasks/T-116-design-stage-b-sport.md`. Changed: `SportTab.kt`, `SportUi.kt`, `SportTable.kt`, `SportAlerts.kt` (look only). Game alert now a glass pill at the bottom, centred (maintainer decision). `FRow` is not white yet because the row contents of `SportLeague`, `SportMatch`, `SportWatch` set their own colours: separate step. Checks: syntax check 2 new messages that are not real errors (`i % 2` in untyped lambdas), ui-check exit 0 (301 colours / 78 radii), behaviour check 0 missing (new B-073), protected and english check clean. Not built, not device tested. No pull request yet.
 Packages 1 and 2 are on their own branches and not merged into `ui/redesign` yet (the shared docs files will conflict when merged). Next: package 4 (ViewSettings, DesignPreview). Next free task ID: **T-117**, next behaviour entry **B-074**.
 
+## UPDATE 2026-12-03 (T-117, stage B package 4: View settings previews)
+Branch `ui/stage-b-4-view-settings` (from `ui/redesign`), task `docs/tasks/T-117-design-stage-b-view-settings.md`. Changed: `ViewSettings.kt`, `DesignPreview.kt` (look only, small pictures of the app). The real chips and swatches are in `SettingsHub.kt` (locked) and follow in stage C. Checks: syntax check no new errors (37 before, 36 after), ui-check exit 0 (292 colours / 68 radii), behaviour check 0 missing (new B-074), protected and english check clean. Not built, not device tested. No pull request yet.
+Packages 1 to 3 are on their own branches and not merged into `ui/redesign` yet (the shared docs files will conflict when merged). Next: package 5 (Boomer, DownloadUi). Next free task ID: **T-118**, next behaviour entry **B-075**.
+
 ## UPDATE 2026-12-03 (redesign branch)
 **Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
 - `ui/redesign` starts from `dev` and holds T-112 and T-113.
