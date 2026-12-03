@@ -381,6 +381,14 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
 - Status: not device tested.
 
+### B-078 Search window, multi view, dual view and sidebar with the new look (T-121)
+
+- Expected: the guide search window has 22 dp corners; the focused hit row is white with dark text. The sidebar keeps its white focus row. Multi view tiles keep the white 4 dp focus frame. Behaviour unchanged.
+- Marker: `val rowBg by animateColorAsState(if (f) DS.FocusFill else DS.Overlay1, focusTween(), label = "hitBg")` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Marker: `.border(if (f) 4.dp else 0.dp, if (f) Color.White else Color.Transparent, RoundedCornerShape(DS.RadiusCard))` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Test steps: see `docs/tasks/T-121-design-stage-b-overlays.md`.
+- Status: not device tested.
+
 ### B-070 One focus look for the shared controls and cards (T-113)
 
 Numbered B-070 because B-046 to B-063 are used on the open playlist branches.

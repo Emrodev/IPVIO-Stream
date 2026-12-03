@@ -3,6 +3,9 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 
 
 
+## UPDATE 2026-12-03 (T-121, stage B package 7b: overlays)
+Branch `ui/stage-b-7b-overlays` (from `ui/redesign`), task `docs/tasks/T-121-design-stage-b-overlays.md`. Changed: `GuideSearch.kt`, `FitCalibration.kt`, `MultiView.kt`, `DualView.kt`, `Sidebar.kt`, token `DS.Success` in `Ui.kt` (look only). Not changed by the playlist branches (checked). Not built, not device tested. No pull request yet. Stage B packages 1 to 7b are all on their own branches, not merged into `ui/redesign`. Next: merge them into `ui/redesign` (conflicts in shared docs and `Ui.kt` expected) only when the maintainer says so. Next free task ID: **T-122**, next behaviour entry **B-079**.
+
 ## UPDATE 2026-12-03 (redesign branch)
 **Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
 - `ui/redesign` starts from `dev` and holds T-112 and T-113.

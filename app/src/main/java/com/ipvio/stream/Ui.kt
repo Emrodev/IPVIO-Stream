@@ -165,6 +165,10 @@ object DS {
     val TextSoft = Color(0xFFD7DAE5)
     val Danger = Color(0xFFFF6B6B)
     val Gold = Color(0xFFFFD166)
+    /** T-118: success colour (DESIGN.md 2.1), e.g. a chosen episode. */
+    val Success = Color(0xFF22C55E)
+    /** T-118: faint success surface (chosen row). */
+    val SuccessSoft = Color(0x1F22C55E)
     /** Signal colour of the LIVE badge. */
     val LiveRed = Color(0xFFFF3B5C)
     /** Line around glass buttons at rest (white 25 %). */
