@@ -475,3 +475,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `private fun Modifier.ghostOutline(): Modifier` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
 - Test steps: see `docs/tasks/T-124-design-stage-c-toasts-empty.md`.
 - Status: not device tested.
+
+### B-082 Error states and status colours (T-125)
+
+- Expected: a failed load in the Sports Hub is large text on the left with a warning icon and the retry button (which still works). Failure text is red, warnings orange-yellow, good states green; stars, 4K and ratings stay gold.
+- Marker: `val Error = Color(0xFFFF4D4F)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `val Warning = Color(0xFFFFB020)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `fun ErrorState(` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
+- Test steps: see `docs/tasks/T-125-design-stage-c-errors-status.md`.
+- Status: not device tested.

@@ -224,7 +224,7 @@ private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> U
             }
             Spacer(Modifier.weight(1f))
         }
-        err?.let { Text(it, color = DS.Danger, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+        err?.let { Text(it, color = DS.Error, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
         listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "ESC").chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))

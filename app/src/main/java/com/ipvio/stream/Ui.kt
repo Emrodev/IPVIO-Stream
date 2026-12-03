@@ -165,6 +165,10 @@ object DS {
     val TextSoft = Color(0xFFD7DAE5)
     val Danger = Color(0xFFFF6B6B)
     val Gold = Color(0xFFFFD166)
+    /** T-125 (DESIGN.md 2.1): status colour error. Text, icons and outlines that report a failure. */
+    val Error = Color(0xFFFF4D4F)
+    /** T-125 (DESIGN.md 2.1): status colour warning. Warnings and hints; stars, 4K and ratings stay [Gold]. */
+    val Warning = Color(0xFFFFB020)
     /** T-118: success colour (DESIGN.md 2.1), e.g. a chosen episode. */
     val Success = Color(0xFF22C55E)
     /** T-118: faint success surface (chosen row). */

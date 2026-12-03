@@ -93,7 +93,7 @@ fun PhoneEditDialog(onClose: () -> Unit) {
                 Text(receiver.code, color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold, raw = true)
                 Text("Dann die Playlists auf dem Handy ändern und „Save“ wählen. Die Änderung wird auf dem Fernseher übernommen.", color = Muted, fontSize = 16.sp)
             } else {
-                Text("Die Bearbeitung über das Handy ist gerade nicht verfügbar. Prüfe das WLAN.", color = DS.Danger, fontSize = 16.sp)
+                Text("Die Bearbeitung über das Handy ist gerade nicht verfügbar. Prüfe das WLAN.", color = DS.Error, fontSize = 16.sp)
             }
             PillButton("Schließen") { onClose() }
         }

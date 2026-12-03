@@ -474,7 +474,7 @@ internal fun BoomerPage(ctx: Context, onExit: () -> Unit) {
                 IconLabel(
                     if (granted) AIcon.Check else AIcon.Warning,
                     if (granted) "Automatischer Start nach dem Einschalten: bereit" else "Automatischer Start: Berechtigung „Über anderen Apps einblenden“ fehlt",
-                    if (granted) Accent2 else DS.Gold, 15.sp, iconSize = 16.dp, maxLines = 2
+                    if (granted) DS.Success else DS.Warning, 15.sp, iconSize = 16.dp, maxLines = 2
                 )
                 if (!granted) SmallPill("Einstellung öffnen") { openOverlaySettings(ctx) }
                 SmallPill("Prüfen", Modifier.focusRequester(firstReq)) { tick++; reportOverlayState(ctx) }

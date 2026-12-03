@@ -656,7 +656,7 @@ private fun DetailScreenFull(
                             AIcon.Warning,
                             if (movieAlts.size > 1) "Diese Quelle war zuletzt nicht erreichbar – es wird eine andere genommen."
                             else "Diese Quelle war zuletzt nicht erreichbar.",
-                            DS.Gold, 14.sp, iconSize = 16.dp, maxLines = 3
+                            DS.Warning, 14.sp, iconSize = 16.dp, maxLines = 3
                         )
                         if (!trailerVisible && multi) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (qualities.size > 1) {

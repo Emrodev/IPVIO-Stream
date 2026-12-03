@@ -67,8 +67,8 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Mit dem Handy suchen", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Gold, fontSize = 17.sp)
-            else if (server == null) Text("Der Server konnte nicht gestartet werden.", color = DS.Gold, fontSize = 17.sp)
+            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 17.sp)
+            else if (server == null) Text("Der Server konnte nicht gestartet werden.", color = DS.Warning, fontSize = 17.sp)
             else {
                 val addr = "http://$ip:${server.port}/r?code=${server.code}"
                 QrImage(addr, 280.dp)
