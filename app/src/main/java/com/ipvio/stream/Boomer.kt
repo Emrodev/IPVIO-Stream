@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.animateColorAsState
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
@@ -292,7 +293,7 @@ fun BoomerHome(
     }
 
     Box(
-        Modifier.fillMaxSize().background(Color(0xFF0B0B10)).onPreviewKeyEvent { e ->
+        Modifier.fillMaxSize().background(Bg).onPreviewKeyEvent { e ->
             if (!askPin && e.key == Key.Back) {
                 if (e.type == KeyEventType.KeyDown) backHeld = true
                 else if (e.type == KeyEventType.KeyUp) backHeld = false
@@ -327,7 +328,7 @@ fun BoomerHome(
                 itemsIndexed(rows, key = { _, r -> r.id }) { ri, row ->
                     Column(verticalArrangement = Arrangement.spacedBy(dpx(12))) {
                         Text(
-                            row.label, color = Color(0xFFD7DAE3), fontSize = spx(34 * Boomer.TEXT_K[Boomer.textSize]), fontWeight = FontWeight.Bold
+                            row.label, color = Tok.TextMid, fontSize = spx(34 * Boomer.TEXT_K[Boomer.textSize]), fontWeight = FontWeight.Bold
                         )
                         LazyRow(
                             state = if (ri == focusRow) firstRowState else rememberLazyListState(),
@@ -345,12 +346,12 @@ fun BoomerHome(
             if (secs >= 2) {
                 Text(
                     Lang.tr("Zum Beenden weiter halten …") + " " + (Boomer.EXIT_SEC - secs),
-                    color = Color(0xFFA0A6B8), fontSize = spx(24), raw = true
+                    color = Muted, fontSize = spx(24), raw = true
                 )
             }
         }
         if (askPin) {
-            Box(Modifier.fillMaxSize().background(Color(0xFF0B0B10)).padding(dpx(64)), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Bg).padding(dpx(64)), contentAlignment = Alignment.Center) {
                 PinPad(
                     "Boomer Mode beenden", "Gib die PIN ein.", pinErr,
                     { if (Parental.verify(ctx, it)) Boomer.setEnabled(ctx, false) else pinErr = Parental.pinError() },
@@ -369,13 +370,13 @@ fun BoomerHome(
 internal fun BoomerTile(title: String, logo: String?, k: Float, modifier: Modifier, interactive: Boolean = false, forceFocus: Boolean = false, onClick: () -> Unit = {}) {
     var f by remember { mutableStateOf(false) }
     val on = f || forceFocus
-    val s by animateFloatAsState(if (on && Boomer.anim) 1.06f else 1f, label = "boomerTile")
-    val shape = RoundedCornerShape(dpx(28 * k))
+    val s by animateFloatAsState(if (on && Boomer.anim) 1.06f else 1f, focusTween(), label = "boomerTile")   // T-118: the enlargement is a user setting, it keeps 1.06
+    val shape = RoundedCornerShape(DS.RadiusPanel * k)
     val hl = Boomer.COLORS[Boomer.color]
     val bw = dpx(Boomer.THICK_PX[Boomer.thick] * k)
     var m = modifier.width(dpx(420 * Boomer.SIZE_K[Boomer.tileSize] * k)).fillMaxHeight().padding(vertical = dpx(14 * k))
         .graphicsLayer { scaleX = s; scaleY = s }
-        .clip(shape).background(Color(0xFF1A1B22))
+        .clip(shape).background(Tok.Card)
         .border(bw, if (on) hl else Color.Transparent, shape)
     if (interactive) m = m.onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
     m = m.padding(bw)
@@ -405,11 +406,11 @@ internal fun BoomerPlayerOverlay(title: String, tick: Int, failed: Boolean, onBa
     LaunchedEffect(tick, title) { show = true; delay(3000); show = false }
     LaunchedEffect(failed) { if (failed) { delay(6000); onBack() } }
     if (failed) {
-        Box(Modifier.fillMaxSize().background(Color(0xE6000000)), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(dpx(48))) {
                 Text(raw = true, text = Lang.tr("Dieser Sender ist gerade nicht verfügbar"), color = Color.White, fontSize = spx(56), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(dpx(24)))
-                Text(raw = true, text = Lang.tr("Du kommst gleich wieder zur Auswahl."), color = Color(0xFFCCCCCC), fontSize = spx(40), textAlign = TextAlign.Center)
+                Text(raw = true, text = Lang.tr("Du kommst gleich wieder zur Auswahl."), color = Tok.TextMid, fontSize = spx(40), textAlign = TextAlign.Center)
             }
         }
     } else if (show) {
@@ -417,7 +418,8 @@ internal fun BoomerPlayerOverlay(title: String, tick: Int, failed: Boolean, onBa
             Text(
                 raw = true, text = title, color = Color.White, fontSize = spx(64 * Boomer.TEXT_K[Boomer.textSize]), fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = dpx(64)).clip(RoundedCornerShape(dpx(24))).background(Color(0xCC000000)).padding(horizontal = dpx(40), vertical = dpx(20))
+                // T-118 (DESIGN.md 4.4): glass pill like a toast
+                modifier = Modifier.padding(bottom = dpx(64)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.GlassStrong).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent)).padding(horizontal = dpx(48), vertical = dpx(20))
             )
         }
     }
@@ -427,10 +429,10 @@ internal fun BoomerPlayerOverlay(title: String, tick: Int, failed: Boolean, onBa
 @Composable
 private fun BoomerPreview(modifier: Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(dpx(24))).background(Color(0xFF0B0B10)).padding(dpx(24)),
+        modifier.clip(RoundedCornerShape(DS.RadiusPanel)).background(Bg).padding(dpx(24)),
         verticalArrangement = Arrangement.spacedBy(dpx(16))
     ) {
-        Text("So sieht es aus", color = Color(0xFFA0A6B8), fontSize = spx(22), fontWeight = FontWeight.Bold)
+        Text("So sieht es aus", color = Muted, fontSize = spx(22), fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth().height(dpx(300)).clipToBounds(), horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
             BoomerTile("Das Erste", null, 0.4f, Modifier)
             BoomerTile("ZDF", null, 0.4f, Modifier, forceFocus = true)
@@ -472,7 +474,7 @@ internal fun BoomerPage(ctx: Context, onExit: () -> Unit) {
                 IconLabel(
                     if (granted) AIcon.Check else AIcon.Warning,
                     if (granted) "Automatischer Start nach dem Einschalten: bereit" else "Automatischer Start: Berechtigung „Über anderen Apps einblenden“ fehlt",
-                    if (granted) Accent2 else Color(0xFFFFB454), 15.sp, iconSize = 16.dp, maxLines = 2
+                    if (granted) Accent2 else DS.Gold, 15.sp, iconSize = 16.dp, maxLines = 2
                 )
                 if (!granted) SmallPill("Einstellung öffnen") { openOverlaySettings(ctx) }
                 SmallPill("Prüfen", Modifier.focusRequester(firstReq)) { tick++; reportOverlayState(ctx) }
@@ -595,25 +597,29 @@ private fun BoomerBuilder(ctx: Context) {
 @Composable
 private fun PickRow(title: String, sub: String, logo: String?, selected: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val shape = RoundedCornerShape(DS.RadiusPanel)
+    // T-118 (DESIGN.md 3): focus = white row with dark ink
+    val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "pickBg")
+    val ink = if (f) DS.FocusInk else Color.White
+    val inkMuted = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted
     Row(
         Modifier.fillMaxWidth().clip(shape)
-            .background(if (f) RowFocus else Surf)
-            .border(DS.Border, if (f) Accent2 else DS.Hairline, shape)
+            .background(bgC)
+            .border(DS.Line, if (f) DS.FocusFill else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Box(Modifier.size(60.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x14FFFFFF)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(60.dp).clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1), contentAlignment = Alignment.Center) {
             if (logo != null) AsyncImage(logo, title, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
-            else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            else Text(raw = true, text = title.take(2).uppercase(), color = ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(raw = true, text = title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (sub.isNotBlank()) Text(raw = true, text = sub, color = Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(raw = true, text = title, color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotBlank()) Text(raw = true, text = sub, color = inkMuted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (selected) AppIcon(AIcon.Check, Accent2, size = 30.dp) else AppIcon(AIcon.Plus, Muted, size = 30.dp)
+        if (selected) AppIcon(AIcon.Check, if (f) DS.FocusInk else Accent2, size = 30.dp) else AppIcon(AIcon.Plus, inkMuted, size = 30.dp)
     }
 }
 
@@ -646,7 +652,7 @@ private fun BoomerPicker(ctx: Context, vod: Boolean, onClose: () -> Unit) {
     LaunchedEffect(Unit) { delay(150); runCatching { doneReq.requestFocus() } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxSize().background(Color(0xFF0B0B10)).padding(horizontal = dpx(48), vertical = dpx(32)),
+            Modifier.fillMaxSize().background(Bg).padding(horizontal = dpx(48), vertical = dpx(32)),
             verticalArrangement = Arrangement.spacedBy(dpx(16))
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(24))) {
