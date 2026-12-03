@@ -15,6 +15,7 @@
 - New look, stage 3 (settings): toggle rows and select rows are white with dark text on focus, chips and colour swatches get the white focus, settings tiles have small corners (T-123, B-080). Not built, not device tested yet
 - New look, stage 3 (messages and empty lists): short messages show as a glass pill at the bottom instead of the system toast, and empty lists show three dashed poster outlines instead of the green glow (T-124, B-081). Not built, not device tested yet
 - New look, stage 3 (errors and status colours): failed loads in the Sports Hub show large text on the left, errors are bright red, warnings orange-yellow and good states green, the same in every colour theme (T-125, B-082). Not built, not device tested yet
+- New look, stage 3 (default background): new installs start with the deep blue background; existing installs keep the background they have (T-126, B-083). Not built, not device tested yet
 - Internal: design rules for the whole UI (`docs/DESIGN.md`, chosen by the maintainer element by element), the new logo as SVG (`docs/brand/`), the `/ui-system` skill and `.claude/scripts/ui-check.sh` (stops new hard-coded colours and corner radii). T-112. No app change; the app does not look different yet.
 
 ## 1.5.4 (versionCode 20)

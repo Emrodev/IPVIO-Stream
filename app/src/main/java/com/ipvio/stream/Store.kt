@@ -149,9 +149,12 @@ object AppSettings {
         }
         searchHistory.clear()
         searchHistory.addAll((p.getString("search_hist", "") ?: "").split("\n").filter { it.isNotBlank() })
+        // T-126: decided before the one-time steps below write anything. Only a fresh install gets the new default background;
+        // every install that already stored a look setting keeps the one it has (or the former default).
+        val freshLook = LookDefaultsLogic.isFreshInstall(p.contains("look_accent"), p.contains("look_bg"), p.contains("look_ver"))
         if (p.getInt("look_ver", 1) < 2) {
             // One-time: set company colors (IPVIO green on navy) as the new default design. A custom color is kept.
-            p.edit().putInt("look_accent", 0).putInt("look_bg", 0).putInt("look_ver", 2).commit()
+            p.edit().putInt("look_accent", 0).putInt("look_bg", LookDefaultsLogic.startBg(freshLook)).putInt("look_ver", 2).commit()
         }
         if (p.getInt("look_ver", 1) < 4) {
             // One-time: replace earlier default greens (#39FF13, #22C55E) as custom color with the current one.
@@ -180,12 +183,12 @@ object AppSettings {
                 else -> acc
             }
             val bg = p.getInt("look_bg", 0)
-            e.putInt("look_accent", newAcc).putInt("look_bg", if (bg >= 5) Look.DEFAULT_BG else bg).remove("look_custom_was").commit()
+            e.putInt("look_accent", newAcc).putInt("look_bg", if (bg >= 5) LookDefaultsLogic.startBg(freshLook) else bg).remove("look_custom_was").commit()
         }
         Look.accentIdx = p.getInt("look_accent", Look.DEFAULT_ACCENT).coerceIn(0, Look.ACCENTS.size)
         Look.custom = p.getInt("look_custom", Look.BRAND_GREEN) and 0xFFFFFF
         Look.custom2 = p.getInt("look_custom2", -1).let { if (it < 0) -1 else it and 0xFFFFFF }
-        Look.bgIdx = p.getInt("look_bg", Look.DEFAULT_BG).coerceIn(0, Look.BGS.lastIndex)
+        Look.bgIdx = p.getInt("look_bg", Look.LEGACY_BG).coerceIn(0, Look.BGS.lastIndex)
         Look.motionChoice = p.getInt("look_motion", 2).coerceIn(0, 2)
         Look.uiScale = p.getInt("look_scale", Look.DEFAULT_SCALE).coerceIn(0, Look.SCALES.lastIndex)
     }
