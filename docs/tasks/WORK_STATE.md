@@ -14,6 +14,8 @@ installs the new CI run's test APK (data cleared), adds the playlist, waits for 
 "window at its minimum, load stopped", maybe "TV guide freed from memory while reading (N channels, N shows)", guide back on Live
 TV after the reload. Then the remaining device tests (below), then T-109a.
 
+**Update (run 47093151960, F37 installed):** the reload finished in one attempt (no "load stopped", guide not freed). The window after the reload got only a quarter budget (83,487 titles): **F38** frees caches and guide and reads the whole window again before the quarter. Open, waiting for approval (EPG is a protected area): the guide parse stops at `Mem.heapTight(0.70)` without a real collection (garbage counted), guide shown "truncated, memory tight" (3,048 of 3,062 channels). One playback error ERROR_CODE_IO_NETWORK_CONNECTION_FAILED (11:39, probably network or provider, asked the maintainer).
+
 ## HANDOFF 2026-12-03 (T-108 device-test fixes, review, speed; T-109 plan)
 
 Branches: **`feature/T-108-playlist-database`** (head 4636616 + this handoff) and **`feature/T-109-playlist-setup-choice`**

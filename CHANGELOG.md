@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Very large playlists: a reload that gets short of memory also frees the TV guide for the time of the reload (it comes back from the stored copy afterwards, also when the reload fails), so it no longer stops and starts over with the shown languages; the Diagnostics page shows the real numbers of the list kept in memory after a reload (T-108, F37). Not device tested yet
+- Very large playlists: a reload that gets short of memory also frees the TV guide for the time of the reload (it comes back from the stored copy afterwards, also when the reload fails), so it no longer stops and starts over with the shown languages; the Diagnostics page shows the real numbers of the list kept in memory after a reload; after a reload the Home rows get as many titles as after the first load when memory allows it (T-108, F37, F38). Not device tested yet
 - Very large playlists: reloading a playlist while it is shown makes room first (memory keeps its live channels and your titles while it is read; Movies, Series, categories and search keep working from the database; the Home rows fill again when the reload is done or, if it fails, from the stored list) (T-108, F36). Not device tested yet
 - Very large playlists: updating a playlist while it is shown no longer runs out of memory (the new titles are taken from the finished database instead of being kept twice while reading); an update that still fails is tried again at the next planned time, not every hour (T-108, F34, F35). Not device tested yet
 - Very large playlists: writing the playlist database needs fewer passes over the titles, and a search with a typo or without a hit answers faster (same results) (T-108, F32, F33). Not device tested yet

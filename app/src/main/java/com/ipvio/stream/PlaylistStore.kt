@@ -920,6 +920,12 @@ object PlaylistStore {
         restartGuide(c)
     }
 
+    /** T-108 (F37): frees the TV guide held in memory; the next shown list (or [restartGuide]) reads the stored copy again. */
+    private fun releaseGuide() {
+        val (ch, shows) = Xmltv.release()
+        if (ch > 0) { epgSig = 0L; guideFreed = true; Diag.note(CatalogModeLogic.guideLine(ch, shows)) }
+    }
+
     /** T-108 (F37): the TV guide was freed by a database-mode read ([Xmltv.release]) and no new list was shown since. */
     @Volatile private var guideFreed = false
 
@@ -979,8 +985,7 @@ object PlaylistStore {
                 released = true
                 release()
                 // F37: the TV guide held in memory goes too (the stored copy stays; the guide is read again after the load)
-                val (ch, shows) = Xmltv.release()
-                if (ch > 0) { epgSig = 0L; guideFreed = true; Diag.note(CatalogModeLogic.guideLine(ch, shows)) }
+                releaseGuide()
                 rt.gc()
                 ok = !Mem.heapTight(DB_TIGHT)
                 Diag.note("Database mode: caches freed while reading, heap ${usedMb()} of ${rt.maxMemory() / 1_000_000} MB")
@@ -1574,8 +1579,12 @@ object PlaylistStore {
                 // F34: the window from the database just written (same rules as the parse window); a list is still shown
                 val t0 = SpeedLog.now()
                 var quarter = false
-                val ws = runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), budget) }.getOrNull()
-                    ?: run { quarter = true; releaseCaches(c); runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), budget / 4) }.getOrNull() }
+                fun readWindow(b: Long) = runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), b) }.getOrNull()
+                // F38: memory too tight for the whole window: free the caches and the TV guide (read again once the list is
+                // shown, F37), then the whole window again; only then a quarter of it (before: a quarter at once)
+                val ws = readWindow(budget)
+                    ?: run { releaseCaches(c); releaseGuide(); readWindow(budget) }
+                    ?: run { quarter = true; readWindow(budget / 4) }
                     // the database is written but no window fits beside the shown list: keep the shown list (an update error,
                     // not the old path: reading the whole list into memory again could only fail)
                     ?: throw PlaylistError(MSG_TOO_BIG)
