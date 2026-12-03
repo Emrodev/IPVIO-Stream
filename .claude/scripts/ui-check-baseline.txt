@@ -20,4 +20,3 @@ color app/src/main/java/com/ipvio/stream/PlayerTheme.kt 9
 color app/src/main/java/com/ipvio/stream/SettingsHub.kt 6
 radius app/src/main/java/com/ipvio/stream/SportWatch.kt 1
 radius app/src/main/java/com/ipvio/stream/UpdateCard.kt 1
-radius app/src/main/java/com/ipvio/stream/Visuals.kt 1

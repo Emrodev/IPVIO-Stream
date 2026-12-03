@@ -55,11 +55,11 @@ object ListImportApply {
         for (st in ListImportLogic.Status.values()) {
             ImportedLists.set(ctx, source, st, hits.filter { it.second == st }.map { it.first.id }.distinct())
         }
-        Toast.makeText(
+        AppToast.show(
             ctx,
             Lang.tr("Liste importiert") + ": " + rows.size + " " + Lang.tr("Titel gelesen") + ", " + hits.size + " " + Lang.tr("in deiner Playlist gefunden") +
                 " · " + Lang.tr("Kategorien") + " > " + source,
-            Toast.LENGTH_LONG
-        ).show()
+            true
+        )
     }
 }

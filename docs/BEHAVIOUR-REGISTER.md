@@ -466,3 +466,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "selectBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: see `docs/tasks/T-123-design-stage-c-settings.md`.
 - Status: not device tested.
+
+### B-081 Messages as a glass pill and empty lists with ghost posters (T-124)
+
+- Expected: short messages (back to exit, list changes, download started, import result) appear as a glass pill at the bottom centre and disappear after about 2 s (3.5 s for long ones); the text is unchanged. Empty lists (favourites, my list, continue watching, no hits) show three dashed poster outlines with the icon in the middle.
+- Marker: `AppToastHost()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `const val LONG_MS = 3500L` in `app/src/main/java/com/ipvio/stream/AppToastLogic.kt`
+- Marker: `private fun Modifier.ghostOutline(): Modifier` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
+- Test steps: see `docs/tasks/T-124-design-stage-c-toasts-empty.md`.
+- Status: not device tested.

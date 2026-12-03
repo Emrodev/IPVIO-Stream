@@ -339,7 +339,7 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
                                     itemsIndexed(list, key = { i, g -> g.id + "#" + i }) { _, g ->
                                         val chs = matched[g.id + "|" + g.league].orEmpty()
                                         GameCard(g, chs, Modifier, onLong = { fixGame = g }) {
-                                            if (chs.isEmpty()) { android.widget.Toast.makeText(ctx, Lang.tr("Kein Sender gefunden. Lange drücken zum Korrigieren."), android.widget.Toast.LENGTH_SHORT).show(); fixGame = g }
+                                            if (chs.isEmpty()) { AppToast.show(ctx, Lang.tr("Kein Sender gefunden. Lange drücken zum Korrigieren.")); fixGame = g }
                                             else onPlay(chs.first(), channels.ifEmpty { chs })
                                         }
                                     }

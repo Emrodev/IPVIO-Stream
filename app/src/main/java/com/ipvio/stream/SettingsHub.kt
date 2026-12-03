@@ -574,14 +574,14 @@ internal fun openOverlaySettings(ctx: Context) {
             return
         } catch (e: Exception) { /* try the next fallback */ }
     }
-    android.widget.Toast.makeText(ctx, Lang.tr("Dieses Gerät bietet die Einstellung nicht an. Autostart funktioniert evtl. trotzdem."), android.widget.Toast.LENGTH_LONG).show()
+    AppToast.show(ctx, Lang.tr("Dieses Gerät bietet die Einstellung nicht an. Autostart funktioniert evtl. trotzdem."), true)
 }
 
 /** Shows the result of the permission check so the "Prüfen" button gives visible feedback. */
 internal fun reportOverlayState(ctx: Context) {
     val msg = if (canStartFromBoot(ctx)) "Berechtigung erteilt. Der Autostart ist bereit."
     else "Berechtigung fehlt noch. Bitte „Einstellung öffnen“ wählen und IPVIO Stream erlauben."
-    android.widget.Toast.makeText(ctx, Lang.tr(msg), android.widget.Toast.LENGTH_LONG).show()
+    AppToast.show(ctx, Lang.tr(msg), true)
 }
 
 @Composable
@@ -1734,7 +1734,7 @@ private fun AboutPage(ctx: Context) {
 }
 
 private fun settingsToast(ctx: Context, message: String) {
-    android.widget.Toast.makeText(ctx, Lang.tr(message), android.widget.Toast.LENGTH_SHORT).show()
+    AppToast.show(ctx, Lang.tr(message))
 }
 
 /** "Reset all settings": its own settings tab. The reset only runs after the confirmation dialog. */

@@ -13,6 +13,7 @@
 - New look, stage 2 (overlays): the guide search window is white on focus with rounded corners, the screen margin test, multi view, dual view and the sidebar use the new colours and corners (T-121, B-078). Not built, not device tested yet
 - New look, stage 3 (screens): the Home continue-watching cards, the episode list and season list on the detail page, the sport cards in the search and the browse and person pages follow the new focus and corners (T-122, B-079). Not built, not device tested yet
 - New look, stage 3 (settings): toggle rows and select rows are white with dark text on focus, chips and colour swatches get the white focus, settings tiles have small corners (T-123, B-080). Not built, not device tested yet
+- New look, stage 3 (messages and empty lists): short messages show as a glass pill at the bottom instead of the system toast, and empty lists show three dashed poster outlines instead of the green glow (T-124, B-081). Not built, not device tested yet
 - Internal: design rules for the whole UI (`docs/DESIGN.md`, chosen by the maintainer element by element), the new logo as SVG (`docs/brand/`), the `/ui-system` skill and `.claude/scripts/ui-check.sh` (stops new hard-coded colours and corner radii). T-112. No app change; the app does not look different yet.
 
 ## 1.5.4 (versionCode 20)
