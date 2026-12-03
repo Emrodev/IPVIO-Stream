@@ -1468,7 +1468,10 @@ object PlaylistStore {
         val shownBytes = if (useDb) primaryItems.sumOf { CatalogModeLogic.bytesOf(it) } else 0L
         if (useDb && shownBytes > 0L) releaseCaches(c)
         val winBudget = CatalogModeLogic.refreshBudget(budget, shownBytes)
-        val window = if (useDb) CatalogModeLogic.Window(winBudget, userRefs(c), if (all) hidden else emptySet()) else null
+        // T-108 (F34): while a list is shown, the parse keeps no window (it only counts); the window is chosen from the finished
+        // database afterwards, when the parser's memory is free again
+        val deferWindow = useDb && primaryItems.isNotEmpty()
+        val window = if (useDb) CatalogModeLogic.Window(winBudget, userRefs(c), if (all) hidden else emptySet(), keep = !deferWindow) else null
         val both: (Item) -> Unit = { i -> cw?.sink?.invoke(i); window?.offer(i) }
         val sink: ((Item) -> Unit)? = if (cw == null) null else if (window == null) cw.sink else both
         // In the database mode the parse result keeps nothing; the window collects what stays in memory
@@ -1520,7 +1523,17 @@ object PlaylistStore {
             } else if (window != null) throw DbFailed("database not written")
         }
         if (window != null) {
-            val kept = window.items()
+            val kept = if (!deferWindow) window.items() else {
+                // F34: the window from the database just written (same rules as the parse window); a list is still shown
+                val t0 = SpeedLog.now()
+                val ws = runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), budget) }.getOrNull()
+                    ?: run { releaseCaches(c); runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), budget / 4) }.getOrNull() }
+                    // the database is written but no window fits beside the shown list: keep the shown list (an update error,
+                    // not the old path: reading the whole list into memory again could only fail)
+                    ?: throw PlaylistError(MSG_TOO_BIG)
+                Diag.note("Database mode: window of ${ws.items.size} titles read from the new database in ${SpeedLog.now() - t0} ms (a list was shown while reading)")
+                ws.items
+            }
             Diag.note(CatalogModeLogic.modeLine(window.total, kept.size, window.dropped, window.bytes, budget, CatalogSwitch.forced))
             val p = ParsedPlaylist(kept, parsed.epgUrls, parsed.counts, parsed.bytes, parsed.catchup, parsed.report)
             return Built(p, hidden, window, cw!!.stamp)
@@ -2293,6 +2306,9 @@ object PlaylistStore {
                 val msg = if (e is ParseStop) MSG_TOO_BIG else PlaylistLogic.friendlyError(e)
                 if (e is ParseStop) askNext = true
                 PlaylistDiag.log("load failed", e.javaClass.simpleName)
+                // T-108 (F35): an update that ran out of memory while a list is shown is tried again at the next planned time,
+                // not at every start or hour (each try reads the whole list: minutes of work on a weak device)
+                if ((e is ParseStop || (e is PlaylistError && e.message == MSG_TOO_BIG)) && usedCache) { runCatching { PlaylistRefresh.markFor(c, u) }; Diag.note("Update stopped for memory; next try at the next planned update") }
                 if (LoadLogic.keepAfterFailedAdd(save, usedCache, rawChannels.isNotEmpty())) {
                     // T-108: an added playlist whose stored list is already shown stays added; only the update failed
                     finishSave(c, u); refreshError = msg

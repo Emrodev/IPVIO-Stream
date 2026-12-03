@@ -130,4 +130,17 @@ class CatalogModeLogicTest {
         assertTrue(w.items().any { it.id == "m${n + 1}" })
         assertTrue(CatalogModeLogic.tightLine(true, 90, 128, 300, 3, 2).contains("load goes on"))
     }
+
+    /** T-108 (F34): a counting window keeps nothing but counts like a normal one. */
+    @Test
+    fun countingWindowKeepsNothing() {
+        val all = (0 until 3).map { live(it) } + (0 until 50).map { movie(it, added = it.toLong()) } + (0 until 5).map { series(it) }
+        val a = CatalogModeLogic.Window(1_000_000L, setOf("m3"))
+        val b = CatalogModeLogic.Window(1_000_000L, setOf("m3"), keep = false)
+        all.forEach { a.offer(it); b.offer(it) }
+        assertEquals(a.total.toList(), b.total.toList())
+        assertTrue(b.items().isEmpty())
+        assertEquals(0, b.kept)
+        assertFalse(b.shrink())
+    }
 }

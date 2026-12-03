@@ -75,7 +75,14 @@ object CatalogModeLogic {
      * on) are not kept and not counted. The same window can be chosen from the database ([offerRow], [rows]) after a language
      * change: offered in row order (= parse order) with the same sizes, it keeps the same titles as a parse would.
      */
-    class Window(budget: Long, private val refs: Set<String>, private val hidden: Set<String> = emptySet()) {
+    class Window(
+        budget: Long, private val refs: Set<String>, private val hidden: Set<String> = emptySet(),
+        /**
+         * T-108 (F34): false = only count the titles, keep none (a reload while a list is shown: the window is then chosen
+         * from the finished database, so the parse never holds a second list in memory).
+         */
+        private val keep: Boolean = true
+    ) {
         private val vodBytes = (budget * WINDOW_SHARE).toLong()
         private val caps = longArrayOf((vodBytes * MOVIE_SHARE).toLong(), (vodBytes * (1.0 - MOVIE_SHARE)).toLong())
         private class Held(val item: Item?, val row: Long, val added: Long, val seq: Int, val bytes: Long)
@@ -143,6 +150,7 @@ object CatalogModeLogic {
         private fun add(i: Item?, row: Long, kind: Kind, added: Long, episodes: Int, ref: Boolean) {
             val s = seq++
             total[kind.ordinal]++
+            if (!keep) return
             if (kind == Kind.LIVE || ref) { pinned.add(Held(i, row, added, s, 0L)); return }
             val k = if (kind == Kind.MOVIE) 0 else 1
             val h = Held(i, row, added, s, TITLE_BYTES + EPISODE_BYTES * episodes)

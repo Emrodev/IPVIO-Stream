@@ -285,7 +285,8 @@ class Catalog private constructor(
                     val kind = CatalogLogic.kindOf(c.getInt(1)) ?: continue
                     val row = c.getLong(0)
                     w.offerRow(row, kind, c.getLong(2), if (c.isNull(3)) 0 else c.getInt(3), row in refRows)
-                    if (++read % 20_000 == 0 && Mem.heapTight(0.80)) return null
+                    // F34: decide on the live heap (System.gc() does not collect on Android, the use includes garbage)
+                    if (++read % 20_000 == 0 && Mem.heapTight(0.80)) { Runtime.getRuntime().gc(); if (Mem.heapTight(0.80)) return null }
                 }
             }
         }
@@ -296,7 +297,7 @@ class Catalog private constructor(
             val to = minOf(from + CatalogLogic.MAX_ARGS, rows.size)
             items.addAll(cards(IntArray(to - from) { rows[from + it].toInt() }))
             from = to
-            if (Mem.heapTight(0.85)) return null
+            if (Mem.heapTight(0.85)) { Runtime.getRuntime().gc(); if (Mem.heapTight(0.85)) return null }
         }
         return WindowSet(items, w.total, w.dropped, w.bytes, read)
     }
