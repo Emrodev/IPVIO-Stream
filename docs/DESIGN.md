@@ -1,6 +1,6 @@
 # IPVIO Stream design rules
 
-Status: **decided, not yet implemented** (T-108, December 2026). The maintainer picked every rule below element by element from visual drafts. The app code still shows the older look, and the "Today in code" column says what is there now. Moving the code to these rules happens in later tasks, step by step. Each step has a visible effect on users, so each needs its own approved plan (CLAUDE.md section 6).
+Status: **decided, not yet implemented** (T-112, December 2026). The maintainer picked every rule below element by element from visual drafts. The app code still shows the older look, and the "Today in code" column says what is there now. Moving the code to these rules happens in later tasks, step by step. Each step has a visible effect on users, so each needs its own approved plan (CLAUDE.md section 6).
 
 This file is the single source for how the UI looks. The skill `/ui-system` (`.claude/skills/ui-system/SKILL.md`) applies it, and `.claude/scripts/ui-check.sh` stops new hard-coded values from slipping in.
 

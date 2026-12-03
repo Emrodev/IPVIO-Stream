@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Internal: design rules for the whole UI (`docs/DESIGN.md`, chosen by the maintainer element by element), the new logo as SVG (`docs/brand/`), the `/ui-system` skill and `.claude/scripts/ui-check.sh` (stops new hard-coded colours and corner radii). T-108. No app change; the app does not look different yet.
+- Internal: design rules for the whole UI (`docs/DESIGN.md`, chosen by the maintainer element by element), the new logo as SVG (`docs/brand/`), the `/ui-system` skill and `.claude/scripts/ui-check.sh` (stops new hard-coded colours and corner radii). T-112. No app change; the app does not look different yet.
 
 ## 1.5.4 (versionCode 20)
 
