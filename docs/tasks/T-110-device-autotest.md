@@ -44,7 +44,12 @@ screens and focus, playback, search on screen, language change, phone remote, Tr
 
 - `AutoTestLogicTest` 5 tests green locally (Kotlin 2.0.21, JVM). Script: `bash -n` only.
 - Android files (`AutoTest.kt`, `MainActivity.kt`, `Epg.kt`): compiled in CI only.
-- **Not run on a device yet.**
+- **Not run on a device yet** until the loop of 2026-12-03 (see below). Device runs of that loop, all on the emulator `emulator-5554`, test APK = local debug build (`app-debug.apk`, package `com.ipvio.stream.test`):
+  - Round 1, run 1: the install failed (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the test app on the emulator had another signature). **Script fix:** on exactly this error the script uninstalls the test app once and installs again (the test data is cleared anyway).
+  - Round 1, run 2: phase 1 FAIL "address file — files/autotest.url missing". The address file never reached the device: `adb exec-in … cat >` returned exit code 0 and wrote nothing on this emulator. **Script fix:** the file goes through a pipe into `adb shell`, and the script compares the byte count on the device with the local file (only the number is printed, never the content) and stops before any test when they differ.
+  - Round 1, run 3 (after the fixes): phase 1 ran until the 5400 s limit without any log line and without a `done` file; phase 2 FAIL (list shown 0 titles after 300 s, no favorite state, guide 0 channels). Logcat shows no crash in that time window. **Open:** the cause of the silent phase 1 is **unverified**.
+  - Separate app crash at 13:14:53 in an earlier run: `IllegalStateException: Reading a state that was created after the snapshot was taken or in a snapshot that has not yet been applied` in `PlaylistStore.getActive` (called from `PlaylistStore.savedUrl` and `MainActivity.AppContent`). **Open**, not fixed in this loop: app code, playlist storage (not a script issue).
+- Loop stopped after round 1 (two script repairs, one app crash found, phase 1 cause open). Waiting for the maintainer.
 
 ## Risks
 

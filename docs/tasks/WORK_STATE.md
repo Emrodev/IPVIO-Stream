@@ -2,6 +2,8 @@ Last update: 2026-12-03 (T-108: device tests on the maintainer's emulator, fixes
 
 ## HANDOFF 2026-12-03, T-110 (automatic device test) – read this first
 
+Loop Runde 1, 14:55: FAIL (phase 1 silent until the 5400 s limit, phase 2 FAIL with no list). Changed: script fixes (uninstall once on a signature mismatch; address file through a pipe with a byte-count check). Open: phase 1 cause (unverified); app crash `PlaylistStore.getActive` "Reading a state that was created after the snapshot was taken" (13:14, app code, not fixed). Loop stopped, waiting for the maintainer. Details: `docs/tasks/T-110-device-autotest.md`.
+
 Maintainer was tired of manual test rounds: **T-110** (decision "one command on the PC"): `tools/device-test/t108-autotest.sh` + `AutoTest.kt` (test build only) + `AutoTestLogic.kt` (`AutoTestLogicTest`). Same branch `feature/T-108-playlist-database`, no PR. Task file `docs/tasks/T-110-device-autotest.md`. **Next step:** maintainer puts the address into `~/.ipvio-autotest-url`, runs the script (it takes the newest green CI run), sends `autotest-report-<date>.txt`. Next free task ID: **T-111**.
 
 ## HANDOFF 2026-12-03, later (T-108 F37 after the F36 device test)

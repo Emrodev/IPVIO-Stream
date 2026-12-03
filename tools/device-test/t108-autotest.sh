@@ -43,9 +43,25 @@ fi
 echo "APK: $APK"
 
 echo "Installing and clearing the test app's data ..."
-adb install -r "$APK" >/dev/null
+if ! install_out=$(adb install -r "$APK" 2>&1); then
+  # The test app on the device was signed with another key (e.g. a CI build after a local build): uninstall the
+  # test app (test data only, cleared below anyway) and install again once.
+  case "$install_out" in
+    *INSTALL_FAILED_UPDATE_INCOMPATIBLE*|*signatures\ do\ not\ match*)
+      echo "Signature differs from the installed test app: uninstalling it once and installing again ..."
+      adb uninstall "$PKG" >/dev/null 2>&1 || true
+      adb install "$APK" >/dev/null || die "install failed after uninstall"
+      ;;
+    *) echo "$install_out" >&2; die "install failed" ;;
+  esac
+fi
 adb shell pm clear "$PKG" >/dev/null
-adb exec-in "run-as $PKG sh -c 'mkdir -p files && cat > files/autotest.url'" < "$URLFILE"
+# Written through a pipe into "adb shell": "adb exec-in" wrote nothing on the test emulator (exit code 0 anyway).
+cat "$URLFILE" | adb shell "run-as $PKG sh -c 'mkdir -p files && cat > files/autotest.url'"
+# Check the size only (never the content): the file must be on the device with the same number of bytes.
+want=$(wc -c < "$URLFILE" | tr -d ' ')
+got=$(adb shell "run-as $PKG sh -c 'wc -c < files/autotest.url'" 2>/dev/null | tr -d '[:space:]' || true)
+[ "$got" = "$want" ] || die "address file was not copied to the test app (sizes $want / ${got:-none}); nothing was run"
 
 app_cat() { adb exec-out "run-as $PKG cat files/$1" 2>/dev/null || true; }
 
