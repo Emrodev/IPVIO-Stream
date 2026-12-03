@@ -393,3 +393,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: see `docs/tasks/T-113-design-stage-a.md`.
 - Status: not device tested.
 
+### B-073 Sports Hub with the new look (T-116)
+
+- Expected: in the Sports Hub the focused game, sport and channel cards have a 4 dp white frame and small corners, no shadow and no green frame; the focused sport row is white with dark text. LIVE is a red outline. Standings and tables have striped rows. The game alert is a glass pill at the bottom, centred, and takes no focus; the mini score is a glass pill in the chosen corner. Behaviour is unchanged: keys, focus order, alerts, jump to the game.
+- Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }` in `app/src/main/java/com/ipvio/stream/SportTab.kt`
+- Marker: `contentAlignment = Alignment.BottomCenter) {` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Test steps: see `docs/tasks/T-116-design-stage-b-sport.md`.
+- Status: not device tested.

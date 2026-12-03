@@ -58,11 +58,6 @@ radius app/src/main/java/com/ipvio/stream/SearchScreen.kt 3
 color app/src/main/java/com/ipvio/stream/SettingsHub.kt 24
 radius app/src/main/java/com/ipvio/stream/SettingsHub.kt 2
 color app/src/main/java/com/ipvio/stream/Sidebar.kt 7
-color app/src/main/java/com/ipvio/stream/SportAlerts.kt 5
-color app/src/main/java/com/ipvio/stream/SportTab.kt 15
-radius app/src/main/java/com/ipvio/stream/SportTab.kt 1
-color app/src/main/java/com/ipvio/stream/SportTable.kt 4
-radius app/src/main/java/com/ipvio/stream/SportUi.kt 3
 radius app/src/main/java/com/ipvio/stream/SportWatch.kt 1
 color app/src/main/java/com/ipvio/stream/TransferUi.kt 2
 radius app/src/main/java/com/ipvio/stream/TransferUi.kt 1

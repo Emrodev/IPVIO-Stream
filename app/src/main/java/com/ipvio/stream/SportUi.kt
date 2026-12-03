@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -179,13 +180,13 @@ internal fun MatchStatus(g: SportData.Game, big: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
         when (k) {
             1 -> {
-                Box(Modifier.clip(RoundedCornerShape(DS.RadiusXs)).background(PT.Live).padding(horizontal = dpx(8), vertical = dpx(2))) {
-                    Text("LIVE", color = Color.White, fontSize = fs, fontWeight = FontWeight.ExtraBold)
+                Box(Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, DS.LiveRed.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = dpx(8), vertical = dpx(2))) {
+                    Text("LIVE", color = DS.LiveRed, fontSize = fs, fontWeight = FontWeight.ExtraBold)
                 }
                 Text(raw = true, text = statusText(g), color = Tok.TextHi, fontSize = fs, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             3, 4 -> Box(
-                Modifier.clip(RoundedCornerShape(DS.RadiusXs)).border(1.dp, if (k == 3) DS.Gold else DS.Danger, RoundedCornerShape(DS.RadiusXs))
+                Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, if (k == 3) DS.Gold else DS.Danger, RoundedCornerShape(DS.RadiusBadge))
                     .padding(horizontal = dpx(8), vertical = dpx(2))
             ) { Text(raw = true, text = statusText(g), color = if (k == 3) DS.Gold else DS.Danger, fontSize = fs, fontWeight = FontWeight.Bold) }
             2 -> Text(raw = true, text = statusText(g), color = Muted, fontSize = fs, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -206,12 +207,15 @@ internal fun HubSectionTitle(text: String, raw: Boolean = false, action: String?
 @Composable
 internal fun HubPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Tok.Card).border(1.dp, Tok.Line, RoundedCornerShape(DS.RadiusM)).padding(dpx(16)),
+        modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(Tok.Card).border(DS.Line, Tok.Line, RoundedCornerShape(DS.RadiusCard)).padding(dpx(16)),
         verticalArrangement = Arrangement.spacedBy(dpx(8)), content = content
     )
 }
 
-/** Focusable list row (row focus of the design system: lighter surface plus frame in the highlight color). */
+/**
+ * Focusable list row. T-116: lighter surface, no accent frame any more (DESIGN.md 3). The white row with dark ink
+ * (DESIGN.md 4.1) needs the colours of every row content (also in SportLeague, SportMatch, SportWatch): later step.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun FRow(
@@ -219,11 +223,11 @@ internal fun FRow(
     content: @Composable RowScope.() -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusS)
+    val shape = RoundedCornerShape(DS.RadiusField)
+    val bgC by animateColorAsState(if (f) RowFocus else Color.Transparent, focusTween(), label = "frow")
     Row(
         modifier.fillMaxWidth().clip(shape)
-            .background(if (f) RowFocus else Color.Transparent)
-            .border(DS.Border, if (f) Accent2 else Color.Transparent, shape)
+            .background(bgC)
             .onFocusChanged { f = it.isFocused }
             .then(if (req != null) Modifier.trackFocus(req) else Modifier.trackFocus())
             .combinedClickable(onClick = onClick, onLongClick = onLong)
@@ -232,17 +236,19 @@ internal fun FRow(
     )
 }
 
-/** Focusable card (card focus of the design system: frame in the highlight color, larger, soft shadow). */
+/** Focusable card. T-116 (DESIGN.md 3): white 4 dp frame, no shadow. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HubCardBox(modifier: Modifier = Modifier, onLong: (() -> Unit)? = null, req: FocusRequester? = null, onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, label = "hubcard")
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "hubcard")
+    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "hubb")
+    val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
         modifier.graphicsLayer { scaleX = sc; scaleY = sc }.focusGlow(f, shape).clip(shape)
-            .background(if (f) Tok.CardFocus else Tok.Card)
-            .border(if (f) DS.FocusBorder else 1.dp, if (f) Accent2 else Tok.Line, shape)
+            .background(Tok.Card)
+            .border(DS.Line, Tok.Line, shape)
+            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .onFocusChanged { f = it.isFocused }
             .then(if (req != null) Modifier.trackFocus(req) else Modifier.trackFocus())
             .combinedClickable(onClick = onClick, onLongClick = onLong)
@@ -351,7 +357,7 @@ internal fun CompetitionHeader(name: String, logo: String?, live: Int, total: In
     Row(Modifier.fillMaxWidth().padding(top = dpx(10), start = dpx(12), end = dpx(12)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
         if (logo != null) TeamLogo(logo, "", dpx(26))
         Text(raw = true, text = name, color = Tok.TextHi, fontSize = spx(18), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (live > 0) Text("LIVE", color = PT.Live, fontSize = spx(14), fontWeight = FontWeight.ExtraBold)
+        if (live > 0) Text("LIVE", color = DS.LiveRed, fontSize = spx(14), fontWeight = FontWeight.ExtraBold)
         Text(if (total == 1) "1 Spiel" else "$total Spiele", color = Muted, fontSize = spx(14))
     }
 }
@@ -493,7 +499,7 @@ internal fun LazyListScope.statisticsItems(stats: List<SportMatch.Stat>) {
                 Text(raw = true, text = s.label, color = Muted, fontSize = spx(15), textAlign = TextAlign.Center)
                 val a = s.home.removeSuffix("%").toFloatOrNull()
                 val b = s.away.removeSuffix("%").toFloatOrNull()
-                if (a != null && b != null && a + b > 0f) Row(Modifier.fillMaxWidth().padding(top = dpx(4)).height(dpx(6)).clip(RoundedCornerShape(50))) {
+                if (a != null && b != null && a + b > 0f) Row(Modifier.fillMaxWidth().padding(top = dpx(4)).height(dpx(6)).clip(RoundedCornerShape(DS.RadiusPillPercent))) {
                     Box(Modifier.weight(maxOf(a, 0.01f)).fillMaxHeight().background(Accent2))
                     Box(Modifier.weight(maxOf(b, 0.01f)).fillMaxHeight().background(DS.Overlay4))
                 }
@@ -523,8 +529,8 @@ internal fun EventMark(type: String) {
     val t = type.lowercase()
     Box(Modifier.width(dpx(26)), contentAlignment = Alignment.Center) {
         when {
-            t.contains("yellow") -> Box(Modifier.size(dpx(12), dpx(16)).clip(RoundedCornerShape(2.dp)).background(DS.Gold))
-            t.contains("red card") -> Box(Modifier.size(dpx(12), dpx(16)).clip(RoundedCornerShape(2.dp)).background(DS.Danger))
+            t.contains("yellow") -> Box(Modifier.size(dpx(12), dpx(16)).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Gold))
+            t.contains("red card") -> Box(Modifier.size(dpx(12), dpx(16)).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Danger))
             t.contains("goal") || t.contains("touchdown") || t.contains("penalty - scored") -> AppIcon(AIcon.Dot, Accent2, size = dpx(18))
             t.contains("substitution") -> AppIcon(AIcon.Refresh, Muted, size = dpx(16))
             else -> {}
@@ -544,7 +550,8 @@ internal fun LazyListScope.standingsItems(grp: SportStandings.Group, mark: Strin
     items(grp.rows.size) { i ->
         val r = grp.rows[i]
         val me = mark != null && mark.isNotBlank() && r.team.id == mark
-        FRow({ onTeam?.invoke(r.team) }) {
+        // T-116 (DESIGN.md 4.6): striped rows
+        FRow({ onTeam?.invoke(r.team) }, modifier = if (i % 2 == 1) Modifier.background(DS.Overlay1) else Modifier) {
             Text(raw = true, text = r.rank, color = if (me) Accent2 else Muted, fontSize = spx(15), fontWeight = FontWeight.Bold, modifier = Modifier.width(dpx(28)))
             TeamName(r.team, 0, Modifier.weight(1f), logoSize = 26)
             if (SportFavs.has(r.team)) AppIcon(AIcon.Star, DS.Gold, size = dpx(16))
