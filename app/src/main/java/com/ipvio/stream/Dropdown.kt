@@ -161,10 +161,11 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
         val fr = remember { FocusRequester() }
         val state = rememberLazyListState(maxOf(selected - 2, 0))
         LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
-        val shape = RoundedCornerShape(DS.RadiusM)
+        // T-113: 6 dp, no border (docs/DESIGN.md 4.4)
+        val shape = RoundedCornerShape(DS.RadiusCard)
         Column(
             Modifier.width(300.dp).heightIn(max = 340.dp).clip(shape)
-                .background(Surf.copy(alpha = 0.97f)).border(1.dp, DS.Overlay3, shape).padding(8.dp)
+                .background(Surf.copy(alpha = 0.97f)).padding(8.dp)
                 // Playlist lists: Left or Right closes them, like Back (T-077)
                 .then(if (closeOnSide) Modifier.onPreviewKeyEvent { e: KeyEvent ->
                     if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) { onDismiss(); true } else false
@@ -182,21 +183,21 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
 @Composable
 fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, icon: AIcon? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusS)
+    // T-113: white surface with dark ink on focus, like every focused row and button (before: highlight frame)
+    val shape = RoundedCornerShape(DS.RadiusCard)
     Row(
         modifier.fillMaxWidth().clip(shape)
-            .background(if (f) DS.Overlay4 else Color.Transparent)
-            .border(DS.Border, if (f) Accent2 else Color.Transparent, shape)
+            .background(if (f) DS.FocusFill else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.width(26.dp)) {
-            if (selected) AppIcon(AIcon.Check, Accent2, size = 18.dp)
-            else if (icon != null) AppIcon(icon, if (icon == AIcon.Star) DS.Gold else Muted, size = 18.dp)
+            if (selected) AppIcon(AIcon.Check, if (f) DS.FocusInk else Accent2, size = 18.dp)
+            else if (icon != null) AppIcon(icon, if (f) DS.FocusInk else if (icon == AIcon.Star) DS.Gold else Muted, size = 18.dp)
         }
-        Text(text, color = Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+        Text(text, color = if (f) DS.FocusInk else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
     }
 }
 

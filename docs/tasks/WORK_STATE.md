@@ -1,5 +1,10 @@
-Last update: 2026-12-03 (T-112 design rules and `/ui-system` skill, no app code changed). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-03 (T-113 design stage A on top of T-112). Read `CLAUDE.md` first, then this file.
 
+
+
+## UPDATE 2026-12-03 (T-113, same branch `claude/youthful-volta-v2p1ef`)
+T-113 (`docs/tasks/T-113-design-stage-a.md`), approved by the maintainer: design stage A in the shared files only (`ThemeMath.kt`, `Ui.kt`, `Components.kt`, `Header.kt`, `Dropdown.kt`, `Visuals.kt`), none of them changed by the playlist branches. Focus 1.04 everywhere, no shadow, glass buttons, white focus frames, outline badges, field ring, popups. Maintainer decided: Manrope everywhere (font is its own task: user font setting), 1.04 everywhere. Checks: 2 JVM focus tests passed here, syntax check without new errors, ui-check exit 0 (baseline lowered to 325 colours / 82 radii), behaviour check 96 markers 0 missing (new B-070, numbered above the playlist branches' B-063). Not built, not device tested. No pull request yet.
+Next: maintainer builds and runs the 9 steps in the task file; then stage B (screens not touched by the playlist branches) or the font task. Stage C (the seven shared screens) only after the playlist branches are merged into `dev`. Next free task ID: **T-114**.
 
 ## UPDATE 2026-12-03 (T-112, branch `claude/youthful-volta-v2p1ef`)
 T-112 (`docs/tasks/T-112-design-rules-and-ui-skill.md`; renumbered from T-108, which is the playlist database task on `feature/T-108-playlist-database`): the maintainer chose the whole UI look in eight rounds of visual drafts, plus the logo (remote with a round hole and a white play sign). Written down as `docs/DESIGN.md` (status: decided, not yet implemented) and `docs/brand/ipvio-mark*.svg`. New skill `/ui-system`, new check `.claude/scripts/ui-check.sh` with baseline (333 raw colours, 89 raw radii; only to be lowered). No app code changed. Checks: ui-check exit 0 and negative test exit 1; behaviour check 92 markers, 0 missing; english-check clean. No pull request yet (not asked).
