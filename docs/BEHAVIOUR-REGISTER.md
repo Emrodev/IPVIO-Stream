@@ -393,3 +393,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: see `docs/tasks/T-113-design-stage-a.md`.
 - Status: not device tested.
 
+### B-072 Home parts with the new look (T-115)
+
+- Expected: cards on the home screen have a 4 dp white focus frame and small corners, no shadow; the other cards of the row stay dimmed. Progress is a thin line without a track, LIVE and "NOW" marks are outlines. The big preview picture at the top fades into the background from the bottom only. Behaviour is unchanged: focus order, preview, trailer, edit mode.
+- Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `one fade from the bottom only` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Test steps: see `docs/tasks/T-115-design-stage-b-home-parts.md`.
+- Status: not device tested.
