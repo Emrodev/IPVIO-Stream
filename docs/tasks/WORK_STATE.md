@@ -1,3 +1,13 @@
+## UPDATE 2026-12-03 (T-111, branch `feature/T-111-start-snapshot-crash` from `dev`)
+Start crash "Reading a state that was created after the snapshot was taken" in `PlaylistStore.getActive` (T-110 loop round 1,
+13:14:53, recorded on `feature/T-108-playlist-database`; the same code is on `dev`). Cause: the "list-preread" thread was the
+first to touch `object PlaylistStore`, so its snapshot state was created there, outside any snapshot, newer than the snapshot
+of the first composition that reads `active`. Fix: `PlaylistStore.initStatesOnMain()` in `MainActivity.onCreate` before the
+thread starts (also `HostFailover`, `PlaylistMode`, `Mem`, `Diag`); the store's HTTP client is built lazily, so no network
+setup on the main thread. Behaviour check 92 markers, 0 missing; syntax check clean; no JVM test (no logic moved). Not built,
+not device tested; device steps in `docs/tasks/T-111-start-snapshot-crash.md`. No PR, no merge yet. T-108 branch needs the
+same fix after `dev` has it (merge `dev` into it). Next free task ID: **T-112**.
+
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
 ## UPDATE 2026-12-01 (T-107, same branch, PR #198)

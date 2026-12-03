@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: the app could close right at the start, mostly on slow devices with one processor core ("Reading a state that was created after the snapshot was taken"). The saved playlist data used by the first screen was set up on the background thread that reads the stored list ahead. It is now set up on the main thread before that thread starts; the read-ahead itself still runs in the background, so the start is as fast as before (T-111). Not built, not device tested yet
+
 ## 1.5.4 (versionCode 20)
 
 - Home (Big preview): the start page now opens like the reference picture: big picture with a smaller title, and the Live TV row directly under the buttons (the quick tiles are gone in this mode). While a trailer plays on the home screen and no key is pressed for 3 seconds, everything fades out except "Watch now" and "Stop trailer"; any key brings it back. The home trailer fills the screen, centred; Back stops it. Poster cards are smaller (8 per row), sit lower with a gap to the bottom, and the cover fills the whole screen. Classic is unchanged (T-107, B-045). Not built, not device tested yet

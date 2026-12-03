@@ -279,7 +279,8 @@ object PlaylistStore {
     @Volatile private var askNext = false
     @Volatile private var call: Call? = null
 
-    private val client = Net.withTimeouts(20, 120).newBuilder().addInterceptor(TlsFallback.interceptor()).build()
+    // T-111: built at first use, so the initialiser of this object (run on the main thread, see [initStatesOnMain]) does no network setup
+    private val client by lazy { Net.withTimeouts(20, 120).newBuilder().addInterceptor(TlsFallback.interceptor()).build() }
 
     private val XTREAM = Regex("""^(https?://[^/]+)/get\.php\?.*?username=([^&]+).*?password=([^&]+)""")
     // Common player identifier: some providers throttle unknown identifiers heavily (browser/VLC then load much faster)
@@ -462,6 +463,16 @@ object PlaylistStore {
             android.net.Uri.parse(u).host ?: "Playlist"
         } catch (e: Exception) { "Playlist" }
     }
+
+    /**
+     * T-111: call on the main thread before [preread] starts. Runs the initialisers of this object and of the objects the
+     * read-ahead thread touches first ([HostFailover], [PlaylistMode], [Mem], [Diag]) here, so their snapshot state is created
+     * on the main thread. Created on the read-ahead thread, outside any snapshot, a state was newer than the snapshot of the
+     * first composition, and reading it there (`active` in [savedUrl]) ended the start with "Reading a state that was created
+     * after the snapshot was taken". Reads only; nothing is loaded from disk. Returns a value only so the reads stay in the code.
+     */
+    fun initStatesOnMain(): Int =
+        active + lists.size + HostFailover.healthVersion + PlaylistMode.version + Mem.trimTick + Diag.errorCount.toInt()
 
     fun savedUrl(c: Context): String? { ensure(c); return lists.getOrNull(active)?.url }
 
