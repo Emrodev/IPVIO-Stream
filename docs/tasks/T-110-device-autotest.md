@@ -25,6 +25,19 @@ the whole sequence on the emulator and writes one report file.
 Covers the device steps of B-057, B-059, B-061 (favorite part), B-062 and the guide part of B-031. Not covered (still by hand):
 screens and focus, playback, search on screen, language change, phone remote, Trakt, release build speed.
 
+## Unattended loop (2026-12-03 evening)
+
+The first loop ran as a local Claude session (model Haiku) that ran, analysed and fixed; it stopped itself after round 1
+("waiting for the maintainer") and nothing happened for hours. Maintainer's plan: the PC only tests, the cloud session fixes,
+without any action by the maintainer. New split, coordinated only through GitHub:
+
+- **PC:** `tools/device-test/t108-watch.sh` (plain bash, no AI): every 5 min it fetches `feature/T-108-playlist-database`;
+  for a new commit that changes `app/`, `tools/` or the Gradle files it fast-forwards the local branch (never discards local
+  changes: it reports SKIPPED instead), builds the debug APK, runs `t108-autotest.sh` and pushes the report to the branch
+  `device-reports` (`reports/<date>-<sha>.txt`, newest as `latest.txt`), through a separate worktree `../IPVIO-Stream-reports`.
+  Documentation-only commits are not tested.
+- **Cloud session:** wakes itself up about every 30 minutes, reads `device-reports`, fixes, pushes to the feature branch.
+
 ## Security
 
 - Release build: `maybeStart` returns at once (`BuildConfig.DEBUG`).

@@ -85,7 +85,7 @@ Not planned now: instrumented tests on an emulator in CI.
 
 `tools/device-test/t108-autotest.sh` runs the T-108 device sequence on an emulator or device with one command (add a large playlist,
 guide, favorite from the database, reload, cancelled reload, restart) and writes `autotest-report-<date>.txt`. Address in
-`~/.ipvio-autotest-url`. Details: `docs/tasks/T-110-device-autotest.md`. Checks: `AutoTestLogic.kt` (`AutoTestLogicTest`).
+`~/.ipvio-autotest-url`. Unattended: `tools/device-test/t108-watch.sh` tests every new commit and pushes the reports to the branch `device-reports`. Details: `docs/tasks/T-110-device-autotest.md`. Checks: `AutoTestLogic.kt` (`AutoTestLogicTest`).
 
 ## Only meaningful on a device
 

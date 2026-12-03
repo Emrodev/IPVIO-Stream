@@ -2,6 +2,8 @@ Last update: 2026-12-03 (T-108: device tests on the maintainer's emulator, fixes
 
 ## HANDOFF 2026-12-03, T-110 (automatic device test) – read this first
 
+**Loop setup since 2026-12-03 evening:** the PC runs `tools/device-test/t108-watch.sh` (tests every new code commit, report to branch `device-reports`, `latest.txt`); the cloud session wakes up about every 30 min, reads it, fixes, pushes. Stop when two reports in a row are PASS in both phases.
+
 Cloud session, 2026-12-03 evening: maintainer's automatic run 15:51–16:10 (local build): phase 2 PASS (no download at the start, favorite kept, guide 2,996 channels); phase 1 FAIL 3 of 21: cancelled reload left only the live channels (**F40** fixed), reload window quarter budget again (**F41**: live channels no longer held twice), guide back with 2,036 of 2,996 channels (**F42**: stored copy read again; test now needs 90 %), first reload attempt out of memory with the guide in memory (**F43**: guide freed at reload start on heaps below 400 MB). Open, not touched: start crash `PlaylistStore.getActive` (Compose snapshot, known before T-110, own task). **Next:** loop again with the new head.
 
 Loop Runde 1, 14:55: FAIL (phase 1 silent until the 5400 s limit, phase 2 FAIL with no list). Changed: script fixes (uninstall once on a signature mismatch; address file through a pipe with a byte-count check). Open: phase 1 cause (unverified); app crash `PlaylistStore.getActive` "Reading a state that was created after the snapshot was taken" (13:14, app code, not fixed). Loop stopped, waiting for the maintainer. Details: `docs/tasks/T-110-device-autotest.md`.
