@@ -277,7 +277,13 @@ private object HomeCache {
 
     /** For the wait after a change: better show the previous state than an empty skeleton. */
     @Synchronized fun last(): HomeData? = data
+
+    /** T-108 (F36): forget the kept Home data (it holds the whole previous list) before a database-mode reload. */
+    @Synchronized fun clear() { all = null; order = null; trend = null; data = null; ver = -1 }
 }
+
+/** T-108 (F36): see [HomeCache.clear]. */
+internal fun clearHomeCache() = HomeCache.clear()
 
 private val EMPTY_HOME = HomeData(
     emptyList(), emptyList(), emptyList(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(),

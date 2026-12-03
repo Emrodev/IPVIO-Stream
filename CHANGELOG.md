@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Very large playlists: reloading a playlist while it is shown makes room first (memory keeps its live channels and your titles while it is read; Movies, Series, categories and search keep working from the database; the Home rows fill again when the reload is done or, if it fails, from the stored list) (T-108, F36). Not device tested yet
 - Very large playlists: updating a playlist while it is shown no longer runs out of memory (the new titles are taken from the finished database instead of being kept twice while reading); an update that still fails is tried again at the next planned time, not every hour (T-108, F34, F35). Not device tested yet
 - Very large playlists: writing the playlist database needs fewer passes over the titles, and a search with a typo or without a hit answers faster (same results) (T-108, F32, F33). Not device tested yet
 - Very large playlists (database mode), fixes from a review: switching the category with the "Category" pill shows the new category; a series found in search, Top lists or on a person page shows its episodes and plays; titles added to favorites, My list or the history (also with a long press, from the phone, from a list import or Trakt) stay in their rows after a restart; filter choices (genre, country, year, language) cover the whole list; a list that does not fit is read into the database at once instead of after a failed attempt (T-108 review R0–R9, B-061). Not device tested yet

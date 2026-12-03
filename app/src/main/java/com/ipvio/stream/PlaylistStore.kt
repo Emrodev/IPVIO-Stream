@@ -897,12 +897,34 @@ object PlaylistStore {
      * window smaller ([CatalogModeLogic.Window.shrink]) and the parse goes on; only when nothing is left to drop does it stop
      * as before (then F17 and the old message). One Diagnostics line with the numbers when it had to shrink or stop.
      */
+    /** T-108 (F36): the playlist whose in-memory list was reduced for a reload ([slimForReload]); null = none. */
+    @Volatile private var slimmed: String? = null
+
+    private fun slimForReload(c: Context, u: String) {
+        val refs = userRefs(c)
+        val keep = primaryItems.filter { it.kind == Kind.LIVE || it.id in refs }
+        stash.remove(u)   // the soft copy of the whole list for a fast switch
+        primaryItems = keep; idsFor = null
+        rebuild(c)
+        slimmed = u
+        releaseCaches(c)
+        Diag.note("Database mode: memory keeps ${keep.size} titles (live channels and your titles) while the playlist is read again")
+    }
+
+    /** T-108 (F36): a reload that reduced the in-memory list failed: the stored list (the previous window) is shown again. */
+    private suspend fun restoreAfterSlim(c: Context, u: String) {
+        if (slimmed != u) return
+        slimmed = null
+        runCatching { withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = false, ask = false, noDbStart = true) } }
+    }
+
     /**
      * T-108 (F25): frees what the app can rebuild (image cache, metadata cache, guide caches, screen caches, the search index,
      * the title index of the person pages) before or during a database-mode read while a list is shown.
      */
     private fun releaseCaches(c: Context) {
         runCatching { Mem.trim(c) }
+        runCatching { clearHomeCache() }
         runCatching { SearchCache.clear() }
         runCatching { LibMatch.reset() }
     }
@@ -1471,6 +1493,10 @@ object PlaylistStore {
         // T-108 (F34): while a list is shown, the parse keeps no window (it only counts); the window is chosen from the finished
         // database afterwards, when the parser's memory is free again
         val deferWindow = useDb && primaryItems.isNotEmpty()
+        // T-108 (F36): a reload of the shown database-mode playlist: memory keeps only its live channels and the user's titles
+        // while reading (Movies and Series pages, categories and search read the database anyway); the full window comes
+        // from the new database afterwards, or back from the stored list when the reload fails
+        if (deferWindow && primaryUrl == url && dbKey != null) slimForReload(c, url)
         val window = if (useDb) CatalogModeLogic.Window(winBudget, userRefs(c), if (all) hidden else emptySet(), keep = !deferWindow) else null
         val both: (Item) -> Unit = { i -> cw?.sink?.invoke(i); window?.offer(i) }
         val sink: ((Item) -> Unit)? = if (cw == null) null else if (window == null) cw.sink else both
@@ -1582,6 +1608,7 @@ object PlaylistStore {
         counts: Map<String, Int>, bytes: Map<String, Long>, hidden: Set<String>
     ) {
         stash[u] = java.lang.ref.SoftReference(Snap(items, epg, order, counts, bytes, hidden, gens[u] ?: 0))
+        if (slimmed == u) slimmed = null   // T-108 (F36): the new list is shown
         langCounts = counts
         langBytes = bytes
         shownHidden = hidden
@@ -2300,9 +2327,14 @@ object PlaylistStore {
                 true
             } catch (e: CancellationException) {
                 if (save) failPending(c, MSG_CANCEL)
+                withContext(kotlinx.coroutines.NonCancellable) { restoreAfterSlim(c, u) }   // T-108 (F36)
                 throw e
             } catch (e: Exception) {
-                if (cancelled()) { if (save) failPending(c, MSG_CANCEL); throw CancellationException("abgebrochen") }
+                if (cancelled()) {
+                    if (save) failPending(c, MSG_CANCEL)
+                    withContext(kotlinx.coroutines.NonCancellable) { restoreAfterSlim(c, u) }   // T-108 (F36)
+                    throw CancellationException("abgebrochen")
+                }
                 val msg = if (e is ParseStop) MSG_TOO_BIG else PlaylistLogic.friendlyError(e)
                 if (e is ParseStop) askNext = true
                 PlaylistDiag.log("load failed", e.javaClass.simpleName)
@@ -2316,6 +2348,7 @@ object PlaylistStore {
                     if (rawChannels.isEmpty() || save) error = msg else refreshError = msg
                     if (save) failPending(c, msg)
                 }
+                restoreAfterSlim(c, u)   // T-108 (F36)
                 usedCache
             } catch (e: OutOfMemoryError) {
                 askNext = true
@@ -2326,6 +2359,7 @@ object PlaylistStore {
                     if (save) failPending(c, MSG_TOO_BIG)
                     if (rawChannels.isEmpty() || save) error = MSG_TOO_BIG else refreshError = MSG_TOO_BIG
                 }
+                restoreAfterSlim(c, u)   // T-108 (F36)
                 usedCache
             }
         }
