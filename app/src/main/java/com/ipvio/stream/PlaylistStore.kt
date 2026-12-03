@@ -908,6 +908,7 @@ object PlaylistStore {
         rebuild(c)
         slimmed = u
         releaseCaches(c)
+        if (CatalogModeLogic.freeGuideOnReload(Runtime.getRuntime().maxMemory())) releaseGuide()   // F43
         Diag.note("Database mode: memory keeps ${keep.size} titles (live channels and your titles) while the playlist is read again")
     }
 
@@ -915,7 +916,11 @@ object PlaylistStore {
     private suspend fun restoreAfterSlim(c: Context, u: String) {
         if (slimmed == u) {
             slimmed = null
-            runCatching { withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = false, ask = false, noDbStart = true) } }
+            // F40: after a cancel the load's job is cancelled, and the read guard of the stored list stopped at once on it
+            // (the list stayed at its live channels): the restore reads without that job
+            job = null
+            val r = runCatching { withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = false, ask = false, noDbStart = true) } }
+            Diag.note("Database mode: stored list shown again after the reload " + if (r.getOrNull() == Local.OK) "stopped" else "stopped, not read (" + (r.exceptionOrNull()?.javaClass?.simpleName ?: "none stored") + ")")
         }
         restartGuide(c)
     }
@@ -1579,7 +1584,10 @@ object PlaylistStore {
                 // F34: the window from the database just written (same rules as the parse window); a list is still shown
                 val t0 = SpeedLog.now()
                 var quarter = false
-                fun readWindow(b: Long) = runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), b) }.getOrNull()
+                // F41: the shown list (its live channels and the user's titles, F36) gives its items to the new window where they
+                // are equal, so the live channels are not held twice while the window is read
+                val shownById = primaryItems.associateBy { it.id }
+                fun readWindow(b: Long) = runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), b, shownById) }.getOrNull()
                 // F38: memory too tight for the whole window: free the caches and the TV guide (read again once the list is
                 // shown, F37), then the whole window again; only then a quarter of it (before: a quarter at once)
                 val ws = readWindow(budget)

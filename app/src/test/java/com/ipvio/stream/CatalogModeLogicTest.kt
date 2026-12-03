@@ -140,6 +140,14 @@ class CatalogModeLogicTest {
         assertTrue(m.contains("83487 titles in memory") && m.contains("213797 only in the database") && m.contains("30.0 MB"))
     }
 
+    /** T-108 (F43): the guide is freed at the start of a reload only on small heaps. */
+    @Test
+    fun guideFreedOnReloadOnlyOnSmallHeaps() {
+        assertTrue(CatalogModeLogic.freeGuideOnReload(268_435_456L))
+        assertTrue(CatalogModeLogic.freeGuideOnReload(384_000_000L))
+        assertFalse(CatalogModeLogic.freeGuideOnReload(512_000_000L))
+    }
+
     /** T-108 (F34): a counting window keeps nothing but counts like a normal one. */
     @Test
     fun countingWindowKeepsNothing() {

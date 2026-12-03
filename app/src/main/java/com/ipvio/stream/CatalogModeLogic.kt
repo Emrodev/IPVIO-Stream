@@ -287,6 +287,13 @@ object CatalogModeLogic {
         "Database mode: memory tight while reading (heap $usedMb of $maxMb MB, $kept titles in memory, $live live), " +
             (if (ok) "window made smaller ($shrunk times), load goes on" else "window at its minimum, load stopped")
 
+    /**
+     * F43: a reload in the database mode frees the TV guide at once on a device with a small heap (below 400 MB; the maintainer's
+     * test emulator has 268 MB): there the guide (about 100,000 shows) next to the reading made the first attempt run out of
+     * memory. Larger heaps keep the guide on screen while reading (the guard still frees it as the last step, F37).
+     */
+    fun freeGuideOnReload(maxHeap: Long): Boolean = maxHeap < 400_000_000L
+
     /** F37: Diagnostics line when the TV guide was freed from memory during a database-mode read (numbers only). */
     fun guideLine(channels: Int, shows: Int): String =
         "Database mode: TV guide freed from memory while reading ($channels channels, $shows shows), read again after the load"

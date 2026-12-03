@@ -75,6 +75,9 @@ object AutoTest {
 
     private fun guideOk() = Xmltv.channelCount > 0 && !Xmltv.busy
 
+    /** The guide is back with (nearly) all channels it had before: a guide read only in part does not count (F42). */
+    private fun guideBack(before: Int) = guideOk() && Xmltv.channelCount >= before * 9 / 10
+
     private suspend fun one(c: Context) {
         val f = File(c.filesDir, "autotest.url")
         val url = withContext(Dispatchers.IO) { if (f.isFile) f.readText().trim() else null }
@@ -134,7 +137,7 @@ object AutoTest {
         val rl = lines(r1)
         out += AutoTestLogic.reloadChecks(rl)
         t = SystemClock.elapsedRealtime()
-        val back = waitFor(5 * MIN) { guideOk() }
+        val back = waitFor(5 * MIN) { guideBack(guideChannels) }
         out += AutoTestLogic.Check("reload: guide there afterwards", back,
             "${Xmltv.channelCount} of $guideChannels channels after ${secs(t)} s" + if (AutoTestLogic.guideFreed(rl)) " (it was freed while reading)" else " (not freed)")
         if (favId != null) out += AutoTestLogic.Check("reload: favorite still in memory", waitFor(30_000) { inMemory(favId) })
@@ -151,7 +154,7 @@ object AutoTest {
         val listBack = waitFor(2 * MIN) { !PlaylistStore.loading && PlaylistStore.channels.size >= shown * 9 / 10 }
         out += AutoTestLogic.Check("cancel: list back", listBack, "${PlaylistStore.channels.size} titles (before: $shown)")
         t = SystemClock.elapsedRealtime()
-        out += AutoTestLogic.Check("cancel: guide back", waitFor(5 * MIN) { guideOk() }, "${Xmltv.channelCount} channels after ${secs(t)} s")
+        out += AutoTestLogic.Check("cancel: guide back", waitFor(5 * MIN) { guideBack(guideChannels) }, "${Xmltv.channelCount} of $guideChannels channels after ${secs(t)} s")
 
         progress(c, "6/6 report")
         finish(c, "1", out, start)

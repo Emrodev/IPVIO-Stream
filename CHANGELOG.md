@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Very large playlists: cancelling a reload shows the whole stored list again (before: only the live channels and your titles until the next start); after a reload the list kept in memory is no longer cut to a quarter because the live channels were held twice; on devices with little memory the TV guide is put aside during a reload and comes back complete afterwards (T-108, F40–F43). Not device tested yet
 - Test build only: an automatic device test of the playlist database (add, TV guide, favorites, reload, cancelled reload, restart) started by one script on the PC (`tools/device-test/t108-autotest.sh`); the app for users is unchanged (T-110)
 - Fixed: on devices with little memory the TV guide could be cut short ("truncated, memory tight") although enough memory was free; the memory check now counts only memory really in use (T-108, F39). Not device tested yet
 - Very large playlists: a reload that gets short of memory also frees the TV guide for the time of the reload (it comes back from the stored copy afterwards, also when the reload fails), so it no longer stops and starts over with the shown languages; the Diagnostics page shows the real numbers of the list kept in memory after a reload; after a reload the Home rows get as many titles as after the first load when memory allows it (T-108, F37, F38). Not device tested yet

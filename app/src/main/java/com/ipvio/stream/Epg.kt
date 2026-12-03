@@ -141,7 +141,26 @@ object Xmltv {
                 } else if (use == EpgCacheLogic.Use.ONLY_CACHE) {
                     runCatching { file.delete() }   // damaged or emptied: load from the network below
                 }
-                if (use == EpgCacheLogic.Use.ONLY_CACHE && d != null && d.urlsKey == uk && d.progs.isNotEmpty()) return@launch
+                if (use == EpgCacheLogic.Use.ONLY_CACHE && d != null && d.urlsKey == uk && d.progs.isNotEmpty()) {
+                    // T-108 (F42): the read stopped for memory (right after a reload the heap is still full for a moment): read
+                    // the stored copy again later, up to 3 times, and show it when it has more channels. A copy stored as cut
+                    // stays cut (3 extra reads, then nothing more).
+                    var cur: EpgCacheLogic.Data = d
+                    var tries = 0
+                    while (cur.truncated && tries < 3) {
+                        tries++
+                        kotlinx.coroutines.delay(30_000L)
+                        val g2 = memGate()
+                        val d2 = runCatching { file.inputStream().buffered(1 shl 16).use { EpgCacheLogic.read(it) { g2.tight(0.70) } } }.getOrNull() ?: break
+                        if (d2.urlsKey != uk) break
+                        if (d2.progs.size > progs.size) {
+                            publish(d2.progs, d2.redirect, d2.byItem, d2.truncated, null)
+                            Diag.note("Guide: stored copy read again after memory got free, ${d2.progs.size} channels")
+                        }
+                        cur = d2
+                    }
+                    return@launch
+                }
             } else if (use == EpgCacheLogic.Use.ONLY_CACHE) return@launch
             if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
             // T-096: with a stored guide on screen the download waits for a moment without keys (the XML parse is the
@@ -227,6 +246,7 @@ object Xmltv {
     private fun publish(m: Map<String, List<EpgEntry>>, red: Map<String, String>, bi: Map<String, String>, cut: Boolean, err: String?) {
         progs.clear()
         progs.putAll(m)
+        truncated = cut   // T-108 (F42): also for a stored copy read only in part
         redirect = red
         byItem = bi
         channelCount = progs.size

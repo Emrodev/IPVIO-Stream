@@ -538,11 +538,13 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-062 Database mode: a reload while the list is shown finishes, and the TV guide comes back (T-108, F34, F36, F37)
 
-- Expected: in the database mode a reload of the shown playlist (Settings > Playlists, or the planned update) finishes without "too big" on a weak device. While it reads, Live TV, Movies, Series, categories and search keep working; the Home rows are thinner. If memory gets short, the TV guide is freed for the time of the reload and comes back from its stored copy within seconds after the reload, also when the reload fails or is cancelled.
+- Expected: in the database mode a reload of the shown playlist (Settings > Playlists, or the planned update) finishes without "too big" on a weak device. While it reads, Live TV, Movies, Series, categories and search keep working; the Home rows are thinner. On devices with little memory (or when memory gets short) the TV guide is freed for the time of the reload and comes back from its stored copy within seconds after the reload, also when the reload fails or is cancelled.
 - Marker: `private fun slimForReload(c: Context, u: String) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `val (ch, shows) = Xmltv.release()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `private fun restartGuide(c: Context) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `?: run { releaseCaches(c); releaseGuide(); readWindow(budget) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (CatalogModeLogic.freeGuideOnReload(Runtime.getRuntime().maxMemory())) releaseGuide()   // F43` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val shownById = primaryItems.associateBy { it.id }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: test build with the large list, data cleared; add the playlist and wait until the guide is loaded (the guide line on the Diagnostics page shows the loaded channels); reload the playlist. Log: "memory keeps N titles … while the playlist is read again", no "window at its minimum, load stopped", no "load failed", then "window of N titles read from the new database" (ideally without "quarter budget"). If "TV guide freed from memory while reading" appears, Live TV shows the guide again within about 10 s after the reload. Cancel a second reload halfway: the stored list and the guide come back.
 - Status: not device tested.
 

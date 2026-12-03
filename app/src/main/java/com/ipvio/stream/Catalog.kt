@@ -268,7 +268,7 @@ class Catalog private constructor(
      * order), read from the database: one pass over the row numbers, dates and episode counts of the shown languages, then
      * the kept rows as cards with episodes. Null when this file cannot serve [hidden] or the heap gets tight. Background only.
      */
-    fun window(hidden: Set<String>, refs: Set<String>, budget: Long): WindowSet? {
+    fun window(hidden: Set<String>, refs: Set<String>, budget: Long, reuse: Map<String, Item> = emptyMap()): WindowSet? {
         if (!serves(hidden)) return null
         val langs = hiddenLangs(hidden).toList()
         val refRows = HashSet<Long>()
@@ -295,7 +295,9 @@ class Catalog private constructor(
         var from = 0
         while (from < rows.size) {
             val to = minOf(from + CatalogLogic.MAX_ARGS, rows.size)
-            items.addAll(cards(IntArray(to - from) { rows[from + it].toInt() }))
+            // T-108 (F41): an equal item of the shown list is taken instead of the new card (the new one is garbage at once)
+            val got = cards(IntArray(to - from) { rows[from + it].toInt() })
+            if (reuse.isEmpty()) items.addAll(got) else for (n in got) items.add(reuse[n.id]?.takeIf { it == n } ?: n)
             from = to
             if (Mem.heapTight(0.85)) { Runtime.getRuntime().gc(); if (Mem.heapTight(0.85)) return null }
         }
