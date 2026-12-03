@@ -190,6 +190,23 @@ object Xmltv {
         }
     }
 
+    /**
+     * T-108 (F37): frees the guide held in memory (the stored copy in the cache folder stays) when a database-mode read
+     * runs out of memory. The next [start] reads the stored copy again. Returns the channels and shows freed (0, 0 = none).
+     */
+    fun release(): Pair<Int, Int> {
+        job?.cancel()
+        val ch = progs.size
+        if (ch == 0) return 0 to 0
+        val shows = progs.values.sumOf { it.size }
+        progs.clear()
+        redirect = emptyMap(); byItem = emptyMap()
+        memKey = 0L; memSig = 0L; memAt = 0L
+        channelCount = 0
+        status = "Wird geladen …"
+        return ch to shows
+    }
+
     /** Puts a guide on screen (network or stored copy) and sets the status line. */
     private fun publish(m: Map<String, List<EpgEntry>>, red: Map<String, String>, bi: Map<String, String>, cut: Boolean, err: String?) {
         progs.clear()

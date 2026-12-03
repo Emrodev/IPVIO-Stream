@@ -1,6 +1,20 @@
-Last update: 2026-12-03 (T-108: device tests on the maintainer's emulator, fixes F21–F36, review R0–R9; T-109 planned and approved). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-03 (T-108: device tests on the maintainer's emulator, fixes F21–F37, review R0–R9; T-109 planned and approved). Read `CLAUDE.md` first, then this file.
 
-## HANDOFF 2026-12-03 (T-108 device-test fixes, review, speed; T-109 plan) – read this first
+## HANDOFF 2026-12-03, later (T-108 F37 after the F36 device test) – read this first
+
+Branch **`feature/T-108-playlist-database`**, no pull request, no merge. Maintainer log of run 47084358817 (F36): the first load
+worked (download ~1.5 min, parse 182 s, database write 64 s, 110,727 titles in memory). The reload printed the F36 line, but its
+first attempt stopped ("window at its minimum", 206 of 268 MB with 0 titles in memory); the retry with the shown languages worked
+(parse 160 s, write 52 s, window of 83,487 titles read from the database in 18.6 s), so the reload took 7 min instead of about 4.
+Difference to the first load: the TV guide (3,062 channels) was in memory during the reload. **F37**: the database-mode guard's
+last step also frees the TV guide (`Xmltv.release`, stored copy stays; restarted after the load or a failed load), and the load line
+after a window read from the database shows that window's real numbers. JVM test `CatalogModeLogicTest` green locally (11 tests);
+behaviour check 152 markers, 0 missing (new B-062); Android files not compiled here: CI run needed. **Next step:** maintainer
+installs the new CI run's test APK (data cleared), adds the playlist, waits for the guide, reloads, sends the log. Expected: no
+"window at its minimum, load stopped", maybe "TV guide freed from memory while reading (N channels, N shows)", guide back on Live
+TV after the reload. Then the remaining device tests (below), then T-109a.
+
+## HANDOFF 2026-12-03 (T-108 device-test fixes, review, speed; T-109 plan)
 
 Branches: **`feature/T-108-playlist-database`** (head 4636616 + this handoff) and **`feature/T-109-playlist-setup-choice`**
 (plan only, approved). **No pull request, no merge** (maintainer order). Nothing on `dev` or `main`.

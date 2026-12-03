@@ -287,6 +287,10 @@ object CatalogModeLogic {
         "Database mode: memory tight while reading (heap $usedMb of $maxMb MB, $kept titles in memory, $live live), " +
             (if (ok) "window made smaller ($shrunk times), load goes on" else "window at its minimum, load stopped")
 
+    /** F37: Diagnostics line when the TV guide was freed from memory during a database-mode read (numbers only). */
+    fun guideLine(channels: Int, shows: Int): String =
+        "Database mode: TV guide freed from memory while reading ($channels channels, $shows shows), read again after the load"
+
     /** One numbers-only line for Settings > Diagnostics after a load in the database mode. */
     fun modeLine(total: IntArray, kept: Int, dropped: Int, windowBytes: Long, budget: Long, forced: Boolean): String =
         "Database mode" + (if (forced) " (test build)" else "") + ": ${total[0]} live, ${total[1]} movies, ${total[2]} series; " +

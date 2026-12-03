@@ -389,7 +389,7 @@ object PlaylistStore {
             sb.toString()
         }
     }
-    private var epgSig = 0L
+    @Volatile private var epgSig = 0L
     @Volatile private var inited = false
     private var initing = false   // T-047: set while [ensure] runs, so a call from inside it returns (as before)
     private val initLock = Any()
@@ -913,9 +913,26 @@ object PlaylistStore {
 
     /** T-108 (F36): a reload that reduced the in-memory list failed: the stored list (the previous window) is shown again. */
     private suspend fun restoreAfterSlim(c: Context, u: String) {
-        if (slimmed != u) return
-        slimmed = null
-        runCatching { withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = false, ask = false, noDbStart = true) } }
+        if (slimmed == u) {
+            slimmed = null
+            runCatching { withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = false, ask = false, noDbStart = true) } }
+        }
+        restartGuide(c)
+    }
+
+    /** T-108 (F37): the TV guide was freed by a database-mode read ([Xmltv.release]) and no new list was shown since. */
+    @Volatile private var guideFreed = false
+
+    /** T-108 (F37): a failed load freed the guide and showed no new list: the guide of the shown list is read again. */
+    private fun restartGuide(c: Context) {
+        if (!guideFreed) return
+        guideFreed = false
+        val vis = rawChannels
+        if (vis.isEmpty()) return
+        runCatching {
+            epgSig = epgUrls.hashCode().toLong() * 31 + sig(vis.filter { it.kind == Kind.LIVE })
+            Xmltv.start(c, epgUrls, vis, 6_000L)
+        }
     }
 
     /**
@@ -961,6 +978,9 @@ object PlaylistStore {
                 // F25: the window is at its minimum: free the caches the app can rebuild before giving up
                 released = true
                 release()
+                // F37: the TV guide held in memory goes too (the stored copy stays; the guide is read again after the load)
+                val (ch, shows) = Xmltv.release()
+                if (ch > 0) { epgSig = 0L; guideFreed = true; Diag.note(CatalogModeLogic.guideLine(ch, shows)) }
                 rt.gc()
                 ok = !Mem.heapTight(DB_TIGHT)
                 Diag.note("Database mode: caches freed while reading, heap ${usedMb()} of ${rt.maxMemory() / 1_000_000} MB")
@@ -1549,18 +1569,24 @@ object PlaylistStore {
             } else if (window != null) throw DbFailed("database not written")
         }
         if (window != null) {
+            var defer: Catalog.WindowSet? = null
             val kept = if (!deferWindow) window.items() else {
                 // F34: the window from the database just written (same rules as the parse window); a list is still shown
                 val t0 = SpeedLog.now()
+                var quarter = false
                 val ws = runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), budget) }.getOrNull()
-                    ?: run { releaseCaches(c); runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), budget / 4) }.getOrNull() }
+                    ?: run { quarter = true; releaseCaches(c); runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), budget / 4) }.getOrNull() }
                     // the database is written but no window fits beside the shown list: keep the shown list (an update error,
                     // not the old path: reading the whole list into memory again could only fail)
                     ?: throw PlaylistError(MSG_TOO_BIG)
-                Diag.note("Database mode: window of ${ws.items.size} titles read from the new database in ${SpeedLog.now() - t0} ms (a list was shown while reading)")
+                Diag.note("Database mode: window of ${ws.items.size} titles read from the new database in ${SpeedLog.now() - t0} ms (a list was shown while reading" +
+                    (if (quarter) ", memory tight: quarter budget" else "") + ")")
+                defer = ws
                 ws.items
             }
-            Diag.note(CatalogModeLogic.modeLine(window.total, kept.size, window.dropped, window.bytes, budget, CatalogSwitch.forced))
+            // F37: a window read from the database reports its own size and dropped titles (the parse window kept none)
+            val d = defer
+            Diag.note(CatalogModeLogic.modeLine(window.total, kept.size, d?.dropped ?: window.dropped, d?.bytes ?: window.bytes, budget, CatalogSwitch.forced))
             val p = ParsedPlaylist(kept, parsed.epgUrls, parsed.counts, parsed.bytes, parsed.catchup, parsed.report)
             return Built(p, hidden, window, cw!!.stamp)
         }
@@ -2010,7 +2036,7 @@ object PlaylistStore {
         Catchup.startAll(c, listOf(u to primaryItems) + ex.map { it.first to it.second.items })
         // Only refetch the TV guide if addresses or channels have changed
         val es = epg.hashCode().toLong() * 31 + sig(vis.filter { it.kind == Kind.LIVE })
-        if (es != epgSig) { val first = epgSig == 0L; epgSig = es; Xmltv.start(c, epg, vis, if (first) 6_000L else 0L) }
+        if (es != epgSig) { val first = epgSig == 0L; epgSig = es; guideFreed = false; Xmltv.start(c, epg, vis, if (first) 6_000L else 0L) }
     }
 
     private fun restartCatchup(c: Context) {

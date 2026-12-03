@@ -131,6 +131,15 @@ class CatalogModeLogicTest {
         assertTrue(CatalogModeLogic.tightLine(true, 90, 128, 300, 3, 2).contains("load goes on"))
     }
 
+    /** T-108 (F37): the Diagnostics lines of a reload: freed guide, and the window read from the database with its own numbers. */
+    @Test
+    fun reloadLinesCarryRealNumbers() {
+        val g = CatalogModeLogic.guideLine(3062, 120_000)
+        assertTrue(g.contains("3062 channels") && g.contains("120000 shows") && g.contains("read again after the load"))
+        val m = CatalogModeLogic.modeLine(intArrayOf(56607, 187042, 53635), 83487, 213797, 30_000_000L, 165_200_000L, false)
+        assertTrue(m.contains("83487 titles in memory") && m.contains("213797 only in the database") && m.contains("30.0 MB"))
+    }
+
     /** T-108 (F34): a counting window keeps nothing but counts like a normal one. */
     @Test
     fun countingWindowKeepsNothing() {
