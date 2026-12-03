@@ -1,6 +1,17 @@
-Last update: 2026-12-03 (T-113 design stage A on top of T-112). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, T-113 there). Read `CLAUDE.md` first, then this file.
 
 
+
+
+## UPDATE 2026-12-03 (redesign branch)
+**Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
+- `ui/redesign` starts from `dev` and holds T-112 and T-113.
+- Every design package: branch from `ui/redesign`, pull request into `ui/redesign` (not into `dev`). CI (`build.yml`) runs on these pull requests.
+- Before each package and after every merge into `dev`: merge `origin/dev` into `ui/redesign` (a merge commit, no rebase, no force push). Conflicts then stay small and are solved on the UI side.
+- Do not change the files of the open playlist branches (check with `git diff --name-only origin/dev...origin/<branch>`).
+- `ui/redesign` goes into `dev` by one pull request when the maintainer says so (after the playlist branches are merged and stage C is done, or earlier as a milestone).
+- A separate branch does not remove conflicts, it moves them to the regular merge of `dev` into `ui/redesign`.
+Next: stage B with Sonnet 5.5 in a new chat, branches from `ui/redesign`. Next free task ID: **T-114**, next behaviour entry **B-071**.
 
 ## UPDATE 2026-12-03 (T-113, same branch `claude/youthful-volta-v2p1ef`)
 T-113 (`docs/tasks/T-113-design-stage-a.md`), approved by the maintainer: design stage A in the shared files only (`ThemeMath.kt`, `Ui.kt`, `Components.kt`, `Header.kt`, `Dropdown.kt`, `Visuals.kt`), none of them changed by the playlist branches. Focus 1.04 everywhere, no shadow, glass buttons, white focus frames, outline badges, field ring, popups. Maintainer decided: Manrope everywhere (font is its own task: user font setting), 1.04 everywhere. Checks: 2 JVM focus tests passed here, syntax check without new errors, ui-check exit 0 (baseline lowered to 325 colours / 82 radii), behaviour check 96 markers 0 missing (new B-070, numbered above the playlist branches' B-063). Not built, not device tested. No pull request yet.
