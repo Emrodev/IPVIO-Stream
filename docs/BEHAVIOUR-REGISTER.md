@@ -484,3 +484,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun ErrorState(` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
 - Test steps: see `docs/tasks/T-125-design-stage-c-errors-status.md`.
 - Status: not device tested.
+
+### B-083 Default background of a new install (T-126)
+
+- Expected: a fresh install starts with the deep blue background ("Tiefblau"). An install that already has a stored background keeps it after the update; a chosen background stays after a restart.
+- Marker: `const val NEW_DEFAULT_BG = 4` in `app/src/main/java/com/ipvio/stream/LookDefaultsLogic.kt`
+- Marker: `val freshLook = LookDefaultsLogic.isFreshInstall(` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: see `docs/tasks/T-126-design-stage-c-default-background.md`.
+- Status: not device tested.
