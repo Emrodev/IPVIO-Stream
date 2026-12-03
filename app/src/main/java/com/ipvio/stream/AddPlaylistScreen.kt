@@ -313,39 +313,41 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
                 "Die Übertragung vom Handy ist gerade nicht verfügbar. Das Gerät muss mit dem WLAN verbunden sein.",
                 color = DS.Warning, fontSize = 17.sp, lineHeight = 24.sp
             )
-        } else Column(
-            // T-119 (DESIGN.md 4.3): numbers joined by a thin line; the rows between the steps are indented to the text
+        } else Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
+            // T-128 (DESIGN.md 4.6): QR code on the left, the steps on the right. The QR code is still the only focus target of the card.
+            var qf by remember { mutableStateOf(false) }
+            Column(
+                Modifier.clip(RoundedCornerShape(DS.RadiusCard)).border(if (qf) DS.PictureFocusBorder else 0.dp, DS.FocusFill, RoundedCornerShape(DS.RadiusCard))
+                    .onFocusChanged { qf = it.isFocused }.clickable { bigQr = true }.padding(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                QrImage(address, 150.dp)
+                Text("OK = groß", color = Muted, fontSize = 12.sp)
+            }
+            Column(
+                // T-119 (DESIGN.md 4.3): numbers joined by a thin line; the rows between the steps are indented to the text
             Modifier.drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (size.height - 48.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Step(1, "Handy mit demselben WLAN verbinden wie dieses Gerät.")
-            Step(2, "Im Browser des Handys diese Adresse öffnen:")
-            Row(Modifier.padding(start = 40.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Step(1, "Handy mit demselben WLAN verbinden wie dieses Gerät.")
+                Step(2, "Im Browser des Handys diese Adresse öffnen:")
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(DS.RadiusField)).background(Bg).padding(horizontal = 18.dp, vertical = 12.dp)
+                    Modifier.padding(start = 40.dp).clip(RoundedCornerShape(DS.RadiusField)).background(Bg).padding(horizontal = 18.dp, vertical = 12.dp)
                 ) {
                     Text(address, color = Accent2, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 }
-                var qf by remember { mutableStateOf(false) }
-                Column(
-                    Modifier.clip(RoundedCornerShape(DS.RadiusCard)).border(if (qf) DS.PictureFocusBorder else 0.dp, DS.FocusFill, RoundedCornerShape(DS.RadiusCard))
-                        .onFocusChanged { qf = it.isFocused }.clickable { bigQr = true }.padding(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
+                Step(3, "Den Code von hier eingeben:")
+                Row(
+                    Modifier.padding(start = 40.dp).clip(RoundedCornerShape(DS.RadiusField)).background(Bg).padding(horizontal = 18.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    QrImage(address, 110.dp)
-                    Text("OK = groß", color = Muted, fontSize = 12.sp)
+                    Text("Code", color = Muted, fontSize = 18.sp)
+                    Text(code, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp)
                 }
+                Step(4, "Zugangsdaten eintragen oder eine M3U-Datei hochladen und senden. Die Playlist wird danach automatisch geladen.")
             }
-            Step(3, "Den Code von hier eingeben:")
-            Row(
-                Modifier.padding(start = 40.dp).clip(RoundedCornerShape(DS.RadiusField)).background(Bg).padding(horizontal = 18.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("Code", color = Muted, fontSize = 18.sp)
-                Text(code, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp)
-            }
-            Step(4, "Zugangsdaten eintragen oder eine M3U-Datei hochladen und senden. Die Playlist wird danach automatisch geladen.")
         }
     }
     if (bigQr && address != null) Dialog(onDismissRequest = { bigQr = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {

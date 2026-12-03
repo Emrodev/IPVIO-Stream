@@ -62,11 +62,26 @@ fun FitCalibration(onDone: () -> Unit) {
                 val dx = size.width * General.fitX / 100f
                 val dy = size.height * General.fitY / 100f
                 // Outer edge of the picture (what the TV might cut off)
-                drawRect(DS.Error, Offset.Zero, size, style = Stroke(2.dp.toPx()))
+                // T-128 (DESIGN.md 4.6): corners only. Outer edge of the picture: four red corner marks
+                val arm = 48.dp.toPx()
+                val thin = 2.dp.toPx()
+                for ((sx, sy) in listOf(0f to 0f, 1f to 0f, 0f to 1f, 1f to 1f)) {
+                    val x = size.width * sx; val y = size.height * sy
+                    val dirX = if (sx == 0f) 1f else -1f; val dirY = if (sy == 0f) 1f else -1f
+                    drawLine(DS.Error, Offset(x, y + dirY * thin / 2), Offset(x + dirX * arm, y + dirY * thin / 2), thin)
+                    drawLine(DS.Error, Offset(x + dirX * thin / 2, y), Offset(x + dirX * thin / 2, y + dirY * arm), thin)
+                }
                 // Safe frame at the current margin
                 val tl = Offset(dx + 3.dp.toPx(), dy + 3.dp.toPx())
                 val sz = Size(size.width - 2 * dx - 6.dp.toPx(), size.height - 2 * dy - 6.dp.toPx())
-                drawRect(Color.White, tl, sz, style = Stroke(6.dp.toPx()))
+                // Safe frame at the current margin: white corner marks instead of the full frame
+                val wArm = 72.dp.toPx()
+                val wThick = 6.dp.toPx()
+                val right = tl.x + sz.width; val bottom = tl.y + sz.height
+                for ((cx, cy, dx2, dy2) in listOf(listOf(tl.x, tl.y, 1f, 1f), listOf(right, tl.y, -1f, 1f), listOf(tl.x, bottom, 1f, -1f), listOf(right, bottom, -1f, -1f))) {
+                    drawLine(Color.White, Offset(cx - dx2 * wThick / 2, cy), Offset(cx + dx2 * wArm, cy), wThick)
+                    drawLine(Color.White, Offset(cx, cy - dy2 * wThick / 2), Offset(cx, cy + dy2 * wArm), wThick)
+                }
                 val c = 40.dp.toPx()
                 for ((cx, cy) in listOf(tl.x to tl.y, tl.x + sz.width to tl.y, tl.x to tl.y + sz.height, tl.x + sz.width to tl.y + sz.height)) {
                     drawCircle(DS.Success, c / 3, Offset(cx, cy))

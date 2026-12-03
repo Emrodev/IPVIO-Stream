@@ -500,3 +500,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun ProgressRing(fraction: Float` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
 - Test steps: see `docs/tasks/T-127-design-stage-c-seasons-ring.md`.
 - Status: not device tested.
+
+### B-085 Calibration corners and phone pairing layout (T-128)
+
+- Expected: the screen margin test draws red corner marks at the picture edge and white corner marks with a green dot at the safe frame; the arrow keys still change the margin and OK saves. The phone card on the add playlist screen has the QR code on the left (focusable, OK opens the big QR) and the steps on the right.
+- Marker: `// T-128 (DESIGN.md 4.6): corners only. Outer edge of the picture: four red corner marks` in `app/src/main/java/com/ipvio/stream/FitCalibration.kt`
+- Marker: `// T-128 (DESIGN.md 4.6): QR code on the left, the steps on the right.` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Test steps: see `docs/tasks/T-128-design-stage-c-calibration-pairing.md`.
+- Status: not device tested.
