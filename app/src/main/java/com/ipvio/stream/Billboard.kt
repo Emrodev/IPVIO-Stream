@@ -144,7 +144,7 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
                 // T-107: the trailer uses the whole screen, centred and not cut (largest 16:9 picture that fits)
                 modifier = Modifier.align(Alignment.Center).fillMaxSize().aspectRatio(16f / 9f))
         }
-        // T-115 (DESIGN.md 4.6): the picture is free above; one fade from the bottom into the background (rows)
+        // T-115 (DESIGN.md 4.6): the picture is free above; one fade from the bottom only, into the background (rows)
         // T-107: the calm trailer fades the gradient out too, so the video is seen as it is
         if (cinema) {
             // Cinema view: the cover fills the screen; only a soft shade at the bottom

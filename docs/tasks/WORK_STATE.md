@@ -3,6 +3,10 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 
 
 
+## UPDATE 2026-12-03 (T-115, stage B package 2: home parts)
+Branch `ui/stage-b-2-home-parts` (from `ui/redesign`), task `docs/tasks/T-115-design-stage-b-home-parts.md`. Changed: `HomeParts.kt`, `HomeLayout.kt`, `Billboard.kt` (look only), `Ui.kt` (3 tokens added). Billboard strictly as DESIGN.md 4.6 (bottom fade only), to be judged on the device. Checks: syntax check no new errors (59 before and after), ui-check exit 0 (286 colours / 72 radii), behaviour check 0 missing (new B-072), protected and english check clean. Not built, not device tested. No pull request yet.
+Package 1 (T-114, branch `ui/stage-b-1-live-tv`) is not merged into `ui/redesign` yet; merge it before package 3 touches the shared files. Next: package 3 (Sport). Next free task ID: **T-116**, next behaviour entry **B-073**.
+
 ## UPDATE 2026-12-03 (redesign branch)
 **Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
 - `ui/redesign` starts from `dev` and holds T-112 and T-113.
