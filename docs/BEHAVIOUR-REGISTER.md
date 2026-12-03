@@ -450,3 +450,19 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `.border(if (f) 4.dp else 0.dp, if (f) Color.White else Color.Transparent, RoundedCornerShape(DS.RadiusCard))` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
 - Test steps: see `docs/tasks/T-121-design-stage-b-overlays.md`.
 - Status: not device tested.
+
+### B-079 Home, detail, search and browse screens with the new look (T-122)
+
+- Expected: wide cards on Home, episode pictures on the detail page and sport cards in the search have the white 4 dp focus frame; the episode row has no shadow; the focused season entry is white with dark text. Behaviour unchanged.
+- Marker: `val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "epFb")` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps: see `docs/tasks/T-122-design-stage-c-screens.md`.
+- Status: not device tested.
+
+### B-080 Settings rows, chips and tiles with the new look (T-123)
+
+- Expected: toggle rows (22 dp) and select rows (6 dp) are white with dark text on focus; OK still toggles or opens the list. Chips are white on focus, swatches get a white 4 dp border, settings tiles have 6 dp corners.
+- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "toggleBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "selectBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: see `docs/tasks/T-123-design-stage-c-settings.md`.
+- Status: not device tested.

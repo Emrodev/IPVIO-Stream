@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.animateColorAsState
 import android.content.Context
 import android.widget.Toast
 import java.io.File
@@ -150,8 +151,8 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                         if (!fm.moveFocus(FocusDirection.Down) && !repeat) runCatching { backFocus.requestFocus() }
                         true
                     } else false
-                }.fillMaxWidth().clip(RoundedCornerShape(dpx(18))).background(Color(0x0DFFFFFF))
-                    .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(dpx(18))).padding(dpx(26)),
+                }.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusPanel)).background(Color.White.copy(alpha = 0.05f))
+                    .border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(dpx(26)),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
             when (page) {
@@ -202,13 +203,13 @@ private fun catColors(i: Int): Triple<Color, Color, Color> {
 @Composable
 private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, label = "sc")
-    val shape = RoundedCornerShape(dpx(14))
+    val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "sc")
+    val shape = RoundedCornerShape(DS.RadiusCard)
     val (c1, c2, ink) = catColors(idx)
     Row(
         modifier.height(dpx(84)).graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
             .background(Brush.horizontalGradient(listOf(c1, c2)))
-            .border(if (f) 3.dp else 1.dp, if (f) Color.White else ink.copy(alpha = .22f), shape)
+            .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else ink.copy(alpha = .22f), shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
@@ -234,7 +235,7 @@ private fun SettingsBack(modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier.size(dpx(52)).clip(CircleShape)
             .background(if (f) DS.FocusFill else Tok.Glass)
-            .border(1.dp, if (f) DS.FocusFill else Color(0x26FFFFFF), CircleShape)
+            .border(DS.Line, if (f) DS.FocusFill else DS.GlassLine, CircleShape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -255,13 +256,13 @@ internal fun SectionTitle(text: String) {
 @Composable
 internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = emptyList(), modifier: Modifier = Modifier, onFocus: ((Boolean) -> Unit)? = null, check: Boolean = true, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, label = "chip")
-    val shape = RoundedCornerShape(50)
+    val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "chip")
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
     // Focus like all buttons: white surface, dark text. Selected (without focus): lighter surface, light border and check mark.
     Row(
         modifier.graphicsLayer { scaleX = sc; scaleY = sc }.height(46.dp).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) DS.Overlay3 else Surf)
-            .border(DS.Border, if (f) DS.FocusFill else if (selected) Color(0x99FFFFFF) else DS.Hairline, shape)
+            .border(DS.Border, if (f) DS.FocusFill else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
             .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
@@ -283,11 +284,11 @@ internal fun ViewChip(label: String, selected: Boolean, onFocus: (Boolean) -> Un
 @Composable
 private fun Swatch(rgb: Int, selected: Boolean, onFocus: ((Boolean) -> Unit)? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.18f) else 1f, label = "sw")
+    val sc by animateFloatAsState(if (f) focusScale(1.18f) else 1f, focusTween(), label = "sw")
     val col = Color(0xFF000000.toInt() or rgb)
     Box(
         Modifier.graphicsLayer { scaleX = sc; scaleY = sc }.size(44.dp).clip(CircleShape).background(col)
-            .border(if (f) 3.dp else 1.dp, if (f) Color.White else Color(0x44FFFFFF), CircleShape)
+            .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else Color.White.copy(alpha = 0.27f), CircleShape)
             .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -300,27 +301,29 @@ private fun Swatch(rgb: Int, selected: Boolean, onFocus: ((Boolean) -> Unit)? = 
 @Composable
 internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val shape = RoundedCornerShape(DS.RadiusPanel)
+    // T-123 (DESIGN.md 4): focus = white row with dark ink
+    val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "toggleBg")
     Row(
         Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
-            .background(if (f) RowFocus else Surf)
-            .border(DS.Border, if (f) Accent2 else DS.Hairline, shape)
+            .background(bgC)
+            .border(DS.Line, if (f) DS.FocusFill else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable { onChange(!checked) }
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            if (desc != null) Text(desc, color = Muted, fontSize = 13.sp, lineHeight = 17.sp)
+            Text(title, color = if (f) DS.FocusInk else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            if (desc != null) Text(desc, color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted, fontSize = 13.sp, lineHeight = 17.sp)
         }
         Box(
-            Modifier.width(54.dp).height(30.dp).clip(RoundedCornerShape(50))
-                .background(if (checked) Accent1 else Color(0x44FFFFFF)).padding(3.dp)
+            Modifier.width(54.dp).height(30.dp).clip(RoundedCornerShape(DS.RadiusPillPercent))
+                .background(if (checked) Accent1 else if (f) DS.FocusInk.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.27f)).padding(3.dp)
         ) {
             Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(24.dp).clip(CircleShape).background(Color.White))
         }
-        Text(if (checked) "An" else "Aus", color = if (checked) Accent2 else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
+        Text(if (checked) "An" else "Aus", color = if (f) DS.FocusInk else if (checked) Accent2 else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
     }
 }
 
@@ -342,20 +345,21 @@ private fun appVersion(ctx: Context): String =
 internal fun SelectRow(label: String, value: String, options: List<String>, selected: Int, active: Boolean = false, onPick: (Int) -> Unit) {
     var f by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val shape = RoundedCornerShape(DS.RadiusCard)
+    val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "selectBg")
     Box {
         Row(
             Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
-                .background(if (f) RowFocus else Surf)
-                .border(DS.Border, if (f) Accent2 else DS.Hairline, shape)
+                .background(bgC)
+                .border(DS.Line, if (f) DS.FocusFill else DS.Hairline, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable { open = true }
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(label, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
-            Text(value, color = if (active) Accent2 else DS.TextSoft, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
-            AppIcon(AIcon.Caret, Muted, size = 18.dp)
+            Text(label, color = if (f) DS.FocusInk else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+            Text(value, color = if (f) DS.FocusInk else if (active) Accent2 else DS.TextSoft, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
+            AppIcon(AIcon.Caret, if (f) DS.FocusInk else Muted, size = 18.dp)
         }
         if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }
     }
@@ -510,7 +514,7 @@ private fun GeneralPage(ctx: Context) {
             IconLabel(
                 if (granted) AIcon.Check else AIcon.Warning,
                 if (granted) "Berechtigung erteilt" else "Berechtigung „Über anderen Apps einblenden“ fehlt",
-                if (granted) Accent2 else Color(0xFFFFB454), 15.sp, iconSize = 16.dp, maxLines = 2
+                if (granted) Accent2 else DS.Gold, 15.sp, iconSize = 16.dp, maxLines = 2
             )
             if (!granted) SmallPill("Einstellung öffnen") { openOverlaySettings(ctx) }
             SmallPill("Prüfen") { tick++; reportOverlayState(ctx) }
@@ -866,7 +870,7 @@ private fun DesignPage(ctx: Context) {
             if (slot == 1 && Look.custom2 >= 0) PillButton("Automatisch") { save(custom2 = -1) }
         }
         if (Look.custom2 >= 0 && ThemeMath.contrast(Look.custom2, Look.BGS[Look.bgIdx.coerceIn(0, Look.BGS.lastIndex)].bg) < 3.0) {
-            Text("Farbe 2 ist auf diesem Hintergrund schwer lesbar.", color = Color(0xFFFFB454), fontSize = 15.sp)
+            Text("Farbe 2 ist auf diesem Hintergrund schwer lesbar.", color = DS.Gold, fontSize = 15.sp)
         }
         Hint("Farbe 1 färbt Knöpfe, Balken und markierte Flächen – die Schrift darauf wird automatisch hell oder dunkel, damit sie lesbar bleibt. Farbe 2 färbt Hervorhebungen, Rahmen und farbige Schrift. „Automatisch“ berechnet Farbe 2 passend zu Farbe 1.")
     }
@@ -996,10 +1000,10 @@ private fun DiagPage(ctx: Context) {
     PlaylistLoadInline()   // T-100
     if (serving) {
         Column(
-            Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x14FFFFFF)).padding(16.dp),
+            Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = Color(0xFFFFB86B), fontSize = 16.sp)
+            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Gold, fontSize = 16.sp)
             else {
                 Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
                 val addr = "http://$ip:${server.port}/transfer"
@@ -1021,9 +1025,9 @@ private fun DiagPage(ctx: Context) {
     var logFocused by remember { mutableStateOf(false) }
     Box(
         Modifier.fillMaxWidth().height(380.dp)
-            .clip(RoundedCornerShape(DS.RadiusM))
-            .background(Color(0x0DFFFFFF))
-            .border(2.dp, if (logFocused) Color.White else Color.Transparent, RoundedCornerShape(DS.RadiusM))
+            .clip(RoundedCornerShape(DS.RadiusCard))
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(DS.PictureFocusBorder, if (logFocused) DS.FocusFill else Color.Transparent, RoundedCornerShape(DS.RadiusCard))
             .padding(16.dp)
             .onFocusChanged { logFocused = it.isFocused }
             .focusable()
@@ -1090,14 +1094,14 @@ private fun SubChoiceRow(title: String, names: List<String>, selected: Int, onPr
 /** Small "TV picture" with a subtitle line in the chosen style. */
 @Composable
 private fun SubtitlePreview(size: Int, color: Int, bg: Int, edge: Int) {
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val shape = RoundedCornerShape(DS.RadiusCard)
     Box(
         Modifier.fillMaxWidth().height(170.dp).clip(shape)
             .background(Brush.linearGradient(listOf(Color(0xFF8FA3B8), Color(0xFF3B4A5C), Color(0xFFB89B72))))
-            .border(1.dp, DS.Overlay3, shape),
+            .border(DS.Line, DS.Hairline, shape),
         contentAlignment = Alignment.BottomCenter
     ) {
-        AppIcon(AIcon.Play, Color(0x33FFFFFF), Modifier.align(Alignment.Center), 46.dp)
+        AppIcon(AIcon.Play, Color.White.copy(alpha = 0.2f), Modifier.align(Alignment.Center), 46.dp)
         // Shadow = dark soft shadow to the lower right; outline = black rim all around (drawn as offset copies), so both look different
         val shadow = if (edge == 1) androidx.compose.ui.graphics.Shadow(Color.Black, androidx.compose.ui.geometry.Offset(4f, 4f), 6f) else null
         val txt = "So sehen deine Untertitel aus"
@@ -1420,7 +1424,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
         val isActive = i == PlaylistStore.active
         val shown = PlaylistStore.isShown(i)
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusM)).background(if (isActive) DS.Overlay2 else Color(0x12FFFFFF)).padding(14.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(if (isActive) DS.Overlay2 else DS.Overlay1).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(Modifier.weight(1f)) {
@@ -1437,7 +1441,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
                 val nb = PlaylistStore.backups(ctx, pl.url).size
                 if (nb > 0) Text("Backup-Server: $nb", color = Muted, fontSize = 13.sp, maxLines = 1)
                 val down = PlaylistStore.downServers(ctx, pl.url)
-                if (down.isNotEmpty()) Text("Nicht erreichbar: " + down.joinToString(", "), color = Color(0xFFFF8A80), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (down.isNotEmpty()) Text("Nicht erreichbar: " + down.joinToString(", "), color = DS.Danger, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             // Reload and Edit; everything else is in the edit window (T-048)
             if (PlaylistStore.reloadingOther == pl.url) Text("Wird neu geladen …", color = Accent2, fontSize = 14.sp)
@@ -1452,7 +1456,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
             SmallPill("Bearbeiten") { editing = i }
         }
     }
-    PlaylistStore.extraError?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 15.sp) }
+    PlaylistStore.extraError?.let { Text(it, color = DS.Danger, fontSize = 15.sp) }
     if (editing in PlaylistStore.lists.indices) PlaylistEditDialog(ctx, editing, scope, onAdd) { editing = -1 }
     // T-082: edit the playlists (name, main server, backup servers, content) on the phone
     var phoneEdit by remember { mutableStateOf(false) }
@@ -1545,7 +1549,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     Profiles.list.toList().forEach { p ->
         val isActive = p.id == Profiles.active
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusM)).background(if (isActive) DS.Overlay2 else Color(0x12FFFFFF)).padding(14.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(if (isActive) DS.Overlay2 else DS.Overlay1).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             androidx.compose.foundation.text.BasicText(
@@ -1691,10 +1695,10 @@ private fun ApiKeysPhoneEntry(ctx: Context, onKeys: (Map<String, String>) -> Uni
     }
     if (serving) {
         Column(
-            Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x14FFFFFF)).padding(16.dp),
+            Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = Color(0xFFFFB86B), fontSize = 16.sp)
+            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Gold, fontSize = 16.sp)
             else {
                 Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
                 val addr = "http://$ip:${server.port}/keys"
@@ -1756,9 +1760,9 @@ private fun ResetAllDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
         onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        val shape = RoundedCornerShape(DS.RadiusL)
+        val shape = RoundedCornerShape(DS.RadiusPanel)
         Column(
-            Modifier.width(560.dp).clip(shape).background(Surf).border(1.dp, DS.Overlay3, shape).padding(24.dp),
+            Modifier.width(560.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Alle Einstellungen zurücksetzen?", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
