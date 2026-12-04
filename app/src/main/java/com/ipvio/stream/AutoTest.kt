@@ -177,7 +177,8 @@ object AutoTest {
             out += AutoTestLogic.Check("restart: favorite kept", Library.isFav(id))
             out += AutoTestLogic.Check("restart: favorite in memory", waitFor(60_000) { inMemory(id) })
         }
-        out += AutoTestLogic.Check("restart: guide there", waitFor(3 * MIN) { guideOk() }, "${Xmltv.channelCount} channels")
+        // T-132: the whole stored guide, not only some channels (before: more than 0 was enough, a guide cut for memory passed)
+        out += AutoTestLogic.Check("restart: guide there, not cut", waitFor(5 * MIN) { Xmltv.channelCount > 0 && !Xmltv.cut }, "${Xmltv.channelCount} channels, cut=${Xmltv.cut}")
         finish(c, "2", out, start)
     }
 

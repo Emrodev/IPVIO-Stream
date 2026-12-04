@@ -302,6 +302,23 @@ object CatalogModeLogic {
      */
     fun freeGuideOnReload(maxHeap: Long): Boolean = maxHeap < 400_000_000L
 
+    /**
+     * T-132 (option B): share of the budget the window gets on a small heap ([freeGuideOnReload]), so the TV guide fits beside
+     * it. Measured on the 268 MB test emulator (automatic test 2026-12-04): with 40.8 MB of movies and series in the window
+     * (first load, 110,317 titles) the whole guide (2,920 channels, 95,317 shows) was read; with 82.6 MB (163,796 titles after
+     * a reload) the stored guide stopped at 67 to 1,335 channels and memory did not get free within 6 min. Half the budget
+     * gives 41.3 MB, the first-load size.
+     */
+    const val GUIDE_ROOM_SHARE = 0.5
+
+    /**
+     * T-132 (option B): the budget of the database-mode window. Small heaps keep room for the TV guide ([GUIDE_ROOM_SHARE]);
+     * the movies and series left out stay in the database (Browse, categories, search read them there). [budget] itself
+     * ([LoadLogic.budget]) is unchanged: whether a list fits in memory or needs the database mode is decided as before.
+     */
+    fun windowBudget(budget: Long, maxHeap: Long): Long =
+        if (freeGuideOnReload(maxHeap)) (budget * GUIDE_ROOM_SHARE).toLong() else budget
+
     /** F37: Diagnostics line when the TV guide was freed from memory during a database-mode read (numbers only). */
     fun guideLine(channels: Int, shows: Int): String =
         "Database mode: TV guide freed from memory while reading ($channels channels, $shows shows), read again after the load"

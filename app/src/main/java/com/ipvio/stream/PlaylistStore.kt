@@ -456,6 +456,9 @@ object PlaylistStore {
     /** How much memory the playlist may use at most. */
     fun budget(): Long = LoadLogic.budget(Runtime.getRuntime().maxMemory())
 
+    /** T-132 (option B): budget of the database-mode window; small heaps keep room for the TV guide. */
+    private fun windowBudget(): Long = CatalogModeLogic.windowBudget(budget(), Runtime.getRuntime().maxMemory())
+
     /** Does this language selection fit in memory? (Estimate from the last parse; unknown = yes.) */
     fun fits(hidden: Set<String>): Boolean = LoadLogic.fits(langBytes, hidden, budget())
 
@@ -950,7 +953,7 @@ object PlaylistStore {
                 val hidden = shownHidden
                 val now = primaryItems
                 val t0 = SpeedLog.now()
-                val ws = cat.window(hidden, userRefs(app), budget(), now.associateBy { it.id }) { loadLock.isLocked }
+                val ws = cat.window(hidden, userRefs(app), windowBudget(), now.associateBy { it.id }) { loadLock.isLocked }
                 if (ws == null || !CatalogModeLogic.topUpBetter(ws.items.size, now.size) || !loadLock.tryLock()) {
                     Diag.note("Database mode: whole window read again, not used (" + (ws?.items?.size ?: "memory tight or a load started") + ")")
                     return@launch
@@ -1582,7 +1585,9 @@ object PlaylistStore {
         // gets only the budget left beside it, and the caches the app can rebuild are freed first
         val shownBytes = if (useDb) primaryItems.sumOf { CatalogModeLogic.bytesOf(it) } else 0L
         if (useDb && shownBytes > 0L) releaseCaches(c)
-        val winBudget = CatalogModeLogic.refreshBudget(budget, shownBytes)
+        // T-132 (option B): on a small heap the window leaves room for the TV guide
+        val wb = CatalogModeLogic.windowBudget(budget, Runtime.getRuntime().maxMemory())
+        val winBudget = CatalogModeLogic.refreshBudget(wb, shownBytes)
         // T-108 (F34): while a list is shown, the parse keeps no window (it only counts); the window is chosen from the finished
         // database afterwards, when the parser's memory is free again
         val deferWindow = useDb && primaryItems.isNotEmpty()
@@ -1667,8 +1672,8 @@ object PlaylistStore {
                 fun readWindow(b: Long) = runCatching { Catalog.get(c, key(url))?.window(hidden, userRefs(c), b, shownById) }.getOrNull()
                 // F38: memory too tight for the whole window: free the caches and the TV guide (read again once the list is
                 // shown, F37), then the whole window again; only then a quarter of it (before: a quarter at once)
-                val ws = readWindow(budget)
-                    ?: run { releaseCaches(c); releaseGuide(); readWindow(budget) }
+                val ws = readWindow(wb)
+                    ?: run { releaseCaches(c); releaseGuide(); readWindow(wb) }
                     ?: run { quarter = true; readWindow(budget / 4) }
                     // the database is written but no window fits beside the shown list: keep the shown list (an update error,
                     // not the old path: reading the whole list into memory again could only fail)
@@ -1681,7 +1686,7 @@ object PlaylistStore {
             }
             // F37: a window read from the database reports its own size and dropped titles (the parse window kept none)
             val d = defer
-            Diag.note(CatalogModeLogic.modeLine(window.total, kept.size, d?.dropped ?: window.dropped, d?.bytes ?: window.bytes, budget, CatalogSwitch.forced))
+            Diag.note(CatalogModeLogic.modeLine(window.total, kept.size, d?.dropped ?: window.dropped, d?.bytes ?: window.bytes, wb, CatalogSwitch.forced))
             val p = ParsedPlaylist(kept, parsed.epgUrls, parsed.counts, parsed.bytes, parsed.catchup, parsed.report)
             return Built(p, hidden, window, cw!!.stamp, quarter = d != null && quarterUsed)
         }
@@ -2317,7 +2322,7 @@ object PlaylistStore {
             val counts = cat.counts.langCounts
             if (counts.isEmpty()) return false
             val t0 = SpeedLog.now()
-            val w = cat.window(hidden, userRefs(c), budget()) ?: return false
+            val w = cat.window(hidden, userRefs(c), windowBudget()) ?: return false
             writeCache(c, u, w.items, head.epg, head.order, counts, cat.counts.langBytes, hidden)
             prefs(c).edit().putString("cnt_" + key(u), PlaylistCountLogic.encode(PlaylistCountLogic.TypeCounts(w.total[0], w.total[1], w.total[2]))).apply()
             show(c, u, w.items, head.epg, head.order, counts, cat.counts.langBytes, hidden)

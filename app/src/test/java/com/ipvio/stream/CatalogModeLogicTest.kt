@@ -148,6 +148,22 @@ class CatalogModeLogicTest {
         assertFalse(CatalogModeLogic.freeGuideOnReload(512_000_000L))
     }
 
+    // T-132 (option B)
+    @Test fun aSmallHeapKeepsHalfTheWindowBudgetForTheGuide() {
+        val heap = 268_435_456L
+        val budget = LoadLogic.budget(heap)
+        assertEquals(budget / 2, CatalogModeLogic.windowBudget(budget, heap))
+        // the movies and series of the window: about the first-load size measured on the test emulator (40.8 MB)
+        val vod = CatalogModeLogic.windowBudget(budget, heap) * CatalogModeLogic.WINDOW_SHARE / 1_000_000
+        assertTrue(vod in 40.0..42.0)
+    }
+
+    @Test fun aLargeHeapKeepsTheWholeWindowBudget() {
+        val heap = 512_000_000L
+        val budget = LoadLogic.budget(heap)
+        assertEquals(budget, CatalogModeLogic.windowBudget(budget, heap))
+    }
+
     /** T-108 (F34): a counting window keeps nothing but counts like a normal one. */
     @Test
     fun countingWindowKeepsNothing() {

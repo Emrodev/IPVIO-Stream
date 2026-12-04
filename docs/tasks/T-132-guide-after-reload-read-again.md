@@ -1,6 +1,6 @@
-# T-132 – TV guide after a database-mode reload: keep reading the stored copy until it is complete
+# T-132 – TV guide after a database-mode reload: room for the guide, and the stored copy read until it is complete
 
-Status: **implemented on `feature/T-108-playlist-database` (plan approved by the maintainer on 2026-12-04), not device tested.**
+Status: **option A and option B implemented on `feature/T-108-playlist-database` (A approved and B ordered by the maintainer on 2026-12-04, "mach b"), not device tested.**
 Branch: plan on `claude/charming-turing-9fg6nb` (from `feature/T-108-playlist-database` 20cb773). The implementation goes onto
 `feature/T-108-playlist-database`, the branch the automatic device test (T-110) watches.
 Depends on: T-108 (database mode, F37, F42, F43, F47), T-110 (automatic device test). Follow-up option B (below) only if this
@@ -79,7 +79,22 @@ reload, inside the new tries; a separate start from `PlaylistStore` would add a 
 - **A new start meanwhile** (other playlist, reload, `release`) cancels the job: the loop checks `isActive` as before.
 - EPG is a protected area (CLAUDE.md section 5): the maintainer approved this plan on 2026-12-04.
 
-## Option B (only if A is not enough, needs its own approval)
+## Option B (implemented 2026-12-04 after the test of option A)
+
+Maintainer order "mach b" after the automatic test of 9b17a4e (see Test results).
+
+| File | Change | Reason |
+|---|---|---|
+| `app/src/main/java/com/ipvio/stream/CatalogModeLogic.kt` | `GUIDE_ROOM_SHARE = 0.5`, `windowBudget(budget, maxHeap)`: below 400 MB of heap (`freeGuideOnReload`) the window gets half the budget. | Measured: 40.8 MB of movies and series beside the whole guide worked (first load), 82.6 MB did not (reload, restart). Half the budget = 41.3 MB. |
+| `app/src/main/java/com/ipvio/stream/PlaylistStore.kt` | `windowBudget()`; used by the parse window (`buildOnce`, via `refreshBudget`), the window read after a reload (`readWindow(wb)`, the quarter fallback stays `budget / 4`), `topUpLater` and `windowFromDb`; the Diagnostics mode line shows the window budget. `budget()` itself is unchanged, so the decision "fits in memory or database mode" and the language checks stay as they were. | One rule for every way the window is chosen; a restart reads the window stored by the last load, so it gets the same size. |
+| `app/src/main/java/com/ipvio/stream/AutoTest.kt` (test build only) | Phase 2 check "restart: guide there, not cut": waits up to 5 min for a guide that is not cut (before: more than 0 channels and no read running). | A guide cut for memory passed before; with option A a read can run for up to 15 min. |
+| `app/src/test/java/com/ipvio/stream/CatalogModeLogicTest.kt` | Tests for both heap sizes. | Section 17. |
+
+Visible to users on devices with less than 400 MB of app memory: about 110,000 instead of 164,000 titles of this list in memory
+after a reload or restart. All titles stay available: Browse, categories and search read the database; Home rows are built
+from the titles in memory. Larger heaps are unchanged.
+
+Before B, this section said:
 
 On a heap below 400 MB the window budget of the database mode keeps room for the guide (estimate from the stored copy's size),
 so fewer titles stay in memory after a reload; the rest still comes from the database. Visible to users (thinner lists in
@@ -106,6 +121,15 @@ By hand (emulator 512 MB, test build):
 4. Restart the app: guide complete within about 1 min (as before).
 
 ## Test results
+
+Option B (2026-12-04):
+- JVM: `CatalogModeLogicTest` 14/14 passed (2 new), compiled with kotlinc 2.0.21 together with the pure files it needs
+  (`Models.kt`, `CatalogLogic.kt`, `LoadLogic.kt` and others without Android imports). Not run with Gradle.
+- `PlaylistStore.kt`, `AutoTest.kt`: syntax check with kotlinc, no syntax errors. CI and the PC watcher build them.
+- Behaviour check: 162 markers, 0 missing (B-062 marker changed from `readWindow(budget)` to `readWindow(wb)`, new marker); English and protected checks clean.
+- Device: not tested yet.
+
+Option A:
 
 - JVM: `EpgCacheLogicTest` 14/14 passed (4 new), compiled with kotlinc 2.0.21 together with `EpgCacheLogic`, `CatchupLogic`,
   `EpgMatchLogic`, `LangTagLogic`, `ParentalLogic` and a stub of `Kind` (`Models.kt` needs Android). Not run with Gradle.

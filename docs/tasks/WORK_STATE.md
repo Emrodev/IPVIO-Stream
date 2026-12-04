@@ -1,6 +1,11 @@
 Last update: 2026-12-04 (T-132 implemented on `feature/T-108-playlist-database`: TV guide after a database-mode reload). Read `CLAUDE.md` first, then this file.
 
-## UPDATE 2026-12-04 – T-132 implemented (option A), automatic test on 9b17a4e: not solved (heap stays above 70 %), option B needs approval
+## UPDATE 2026-12-04 – T-132 option A and B implemented (B ordered by the maintainer after the test of A on 9b17a4e), not device tested
+
+Option B: below 400 MB of heap the database-mode window gets half the budget (`CatalogModeLogic.windowBudget`), so the guide fits
+beside it; phase 2 of the automatic test now needs a guide that is not cut. Next: PC watcher tests the new commit (one emulator
+only, or `ANDROID_SERIAL=emulator-5554`); all 21 + 5 checks must pass.
+
 
 Automatic device test (T-110) phase 1 failed in 2 of 21 checks: after a reload and after a cancelled reload the guide stayed
 at 67 of 2,920 channels. Cause from the code: the stored guide copy is read under the 70 % heap check, stops early, and is read
