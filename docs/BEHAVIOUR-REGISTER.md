@@ -516,3 +516,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `<monochrome android:drawable="@drawable/ic_launcher_monochrome" />` in `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
 - Test steps: see `docs/tasks/T-129-design-stage-c-logo.md`.
 - Status: not device tested.
+
+### B-087 Simple mode channel numbers and grey error code (T-131)
+
+- Expected: in the simple mode the channel row shows the position in the row as a big number with the name below (or a number pill on the logo); OK still plays the channel. A failed Sports Hub load shows a grey technical code under the text and the retry button still works.
+- Marker: `// T-131 (DESIGN.md 4.6): big channel number, name below.` in `app/src/main/java/com/ipvio/stream/Boomer.kt`
+- Marker: `@Volatile var lastError = ""` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Test steps: see `docs/tasks/T-131-design-stage-c-open-points.md`.
+- Status: not device tested.
