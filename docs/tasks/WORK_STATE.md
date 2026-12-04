@@ -1,4 +1,13 @@
-Last update: 2026-12-04 (T-132 implemented on `feature/T-108-playlist-database`: TV guide after a database-mode reload). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-04 (T-133 noted: fast signed build for the users after their feedback). Read `CLAUDE.md` first, then this file.
+
+## TODO 2026-12-04 – T-133: build the FAST version once the users give the green light
+
+The maintainer sent the slow **test build** of T-108 (debug APK, CI run 47342750451, `com.ipvio.stream.test`) to the users
+whose large playlist did not load. **When they report that it works, build the fast version for them:** a signed release
+build of `feature/T-108-playlist-database` as a GitHub pre-release (replaces the normal app, keeps the data, no update for
+others). Details and the open decision (workflow or Android Studio): `docs/tasks/T-133-fast-signed-test-build.md`.
+Pull request #215 (T-108 into `dev`) stays a draft; **no release** until the maintainer says so. Next free task ID: **T-134**.
+
 
 ## UPDATE 2026-12-04 – T-132 done: automatic device test on 13945ae PASS (phase 1 21/21, phase 2 5/5)
 
