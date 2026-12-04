@@ -381,3 +381,11 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
 - Status: not device tested.
 
+### B-047 App language Hebrew, right to left (T-110)
+
+- Expected: Settings > Language & region > App language lists "עברית" as the last entry. Choosing it shows the menus in Hebrew with the layout mirrored (sidebar on the right), like Arabic. Devices set to Hebrew (also reported as the legacy code "iw") get Hebrew with "Automatic (device)". The other languages keep their stored choice.
+- Marker: `"he")` in `app/src/main/java/com/ipvio/stream/I18nCore.kt`
+- Marker: `Lang.code() == "he"` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `I18nCore.CODES.indexOf("he"), DictHe1` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Test steps: see `docs/tasks/T-110-hebrew-app-language.md`.
+- Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
