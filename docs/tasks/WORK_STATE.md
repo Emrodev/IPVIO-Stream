@@ -1,6 +1,59 @@
-Last update: 2026-12-03 (T-108: device tests on the maintainer's emulator, fixes F21–F37, review R0–R9; T-109 planned and approved). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-04 (T-108 database mode handed to a new session; device tests automatic through T-110). Read `CLAUDE.md` first, then this file.
 
-## HANDOFF 2026-12-03, T-110 (automatic device test) – read this first
+## HANDOFF 2026-12-04 – T-108 database mode: make it good enough (new session, read this first)
+
+**Who:** a new session (maintainer's colleague, Opus, max effort) takes over T-108 from the cloud session of 2026-12-03. The old
+session no longer polls or pushes (its check-ins are paused). **Branch:** `feature/T-108-playlist-database` (head bf86cb7 + this
+handoff). **No pull request, no merge, nothing on `dev` or `main`** (maintainer order). T-109 (planned, approved, branch
+`feature/T-109-playlist-setup-choice`) waits until T-108 passes the device test. Next free task ID: **T-111**.
+
+### What T-108 is
+Database mode for very large playlists: the playlist is written into a SQLite database (`CatalogWriter`, `Catalog`,
+`CatalogDb`, `CatalogLogic`, `CatalogModeLogic`); memory keeps only a window (live channels, the user's titles, newest
+movies/series, `CatalogModeLogic.Window`); Movies, Series, categories and search read the database. Test build forces the mode
+(`CatalogSwitch`). History of every fix: `docs/tasks/T-108-playlist-database.md` (rows F1–F43, E1–E32, R0–R9).
+
+### Test device and data
+Android 7.1.1 TV emulator "TV-schwach" (x86, 1 core, app heap 268 MB) on the maintainer's Windows PC. Xtream get.php list of
+562 MB: 1,827,668 entries → 56,607 live, 187,042 movies, 53,635 series, 1,426,691 episodes. Address only on the PC
+(`~/.ipvio-autotest-url`), never in the repository, a report or a chat.
+
+### How device tests run now (no manual steps)
+- PC: `tools/device-test/t108-watch.sh` (Git Bash, emulator running, `ANDROID_SERIAL=emulator-5554`) polls the feature
+  branch every 5 min; for every new commit that touches `app/`, `tools/` or Gradle files it builds the debug APK, runs
+  `tools/device-test/t108-autotest.sh` (phase 1: add, guide, favorite from the database, old series episodes, reload, cancelled
+  reload; phase 2: restart) and pushes the report to branch **`device-reports`** (`latest.txt`, `reports/<date>-<sha>.txt`).
+  Documentation-only commits are not tested.
+- The session: push a fix to the feature branch, wait about 45 minutes (build + 25–35 min test), read
+  `git show origin/device-reports:latest.txt`. Use `send_later` check-ins instead of waiting idle. Checks and their meaning:
+  `AutoTestLogic.kt`, `AutoTest.kt` (test build only).
+- State 2026-12-04 08:30: the watcher runs; the emulator kept falling "offline" (two emulators were running); first build failed
+  for JAVA_HOME (fixed in bf86cb7). **No report of F40–F43 yet.**
+
+### Last device result (run 2026-12-03 15:51, before F40–F43)
+Phase 2 PASS (restart: no download, list in 4.9 s, favorite kept, guide complete). Phase 1 FAIL 3 of 21: cancelled reload left
+only live channels (F40), window after reload only a quarter budget (F41), guide back with 2,036 of 2,996 channels (F42); the
+first reload attempt ran out of memory with the guide in memory (F43). All four fixed in f5b0911, **not device tested**.
+
+### Open, in order (the maintainer: "the database function is not good enough yet")
+1. Get the automatic test to PASS twice in a row (both phases) with F40–F43; fix what it finds.
+2. Window after a reload: must keep about the same titles as the first load (109–110k), not 83k (F38/F41). If F41 is not enough,
+   find what else holds memory after a reload (old list in Compose state records, Catalog caches, writer leftovers).
+3. Speed on the emulator (debug build): parse 160–180 s, database write 55–65 s (rank sort passes 21–27 s), first page after a
+   reload 434–506 ms (cold), search without a hit 330–550 ms (target 300 ms), category counts of movies 7–30 s, first open of the
+   Live TV tab after a pause 4.5–5.5 s. Parse during the download: not started.
+4. Start crash `IllegalStateException: Reading a state that was created after the snapshot was taken` in
+   `PlaylistStore.getActive` (Compose snapshot, preread thread): known before T-108, own task suggested (T-111), not in T-108.
+5. One release-build measurement (debug is 30–80× slower in Kotlin/JNI code): needs the maintainer's signing; ask first.
+6. Known limits kept: several shown playlists / sublists never use the database mode (F7); G5 clean-up off.
+
+### Rules that matter here
+CLAUDE.md sections 5/6: storage formats, SharedPreferences keys, manifest, dependencies, player core need the maintainer's
+approval; EPG memory checks were delegated ("you decide", F39). Every fix: test in `app/src/test`, `bash
+.claude/scripts/behaviour-check.sh`, `bash .claude/scripts/english-check.sh`, new F-row in the T-108 task file, CHANGELOG,
+this file. Commit messages and docs in English; talk to the maintainer in German.
+
+## HANDOFF 2026-12-03, T-110 (automatic device test)
 
 **Loop setup since 2026-12-03 evening:** the PC runs `tools/device-test/t108-watch.sh` (tests every new code commit, report to branch `device-reports`, `latest.txt`); the cloud session wakes up about every 30 min, reads it, fixes, pushes. Stop when two reports in a row are PASS in both phases.
 
