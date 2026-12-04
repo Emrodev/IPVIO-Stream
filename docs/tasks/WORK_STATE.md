@@ -1,6 +1,13 @@
 Last update: 2026-12-04 (T-132 implemented on `feature/T-108-playlist-database`: TV guide after a database-mode reload). Read `CLAUDE.md` first, then this file.
 
-## UPDATE 2026-12-04 – T-132 option A and B implemented (B ordered by the maintainer after the test of A on 9b17a4e), not device tested
+## UPDATE 2026-12-04 – T-132 done: automatic device test on 13945ae PASS (phase 1 21/21, phase 2 5/5)
+
+Guide after reload, after cancel and after restart: 2,920 of 2,920 channels; window 110,728 titles (41.3 MB of 82.6 MB budget).
+T-108 now passes the whole automatic test. Open: the manual device steps the automatic test does not cover (screens and focus,
+playback, search on screen, language change, phone remote, Home rows with the smaller window, a real Fire TV), then the
+maintainer decides on the pull request of T-108 into `dev`; T-109 waits for that. Known T-108 rest points (parental filter
+order in Browse, missing search keys file, release-build speed) are listed below.
+
 
 Option B: below 400 MB of heap the database-mode window gets half the budget (`CatalogModeLogic.windowBudget`), so the guide fits
 beside it; phase 2 of the automatic test now needs a guide that is not cut. Next: PC watcher tests the new commit (one emulator

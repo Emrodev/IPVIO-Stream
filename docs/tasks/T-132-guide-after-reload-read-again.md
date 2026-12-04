@@ -1,6 +1,6 @@
 # T-132 – TV guide after a database-mode reload: room for the guide, and the stored copy read until it is complete
 
-Status: **option A and option B implemented on `feature/T-108-playlist-database` (A approved and B ordered by the maintainer on 2026-12-04, "mach b"), not device tested.**
+Status: **done: option A and B on `feature/T-108-playlist-database`; automatic device test on 13945ae PASS (21/21, 5/5), 2026-12-04. Manual device steps (screens, real Fire TV) still open.**
 Branch: plan on `claude/charming-turing-9fg6nb` (from `feature/T-108-playlist-database` 20cb773). The implementation goes onto
 `feature/T-108-playlist-database`, the branch the automatic device test (T-110) watches.
 Depends on: T-108 (database mode, F37, F42, F43, F47), T-110 (automatic device test). Follow-up option B (below) only if this
@@ -127,7 +127,11 @@ Option B (2026-12-04):
   (`Models.kt`, `CatalogLogic.kt`, `LoadLogic.kt` and others without Android imports). Not run with Gradle.
 - `PlaylistStore.kt`, `AutoTest.kt`: syntax check with kotlinc, no syntax errors. CI and the PC watcher build them.
 - Behaviour check: 162 markers, 0 missing (B-062 marker changed from `readWindow(budget)` to `readWindow(wb)`, new marker); English and protected checks clean.
-- Device: not tested yet.
+- Device, automatic test on 13945ae (2026-12-04, emulator 268 MB heap, report `device-reports/reports/` of 14:18): **PASS**,
+  phase 1 21/21, phase 2 5/5. "reload: guide there afterwards" 2,920 of 2,920 channels after 2 s, "cancel: guide back" 2,920 of
+  2,920 after 4 s, "restart: guide there, not cut" 2,920 channels, cut=false. Diagnostics: `110728 titles in memory (41.3 MB of
+  82.6 MB budget)`; `Guide: stored copy used, 2920 channels, read in 1365 ms` after the reload (no retry needed).
+- Not covered by the automatic test: Home rows with the smaller window, screens and focus, a real Fire TV device.
 
 Option A:
 
