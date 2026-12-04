@@ -7,7 +7,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 
 /**
- * The IPVIO mark (play symbol with a gradient) as an image: res/drawable/ic_brand_mark.png.
+ * The IPVIO mark (remote with a play button in a neon frame, the app icon) as an image: res/drawable/ic_brand_mark.png.
  * The "IPVIO" lettering is set next to it as white text.
  */
 @Composable

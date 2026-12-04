@@ -42,3 +42,22 @@ bb=d.textbbox((0,0),'IPVIO',font=f); y=180-(bb[1]+bb[3])/2
 for c in 'IPVIO':
     d.text((x,y),c,font=f,fill=(255,255,255),stroke_width=2,stroke_fill=(255,255,255)); x+=d.textlength(c,font=f)+track
 ban.save(f'{R}/drawable/banner.png',optimize=True)
+
+# 4) in-app mark (BrandMark, res/drawable/ic_brand_mark.png): 256 px RGBA, the rounded square opaque,
+#    the glow around it kept as soft transparency so it sits on any dark screen
+a=np.asarray(SRC).astype(float)
+Hh,Ww,_=a.shape
+yy,xx=np.mgrid[0:Hh,0:Ww].astype(float)
+x0,x1,y0,y1,rr=172.0,1083.0,159.0,1037.0,210.0
+cx,cy,hx,hy=(x0+x1)/2,(y0+y1)/2,(x1-x0)/2,(y1-y0)/2
+qx=np.abs(xx-cx)-(hx-rr); qy=np.abs(yy-cy)-(hy-rr)
+sd=np.sqrt(np.maximum(qx,0)**2+np.maximum(qy,0)**2)+np.minimum(np.maximum(qx,qy),0)-rr
+m=np.clip(0.5-sd,0,1)[...,None]                     # 1 inside the square, anti-aliased edge
+ga=(a.max(2)/255.0)[...,None]                        # glow outside: brightness as opacity
+glow=np.where(ga>0,a/np.maximum(ga,1e-6),0)
+alpha=m+(1-m)*ga
+rgb=np.where(m>=1,a,(a*m+glow*ga*(1-m))/np.maximum(alpha,1e-6))
+rgba=np.dstack([np.clip(rgb,0,255),np.clip(alpha*255,0,255)]).astype('uint8')
+half=497
+crop=Image.fromarray(rgba,'RGBA').crop((round(cx-half),round(cy-half),round(cx+half),round(cy+half)))
+crop.resize((256,256),Image.LANCZOS).save(f'{R}/drawable/ic_brand_mark.png',optimize=True)
