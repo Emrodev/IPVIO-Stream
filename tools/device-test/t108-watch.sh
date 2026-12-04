@@ -18,6 +18,18 @@ if [ -z "${T108_WATCH_COPY:-}" ]; then
   cp "$0" "$tmp" && T108_WATCH_COPY=1 exec bash "$tmp" "$@"
 fi
 
+# Windows (Git Bash): use the Java and adb of Android Studio when they are not in the PATH.
+if ! command -v java >/dev/null 2>&1 && [ -z "${JAVA_HOME:-}" ]; then
+  for d in "/c/Program Files/Android/Android Studio/jbr" "/c/Program Files/Android/Android Studio/jre" "$HOME/AppData/Local/Programs/Android Studio/jbr"; do
+    if [ -x "$d/bin/java" ] || [ -x "$d/bin/java.exe" ]; then export JAVA_HOME="$d"; break; fi
+  done
+fi
+if ! command -v adb >/dev/null 2>&1; then
+  for d in "${ANDROID_HOME:-}/platform-tools" "$HOME/AppData/Local/Android/Sdk/platform-tools" "$HOME/Library/Android/sdk/platform-tools" "$HOME/Android/Sdk/platform-tools"; do
+    if [ -x "$d/adb" ] || [ -x "$d/adb.exe" ]; then export PATH="$PATH:$d"; break; fi
+  done
+fi
+
 BRANCH=feature/T-108-playlist-database
 REPORTS=device-reports
 POLL="${IPVIO_WATCH_POLL:-300}"
@@ -51,6 +63,9 @@ publish() {   # file, summary
     && log "report pushed: $2" || log "report NOT pushed (kept in $WT)"
 }
 
+command -v adb >/dev/null 2>&1 || { log "adb not found (Android SDK platform-tools)"; exit 2; }
+{ command -v java >/dev/null 2>&1 || [ -n "${JAVA_HOME:-}" ]; } || { log "Java not found: set JAVA_HOME to the jbr folder of Android Studio"; exit 2; }
+log "Java: ${JAVA_HOME:-java in PATH}; adb: $(command -v adb); device: ${ANDROID_SERIAL:-the only one}"
 log "watching $BRANCH every $POLL s (Ctrl+C to stop)"
 while :; do
   if ! git fetch -q origin "$BRANCH"; then log "fetch failed, next try in $POLL s"; sleep "$POLL"; continue; fi
@@ -81,7 +96,10 @@ while :; do
   log "$short: building"
   if ! ./gradlew -q assembleDebug > "$WT/build.log" 2>&1; then
     { echo "commit: $head"; echo "RESULT: BUILD FAILED"; echo; tail -n 60 "$WT/build.log"; } > "$out"
-    publish "$out" "$short BUILD FAILED"; echo "$head" > "$STATE"; continue
+    publish "$out" "$short BUILD FAILED"
+    # a missing Java or SDK is the PC's setup, not the commit: try the same commit again after the next poll
+    if grep -qE 'JAVA_HOME|SDK location not found|ANDROID_HOME' "$WT/build.log"; then sleep "$POLL"; else echo "$head" > "$STATE"; fi
+    continue
   fi
   apk=$(ls -t app/build/outputs/apk/debug/*.apk 2>/dev/null | head -n 1)
 
