@@ -1,4 +1,4 @@
-Last update: 2026-12-04 (new session: T-108 review fixes F44–F54; device tests automatic through T-110). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-04 (new session: T-108 review and speed fixes F44–F58, ready for the device test). Read `CLAUDE.md` first, then this file.
 
 ## HANDOFF 2026-12-04 – T-108 database mode: make it good enough (new session, read this first)
 
@@ -7,26 +7,28 @@ session no longer polls or pushes (its check-ins are paused). **Branch:** `featu
 handoff). **No pull request, no merge, nothing on `dev` or `main`** (maintainer order). T-109 (planned, approved, branch
 `feature/T-109-playlist-setup-choice`) waits until T-108 passes the device test. Next free task ID: **T-111**.
 
-### Progress of the new session (2026-12-04, updated with every commit)
-- Review of the whole branch against `main` (code review at the highest level plus own review of memory, cancel and error
-  paths, threads, recovery). Fixed with JVM tests: **F44–F58** (rows in the T-108 task file; test class
-  `CatalogReviewFixesTest`). F53 is open item 2 below (window after a reload): fewer leftovers while the window is read, and a
-  background read of the whole window 30 s after a reload that had to use the quarter budget.
-- Local JVM run (Kotlin 2.0.21 from the Gradle cache, pure files only): 961 tests OK. Android files are compiled only by CI.
-- Not fixed (low impact, noted for the report): Browse in the database mode applies the parental / ignored-category filters
-  after the duplicate merge (the old path filters first; differs only when a hidden category holds a duplicate of a shown title);
-  a missing search keys file gives an empty search until the next load.
-- F40–F43 checked in the code: F40 fine (loads take the lock with `tryLock`, so the restore's `job = null` only touches its
-  own load); F41, F42, F43 as described. The check found **F55** (the F53 background read held the load lock) and F45 was
-  narrowed to playlists already in the database mode.
-- Speed: **F56** search typo pass in one scan (host: searches without a hit 6–9 times faster, same hits).
-- CI: run 47296638816 green on 1c4d718 (F44–F54).
-- Speed: **F57** the test build's database read test ("first page 434–506 ms after a reload") waits for the end of the load
-  (it ran next to the window read and read all live channels again); **F58** parse: the season/episode pattern started at
-  every place of every episode name (41 % of the host-profiled parse); host: JIT 380 → 270 ms, interpreted 27.4 → 21.9 s.
-  Rank step of the database write left as it is (sorts inside SQLite; moving them costs heap while writing).
-- CI: run 47299888599 green on 249a514 (F45 narrowed, F55, F56).
-- Next: green CI run of the last commit, final report to the maintainer.
+### Result of the new session (2026-12-04)
+- **Review** of the whole branch against `main` (code review at the highest level, then an own review of memory, cancel and
+  error paths, threads and recovery). Fixed, each with a JVM test where the logic allows it: **F44–F58** (rows in the T-108
+  task file; tests `CatalogReviewFixesTest`, `ParseSpeedLogicTest`, `SearchKeysLogicTest`).
+- **Handoff item 2 (window after a reload):** F53 (fewer leftovers while the window is read; a background read of the whole
+  window 30 s after a reload that had to use the quarter budget), F55 (that read gives way to every load), F57 (the test
+  build's read test no longer reads all live channels next to the window read). Not device tested.
+- **F40–F43 checked in the code:** F40 fine (loads take the lock with `tryLock`, so the restore's `job = null` only touches its
+  own load); F41, F42, F43 as described. F45 narrowed to playlists already in the database mode.
+- **Speed (host measurements, not on a device):** F56 search typo pass in one scan (searches without a hit 6–9 times faster,
+  same hits); F58 parse (season/episode pattern 41 % of the profiled parse; JIT 380 → 270 ms, interpreted 27.4 → 21.9 s for
+  200,000 entries); F57 the "first page after a reload" number was the test build's read test competing with the reload. The
+  rank step of the database write is unchanged (sorts inside SQLite; moving them into the app costs heap while writing).
+- **Not fixed (open questions for the maintainer, in the report):** Browse in the database mode applies the parental /
+  ignored-category / broken-link filters after the duplicate merge (the old path filters first; differs only when the chosen
+  language version of a title is filtered while another would pass; a fix needs new database columns = storage format); a
+  missing search keys file gives an empty movie/series search until the next load; release-build measurement needs signing;
+  the G5 clean-up stays off; F7 (several shown playlists never use the database mode) kept.
+- Local JVM run (Kotlin 2.0.21 from the Gradle cache, pure files only): 961 tests OK. Android files are compiled by CI only:
+  runs 47296638816 (1c4d718), 47299888599 (249a514) green; the final run is named in the maintainer report.
+- **Next:** the maintainer installs the test APK of the final CI run (artifact `ipvio-stream-debug`) and runs the device steps
+  of B-062 and the automatic test (`tools/device-test/t108-autotest.sh`).
 
 ### What T-108 is
 Database mode for very large playlists: the playlist is written into a SQLite database (`CatalogWriter`, `Catalog`,

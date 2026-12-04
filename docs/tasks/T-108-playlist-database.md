@@ -1053,6 +1053,19 @@ TBD per stage (see the table). This planning step changes only documentation:
   WORK_STATE. SQL of F16 and E29 run on the host's SQLite 3.53 (plans: rowid scan with primary-key join, covering index,
   `item_lib`). Behaviour check: 138 markers, 0 missing. CI run 46816316317 (workflow_dispatch on 507a2e5): unit tests and
   debug build green, artifact `ipvio-stream-debug`. No device test.
+- Review and speed round F44–F58 (2026-12-04): new `CatalogReviewFixesTest` (11) and `ParseSpeedLogicTest` (3, the old
+  season/episode pattern, video file loop and cross-language record as references), `SearchKeysLogicTest` +1 (typo pass in
+  every script against `SearchIndex`). Every JVM test class that compiles without Android: 961 tests run locally (Kotlin
+  2.0.21 compiler of the Gradle installation, JUnit 4.13.2): all green. Host measurements with a scratch benchmark (300,000
+  search keys; synthetic Xtream list of 200,000 entries; JIT and `-Xint`), numbers in F56 and F58. Android files compiled by CI
+  only: runs 47296638816 (1c4d718) and 47299888599 (249a514) green; final run: see WORK_STATE and the maintainer report.
+  Behaviour check: 160 markers, 0 missing (B-057 marker, B-062 text and markers updated). English check: no finding outside
+  translation keys. No device test.
+- Known differences left open after this round (decision of the maintainer, see WORK_STATE): Browse in the database mode
+  applies the parental, ignored-category and broken-link filters after the duplicate merge (the memory mode filters first: a
+  title whose chosen language version is filtered while another version would pass is hidden instead of shown in the other
+  language; a fix needs the filter facts as database columns, a storage format change); a search keys file that is missing
+  (a crash between the database and the keys rename) gives an empty movie and series search until the next load.
 
 ## Status
 
@@ -1070,3 +1083,5 @@ pages, Trakt, list import, phone remote over the whole database; genres follow t
 the branch (2026-12-02); not device tested. Device tests of all T-108 stages come once at the end (maintainer decision).
 Next: maintainer runs the T-108b, T-108c, T-108d and T-108e device test steps and sends the "Database …", "Search keys test" and
 "Database live test" lines; then T-108e (Movies and Series screens page from the database).
+Review and speed round F44–F58 done on the branch (2026-12-04); not device tested. Next: the maintainer's device test with the
+test APK of the final CI run (B-062 steps and `tools/device-test/t108-autotest.sh`).
