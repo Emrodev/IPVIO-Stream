@@ -35,6 +35,10 @@
 - Settings > Diagnostics > Log: timing lines starting with "Speed" (app start to first titles, category list sorted, search index and search, list read and parsed, stored list written, language choice applied). Numbers only, no addresses or search texts. They give the speed baseline of the current playlist path before the playlist database changes anything (T-108b). Not built, not device tested yet
 - Internal: T-108a measurements for the playlist database (memory per title today, database size, search and paging speed, limits of Android 7) with a measurement test and script. No app change.
 
+## 1.5.5 (versionCode 21)
+
+- New app icon and TV banner: a remote with a play button and colour keys in a neon frame, with calmer keys and no glow around the remote. The banner shows the logo with "IPVIO". The same logo now also appears inside the app (sidebar, home screen, loading screen) (T-108). Not built, not device tested yet
+
 ## 1.5.4 (versionCode 20)
 
 - Home (Big preview): the start page now opens like the reference picture: big picture with a smaller title, and the Live TV row directly under the buttons (the quick tiles are gone in this mode). While a trailer plays on the home screen and no key is pressed for 3 seconds, everything fades out except "Watch now" and "Stop trailer"; any key brings it back. The home trailer fills the screen, centred; Back stops it. Poster cards are smaller (8 per row), sit lower with a gap to the bottom, and the cover fills the whole screen. Classic is unchanged (T-107, B-045). Not built, not device tested yet
