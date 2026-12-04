@@ -1058,7 +1058,8 @@ TBD per stage (see the table). This planning step changes only documentation:
   every script against `SearchIndex`). Every JVM test class that compiles without Android: 961 tests run locally (Kotlin
   2.0.21 compiler of the Gradle installation, JUnit 4.13.2): all green. Host measurements with a scratch benchmark (300,000
   search keys; synthetic Xtream list of 200,000 entries; JIT and `-Xint`), numbers in F56 and F58. Android files compiled by CI
-  only: runs 47296638816 (1c4d718) and 47299888599 (249a514) green; final run: see WORK_STATE and the maintainer report.
+  only: runs 47296638816 (1c4d718), 47299888599 (249a514), 47301438030 (f58ea15) and the final run 47301977381 (f52fdf2, artifact
+  `ipvio-stream-debug` = test APK) green.
   Behaviour check: 160 markers, 0 missing (B-057 marker, B-062 text and markers updated). English check: no finding outside
   translation keys. No device test.
 - Known differences left open after this round (decision of the maintainer, see WORK_STATE): Browse in the database mode

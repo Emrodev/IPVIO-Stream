@@ -26,7 +26,8 @@ handoff). **No pull request, no merge, nothing on `dev` or `main`** (maintainer 
   missing search keys file gives an empty movie/series search until the next load; release-build measurement needs signing;
   the G5 clean-up stays off; F7 (several shown playlists never use the database mode) kept.
 - Local JVM run (Kotlin 2.0.21 from the Gradle cache, pure files only): 961 tests OK. Android files are compiled by CI only:
-  runs 47296638816 (1c4d718), 47299888599 (249a514) green; the final run is named in the maintainer report.
+  runs 47296638816 (1c4d718), 47299888599 (249a514), 47301438030 (f58ea15) green; **final run 47301977381 on f52fdf2 green,
+  test APK = its artifact `ipvio-stream-debug`** (later commits: documentation only).
 - **Next:** the maintainer installs the test APK of the final CI run (artifact `ipvio-stream-debug`) and runs the device steps
   of B-062 and the automatic test (`tools/device-test/t108-autotest.sh`).
 
