@@ -381,3 +381,10 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
 - Status: not device tested.
 
+### B-046 Live TV: HLS channels without IDR frames start playing (T-109)
+
+- Expected: a live HLS channel whose segments contain no IDR frame (open GOP, typical for relayed broadcast channels) shows a picture and sound within a few seconds, like any other channel. Archive playback (catch-up) of such a channel also starts. Streams with IDR frames start as before.
+- Marker: `DefaultHlsExtractorFactory(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES, true)` in `app/src/main/java/com/ipvio/stream/NonIdrHlsMediaSourceFactory.kt`
+- Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: see `docs/tasks/T-109-hls-non-idr-keyframes.md`.
+- Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
