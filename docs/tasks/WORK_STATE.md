@@ -24,8 +24,10 @@ Android 7.1.1 TV emulator "TV-schwach" (x86, 1 core, app heap 268 MB) on the mai
   `tools/device-test/t108-autotest.sh` (phase 1: add, guide, favorite from the database, old series episodes, reload, cancelled
   reload; phase 2: restart) and pushes the report to branch **`device-reports`** (`latest.txt`, `reports/<date>-<sha>.txt`).
   Documentation-only commits are not tested.
-- The session: push a fix to the feature branch, wait about 45 minutes (build + 25–35 min test), read
-  `git show origin/device-reports:latest.txt`. Use `send_later` check-ins instead of waiting idle. Checks and their meaning:
+- **Maintainer decision 2026-12-04:** the new session does not wait for device tests. It reviews and fixes the whole branch
+  against the plan in `docs/tasks/T-108-playlist-database.md`, proves each fix with JVM tests and a green CI run, and hands
+  over one test APK at the end; the maintainer tests then. Reports that appear on `device-reports` meanwhile
+  (`git show origin/device-reports:latest.txt`) are extra input, never a reason to wait. Checks and their meaning:
   `AutoTestLogic.kt`, `AutoTest.kt` (test build only).
 - State 2026-12-04 08:30: the watcher runs; the emulator kept falling "offline" (two emulators were running); first build failed
   for JAVA_HOME (fixed in bf86cb7). **No report of F40–F43 yet.**
