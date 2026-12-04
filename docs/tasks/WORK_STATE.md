@@ -1,7 +1,7 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
 ## UPDATE 2026-12-04 (T-108, branch `claude/wonderful-noether-19frel`)
-New app icon and TV banner from the maintainer's artwork (`docs/tasks/T-108-new-app-icon-and-tv-banner.md`). Source and build script in `docs/brand/`. Resources only; behaviour check 92 markers, 0 missing. Not built, not device tested. Open: should the in-app mark `ic_brand_mark.png` change too (maintainer). No pull request yet. Next free task ID: T-109.
+New app icon and TV banner from the maintainer's artwork (`docs/tasks/T-108-new-app-icon-and-tv-banner.md`). Source and build script in `docs/brand/`. Resources only; behaviour check 92 markers, 0 missing. Not built, not device tested. Open: should the in-app mark `ic_brand_mark.png` change too (maintainer). Pull request #213 into `dev` open. Next free task ID: T-109.
 
 ## UPDATE 2026-12-01 (T-107, same branch, PR #198)
 Open problem solved in code: the slideshow at the top was the same in both modes (hypothesis 1). T-107 (`docs/tasks/T-107-home-first-view-and-calm-trailer.md`): new home first view (Live TV row under the picture, smaller title) and calm trailer (fade-out after 3 s, "Watch now" / "Stop trailer"). JVM `BillboardLogicTest` 16/16, syntax check clean, behaviour check 89 markers 0 missing (new B-045). Not built, not device tested. Next free task ID: T-108.
