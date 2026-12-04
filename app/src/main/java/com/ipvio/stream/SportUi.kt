@@ -460,10 +460,10 @@ internal fun HubLoading(text: String = "Lade Daten …") {
 
 /** Empty, no-result or error state of an area (always with a way out if one exists). */
 @Composable
-internal fun HubEmpty(icon: AIcon, title: String, text: String, action: String? = null, actionModifier: Modifier = Modifier, onAction: (() -> Unit)? = null) {
+internal fun HubEmpty(icon: AIcon, title: String, text: String, action: String? = null, code: String? = null, actionModifier: Modifier = Modifier, onAction: (() -> Unit)? = null) {
     // T-125: a failed load (warning icon) is an error state: large text on the left
     if (icon == AIcon.Warning) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-        ErrorState(title, text, action = action, actionModifier = actionModifier, onAction = onAction)
+        ErrorState(title, text, code = code, action = action, actionModifier = actionModifier, onAction = onAction)
     }
     else Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         EmptyState(icon, title, text, action = action, actionModifier = actionModifier, onAction = onAction)

@@ -195,7 +195,7 @@ class BoomerData(all: List<Item>) {
     val series: List<Item> = all.filter { it.kind == Kind.SERIES }
 }
 
-private class BTile(val key: String, val title: String, val logo: String?, val onClick: () -> Unit)
+private class BTile(val key: String, val title: String, val logo: String?, val num: Int? = null, val onClick: () -> Unit)
 private class BRow(val id: String, val label: String, val tiles: List<BTile>)
 
 private fun vodRow(id: String, label: String, list: List<Item>, onVod: (Item) -> Unit): BRow? =
@@ -216,7 +216,7 @@ private fun buildRows(
                 // Quality duplicates (HD/FHD/SD of the same channel) are merged unless the user picked tiles by hand
                 val ch0 = BoomerLogic.tiles(d.live, favs, hist, custom)
                 val ch = if (custom.isEmpty() && General.bundleLive) LiveBundleLogic.bundle(ch0).list else ch0
-                if (ch.isNotEmpty()) out.add(BRow("ch", label, ch.map { c -> BTile("c" + c.id, c.title, c.logo) { onPlay(c, ch) } }))
+                if (ch.isNotEmpty()) out.add(BRow("ch", label, ch.mapIndexed { i, c -> BTile("c" + c.id, c.title, c.logo, i + 1) { onPlay(c, ch) } }))
             }
             "resume" -> {
                 val r = entries.mapNotNull { e -> d.byId[e.itemId]?.takeIf { it.kind != Kind.LIVE }?.let { e to it } }.distinctBy { it.second.id }.take(20)
@@ -337,7 +337,7 @@ fun BoomerHome(
                         ) {
                             itemsIndexed(row.tiles, key = { i, t -> t.key + "#" + i }) { ti, t ->
                                 val m = if (ri == focusRow && ti == startIdx) Modifier.focusRequester(firstReq) else Modifier
-                                BoomerTile(t.title, t.logo, 1f, m, interactive = true, onClick = t.onClick)
+                                BoomerTile(t.title, t.logo, 1f, m, interactive = true, number = t.num, onClick = t.onClick)
                             }
                         }
                     }
@@ -367,7 +367,7 @@ fun BoomerHome(
  * [k] shrinks everything (preview in the settings); [forceFocus] shows the highlight permanently (preview).
  */
 @Composable
-internal fun BoomerTile(title: String, logo: String?, k: Float, modifier: Modifier, interactive: Boolean = false, forceFocus: Boolean = false, onClick: () -> Unit = {}) {
+internal fun BoomerTile(title: String, logo: String?, k: Float, modifier: Modifier, interactive: Boolean = false, forceFocus: Boolean = false, number: Int? = null, onClick: () -> Unit = {}) {
     var f by remember { mutableStateOf(false) }
     val on = f || forceFocus
     val s by animateFloatAsState(if (on && Boomer.anim) 1.06f else 1f, focusTween(), label = "boomerTile")   // T-118: the enlargement is a user setting, it keeps 1.06
@@ -384,14 +384,21 @@ internal fun BoomerTile(title: String, logo: String?, k: Float, modifier: Modifi
         .padding(dpx(20 * k))
     Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            if (Boomer.logos && logo != null) AsyncImage(logo, title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            // T-131 (DESIGN.md 4.6): big channel number, name below. Number = position in the row (the playlist has no channel number)
+            if (number != null && !Boomer.logos) Text(number.toString(), color = Color.White, fontSize = spx(120 * k), fontWeight = FontWeight.ExtraBold)
+            else if (Boomer.logos && logo != null) AsyncImage(logo, title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             else if (Boomer.logos) Text(raw = true, text = title.take(3).uppercase(), color = Color.White, fontSize = spx(72 * k), fontWeight = FontWeight.ExtraBold)
+            if (number != null && Boomer.logos) Text(
+                number.toString(), color = Color.White, fontSize = spx(48 * k), fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.GlassStrong)
+                    .padding(horizontal = dpx(18 * k), vertical = dpx(4 * k))
+            )
         }
         if (Boomer.logos) Spacer(Modifier.height(dpx(16 * k)))
         Text(
             raw = true, text = title, color = Color.White, fontSize = spx(44 * Boomer.TEXT_K[Boomer.textSize] * k), fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center, maxLines = if (Boomer.logos) 3 else 5, overflow = TextOverflow.Ellipsis,
-            modifier = if (Boomer.logos) Modifier else Modifier.weight(1f)
+            modifier = if (Boomer.logos || number != null) Modifier else Modifier.weight(1f)
         )
     }
 }
@@ -434,9 +441,9 @@ private fun BoomerPreview(modifier: Modifier) {
     ) {
         Text("So sieht es aus", color = Muted, fontSize = spx(22), fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth().height(dpx(300)).clipToBounds(), horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
-            BoomerTile("Das Erste", null, 0.4f, Modifier)
-            BoomerTile("ZDF", null, 0.4f, Modifier, forceFocus = true)
-            BoomerTile("RTL", null, 0.4f, Modifier)
+            BoomerTile("Das Erste", null, 0.4f, Modifier, number = 1)
+            BoomerTile("ZDF", null, 0.4f, Modifier, forceFocus = true, number = 2)
+            BoomerTile("RTL", null, 0.4f, Modifier, number = 3)
         }
     }
 }

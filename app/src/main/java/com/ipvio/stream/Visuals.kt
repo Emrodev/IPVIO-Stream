@@ -154,11 +154,11 @@ private fun Modifier.ghostOutline(): Modifier = this.drawBehind {
 
 /**
  * T-125 (DESIGN.md 4.5): error state, large text on the left. Same content as [EmptyState] (icon, title, text, action),
- * no ghost posters. DESIGN.md also wants an error code in grey; none of the callers has one yet.
+ * no ghost posters. [code] is a short technical reason in grey (optional).
  */
 @Composable
 fun ErrorState(
-    title: String, text: String, modifier: Modifier = Modifier,
+    title: String, text: String, modifier: Modifier = Modifier, code: String? = null,
     action: String? = null, actionModifier: Modifier = Modifier, onAction: (() -> Unit)? = null
 ) {
     Column(
@@ -170,6 +170,8 @@ fun ErrorState(
             Text(title, color = Tok.TextHi, fontSize = spx(38), fontWeight = FontWeight.Bold)
         }
         Text(text, color = Tok.TextLow, fontSize = spx(19), lineHeight = spx(27))
+        // T-131 (DESIGN.md 4.5): error code in grey
+        if (!code.isNullOrBlank()) Text(raw = true, text = code, color = Tok.TextLow.copy(alpha = 0.7f), fontSize = spx(15))
         if (action != null && onAction != null) Row(Modifier.padding(top = dpx(8))) {
             HeroButton(action, AIcon.Right, true, actionModifier, 48) { onAction() }
         }
