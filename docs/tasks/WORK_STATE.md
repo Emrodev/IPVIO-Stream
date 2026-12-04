@@ -3,6 +3,9 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 
 
 
+## UPDATE 2026-12-04 (T-132, issue intake, branch `claude/admiring-wozniak-m0xmtx`)
+Task `docs/tasks/T-132-issue-intake-2026-12-04.md`: 7 bug reports and 7 feature requests recorded and matched with existing tasks (A2 and A6 covered by #112 and T-058; A1 new, relates to T-011; A5 and A7 new bugs). Feature requests B1, B4, B6, B7 need approval before planning (CLAUDE.md section 6). Five open questions for the maintainer are in the task file. No code changed, nothing committed. Next free task ID: **T-133**.
+
 ## UPDATE 2026-12-03 (stage B merged into `ui/redesign`)
 Packages 1 to 7b (T-114 to T-121) are merged into `ui/redesign` with merge commits; conflicts were only in the shared docs files and the ui-check baseline (all kept, baseline recomputed). Checks on the merged state: ui-check exit 0, behaviour check 112 markers 0 missing, protected check clean, english check only existing translation keys, syntax check of the 37 changed files shows no syntax or redeclaration error. Not built, not device tested. No pull request. Next free task ID: **T-122**, next behaviour entry **B-079**.
 
