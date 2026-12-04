@@ -1,139 +1,14 @@
-commit: 13945ae2b0293a0ea41db88812de2f9c8d40c788
-script exit code: 0
+commit: 32292adf556497b5964e891e14e58d506c0f64a8
+script exit code: 1
 script output (last lines):
 APK: app/build/outputs/apk/debug/app-debug.apk
 Installing and clearing the test app's data ...
 Phase 1 (about 20-30 minutes on the weak emulator) ...
-  13:02:11  1/6 adding the playlist
-  13:07:32  2/6 waiting for the TV guide
-  13:08:07  4/6 reload
-  13:14:00  5/6 reload, cancelled while reading
-  13:16:11  phase 1 done: PASS
+  13:25:38  1/6 adding the playlist
+  timeout after 5400 s
 Restart, phase 2 (about 3 minutes) ...
-  13:16:11  phase 1 done: PASS
-  13:16:28  restart: watching for a download (90 s)
-  13:18:00  phase 2 done: PASS
-
-RESULT: PASS (21 checks)
-RESULT: PASS (5 checks)
-
-Report: autotest-report-20261204-1418.txt  -> send this file.
+adb.exe: device 'emulator-5554' not found
 
 ==================================================
 
-IPVIO Stream automatic device test, phase 1
-RESULT: PASS (21 checks)
-  ok    add: load finished — 319 s, 110727 titles shown
-  ok    add: database mode used
-  ok    add: no load failure
-  ok    add: not stopped for memory
-  ok    guide loaded — 2920 channels after 34 s
-  ok    guide not cut for memory — 2920 channels
-  ok    database open
-  ok    old movie found outside memory
-  ok    favorite joins the list in memory
-  ok    old series has episodes — 30 episodes
-  ok    reload: load finished — 349 s, 110728 titles shown
-  ok    reload: list slimmed once (one read) — 1 times
-  ok    reload: not stopped for memory
-  ok    reload: no load failure
-  ok    reload: window read from the new database — Database mode: window of 110728 titles read from the new database in 12604 ms (a list was shown while reading)
-  ok    reload: whole budget (no quarter) — Database mode: window of 110728 titles read from the new database in 12604 ms (a list was shown while reading)
-  ok    reload: guide there afterwards — 2920 of 2920 channels after 2 s (it was freed while reading)
-  ok    reload: favorite still in memory
-  ok    cancel: reached the reading step
-  ok    cancel: list back — 110728 titles (before: 110728)
-  ok    cancel: guide back — 2920 of 2920 channels after 4 s
-Version: 1.5.4 (20)
-Titles shown: 110728; guide: 2920 channels, cut=false
-Heap: 268 MB max
-
-Log since the phase started:
-13:02:08  Opened Add playlist: 255 ms
-13:03:12  download: bytes=562474228 sized=false tailCut=false
-13:03:39  categories: provider=927 inList=1749 cut=false
-13:03:39  vod: get.php movie categories 447/449, series 388/394, partial=false
-13:03:39  operator3.yakuru.icu: Xtream list (get.php) with movies or series
-13:05:39  Database mode: memory tight while reading (heap 213 of 268 MB), episodes moved to storage, load goes on
-13:06:50  Database mode: 1215346 episodes kept in storage while reading (1 times)
-13:06:50  Database mode: 4 forced memory collections while reading
-13:06:50  Speed S7: list read and parsed 162339 ms, 297284 titles
-13:07:20  Database ranks: sort passes 26645 ms, update 3479 ms, stored orders 407 ms
-13:07:24  Database test write: 297284 titles, 1426691 episodes, 124 MB, insert 28325 ms, ranks 30531 ms, indexes 4032 ms
-13:07:24  Speed S7: database written 63177 ms, 297284 titles
-13:07:25  Database mode (test build): 56607 live, 187042 movies, 53635 series; 110727 titles in memory (41.3 MB of 82.6 MB budget), 186557 only in the database
-13:07:25  parsed: live=56607 movies=41297 series=12823 liveCategories=927 first="4K| 24/7 ᵁᴴᴰ ³⁸⁴⁰ᴾ" last="WT| WORLD CRICKET" languages=34 hidden=[~merge]
-13:07:30  Speed S7: stored list written 4363 ms, 110727 titles
-13:07:30  Speed S1: app start to first titles 324540 ms, 110727 titles
-13:07:31  operator3.yakuru.icu: list has 1827668 entries → 56607 live, 187042 movies, 53635 series (from 1583014 series entries); left out: 1005 divider lines
-13:07:31  memory: heap 256.0 MB, budget for the list 157.5 MB, shown languages 518.0 MB; per language: ? 190.3 MB, en 50.4 MB, es 36.0 MB, hi 33.5 MB, el 32.3 MB, de 30.1
-13:07:32  Database: 124.6 MB, search keys 7.7 MB, 297284 rows (live 56607, movies 187042, series 53635), 1426691 episodes, 1762 categories, counted in 47 ms
-13:07:32  Database read test: first page 4 ms, category A-Z 60 ms, deep A-Z page 18 ms, newest 1 ms, 300 by id 35 ms, versions 16 ms, 8 episodes 0 ms
-13:07:33  Search keys test: 240677 titles, 7.7 MB, load arrays 75 ms, load mapped 0 ms; many hits (42459) arrays 38 ms, mapped 72 ms; no hit arrays 53 ms, mapped 77 ms
-13:07:36  Database live test: 56607 channels in 2793 ms (49 ms per 1,000, range), EPG addresses 1, catch-up 0, about 34.0 MB, fits: yes
-13:07:49  Category counts (database): 446 categories of movie counted in 10247 ms
-13:07:51  Category counts (database): 388 categories of series counted in 2043 ms
-13:08:05  Guide: 0 channels matched by a similar ID or name, 678 channels without tvg-id matched by name
-13:08:06  Database mode: 1 of your titles read from the database into memory
-13:09:15  download: bytes=562474228 sized=false tailCut=false
-13:09:44  categories: provider=927 inList=1749 cut=false
-13:09:44  vod: get.php movie categories 447/449, series 388/394, partial=false
-13:09:44  operator3.yakuru.icu: Xtream list (get.php) with movies or series
-13:09:44  Database mode: TV guide freed from memory while reading (2920 channels, 95255 shows), read again after the load
-13:09:44  Database mode: memory keeps 56608 titles (live channels and your titles) while the playlist is read again
-13:11:29  Database mode: memory tight while reading (heap 208 of 268 MB), episodes moved to storage, load goes on
-13:13:05  Database mode: 1451346 episodes kept in storage while reading (2 times)
-13:13:05  Database mode: 4 forced memory collections while reading
-13:13:05  Speed S7: list read and parsed 172482 ms, 297284 titles
-13:13:35  Database ranks: sort passes 26639 ms, update 3346 ms, stored orders 238 ms
-13:13:39  Database test write: 297284 titles, 1426691 episodes, 124 MB, insert 27685 ms, ranks 30227 ms, indexes 3886 ms
-13:13:39  Speed S7: database written 62022 ms, 297284 titles
-13:13:52  Database mode: window of 110728 titles read from the new database in 12604 ms (a list was shown while reading)
-13:13:52  Database mode (test build): 56607 live, 187042 movies, 53635 series; 110728 titles in memory (41.3 MB of 82.6 MB budget), 186556 only in the database
-13:13:52  parsed: live=56607 movies=41298 series=12823 liveCategories=927 first="4K| 24/7 ᵁᴴᴰ ³⁸⁴⁰ᴾ" last="WT| WORLD CRICKET" languages=34 hidden=[~merge]
-13:13:56  Speed S7: stored list written 4183 ms, 110728 titles
-13:13:57  operator3.yakuru.icu: list has 1827668 entries → 56607 live, 187042 movies, 53635 series (from 1583014 series entries); left out: 1005 divider lines
-13:13:57  memory: heap 256.0 MB, budget for the list 157.5 MB, shown languages 518.0 MB; per language: ? 190.3 MB, en 50.4 MB, es 36.0 MB, hi 33.5 MB, el 32.3 MB, de 30.1
-13:13:57  Database: 124.6 MB, search keys 7.7 MB, 297284 rows (live 56607, movies 187042, series 53635), 1426691 episodes, 1762 categories, counted in 3 ms
-13:13:57  Database read test: first page 0 ms, category A-Z 68 ms, deep A-Z page 1 ms, newest 0 ms, 300 by id 74 ms, versions 0 ms, 8 episodes 0 ms
-13:13:58  Search keys test: 240677 titles, 7.7 MB, load arrays 26 ms, load mapped 43 ms; many hits (42459) arrays 47 ms, mapped 42 ms; no hit arrays 45 ms, mapped 55 ms
-13:14:00  Guide: stored copy used, 2920 channels, read in 1365 ms, 5 min old
-13:14:03  Database live test: 56607 channels in 5127 ms (90 ms per 1,000, range), EPG addresses 1, catch-up 0, about 34.0 MB, fits: yes
-13:14:22  Category counts (database): 446 categories of movie counted in 17568 ms
-13:14:26  Category counts (database): 388 categories of series counted in 3581 ms
-13:15:01  download: bytes=562474228 sized=false tailCut=false
-13:15:31  categories: provider=927 inList=1749 cut=false
-13:15:31  vod: get.php movie categories 447/449, series 388/394, partial=false
-13:15:31  operator3.yakuru.icu: Xtream list (get.php) with movies or series
-13:15:31  Database mode: TV guide freed from memory while reading (2920 channels, 95255 shows), read again after the load
-13:15:31  Database mode: memory keeps 56608 titles (live channels and your titles) while the playlist is read again
-13:16:05  cache: live=56607 movies=41298 series=12823 liveCategories=927 first="4K| 24/7 ᵁᴴᴰ ³⁸⁴⁰ᴾ" last="WT| WORLD CRICKET" hidden=[~merge]
-13:16:05  Start: stored list 110728 items read in 3454 ms, shown in 303 ms, translations 9 ms registered, 360 ms parsed in the background
-13:16:05  Database mode: stored list shown again after the reload stopped
-13:16:08  Guide: stored copy used, 2920 channels, read in 1167 ms, 8 min old
-
-==================================================
-
-IPVIO Stream automatic device test, phase 2
-RESULT: PASS (5 checks)
-  ok    restart: list shown — 110728 titles after 7 s
-  ok    restart: no new download
-  ok    restart: favorite kept
-  ok    restart: favorite in memory
-  ok    restart: guide there, not cut — 2920 channels, cut=false
-Version: 1.5.4 (20)
-Titles shown: 110728; guide: 2920 channels, cut=false
-Heap: 268 MB max
-
-Log since the phase started:
-13:16:21  Download engine started: 0 known downloads, folder downloads
-13:16:21  Opened Tab 0: 361 ms
-13:16:26  cache: live=56607 movies=41298 series=12823 liveCategories=927 first="4K| 24/7 ᵁᴴᴰ ³⁸⁴⁰ᴾ" last="WT| WORLD CRICKET" hidden=[~merge]
-13:16:27  Start: stored list 110728 items read in 4518 ms, shown in 863 ms, translations 11 ms registered, 636 ms parsed in the background
-13:16:27  Speed S1: app start to first titles 7200 ms, 110728 titles
-13:16:27  Database: 124.6 MB, search keys 7.7 MB, 297284 rows (live 56607, movies 187042, series 53635), 1426691 episodes, 1762 categories, counted in 8 ms
-13:16:30  Home (database): Top lists from 0 titles with metadata (0 entries), 0 trending titles in 1 ms
-13:16:33  Guide: stored copy used, 2920 channels, read in 2375 ms, 8 min old
-13:16:34  Database live test: 56607 channels in 6889 ms (121 ms per 1,000, range), EPG addresses 1, catch-up 0, about 34.0 MB, fits: yes
-13:16:51  Category counts (database): 446 categories of movie counted in 15675 ms
-13:16:52  Category counts (database): 388 categories of series counted in 1519 ms
+RESULT: NO REPORT

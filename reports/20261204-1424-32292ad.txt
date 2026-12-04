@@ -1,0 +1,14 @@
+commit: 32292adf556497b5964e891e14e58d506c0f64a8
+script exit code: 1
+script output (last lines):
+APK: app/build/outputs/apk/debug/app-debug.apk
+Installing and clearing the test app's data ...
+Phase 1 (about 20-30 minutes on the weak emulator) ...
+  13:25:38  1/6 adding the playlist
+  timeout after 5400 s
+Restart, phase 2 (about 3 minutes) ...
+adb.exe: device 'emulator-5554' not found
+
+==================================================
+
+RESULT: NO REPORT
