@@ -238,10 +238,16 @@ object M3uParser {
         var from = k
         while (from > 0 && sepLike(name[from - 1])) from--
         val r = SE_REST.find(name, from) ?: return null
+        // the old `(.*?)` could not pass a line break character: no match when one stands before (every later one has it too)
+        for (j in 0 until r.range.first) if (lineBreak(name[j])) return null
         return Se(listOf(name.substring(0, r.range.last + 1), name.substring(0, r.range.first), r.groupValues[1], r.groupValues[2]))
     }
 
     private fun sepLike(c: Char): Boolean = c == '.' || c == '_' || c == '-' || c.isWhitespace() || c == '\u0085'
+
+    /** Characters `.` does not match on Android (ICU line terminators; Java leaves out \u000B and \u000C). */
+    private fun lineBreak(c: Char): Boolean =
+        c == '\n' || c == '\r' || c == '\u000B' || c == '\u000C' || c == '\u0085' || c == '\u2028' || c == '\u2029'
     private val YEAR = Regex("""[\(\[]((?:19|20)\d{2})[\)\]]""")
     private val PREFIX = Regex("""^\s*[A-Za-z]{2,3}\s*[|:]\s*""")
     private val LANG = Regex("""^\s*([A-Za-z]{2,3})\s*[|:]""")
