@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.5.5 (versionCode 21)
+
 - New app icon and TV banner: a remote with a play button and colour keys in a neon frame, with calmer keys and no glow around the remote. The banner shows the logo with "IPVIO". The same logo now also appears inside the app (sidebar, home screen, loading screen) (T-108). Not built, not device tested yet
 
 ## 1.5.4 (versionCode 20)
