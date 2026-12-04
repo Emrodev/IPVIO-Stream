@@ -209,8 +209,13 @@ object CatalogModeLogic {
         private val names = HashMap<String, Long>()
         private var overflow = false
 
+        // T-108 (F58): the episode lines of one series repeat the same name and language: nothing new to record
+        private var lastBase: String? = null
+        private var lastLang: String? = null
+
         fun add(base: String, lang: String) {
-            if (overflow) return
+            if (overflow || (base === lastBase && lang === lastLang)) return
+            lastBase = base; lastLang = lang
             val bit = langs.getOrPut(lang) { langs.size }
             if (bit >= 63) { overflow = true; names.clear(); return }
             names[base] = (names[base] ?: 0L) or (1L shl bit)
@@ -392,6 +397,14 @@ object CatalogModeLogic {
      * database. A playlist that was in the memory mode keeps marker 0 until its load ends (its stored whole list is no window).
      */
     fun markEarly(window: Boolean, marker: Long): Boolean = window && marker != 0L
+
+    /**
+     * T-108 (F57): the database read test of the test build waits while a load runs ([loadRunning]), at most
+     * [PROBE_WAIT_MAX_MS] (then it runs anyway, so a load that hangs cannot hide it).
+     */
+    fun probeWaits(loadRunning: Boolean, waitedMs: Long): Boolean = loadRunning && waitedMs < PROBE_WAIT_MAX_MS
+
+    const val PROBE_WAIT_MAX_MS = 15 * 60_000L
 
     /**
      * F53: the rows a [Window] chose ([Window.picked]) and its numbers, without the window: its per-title objects can be

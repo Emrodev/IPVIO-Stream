@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * T-108 review of 2026-12-04 (rows F44–F55 in `docs/tasks/T-108-playlist-database.md`): the decisions behind the fixes of
+ * T-108 review of 2026-12-04 (rows F44–F57 in `docs/tasks/T-108-playlist-database.md`): the decisions behind the fixes of
  * the reload, the language question, storage errors, the TV guide, Browse and the window after a reload.
  */
 class CatalogReviewFixesTest {
@@ -123,5 +123,14 @@ class CatalogReviewFixesTest {
         // same as TopRatedLogic.collapse on the joined list
         val all = listOf("A (DE)" to 11, "B" to 0, "C" to 12, "A (EN)" to 11, "D" to 0, "C 4K" to 12, "E" to 13)
         assertEquals(TopRatedLogic.collapse(all, { it.second }, { 0 }, { false }), page1 + page2)
+    }
+
+    @Test
+    fun theDatabaseReadTestWaitsForTheLoadButNotForever() {
+        // F57: not next to a running load (the window read of a reload); at most 15 minutes
+        assertTrue(CatalogModeLogic.probeWaits(loadRunning = true, waitedMs = 0L))
+        assertTrue(CatalogModeLogic.probeWaits(loadRunning = true, waitedMs = CatalogModeLogic.PROBE_WAIT_MAX_MS - 1_000L))
+        assertFalse(CatalogModeLogic.probeWaits(loadRunning = true, waitedMs = CatalogModeLogic.PROBE_WAIT_MAX_MS))
+        assertFalse(CatalogModeLogic.probeWaits(loadRunning = false, waitedMs = 0L))
     }
 }

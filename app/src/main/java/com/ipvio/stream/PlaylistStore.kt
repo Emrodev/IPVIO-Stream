@@ -395,6 +395,9 @@ object PlaylistStore {
     private val initLock = Any()
     private val loadLock = Mutex()
 
+    /** T-108 (F57): a load, a playlist switch or a filter change holds the load lock (the test build's read test waits). */
+    val loadRunning: Boolean get() = loadLock.isLocked
+
     /**
      * The parsed list of a playlist as last shown, kept softly (the system may drop it under memory pressure), so switching
      * back to it needs no disk read and no parsing. Valid only while [gen] of the playlist is unchanged (any write of its

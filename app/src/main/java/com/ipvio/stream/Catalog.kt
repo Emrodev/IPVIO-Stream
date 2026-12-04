@@ -569,6 +569,13 @@ class Catalog private constructor(
             val app = c.applicationContext
             scope.launch {
                 runCatching {
+                    // T-108 (F57): the read test waits until the load (or another holder of the load lock) has ended and the
+                    // remote is quiet. It started right after the database was written, next to the window read of a reload:
+                    // on a weak device it read every live channel again and took memory and CPU from that read, and it timed
+                    // the competition ("first page 434–506 ms" after a reload). Test build only.
+                    var waited = 0L
+                    while (CatalogModeLogic.probeWaits(PlaylistStore.loadRunning, waited)) { kotlinx.coroutines.delay(1_000L); waited += 1_000L }
+                    Calm.await()
                     val cat = get(app, key) ?: return@launch
                     val t0 = SystemClock.elapsedRealtime()
                     val rows = cat.rowCount()

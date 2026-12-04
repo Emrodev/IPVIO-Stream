@@ -213,8 +213,35 @@ object M3uParser {
         fun vod(group: String): Boolean = vodByGroup.getOrPut(group) { VOD_GROUP.containsMatchIn(group) }
     }
 
-    // Episode up to 4 digits: anime like One Piece have over 1,000 episodes ("S01 E1050" used to become episode 105)
-    private val SE = Regex("""^(.*?)[\s._-]*[Ss](\d{1,2})[\s._-]*[Ee](\d{1,4})""")
+    // Episode up to 4 digits: anime like One Piece have over 1,000 episodes ("S01 E1050" used to become episode 105).
+    // T-108 (F58): the pattern was `^(.*?)[\s._-]*[Ss](\d{1,2})[\s._-]*[Ee](\d{1,4})`; its lazy start tried every place of the
+    // name one by one (40 % of the parse time of a list that is mostly episode lines). [seMatch] searches the same rest from
+    // the first place a match can start and gives the same groups.
+    private val SE_REST = Regex("""[\s._-]*[Ss](\d{1,2})[\s._-]*[Ee](\d{1,4})""")
+
+    /** Season and episode of a name, groups as the old pattern: 0 = up to the episode number, 1 = the name before, 2, 3. */
+    internal class Se(val groupValues: List<String>)
+
+    /**
+     * T-108 (F58): the match of `^(.*?)[\s._-]*[Ss](\d{1,2})[\s._-]*[Ee](\d{1,4})` on [name]. No match can start before the
+     * separators in front of the first "S" or "s" that is followed by a digit, so the rest of the pattern is searched from
+     * there; the regular expression engine still decides everything else (also on Android, whose `\s` and `\d` may take more
+     * characters: the jump counts any digit and any kind of space, so it never skips a place the engine would match).
+     */
+    internal fun seMatch(name: String): Se? {
+        var k = -1
+        for (i in 0 until name.length - 1) {
+            val c = name[i]
+            if ((c == 'S' || c == 's') && Character.isDigit(name.codePointAt(i + 1))) { k = i; break }
+        }
+        if (k < 0) return null
+        var from = k
+        while (from > 0 && sepLike(name[from - 1])) from--
+        val r = SE_REST.find(name, from) ?: return null
+        return Se(listOf(name.substring(0, r.range.last + 1), name.substring(0, r.range.first), r.groupValues[1], r.groupValues[2]))
+    }
+
+    private fun sepLike(c: Char): Boolean = c == '.' || c == '_' || c == '-' || c.isWhitespace() || c == '\u0085'
     private val YEAR = Regex("""[\(\[]((?:19|20)\d{2})[\)\]]""")
     private val PREFIX = Regex("""^\s*[A-Za-z]{2,3}\s*[|:]\s*""")
     private val LANG = Regex("""^\s*([A-Za-z]{2,3})\s*[|:]""")
@@ -225,18 +252,26 @@ object M3uParser {
     /**
      * Address ends in .mp4, .mkv or .avi (case does not matter), optionally followed by a query ("?…").
      * Same result as the regular expression `\.(mp4|mkv|avi)(\?.*)?$`, without scanning the whole address with it.
+     * T-108 (F58): the extension can only end at the end of the address or at a "?", so only those places are checked
+     * (before: every "." of the address, the host name's included, with three comparisons each).
      */
     internal fun isVideoFile(url: String): Boolean {
-        var i = url.indexOf('.')
-        while (i >= 0) {
-            val end = i + 4
-            if (end <= url.length && (end == url.length || url[end] == '?') &&
-                (url.regionMatches(i + 1, "mp4", 0, 3, ignoreCase = true) ||
-                 url.regionMatches(i + 1, "mkv", 0, 3, ignoreCase = true) ||
-                 url.regionMatches(i + 1, "avi", 0, 3, ignoreCase = true))) return true
-            i = url.indexOf('.', i + 1)
+        if (videoExtBefore(url, url.length)) return true
+        var q = url.indexOf('?')
+        while (q >= 0) {
+            if (videoExtBefore(url, q)) return true
+            q = url.indexOf('?', q + 1)
         }
         return false
+    }
+
+    /** ".mp4", ".mkv" or ".avi" (any case) ends at [end] of [url]. */
+    private fun videoExtBefore(url: String, end: Int): Boolean {
+        val i = end - 4
+        return i >= 0 && url[i] == '.' &&
+            (url.regionMatches(i + 1, "mp4", 0, 3, ignoreCase = true) ||
+             url.regionMatches(i + 1, "mkv", 0, 3, ignoreCase = true) ||
+             url.regionMatches(i + 1, "avi", 0, 3, ignoreCase = true))
     }
     private val Q4K = Regex("""\b(4K|UHD|2160p?)\b""", RegexOption.IGNORE_CASE)
     private val QFHD = Regex("""\b(FHD|1080[pi]?)\b""", RegexOption.IGNORE_CASE)
@@ -263,8 +298,9 @@ object M3uParser {
         return false
     }
 
-    private fun quality(name: String, group: String): String? {
-        if (!mayHaveQuality(name) && !mayHaveQuality(group)) return null
+    /** [groupMay] = [mayHaveQuality] of [group] (T-108 (F58): the parser keeps it per category instead of per line). */
+    private fun quality(name: String, group: String, groupMay: Boolean = mayHaveQuality(group)): String? {
+        if (!groupMay && !mayHaveQuality(name)) return null
         val s = "$name $group"
         return when {
             Q4K.containsMatchIn(s) -> "4K"
@@ -384,7 +420,7 @@ object M3uParser {
     }
 
     /** What is determined when parsing an entry: kind, language, season/episode. */
-    private class Kinded(val kind: Kind, val lang: String, val se: MatchResult?)
+    private class Kinded(val kind: Kind, val lang: String, val se: Se?)
 
     /** Goes through the lines and reports each entry individually – nothing is collected. */
     private inline fun entries(lines: Sequence<String>, noinline check: (() -> Unit)?, onHeader: (String) -> Unit = {}, onEntry: (Entry) -> Unit) {
@@ -441,7 +477,7 @@ object M3uParser {
     /** Kind and language of an entry; counts it in [st]. null = separator, skipped. */
     private fun classify(e: Entry, st: Stats, langOf: LangOf): Kinded? {
         if (isSeparator(e.name)) return null
-        val m = if (mayBeEpisode(e.name)) SE.find(e.name) else null
+        val m = if (mayBeEpisode(e.name)) seMatch(e.name) else null
         val isSeriesUrl = e.url.contains("/series/")
         val isMovie = e.url.contains("/movie/") || isVideoFile(e.url) || langOf.vod(e.group)
         // Channels with a live address are always live, even in groups like "ENGLISH | PREMIUM MOVIES" or
@@ -566,6 +602,7 @@ object M3uParser {
         var memoRaw: String? = null; var memoClean = ""; var memoDist: String? = null
         var memoBaseOf: String? = null; var memoBase = ""
         var memoVl: String? = null; var memoQ: String? = null; var memoGroup: String? = null; var memoLabel = ""
+        var qGroupOf: String? = null; var qGroupMay = false   // T-108 (F58): quality word check of the last category
         val chk: (() -> Unit)? = if (spill == null) check else ({
             check?.invoke()
             if (spill.want) {
@@ -589,7 +626,8 @@ object M3uParser {
             }
             if (kd.kind == Kind.SERIES && part.isEmpty()) nEp++
             val group = pool.of(e.group)
-            val q = quality(e.name, e.group)
+            if (group !== qGroupOf) { qGroupOf = group; qGroupMay = mayHaveQuality(group) }
+            val q = quality(e.name, e.group, qGroupMay)
             when (kd.kind) {
                 Kind.SERIES -> {
                     val m = kd.se
