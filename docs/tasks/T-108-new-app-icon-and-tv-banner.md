@@ -14,13 +14,13 @@ App icon (launcher, all densities) and the Android TV / Fire TV banner show the 
 | `res/drawable/ic_launcher_background.xml` | Colour `#01040E` → `#000000` (the artwork's background) |
 | `res/drawable/ic_launcher_foreground.xml` | Comment only |
 | `res/mipmap-*/ic_launcher.webp`, `ic_launcher_round.webp` | Legacy icons for Android 7 / 7.1 (minSdk 24), 48–192 px; round version with a circular mask |
-| `res/drawable/banner.png` | TV banner 640 × 360: logo left, "IPVIO" right in Orbitron Black (weight 900, 1 px stroke) |
+| `res/drawable/banner.png` | TV banner 640 × 360: logo left, "IPVIO" right in Orbitron Black (weight 900, 2 px stroke) |
 | `docs/brand/fonts/` | Orbitron (SIL Open Font License, `OFL.txt`); used only to draw the banner image, not bundled in the app |
 
 Unchanged: file names, manifest (`android:icon`, `roundIcon`, `banner`), the in-app mark `ic_brand_mark.png` (`Brand.kt`, play symbol in the app's header) – whether it should change too is open (maintainer decision).
 
 ## Follow-up (maintainer, 4 Dec 2026)
-- Banner shows only "IPVIO" ("STREAM" removed). Font changed from Inter to Orbitron after a comparison of seven fonts; the maintainer asked for it a little bolder (weight 900 plus a 1 px stroke).
+- Banner shows only "IPVIO" ("STREAM" removed). Font changed from Inter to Orbitron after a comparison of seven fonts; the maintainer asked for it a little bolder (weight 900 plus a 2 px stroke).
 
 ## Risks
 - Visible to every user (launcher and TV home). No data or code affected.
