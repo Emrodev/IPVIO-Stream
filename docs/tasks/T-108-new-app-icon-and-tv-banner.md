@@ -1,0 +1,36 @@
+# T-108 – New app icon and TV banner
+
+Branch `claude/wonderful-noether-19frel`. Maintainer's request (4 Dec 2026, in German): new logo for the TV app. The maintainer picked their own artwork (remote with play button and six colour keys in a neon frame), with two edits: the colour keys glow less, and the glow around the remote's outline is removed. Then: "create the banner and the rest".
+
+## Goal
+App icon (launcher, all densities) and the Android TV / Fire TV banner show the new logo.
+
+## Change
+| File | Change |
+|---|---|
+| `docs/brand/app-icon-source.png` | New: the approved artwork, 1254 × 1254 px, black background |
+| `docs/brand/make_icons.py` | New: builds every file below from the artwork (Pillow, numpy); run from the repository root |
+| `res/drawable/ic_logo_fg.png` | Adaptive icon foreground, 432 px (108 dp); the logo is 232 px wide, inside the 66 dp safe circle, so round and square launcher masks do not cut it |
+| `res/drawable/ic_launcher_background.xml` | Colour `#01040E` → `#000000` (the artwork's background) |
+| `res/drawable/ic_launcher_foreground.xml` | Comment only |
+| `res/mipmap-*/ic_launcher.webp`, `ic_launcher_round.webp` | Legacy icons for Android 7 / 7.1 (minSdk 24), 48–192 px; round version with a circular mask |
+| `res/drawable/banner.png` | TV banner 640 × 360: logo left, "IPVIO" (Inter ExtraBold) and "STREAM" (Inter SemiBold, colour gradient) right |
+
+Unchanged: file names, manifest (`android:icon`, `roundIcon`, `banner`), the in-app mark `ic_brand_mark.png` (`Brand.kt`, play symbol in the app's header) – whether it should change too is open (maintainer decision).
+
+## Risks
+- Visible to every user (launcher and TV home). No data or code affected.
+- The `monochrome` layer (Android 13 themed icons) still uses the foreground image, which is opaque; a themed icon shows a plain square. This was the same before.
+- The artwork is a raster image; at 48 px the six keys are only a coloured spot.
+
+## Tests
+No unit test possible (resources only, CLAUDE.md section 17). Images checked visually here (preview of foreground, banner and every mipmap size). Behaviour check: 92 markers, 0 missing; no register entry touched. Not built, not device tested.
+
+## Device test steps
+1. Install the debug build on Fire TV: the app row shows the new banner (logo + "IPVIO STREAM"), not cut, sharp.
+2. Android TV / Google TV: home screen "Apps" row shows the banner; Settings > Apps shows the round icon, the logo not cut by the circle.
+3. Android phone or tablet (optional): launcher icon with round and squircle masks, logo complete.
+4. Open the app: the header mark inside the app is unchanged.
+
+## Status
+Implemented, not built, not device tested.
