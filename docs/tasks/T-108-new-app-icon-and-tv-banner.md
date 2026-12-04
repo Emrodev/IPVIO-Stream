@@ -14,9 +14,13 @@ App icon (launcher, all densities) and the Android TV / Fire TV banner show the 
 | `res/drawable/ic_launcher_background.xml` | Colour `#01040E` → `#000000` (the artwork's background) |
 | `res/drawable/ic_launcher_foreground.xml` | Comment only |
 | `res/mipmap-*/ic_launcher.webp`, `ic_launcher_round.webp` | Legacy icons for Android 7 / 7.1 (minSdk 24), 48–192 px; round version with a circular mask |
-| `res/drawable/banner.png` | TV banner 640 × 360: logo left, "IPVIO" (Inter ExtraBold) and "STREAM" (Inter SemiBold, colour gradient) right |
+| `res/drawable/banner.png` | TV banner 640 × 360: logo left, "IPVIO" right in Orbitron Black (weight 900, 1 px stroke) |
+| `docs/brand/fonts/` | Orbitron (SIL Open Font License, `OFL.txt`); used only to draw the banner image, not bundled in the app |
 
 Unchanged: file names, manifest (`android:icon`, `roundIcon`, `banner`), the in-app mark `ic_brand_mark.png` (`Brand.kt`, play symbol in the app's header) – whether it should change too is open (maintainer decision).
+
+## Follow-up (maintainer, 4 Dec 2026)
+- Banner shows only "IPVIO" ("STREAM" removed). Font changed from Inter to Orbitron after a comparison of seven fonts; the maintainer asked for it a little bolder (weight 900 plus a 1 px stroke).
 
 ## Risks
 - Visible to every user (launcher and TV home). No data or code affected.
@@ -27,7 +31,7 @@ Unchanged: file names, manifest (`android:icon`, `roundIcon`, `banner`), the in-
 No unit test possible (resources only, CLAUDE.md section 17). Images checked visually here (preview of foreground, banner and every mipmap size). Behaviour check: 92 markers, 0 missing; no register entry touched. Not built, not device tested.
 
 ## Device test steps
-1. Install the debug build on Fire TV: the app row shows the new banner (logo + "IPVIO STREAM"), not cut, sharp.
+1. Install the debug build on Fire TV: the app row shows the new banner (logo + "IPVIO"), not cut, sharp.
 2. Android TV / Google TV: home screen "Apps" row shows the banner; Settings > Apps shows the round icon, the logo not cut by the circle.
 3. Android phone or tablet (optional): launcher icon with round and squircle masks, logo complete.
 4. Open the app: the header mark inside the app is unchanged.

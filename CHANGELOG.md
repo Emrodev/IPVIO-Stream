@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New app icon and TV banner: a remote with a play button and colour keys in a neon frame, with calmer keys and no glow around the remote. The banner shows the logo with "IPVIO STREAM". The logo inside the app is unchanged (T-108). Not built, not device tested yet
+- New app icon and TV banner: a remote with a play button and colour keys in a neon frame, with calmer keys and no glow around the remote. The banner shows the logo with "IPVIO". The logo inside the app is unchanged (T-108). Not built, not device tested yet
 
 ## 1.5.4 (versionCode 20)
 

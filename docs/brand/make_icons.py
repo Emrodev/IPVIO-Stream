@@ -33,19 +33,12 @@ lx,ly=round(150-CX*s),round(180-CY*s)
 reg=np.asarray(ban.crop((lx,ly,lx+lg.width,ly+lg.height))).astype(int)
 mixed=np.maximum(reg,np.asarray(lg).astype(int)[:reg.shape[0],:reg.shape[1]])
 ban.paste(Image.fromarray(mixed.astype('uint8')),(lx,ly))
-F='app/src/main/res/font/'
-d=ImageDraw.Draw(ban)
-f1=ImageFont.truetype(F+'inter_extrabold.otf',96); f2=ImageFont.truetype(F+'inter_semibold.otf',33)
-d.text((300,108),'IPVIO',font=f1,fill=(255,255,255))
-# gradient "STREAM" with letter spacing
-tm=Image.new('L',(W,H),0); td=ImageDraw.Draw(tm); x=305
-for ch in 'STREAM':
-    td.text((x,226),ch,font=f2,fill=255); x+=td.textlength(ch,font=f2)+15
-stops=[(0,(43,240,106)),(.35,(18,214,255)),(.65,(76,92,255)),(1,(176,69,240))]
-x0,x1=305,x
-grad=np.zeros((H,W,3))
-t=np.clip((np.arange(W)-x0)/(x1-x0),0,1)
-for c in range(3):
-    grad[:,:,c]=np.interp(t,[p for p,_ in stops],[col[c] for _,col in stops])[None,:]
-ban=Image.composite(Image.fromarray(grad.astype('uint8')),ban,tm)
+# "IPVIO" in Orbitron Black (weight 900) with a 1 px stroke, centred on the logo
+f=ImageFont.truetype('docs/brand/fonts/Orbitron-VariableFont_wght.ttf',74); f.set_variation_by_axes([900])
+d=ImageDraw.Draw(ban); track=4
+w=sum(d.textlength(c,font=f) for c in 'IPVIO')+track*4
+x=296+(316-w)/2
+bb=d.textbbox((0,0),'IPVIO',font=f); y=180-(bb[1]+bb[3])/2
+for c in 'IPVIO':
+    d.text((x,y),c,font=f,fill=(255,255,255),stroke_width=1,stroke_fill=(255,255,255)); x+=d.textlength(c,font=f)+track
 ban.save(f'{R}/drawable/banner.png',optimize=True)
