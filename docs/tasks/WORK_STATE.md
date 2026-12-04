@@ -1,4 +1,4 @@
-Last update: 2026-12-04 (T-108 database mode handed to a new session; device tests automatic through T-110). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-04 (new session: T-108 review fixes F44–F54; device tests automatic through T-110). Read `CLAUDE.md` first, then this file.
 
 ## HANDOFF 2026-12-04 – T-108 database mode: make it good enough (new session, read this first)
 
@@ -6,6 +6,17 @@ Last update: 2026-12-04 (T-108 database mode handed to a new session; device tes
 session no longer polls or pushes (its check-ins are paused). **Branch:** `feature/T-108-playlist-database` (head bf86cb7 + this
 handoff). **No pull request, no merge, nothing on `dev` or `main`** (maintainer order). T-109 (planned, approved, branch
 `feature/T-109-playlist-setup-choice`) waits until T-108 passes the device test. Next free task ID: **T-111**.
+
+### Progress of the new session (2026-12-04, updated with every commit)
+- Review of the whole branch against `main` (code review at the highest level plus own review of memory, cancel and error
+  paths, threads, recovery). Fixed with JVM tests: **F44–F54** (rows in the T-108 task file; test class
+  `CatalogReviewFixesTest`). F53 is open item 2 below (window after a reload): fewer leftovers while the window is read, and a
+  background read of the whole window 30 s after a reload that had to use the quarter budget.
+- Local JVM run (Kotlin 2.0.21 from the Gradle cache, pure files only): 955 tests OK. Android files are compiled only by CI.
+- Not fixed (low impact, noted for the report): Browse in the database mode applies the parental / ignored-category filters
+  after the duplicate merge (the old path filters first; differs only when a hidden category holds a duplicate of a shown title);
+  a missing search keys file gives an empty search until the next load.
+- Next: F40–F43 check, speed items (search without a hit, first page after a reload, rank step), green CI run, report.
 
 ### What T-108 is
 Database mode for very large playlists: the playlist is written into a SQLite database (`CatalogWriter`, `Catalog`,

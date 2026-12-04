@@ -10,7 +10,7 @@ import java.io.File
  * T-108 (F22): [EpisodeSpill] in a temporary SQLite file (`pl_<key>.eps.tmp` in the app's files) while a very large list is
  * parsed in the database mode. Written and read on the parsing thread only (Android binds a transaction to its thread), no
  * journal and no waiting for the disk (the file is thrown away after the parse, also after a crash: the stale-file clean-up
- * of [PlaylistStore] removes `.tmp` files). Stops the load (as a full heap would) when less than
+ * of [PlaylistStore] removes `.tmp` files). Stops the load with "not enough free storage" (F50) when less than
  * [CatalogLogic.MIN_FREE_BYTES] storage is left.
  */
 class EpisodeSpillDb private constructor(private val file: File, private val db: SQLiteDatabase) : EpisodeSpill {
@@ -36,7 +36,7 @@ class EpisodeSpillDb private constructor(private val file: File, private val db:
             db.endTransaction()
         }
         if (cur != null) dirty = true
-        if (!CatalogLogic.enoughSpace(file.parentFile?.usableSpace ?: 0L)) throw ParseStop("storage")
+        if (!CatalogLogic.enoughSpace(file.parentFile?.usableSpace ?: 0L)) throw CatalogModeLogic.noSpace()   // T-108 (F50)
     }
 
     override fun episodes(acc: Int): List<EpisodeSpill.Ep> {
@@ -78,7 +78,7 @@ class EpisodeSpillDb private constructor(private val file: File, private val db:
         fun open(c: Context, key: Int): EpisodeSpillDb {
             val f = file(c, key)
             for (x in CatalogDb.filesOf(f)) x.delete()
-            if (!CatalogLogic.enoughSpace(c.filesDir.usableSpace)) throw ParseStop("storage")
+            if (!CatalogLogic.enoughSpace(c.filesDir.usableSpace)) throw CatalogModeLogic.noSpace()   // T-108 (F50)
             val db = SQLiteDatabase.openOrCreateDatabase(f, null)
             try {
                 db.rawQuery("PRAGMA journal_mode=OFF", null).use { it.moveToFirst() }

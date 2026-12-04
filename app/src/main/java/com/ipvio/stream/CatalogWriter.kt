@@ -58,6 +58,13 @@ class CatalogWriter private constructor(
     /** Ties the key file to this database (meta `keys`); a key file with another stamp is never used. */
     val stamp: Long = (System.currentTimeMillis() shl 16) xor (System.nanoTime() and 0xFFFF) or 1L
 
+    /**
+     * T-108 (F50): the writer stopped because the device storage was almost full (the load then reports "not enough free
+     * storage" instead of going back to the old path, which ends in "too big" for these lists).
+     */
+    var noSpace = false
+        private set
+
     /** Time spent writing rows while the parser ran (so the parse time line can leave it out). */
     val insertMs: Long get() = insertNs / 1_000_000
 
@@ -73,7 +80,7 @@ class CatalogWriter private constructor(
             if (++inBatch >= CatalogLogic.BATCH) {
                 inBatch = 0
                 commit()
-                if (!CatalogLogic.enoughSpace(tmp.parentFile?.usableSpace ?: 0L)) { fail("storage almost full"); return }
+                if (!CatalogLogic.enoughSpace(tmp.parentFile?.usableSpace ?: 0L)) { noSpace = true; fail("storage almost full"); return }
             }
         } catch (e: Exception) {
             fail(e.javaClass.simpleName)
@@ -181,6 +188,7 @@ class CatalogWriter private constructor(
             // Keys after the database: a crash in between leaves old keys with another stamp, which the reader ignores
             if (!keysTmp.renameTo(keysTarget)) keysTarget.delete()
             Diag.note(CatalogLogic.reportLine(rows, episodes, target.length(), insertMs, t2 - t1, t3 - t2))
+            freeRowData()
             true
         } catch (e: Exception) {
             done = false
@@ -334,7 +342,18 @@ class CatalogWriter private constructor(
         for (st in listOf(insItem, insPrefix, insGroup, insEpisodes)) runCatching { st.close() }
     }
 
+    /**
+     * T-108 (F53): the per-row numbers (kind, date, year: 17 B per title, about 9 MB at 300,000 titles) and the category maps
+     * are not needed after the file is written. The caller keeps this writer until the load ends (its [stamp]), and right
+     * after a reload the window is read from the new file while it is still referenced: free them now.
+     */
+    private fun freeRowData() {
+        kindOf = ByteArray(0); addedOf = LongArray(0); yearOf = LongArray(0)
+        groups.clear(); groupOrd.clear(); langIds = emptyMap()
+    }
+
     private fun close() {
+        freeRowData()
         runCatching { if (inTx && db.inTransaction()) db.endTransaction() }
         inTx = false
         closeStatements()

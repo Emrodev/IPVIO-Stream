@@ -359,6 +359,16 @@ object BrowseDbLogic {
      * categories, and the sorts by popularity, rating and year (TMDB data). The pass keeps only row numbers and one sort
      * key per title.
      */
+    /**
+     * T-108 (F46): a Browse list whose page could not be read (a reload replaced the database meanwhile) is opened again from
+     * the database in the database mode, where the window in memory is not the whole list (before: the screen fell back to
+     * the window, or to an empty category, for every later sort and filter). [retry] = pages failed so far on this screen;
+     * after [MAX_REOPEN] the window is used. The memory mode keeps its old path after the first failure.
+     */
+    fun openFromDb(retry: Int, dbMode: Boolean): Boolean = retry == 0 || (dbMode && retry <= MAX_REOPEN)
+
+    const val MAX_REOPEN = 3
+
     fun needsPass(w: Want): Boolean =
         orderOf(w.sort) == null || w.ratingFilter || w.yearFilter || w.genre || w.country ||
             w.hideAdult || w.hideBroken || w.ignored || w.privateWhole
@@ -410,4 +420,13 @@ object BrowseDbLogic {
     fun checkLine(titles: Int, diff: Int, full: Boolean): String =
         "Browse database check: $titles titles, " + (if (full) "all compared" else "count and first $CHECK_HEAD compared") +
             ", same as list: " + (if (diff < 0) "yes" else "no (position ${diff + 1}), old path used")
+
+    /**
+     * T-108 (F54): a filter that lets the first title of every [key] through, and every title without a key, as
+     * [TopRatedLogic.collapse] does for one list, but across the pages a category preview reads one after the other.
+     */
+    fun <T> firstPerKey(key: (T) -> String?): (T) -> Boolean {
+        val seen = HashSet<String>()
+        return { t -> key(t)?.let { seen.add(it) } ?: true }
+    }
 }

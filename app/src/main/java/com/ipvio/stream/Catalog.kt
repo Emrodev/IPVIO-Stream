@@ -270,6 +270,25 @@ class Catalog private constructor(
      */
     fun window(hidden: Set<String>, refs: Set<String>, budget: Long, reuse: Map<String, Item> = emptyMap()): WindowSet? {
         if (!serves(hidden)) return null
+        // T-108 (F53): the rows are chosen in their own step, so the window's per-title objects are garbage before the cards
+        // are read (a debug build keeps every local of a function alive until it returns)
+        val pick = windowRows(hidden, refs, budget) ?: return null
+        val rows = pick.rows
+        val items = ArrayList<Item>(rows.size)
+        var from = 0
+        while (from < rows.size) {
+            val to = minOf(from + CatalogLogic.MAX_ARGS, rows.size)
+            // T-108 (F41): an equal item of the shown list is taken instead of the new card (the new one is garbage at once)
+            val got = cards(IntArray(to - from) { rows[from + it].toInt() })
+            if (reuse.isEmpty()) items.addAll(got) else for (n in got) items.add(reuse[n.id]?.takeIf { it == n } ?: n)
+            from = to
+            if (Mem.heapTight(0.85)) { Runtime.getRuntime().gc(); if (Mem.heapTight(0.85)) return null }
+        }
+        return WindowSet(items, pick.total, pick.dropped, pick.bytes, pick.read)
+    }
+
+    /** F10/F53: the rows of the window for [hidden] ([CatalogModeLogic.Window.picked]), or null when the heap gets tight. */
+    private fun windowRows(hidden: Set<String>, refs: Set<String>, budget: Long): CatalogModeLogic.Picked? {
         val langs = hiddenLangs(hidden).toList()
         val refRows = HashSet<Long>()
         for (chunk in CatalogLogic.chunks(refs)) {
@@ -290,18 +309,7 @@ class Catalog private constructor(
                 }
             }
         }
-        val rows = w.rows()
-        val items = ArrayList<Item>(rows.size)
-        var from = 0
-        while (from < rows.size) {
-            val to = minOf(from + CatalogLogic.MAX_ARGS, rows.size)
-            // T-108 (F41): an equal item of the shown list is taken instead of the new card (the new one is garbage at once)
-            val got = cards(IntArray(to - from) { rows[from + it].toInt() })
-            if (reuse.isEmpty()) items.addAll(got) else for (n in got) items.add(reuse[n.id]?.takeIf { it == n } ?: n)
-            from = to
-            if (Mem.heapTight(0.85)) { Runtime.getRuntime().gc(); if (Mem.heapTight(0.85)) return null }
-        }
-        return WindowSet(items, w.total, w.dropped, w.bytes, read)
+        return w.picked(read)
     }
 
     // ------------------------------------------------------------------ T-108e: Browse

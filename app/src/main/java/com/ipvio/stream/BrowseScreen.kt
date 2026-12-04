@@ -492,7 +492,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         // T-108e: the paged list of the return from the detail page is kept with its page cache (S6); only for the same request
         if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) return@produceState
         value = withContext(Dispatchers.Default) {
-            val paged = if (dbRetry == 0) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused, {
+            // T-108 (F46): the database mode opens the list from the (new) database again after a page failed
+            val paged = if (BrowseDbLogic.openFromDb(dbRetry, PlaylistStore.dbKey != null)) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused, {
                 filterAndSort(req.items, key).map { it.id }
             }, pass = { passOf(key, req.db?.category == null) }, lang = key.lang) else null
             paged ?: run {

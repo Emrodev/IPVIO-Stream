@@ -236,6 +236,9 @@ internal object BrowseFacetsDb {
     /** The last result, so the filter choices and the language choices of one list read the database once. */
     @Volatile private var last: Triple<Any, Long, Result>? = null
 
+    /** T-108 (F53): forgets the kept result (its cards and the previous database's object) before a reload. */
+    fun clear() { last = null }
+
     fun read(c: Context, db: BrowseDbReq): Result? {
         if (PlaylistStore.dbKey == null) return null
         val key = listOf(db, PlaylistStore.hiddenNow, PlaylistStore.dbKey)
@@ -269,6 +272,9 @@ internal object CatCounts {
     @Volatile private var done: List<Done> = emptyList()
     private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
     @Volatile private var running = false
+
+    /** T-108 (F53): forgets the counts kept for the previous database before a reload (counted again after it). */
+    fun clear() { done = emptyList() }
 
     /** The counts of [kind] for the current state, or null when not counted yet. */
     fun get(cat: Catalog, kind: Kind): Map<Int, Int>? {
@@ -318,10 +324,12 @@ internal object CatCounts {
         val shown = PlaylistStore.shownFilter()
         val out = ArrayList<Item>(n)
         var end = ids.size
+        // T-108 (F54): the same film from several entries with one TMDB id is shown once (TopRatedLogic.collapse, as the old path)
+        val once = BrowseDbLogic.firstPerKey<Item> { TopRatedLogic.keyOf(it.tmdb, MetaRepo.cached(it)?.tmdbId ?: 0, it.kind == Kind.SERIES) }
         // newest first; titles the in-memory filters leave out are skipped (read a little more than needed)
         while (end > 0 && out.size < n) {
             val from = maxOf(0, end - n)
-            out.addAll(cat.cards(ids.copyOfRange(from, end)).asReversed().filter(shown))
+            out.addAll(cat.cards(ids.copyOfRange(from, end)).asReversed().filter { shown(it) && once(it) })
             end = from
         }
         return out.take(n)

@@ -175,6 +175,9 @@ object CatalogModeLogic {
         /** F10: the row numbers of the kept rows ([offerRow]) in row order. */
         fun rows(): LongArray = kept().map { it.row }.toLongArray()
 
+        /** F53: [rows] and the numbers of the window, [read] = rows offered from the database. */
+        fun picked(read: Int): Picked = Picked(rows(), total.copyOf(), dropped, bytes, read)
+
         /** Bytes the kept movies and series take (estimate). */
         val bytes: Long get() = used[0] + used[1]
     }
@@ -335,4 +338,57 @@ object CatalogModeLogic {
      * list; database mode: the window), the same reason as D7.
      */
     fun cleanup(enabled: Boolean, dbValid: Boolean, gzExists: Boolean): Boolean = enabled && dbValid && gzExists
+
+    // ------------------------------------------------------------------ T-108 review 2026-12-04 (F44–F53)
+
+    /**
+     * F44: after a successful load the new list is shown (not only its EPG addresses and category order taken over) when its
+     * ids differ from the list shown before the load ([sameIds]), when no stored list was shown ([usedCache]), when the
+     * language choice or the mode changed, or when the shown list was reduced for the reload ([slimmed], F36). Before, an
+     * unchanged playlist had the same ids as before the reduction, so the reduced list (live channels and the user's titles)
+     * stayed on screen until the next start.
+     */
+    fun showAfterLoad(sameIds: Boolean, usedCache: Boolean, sameHidden: Boolean, sameMode: Boolean, slimmed: Boolean): Boolean =
+        !sameIds || !usedCache || !sameHidden || !sameMode || slimmed
+
+    /**
+     * F49: the quick scan and the language question run before the parse when the user asked for the question ([wantAsk]) or
+     * no language was chosen yet ([unchosen]) and the database mode is not decided yet ([useDb]). A question the user asked
+     * for is asked in the database mode too (before: a playlist forced into the database mode, or one that stays there
+     * (R5), was parsed again from the start without the question).
+     */
+    fun askFirst(useDb: Boolean, wantAsk: Boolean, unchosen: Boolean): Boolean = (!useDb || wantAsk) && (wantAsk || unchosen)
+
+    /**
+     * F51 (R5 at a cold start): a playlist that was in the database mode last time ([marker] of the stored window) and whose
+     * shown languages still do not fit ([bytes] = the stored or shown language sizes) goes straight into the database mode,
+     * without first reading the whole list into memory (minutes on a weak device). Unknown sizes: no shortcut.
+     */
+    fun stillTooBig(marker: Long, bytes: Map<String, Long>, hidden: Set<String>, budget: Long): Boolean =
+        marker != 0L && bytes.isNotEmpty() && LoadLogic.estimate(bytes, hidden) > budget
+
+    /**
+     * F50: the load stopped because the device storage is full (episodes moved to storage, the database writer): the
+     * existing "not enough free storage" message, not "too big for this device's memory" (which also asked for languages
+     * at the next load and postponed the next update).
+     */
+    fun noSpace(): PlaylistError = PlaylistError(PlaylistLogic.NO_SPACE)
+
+    /**
+     * F47: the TV guide is read again after a database-mode reload when it was freed ([freedChannels] > 0) or when a guide
+     * load was running and had to stop ([wasLoading]; nothing was on screen yet, but the guide must still come back).
+     */
+    fun guideRestart(freedChannels: Int, wasLoading: Boolean): Boolean = freedChannels > 0 || wasLoading
+
+    /**
+     * F53: the window read again with the whole budget after a reload that had to use a quarter of it (the parse's leftovers
+     * were still in memory) replaces the shown list only when it keeps more titles ([read] against [shown]).
+     */
+    fun topUpBetter(read: Int, shown: Int): Boolean = read > shown
+
+    /**
+     * F53: the rows a [Window] chose ([Window.picked]) and its numbers, without the window: its per-title objects can be
+     * collected before the cards of the rows are read (the cards then have that memory).
+     */
+    class Picked(val rows: LongArray, val total: IntArray, val dropped: Int, val bytes: Long, val read: Int)
 }
