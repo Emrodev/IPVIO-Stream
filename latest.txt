@@ -1,9 +1,25 @@
-commit: d4566bce40a962f004bef1762c678d8b05e2444c
-RESULT: BUILD FAILED
+commit: 9b17a4ecf5c4ed793a418b8ea9882d13d922c1a5
+script exit code: 0
+script output (last lines):
+APK: app/build/outputs/apk/debug/app-debug.apk
+Installing and clearing the test app's data ...
+Phase 1 (about 20-30 minutes on the weak emulator) ...
+  11:45:42  1/6 adding the playlist
+  11:51:23  2/6 waiting for the TV guide
+  11:51:59  4/6 reload
+  12:03:08  5/6 reload, cancelled while reading
+  12:10:23  phase 1 done: FAIL
+Restart, phase 2 (about 3 minutes) ...
+  12:10:23  phase 1 done: FAIL
+  12:10:46  restart: watching for a download (90 s)
+  timeout after 900 s
+
+(no result lines: see the report)
+
+Report: autotest-report-20261204-1325.txt  -> send this file.
+
+==================================================
 
 
-ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
-
-Please set the JAVA_HOME variable in your environment to match the
-location of your Java installation.
+==================================================
 
