@@ -1,13 +1,16 @@
-Last update: 2026-12-04 (T-132 planned: TV guide after a database-mode reload). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-04 (T-132 implemented on `feature/T-108-playlist-database`: TV guide after a database-mode reload). Read `CLAUDE.md` first, then this file.
 
-## UPDATE 2026-12-04 – T-132 planned (option A chosen), plan waits for approval, not implemented
+## UPDATE 2026-12-04 – T-132 implemented (maintainer approved option A), not device tested
 
 Automatic device test (T-110) phase 1 failed in 2 of 21 checks: after a reload and after a cancelled reload the guide stayed
 at 67 of 2,920 channels. Cause from the code: the stored guide copy is read under the 70 % heap check, stops early, and is read
 again only 3 times in 90 s while `topUpLater` fills the memory (F42). The stored file stays complete (the restart reads it
 in full). Plan: `docs/tasks/T-132-guide-after-reload-read-again.md` (longer retry schedule in `EpgCacheLogic`, retry loop in
 `Epg.kt` only for reads that stopped for memory). Plan committed on `claude/charming-turing-9fg6nb` (from
-`feature/T-108-playlist-database` 20cb773); the implementation goes onto `feature/T-108-playlist-database`. Still wanted: the
+`feature/T-108-playlist-database` 20cb773); the implementation goes onto `feature/T-108-playlist-database`. Implemented on `feature/T-108-playlist-database` (maintainer order): `EpgCacheLogic.kt`, `Epg.kt`, `EpgCacheLogicTest` 14/14,
+behaviour check 161 markers 0 missing, T-108 row F59. Next: the PC watcher runs the automatic test; check the report in
+`device-reports` (both guide checks of phase 1 must pass). If the guide still stays short ("still read only in part after N
+tries" in Diagnostics): option B in the T-132 file (needs approval). Still wanted: the
 `Guide:` / `Database mode:` lines of the phase-1 reload from `autotest-console.txt`. Next free task ID: **T-133** (T-111 to
 T-131 are used on the `ui/*` branches).
 

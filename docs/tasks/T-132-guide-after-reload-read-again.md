@@ -1,6 +1,6 @@
 # T-132 – TV guide after a database-mode reload: keep reading the stored copy until it is complete
 
-Status: **planned (maintainer chose option A on 2026-12-04), waiting for approval of this plan, not implemented.**
+Status: **implemented on `feature/T-108-playlist-database` (plan approved by the maintainer on 2026-12-04), not device tested.**
 Branch: plan on `claude/charming-turing-9fg6nb` (from `feature/T-108-playlist-database` 20cb773). The implementation goes onto
 `feature/T-108-playlist-database`, the branch the automatic device test (T-110) watches.
 Depends on: T-108 (database mode, F37, F42, F43, F47), T-110 (automatic device test). Follow-up option B (below) only if this
@@ -77,7 +77,7 @@ reload, inside the new tries; a separate start from `PlaylistStore` would add a 
 - **Cost of a try:** one read of the stored copy (914 ms at the restart above) and at most one forced collection (`GcGate`,
   at most every 5 s). About 12 tries in 15 min, each after a quiet moment (`Calm.await`). Ends as soon as the guide is complete.
 - **A new start meanwhile** (other playlist, reload, `release`) cancels the job: the loop checks `isActive` as before.
-- EPG is a protected area (CLAUDE.md section 5): implementation only after the maintainer approves this plan.
+- EPG is a protected area (CLAUDE.md section 5): the maintainer approved this plan on 2026-12-04.
 
 ## Option B (only if A is not enough, needs its own approval)
 
@@ -107,4 +107,13 @@ By hand (emulator 512 MB, test build):
 
 ## Test results
 
-None yet (planned).
+- JVM: `EpgCacheLogicTest` 14/14 passed (4 new), compiled with kotlinc 2.0.21 together with `EpgCacheLogic`, `CatchupLogic`,
+  `EpgMatchLogic`, `LangTagLogic`, `ParentalLogic` and a stub of `Kind` (`Models.kt` needs Android). Not run with Gradle.
+- `Epg.kt`: syntax check with kotlinc, no syntax errors (the type errors come from the missing Android classpath). CI builds it.
+- Behaviour check: 161 markers, 0 missing (new marker in B-062). B-031 and B-062 test steps: not run (device only).
+- Device: not tested. The PC watcher (`t108-watch.sh`) runs the automatic test on this commit.
+
+## Implementation notes
+
+- As planned. Retry schedule: 11 tries at 30, 30, 30, 60, 60, 60, 120, 120, 120, 120, 120 s (870 s in total).
+- `Calm.await()` waits at most `CalmLogic.START_WAIT_MAX_MS` per try, so key presses only delay a try, never stop it.

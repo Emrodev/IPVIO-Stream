@@ -145,14 +145,17 @@ object Xmltv {
                     runCatching { file.delete() }   // damaged or emptied: load from the network below
                 }
                 if (use == EpgCacheLogic.Use.ONLY_CACHE && d != null && d.urlsKey == uk && d.progs.isNotEmpty()) {
-                    // T-108 (F42): the read stopped for memory (right after a reload the heap is still full for a moment): read
-                    // the stored copy again later, up to 3 times, and show it when it has more channels. A copy stored as cut
-                    // stays cut (3 extra reads, then nothing more).
+                    // T-108 (F42), T-132: the read stopped for memory (right after a reload the heap is still full, and a
+                    // database-mode reload fills it again with the whole window about 30 s later): read the stored copy
+                    // again for about 15 min ([EpgCacheLogic.retryDelayMs]), each try after a quiet moment, and show it when
+                    // it has more channels. A copy stored as cut but read in full is not read again (it is not `stopped`).
                     var cur: EpgCacheLogic.Data = d
                     var tries = 0
-                    while (cur.truncated && tries < 3) {
+                    while (cur.stopped) {
+                        val wait = EpgCacheLogic.retryDelayMs(tries + 1) ?: break
                         tries++
-                        kotlinx.coroutines.delay(30_000L)
+                        kotlinx.coroutines.delay(wait)
+                        Calm.await()
                         val g2 = memGate()
                         val d2 = runCatching { file.inputStream().buffered(1 shl 16).use { EpgCacheLogic.read(it) { g2.tight(0.70) } } }.getOrNull() ?: break
                         if (!isActive || d2.urlsKey != uk) break
@@ -162,6 +165,7 @@ object Xmltv {
                         }
                         cur = d2
                     }
+                    if (cur.stopped && isActive) Diag.note("Guide: stored copy still read only in part after $tries tries, ${progs.size} channels (memory)")
                     return@launch
                 }
             } else if (use == EpgCacheLogic.Use.ONLY_CACHE) return@launch
