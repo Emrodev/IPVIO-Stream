@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New app language: Hebrew (עברית), with right-to-left layout as for Arabic. Settings > Language & region > App language. "Automatic (device)" also picks it on devices set to Hebrew. Movie and series info from TMDB comes in Hebrew, and Israeli guide IDs (.il) are matched to Hebrew channels. Machine-translated from the English texts and checked for placeholders; not reviewed by a native speaker yet. The on-screen keyboard has no Hebrew letters yet (T-110, B-047). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
+
 ## 1.5.5 (versionCode 21)
 
 - New app icon and TV banner: a remote with a play button and colour keys in a neon frame, with calmer keys and no glow around the remote. The banner shows the logo with "IPVIO". The same logo now also appears inside the app (sidebar, home screen, loading screen) (T-108). Not built, not device tested yet
