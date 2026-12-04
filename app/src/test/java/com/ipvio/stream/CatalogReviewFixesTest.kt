@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * T-108 review of 2026-12-04 (rows F44–F54 in `docs/tasks/T-108-playlist-database.md`): the decisions behind the fixes of
+ * T-108 review of 2026-12-04 (rows F44–F55 in `docs/tasks/T-108-playlist-database.md`): the decisions behind the fixes of
  * the reload, the language question, storage errors, the TV guide, Browse and the window after a reload.
  */
 class CatalogReviewFixesTest {
@@ -22,6 +22,16 @@ class CatalogReviewFixesTest {
         assertTrue(CatalogModeLogic.showAfterLoad(sameIds = true, usedCache = false, sameHidden = true, sameMode = true, slimmed = false))
         assertTrue(CatalogModeLogic.showAfterLoad(sameIds = true, usedCache = true, sameHidden = false, sameMode = true, slimmed = false))
         assertTrue(CatalogModeLogic.showAfterLoad(sameIds = true, usedCache = true, sameHidden = true, sameMode = false, slimmed = false))
+    }
+
+    @Test
+    fun theMarkerFollowsTheNewDatabaseOfADatabaseModePlaylistAtOnce() {
+        // F45: database-mode playlist, its database just replaced: the next start shows the stored window with the new one
+        assertTrue(CatalogModeLogic.markEarly(window = true, marker = 42L))
+        // memory mode until now: the stored whole list stays in the memory mode until the load ends
+        assertFalse(CatalogModeLogic.markEarly(window = true, marker = 0L))
+        // memory-mode load (the test build's probe database): never
+        assertFalse(CatalogModeLogic.markEarly(window = false, marker = 42L))
     }
 
     @Test

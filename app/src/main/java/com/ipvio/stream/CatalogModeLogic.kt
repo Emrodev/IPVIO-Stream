@@ -387,6 +387,13 @@ object CatalogModeLogic {
     fun topUpBetter(read: Int, shown: Int): Boolean = read > shown
 
     /**
+     * T-108 (F45): the mode marker is moved to the new database right after it was written ([window] = a database-mode load)
+     * only when the playlist was in the database mode before ([marker] != 0): the stored window is then shown with the new
+     * database. A playlist that was in the memory mode keeps marker 0 until its load ends (its stored whole list is no window).
+     */
+    fun markEarly(window: Boolean, marker: Long): Boolean = window && marker != 0L
+
+    /**
      * F53: the rows a [Window] chose ([Window.picked]) and its numbers, without the window: its per-title objects can be
      * collected before the cards of the rows are read (the cards then have that memory).
      */

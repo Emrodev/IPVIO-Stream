@@ -932,23 +932,29 @@ object PlaylistStore {
      * T-108 (F53): the window after a reload had to be read with a quarter of the budget (the parse's leftovers were still in
      * memory, F38). Once the list is shown and the remote has been quiet for a while, the whole window is read again from the
      * database (the titles in memory are reused, F41) and shown and stored when it keeps more titles, so this session and the
-     * next start have the same window as after a first load. Background; skipped while a load runs or when the playlist changed.
+     * next start have the same window as after a first load. Background. The read does not hold the load lock (a playlist
+     * switch, a filter change or a load would be refused meanwhile): a load that starts stops it at its next check, and the
+     * result is used only when the shown list did not change in the meantime.
      */
     private fun topUpLater(c: Context, u: String) {
         val app = c.applicationContext
         refScope.launch {
             runCatching {
-                kotlinx.coroutines.delay(TOP_UP_DELAY_MS)
+                delay(TOP_UP_DELAY_MS)
                 Calm.await()
-                if (primaryUrl != u || dbKey == null || !loadLock.tryLock()) return@launch
+                if (primaryUrl != u || dbKey == null || loadLock.isLocked) return@launch
+                val cat = catalog(app) ?: return@launch
+                val hidden = shownHidden
+                val now = primaryItems
+                val t0 = SpeedLog.now()
+                val ws = cat.window(hidden, userRefs(app), budget(), now.associateBy { it.id }) { loadLock.isLocked }
+                if (ws == null || !CatalogModeLogic.topUpBetter(ws.items.size, now.size) || !loadLock.tryLock()) {
+                    Diag.note("Database mode: whole window read again, not used (" + (ws?.items?.size ?: "memory tight or a load started") + ")")
+                    return@launch
+                }
                 try {
-                    val cat = catalog(app) ?: return@launch
-                    val hidden = shownHidden
-                    val now = primaryItems
-                    val t0 = SpeedLog.now()
-                    val ws = cat.window(hidden, userRefs(app), budget(), now.associateBy { it.id })
-                    if (ws == null || !CatalogModeLogic.topUpBetter(ws.items.size, now.size) || primaryUrl != u) {
-                        Diag.note("Database mode: whole window read again, not used (" + (ws?.items?.size ?: "memory tight") + ")")
+                    if (primaryUrl != u || primaryItems !== now || shownHidden != hidden) {
+                        Diag.note("Database mode: whole window read again, not used (the list changed meanwhile)")
                         return@launch
                     }
                     writeCache(app, u, ws.items, primaryEpg, primaryOrder, langCounts, langBytes, hidden)
@@ -1626,11 +1632,13 @@ object PlaylistStore {
             val t1 = SpeedLog.now()
             val epg = epgFor(url, parsed.epgUrls)
             if (cw.finish(parsed, hidden, epg, all, LangVersions.pref())) {
-                // F45: the new database replaced the previous one: the stored list belongs to it from now on. Before, the marker
-                // was written only at the end of the load, so a load that failed after this point (no window fitting, the
-                // category order, the system ending the app) left a marker of the old database, and the next start rebuilt
-                // the database from the older stored whole list (minutes) instead of showing the stored list.
-                if (window != null) setDbMarker(c, url, cw.stamp)
+                // F45: the new database replaced the previous one of a database-mode playlist: the stored window is shown with
+                // it from now on (as the restore of F36 does in this session). Before, the marker was written only at the end of
+                // the load, so a load that failed after this point (no window fitting, the category order, the system ending
+                // the app) left the marker of the replaced database, and the next start rebuilt the database from the older
+                // stored whole list (minutes) instead of showing the stored list. A playlist in the memory mode until now keeps
+                // its marker (0): its stored whole list stays in the memory mode, as before.
+                if (CatalogModeLogic.markEarly(window != null, dbMarker(c, url))) setDbMarker(c, url, cw.stamp)
                 SpeedLog.since("S7", "database written", t1 - cw.insertMs, window?.total?.sum() ?: parsed.items.size)
                 if (window == null) {
                     // T-108c: size, rows and read test in Diagnostics (background); T-108d: live channels compared with this list

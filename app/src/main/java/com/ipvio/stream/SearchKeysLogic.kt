@@ -207,30 +207,38 @@ object SearchKeysLogic {
             val col = IntArray(qb.size + 1)
             // T-108 (F33): with at most k edits one of k + 1 pieces of the search text stays whole (pigeonhole), so a key
             // that contains none of them cannot be a hit; the distance table is computed only for the others. Same hits.
-            val pieces = pieces(qb, k + 1)
+            val pieces = textPieces(n, k + 1)
             val hits = ArrayList<Fuzzy>()
+            // one key: the distance when the key is not an exact hit and long enough (as SearchIndex)
+            fun check(s: Section, buf: ByteArray, base: Int, i: Int) {
+                val a = s.start(i) - base
+                val e = s.end(i) - base
+                val d: Int
+                val len: Int
+                if (ascii && isAscii(buf, a, e)) {
+                    len = e - a
+                    if (len < n.length - k || indexOf(buf, a, e, qb) >= 0) return
+                    d = approxDist(qb, buf, a, e, col)
+                } else {
+                    val key = String(buf, a, e - a, Charsets.UTF_8)
+                    len = key.length
+                    if (len < n.length - k || key.contains(n)) return
+                    d = SearchIndex.approxDist(n, key)
+                }
+                if (d <= k) hits.add(Fuzzy(d, len, s.rowid(i).toLong(), s.kind))
+            }
+            // T-108 (F56): one scan over the key bytes finds the keys that hold a piece (a table of the pieces' first bytes, as
+            // the exact pass); only those are checked. The pieces are whole characters as UTF-8 bytes, which appear in a key's
+            // bytes exactly when the characters appear in its text, so keys and search texts in any script are filtered. Same
+            // hits; before, every key was scanned 4 to 5 times, and keys or search texts with other letters than a–z got the
+            // whole distance table for every key.
+            val first = BooleanArray(256)
+            pieces?.forEach { first[it[0].toInt() and 0xFF] = true }
             for (s in keys.sections) {
                 if (s.kind != 1 && s.kind != 2) continue
                 eachChunk(s) { buf, base, from, to ->
-                    for (i in from until to) {
-                        val a = s.start(i) - base
-                        val e = s.end(i) - base
-                        val asciiKey = ascii && isAscii(buf, a, e)
-                        val d: Int
-                        val len: Int
-                        if (asciiKey) {
-                            len = e - a
-                            if (len < n.length - k || indexOf(buf, a, e, qb) >= 0) continue
-                            if (pieces.none { indexOf(buf, a, e, it) >= 0 }) continue
-                            d = approxDist(qb, buf, a, e, col)
-                        } else {
-                            val key = String(buf, a, e - a, Charsets.UTF_8)
-                            len = key.length
-                            if (len < n.length - k || key.contains(n)) continue
-                            d = SearchIndex.approxDist(n, key)
-                        }
-                        if (d <= k) hits.add(Fuzzy(d, len, s.rowid(i).toLong(), s.kind))
-                    }
+                    if (pieces != null) eachWithPiece(s, buf, base, from, to, pieces, first) { i -> check(s, buf, base, i) }
+                    else for (i in from until to) check(s, buf, base, i)
                 }
             }
             // as SearchIndex: by distance, then key length, then list order (stable); at most FUZZY_MAX
@@ -293,10 +301,46 @@ object SearchKeysLogic {
         }
     }
 
-    /** [q] cut into [parts] pieces of nearly equal length (none empty while [q] has at least [parts] bytes). */
-    internal fun pieces(q: ByteArray, parts: Int): List<ByteArray> {
-        val p = parts.coerceIn(1, maxOf(1, q.size))
-        return (0 until p).map { i -> q.copyOfRange(i * q.size / p, (i + 1) * q.size / p) }
+    /**
+     * T-108 (F56): calls [block] with every key of `from until to` that contains one of [pieces] (each key once, in order);
+     * [first] marks the pieces' first bytes. One pass over the bytes; after a hit the scan jumps to the next key. A piece never
+     * holds the line break between two keys, so a hit lies inside one key.
+     */
+    private inline fun eachWithPiece(
+        s: Section, buf: ByteArray, base: Int, from: Int, to: Int, pieces: List<ByteArray>, first: BooleanArray, block: (Int) -> Unit
+    ) {
+        val endAll = (if (to < s.n) s.start(to) else s.len) - base
+        var row = from
+        var i = s.start(from) - base
+        while (i < endAll) {
+            if (!first[buf[i].toInt() and 0xFF] || !pieceAt(buf, i, endAll, pieces)) { i++; continue }
+            while (row + 1 < to && s.start(row + 1) - base <= i) row++
+            block(row)
+            if (++row >= to) return
+            i = s.start(row) - base
+        }
+    }
+
+    private fun pieceAt(b: ByteArray, i: Int, end: Int, pieces: List<ByteArray>): Boolean {
+        for (p in pieces) {
+            if (i + p.size > end) continue
+            var k = 0
+            while (k < p.size && b[i + k] == p[k]) k++
+            if (k == p.size) return true
+        }
+        return false
+    }
+
+    /**
+     * [n] cut into [parts] pieces of nearly equal length (in characters, a cut never splits a surrogate pair), each as UTF-8
+     * bytes; null when a piece would be empty (then every key is checked). For an ASCII text the pieces are its bytes cut
+     * as in F33.
+     */
+    internal fun textPieces(n: String, parts: Int): List<ByteArray>? {
+        val p = parts.coerceIn(1, maxOf(1, n.length))
+        val cut = IntArray(p + 1) { i -> (i * n.length / p).let { c -> if (c in 1 until n.length && Character.isLowSurrogate(n[c])) c + 1 else c } }
+        if ((0 until p).any { cut[it] >= cut[it + 1] }) return null
+        return (0 until p).map { n.substring(cut[it], cut[it + 1]).toByteArray(Charsets.UTF_8) }
     }
 
     private fun isAscii(b: ByteArray, from: Int, to: Int): Boolean {

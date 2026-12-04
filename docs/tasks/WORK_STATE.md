@@ -9,14 +9,19 @@ handoff). **No pull request, no merge, nothing on `dev` or `main`** (maintainer 
 
 ### Progress of the new session (2026-12-04, updated with every commit)
 - Review of the whole branch against `main` (code review at the highest level plus own review of memory, cancel and error
-  paths, threads, recovery). Fixed with JVM tests: **F44–F54** (rows in the T-108 task file; test class
+  paths, threads, recovery). Fixed with JVM tests: **F44–F56** (rows in the T-108 task file; test class
   `CatalogReviewFixesTest`). F53 is open item 2 below (window after a reload): fewer leftovers while the window is read, and a
   background read of the whole window 30 s after a reload that had to use the quarter budget.
 - Local JVM run (Kotlin 2.0.21 from the Gradle cache, pure files only): 955 tests OK. Android files are compiled only by CI.
 - Not fixed (low impact, noted for the report): Browse in the database mode applies the parental / ignored-category filters
   after the duplicate merge (the old path filters first; differs only when a hidden category holds a duplicate of a shown title);
   a missing search keys file gives an empty search until the next load.
-- Next: F40–F43 check, speed items (search without a hit, first page after a reload, rank step), green CI run, report.
+- F40–F43 checked in the code: F40 fine (loads take the lock with `tryLock`, so the restore's `job = null` only touches its
+  own load); F41, F42, F43 as described. The check found **F55** (the F53 background read held the load lock) and F45 was
+  narrowed to playlists already in the database mode.
+- Speed: **F56** search typo pass in one scan (host: searches without a hit 6–9 times faster, same hits).
+- CI: run 47296638816 green on 1c4d718 (F44–F54).
+- Next: first page after a reload, rank step, green CI run, report.
 
 ### What T-108 is
 Database mode for very large playlists: the playlist is written into a SQLite database (`CatalogWriter`, `Catalog`,

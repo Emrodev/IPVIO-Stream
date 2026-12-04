@@ -268,11 +268,13 @@ class Catalog private constructor(
      * order), read from the database: one pass over the row numbers, dates and episode counts of the shown languages, then
      * the kept rows as cards with episodes. Null when this file cannot serve [hidden] or the heap gets tight. Background only.
      */
-    fun window(hidden: Set<String>, refs: Set<String>, budget: Long, reuse: Map<String, Item> = emptyMap()): WindowSet? {
+    fun window(
+        hidden: Set<String>, refs: Set<String>, budget: Long, reuse: Map<String, Item> = emptyMap(), stop: () -> Boolean = { false }
+    ): WindowSet? {
         if (!serves(hidden)) return null
         // T-108 (F53): the rows are chosen in their own step, so the window's per-title objects are garbage before the cards
         // are read (a debug build keeps every local of a function alive until it returns)
-        val pick = windowRows(hidden, refs, budget) ?: return null
+        val pick = windowRows(hidden, refs, budget, stop) ?: return null
         val rows = pick.rows
         val items = ArrayList<Item>(rows.size)
         var from = 0
@@ -283,12 +285,16 @@ class Catalog private constructor(
             if (reuse.isEmpty()) items.addAll(got) else for (n in got) items.add(reuse[n.id]?.takeIf { it == n } ?: n)
             from = to
             if (Mem.heapTight(0.85)) { Runtime.getRuntime().gc(); if (Mem.heapTight(0.85)) return null }
+            if (stop()) return null   // F53: a load started (the background read of the whole window gives way)
         }
         return WindowSet(items, pick.total, pick.dropped, pick.bytes, pick.read)
     }
 
-    /** F10/F53: the rows of the window for [hidden] ([CatalogModeLogic.Window.picked]), or null when the heap gets tight. */
-    private fun windowRows(hidden: Set<String>, refs: Set<String>, budget: Long): CatalogModeLogic.Picked? {
+    /**
+     * F10/F53: the rows of the window for [hidden] ([CatalogModeLogic.Window.picked]), or null when the heap gets tight or
+     * [stop] says so (checked every 20,000 rows).
+     */
+    private fun windowRows(hidden: Set<String>, refs: Set<String>, budget: Long, stop: () -> Boolean): CatalogModeLogic.Picked? {
         val langs = hiddenLangs(hidden).toList()
         val refRows = HashSet<Long>()
         for (chunk in CatalogLogic.chunks(refs)) {
@@ -305,7 +311,7 @@ class Catalog private constructor(
                     val row = c.getLong(0)
                     w.offerRow(row, kind, c.getLong(2), if (c.isNull(3)) 0 else c.getInt(3), row in refRows)
                     // F34: decide on the live heap (System.gc() does not collect on Android, the use includes garbage)
-                    if (++read % 20_000 == 0 && Mem.heapTight(0.80)) { Runtime.getRuntime().gc(); if (Mem.heapTight(0.80)) return null }
+                    if (++read % 20_000 == 0 && (stop() || Mem.heapTight(0.80) && run { Runtime.getRuntime().gc(); Mem.heapTight(0.80) })) return null
                 }
             }
         }

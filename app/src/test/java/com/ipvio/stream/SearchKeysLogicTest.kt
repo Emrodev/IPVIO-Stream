@@ -89,8 +89,49 @@ class SearchKeysLogicTest {
                 assertEquals(q, m, k.find(q).movies.toList())
                 assertEquals(q, s, k.find(q).series.toList())
             }
-            assertEquals(3, SearchKeysLogic.pieces("abcdef".toByteArray(), 3).size)
-            assertEquals("ab|cd|ef", SearchKeysLogic.pieces("abcdef".toByteArray(), 3).joinToString("|") { String(it) })
+            assertEquals(3, SearchKeysLogic.textPieces("abcdef", 3)!!.size)
+            assertEquals("ab|cd|ef", SearchKeysLogic.textPieces("abcdef", 3)!!.joinToString("|") { String(it) })
+        } finally { dir.deleteRecursively() }
+    }
+
+    /**
+     * T-108 (F56): the one-scan piece filter keeps exactly the hits of the search index, also for keys and search texts with
+     * other letters than a–z (Cyrillic, Arabic, Greek, emoji next to Latin words and years).
+     */
+    @Test
+    fun typoPassInEveryScriptEqualsTheSearchIndex() {
+        val dir = Files.createTempDirectory("keys").toFile()
+        try {
+            val r = Random(23)
+            val vocab = listOf("москва", "любовь", "война", "город", "ذهب", "مدينة", "ηλιος", "θαλασσα", "batman", "matrix", "smile", "interstellar")
+            val items = List(4_000) { i ->
+                // emoji only in the titles: a random edit of a search text could cut one in half (not a text anyone types)
+                val t = List(1 + r.nextInt(3)) { vocab[r.nextInt(vocab.size)] }.joinToString(" ") + (if (r.nextBoolean()) " ${1950 + i % 70}" else " HD") +
+                    (if (i % 5 == 0) " 😀" else "")
+                Item("$i", if (i % 3 == 0) Kind.SERIES else Kind.MOVIE, t, null, "u", null, "g")
+            }
+            val f = write(items, dir, 9L)
+            for (mapped in listOf(false, true)) {
+                val k = SearchKeysLogic.open(f, 9L, mapped)!!
+                val rq = Random(5)
+                repeat(250) {
+                    val w = StringBuilder(vocab[rq.nextInt(vocab.size)])
+                    repeat(1 + rq.nextInt(2)) {
+                        val p = rq.nextInt(w.length)
+                        val ch = "абвгдежзиклмнопрстуxyzقمن"[rq.nextInt(25)]
+                        when (rq.nextInt(3)) { 0 -> w.setCharAt(p, ch); 1 -> if (w.length > 4) w.deleteCharAt(p); else -> w.insert(p, ch) }
+                    }
+                    val q = w.toString()
+                    val (m, s) = expect(items, q)
+                    assertEquals("$q mapped=$mapped", m, k.find(q).movies.toList())
+                    assertEquals("$q mapped=$mapped", s, k.find(q).series.toList())
+                }
+            }
+            // a cut never splits an emoji (two UTF-16 units); a piece that would be empty means: no filter
+            assertEquals(listOf("ab", "😀", "cde"), SearchKeysLogic.textPieces("ab😀cde", 3)!!.map { String(it, Charsets.UTF_8) })
+            assertEquals(listOf("a😀", "bc"), SearchKeysLogic.textPieces("a😀bc", 2)!!.map { String(it, Charsets.UTF_8) })   // cut moved past the pair
+            assertEquals(null, SearchKeysLogic.textPieces("😀", 2))
+            assertEquals(listOf("мос", "ква"), SearchKeysLogic.textPieces("москва", 2)!!.map { String(it, Charsets.UTF_8) })
         } finally { dir.deleteRecursively() }
     }
 
