@@ -1,6 +1,6 @@
 Last update: 2026-12-04 (T-132 implemented on `feature/T-108-playlist-database`: TV guide after a database-mode reload). Read `CLAUDE.md` first, then this file.
 
-## UPDATE 2026-12-04 – T-132 implemented (maintainer approved option A), not device tested
+## UPDATE 2026-12-04 – T-132 implemented (option A), automatic test on 9b17a4e: not solved (heap stays above 70 %), option B needs approval
 
 Automatic device test (T-110) phase 1 failed in 2 of 21 checks: after a reload and after a cancelled reload the guide stayed
 at 67 of 2,920 channels. Cause from the code: the stored guide copy is read under the 70 % heap check, stops early, and is read

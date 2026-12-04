@@ -111,7 +111,17 @@ By hand (emulator 512 MB, test build):
   `EpgMatchLogic`, `LangTagLogic`, `ParentalLogic` and a stub of `Kind` (`Models.kt` needs Android). Not run with Gradle.
 - `Epg.kt`: syntax check with kotlinc, no syntax errors (the type errors come from the missing Android classpath). CI builds it.
 - Behaviour check: 161 markers, 0 missing (new marker in B-062). B-031 and B-062 test steps: not run (device only).
-- Device: not tested. The PC watcher (`t108-watch.sh`) runs the automatic test on this commit.
+- Device (automatic test on 9b17a4e, 2026-12-04, emulator 268 MB heap): **not solved.** Phase 1 FAIL 2 of 21 (same two
+  guide checks, 67 of 2,920 channels after 300 s); phase 2 FAIL 1 of 5 ("restart: guide there", 1,335 channels). The report on
+  `device-reports` was empty because a second emulator broke adb during phase 2; the result files were copied from the
+  emulator by hand.
+- Reading of that run: the reload used the whole budget at once (163,796 titles, no quarter, so `topUpLater` did not run);
+  `stored copy used, 67 channels` at 11:58:10 and no `read again` line in the 6 min until the next reload: every retry stopped
+  at the same point, the heap stays above 70 % with that window in memory. After the restart the same (1,335 channels, no
+  `read again` line; `Database live test … not read (memory check)` also says the heap is full). Option A does not help on this
+  device; option B is needed.
+- Side effect of A in the test: `Xmltv.busy` stays true while the retries run (up to 15 min), and the phase 2 check
+  `guideOk()` waits for `!busy`; before A it would have passed with 1,335 channels (it checks only for more than 0).
 
 ## Implementation notes
 
