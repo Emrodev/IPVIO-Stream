@@ -286,7 +286,7 @@ fun ClockSample(modifier: Modifier = Modifier) {
     Box(
         modifier.width(220.dp).height(84.dp).clip(shape)
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF3A5A8C), Color(0xFFB07A3C), Color(0xFF1E3A2F))))
-            .border(1.dp, Color(0x33FFFFFF), shape),
+            .border(1.dp, DS.Overlay3, shape),
         contentAlignment = Alignment.Center
     ) { ClockText() }
 }

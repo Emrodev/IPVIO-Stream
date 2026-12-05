@@ -107,7 +107,7 @@ fun LiveBanner(item: Item?, title: String, number: Int, epg: List<EpgEntry>, mod
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             Box(
-                Modifier.size(84.dp).clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x33FFFFFF)),
+                Modifier.size(84.dp).clip(RoundedCornerShape(DS.RadiusM)).background(DS.Overlay3),
                 contentAlignment = Alignment.Center
             ) {
                 if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
@@ -121,7 +121,7 @@ fun LiveBanner(item: Item?, title: String, number: Int, epg: List<EpgEntry>, mod
                     Text(raw = true, text = title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     item?.quality?.takeIf { it.isNotBlank() }?.let {
                         Text(raw = true, text = it, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0x40FFFFFF)).padding(horizontal = 8.dp, vertical = 2.dp))
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(DS.GlassLine).padding(horizontal = 8.dp, vertical = 2.dp))
                     }
                 }
                 if (nowE != null) {
@@ -130,7 +130,7 @@ fun LiveBanner(item: Item?, title: String, number: Int, epg: List<EpgEntry>, mod
                         Text(raw = true, text = nowE.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         Text("${hhmm(nowE.start)}–${hhmm(nowE.end)}", color = PT.T2, fontSize = 17.sp, style = TNUM, maxLines = 1)
                     }
-                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)).background(Color(0x40FFFFFF))) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)).background(DS.GlassLine)) {
                         Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(Accent1))
                     }
                 } else {
