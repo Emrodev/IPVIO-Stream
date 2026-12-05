@@ -4,13 +4,13 @@ Last update: 2026-12-05 (handoff for a new T-108 chat). Read `CLAUDE.md` first, 
 
 **Branch:** `feature/T-108-playlist-database` (head b066346 + this handoff). **Pull request:**
 [#215](https://github.com/Emrodev/IPVIO-Stream/pull/215) into `dev`, **draft**. **No release** (maintainer order 2026-12-04:
-"nicht releasen", the fix goes to the affected users first). `dev` already holds 1.5.5 (version bump and notes merged in #213),
+do not release, the fix goes to the affected users first). `dev` already holds 1.5.5 (version bump and notes merged in #213),
 but `main` is not merged: the last GitHub release is still v1.5.4.
 
 ### Done on 2026-12-04 (this chat)
 1. **T-132** (`docs/tasks/T-132-guide-after-reload-read-again.md`): after a database-mode reload the TV guide stayed at 67 of
    2,920 channels. Option A (stored guide read again for about 15 min, `EpgCacheLogic.retryDelayMs`, only for reads that
-   stopped for memory) did not help: with 163,796 titles in memory the heap stayed above 70 %. Option B (maintainer "mach b"):
+   stopped for memory) did not help: with 163,796 titles in memory the heap stayed above 70 %. Option B (ordered by the maintainer):
    below 400 MB of heap the database-mode window gets half the budget (`CatalogModeLogic.windowBudget`, `GUIDE_ROOM_SHARE`),
    so the guide fits. `budget()` itself is unchanged. Test build: phase 2 now needs a guide that is not cut.
    **Automatic device test on 13945ae: PASS 21/21 and 5/5** (guide 2,920/2,920 after reload, cancel and restart; window
