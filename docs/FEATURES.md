@@ -81,8 +81,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 |---|---|---|---|---|
 | Backup and restore (`ipvio_backup.json`) | `Backup.kt` | yes | unknown | Backup JSON keys are protected (CLAUDE.md, section 5) |
 | Google Drive backup and sync | `DriveSync.kt` (329 lines), `DriveLogic.kt`, `DriveUi.kt` | yes | no | Back in the code since 1.4.2 according to CLAUDE.md. Scope `drive.file`. See [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md) |
-| Updates via GitHub Releases | `AppUpdate.kt`, `Updater.kt`, `UpdateCard.kt`, `UpdateVerify.kt` | yes | unknown | Verified by Android signature. No hash check |
-| Update card on first start | `UpdateCard.kt`, `UpdateCardLogic.kt` | yes | unknown | T-014, T-025 |
+| Updates via GitHub Releases | `AppUpdate.kt`, `UpdateVerify.kt` | yes | unknown | Only by hand: Settings > About > App update. No automatic check, prompt or bell entry since T-133 |
 
 ## Languages
 
