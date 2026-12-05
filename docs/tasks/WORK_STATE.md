@@ -1,6 +1,72 @@
 Last update: 2026-12-05 (handoff for a new T-108 chat). Read `CLAUDE.md` first, then this file.
 
 
+
+## HANDOFF 2026-12-05 – load speed of very large playlists (read this first in the new "load speed" chat)
+
+**Scope of the new chat: only the time to load (read) a very large playlist.** Nothing else.
+
+**Branch:** `claude/t108-database-performance-input-jsicf2` (from `feature/T-108-playlist-database`, PR #215 into `dev`, draft;
+this branch is NOT merged into the T-108 branch yet). Task file: `docs/tasks/T-134-fast-test-build-and-diagnostics-phone-page.md`
+(all measurements and decisions). Background: `docs/tasks/T-108-playlist-database.md` (database mode, ADR 0007).
+
+**Goal (maintainer):** first load of a list with up to 500,000 titles in **at most 5 minutes** on a Fire TV Stick 4K.
+
+**Test list and device:** Xtream `get.php` list, 563 MB, 297,656 titles, 1,428,867 episodes (1,830,345 entries); Fire TV Stick
+4K, heap 384 MB, memory budget 236 MB, 1,669 MB RAM. The list goes into the database mode (too big for memory).
+
+**How to measure:** CI builds `ipvio-stream-fasttest` (build type `fasttest`: R8, not debuggable, debug key, app ID
+`com.ipvio.stream.test`; `BuildConfig.DEBUG` false, so it behaves like the user app). Start the build with
+`gh api -X POST repos/emrodev/ipvio-stream/actions/workflows/build.yml/dispatches -f ref=<branch>`. The maintainer downloads the
+artifact on the PC (Drive upload from a cloud session is limited to 10 MB; the APK is 23 MB), adds the list, and sends the
+Settings > Diagnostics report (the "Speed", "Database" and "Database mode" lines).
+
+**Measurements (fast build, from the start of the download):**
+
+| Step | d025bce | 66fb470 |
+|---|---|---|
+| Download | 82 s | 65 s |
+| Xtream category names (network, before the parse) | 39 s | 39 s |
+| Counting pass ("list checked") | 122 s | skipped |
+| List read and parsed (without insert) | 249 s | 248 s |
+| Insert | 50 s | 49 s |
+| Ranks: sort passes / update / orders | 53 / 6.4 / 0.8 s | 89 / 6.2 / 0.9 s (64 MB cursor window, reverted) |
+| Indexes | 12.5 s | 12.5 s |
+| Stored list written | 18 s | 17.5 s |
+| App start to first titles | 693 s | 579 s |
+
+The debug test build was only about 10 % slower than the fast build (parse 387 s, insert 91 s): the build type is not the cause.
+
+**Done:** counting pass skipped when the downloaded file is over 1.5 × the budget and nobody asked for the language question
+(`CatalogModeLogic.skipCheck`, −2 min). **Tried and reverted:** a 64 MB cursor window for the large reads (sort passes got
+slower). **Built, not measured yet:** commit 7529b0b (CI run 47508785646) with the log line "Database sort passes: title first
+row …, title all …, memory sorts …, merge first row …, merge all …" (`CatalogLogic.sortPassLine`, `CatalogWriter.writeRanks`).
+
+**Facts from the code and host measurements:**
+- SQLite itself is fast: the whole write (insert, both sorted passes, rank update, indexes) of 297,000 rows takes about 2.5 s on
+  a PC (Python sqlite3); `cache_size` and `temp_store` made no difference there. On the stick the same steps take 120–160 s,
+  so the time is outside SQLite or specific to the device (**unknown** which).
+- The parse on the PC (JIT): 200,000 entries in 0.27 s; the stick needs 248 s for 1.83 M entries (about 100 × slower).
+- Reading runs on its own thread (`LinePump`), the gzip copy of the list (`TeeReader`, `FastGzip`) on that reader thread;
+  parsing and the database insert run on one thread (`M3uParser.parseStream` → `CatalogWriter.sink`).
+- `CatalogLogic.ranksDesc` sorts boxed `ArrayList<Int>` with a comparator (two sorts of about 240,000 rows).
+- Only 2 forced memory collections during the parse (`heapGate`), so garbage collection by the app is not the main cost.
+
+**Decided by the maintainer:** no parallel parsing (2026-12-05). The language question before loading is T-109 (separate).
+
+**Next steps, in order:**
+1. Get the maintainer's report for 7529b0b; read the "Database sort passes" line and fix the slow part (e.g. a primitive
+   sort in `ranksDesc` if "memory sorts" is large; if the SQL reads are slow, look at the query and the cursor).
+2. Parse while downloading (the parse reads the finished file today; download 65 s). Core change: plan first, approval.
+3. The 39 s of Xtream category requests between download and parse: check whether they can run during the download.
+4. Find out why the parse is about 100 × slower than on a PC (a timing split inside the parse: reading and decoding,
+   line split, entry parse, window, insert); only measured changes, Rule 0 (no step may get slower).
+Realistic without parallel parsing: about 6.5–7 min; under 5 min needs a faster parse or fewer languages (T-109).
+
+**Rules:** CLAUDE.md; English in the repository; every change with a JVM test where possible; record every device measurement
+in the T-134 task file; do not merge into `feature/T-108-playlist-database` or `dev` without the maintainer.
+Next free task ID: **T-135**.
+
 ## UPDATE 2026-12-05 – T-134: fast test build, load timing lines, Diagnostics phone page
 Branch `claude/t108-database-performance-input-jsicf2` (from `feature/T-108-playlist-database`, not merged into it yet).
 Build type `fasttest` (optimized, debug key, `.test` app ID) and its CI artifact `ipvio-stream-fasttest`; timing lines
