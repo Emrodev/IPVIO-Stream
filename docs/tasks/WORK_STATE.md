@@ -60,20 +60,28 @@ memory sorts 0.4 s, merge first row 2.1 s, merge all 32.3 s. One whole sorted ru
 the first cursor window, which fits Android re-running the query for every further 2 MB window. Why the 64 MB window was
 slower is **unknown**, so do not use a larger window again.
 
+**T-135 (2026-12-05, this branch, not device tested):** task file `docs/tasks/T-135-load-speed-regex-sort-passes-profile.md`.
+Finding: the counting pass of d025bce (122 s, almost empty heap) shows that the parse is slow per entry, not because of memory;
+every episode line ran 2 to 6 regular expressions, and on Android each one is a native ICU call. Done: hand-written forms of
+those patterns for plain ASCII (`ParseFastLogic`, UNSURE → the regular expression as before; byte-identical parse of a
+200,000-entry test list against 84eba72), sort passes sorted once into `temp.rank_pass` and read in 10,000-row blocks, ASCII
+fast path of `SearchIndex.norm`, category scan reads each category once, and a **load profile in the test builds** (stack
+samples every 50 ms of the loading and the reader thread, CPU, GC count and time, heap; lines "Load stats …" and "Profile …").
+Expected, not measured: sort passes 53 s → about 6 s; parse and insert lower by an unknown amount.
+
 **Next steps, in order:**
-1. Sort passes: write each sorted result once into a temporary table (`CREATE TEMP TABLE … AS SELECT … ORDER BY …`, one sort,
-   about 2 s), then read it in keyset blocks (`WHERE rowid > ? ORDER BY rowid LIMIT 20000`), so no window refill re-sorts.
-   Expected (not measured): sort passes 53 s → about 6–8 s. Same pattern may help the category counts (8.5 s when Movies opens,
-   `BrowseDbLogic.countSql`) and the window read. Measure with the existing "Database sort passes" line.
-2. Parse while downloading (the parse reads the finished file today; download 65 s). Core change: plan first, approval.
-3. The 39 s of Xtream category requests between download and parse: check whether they can run during the download.
-4. Find out why the parse is about 100 × slower than on a PC (a timing split inside the parse: reading and decoding,
-   line split, entry parse, window, insert); only measured changes, Rule 0 (no step may get slower).
-Realistic without parallel parsing: about 6.5–7 min; under 5 min needs a faster parse or fewer languages (T-109).
+1. Maintainer: fast build of this branch, first add of the large list, send every "Speed", "Database", "Load stats" and
+   "Profile" line. Record the numbers in the T-135 task file.
+2. From the profile: remove what dominates the parse (likely candidates: remaining regular expressions per movie in `clean`,
+   `YEAR`, `TitleText.title`; the spill of episodes; garbage collection if "Load stats parse memory" shows many seconds).
+3. Parse while downloading (download 65 s; the parse reads the finished file today). Core change: plan first, approval.
+4. The gap between download and parse: the new lines "list categories scanned" and "provider categories asked" show whether
+   the scan (a full read of the file) or the network takes the time; the scan could run during the download.
+Realistic without parallel parsing: unknown until the profile is in; under 5 min needs the parse well below 150 s.
 
 **Rules:** CLAUDE.md; English in the repository; every change with a JVM test where possible; record every device measurement
 in the T-134 task file; do not merge into `feature/T-108-playlist-database` or `dev` without the maintainer.
-Next free task ID: **T-135**.
+Next free task ID: **T-136**.
 
 ## UPDATE 2026-12-05 – T-134: fast test build, load timing lines, Diagnostics phone page
 Branch `claude/t108-database-performance-input-jsicf2` (from `feature/T-108-playlist-database`, not merged into it yet).
@@ -82,7 +90,7 @@ Build type `fasttest` (optimized, debug key, `.test` app ID) and its CI artifact
 Analysis of a user's architecture proposal and a writer pragma measurement: T-108 task file. Next: the maintainer measures
 the first load with the fast build on the Fire TV; then decide on parse during download, the check pass and T-109
 (target: at most 5 min). Open question: "settings wrap" (maintainer saw it implemented somewhere; not found by name).
-Next free task ID: **T-135**.
+Next free task ID: **T-136**.
 
 ## HANDOFF 2026-12-05 – T-108: where it stands (read this first in a new T-108 chat)
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Very large playlists load faster: entries are read with far fewer pattern searches (season and episode, language tags and quality words are found without regular expressions for plain text; same results), the playlist database sorts its title orders once instead of once per read block, and search keys of plain titles are made with less work (T-135). Not device tested yet
+- Test builds only: a load profile in Settings > Diagnostics > Log ("Load stats …", "Profile …") shows where a long playlist load spends its time (processor, memory clean-up, the busiest code), plus timing lines "list categories scanned" and "provider categories asked"; the app for users is unchanged (T-135)
 - Very large playlists load faster: a list far too big for the memory goes straight to the database without the counting pass first (measured on a Fire TV Stick 4K with a 563 MB list: app start to first titles 693 s → 579 s) (T-134)
 - Settings > Diagnostics > Log: the sort passes of the playlist database are split into their parts (numbers only) (T-134)
 - Fixed: Settings > Diagnostics, "Open on phone": the address shown on the TV opened a page that said "Input incomplete or invalid." It now opens the report page; after the code from the TV it shows the whole report to copy (T-134). Not device tested yet

@@ -89,7 +89,8 @@ parallel (2026-12-05).
 ## Measurement of the third round (maintainer, Fire TV Stick 4K, 2026-12-05, commit 7529b0b)
 
 App start to first titles 558 s. Sort passes 53.6 s: title first row 2.3 s, title all 20.9 s, memory sorts 0.4 s, merge
-first row 2.1 s, merge all 32.3 s. Category counts when Movies opens 8.5 s. Next step: see the handoff in `WORK_STATE.md`.
+first row 2.1 s, merge all 32.3 s. Category counts when Movies opens 8.5 s. Continued in T-135 (sort passes once, parser
+without per-entry regular expressions, load profile).
 
 ## Checks
 

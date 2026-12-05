@@ -44,11 +44,17 @@ object LoadLogic {
         val series = HashSet<String>()
         var group: String? = null
         var k = 0
+        // T-135: lines of one category follow each other: its name is made lower case once per run, not once per line
+        var lastRaw: String? = null
+        var lastNorm = ""
+        fun norm(g: String): String = if (g == lastRaw) lastNorm else normGroup(g).also { lastRaw = g; lastNorm = it }
         for (raw in lines) {
-            if (raw.startsWith("#EXTINF")) groupTitle(raw)?.let { all.add(normGroup(it)) }
+            // the category of an #EXTINF line is the same before and after trim (only spaces at the ends go): read it once
+            val rawGroup = if (raw.startsWith("#EXTINF")) groupTitle(raw)?.let { norm(it) }?.also { all.add(it) } else null
             if (++k % 20_000 == 0) check()
+            if (rawGroup != null) { group = rawGroup; continue }
             val l = raw.trim()
-            if (l.startsWith("#EXTINF")) { group = groupTitle(l)?.let { normGroup(it) }; continue }
+            if (l.startsWith("#EXTINF")) { group = groupTitle(l)?.let { norm(it) }; continue }
             if (l.isEmpty() || l.startsWith("#")) continue
             val g = group
             if (g != null) {

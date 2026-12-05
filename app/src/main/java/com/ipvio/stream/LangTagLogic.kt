@@ -133,12 +133,27 @@ object LangTagLogic {
 
     /** Language from an explicit tag in the (uncleaned) movie or series title, otherwise null. */
     fun detectTagged(name: String): String? {
-        TAG_START.find(name)?.let { m ->
-            val code = m.groupValues[1].uppercase()
-            val dash = m.groupValues[2].trim().let { it == "-" || it == "–" }
-            if (!(dash && code in WORDLIKE)) CODES[code]?.let { return it }
+        // T-135: plain ASCII is matched without the regular expressions (same groups, ParseFastLogicTest); this runs for
+        // every movie and episode line whose category names no language
+        val o = IntArray(4)
+        when (ParseFastLogic.tagStart(name, o)) {
+            ParseFastLogic.YES -> {
+                val code = name.substring(o[0], o[1]).uppercase()
+                val dash = name.substring(o[2], o[3]).trim().let { it == "-" || it == "–" }
+                if (!(dash && code in WORDLIKE)) CODES[code]?.let { return it }
+            }
+            ParseFastLogic.NO -> {}
+            else -> TAG_START.find(name)?.let { m ->
+                val code = m.groupValues[1].uppercase()
+                val dash = m.groupValues[2].trim().let { it == "-" || it == "–" }
+                if (!(dash && code in WORDLIKE)) CODES[code]?.let { return it }
+            }
         }
-        TAG_END.find(name)?.let { m -> CODES[m.groupValues[1].uppercase()]?.let { return it } }
+        when (ParseFastLogic.tagEnd(name, o)) {
+            ParseFastLogic.YES -> CODES[name.substring(o[0], o[1]).uppercase()]?.let { return it }
+            ParseFastLogic.NO -> {}
+            else -> TAG_END.find(name)?.let { m -> CODES[m.groupValues[1].uppercase()]?.let { return it } }
+        }
         return null
     }
 
@@ -147,7 +162,9 @@ object LangTagLogic {
      * for movies and series only from an explicit tag in the playlist's original name ("DE | …", "… [GER]").
      */
     fun of(group: String, title: String, live: Boolean): String =
-        if (ParentalLogic.isAdult(group, "")) ADULT
+        // T-135: an empty category is never adult (both patterns need a word), so the parser's per-entry call with an empty
+        // category skips the two regular expressions
+        if (group.isNotEmpty() && ParentalLogic.isAdult(group, "")) ADULT
         else detect(group) ?: (if (live) detect(title) else detectTagged(title)) ?: UNKNOWN
 
     /** Store hidden languages as text and read them again. */

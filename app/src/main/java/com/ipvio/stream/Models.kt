@@ -237,10 +237,31 @@ object M3uParser {
         if (k < 0) return null
         var from = k
         while (from > 0 && sepLike(name[from - 1])) from--
+        // T-135: plain ASCII from there on is matched without the regular expression (same groups, ParseFastLogicTest)
+        val o = IntArray(6)
+        val fast = ParseFastLogic.seasonEpisode(name, from, o)
+        if (fast == ParseFastLogic.NO) return null
+        if (fast == ParseFastLogic.YES) {
+            for (j in 0 until o[0]) if (lineBreak(name[j])) return null
+            return Se(listOf(name.substring(0, o[1]), name.substring(0, o[0]), name.substring(o[2], o[3]), name.substring(o[4], o[5])))
+        }
         val r = SE_REST.find(name, from) ?: return null
         // the old `(.*?)` could not pass a line break character: no match when one stands before (every later one has it too)
         for (j in 0 until r.range.first) if (lineBreak(name[j])) return null
         return Se(listOf(name.substring(0, r.range.last + 1), name.substring(0, r.range.first), r.groupValues[1], r.groupValues[2]))
+    }
+
+    /**
+     * T-135: the language code at the start of a name (`LANG`, "DE: …", "EN | …"), upper case, or null. Runs for every
+     * episode line; plain ASCII is matched without the regular expression.
+     */
+    internal fun langPrefix(name: String): String? {
+        val o = IntArray(2)
+        return when (ParseFastLogic.langPrefix(name, o)) {
+            ParseFastLogic.YES -> name.substring(o[0], o[1]).uppercase()
+            ParseFastLogic.NO -> null
+            else -> LANG.find(name)?.groupValues?.get(1)?.uppercase()
+        }
     }
 
     private fun sepLike(c: Char): Boolean = c == '.' || c == '_' || c == '-' || c.isWhitespace() || c == '\u0085'
@@ -304,15 +325,28 @@ object M3uParser {
         return false
     }
 
-    /** [groupMay] = [mayHaveQuality] of [group] (T-108 (F58): the parser keeps it per category instead of per line). */
-    private fun quality(name: String, group: String, groupMay: Boolean = mayHaveQuality(group)): String? {
+    /**
+     * [groupMay] = [mayHaveQuality] of [group] (T-108 (F58): the parser keeps it per category instead of per line).
+     * T-135: [groupLevel] = [levelOf] of [group], kept per category too (negative: not known yet). The three patterns used
+     * to run on "$name $group"; none of them can match across the space, so a pattern matches that text exactly when it
+     * matches the name or the category, and the result is the higher of the two levels (ParseFastLogicTest).
+     */
+    internal fun quality(name: String, group: String, groupMay: Boolean = mayHaveQuality(group), groupLevel: Int = -1): String? {
         if (!groupMay && !mayHaveQuality(name)) return null
-        val s = "$name $group"
+        val g = if (groupLevel >= 0) groupLevel else levelOf(group)
+        val level = if (g == 3) 3 else maxOf(g, levelOf(name))
+        return when (level) { 3 -> "4K"; 2 -> "FHD"; 1 -> "HD"; else -> null }
+    }
+
+    /** T-135: 3 = a 4K word, 2 = a full HD word, 1 = an HD word, 0 = none (plain ASCII without the regular expressions). */
+    internal fun levelOf(s: String): Int {
+        val fast = ParseFastLogic.qualityLevel(s)
+        if (fast >= 0) return fast
         return when {
-            Q4K.containsMatchIn(s) -> "4K"
-            QFHD.containsMatchIn(s) -> "FHD"
-            QHD.containsMatchIn(s) -> "HD"
-            else -> null
+            Q4K.containsMatchIn(s) -> 3
+            QFHD.containsMatchIn(s) -> 2
+            QHD.containsMatchIn(s) -> 1
+            else -> 0
         }
     }
 
@@ -609,6 +643,7 @@ object M3uParser {
         var memoBaseOf: String? = null; var memoBase = ""
         var memoVl: String? = null; var memoQ: String? = null; var memoGroup: String? = null; var memoLabel = ""
         var qGroupOf: String? = null; var qGroupMay = false   // T-108 (F58): quality word check of the last category
+        var qGroupLevel = -1   // T-135: quality level of the last category (-1: not known yet)
         val chk: (() -> Unit)? = if (spill == null) check else ({
             check?.invoke()
             if (spill.want) {
@@ -632,8 +667,11 @@ object M3uParser {
             }
             if (kd.kind == Kind.SERIES && part.isEmpty()) nEp++
             val group = pool.of(e.group)
-            if (group !== qGroupOf) { qGroupOf = group; qGroupMay = mayHaveQuality(group) }
-            val q = quality(e.name, e.group, qGroupMay)
+            if (group !== qGroupOf) { qGroupOf = group; qGroupMay = mayHaveQuality(group); qGroupLevel = -1 }
+            val q = if (!qGroupMay && !mayHaveQuality(e.name)) null else {
+                if (qGroupLevel < 0) qGroupLevel = levelOf(group)
+                quality(e.name, e.group, true, qGroupLevel)
+            }
             when (kd.kind) {
                 Kind.SERIES -> {
                     val m = kd.se
@@ -667,7 +705,7 @@ object M3uParser {
                     }
                     if (acc.done) return@entries
                     val num = m?.groupValues?.get(3)?.toIntOrNull() ?: (acc.total + 1)
-                    val vl = pool.ofOrNull(LANG.find(e.name)?.groupValues?.get(1)?.uppercase())
+                    val vl = pool.ofOrNull(langPrefix(e.name))
                     val label = if (vl === memoVl && q === memoQ && group === memoGroup) memoLabel
                     else pool.of(listOfNotNull(vl, q, group.take(18)).joinToString(" · ")).also { memoVl = vl; memoQ = q; memoGroup = group; memoLabel = it }
                     acc.add(season, num, pool.of(EpisodeTable.prefixOf(e.url)), e.url, label, q, vl)

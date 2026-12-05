@@ -279,6 +279,28 @@ object BrowseDbLogic {
     const val TITLE_PASS_SQL = "SELECT rowid, substr(merge_key, 1, instr(merge_key, char(1)) - 1) FROM item" +
         " WHERE kind IN (1, 2) ORDER BY kind, 2, rowid"
 
+    /**
+     * T-135: a sorted pass is sorted once into this temporary table (row number `n` in the sort order: rows inserted by an
+     * `INSERT … SELECT … ORDER BY` get ascending row numbers in that order), then read in blocks of [PASS_BLOCK] rows by
+     * row number. Each block fits one cursor window, so Android never runs the sorted query again for a further window
+     * (it did that about ten times per pass: 53 s on the Fire TV Stick 4K for two passes of 240,000 rows).
+     */
+    const val PASS_TABLE = "temp.rank_pass"
+
+    /** Rows per block of a [PASS_TABLE] read (about 1 MB of a 2 MB cursor window for the widest pass). */
+    const val PASS_BLOCK = 10_000
+
+    fun passDrop(): String = "DROP TABLE IF EXISTS $PASS_TABLE"
+
+    fun passCreate(cols: Int): String = "CREATE TABLE $PASS_TABLE(n INTEGER PRIMARY KEY, " + (1..cols).joinToString(", ") { "c$it" } + ")"
+
+    /** Fills [PASS_TABLE] from [select] (a sorted query of [cols] columns), in its order. */
+    fun passFill(cols: Int, select: String): String = "INSERT INTO $PASS_TABLE(" + (1..cols).joinToString(", ") { "c$it" } + ") " + select
+
+    /** The next block after row number [after]: the [cols] columns, then `n` (column index [cols]). */
+    fun passRead(cols: Int, after: Long): String =
+        "SELECT " + (1..cols).joinToString(", ") { "c$it" } + ", n FROM $PASS_TABLE WHERE n > $after ORDER BY n LIMIT $PASS_BLOCK"
+
     class TitlePass(rows: Int) {
         val tgrp = IntArray(rows + 1)
         private var n = 0

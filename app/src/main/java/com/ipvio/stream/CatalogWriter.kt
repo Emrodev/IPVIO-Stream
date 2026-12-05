@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteStatement
 import android.os.SystemClock
@@ -212,22 +213,18 @@ class CatalogWriter private constructor(
         // T-134: the sort passes split for the next device measurement (first row = Android counts every row and fills the
         // first cursor window, so it holds one whole run of the sorted query; the rest are the further windows)
         var titleFirst = -1L
-        db.rawQuery(BrowseDbLogic.TITLE_PASS_SQL, null).use { c ->
-            while (c.moveToNext()) {
-                if (titleFirst < 0) titleFirst = SystemClock.elapsedRealtime() - ts
-                val rid = c.getInt(0); titleRank[rid] = ++tn; tp.add(rid, c.getString(1))
-            }
+        sortedRows(BrowseDbLogic.TITLE_PASS_SQL, 2) { c ->
+            if (titleFirst < 0) titleFirst = SystemClock.elapsedRealtime() - ts
+            val rid = c.getInt(0); titleRank[rid] = ++tn; tp.add(rid, c.getString(1))
         }
         val tTitle = SystemClock.elapsedRealtime()
         val ranks = listOf(titleRank, CatalogLogic.ranksDesc(kindOf, addedOf, rows), CatalogLogic.ranksDesc(kindOf, yearOf, rows))
         val tSorts = SystemClock.elapsedRealtime()
         val mp = BrowseDbLogic.MergePass(rows)
         var mergeFirst = -1L
-        db.rawQuery(BrowseDbLogic.MERGE_PASS_SQL, null).use { c ->
-            while (c.moveToNext()) {
-                if (mergeFirst < 0) mergeFirst = SystemClock.elapsedRealtime() - tSorts
-                mp.add(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3) ?: "")
-            }
+        sortedRows(BrowseDbLogic.MERGE_PASS_SQL, 4) { c ->
+            if (mergeFirst < 0) mergeFirst = SystemClock.elapsedRealtime() - tSorts
+            mp.add(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3) ?: "")
         }
         langIds = mp.langs
         val tu = SystemClock.elapsedRealtime()
@@ -252,6 +249,29 @@ class CatalogWriter private constructor(
         // T-108 (F31): where the rank step spends its time, for the next device measurement (numbers only)
         Diag.note("Database ranks: sort passes ${tu - ts} ms, update ${to - tu} ms, stored orders ${SystemClock.elapsedRealtime() - to} ms")
         Diag.note(CatalogLogic.sortPassLine(titleFirst, tTitle - ts, tSorts - tTitle, mergeFirst, tu - tSorts))
+    }
+
+    /**
+     * T-135: every row of the sorted query [select] ([cols] columns) in its order, handed to [each]. The query is sorted once
+     * into a temporary table ([BrowseDbLogic.PASS_TABLE]) and read back in blocks by row number, so no further cursor window
+     * sorts again. The table is dropped afterwards in every case.
+     */
+    private inline fun sortedRows(select: String, cols: Int, each: (Cursor) -> Unit) {
+        db.execSQL(BrowseDbLogic.passDrop())
+        try {
+            db.execSQL(BrowseDbLogic.passCreate(cols))
+            db.execSQL(BrowseDbLogic.passFill(cols, select))
+            var last = 0L
+            while (true) {
+                var n = 0
+                db.rawQuery(BrowseDbLogic.passRead(cols, last), null).use { c ->
+                    while (c.moveToNext()) { each(c); last = c.getLong(cols); n++ }
+                }
+                if (n < BrowseDbLogic.PASS_BLOCK) break
+            }
+        } finally {
+            db.execSQL(BrowseDbLogic.passDrop())
+        }
     }
 
     /**

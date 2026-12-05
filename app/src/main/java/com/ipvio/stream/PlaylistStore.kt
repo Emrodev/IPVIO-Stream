@@ -821,7 +821,12 @@ object PlaylistStore {
             val t0 = SpeedLog.now()
             val f = cacheFile(c, url)
             val t = tmp(f)
-            BufferedOutputStream(FileOutputStream(t), 1 shl 16).use { PlaylistCacheIO.write(it, url, list, epg, order, counts, bytes, hidden) }
+            val prof = LoadProfile.start("stored list")   // T-135: test builds only
+            try {
+                BufferedOutputStream(FileOutputStream(t), 1 shl 16).use { PlaylistCacheIO.write(it, url, list, epg, order, counts, bytes, hidden) }
+            } finally {
+                prof?.finish(6)
+            }
             f.delete()
             t.renameTo(f)
             SpeedLog.since("S7", "stored list written", t0, list.size)   // T-108b
@@ -1166,8 +1171,10 @@ object PlaylistStore {
         if (groups.movies.isNotEmpty() || groups.series.isNotEmpty()) {
             // T-067: some providers put only part of their movies or series into get.php. Most of the provider's movie or
             // series categories missing from the list: load the whole list through the API (two small requests to check).
+            val ta = SpeedLog.now()   // T-135
             val vodApi = runCatching { api.vodCategoryNames(acct) }.getOrDefault(emptyList())
             val serApi = runCatching { api.seriesCategoryNames(acct) }.getOrDefault(emptyList())
+            SpeedLog.since("S7", "provider categories asked", ta, vodApi.size + serApi.size, "categories")
             val partial = LoadLogic.missingCategories(vodApi, groups.movies) || LoadLogic.missingCategories(serApi, groups.series)
             PlaylistDiag.log("vod", "get.php movie categories ${groups.movies.size}/${vodApi.size}, series ${groups.series.size}/${serApi.size}, partial=$partial")
             if (!partial) { Diag.note("$host: Xtream list (get.php) with movies or series"); return got }
@@ -1413,7 +1420,14 @@ object PlaylistStore {
     private fun scanOf(f: File, cs: Charset): LoadLogic.Scanned {
         val stamp = f.path + "|" + f.length() + "|" + f.lastModified()
         scanned?.let { if (it.first == stamp) return it.second }
-        val s = f.bufferedReader(cs).useLines { LoadLogic.scanGroups(it) { if (cancelled()) throw CancellationException("abgebrochen") } }
+        val t0 = SpeedLog.now()   // T-135: the scan is part of the gap between download and parse
+        val prof = LoadProfile.start("category scan")
+        val s = try {
+            f.bufferedReader(cs).useLines { LoadLogic.scanGroups(it) { if (cancelled()) throw CancellationException("abgebrochen") } }
+        } finally {
+            prof?.finish(6)
+        }
+        SpeedLog.since("S7", "list categories scanned", t0, s.all.size, "categories")
         scanned = stamp to s
         return s
     }
@@ -1626,11 +1640,13 @@ object PlaylistStore {
         }
         val keep: ((Item) -> Boolean)? = if (window != null) keepNone else null
         val t0 = SpeedLog.now()
+        val prof = LoadProfile.start("parse")   // T-135: test builds only
         val parsed = try {
             readFile(src, gz, cs, teeTo) { r ->
                 M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill, gate, askable = ask) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill)
             }
         } catch (e: Throwable) {
+            prof?.finish()
             cw?.abort()
             if (window != null && e is OutOfMemoryError) {
                 // F23: database mode: the heap ran out between two checks; free what this load holds and report it
@@ -1641,6 +1657,7 @@ object PlaylistStore {
             if (e is ParseStop && all) throw AllLangsFull()
             throw e
         }
+        prof?.finish()
         if (spill != null && spill.flushes > 0) Diag.note("Database mode: ${spill.moved} episodes kept in storage while reading (${spill.flushes} times)")
         if (window != null) Diag.note("Database mode: ${gate.forced} forced memory collections while reading")
         // T-108b: download time not included; time spent writing the database is left out, so the line stays comparable
@@ -1648,7 +1665,9 @@ object PlaylistStore {
         if (cw != null) {
             val t1 = SpeedLog.now()
             val epg = epgFor(url, parsed.epgUrls)
-            if (cw.finish(parsed, hidden, epg, all, LangVersions.pref())) {
+            val dbProf = LoadProfile.start("database")   // T-135: test builds only
+            val written = try { cw.finish(parsed, hidden, epg, all, LangVersions.pref()) } finally { dbProf?.finish(8) }
+            if (written) {
                 // F45: the new database replaced the previous one of a database-mode playlist: the stored window is shown with
                 // it from now on (as the restore of F36 does in this session). Before, the marker was written only at the end of
                 // the load, so a load that failed after this point (no window fitting, the category order, the system ending
