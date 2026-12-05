@@ -483,7 +483,7 @@ internal fun HubFavorites(feed: SportFeed.State, hub: HubCtx) {
     }
     if (SportHubFavs.isEmpty()) {
         HubEmpty(AIcon.StarOutline, "Noch keine Favoriten", "Merke dir Teams, Wettbewerbe, Spieler oder Sportarten. Sie erscheinen hier mit ihren Spielen.", "Sport entdecken",
-            Modifier) { hub.goTab(3, null) }
+            actionModifier = Modifier) { hub.goTab(3, null) }
         return
     }
     val all = (around.orEmpty() + feed.games.filter { SportHubFavs.isFavGame(it) }).associateBy { it.key }.values.map { SportFeed.latest[it.key] ?: it }

@@ -326,8 +326,7 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
             }
             Column(
                 // T-119 (DESIGN.md 4.3): numbers joined by a thin line; the rows between the steps are indented to the text
-            Modifier.drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (size.height - 48.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
-                Modifier.weight(1f),
+                Modifier.weight(1f).drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (size.height - 48.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Step(1, "Handy mit demselben WLAN verbinden wie dieses Gerät.")
