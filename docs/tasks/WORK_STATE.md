@@ -6,6 +6,9 @@ Last update: 2026-12-03 (redesign moved to its own branch `ui/redesign`; T-112, 
 ## UPDATE 2026-12-03 (stage B merged into `ui/redesign`)
 Packages 1 to 7b (T-114 to T-121) are merged into `ui/redesign` with merge commits; conflicts were only in the shared docs files and the ui-check baseline (all kept, baseline recomputed). Checks on the merged state: ui-check exit 0, behaviour check 112 markers 0 missing, protected check clean, english check only existing translation keys, syntax check of the 37 changed files shows no syntax or redeclaration error. Not built, not device tested. No pull request. Next free task ID: **T-122**, next behaviour entry **B-079**.
 
+## UPDATE 2026-12-05 (T-132, neon remote logo in the app)
+Branch `claude/determined-mayer-mwpaed`, task `docs/tasks/T-132-neon-logo-in-app.md`. The logo from the maintainer's screenshot is redrawn at 512 px (`docs/brand/make_neon_logo.py`) and replaces `ic_brand_mark.png` (sidebar, home, add playlist, picker). New `ic_brand_lockup.png` with a bold "IPVIO" (Inter Black) and `BrandLockup` on the loading screen. Behaviour register: B-086 text corrected, B-088 added. Checks: behaviour check 0 missing (132 markers), ui-check exit 0. Not built, not device tested. Open decisions: launcher icon, themed icon and TV banner still show the T-129 mark; sidebar collapsed bar uses the emblem only. Next free task ID: **T-133**, next behaviour entry **B-089**.
+
 ## UPDATE 2026-12-04 (T-131, stage C: open points)
 Branch `ui/stage-c-9-open-points` (from `ui/redesign`). Simple mode channel numbers (position in the row), grey error code for sports loads. Still open: loading screen counters (needs hooks in `PlaylistStore.kt`; do after the database branches are merged), active tab dot (no active tab). Next free task ID: **T-132**, next behaviour entry **B-088**.
 

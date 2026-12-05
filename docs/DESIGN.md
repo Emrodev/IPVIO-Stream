@@ -205,7 +205,8 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 - No other colours or gradients inside the mark.
 - Wordmark: "IPVIO" in Manrope bold, white on dark, next to the mark.
 - Monochrome (Android themed icon, small sizes): the body in one colour, the play stays a cut-out shape.
-- In code since T-129: the chosen mark in `res/drawable/ic_brand_mark.png`, `banner.png`, `ic_logo_fg.png`, `ic_logo_mono.png` and the legacy launcher icons, all rendered by `docs/brand/make_assets.py`. The wordmark is not Manrope (no new font): the banner uses Inter Bold.
+- In code since T-129: the chosen mark in `res/drawable/banner.png`, `ic_logo_fg.png`, `ic_logo_mono.png` and the legacy launcher icons, all rendered by `docs/brand/make_assets.py`. The wordmark is not Manrope (no new font): the banner uses Inter Bold.
+- **In-app mark replaced (T-132, 5 Dec 2026, maintainer request):** the in-app mark is the neon ring with a remote, coloured keys and a play button, rendered by `docs/brand/make_neon_logo.py` into `res/drawable/ic_brand_mark.png` (512 x 512, used by `BrandMark`) and `res/drawable/ic_brand_lockup.png` (emblem with a bold "IPVIO" in Inter Black, used by `BrandLockup` on the loading screen). Open decision: the launcher icons, the themed icon and the TV banner still show the remote mark from T-129; the maintainer decides whether they follow.
 
 ## 6. Rules for new code
 

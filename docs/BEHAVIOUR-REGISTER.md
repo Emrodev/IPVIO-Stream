@@ -511,7 +511,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-086 New logo in the icons, banner and loading screen (T-129)
 
-- Expected: the app icon, the themed icon, the TV banner and the mark on the loading screen show the remote mark with the round hole and the white play sign; the app still starts from the launcher and the banner shows on the TV home screen.
+- Expected: the app icon, the themed icon and the TV banner show the remote mark with the round hole and the white play sign; the app still starts from the launcher and the banner shows on the TV home screen. The in-app mark is replaced by B-088 (the launcher icons are not).
 - Marker: `def mark(px: int, mono: bool = False)` in `docs/brand/make_assets.py`
 - Marker: `<monochrome android:drawable="@drawable/ic_launcher_monochrome" />` in `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
 - Test steps: see `docs/tasks/T-129-design-stage-c-logo.md`.
@@ -523,4 +523,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `// T-131 (DESIGN.md 4.6): big channel number, name below.` in `app/src/main/java/com/ipvio/stream/Boomer.kt`
 - Marker: `@Volatile var lastError = ""` in `app/src/main/java/com/ipvio/stream/SportData.kt`
 - Test steps: see `docs/tasks/T-131-design-stage-c-open-points.md`.
+- Status: not device tested.
+
+### B-088 Neon remote logo in the app and the loading screen (T-132)
+
+- Expected: every in-app mark (sidebar, home screen, add playlist dialog, loading screen and the picker dialog) shows the neon ring with the remote and the coloured keys. The loading screen ("Loading playlist") shows that mark with the bold "IPVIO" wordmark next to it, pulsing while a load moves on, as before. Nothing else changes: the phone remote, the sidebar menu and the loading text behave as before.
+- Marker: `fun BrandLockup(modifier: Modifier = Modifier)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
+- Marker: `BrandLockup(Modifier.height(80.dp).alpha(if (moving) breathe else 1f))` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `STOPS = [` in `docs/brand/make_neon_logo.py`
+- Test steps: see `docs/tasks/T-132-neon-logo-in-app.md`.
 - Status: not device tested.
