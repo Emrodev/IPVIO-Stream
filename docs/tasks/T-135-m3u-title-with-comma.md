@@ -24,3 +24,6 @@ Data: movie and live IDs come from the address (`url.hashCode()`), series IDs fr
 3. A series with a comma in its name: whole title; "Continue watching" and "My list" entries of that series still open it and resume.
 4. Live TV: a channel with a comma in its name shows the whole name; favorites are unchanged.
 5. A title without a comma looks the same as before.
+
+## Results in the session (5 Dec 2026)
+`testDebugUnitTest`: 925 tests, 0 failures (6 new in `M3uNameLogicTest`). `assembleRelease`: OK (23.3 MB). Not device tested.
