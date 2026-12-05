@@ -81,7 +81,7 @@ reload, inside the new tries; a separate start from `PlaylistStore` would add a 
 
 ## Option B (implemented 2026-12-04 after the test of option A)
 
-Maintainer order "mach b" after the automatic test of 9b17a4e (see Test results).
+Maintainer order after the automatic test of 9b17a4e (see Test results).
 
 | File | Change | Reason |
 |---|---|---|
