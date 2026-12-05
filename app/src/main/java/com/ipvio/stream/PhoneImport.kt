@@ -22,6 +22,12 @@ class PhoneInput(
 
 /** Pure helper functions (testable, without Android). */
 object PhoneImportLogic {
+    /**
+     * T-134: path of the Diagnostics report page on the phone. The server of Settings > Diagnostics sets only [PhoneImport.crash],
+     * so the report must be opened here; `/transfer` needs [PhoneImport.backup] and answered "Input incomplete or invalid".
+     */
+    const val DIAG_PATH = "/crash"
+
     /** Splits "a=1&b=x%20y" into a map. */
     fun parseForm(body: String): Map<String, String> =
         body.split('&').filter { it.contains('=') }.associate {

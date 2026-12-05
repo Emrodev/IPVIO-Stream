@@ -79,6 +79,20 @@ android {
                 enable = true
             }
         }
+        // T-134: fast test build. Optimized like the release (R8, not debuggable, baseline profile used), but signed with the
+        // debug key and with the test app ID, so it installs next to the normal app without the release key. BuildConfig.DEBUG
+        // is false, so it behaves like the app for users (database mode only for lists too big for memory, no test probes,
+        // no automatic device test). Used to measure the real load time; never published as a release.
+        create("fasttest") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".test"
+            manifestPlaceholders["appLabel"] = "IPVIO Stream"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            optimization {
+                enable = true
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

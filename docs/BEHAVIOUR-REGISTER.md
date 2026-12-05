@@ -160,11 +160,12 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-020 Diagnostics: report to the phone; the log is one scroll area (T-079)
 
-- Expected: "Am Handy öffnen" starts the transfer page (address, QR code and code), where "Letzten Absturzbericht anzeigen" shows the whole report as text to copy.
+- Expected: "Open on phone" shows an address, a QR code and a code. The address opens the report page on the phone; after the code from the TV it shows the whole report as text to copy (T-134; before, the address opened the transfer page, which this server does not offer, and the phone said "Input incomplete or invalid.").
   The log is one focus stop: Down and Up scroll it, and at the end or the top the focus leaves the box.
 - Marker: `PhoneImport { }.apply { crash = { phoneDiagReport(ctx) } }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `if (down && scroll.value >= scroll.maxValue) false` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Test steps: Settings > Diagnostics: "Am Handy öffnen", scan the QR code on the phone, open "Letzten Absturzbericht anzeigen": the whole report is there. On the TV, Down reaches the log box in a few presses and scrolls to the end.
+- Marker: `PhoneImportLogic.DIAG_PATH` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: Settings > Diagnostics: "Open on phone", scan the QR code on the phone (same Wi-Fi), type the code from the TV and press "Show": the whole report is there. On the TV, Down reaches the log box in a few presses and scrolls to the end.
 - Status: not device tested.
 
 ### B-010 Trakt sign-in on the phone: the login link opens in its own tab
@@ -385,7 +386,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-046 Settings > Diagnostics: "Speed" timing lines, numbers only (T-108b)
 
-- Expected: Settings > Diagnostics > Log shows lines starting with "Speed" for app start to first titles (once per start), category list filtered and sorted, search index built, search, list read and parsed, stored list written, language choice applied (and, in the test build, database written). They contain numbers only: never an address, a title or a search text. Nothing else changes.
+- Expected: Settings > Diagnostics > Log shows lines starting with "Speed" for app start to first titles (once per start), category list filtered and sorted, search index built, search, list downloaded (T-134), list checked (T-134, only when the languages are counted first), list read and parsed, stored list written, language choice applied, database written (database mode). They contain numbers only: never an address, a title or a search text. Nothing else changes.
 - Marker: `SpeedLog.firstTitles(items.size)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `SpeedLog.since("S7", "list read and parsed"` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `SpeedLog.since("S4", "search", t0` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`

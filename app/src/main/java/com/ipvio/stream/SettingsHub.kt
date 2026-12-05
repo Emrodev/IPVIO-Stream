@@ -979,7 +979,7 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
 private fun DiagPage(ctx: Context) {
     val lines = diagReportLines(ctx)
     val shown = lines.filter { it.first != "Log" || it.second.isNotEmpty() }
-    // T-079: the report to the phone uses the transfer page of "Auf ein anderes Gerät übertragen" (its report entry shows the whole report)
+    // T-079: the report to the phone; T-134: the address opens the report page itself (PhoneImportLogic.DIAG_PATH)
     var serving by remember { mutableStateOf(false) }
     val ip = remember { PhoneImport.localIp() }
     val server = remember { PhoneImport { }.apply { crash = { phoneDiagReport(ctx) } } }
@@ -1005,7 +1005,7 @@ private fun DiagPage(ctx: Context) {
             if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = Color(0xFFFFB86B), fontSize = 16.sp)
             else {
                 Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
-                val addr = "http://$ip:${server.port}/transfer"
+                val addr = "http://$ip:${server.port}" + PhoneImportLogic.DIAG_PATH   // T-134: was /transfer (404 on this server)
                 Text(addr, color = Accent2, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 QrWithLabel(addr)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

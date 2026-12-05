@@ -29,3 +29,12 @@ jobs:
         with:
           name: ipvio-stream-debug
           path: app/build/outputs/apk/debug/*.apk
+      # T-134: fast test build (optimized like a release, debug key, test app ID) to measure the real load time
+      - name: Build fast test APK
+        env:
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+        run: ./gradlew --no-daemon assembleFasttest
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ipvio-stream-fasttest
+          path: app/build/outputs/apk/fasttest/*.apk

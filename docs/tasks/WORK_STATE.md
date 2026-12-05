@@ -1,5 +1,15 @@
 Last update: 2026-12-05 (handoff for a new T-108 chat). Read `CLAUDE.md` first, then this file.
 
+
+## UPDATE 2026-12-05 – T-134: fast test build, load timing lines, Diagnostics phone page
+Branch `claude/t108-database-performance-input-jsicf2` (from `feature/T-108-playlist-database`, not merged into it yet).
+Build type `fasttest` (optimized, debug key, `.test` app ID) and its CI artifact `ipvio-stream-fasttest`; timing lines
+"list downloaded" and "list checked"; Diagnostics "Open on phone" opens the report page (`/crash`, was `/transfer` = 404).
+Analysis of a user's architecture proposal and a writer pragma measurement: T-108 task file. Next: the maintainer measures
+the first load with the fast build on the Fire TV; then decide on parse during download, the check pass and T-109
+(target: at most 5 min). Open question: "settings wrap" (maintainer saw it implemented somewhere; not found by name).
+Next free task ID: **T-135**.
+
 ## HANDOFF 2026-12-05 – T-108: where it stands (read this first in a new T-108 chat)
 
 **Branch:** `feature/T-108-playlist-database` (head b066346 + this handoff). **Pull request:**

@@ -1328,6 +1328,7 @@ object PlaylistStore {
         extra.forEach { (k, v) -> rb.header(k, v) }
         phase = if (offset > 0) "Download wird fortgesetzt …" else "Verbindung zum Server wird aufgebaut …"
         bytesRead = offset; totalBytes = -1L; downloadDone = false
+        val td = SpeedLog.now()   // T-134
         val cl = client.newCall(rb.build())
         call = cl
         try {
@@ -1382,6 +1383,8 @@ object PlaylistStore {
         // Without a size the end of a cut-off download looks normal: check the end of the file
         val cut = lastUnsized && LoadLogic.tailLooksCut(tailOf(part))
         PlaylistDiag.log("download", "bytes=${part.length()} sized=${!lastUnsized} tailCut=$cut")
+        // T-134: download time, so the load time can be split into download, check, parse and database (MB, no address)
+        SpeedLog.since("S7", "list downloaded", td, ((part.length() - offset) / 1_000_000L).toInt(), "MB")
         if (cut) {
             part.delete(); info.delete()   // start from the beginning on the next attempt
             throw IncompleteDownload()
@@ -1543,7 +1546,9 @@ object PlaylistStore {
             val size = if (gz) src.length() * 12 else src.length()
             if (wantAsk || size > budget) {
                 phase = "Playlist wird geprüft …"
+                val ts = SpeedLog.now()   // T-134
                 val scan = readFile(src, gz, cs, null) { r -> M3uParser.scanStream(r, guard()) }
+                SpeedLog.since("S7", "list checked (languages counted)", ts)
                 val over = LoadLogic.estimate(scan.bytes, hidden) > budget
                 if (!wantAsk && over && dbAllowed) {
                     useDb = true

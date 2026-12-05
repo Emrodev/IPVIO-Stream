@@ -144,4 +144,21 @@ class PhoneImportTest {
         assertTrue(scripts.isNotEmpty())
         for (js in scripts) assertEquals(js.count { it == '{' }, js.count { it == '}' })
     }
+
+    /** T-134: the Diagnostics server (only the report set) opens the report page at the address the TV shows. */
+    @Test fun diagnosticsAddressOpensTheReportPage() {
+        val pi = PhoneImport { }
+        pi.crash = { "report line" }
+        assertTrue(pi.start())
+        try {
+            val form = rawRequest(pi.port, "GET " + PhoneImportLogic.DIAG_PATH, ByteArray(0))
+            assertTrue(form, form.startsWith("HTTP/1.1 200"))
+            assertTrue(form.contains("name=\"code\""))
+            val report = rawRequest(pi.port, "GET " + PhoneImportLogic.DIAG_PATH + "?code=" + pi.code, ByteArray(0))
+            assertTrue(report.startsWith("HTTP/1.1 200"))
+            assertTrue(report.contains("report line"))
+            // the old address: this server has no transfer page
+            assertTrue(rawRequest(pi.port, "GET /transfer", ByteArray(0)).startsWith("HTTP/1.1 404"))
+        } finally { pi.stop() }
+    }
 }
