@@ -163,5 +163,11 @@ per stage.
 
 ## Test results
 
-- T-109a (5 Dec 2026, on `integration/1.6`, not built, not device tested): script detection `LangTagLogic.detectScript` and its use in `LangTagLogic.of` (behaviour B-090); JVM tests `LangScriptTest.kt`. Not run here: Gradle/JVM test run (no Android SDK). Open in T-109a: grouping extension, search key, selection model, migration of a hidden "?", measurement on the maintainer's category names.
-- T-109b, T-109c, T-109d: not started.
+- T-109a (5 Dec 2026, `integration/1.6`, not built, not device tested):
+  - Script detection `LangTagLogic.detectScript`, used in `LangTagLogic.of` (behaviour B-090); tests `LangScriptTest.kt`.
+  - Pure logic `ContentChoiceLogic.kt`: folders (prefix, then first word from two categories on), search key without accents (every word must match), selection model (dropped categories, select all and none on what is visible, folder state), stored form (URL-encoded, comma separated). Tests `ContentChoiceLogicTest.kt`.
+  - Not run here: the JVM tests (no Android SDK and no Kotlin compiler set up in this session). To be run in Android Studio / CI.
+  - Open in T-109a: measurement of the grouping on the maintainer's category names (562 MB list), and the one-time migration of a hidden "?" (decision 4).
+- T-109b (screens, texts in 14 languages): not started. Needs the screens on the device.
+- T-109c (load flow, parser hook in the IPTV core): not started. Needs a device test with the maintainer's list.
+- T-109d (Xtream, only chosen categories): not started. Needs its own approval.

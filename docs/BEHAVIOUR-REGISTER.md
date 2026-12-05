@@ -735,3 +735,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `if (f) DS.FocusFill else Color(0x59FFFFFF), shape)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `val Live = DS.Error` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
 - Test steps (not device tested): see `docs/tasks/T-138-player-look.md`.
+
+### B-092 Content choice logic: folders, search and selection (T-109a, no screen yet)
+
+- Expected: no user-visible change yet. Pure logic only: the choice screens (T-109b) and the load flow (T-109c) are not built.
+- Marker: `fun folders(names: List<String>, minSize: Int = 2)` in `app/src/main/java/com/ipvio/stream/ContentChoiceLogic.kt`
+- Test steps: not applicable until T-109b.
