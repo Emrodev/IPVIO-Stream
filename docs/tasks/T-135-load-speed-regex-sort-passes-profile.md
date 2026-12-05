@@ -78,8 +78,9 @@ meta data; "app CPU" counts every thread of the app (reader, garbage collection,
 ## Test steps (maintainer)
 
 1. CI run of this branch: artifact `ipvio-stream-fasttest`; uninstall the old test app if Android refuses the install.
-2. Add the same large playlist (first add). Afterwards Settings > Diagnostics > "Open on phone" (or the Log): send every line
-   starting with "Speed", "Database", "Load stats" and "Profile".
+2. Add the same large playlist (first add). Afterwards Settings > Diagnostics > "Open on phone": send the whole log of the
+   load with the times of the lines (about 150 lines: "Speed", "Database", "Load stats", "Profile" and the lines between them;
+   the times show the about 55 s of the last measurement that no step line covers).
 3. Open a series with many episodes, Movies sorted A–Z and "Newly added": same as before (titles, order, episodes).
 
 ## Measurement

@@ -70,8 +70,9 @@ samples every 50 ms of the loading and the reader thread, CPU, GC count and time
 Expected, not measured: sort passes 53 s → about 6 s; parse and insert lower by an unknown amount.
 
 **Next steps, in order:**
-1. Maintainer: fast build of this branch, first add of the large list, send every "Speed", "Database", "Load stats" and
-   "Profile" line. Record the numbers in the T-135 task file.
+1. Maintainer: fast build of this branch, first add of the large list, send the whole log of the load with the line times
+   (the "Speed", "Database", "Load stats" and "Profile" lines and those between them). Record the numbers in the T-135 task
+   file. About 55 s of the 558 s of 7529b0b are not covered by any step line: find them from the line times.
 2. From the profile: remove what dominates the parse (likely candidates: remaining regular expressions per movie in `clean`,
    `YEAR`, `TitleText.title`; the spill of episodes; garbage collection if "Load stats parse memory" shows many seconds).
 3. Parse while downloading (download 65 s; the parse reads the finished file today). Core change: plan first, approval.
