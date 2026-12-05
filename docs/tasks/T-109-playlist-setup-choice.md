@@ -163,4 +163,5 @@ per stage.
 
 ## Test results
 
-None yet (plan only).
+- T-109a (5 Dec 2026, on `integration/1.6`, not built, not device tested): script detection `LangTagLogic.detectScript` and its use in `LangTagLogic.of` (behaviour B-090); JVM tests `LangScriptTest.kt`. Not run here: Gradle/JVM test run (no Android SDK). Open in T-109a: grouping extension, search key, selection model, migration of a hidden "?", measurement on the maintainer's category names.
+- T-109b, T-109c, T-109d: not started.

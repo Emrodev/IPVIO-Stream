@@ -157,15 +157,46 @@ object LangTagLogic {
         return null
     }
 
+    /** Unicode script to language for [detectScript] (T-109a). Latin, digits and symbols are not listed: they say nothing. */
+    private val SCRIPT_LANG = mapOf(
+        Character.UnicodeScript.ARABIC to "ar", Character.UnicodeScript.CYRILLIC to "ru",
+        Character.UnicodeScript.GREEK to "el", Character.UnicodeScript.HEBREW to "he",
+        Character.UnicodeScript.DEVANAGARI to "hi", Character.UnicodeScript.THAI to "th",
+        Character.UnicodeScript.HAN to "zh", Character.UnicodeScript.HANGUL to "ko",
+        Character.UnicodeScript.HIRAGANA to "ja", Character.UnicodeScript.KATAKANA to "ja"
+    )
+
+    /**
+     * Language from the script of the letters (T-109a): a name written in Arabic, Cyrillic, Greek … letters. Used only
+     * when no code or word was found. A script needs more than half of all letters in the name; otherwise null.
+     */
+    fun detectScript(text: String): String? {
+        val counts = HashMap<Character.UnicodeScript, Int>()
+        var letters = 0
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            i += Character.charCount(cp)
+            if (!Character.isLetter(cp)) continue
+            letters++
+            val sc = Character.UnicodeScript.of(cp)
+            if (sc in SCRIPT_LANG) counts[sc] = (counts[sc] ?: 0) + 1
+        }
+        if (letters == 0) return null
+        val (best, n) = counts.maxByOrNull { it.value } ?: return null
+        return if (n * 2 > letters) SCRIPT_LANG[best] else null
+    }
+
     /**
      * Language of an entry: first from the category (reliable), for live channels otherwise from the channel name,
      * for movies and series only from an explicit tag in the playlist's original name ("DE | …", "… [GER]").
+     * T-109a: a category without any code or word is read by its script ([detectScript]) before it counts as unknown.
      */
     fun of(group: String, title: String, live: Boolean): String =
         // T-135: an empty category is never adult (both patterns need a word), so the parser's per-entry call with an empty
         // category skips the two regular expressions
         if (group.isNotEmpty() && ParentalLogic.isAdult(group, "")) ADULT
-        else detect(group) ?: (if (live) detect(title) else detectTagged(title)) ?: UNKNOWN
+        else detect(group) ?: (if (live) detect(title) else detectTagged(title)) ?: detectScript(group) ?: UNKNOWN
 
     /** Store hidden languages as text and read them again. */
     fun encode(hidden: Set<String>): String = hidden.sorted().joinToString(",")

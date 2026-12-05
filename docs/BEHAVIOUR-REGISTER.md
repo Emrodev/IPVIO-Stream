@@ -720,3 +720,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun BrandWordmark(modifier: Modifier = Modifier)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
 - Marker: `rc = (512, 512)` in `docs/brand/make_neon_logo.py`
 - Test steps (not device tested): 1. Start a playlist load: the emblem turns slowly, the wordmark sits to its right. 2. Settings > View > Motion off: the emblem stays still. 3. While the list loads, the counts line shows channels, movies and series and grows every few seconds; with a list of only live TV only "N Sender" shows. 4. Check on a 1080p TV that the emblem is sharp and the remote sits in the middle of the ring.
+
+### B-090 Language from the script of a category name (T-109a)
+
+- Expected: a category whose name has no language code or language word (for example Arabic, Cyrillic, Greek, Hebrew, Hindi, Thai, Chinese, Korean or Japanese letters) gets the language of its script instead of "?". Latin names without a code stay "?". A name needs more than half of its letters in one script. Codes and words still win.
+- Marker: `fun detectScript(text: String): String?` in `app/src/main/java/com/ipvio/stream/LangTagLogic.kt`
+- Marker: `?: detectScript(group) ?: UNKNOWN` in `app/src/main/java/com/ipvio/stream/LangTagLogic.kt`
+- Test steps (not device tested): 1. Load a playlist with Arabic or Cyrillic categories. 2. Settings > Languages: they appear under their language, not under "?". 3. Hide "?" (if you did): these titles now follow their language, not "?".
+- Open (T-109a, maintainer decision 4): a one-time migration of a hidden "?" is not done yet.
