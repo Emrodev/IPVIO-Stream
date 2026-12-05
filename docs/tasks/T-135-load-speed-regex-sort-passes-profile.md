@@ -136,7 +136,13 @@ The steps after the download scale with the number of entries. With 1.68 × the 
 240 s × 1.68 ≈ 405 s after the download, plus about 112 s of download at the same bandwidth: **about 8.5 minutes**. The goal
 needs about 40 % less time per entry, not only the 8 s of this list.
 
-### Next step (proposal)
+### Decision (maintainer, 2026-12-05)
+
+The speed is good enough: about 5 to 7 minutes for a list with hundreds of thousands of titles is accepted; a bigger list may
+take longer, and the download depends on the user's connection. **No further load speed work for now.** The proposals below
+are parked (not approved, not started); T-136 was not created.
+
+### Next step (proposal, parked)
 
 1. **T-136: category scan during the download (about −29 s, no change of results).** The scan exists only for a list without a
    known size (`missesCategories`: cut list check; `vodViaApi`: movie and series categories). The download is limited by the

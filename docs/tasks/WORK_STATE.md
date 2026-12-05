@@ -77,7 +77,12 @@ still bound by the loading thread's processor time (insert 30 % of the samples, 
 and 4.6 GB allocated); app line numbers are renumbered by R8 and cannot be read without the mapping file. Details and the
 estimate for 500,000 titles (about 8.5 min today): T-135 task file, section "Measurement".
 
-**Next steps, in order (proposal after the ad6a0ce measurement, not approved yet):**
+**Decision (maintainer, 2026-12-05, after the ad6a0ce measurement): the load speed is good enough** (about 5 to 7 minutes for
+hundreds of thousands of titles is fine; bigger lists may take longer). No further speed work for now. Still open: test step 3
+of T-135 (series episodes, Movies A–Z, "Newly added" unchanged) and merging this branch into `feature/T-108-playlist-database`
+(only with the maintainer).
+
+**Parked proposals (not approved, not started; T-136 not created):**
 1. T-136: scan the categories while the list downloads (a list without a known size is read a second time today, 28.8 s);
    `scanOf` then finds the result. About −29 s, same results. Brings this list to about 279 s.
 2. Write the stored list in the background after the first titles are shown (about −20 s for the user, format unchanged).
