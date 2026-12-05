@@ -1,5 +1,8 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## UPDATE 2026-12-05 (release 1.5.6 prepared)
+T-133 and T-134 merged into `dev` of the fork `xromero2000x/IPVIO-Stream` (PR #1). Release 1.5.6 (versionCode 22): CHANGELOG section, `docs/release-notes/v1.5.6.md`. Pre-release check: 0 errors, 4 warnings (device test steps of the changed register entries, deleted `UpdateCardLogic.kt` listed, english-check line limit, build file = version bump). Actions has never run on the fork, so no CI result and no automatic GitHub release. Not built, not device tested.
+
 ## UPDATE 2026-12-05 (T-134 fix, same branch)
 Maintainer approved the T-134 fix. Implemented: retry of the saved playlist list after a failed decrypt (quick + background + on resume), kept copies `lists_enc_kept` merged back, entry-wise read, sync write on add/remove. `PlaylistListLogicTest` 8/8 run here on the JVM; syntax check clean; behaviour check 102 markers, 0 missing (B-048). Not built, not device tested. Next free task ID: T-135.
 
