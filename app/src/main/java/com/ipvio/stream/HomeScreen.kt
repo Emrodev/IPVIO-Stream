@@ -137,12 +137,14 @@ private class HomeData(
     val rowMovies: List<Item> = movies, val rowSeries: List<Item> = series
 )
 
-private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false): HomeData {
+private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null): HomeData {
     val live = ArrayList<Item>(); val movies0 = ArrayList<Item>(); val series0 = ArrayList<Item>()
     for (i in all) when (i.kind) { Kind.LIVE -> live.add(i); Kind.MOVIE -> movies0.add(i); Kind.SERIES -> series0.add(i) }
     // Show the same movie in several versions (HD, 4K, …) only once; the version is chosen on the detail page (source)
     val moviesAll = PlaylistLogic.firstPerKey(movies0) { it.mk + "|" + it.lang }
-    val genresOk = MetaRepo.enabled() && Classifier.supported(moviesAll.size + series0.size)
+    // T-108 (E19): database mode: automatic genres only when the whole playlist would allow them ([dbTotal]), not the window
+    val genresOk = MetaRepo.enabled() && Classifier.supported(moviesAll.size + series0.size) &&
+        HomeDbLogic.genresAllowed(moviesAll.size + series0.size, dbTotal, Classifier.MAX_TITLES)
     val ipvio = ipvioWanted && genresOk
     // Provider categories keep everything; private categories (T-028) are left out of "All", genres, rows and Top lists
     // T-099: inside a category the same title in several languages is shown once (categories of one language stay as they are)
@@ -157,8 +159,7 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     val rs = if (noAdult) series.filterNot { ParentalLogic.isAdult(it.group, it.title) } else series
     // T-099: the trending list matches by title only, so a title is taken once (also when the provider gives versions with
     // different years)
-    val trendItems = if (trend.isEmpty()) emptyList() else (rm.asSequence() + rs.asSequence()).filter { Trending.norm(it.title) in trend }
-        .distinctBy { it.kind.name + "|" + Trending.norm(it.title) }.toList()
+    val trendItems = HomeDbLogic.trendOf(rm, rs, trend)
     val rowMP = if (rm === movies) movieP else providerGroups(rm)
     val rowSP = if (rs === series) seriesP else providerGroups(rs)
     return HomeData(
@@ -173,10 +174,34 @@ private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
     val vodBase = if (tab == 1) data.movies else data.series
     val g = if (data.genresOk) withContext(Dispatchers.Default) { ipvioGroups(vodBase) } else emptyMap()
     // Own imported lists (Letterboxd, Trakt, MyAnimeList) come first, next to the genres
-    val imported = ImportedLists.groups(ctx, if (tab == 1) Kind.MOVIE else Kind.SERIES, data.byId)
-    val prov = if (tab == 1) data.movieP else data.seriesP
+    val kind = if (tab == 1) Kind.MOVIE else Kind.SERIES
+    val imported = ImportedLists.groups(ctx, kind, data.byId)
+    val prov0 = if (tab == 1) data.movieP else data.seriesP
+    // T-108e (E16): in the database mode every category of the playlist comes from the database (memory holds the window)
+    val db = if (PlaylistStore.dbKey != null) withContext(BgWork.io) { runCatching { dbProvider(ctx, kind, prov0) }.getOrNull() } else null
+    val prov = db?.first ?: prov0
     val vodNoun = if (tab == 1) "Filme" else "Serien"
-    return CatReq("$vodNoun · Kategorien", imported + g, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES)
+    return CatReq("$vodNoun · Kategorien", imported + g, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
+        counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null)
+}
+
+/**
+ * T-108e (E16): the provider categories of [kind] in the database mode: every category of the database in the provider's
+ * order and the user's category order ([PlaylistStore.catOrder], as [providerGroups]), without the categories the in-memory
+ * list leaves out (ignored categories; adult categories with parental control). Each maps to its titles in the window, or to
+ * one placeholder card of the category ([CatPlaceholder]); the counts are the database's. Null without a database.
+ */
+private fun dbProvider(ctx: Context, kind: Kind, window: Map<String, List<Item>>): Pair<Map<String, List<Item>>, Map<String, Int>>? {
+    val cat = PlaylistStore.catalog(ctx) ?: return null
+    // T-108 (E16): cards per category (as the old path) once counted in the background, until then entries of the shown languages
+    val shown = DbCats.shown(ctx, cat, kind)
+    val m = LinkedHashMap<String, List<Item>>(shown.size * 2)
+    val counts = HashMap<String, Int>(shown.size * 2)
+    for ((c, n) in shown) {
+        m[c.name] = window[c.name] ?: listOf(CatPlaceholder.of(kind, c.name))
+        counts[c.name] = n
+    }
+    return m to counts
 }
 
 /**
@@ -188,7 +213,7 @@ internal suspend fun catReqFor(ctx: Context, tab: Int): CatReq {
         val raw = PlaylistStore.channels
         val ks = AreaSource.sources(ctx, tab)
         val all = if (ks.isEmpty()) raw else AreaCache.get(raw, tab, ks)
-        buildHome(all, AppSettings.ipvioFilter, HomeVer.trend, Parental.adultOffHome)
+        buildHome(all, AppSettings.ipvioFilter, HomeVer.trend, Parental.adultOffHome, PlaylistStore.dbVodTotal)
     }
     return catReqOf(ctx, tab, data)
 }
@@ -252,7 +277,13 @@ private object HomeCache {
 
     /** For the wait after a change: better show the previous state than an empty skeleton. */
     @Synchronized fun last(): HomeData? = data
+
+    /** T-108 (F36): forget the kept Home data (it holds the whole previous list) before a database-mode reload. */
+    @Synchronized fun clear() { all = null; order = null; trend = null; data = null; ver = -1 }
 }
+
+/** T-108 (F36): see [HomeCache.clear]. */
+internal fun clearHomeCache() = HomeCache.clear()
 
 private val EMPTY_HOME = HomeData(
     emptyList(), emptyList(), emptyList(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(),
@@ -312,7 +343,7 @@ fun HomeScreen(
     // When inputs change, the previous state stays visible until the new result (produceState keeps the value)
     val dataState = produceState(cached, all, order, wantIpvio, verP, trend, noAdult) {
         value = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
-            ?: withContext(Dispatchers.Default) { keepLiveLists(buildHome(all, wantIpvio, trend, noAdult), HomeCache.last()) }.also { HomeCache.put(all, order, wantIpvio, verP, trend, noAdult, it) }
+            ?: withContext(Dispatchers.Default) { keepLiveLists(buildHome(all, wantIpvio, trend, noAdult, PlaylistStore.dbVodTotal), HomeCache.last()) }.also { HomeCache.put(all, order, wantIpvio, verP, trend, noAdult, it) }
     }
     // While recomputing: show the previous state, the loading skeleton only the very first time
     val prev = HomeCache.last()
@@ -331,8 +362,15 @@ fun HomeScreen(
     val ignVer = IgnoredGroups.version
     val movieG = remember(data.movieG, data.movieP, catVer, ignVer) { orderedGroups(data.movieG, data.movieP, CatOrder.MOVIE, Kind.MOVIE) }
     val seriesG = remember(data.seriesG, data.seriesP, catVer, ignVer) { orderedGroups(data.seriesG, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
-    val topM = data.topM
-    val topS = data.topS
+    // T-108 (E19): database mode: Top lists and trending row over the whole database (read in the background; until then,
+    // and outside the database mode, the lists of the in-memory data)
+    val dbLists by produceState(HomeDb.cached(data), data) {
+        if (PlaylistStore.dbKey == null || data.byId.isEmpty()) { value = null; return@produceState }
+        if (HomeDb.cached(data) != null) return@produceState
+        value = withContext(BgWork.io) { runCatching { HomeDb.lists(data, trend, noAdult) { topRated(it) } }.getOrNull() } ?: value
+    }
+    val topM = dbLists?.topM ?: data.topM
+    val topS = dbLists?.topS ?: data.topS
     val byId = data.byId
     val cardW = AppSettings.cardW
     // Adult titles never show up in the history rows (home, movie/series tab, history page), independent of the parental switch
@@ -351,7 +389,7 @@ fun HomeScreen(
     val newMovies = remember(rowMovies) { RecentSortLogic.newestN(rowMovies, 40) { it.added } }   // #125: same order as the "Neu hinzugefügt" page
     val newSeries = remember(rowSeries) { RecentSortLogic.newestN(rowSeries, 40) { it.added } }
     val histTop = remember(histHome) { histHome.take(30) }
-    val trendItems = data.trendItems
+    val trendItems = dbLists?.trend ?: data.trendItems
     val trendTop = remember(trendItems) { trendItems.take(10) }
     val wlVod = remember(watchHome) { watchHome.filter { it.kind != Kind.LIVE } }
     // Live TV opens faster: genres and quality bundling of all channels are prepared in the background (both keep their result)
@@ -380,7 +418,8 @@ fun HomeScreen(
             if (m.tmdbId <= 0) continue
             val c = CreditsRepo.credits(ctx, m) ?: continue
             val l = withContext(Dispatchers.Default) {
-                homeSafe(LibMatch.matches(PlaylistStore.channels, c.similar, 40).filter { it.id != src.id && it.id !in seen && it.kind != Kind.LIVE }, noAdult)
+                // T-108 (E20): database mode: matched against the whole database
+                homeSafe((DbMatch.matches(c.similar, 40) ?: LibMatch.matches(PlaylistStore.channels, c.similar, 40)).filter { it.id != src.id && it.id !in seen && it.kind != Kind.LIVE }, noAdult)
             }
             if (l.isNotEmpty() && label == null) label = src
             for (x in l) found.putIfAbsent(x.id, x)
@@ -414,6 +453,8 @@ fun HomeScreen(
     // Movies/series: tabs at the top next to the search (instead of the big buttons under the picture)
     val isVod = tab == 1 || tab == 2
     val vodBase = if (tab == 1) movies else series
+    // T-108e: "All" and "Newly added" are the whole kind; the test build can page them from the database
+    val vodDb = if (tab in 1..2) BrowseDbReq(if (tab == 1) Kind.MOVIE else Kind.SERIES, null) else null
     val vodTop = if (tab == 1) topM else topS
     val vodNoun = if (tab == 1) "Filme" else "Serien"
     val openCats: () -> Unit = {
@@ -434,7 +475,7 @@ fun HomeScreen(
     // Asked by the View settings' live preview (consumed at once so a later visit does not open it again)
     LaunchedEffect(AppNav.openCatsSignal) { if (AppNav.openCatsSignal > 0) { AppNav.openCatsSignal = 0; if (tab == 1) openCats() } }
     LaunchedEffect(AppNav.openBrowseSignal) {
-        if (AppNav.openBrowseSignal > 0) { AppNav.openBrowseSignal = 0; if (tab == 1) onBrowse(BrowseReq("Alle $vodNoun", vodBase, SORT_NEW)) }
+        if (AppNav.openBrowseSignal > 0) { AppNav.openBrowseSignal = 0; if (tab == 1) onBrowse(BrowseReq("Alle $vodNoun", vodBase, SORT_NEW, db = vodDb)) }
     }
     // Asked by the View settings preview: bring the home rows into view (they are far down the list)
     LaunchedEffect(AppNav.homeScrollKey) {
@@ -455,8 +496,8 @@ fun HomeScreen(
     val navTabs = if (!isVod) emptyList() else listOf(
         HeaderTab("Kategorien", AIcon.Categories, "tb:cats$tab") { openCats() },
         HeaderTab("Top bewertet", AIcon.Star, "tb:top$tab") { onBrowse(BrowseReq("Top bewertet · $vodNoun", vodTop, SORT_RATING)) },
-        HeaderTab("Neu hinzugefügt", AIcon.Sparkle, "tb:new$tab") { onBrowse(BrowseReq("Neu hinzugefügt · $vodNoun", vodBase, SORT_NEW)) },
-        HeaderTab("Alle $vodNoun", AIcon.Grid, "tb:all$tab") { onBrowse(BrowseReq("Alle $vodNoun", vodBase, SORT_NEW)) }
+        HeaderTab("Neu hinzugefügt", AIcon.Sparkle, "tb:new$tab") { onBrowse(BrowseReq("Neu hinzugefügt · $vodNoun", vodBase, SORT_NEW, db = vodDb)) },
+        HeaderTab("Alle $vodNoun", AIcon.Grid, "tb:all$tab") { onBrowse(BrowseReq("Alle $vodNoun", vodBase, SORT_NEW, db = vodDb)) }
     ) + importedTabs.map { (src, l, id) -> HeaderTab(src, AIcon.Download, id) { onBrowse(BrowseReq("$src · $vodNoun", l, SORT_NEW)) } }
     var inHeader by remember { mutableStateOf(false) }
     // Declared before the header: Left from the search pill goes into the sidebar (see HeaderBar onLeftEdge)

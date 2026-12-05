@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
         ScreenAwake.attach(this)
         intent?.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
         setContent { App(pick) }
+        AutoTest.maybeStart(this, intent)   // T-110: test build only, started by the PC script (tools/device-test)
     }
 
     /** T-049a: OK on a sports alert (goal, kick-off) jumps to a channel that shows the game; every other key as usual. */
@@ -257,7 +258,7 @@ private fun AppContent() {
     val trail = remember { mutableStateListOf<Any>() }
     val detail = top as? Item
     val personTop = top as? PersonRef
-    fun pushTop(x: Any) { top?.let { trail.add(it) }; top = x }
+    fun pushTop(x: Any) { top?.let { trail.add(it) }; top = x; (x as? Item)?.let { PlaylistStore.noteOpened(it) } }   // T-108f (F4)
     fun popTop() { top = trail.removeLastOrNull() }
     var browse by remember { mutableStateOf<BrowseState?>(null) }
     // Stalker portal: load the opened category on demand, stop when leaving
@@ -626,7 +627,9 @@ private fun AppContent() {
                 onPick = { name, list, sort, genre ->
                     // #27: a provider category keeps the categories of its page, so the Category pill can switch between them
                     val sibs = BrowseSiblings.entries.takeIf { genre == null && it.any { e -> e.first == name } }
-                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null, siblings = sibs))
+                    // T-108e: a provider category can page from the database in the test build (list = exactly that category)
+                    val dbReq = list.firstOrNull()?.kind?.takeIf { genre == null && it != Kind.LIVE && !isTopEntry(name) }?.let { BrowseDbReq(it, name) }
+                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null, siblings = sibs, db = dbReq))
                 },
                 onOpen = open,
                 onBack = { cats = null },

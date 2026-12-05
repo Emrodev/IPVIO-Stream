@@ -944,7 +944,10 @@ private fun DesignPage(ctx: Context) {
 internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
     val cfg = ctx.resources.configuration
     val items = PlaylistStore.channels
-    val counts = Triple(items.count { it.kind == Kind.LIVE }, items.count { it.kind == Kind.MOVIE }, items.count { it.kind == Kind.SERIES })
+    // T-108: database mode: the playlist's real counts (memory holds only the window)
+    val real = if (PlaylistStore.dbKey != null) PlaylistStore.shownUrl?.let { PlaylistStore.typeCounts(ctx, it) } else null
+    val counts = real?.let { Triple(it.live, it.movies, it.series) }
+        ?: Triple(items.count { it.kind == Kind.LIVE }, items.count { it.kind == Kind.MOVIE }, items.count { it.kind == Kind.SERIES })
     val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
     val dens = ctx.resources.displayMetrics.density
     val err = Diag.lastError?.let { it + "  (" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(Diag.lastErrorAt)) + ")" } ?: "keiner seit dem Start"
@@ -1155,7 +1158,8 @@ private fun FilterPage(ctx: Context) {
 private fun GenresFilterBlock(ctx: Context) {
     ToggleRow("Automatische Genres", "Aus = Kategorien deines Anbieters (Standard). Umschalten geht auch direkt in der Ansicht „Kategorien“.", AppSettings.ipvioFilter) { AppSettings.set(ctx, it) }
     val all = PlaylistStore.channels
-    val vod = remember(all) { all.count { it.kind != Kind.LIVE } }
+    // T-108 (E19): database mode: the whole playlist, not the window in memory
+    val vod = remember(all) { PlaylistStore.dbVodTotal ?: all.count { it.kind != Kind.LIVE } }
     if (!Classifier.supported(vod)) Hint("Deine Bibliothek ist für automatische Genres zu groß (über 60.000 Filme und Serien). Es werden die Kategorien deines Anbieters verwendet. Blende unter „Playlists“ > „Sprachen der Inhalte“ Sprachen aus, die du nicht brauchst – dann passt es wieder.")
     Hint("Automatische Genres sortieren Titel nach Genre (Anime = Animation aus Japan). Beim ersten Mal dauert das einige Minuten, danach ist alles gespeichert. Aus = die Kategorien deines Anbieters in der Reihenfolge deines Anbieters. In der Ansicht „Kategorien“ kannst du jederzeit zwischen beiden wechseln.")
     if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = DS.Danger, fontSize = 15.sp)

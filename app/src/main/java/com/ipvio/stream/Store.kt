@@ -399,7 +399,7 @@ object Library {
     fun isWatch(id: String) = watch.contains(id)
 
     fun toggleFav(c: Context, id: String) {
-        if (!favs.remove(id)) favs.add(0, id)
+        if (!favs.remove(id)) { favs.add(0, id); PlaylistStore.adopt(c, id) }   // T-108f (F4)
         prefs(c).edit().putString("favs", favs.joinToString("\n")).apply()
     }
 
@@ -416,7 +416,7 @@ object Library {
     }
 
     fun toggleWatch(c: Context, id: String) {
-        if (!watch.remove(id)) watch.add(0, id)
+        if (!watch.remove(id)) { watch.add(0, id); PlaylistStore.adopt(c, id) }   // T-108f (F4)
         prefs(c).edit().putString("watch", watch.joinToString("\n")).apply()
     }
 
@@ -458,6 +458,7 @@ object History {
 
     fun add(c: Context, id: String) {
         if (PrivateCats.isPrivateId(id)) return   // private categories are never recorded (T-028)
+        PlaylistStore.adopt(c, id)   // T-108f (F4): a title read from the database stays in memory for the history rows
         ids.remove(id)
         ids.add(0, id)
         while (ids.size > 80) ids.removeAt(ids.lastIndex)
@@ -769,6 +770,8 @@ object Classifier {
         job = scope.launch {
             old?.cancelAndJoin()
             if (!MetaRepo.enabled() || all.isEmpty()) return@launch
+            // T-108 (E19): database mode: the whole playlist decides, not the window in memory
+            PlaylistStore.dbVodTotal?.let { if (!supported(it)) return@launch }
             run(app, all.filter { it.kind == Kind.SERIES } + all.filter { it.kind == Kind.MOVIE })
         }
     }

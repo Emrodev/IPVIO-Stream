@@ -64,8 +64,26 @@ private const val S_SORT_PLAYLIST = 8
 /** Index of the current list – is kept when leaving and coming back. */
 internal object SearchCache {
     private var idx: SearchIndex? = null
-    @Synchronized fun get(all: List<Item>): SearchIndex? = idx?.takeIf { it.all === all }
-    @Synchronized fun build(all: List<Item>): SearchIndex = get(all) ?: SearchIndex(all).also { idx = it }
+    // T-108: in the database mode movies and series are searched in the database (SearchDb); the in-memory index then
+    // holds only the live channels (before: every title of the window, about 2 s and several MB for 110,000 titles)
+    private var src: List<Item>? = null
+    private var live: List<Item>? = null
+
+    private fun targetOf(all: List<Item>): List<Item> {
+        if (PlaylistStore.dbKey == null) return all
+        live?.let { if (src === all) return it }
+        return all.filter { it.kind == Kind.LIVE }.also { src = all; live = it }
+    }
+
+    @Synchronized fun get(all: List<Item>): SearchIndex? {
+        val t = if (PlaylistStore.dbKey == null) all else (if (src === all) live else null) ?: return null
+        return idx?.takeIf { it.all === t }
+    }
+
+    @Synchronized fun build(all: List<Item>): SearchIndex { val t = targetOf(all); return idx?.takeIf { it.all === t } ?: SearchIndex(t).also { idx = it } }
+
+    /** T-108: releases the index and the word suggestions (before a database-mode reload, to make room). */
+    @Synchronized fun clear() { idx = null; sug = null; src = null; live = null }
 
     private var sug: Pair<List<Item>, WordSuggest>? = null
     @Synchronized fun suggest(all: List<Item>): WordSuggest = sug?.takeIf { it.first === all }?.second ?: WordSuggest(all).also { sug = all to it }
@@ -148,7 +166,9 @@ fun SearchScreen(
     val index by produceState(SearchCache.get(all), all) {
         value = withContext(Dispatchers.Default) {
             if (Mem.heapTight(0.6)) Mem.trim(ctx)
-            try { SearchCache.build(all) } catch (e: OutOfMemoryError) {
+            // T-108b: S4 timing line, only when the index is really built (not when the kept one is reused)
+            val t0 = if (SearchCache.get(all) == null) SpeedLog.now() else -1L
+            try { SearchCache.build(all).also { if (t0 >= 0) SpeedLog.since("S4", "search index built", t0, all.size) } } catch (e: OutOfMemoryError) {
                 Mem.trim(ctx)
                 try { SearchCache.build(all) } catch (e2: OutOfMemoryError) { null }
             }
@@ -215,8 +235,16 @@ fun SearchScreen(
         // Also the de-duplication of movie versions runs here in the background (for short queries it can be tens of
         // thousands of hits, before it ran on the main thread while typing)
         value = q to withContext(Dispatchers.Default) {
+            val t0 = SpeedLog.now()
             // T-099: and one hit per movie or series across languages (the app language first)
-            idx.find(q).let { (m, s, l) -> Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l) }
+            // T-108e (E18): database mode: movies and series from the database's search keys (memory holds the window)
+            val db = SearchDb.find(ctx, q)
+            idx.find(q).let { (m0, s0, l) ->
+                val m = db?.first ?: m0
+                val s = db?.second ?: s0
+                Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l)
+            }
+                .also { SpeedLog.since("S4", "search", t0, it.first.size + it.second.size + it.third.size, "hits") }   // T-108b, no search text
         }
     }
     val searching = q.length >= 2 && found.first != q

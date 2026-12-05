@@ -168,7 +168,8 @@ private fun DetailScreenFull(
     // Match against the whole playlist in the background (an index is built the first time)
     val similar by produceState(emptyList<Item>(), credits, all) {
         val c = credits ?: return@produceState
-        value = withContext(Dispatchers.Default) { LibMatch.matches(all, c.similar, 30).filter { s -> s.id != item.id } }
+        // T-108 (E20): database mode: matched against the whole database
+        value = withContext(Dispatchers.Default) { (DbMatch.matches(c.similar, 30) ?: LibMatch.matches(all, c.similar, 30)).filter { s -> s.id != item.id } }
     }
 
     val seasons = remember(item) { item.episodes.map { it.season }.distinct().sorted() }
@@ -204,7 +205,12 @@ private fun DetailScreenFull(
     // Round 14: choose the source of a movie explicitly (same movie several times in the playlist, e.g. HD and 4K)
     val movieVars: List<Variant> = remember(movieAlts) { Sources.asVariants(movieAlts) }
     // T-099: a series in other languages is its own entry of the provider; the language choice opens that version
-    val seriesLangs = remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }
+    // T-108e (E17): database mode: the versions are read from the database first (background), then the same lookup
+    val seriesLangs by produceState(remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, item) {
+        if (item.kind != Kind.SERIES || PlaylistStore.dbKey == null) return@produceState
+        withContext(BgWork.io) { LangVersions.loadDb(ctx, item) }
+        value = LangVersions.others(item)
+    }
 
     fun save() = VariantPref.set(ctx, item.id, prefQ, prefLang, prefLabel)
     val qCap = remember { PlaybackPrefs.cap(ctx) }

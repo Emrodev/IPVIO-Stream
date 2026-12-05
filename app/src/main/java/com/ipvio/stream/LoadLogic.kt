@@ -30,6 +30,35 @@ object LoadLogic {
     class VodGroups(val movies: Set<String>, val series: Set<String>)
 
     /** Collects the categories of the movie and series addresses of a list (the group-title of the #EXTINF line before each). */
+    /** T-108 (F29): every category of the list (as the live-category check reads them) and the movie and series categories. */
+    class Scanned(val all: Set<String>, val vod: VodGroups)
+
+    /**
+     * T-108 (F29): one read of a downloaded list for both checks before it is parsed: the categories of every `#EXTINF` line
+     * (live-category check, `missesCategories`) and [vodGroups]. Before, the file was read twice (about 35 s for 562 MB on a
+     * weak device). [check] runs every 20,000 lines (cancel).
+     */
+    fun scanGroups(lines: Sequence<String>, check: () -> Unit = {}): Scanned {
+        val all = HashSet<String>()
+        val movies = HashSet<String>()
+        val series = HashSet<String>()
+        var group: String? = null
+        var k = 0
+        for (raw in lines) {
+            if (raw.startsWith("#EXTINF")) groupTitle(raw)?.let { all.add(normGroup(it)) }
+            if (++k % 20_000 == 0) check()
+            val l = raw.trim()
+            if (l.startsWith("#EXTINF")) { group = groupTitle(l)?.let { normGroup(it) }; continue }
+            if (l.isEmpty() || l.startsWith("#")) continue
+            val g = group
+            if (g != null) {
+                if (l.contains("/movie/")) movies.add(g) else if (l.contains("/series/")) series.add(g)
+            }
+            group = null
+        }
+        return Scanned(all, VodGroups(movies, series))
+    }
+
     fun vodGroups(lines: Sequence<String>): VodGroups {
         val movies = HashSet<String>()
         val series = HashSet<String>()
@@ -46,6 +75,13 @@ object LoadLogic {
         }
         return VodGroups(movies, series)
     }
+
+    /**
+     * T-108: a playlist being added ([save]) whose stored list was already read and is shown ([usedCache], [shown]) stays in
+     * the playlist list when the update afterwards fails (it works, only the update did not); the error is shown as an update
+     * error. Before, the playlist was shown but not saved ("no playlist" after the next start).
+     */
+    fun keepAfterFailedAdd(save: Boolean, usedCache: Boolean, shown: Boolean): Boolean = save && usedCache && shown
 
     /** How many bytes of playlist fit in memory (memory share [SHARE] divided by [FACTOR]). */
     fun budget(maxHeap: Long): Long = (maxHeap * SHARE / FACTOR).toLong()

@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,7 +60,9 @@ import androidx.compose.ui.window.PopupProperties
 /** [category]: set when the view was opened from a category tile (#27): the Genre pill shows it; the list already is that category. */
 data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0, val genre: String? = null, val category: String? = null,
     /** #27: the categories of the page the view was opened from; the "Category" pill switches between them (replaces the list). */
-    val siblings: List<Pair<String, List<Item>>>? = null)
+    val siblings: List<Pair<String, List<Item>>>? = null,
+    /** T-108e: set when [items] is exactly a provider category or a whole kind; the test build then pages from the database. */
+    val db: BrowseDbReq? = null)
 
 /** #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed). */
 object BrowseSiblings {
@@ -89,6 +92,8 @@ class BrowseState(req0: BrowseReq) {
     // Last computed result: returning from the detail page shows the same list again immediately
     internal var lastKey: BrowseKey? = null
     internal var lastList: List<Item>? = null
+    /** T-108: the request [lastList] was built for (the Category pill changes the request but not the key). */
+    internal var lastReq: BrowseReq? = null
     internal var lastFacets: Pair<Int, Facets>? = null
     /** T-069: language choices of [req]'s titles (counted in the background, kept for the return from the detail page) */
     internal var lastLangs: Pair<List<Item>, List<String>>? = null
@@ -350,10 +355,24 @@ private fun inLanguage(items: List<Item>, lang: String?): List<Item> {
     return items.mapNotNull { i -> (LangVersions.inLang(i, lang) ?: i).takeIf { seen.add(it.id) } }
 }
 
-private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
+/** T-108e: what the view filters, for [BrowseDb] (the database serves only lists the old path gives the same way). */
+private fun browseWant(c: Context, req: BrowseReq, k: BrowseKey): BrowseDbLogic.Want {
+    val db = req.db
+    val stalker = StalkerMore.added.isNotEmpty() ||
+        (db?.category != null && StalkerMore.total(c, db.category, setOf(db.kind)) != null)
+    return BrowseDbLogic.Want(
+        sort = k.sort, ratingFilter = k.minRi != 0, yearFilter = k.year != yearKey(0, 0), genre = k.genre != null,
+        country = k.country != null, lang = k.lang != null, source = k.source >= 0,
+        severalPlaylists = PlaylistStore.sourceNames.size > 1, sublist = PlaylistStore.sublistOn, stalker = stalker,
+        hideAdult = Parental.hideAdult, hideBroken = DeadLinks.hide, ignored = !IgnoredGroups.isEmpty,
+        privateWhole = PrivateCats.active && db?.category == null
+    )
+}
+
+/** The filter of a view (rating, year, genre, country, language); shared by the old path and the database mode (T-108e). */
+private fun keepOf(k: BrowseKey): (Item) -> Boolean {
     val minR = RATING_VALUES[k.minRi]
-    // T-099: lists show one language version per title; a language filter takes the version in that language
-    val f = inLanguage(ofSource(items, k.source), k.lang).filter { i ->
+    return { i ->
         val m = MetaRepo.cached(i)
         val r = m?.score() ?: 0.0
         r >= minR &&
@@ -362,6 +381,13 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
             (k.country == null || (m != null && m.countries.contains(k.country))) &&
             (k.lang == null || i.lang == k.lang)
     }
+}
+
+private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
+    // T-099: lists show one language version per title; a language filter takes the version in that language
+    val keep = keepOf(k)
+    // T-108e (E16): a category placeholder of the database mode is never a card
+    val f = inLanguage(ofSource(items, k.source), k.lang).filter { !CatPlaceholder.isPlaceholder(it) && keep(it) }
     return when (k.sort) {
         0 -> RecentSortLogic.newestFirst(f) { it.added }   // #22: provider's added date, playlist order without dates
         1 -> f.sortedByCached(true) { MetaRepo.cached(it)?.votes ?: -1 }
@@ -372,6 +398,26 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
         6 -> f.sortedByCached(false) { it.title.lowercase() }
         7 -> f.sortedByCached(true) { it.title.lowercase() }
         else -> f
+    }
+}
+
+/**
+ * T-108e (E14): the database-mode pass of a view: the same filter as [filterAndSort] plus the filters the in-memory list has
+ * already applied ([PlaylistStore.channels]: parental control, broken titles, ignored categories; private categories for a
+ * whole kind), and the TMDB sort keys of [filterAndSort] (sorts 1–5; the others come from the index).
+ */
+private fun passOf(k: BrowseKey, whole: Boolean): BrowseDb.Pass {
+    val keep = keepOf(k)
+    val shown = PlaylistStore.shownFilter()
+    val priv = whole && PrivateCats.active
+    val all: (Item) -> Boolean = { i -> keep(i) && shown(i) && !(priv && PrivateCats.filter(listOf(i)).isEmpty()) }
+    return when (k.sort) {
+        1 -> BrowseDb.Pass(all, { (MetaRepo.cached(it)?.votes ?: -1).toDouble() }, true)
+        2 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: -1.0 }, true)
+        3 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: 99.0 }, false)
+        4 -> BrowseDb.Pass(all, { yearOf(it).toDouble() }, true)
+        5 -> BrowseDb.Pass(all, { (if (yearOf(it) == 0) 9999 else yearOf(it)).toDouble() }, false)
+        else -> BrowseDb.Pass(all, null, false)
     }
 }
 
@@ -406,7 +452,12 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
 
     // Filter choices and result list are computed in the background ("All movies" can have 60,000 titles)
     val facets by produceState(state.lastFacets?.takeIf { it.first == ver }?.second, req, ver) {
-        value = withContext(Dispatchers.Default) { facetsOf(req.items) }.also { state.lastFacets = ver to it }
+        value = withContext(Dispatchers.Default) {
+            // T-108 (R6): database mode: the choices of the whole list, not only of the titles in memory
+            val db = req.db?.let { d -> runCatching { BrowseFacetsDb.read(ctx, d) }.getOrNull() }
+            if (db != null) facetsOf(db.items).let { f -> Facets(f.genres, f.countries, (f.years.mapNotNull { it.toIntOrNull() } + db.years).distinct().sortedDescending().map { it.toString() }) }
+            else facetsOf(req.items)
+        }.also { state.lastFacets = ver to it }
     }
     val genres = facets?.genres.orEmpty()
     // #27: opened from an IPVIO genre category: show it in the Genre pill. The list already is that genre, so it does not change.
@@ -428,14 +479,35 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         val items = req.items
         state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
         // T-099: also the languages of the versions the list does not show
-        value = withContext(Dispatchers.Default) { BrowseLangPrefs.availableOf(items.flatMap { LangVersions.langsOf(it) }) }.also { state.lastLangs = items to it }
+        value = withContext(Dispatchers.Default) {
+            // T-108 (R6): database mode: every language of the whole list
+            req.db?.let { d -> runCatching { BrowseFacetsDb.read(ctx, d) }.getOrNull()?.langs?.takeIf { it.isNotEmpty() } }
+                ?: BrowseLangPrefs.availableOf(items.flatMap { LangVersions.langsOf(it) })
+        }.also { state.lastLangs = items to it }
     }
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
-    val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key }, req, key) {
-        value = withContext(Dispatchers.Default) { filterAndSort(req.items, key) }.also { state.lastKey = key; state.lastList = it }
+    // T-108e: a database page could not be read (playlist reloaded meanwhile): compute the list on the old path again
+    var dbRetry by remember { mutableIntStateOf(0) }
+    val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key && state.lastReq === req }, req, key, dbRetry) {
+        // T-108e: the paged list of the return from the detail page is kept with its page cache (S6); only for the same request
+        if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) return@produceState
+        value = withContext(Dispatchers.Default) {
+            // T-108 (F46): the database mode opens the list from the (new) database again after a page failed
+            val paged = if (BrowseDbLogic.openFromDb(dbRetry, PlaylistStore.dbKey != null)) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused, {
+                filterAndSort(req.items, key).map { it.id }
+            }, pass = { passOf(key, req.db?.category == null) }, lang = key.lang) else null
+            paged ?: run {
+                val t0 = SpeedLog.now()
+                filterAndSort(req.items, key).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
+            }
+        }.also { state.lastKey = key; state.lastList = it; state.lastReq = req }
     }
     val list = listOrNull.orEmpty()
     val ready = listOrNull != null
+    val paged = list as? BrowsePaged
+    // T-108e: read ahead around the focus (pages of the database list); back to the old path when a page fails
+    LaunchedEffect(paged, state.focused) { paged?.want(state.focused) }
+    LaunchedEffect(paged?.broken) { if (paged?.broken == true) { state.lastKey = null; state.lastList = null; dbRetry++ } }
 
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
@@ -547,7 +619,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     req.siblings?.let { sibs -> item {
                         val names = sibs.map { it.first }
                         DropdownPill("Kategorie", req.category ?: "", names, names.indexOf(req.category).coerceAtLeast(0), active = true, icon = FIcon.Genre) { i ->
-                            state.req = req.copy(title = names[i], items = sibs[i].second, category = names[i], siblings = sibs)
+                            state.req = req.copy(title = names[i], items = sibs[i].second, category = names[i], siblings = sibs, db = req.db?.copy(category = names[i]))
                             state.genre = null
                         }
                     } }
@@ -673,6 +745,11 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                             val mod = Modifier
                                 .onFocusChanged { st -> if (st.hasFocus) state.focused = idx }
                                 .then(if (idx == restoreIdx) Modifier.focusRequester(restoreFocus) else Modifier)
+                            // T-108e: card of a database page not read yet: a focusable skeleton of the same size (keys keep moving)
+                            if (paged != null && paged.at(idx) == null) {
+                                SkeletonBox(mod.width(cardW).height(if (land) cardW * 0.5625f else cardW * 1.5f).focusable(), shimmerColor(), RoundedCornerShape(DS.RadiusM))
+                                return@itemsIndexed
+                            }
                             when {
                                 item.kind == Kind.LIVE -> PosterCard(item, { onOpen(item) }, Modifier.width(cardW).then(mod), fixedPosterHeight = cardW * 1.5f - 42.dp)
                                 land -> LandscapeCard(item, Modifier.width(cardW).then(mod)) { onOpen(item) }
@@ -732,7 +809,7 @@ private fun CinemaView(
         // Load the detail only after a short dwell (nothing is loaded while paging quickly)
         var shown by remember { mutableStateOf<Item?>(null) }
         LaunchedEffect(cur, list) {
-            if (!open) { delay(380); shown = list.getOrNull(cur) }
+            if (!open) { delay(380); (if (list is BrowsePaged) list.at(cur) else list.getOrNull(cur))?.let { shown = it } }
         }
         val posterReq = restoreFocus
         BackHandler(enabled = open) { open = false; scope.launch { delay(60); runCatching { posterReq.requestFocus() } } }
@@ -771,6 +848,13 @@ private fun CinemaView(
                 itemsIndexed(list, contentType = { _, _ -> "poster" }) { idx, item ->
                     // Only the card that gains or loses "current" recomposes (before every visible card did on every step)
                     val isCur by remember(idx) { androidx.compose.runtime.derivedStateOf { idx == cur } }
+                    // T-108e: card of a database page not read yet (see the grid)
+                    if (list is BrowsePaged && list.at(idx) == null) {
+                        SkeletonBox(Modifier.onFocusChanged { st -> if (st.hasFocus) { cur = idx; state.focused = idx } }
+                            .then(if (isCur) Modifier.focusRequester(posterReq) else Modifier)
+                            .width(baseW).height(baseW * aspect).focusable(), shimmerColor(), RoundedCornerShape(DS.RadiusM))
+                        return@itemsIndexed
+                    }
                     val mod = Modifier
                         .onPreviewKeyEvent { ev ->
                             if (ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && ev.key == androidx.compose.ui.input.key.Key.DirectionDown) {

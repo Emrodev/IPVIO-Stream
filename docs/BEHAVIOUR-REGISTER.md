@@ -255,9 +255,10 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-031 TV guide: the stored guide is there right after a start; it is downloaded only when needed (T-093)
 
-- Expected: after a start the TV guide is shown from the stored copy within about 2 s. The guide file is downloaded again only when the copy is older than 12 h, the guide addresses or the channels changed, or "Reload" is pressed in Settings > Live TV & guide. A failed download keeps the shown guide.
+- Expected: after a start the TV guide is shown from the stored copy within about 2 s. The guide file is downloaded again only when the copy is older than 12 h, the guide addresses or the channels changed, or "Reload" is pressed in Settings > Live TV & guide. A failed download keeps the shown guide. On a weak device the guide is only cut ("truncated, memory tight") when memory really in use is short, not because of garbage (T-108, F39).
 - Marker: `EpgCacheLogic.decide(head, uk, sig, System.currentTimeMillis(), force)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Marker: `PlaylistStore.channels, force = true)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `if (++seen % 5000 == 0 && gate.tight(0.70)) { truncated = true; return }` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Test steps: 1 to 4 in `docs/tasks/T-093-start-speed-and-live-stability.md`.
 - Status: not device tested.
 
@@ -381,3 +382,180 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
 - Status: not device tested.
 
+
+### B-046 Settings > Diagnostics: "Speed" timing lines, numbers only (T-108b)
+
+- Expected: Settings > Diagnostics > Log shows lines starting with "Speed" for app start to first titles (once per start), category list filtered and sorted, search index built, search, list read and parsed, stored list written, language choice applied (and, in the test build, database written). They contain numbers only: never an address, a title or a search text. Nothing else changes.
+- Marker: `SpeedLog.firstTitles(items.size)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `SpeedLog.since("S7", "list read and parsed"` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `SpeedLog.since("S4", "search", t0` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `SpeedLog.since("S2", "category list filtered and sorted"` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108b device test steps".
+- Status: not device tested.
+
+### B-047 Playlist database: written by the test build and by the database mode (T-108b, changed in T-108f)
+
+- Expected: the release app writes `pl_<key>.db` only for a load in the database mode (B-051); a playlist that fits the memory budget is loaded exactly as before and no database is written. The test build (debug, own app id) writes `pl_<key>.db` while a playlist is parsed. A cancelled or failed load, a full disk or any error leaves the previous file and the shown playlist unchanged. Removing a playlist deletes its database.
+- Marker: `val write: Boolean get() = BuildConfig.DEBUG && WRITE_IN_TEST_BUILD` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
+- Marker: `if (!CatalogSwitch.write && !dbMode) return null` in `app/src/main/java/com/ipvio/stream/CatalogWriter.kt`
+- Marker: `val cw = CatalogWriter.start(c, key(url), useDb)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `CatalogDb.filesOf(db)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, sections "T-108b device test steps" and "T-108f device test steps".
+- Status: not device tested.
+
+### B-048 Playlist database read test and search keys: test build only, numbers only (T-108c)
+
+- Expected: the release app shows and does nothing new. The test build writes the packed search keys `pl_<key>.keys` next to `pl_<key>.db` and, after a load and once per app start, writes the Diagnostics lines "Database: … MB, search keys … MB, … rows …", and after a load "Database read test: …" and "Search keys test: …". Numbers only: never an address, a title, a category name or a user's search. The lines are written in the background; the shown playlist, the screens and the search work exactly as before. Removing a playlist deletes its key file too.
+- Marker: `if (!CatalogSwitch.write) return` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `Catalog.report(c, key(u), force = false)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `CatalogDb.filesOf(db) + Catalog.keysFile(c, key(url))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (BuildConfig.DEBUG) throw IllegalStateException("Playlist database read on the main thread")` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108c device test steps".
+- Status: not device tested.
+
+### B-049 Playlist database live test: test build only, numbers only (T-108d)
+
+- Expected: the release app shows and does nothing new; Live TV, EPG, zapping, the player guide, Sports Hub, live stills and Live TV genres work from the in-memory list exactly as before. The test build stores the live channel range, the EPG addresses and the catch-up details in the database and, after a load and once per app start, writes the Diagnostics line "Database live test: N channels in N ms (… ms per 1,000, range|index), …"; after a load it also says "same as list: yes" when every live channel read from the database equals the in-memory list (same order, every field), and whether the EPG addresses and catch-up details are the same. Numbers only: never an address or a channel name. The read stops (line "… not read (memory check …)") instead of risking an out-of-memory error.
+- Marker: `CatalogProbe.live(cat, live)` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `if (!CatalogLiveLogic.fits(n, rt.maxMemory(), used())) return null` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `Catalog.report(c, key(url), force = true, live = ref)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108d device test steps".
+- Status: not device tested.
+
+### B-050 Browse pages from the playlist database in the test build only (T-108e, first part)
+
+- Expected: the release app's Browse view ("All movies", "Newly added", a provider category) works exactly as before (old path). In the test build, Browse lists of a provider category or a whole kind in the orders "Newly added", "A–Z", "Z–A" and "Playlist" come from the database: the same titles in the same order and the same count as the old path, the first screen without placeholders, the remembered title is focused again when coming back from the detail page, series cards show seasons and episodes, and holding a direction key shows no placeholders at normal key repeat. Before the list is shown the test build compares it with the old path; any difference writes "Browse database check: … same as list: no (position N), old path used" and the old list is shown. Filters and sorts the database cannot give (rating, year, genre, country, language, source, popularity, rating and year sorts, parental control, hidden broken titles, ignored or private categories, several playlists, a sublist, a portal) keep the old path ("Browse database: old path (…)"). Numbers only in the log.
+- Marker: `val browse: Boolean get() = write && BROWSE_IN_TEST_BUILD` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
+- Marker: `Diag.note(BrowseDbLogic.checkLine(ids.size, diff, full))` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Marker: `LaunchedEffect(paged, state.focused) { paged?.want(state.focused) }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (paged != null && paged.at(idx) == null)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108e device test steps".
+- Status: not device tested.
+
+### B-051 Database mode: a playlist too big for memory loads without the language question (T-108f)
+
+- Expected: a playlist whose shown languages do not fit the memory budget loads completely: no forced language question and no "The chosen content is too big for this device's memory" message. All titles go into the playlist database; memory keeps every live channel, the newest movies and series up to half of the budget, and every title in favorites, My list, history, resume points and imported lists. Settings > Diagnostics shows "Database mode: N live, N movies, N series; N titles in memory (…), N only in the database". A playlist that fits is loaded exactly as before (memory mode). A language question the user asks for still appears. Too little free storage for the database gives the existing "not enough free storage" message. Any failure of the database mode loads the playlist on the old path (old behaviour, old messages). The test build uses the database mode for every playlist.
+- Marker: `var useDb = dbAllowed && (dbNow || CatalogSwitch.forced || stillTooBig)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (!wantAsk && over && dbAllowed) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (!CatalogModeLogic.enoughStorage(c.filesDir.usableSpace, raw)) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `private const val DB_MODE = true` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
+- Marker: `fun adopt(c: Context, id: String) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108f device test steps".
+- Status: not device tested.
+
+### B-052 Database mode: screens that need the whole playlist read the database (T-108e rest)
+
+- Expected: in the database mode Movies and Series > Categories list every provider category with its number of entries and a preview read from the database; opening a category, "All movies"/"All series" and "Newly added" page through the database with every filter and sort (filters and the popularity, rating and year sorts in one pass); search finds movies and series in the whole playlist (at most 2,000 per kind); the detail page shows every source and language version. Home rows other than the Top lists and the trending row work on the titles in memory (B-055 for the rest). In the memory mode every screen works exactly as before.
+- Marker: `val db = if (PlaylistStore.dbKey != null) withContext(BgWork.io)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (dbMode && BrowseDbLogic.needsPass(want) && pass != null) ids = runPass(cat, ids, pass())` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Marker: `val db = SearchDb.find(ctx, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val r = MovieSourcesLogic.fromRows(item, rows.filter(filter))` in `app/src/main/java/com/ipvio/stream/Playback.kt`
+- Marker: `val fromDb by produceState<List<Item>?>(null, cur?.first) {` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108e (rest) device test steps".
+- Status: not device tested.
+
+### B-053 Update path: database built from the stored list, old files kept (T-108g)
+
+- Expected: after the update a playlist in the database mode whose database is missing or not valid is rebuilt from the stored whole list (`pl_<key>.m3u.gz`) without a download; when that fails, the stored list is used as before. No user data changes (same title ids: favorites, history, resume points, My list). Old files (`pl_<key>.bin`, `pl_<key>.m3u.gz`) are **not** deleted: the clean-up is built but switched off until a version with the database was released once.
+- Marker: `CatalogModeLogic.Start.BUILD_FROM_STORED -> {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `const val CLEANUP_OLD_FILES = false` in `app/src/main/java/com/ipvio/stream/CatalogDb.kt`
+- Marker: `if (r == Local.FAILED && skipStored && marker == 0L && head != null) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108g device test steps".
+- Status: not device tested.
+
+### B-054 Database mode: every language in the database, language change without a new parse (T-108, F10)
+
+- Expected: in the database mode the playlist database keeps every language; memory and every screen show only the chosen languages. Changing "Content languages" is applied from the database without reading the playlist again when the database can serve the choice exactly (log: "Database mode: language choice applied from the database, …"); when a series name exists in several languages that the change would show together for the first time, the playlist is read again as before. Titles, ids, favorites, history, resume points and My list are the same as after a full read. When memory gets tight while every language is read, the database keeps the shown languages only. In the memory mode nothing changes.
+- Marker: `if (windowFromDb(c, u, head, hidden, marker)) return Local.OK` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val all = useDb && allLangs && CatalogSwitch.allLangs` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun servesChoice(written: Set<String>, all: Boolean, cross: List<Set<String>>?, now: Set<String>): Boolean {` in `app/src/main/java/com/ipvio/stream/CatalogModeLogic.kt`
+- Marker: `val acc = series.getOrPut(part + key) {` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `val rows = BrowseDbLogic.withoutLids(cat.browseIds(db.kind, grp?.id), cat.lidsOf(cat.hiddenLangs(PlaylistStore.hiddenNow)))` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", steps 1–5.
+- Status: not device tested.
+
+### B-055 Database mode: Top lists, trending, similar titles, person pages, Trakt and the phone remote see the whole playlist (T-108, E19/E20)
+
+- Expected: in the database mode "Top rated · Movies/Series" and "Top 10 today" are built from the whole playlist (in the background, a few seconds after Home appears), the row of similar titles after watching something, the similar titles on the detail page and the person pages find titles of the whole playlist, the Trakt sync and list imports match the whole playlist, and the phone remote searches, lists categories and starts titles of the whole playlist. Automatic genres are allowed only when the whole playlist has at most 60,000 movies and series. "Newly added", the first provider category rows and the big preview stay on the titles in memory. In the memory mode nothing changes.
+- Marker: `val dbLists by produceState(HomeDb.cached(data), data) {` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `homeSafe((DbMatch.matches(c.similar, 40) ?: LibMatch.matches(PlaylistStore.channels, c.similar, 40)).filter` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val find: (Ref) -> Item? = DbMatch.finder() ?: LibMatch.indexFor(all).let { idx -> { r: Ref -> idx.find(r) } }` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
+- Marker: `val hits = DbMatch.hits(c) ?: { rows: List<ListImportLogic.Row> -> ListImportLogic.hitsChunks(rows, sequenceOf(items)) }` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
+- Marker: `val db = appCtx?.let { runCatching { SearchDb.find(it, text) }.getOrNull() }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `PlaylistStore.dbVodTotal?.let { if (!supported(it)) return@launch }` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", steps 6–12.
+- Status: not device tested.
+
+### B-056 Database mode: categories page counts cards, as the memory mode (T-108, E16/E29)
+
+- Expected: in the database mode Movies and Series > Categories show for each category the number of cards it opens with (one entry per title and language for movies, one card per title across languages, shown languages), counted in the background a few seconds after the start; until then the number of entries of the shown languages. Opening the page never waits for the count. The preview shows the same cards as the category list. In the memory mode nothing changes.
+- Marker: `val shown = DbCats.shown(ctx, cat, kind)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `CatCounts.prefetch(c)   // T-108 (E16): card counts of the categories page in the background (database mode only)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun cardCounts(r: Rows, grp: IntArray, movies: Boolean, prefLids: IntArray): Map<Int, Int>? {` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
+- Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", step 13.
+- Status: not device tested.
+
+### B-057 Database mode: episodes moved to storage when memory gets tight while reading (T-108, F21/F22)
+
+- Expected: in the database mode a playlist whose episodes or titles do not fit into memory while it is read still loads: the collected episodes are moved to a temporary file (removed afterwards) and, if still needed, fewer of the newest titles are kept in memory. Series, episodes, ids, favorites, history and progress are the same as without it. Only when nothing more can be freed does the old message appear. Lists that fit are read exactly as before.
+- Marker: `val raw = if (sp == null || acc.moved == 0) acc.raw()` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `private fun dbGuard(w: CatalogModeLogic.Window, spill: SpillCtl?, gate: GcGate, askable: Boolean, release: () -> Unit): () -> Unit {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `class EpisodeSpillDb private constructor(private val file: File, private val db: SQLiteDatabase) : EpisodeSpill {` in `app/src/main/java/com/ipvio/stream/EpisodeSpillDb.kt`
+- Test steps: load the large Xtream list of the maintainer's emulator test; Settings > Diagnostics > Log shows "episodes moved to storage" and "N episodes kept in storage while reading", then "Database mode (test build): …"; open a series with many episodes: every episode is there; Continue watching works.
+- Status: not device tested.
+
+### B-058 An added playlist that is already shown stays added when its update fails (T-108, E31)
+
+- Expected: while a playlist is being added (also when the add continues after a crash or restart), once its stored list is read and shown, the playlist is in Settings > Playlists even if the following download or read fails; the failure is shown as an update error, not as the loading error. A playlist that never showed any title is not added (as before).
+- Marker: `if (LoadLogic.keepAfterFailedAdd(save, usedCache, rawChannels.isNotEmpty())) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun keepAfterFailedAdd(save: Boolean, usedCache: Boolean, shown: Boolean): Boolean = save && usedCache && shown` in `app/src/main/java/com/ipvio/stream/LoadLogic.kt`
+- Test steps: add a playlist, let it load once, close the app during "adding" of a second load or switch off the network after the stored list is shown: Settings > Playlists lists it; Diagnostics shows no loading error, Settings > Playlists the update error.
+- Status: not device tested.
+
+### B-059 A playlist that was just loaded is not loaded again at the next start (T-108, E32)
+
+- Expected: after a playlist was added or reloaded by hand, closing and opening the app shows the stored list and does not download or read it again until its next planned update (Settings > Playlists > update plan; daily by default). The start's own update and the background job work as before.
+- Marker: `runCatching { PlaylistRefresh.markFor(c, u) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: clear the test app's data, add a playlist and wait until it is loaded; close the app completely and open it again: no loading screen and, in Settings > Diagnostics > Log, no new "download: …" line after the start (only "Speed S1 …"). Then Settings > Playlists > reload: one download; close and open again: no download.
+- Status: not device tested.
+
+### B-060 Memory checks while reading decide on the memory really in use (T-108, F26)
+
+- Expected: a playlist that fits into memory loads without "The selected content is too large for this device's memory"; the check runs a real memory clean-up before it gives up, at most every few seconds, so reading does not slow down. In the database mode the same with a 15 s gap.
+- Marker: `if (gate.tight(0.85)) throw ParseStop("Speicher")` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `class GcGate(private val minGapMs: Long, private val usedShare: () -> Double, private val now: () -> Long, private val collect: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/GcGateLogic.kt`
+- Test steps: load a playlist close to the device's limit (or the large test list in the test build): no "too big"; the Diagnostics log shows "Database mode: N forced memory collections while reading" with a small N (about one per 15 s of reading) and "Speed S7: list read and parsed" clearly below the previous 331 s on the same device.
+- Status: not device tested.
+
+### B-061 Database mode: your titles stay in their rows, database series play (T-108 review R1–R3)
+
+- Expected: in the database mode a title added to favorites, My list or the history (from its detail page, with a long press, from the phone, by a list import or a Trakt sync) shows in its row at once or within seconds, and still after a restart; a series opened from search, a Top list or a person page shows its seasons and episodes and plays; the phone remote shows episodes of a series in a shown language.
+- Marker: `fun syncRefs(c: Context) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `private fun fromDb(i: Item): Boolean = i.kind == Kind.SERIES && i.episodes.isEmpty() && PlaylistStore.dbKey != null` in `app/src/main/java/com/ipvio/stream/LazySeries.kt`
+- Marker: `fun byIdsShown(ids: Collection<String>, hidden: Set<String>): List<Item> {` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Test steps: test build with the large list: search an old series, open it (episodes appear after a moment), play an episode; add an old movie to favorites with a long press on its card in "All movies": Favorites row shows it; close and reopen the app: still there, log line "Database mode: N of your titles read from the database into memory".
+- Status: not device tested.
+
+### B-062 Database mode: a reload while the list is shown finishes, and the TV guide comes back (T-108, F34, F36, F37, T-132)
+
+- Expected: in the database mode a reload of the shown playlist (Settings > Playlists, or the planned update) finishes without "too big" on a weak device. While it reads, Live TV, Movies, Series, categories and search keep working; the Home rows are thinner. On devices with little memory (or when memory gets short) the TV guide is freed for the time of the reload and comes back from its stored copy after the reload, also when the reload fails or is cancelled: at once when memory allows it, otherwise the stored copy is read again for about 15 minutes (30 s, then 60 s, then 120 s apart) until it is complete (T-132). On a device with less than 400 MB of app memory the titles kept in memory leave room for the guide (half the window budget, about the size of a first load; the other movies and series stay in the database and are shown from there), so the whole guide fits beside them after a reload and after a restart (T-132, option B). After the reload Movies and Series hold as many titles as after a first load; when memory was short while reading, the missing titles come back about 30 s later in the background (F53). A reload that finds the same titles as before still replaces the reduced list (F44).
+- Marker: `private fun slimForReload(c: Context, u: String) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val (ch, shows) = Xmltv.release()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `private fun restartGuide(c: Context) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `?: run { releaseCaches(c); releaseGuide(); readWindow(wb) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (CatalogModeLogic.freeGuideOnReload(Runtime.getRuntime().maxMemory())) releaseGuide()   // F43` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val shownById = primaryItems.associateBy { it.id }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (b.quarter) topUpLater(c, u)   // T-108 (F53)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val wait = EpgCacheLogic.retryDelayMs(tries + 1) ?: break` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `private fun windowBudget(): Long = CatalogModeLogic.windowBudget(budget(), Runtime.getRuntime().maxMemory())` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (CatalogModeLogic.showAfterLoad(sig(list) == before, usedCache, b.hidden == shownHidden, (b.db != null) == (dbKey != null), slimmed == u))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: test build with the large list, data cleared; add the playlist and wait until the guide is loaded (the guide line on the Diagnostics page shows the loaded channels); reload the playlist. Log: "memory keeps N titles … while the playlist is read again", no "window at its minimum, load stopped", no "load failed", then "window of N titles read from the new database" (ideally without "quarter budget"; when it says "quarter budget", about 30 s later with the remote untouched the log shows "whole window read again, N titles in memory (before M)" and Movies and Series show as many titles as after the first load; a reload started in that minute starts at once). If "TV guide freed from memory while reading" appears, Live TV shows the guide again after the reload; the Diagnostics page shows the full channel count within 5 min ("stored copy read again after memory got free" with the full count when the first read was short; "still read only in part after N tries" means it did not come back). Cancel a second reload halfway: the stored list and the guide come back.
+- Status: automatic device test (T-110) PASS on 13945ae, 2026-12-04 (reload, cancel, restart; guide complete). Screens not device tested by hand.
+
+### B-063 Automatic device test: test build only (T-110)
+
+- Expected: the release app ignores the start extra `autotest` and never loads a playlist by itself. The test build runs the T-108 sequence only when started by `tools/device-test/t108-autotest.sh`, and reads the playlist address only from its private file, which it deletes at once.
+- Marker: `if (!BuildConfig.DEBUG) return` in `app/src/main/java/com/ipvio/stream/AutoTest.kt`
+- Marker: `AutoTest.maybeStart(this, intent)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps: run the script against the test APK: report with RESULT lines. Release build: `adb shell am start -n com.ipvio.stream/com.ipvio.stream.MainActivity --es autotest 1`: the app starts normally, no load, no files `autotest-*` in its folder.
+- Status: not device tested.
