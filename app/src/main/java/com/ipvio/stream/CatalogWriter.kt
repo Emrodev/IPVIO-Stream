@@ -209,13 +209,25 @@ class CatalogWriter private constructor(
         val tp = BrowseDbLogic.TitlePass(rows)
         val titleRank = IntArray(rows + 1)
         var tn = 0
-        CatalogCursor.query(db, BrowseDbLogic.TITLE_PASS_SQL, null).use { c ->
-            while (c.moveToNext()) { val rid = c.getInt(0); titleRank[rid] = ++tn; tp.add(rid, c.getString(1)) }
+        // T-134: the sort passes split for the next device measurement (first row = Android counts every row and fills the
+        // first cursor window, so it holds one whole run of the sorted query; the rest are the further windows)
+        var titleFirst = -1L
+        db.rawQuery(BrowseDbLogic.TITLE_PASS_SQL, null).use { c ->
+            while (c.moveToNext()) {
+                if (titleFirst < 0) titleFirst = SystemClock.elapsedRealtime() - ts
+                val rid = c.getInt(0); titleRank[rid] = ++tn; tp.add(rid, c.getString(1))
+            }
         }
+        val tTitle = SystemClock.elapsedRealtime()
         val ranks = listOf(titleRank, CatalogLogic.ranksDesc(kindOf, addedOf, rows), CatalogLogic.ranksDesc(kindOf, yearOf, rows))
+        val tSorts = SystemClock.elapsedRealtime()
         val mp = BrowseDbLogic.MergePass(rows)
-        CatalogCursor.query(db, BrowseDbLogic.MERGE_PASS_SQL, null).use { c ->
-            while (c.moveToNext()) mp.add(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3) ?: "")
+        var mergeFirst = -1L
+        db.rawQuery(BrowseDbLogic.MERGE_PASS_SQL, null).use { c ->
+            while (c.moveToNext()) {
+                if (mergeFirst < 0) mergeFirst = SystemClock.elapsedRealtime() - tSorts
+                mp.add(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3) ?: "")
+            }
         }
         langIds = mp.langs
         val tu = SystemClock.elapsedRealtime()
@@ -239,6 +251,7 @@ class CatalogWriter private constructor(
         writeOrders(ranks, tp, mp)
         // T-108 (F31): where the rank step spends its time, for the next device measurement (numbers only)
         Diag.note("Database ranks: sort passes ${tu - ts} ms, update ${to - tu} ms, stored orders ${SystemClock.elapsedRealtime() - to} ms")
+        Diag.note(CatalogLogic.sortPassLine(titleFirst, tTitle - ts, tSorts - tTitle, mergeFirst, tu - tSorts))
     }
 
     /**

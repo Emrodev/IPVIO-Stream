@@ -122,6 +122,15 @@ object CatalogLogic {
         return r
     }
 
+    /**
+     * T-134: Diagnostics line that splits the sort passes of the rank step (numbers only). "first row" = the time until the
+     * first row of a sorted read (one whole run of the query), "all" = the whole read; "memory sorts" = the NEW and YEAR
+     * orders sorted in the app.
+     */
+    fun sortPassLine(titleFirst: Long, titleAll: Long, memorySorts: Long, mergeFirst: Long, mergeAll: Long): String =
+        "Database sort passes: title first row $titleFirst ms, title all $titleAll ms, memory sorts $memorySorts ms, " +
+            "merge first row $mergeFirst ms, merge all $mergeAll ms"
+
     /** The YEAR sort key of a row: its year when above 0, else 0 (unknown years last, all equal). */
     fun yearKey(year: Int?): Long = if (year != null && year > 0) year.toLong() else 0L
 

@@ -71,8 +71,24 @@ Fire OS); if it cannot be created, Android's default window is kept. Expected (n
 check and most of the 53 s of sort passes. Still above the 5 min target: parse 249 s, insert 50 s, download 82 s; next
 candidates are parsing while downloading and a profile of the parse.
 
+## Measurement of the second round (maintainer, Fire TV Stick 4K, 2026-12-05, commit 66fb470)
+
+Download 65 s, check skipped ("language count skipped"), list read and parsed 248 s, insert 49 s, ranks 96 s (sort passes
+**89 s**, before 53 s), indexes 12.5 s, stored list 17.5 s; **app start to first titles 579 s** (before 693 s).
+
+- Skipping the counting pass works: about 2 minutes less.
+- The 64 MB cursor window made the sort passes slower (53 → 89 s), so the cursor explanation was wrong or the large window
+  costs time on this device. **Reverted** (`CatalogCursor`, `CatalogCursorLogic` and their test removed; Rule 0: never slower).
+- Instead `CatalogLogic.sortPassLine` splits the sort passes in the log (title read first row / all, the NEW and YEAR sorts in
+  the app, merge read first row / all), so the next measurement shows where the time goes. Test `sortPassLineHasOnlyNumbers`.
+
+Remaining toward the 5 min target (from the start of the download, about 8.9 min now): parse 248 s, ranks 60–96 s, insert
+49 s, download 65 s, Xtream category names 39 s, stored list 17.5 s, indexes 12.5 s. The maintainer decided not to parse in
+parallel (2026-12-05).
+
 ## Checks
 
 - Behaviour check: 162 markers, 0 missing. Protected check: no change. English check: no finding.
 - New JVM test `diagnosticsAddressOpensTheReportPage`: CI run 47502083657 green (unit tests and both APKs).
-- Second round: `CatalogCursorLogicTest` 3/3 and `CatalogModeLogicTest` 15/15 run here with kotlinc 2.0.21 (pure files, not Gradle).
+- Second round: `CatalogModeLogicTest` 15/15 here (kotlinc 2.0.21, pure files); CI run 47506428070 green.
+- Third round: `CatalogLogicTest` and `CatalogModeLogicTest` 32/32 here (kotlinc 2.0.21, pure files, not Gradle).

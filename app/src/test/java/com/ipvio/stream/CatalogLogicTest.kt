@@ -210,4 +210,12 @@ class CatalogLogicTest {
         assertTrue(l.length <= 160)
         assertFalse(l.contains("http"))
     }
+
+    // T-134: the sort pass line holds the five numbers and nothing else
+    @Test fun sortPassLineHasOnlyNumbers() {
+        assertEquals(
+            "Database sort passes: title first row 12 ms, title all 40 ms, memory sorts 3 ms, merge first row 15 ms, merge all 49 ms",
+            CatalogLogic.sortPassLine(12, 40, 3, 15, 49)
+        )
+    }
 }

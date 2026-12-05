@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Very large playlists load faster: a list far too big for the memory goes straight to the database without the counting pass first (saves about 2 minutes on a Fire TV Stick 4K with a 563 MB list), and the large reads of the playlist database run their query once instead of once per 2 MB of result (the two sort passes took 53 s; the category counts and the Browse lists use the same reads) (T-134). Not device tested yet
+- Very large playlists load faster: a list far too big for the memory goes straight to the database without the counting pass first (measured on a Fire TV Stick 4K with a 563 MB list: app start to first titles 693 s → 579 s) (T-134)
+- Settings > Diagnostics > Log: the sort passes of the playlist database are split into their parts (numbers only) (T-134)
 - Fixed: Settings > Diagnostics, "Open on phone": the address shown on the TV opened a page that said "Input incomplete or invalid." It now opens the report page; after the code from the TV it shows the whole report to copy (T-134). Not device tested yet
 - Settings > Diagnostics > Log: two more timing lines, "list downloaded" (time and MB) and "list checked (languages counted)", so the load time of a playlist can be split into its steps (numbers only) (T-134)
 - Test builds only: CI also builds a fast test APK (`ipvio-stream-fasttest`: optimized like a release, signed with the debug key, installs next to the normal app) to measure the real load time; the app for users is unchanged (T-134)
