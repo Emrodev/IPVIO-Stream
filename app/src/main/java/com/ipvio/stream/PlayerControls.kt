@@ -119,13 +119,13 @@ fun PLiveChip(modifier: Modifier = Modifier, behindSec: Long = 0L) {
 fun PSkipPill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, animationSpec = tween(120), label = "skip")
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
     Row(
         modifier
             .graphicsLayer { scaleX = sc; scaleY = sc }
             .height(38.dp).clip(shape)
             .background(if (f) DS.FocusFill else Color(0x8C000000))
-            .border(if (f) 3.dp else 1.dp, if (f) Accent1 else Color(0x59FFFFFF), shape)
+            .border(if (f) 3.dp else 1.dp, if (f) DS.FocusFill else Color(0x59FFFFFF), shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),

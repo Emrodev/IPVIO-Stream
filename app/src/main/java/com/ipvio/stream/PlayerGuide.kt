@@ -235,7 +235,7 @@ fun Guide(
                         Text("Live TV · Jetzt und in den nächsten Stunden", color = Muted, fontSize = 13.sp, maxLines = 1)
                     }
                     Row(
-                        Modifier.clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF)).border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(50))
+                        Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color(0x1FFFFFFF)).border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(DS.RadiusPillPercent))
                             .padding(horizontal = 14.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -320,7 +320,7 @@ fun Guide(
                                 t += 1800
                             }
                             val nx = (nowSec - winStart) / 60f * dpm
-                            if (nx > 0f && nx < viewMin * dpm) Box(Modifier.offset(x = (nx - 3f).dp).size(6.dp).clip(RoundedCornerShape(50)).background(Accent2).align(Alignment.BottomStart))
+                            if (nx > 0f && nx < viewMin * dpm) Box(Modifier.offset(x = (nx - 3f).dp).size(6.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Accent2).align(Alignment.BottomStart))
                         }
                     }
                     if (shown.isEmpty()) Text("Keine Sender", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(16.dp))
@@ -425,7 +425,7 @@ private fun GuideCatRow(c: GuideCat, selected: Boolean, modifier: Modifier, onFo
     Row(
         modifier.fillMaxWidth().clip(shape)
             .background(if (f) RowFocus else if (selected) Accent1.copy(alpha = .18f) else Color.Transparent)
-            .border(if (f) DS.Border else 1.dp, if (f) Accent2 else if (selected) Accent1.copy(alpha = .55f) else Color.Transparent, shape)
+            .border(if (f) DS.Border else 1.dp, if (f) DS.FocusFill else if (selected) Accent1.copy(alpha = .55f) else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             // Left in the categories: close the guide (like Back)
             .onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onLeft(); true } else false }
@@ -498,7 +498,7 @@ private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Mo
             if (isNow) {
                 val frac = ((nowSec - e.start).toFloat() / (e.end - e.start).coerceAtLeast(1)).coerceIn(0f, 1f)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(DS.Overlay3)) {
+                    Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.Overlay3)) {
                         Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(Accent1))
                     }
                     Text("noch ${((e.end - nowSec) / 60).coerceAtLeast(0)} Min", color = Accent2, fontSize = 13.sp, fontWeight = FontWeight.Bold, style = TNUM)
@@ -559,8 +559,8 @@ private fun GuideRow(
         val shape = RoundedCornerShape(DS.RadiusS)
         Row(
             Modifier.focusRequester(cellReq).width(208.dp).fillMaxHeight().padding(end = 8.dp).clip(shape)
-                .background(if (f) Accent1.copy(alpha = .30f) else if (current) DS.Overlay2 else Color(0x12FFFFFF))
-                .border(if (f) DS.Border else 1.dp, if (f) Accent1 else Color(0x0FFFFFFF), shape)
+                .background(if (f) DS.Overlay3 else if (current) DS.Overlay2 else Color(0x12FFFFFF))
+                .border(if (f) DS.Border else 1.dp, if (f) DS.FocusFill else Color(0x0FFFFFFF), shape)
                 .onFocusChanged {
                     f = it.isFocused
                     if (it.isFocused) {
@@ -612,7 +612,7 @@ private fun GuideRow(
                                 else if (isNow) Modifier.background(lerp(BlockBase, Accent1, .16f))
                                 else Modifier.background(if (past && !inArchive) BlockPast else BlockBase)
                             )
-                            .border(if (bf) 2.dp else 1.dp, if (bf) Accent1 else if (isNow) lerp(BlockBase, Accent1, .40f) else BlockLine, blockShape)
+                            .border(if (bf) 2.dp else 1.dp, if (bf) DS.FocusFill else if (isNow) lerp(BlockBase, Accent1, .40f) else BlockLine, blockShape)
                             .focusRequester(req)
                             .onPreviewKeyEvent { ev ->
                                 // Seek keys: one day back/forward (quickly to older shows in the archive)
