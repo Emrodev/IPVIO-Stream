@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -168,7 +169,7 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
     fixGame?.let { g ->
         Dialog(onDismissRequest = { fixGame = null }) {
             Column(
-                Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Bg).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(DS.RadiusM)).padding(dpx(16)),
+                Modifier.clip(RoundedCornerShape(DS.RadiusPanel)).background(Bg).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(dpx(16)),
                 verticalArrangement = Arrangement.spacedBy(dpx(8))
             ) {
                 Text("Sender korrigieren", color = Color.White, fontSize = spx(20), fontWeight = FontWeight.Bold)
@@ -338,7 +339,7 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
                                     itemsIndexed(list, key = { i, g -> g.id + "#" + i }) { _, g ->
                                         val chs = matched[g.id + "|" + g.league].orEmpty()
                                         GameCard(g, chs, Modifier, onLong = { fixGame = g }) {
-                                            if (chs.isEmpty()) { android.widget.Toast.makeText(ctx, Lang.tr("Kein Sender gefunden. Lange drücken zum Korrigieren."), android.widget.Toast.LENGTH_SHORT).show(); fixGame = g }
+                                            if (chs.isEmpty()) { AppToast.show(ctx, Lang.tr("Kein Sender gefunden. Lange drücken zum Korrigieren.")); fixGame = g }
                                             else onPlay(chs.first(), channels.ifEmpty { chs })
                                         }
                                     }
@@ -376,11 +377,13 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
 @Composable
 private fun HubSportRow(label: String, count: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val shape = RoundedCornerShape(DS.RadiusField)
+    // T-116: white focus with dark ink; the chosen sport keeps its accent line (a mark, not a focus)
+    val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) DS.Overlay3 else DS.Overlay1, focusTween(), label = "hsr")
     Row(
         modifier.fillMaxWidth().height(dpx(52)).clip(shape)
-            .background(if (f) DS.FocusFill else if (selected) Color(0x33FFFFFF) else Color(0x0FFFFFFF))
-            .border(if (selected && !f) 2.dp else 0.dp, Accent1, shape)
+            .background(bgC)
+            .border(if (selected && !f) DS.Border else 0.dp, Accent1, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
@@ -397,12 +400,14 @@ private fun HubSportRow(label: String, count: Int, selected: Boolean, modifier: 
 @OptIn(ExperimentalFoundationApi::class)
 private fun GameCard(g: SportData.Game, chans: List<Item>, modifier: Modifier, onLong: () -> Unit = {}, showChans: Boolean = true, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, label = "game")
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "game")
+    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "gameb")
+    val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
         modifier.width(dpx(330)).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
-            .background(if (f) Color(0x33FFFFFF) else Color(0x14FFFFFF))
-            .border(if (f) 3.dp else 1.dp, if (f) Accent1 else Color(0x1AFFFFFF), shape)
+            .background(DS.Overlay1)
+            .border(DS.Line, DS.Hairline, shape)
+            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .combinedClickable(onClick = onClick, onLongClick = onLong)
@@ -412,8 +417,8 @@ private fun GameCard(g: SportData.Game, chans: List<Item>, modifier: Modifier, o
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
             when (g.state) {
                 1 -> {
-                    Box(Modifier.clip(RoundedCornerShape(DS.RadiusXs)).background(PT.Live).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                        Text("LIVE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    Box(Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, DS.LiveRed.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                        Text("LIVE", color = DS.LiveRed, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Text(raw = true, text = g.detail, color = Accent2, fontSize = spx(14), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -463,12 +468,14 @@ private fun SportRow(title: String, list: List<SportLogic.Slot>, first: Boolean,
 @Composable
 private fun SportCard(s: SportLogic.Slot, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, label = "sport")
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "sport")
+    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "sportb")
+    val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
         modifier.width(dpx(330)).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
-            .background(if (f) Color(0x33FFFFFF) else Color(0x14FFFFFF))
-            .border(if (f) 3.dp else 1.dp, if (f) Accent1 else Color(0x1AFFFFFF), shape)
+            .background(DS.Overlay1)
+            .border(DS.Line, DS.Hairline, shape)
+            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
@@ -476,20 +483,20 @@ private fun SportCard(s: SportLogic.Slot, modifier: Modifier, onClick: () -> Uni
         verticalArrangement = Arrangement.spacedBy(dpx(8))
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
-            Box(Modifier.size(dpx(44)).clip(RoundedCornerShape(DS.RadiusS)).background(DS.Overlay2), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(dpx(44)).clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay2), contentAlignment = Alignment.Center) {
                 if (s.ch.logo != null) AsyncImage(s.ch.logo, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
                 else Text(raw = true, text = s.ch.title.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
             }
             Text(raw = true, text = s.ch.title, color = Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (s.live) Box(Modifier.clip(RoundedCornerShape(DS.RadiusXs)).background(PT.Live).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                Text("LIVE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            if (s.live) Box(Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, DS.LiveRed.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                Text("LIVE", color = DS.LiveRed, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
         Text(raw = true, text = s.prog.title, color = Color.White, fontSize = spx(18), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(raw = true, text = hhmm(s.prog.start) + "–" + hhmm(s.prog.end), color = Accent2, fontSize = 14.sp)
         if (s.live) {
             val frac = ((System.currentTimeMillis() / 1000 - s.prog.start).toFloat() / (s.prog.end - s.prog.start).coerceAtLeast(1)).coerceIn(0f, 1f)
-            Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50)).background(DS.Overlay3)) {
+            Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {   // T-116: 3 dp line, no track
                 Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(Accent2))
             }
         } else Spacer(Modifier.height(3.dp))
@@ -499,12 +506,14 @@ private fun SportCard(s: SportLogic.Slot, modifier: Modifier, onClick: () -> Uni
 @Composable
 private fun SportChannelTile(c: Item, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, label = "sportch")
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "sportch")
+    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "sportchb")
+    val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
         modifier.width(dpx(170)).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
-            .background(if (f) Color(0x33FFFFFF) else Color(0x14FFFFFF))
-            .border(if (f) 3.dp else 1.dp, if (f) Accent1 else Color(0x1AFFFFFF), shape)
+            .background(DS.Overlay1)
+            .border(DS.Line, DS.Hairline, shape)
+            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
@@ -523,14 +532,15 @@ private fun SportChannelTile(c: Item, modifier: Modifier, onClick: () -> Unit) {
 @Composable
 private fun FixRow(label: String, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusS)
+    val shape = RoundedCornerShape(DS.RadiusField)
+    val bgC by animateColorAsState(if (f) DS.FocusFill else DS.Overlay1, focusTween(), label = "fixb")
     Box(
-        modifier.fillMaxWidth().clip(shape).background(if (f) Color(0x33FFFFFF) else Color(0x14FFFFFF))
-            .border(if (f) 2.dp else 1.dp, if (f) Accent1 else Color(0x1AFFFFFF), shape)
+        modifier.fillMaxWidth().clip(shape).background(bgC)
+            .border(DS.Line, if (f) DS.FocusFill else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(12), vertical = dpx(10))
     ) {
-        Text(label, color = Color.White, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true)
+        Text(label, color = if (f) DS.FocusInk else Color.White, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true)
     }
 }

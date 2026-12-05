@@ -559,4 +559,147 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `if (!BuildConfig.DEBUG) return` in `app/src/main/java/com/ipvio/stream/AutoTest.kt`
 - Marker: `AutoTest.maybeStart(this, intent)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps: run the script against the test APK: report with RESULT lines. Release build: `adb shell am start -n com.ipvio.stream/com.ipvio.stream.MainActivity --es autotest 1`: the app starts normally, no load, no files `autotest-*` in its folder.
+
+### B-070 One focus look for the shared controls and cards (T-113)
+
+Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
+
+- Expected: every focused element grows by at most 4 % (less with "Motion: Subtle", none with "Off" or "Weak device"), without a shadow and without bouncing. Buttons, small pills and header tabs are glass with a thin line at rest and white with dark text on focus. Posters and live tiles get a 4 dp white frame on focus, 6 dp corners, and a thin progress line at the bottom. Badges (LIVE, 4K, rating, list) are outlines. Input fields show a thin line and, on focus, a white ring around the field. Rows in a dropdown list turn white with dark text on focus. Round header buttons show only the icon until focused.
+- Marker: `const val FOCUS_SCALE_MAX = 1.04f` in `app/src/main/java/com/ipvio/stream/ThemeMath.kt`
+- Marker: `fun Modifier.focusGlow(focused: Boolean, shape: androidx.compose.ui.graphics.Shape): Modifier = this` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { border.value }` in `app/src/main/java/com/ipvio/stream/Components.kt`
+- Marker: `.background(if (f) DS.FocusFill else Color.Transparent)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
+- Test steps: see `docs/tasks/T-113-design-stage-a.md`.
+- Status: not device tested.
+
+### B-071 Live TV with the new look (T-114)
+
+- Expected: in Live TV the focused category row and the focused channel row are white with dark text and icons (readable, no shadow). Quality marks and "+N" are outlines, the guide progress is a thin line without a track, the LIVE badge is a red outline. Behaviour is unchanged: keys, focus order, scrolling, menus.
+- Marker: `private class RowInk(val hi: Color, val mid: Color, val acc: Color, val gold: Color)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `DS.LiveRed.copy(alpha = 0.6f)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Test steps: see `docs/tasks/T-114-design-stage-b-live-tv.md`.
+
+### B-072 Home parts with the new look (T-115)
+
+- Expected: cards on the home screen have a 4 dp white focus frame and small corners, no shadow; the other cards of the row stay dimmed. Progress is a thin line without a track, LIVE and "NOW" marks are outlines. The big preview picture at the top fades into the background from the bottom only. Behaviour is unchanged: focus order, preview, trailer, edit mode.
+- Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `one fade from the bottom only` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Test steps: see `docs/tasks/T-115-design-stage-b-home-parts.md`.
+
+### B-073 Sports Hub with the new look (T-116)
+
+- Expected: in the Sports Hub the focused game, sport and channel cards have a 4 dp white frame and small corners, no shadow and no green frame; the focused sport row is white with dark text. LIVE is a red outline. Standings and tables have striped rows. The game alert is a glass pill at the bottom, centred, and takes no focus; the mini score is a glass pill in the chosen corner. Behaviour is unchanged: keys, focus order, alerts, jump to the game.
+- Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }` in `app/src/main/java/com/ipvio/stream/SportTab.kt`
+- Marker: `contentAlignment = Alignment.BottomCenter) {` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Test steps: see `docs/tasks/T-116-design-stage-b-sport.md`.
+
+### B-074 View settings previews with the new look (T-117)
+
+- Expected: the design preview panel in Settings > Design and color shows a sample card with a white focus frame; the chosen colour shows in the progress line, the outline "4K" badge and the play icon. The mini pictures in Settings > View use small corners, and the banner and cinema pictures fade from the bottom only. Behaviour is unchanged: highlighting a choice shows the preview, OK applies it, "Start live preview" opens the real app.
+- Marker: `.border(DS.PictureFocusBorder, DS.FocusFill, card)` in `app/src/main/java/com/ipvio/stream/DesignPreview.kt`
+- Marker: `fade from the bottom only` in `app/src/main/java/com/ipvio/stream/ViewSettings.kt`
+- Test steps: see `docs/tasks/T-117-design-stage-b-view-settings.md`.
+
+### B-075 Simple mode and downloads with the new look (T-118)
+
+- Expected: in the simple-mode channel picker and in the episode download dialog the focused row is white with dark text and icons; a chosen episode is green with a dark check mark. The simple-mode tile highlight (user colour, thickness, inner line, enlargement 1.06) is unchanged. The channel name in the player is a glass pill. Behaviour is unchanged: selecting, starting, switching, downloading.
+- Marker: `if (on && Boomer.anim) 1.06f else 1f, focusTween(), label = "boomerTile")` in `app/src/main/java/com/ipvio/stream/Boomer.kt`
+- Marker: `DS.SuccessSoft` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Test steps: see `docs/tasks/T-118-design-stage-b-simple-mode-downloads.md`.
+
+### B-076 Add playlist, edit dialog and import with the new look (T-119)
+
+- Expected: the add playlist screen has the theme colour with slightly darker edges and no coloured glow; the "Important to know" box is a green stripe with text; the phone card shows the steps as outline numbers joined by a thin line, and the QR code still takes the focus (white 4 dp frame) and opens the big QR on OK. The edit dialog and the import boxes have small or 22 dp corners; warnings are gold, errors red. Behaviour is unchanged: adding, editing, loading, phone transfer, import.
+- Marker: `DS.PictureFocusBorder else 0.dp, DS.FocusFill` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `.background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Test steps: see `docs/tasks/T-119-design-stage-b-playlist-import.md`.
+- Status: not device tested.
+
+### B-077 Dialogs and language list with the new look (T-120)
+
+- Expected: update, what's new, phone edit, remote and slow-load windows have 22 dp corners and a thin line. In the language list the focused row is white with dark text; chosen languages keep the accent surface. Warnings are gold, errors red. Behaviour unchanged.
+- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, Accent1, 0.18f) else Surf, focusTween(), label = "langBg")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `.background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(32.dp)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
+- Test steps: see `docs/tasks/T-120-design-stage-b-dialogs.md`.
+
+### B-078 Search window, multi view, dual view and sidebar with the new look (T-121)
+
+- Expected: the guide search window has 22 dp corners; the focused hit row is white with dark text. The sidebar keeps its white focus row. Multi view tiles keep the white 4 dp focus frame. Behaviour unchanged.
+- Marker: `val rowBg by animateColorAsState(if (f) DS.FocusFill else DS.Overlay1, focusTween(), label = "hitBg")` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Marker: `.border(if (f) 4.dp else 0.dp, if (f) Color.White else Color.Transparent, RoundedCornerShape(DS.RadiusCard))` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Test steps: see `docs/tasks/T-121-design-stage-b-overlays.md`.
+- Status: not device tested.
+
+### B-079 Home, detail, search and browse screens with the new look (T-122)
+
+- Expected: wide cards on Home, episode pictures on the detail page and sport cards in the search have the white 4 dp focus frame; the episode row has no shadow; the focused season entry is white with dark text. Behaviour unchanged.
+- Marker: `val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "epFb")` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps: see `docs/tasks/T-122-design-stage-c-screens.md`.
+- Status: not device tested.
+
+### B-080 Settings rows, chips and tiles with the new look (T-123)
+
+- Expected: toggle rows (22 dp) and select rows (6 dp) are white with dark text on focus; OK still toggles or opens the list. Chips are white on focus, swatches get a white 4 dp border, settings tiles have 6 dp corners.
+- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "toggleBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "selectBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: see `docs/tasks/T-123-design-stage-c-settings.md`.
+- Status: not device tested.
+
+### B-081 Messages as a glass pill and empty lists with ghost posters (T-124)
+
+- Expected: short messages (back to exit, list changes, download started, import result) appear as a glass pill at the bottom centre and disappear after about 2 s (3.5 s for long ones); the text is unchanged. Empty lists (favourites, my list, continue watching, no hits) show three dashed poster outlines with the icon in the middle.
+- Marker: `AppToastHost()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `const val LONG_MS = 3500L` in `app/src/main/java/com/ipvio/stream/AppToastLogic.kt`
+- Marker: `private fun Modifier.ghostOutline(): Modifier` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
+- Test steps: see `docs/tasks/T-124-design-stage-c-toasts-empty.md`.
+- Status: not device tested.
+
+### B-082 Error states and status colours (T-125)
+
+- Expected: a failed load in the Sports Hub is large text on the left with a warning icon and the retry button (which still works). Failure text is red, warnings orange-yellow, good states green; stars, 4K and ratings stay gold.
+- Marker: `val Error = Color(0xFFFF4D4F)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `val Warning = Color(0xFFFFB020)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `fun ErrorState(` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
+- Test steps: see `docs/tasks/T-125-design-stage-c-errors-status.md`.
+- Status: not device tested.
+
+### B-083 Default background of a new install (T-126)
+
+- Expected: a fresh install starts with the deep blue background ("Tiefblau"). An install that already has a stored background keeps it after the update; a chosen background stays after a restart.
+- Marker: `const val NEW_DEFAULT_BG = 4` in `app/src/main/java/com/ipvio/stream/LookDefaultsLogic.kt`
+- Marker: `val freshLook = LookDefaultsLogic.isFreshInstall(` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: see `docs/tasks/T-126-design-stage-c-default-background.md`.
+- Status: not device tested.
+
+### B-084 Season numbers and download ring (T-127)
+
+- Expected: the season list on a series page shows round numbers; Right or OK on a number shows that season and jumps to its first episode, Left from the episodes returns to the numbers. The download list shows a filling ring in front of the status while a download runs or is paused.
+- Marker: `private fun SeasonEntry(season: Int, selected: Boolean, modifier: Modifier, onRight: () -> Unit)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `fun ProgressRing(fraction: Float` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
+- Test steps: see `docs/tasks/T-127-design-stage-c-seasons-ring.md`.
+- Status: not device tested.
+
+### B-085 Calibration corners and phone pairing layout (T-128)
+
+- Expected: the screen margin test draws red corner marks at the picture edge and white corner marks with a green dot at the safe frame; the arrow keys still change the margin and OK saves. The phone card on the add playlist screen has the QR code on the left (focusable, OK opens the big QR) and the steps on the right.
+- Marker: `// T-128 (DESIGN.md 4.6): corners only. Outer edge of the picture: four red corner marks` in `app/src/main/java/com/ipvio/stream/FitCalibration.kt`
+- Marker: `// T-128 (DESIGN.md 4.6): QR code on the left, the steps on the right.` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Test steps: see `docs/tasks/T-128-design-stage-c-calibration-pairing.md`.
+- Status: not device tested.
+
+### B-086 New logo in the icons, banner and loading screen (T-129)
+
+- Expected: the app icon, the themed icon, the TV banner and the mark on the loading screen show the remote mark with the round hole and the white play sign; the app still starts from the launcher and the banner shows on the TV home screen.
+- Marker: `def mark(px: int, mono: bool = False)` in `docs/brand/make_assets.py`
+- Marker: `<monochrome android:drawable="@drawable/ic_launcher_monochrome" />` in `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
+- Test steps: see `docs/tasks/T-129-design-stage-c-logo.md`.
+- Status: not device tested.
+
+### B-087 Simple mode channel numbers and grey error code (T-131)
+
+- Expected: in the simple mode the channel row shows the position in the row as a big number with the name below (or a number pill on the logo); OK still plays the channel. A failed Sports Hub load shows a grey technical code under the text and the retry button still works.
+- Marker: `// T-131 (DESIGN.md 4.6): big channel number, name below.` in `app/src/main/java/com/ipvio/stream/Boomer.kt`
+- Marker: `@Volatile var lastError = ""` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Test steps: see `docs/tasks/T-131-design-stage-c-open-points.md`.
 - Status: not device tested.

@@ -159,7 +159,7 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
                 if (dept != null) Text(dept, color = Muted, fontSize = 15.sp)
                 // Facts card
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusM)).background(Surf).padding(18.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(Surf).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     i?.born?.let { FactRow("Geboren", it) }
@@ -169,7 +169,7 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
                 // Biography card
                 val bio = i?.bio
                 if (bio != null) Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusM)).background(Surf).padding(18.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(Surf).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text("Biografie", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -261,11 +261,11 @@ private fun FilmographyTab(
 private fun MissingCard(e: FilmoEntry, modifier: Modifier) {
     Column(modifier.graphicsLayer { alpha = 0.5f }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(DS.RadiusM)).background(Surf),
+            Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(DS.RadiusCard)).background(Surf),
             contentAlignment = Alignment.Center
         ) {
             if (e.poster != null) AsyncImage(e.poster, e.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)), contentAlignment = Alignment.Center) {
                 Text("Nicht in der Playlist", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
         }

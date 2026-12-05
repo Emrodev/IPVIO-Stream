@@ -1,6 +1,19 @@
-Last update: 2026-12-05 (handoff for a new T-108 chat). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-05 (`ui/redesign` and the load speed branch merged into `feature/T-108-playlist-database`). Read `CLAUDE.md` first, then this file.
 
 
+
+## UPDATE 2026-12-05 – load speed branch and `ui/redesign` merged into `feature/T-108-playlist-database`
+
+Maintainer order (2026-12-05): merge the load speed work and the UI redesign into the T-108 branch, so one test build shows
+both. `claude/t108-database-performance-input-jsicf2` went in as a fast-forward (T-134, T-135); `ui/redesign` (T-112 to T-131,
+stages A to C) with a merge commit. Conflicts: `ListImportApply.kt` (redesign's `AppToast` kept, T-108's `syncRefs` call kept),
+`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, this file (both sides kept; behaviour entries B-046–B-063 and B-070–B-087 do not
+collide), and the app icons, TV banner and in-app mark: **the neon remote logo of the T-108 branch (1.5.5, also on `dev`) was
+kept**, the flat mark of T-129 was not taken over; only the themed one-colour icon (Android 13+, `ic_launcher_monochrome`)
+comes from the redesign. Checks: behaviour check 203 markers 0 missing, ui-check 0 over baseline, protected check clean, no
+function removed on either side. Not built here (CI builds the branch), not device tested. Still to merge before the pull
+request into `dev`: `dev` itself (neon logo inside the app, `ui/logo-only`, also numbered T-132: ID clash with the T-132 of this
+branch). Next: maintainer tests the CI build (Design look on all screens, then T-135 test step 3).
 
 ## HANDOFF 2026-12-05 – load speed of very large playlists (read this first in the new "load speed" chat)
 
@@ -659,6 +672,91 @@ Next free task ID: **T-109** (T-108 subtasks use letters a–g).
 
 ## UPDATE 2026-12-04 (T-108, branch `claude/wonderful-noether-19frel`)
 New app icon and TV banner from the maintainer's artwork (`docs/tasks/T-108-new-app-icon-and-tv-banner.md`). Source and build script in `docs/brand/`. Resources only; behaviour check 92 markers, 0 missing. Not built, not device tested. Open: should the in-app mark `ic_brand_mark.png` change too (maintainer). Pull request #213 into `dev` open; it also carries the release commit for 1.5.5 (versionCode 21, CHANGELOG section, `docs/release-notes/v1.5.5.md`). Pre-release check: 0 errors, 2 warnings (KDoc-only change without test; build file = version bump). Next free task ID: T-109.
+
+
+
+
+
+## UPDATE 2026-12-03 (stage B merged into `ui/redesign`)
+Packages 1 to 7b (T-114 to T-121) are merged into `ui/redesign` with merge commits; conflicts were only in the shared docs files and the ui-check baseline (all kept, baseline recomputed). Checks on the merged state: ui-check exit 0, behaviour check 112 markers 0 missing, protected check clean, english check only existing translation keys, syntax check of the 37 changed files shows no syntax or redeclaration error. Not built, not device tested. No pull request. Next free task ID: **T-122**, next behaviour entry **B-079**.
+
+## UPDATE 2026-12-04 (T-131, stage C: open points)
+Branch `ui/stage-c-9-open-points` (from `ui/redesign`). Simple mode channel numbers (position in the row), grey error code for sports loads. Still open: loading screen counters (needs hooks in `PlaylistStore.kt`; do after the database branches are merged), active tab dot (no active tab). Next free task ID: **T-132**, next behaviour entry **B-088**.
+
+## UPDATE 2026-12-03 (redesign: all packages merged into `ui/redesign`)
+Stage A, B (T-114 to T-121) and C (T-122 to T-130) are merged into `ui/redesign`; no pull request into `dev` yet. Checks on the merged state: ui-check exit 0 (91 colours / 14 radii left, all in player files, identity colours or tokens), behaviour check 130 markers 0 missing, protected check clean. Nothing built, nothing device tested. Not done, with reasons: big channel numbers in simple mode (no channel number in `Item`), loading screen counters (playlist core publishes no live counts), active tab dot (no active tab exists), grey error code (no error site has a code), Manrope (maintainer: no new font), player files (protected). Next: build in Android Studio, device test T-113 to T-130, fix, then one pull request `ui/redesign` into `dev` (the playlist branches change the same screens: expect small conflicts). Next free task ID: **T-131**, next behaviour entry **B-087**.
+
+## UPDATE 2026-12-03 (T-130, stage C: leftovers)
+Branch `ui/stage-c-8-leftovers` (from `ui/stage-c-7-logo`). Header, Dropdown, SportWatch, UpdateCard on the tokens. Next free task ID: **T-131**, next behaviour entry **B-087**.
+
+## UPDATE 2026-12-03 (T-129, stage C: logo and app icons)
+Branch `ui/stage-c-7-logo` (from `ui/stage-c-6-numbers-calibration`). New mark rendered by `docs/brand/make_assets.py` into the drawables, the themed icon and the legacy mipmaps; no code change. Check the icon and the banner on a real device. Not built, not device tested. Next free task ID: **T-130**, next behaviour entry **B-087**.
+
+## UPDATE 2026-12-03 (T-128, stage C: calibration and phone pairing)
+Branch `ui/stage-c-6-numbers-calibration` (from `ui/redesign`). Maintainer: "finish the complete UI adjustment yourself, all rounds in one" (3 Dec 2026). Corner marks, QR on the left. Channel numbers and loading counters not done (reasons in the task file). Not built, not device tested. Next free task ID: **T-129**, next behaviour entry **B-086**.
+
+## UPDATE 2026-12-03 (T-127, stage C: seasons and download ring)
+Branch `ui/stage-c-5-poster-seasons-ring` (from `ui/redesign`; T-126 is already merged into `ui/redesign`). Seasons as round numbers, `ProgressRing`. Loading counters not done (core). Not built, not device tested. Next free task ID: **T-128**, next behaviour entry **B-085**.
+
+## UPDATE 2026-12-03 (T-126, stage C: default background)
+Branch `ui/stage-c-4-background-tab` (from `ui/redesign`). New installs get "Tiefblau"; `Store.kt` decides before the one-time look migrations (`freshLook`). Active tab dot and logo not done (reasons in the task file). Not built, not device tested. Next free task ID: **T-127**, next behaviour entry **B-084**.
+
+## UPDATE 2026-12-03 (T-125, stage C: errors and status colours)
+Branch `ui/stage-c-3-errors-status` (from `ui/stage-c-2-toasts-empty`). New `DS.Error`, `DS.Warning`, `ErrorState`; `DS.Danger` is now unused outside `Ui.kt` (kept, not removed). Not built, not device tested. Next free task ID: **T-126**, next behaviour entry **B-083**.
+
+## UPDATE 2026-12-03 (T-124, stage C: toasts and empty states)
+Branch `ui/stage-c-2-toasts-empty` (from `ui/stage-c-1-screens`). New `AppToast.kt` / `AppToastLogic.kt` (+ test), 20 toast calls moved, `EmptyState` ghost posters. Player toasts stay (protected). Open risk: a toast behind an open dialog. Not built, not device tested. Next free task ID: **T-125**, next behaviour entry **B-082**.
+
+## UPDATE 2026-12-03 (T-122 and T-123, stage C: screens and settings)
+Branch `ui/stage-c-1-screens` (from `ui/redesign`). The maintainer lifted the lock on the screens the playlist branches change ("do everything, also stage C"). Changed: `HomeScreen.kt`, `DetailScreen.kt`, `SearchScreen.kt`, `BrowseScreen.kt`, `CastUi.kt` (T-122), `SettingsHub.kt` (T-123). `MainActivity.kt` and `CategoriesScreen.kt` have nothing to change. Expect merge conflicts with `feature/T-108-playlist-database` and `feature/T-109-playlist-setup-choice` in these files. Not built, not device tested. Next free task ID: **T-124**, next behaviour entry **B-081**.
+
+## UPDATE 2026-12-03 (T-114, stage B package 1: Live TV)
+Branch `ui/stage-b-1-live-tv` (from `ui/redesign`), task `docs/tasks/T-114-design-stage-b-live-tv.md`. Changed: `LiveTab.kt`, `ViewLive.kt`, `LiveNow.kt` (look only). Checks: syntax check no new errors (25 before and after), ui-check exit 0 (baseline 306 colours / 74 radii), behaviour check 0 missing (new B-071), protected and english check clean. Not built, not device tested. No pull request yet (waiting for the maintainer).
+Next: maintainer says OK or reports changes; then package 2 (HomeParts, HomeLayout, Billboard: plan first). Next free task ID: **T-115**, next behaviour entry **B-072**.
+
+## UPDATE 2026-12-03 (T-115, stage B package 2: home parts)
+Branch `ui/stage-b-2-home-parts` (from `ui/redesign`), task `docs/tasks/T-115-design-stage-b-home-parts.md`. Changed: `HomeParts.kt`, `HomeLayout.kt`, `Billboard.kt` (look only), `Ui.kt` (3 tokens added). Billboard strictly as DESIGN.md 4.6 (bottom fade only), to be judged on the device. Checks: syntax check no new errors (59 before and after), ui-check exit 0 (286 colours / 72 radii), behaviour check 0 missing (new B-072), protected and english check clean. Not built, not device tested. No pull request yet.
+Package 1 (T-114, branch `ui/stage-b-1-live-tv`) is not merged into `ui/redesign` yet; merge it before package 3 touches the shared files. Next: package 3 (Sport). Next free task ID: **T-116**, next behaviour entry **B-073**.
+
+## UPDATE 2026-12-03 (T-116, stage B package 3: Sport)
+Branch `ui/stage-b-3-sport` (from `ui/redesign`), task `docs/tasks/T-116-design-stage-b-sport.md`. Changed: `SportTab.kt`, `SportUi.kt`, `SportTable.kt`, `SportAlerts.kt` (look only). Game alert now a glass pill at the bottom, centred (maintainer decision). `FRow` is not white yet because the row contents of `SportLeague`, `SportMatch`, `SportWatch` set their own colours: separate step. Checks: syntax check 2 new messages that are not real errors (`i % 2` in untyped lambdas), ui-check exit 0 (301 colours / 78 radii), behaviour check 0 missing (new B-073), protected and english check clean. Not built, not device tested. No pull request yet.
+Packages 1 and 2 are on their own branches and not merged into `ui/redesign` yet (the shared docs files will conflict when merged). Next: package 4 (ViewSettings, DesignPreview). Next free task ID: **T-117**, next behaviour entry **B-074**.
+
+## UPDATE 2026-12-03 (T-117, stage B package 4: View settings previews)
+Branch `ui/stage-b-4-view-settings` (from `ui/redesign`), task `docs/tasks/T-117-design-stage-b-view-settings.md`. Changed: `ViewSettings.kt`, `DesignPreview.kt` (look only, small pictures of the app). The real chips and swatches are in `SettingsHub.kt` (locked) and follow in stage C. Checks: syntax check no new errors (37 before, 36 after), ui-check exit 0 (292 colours / 68 radii), behaviour check 0 missing (new B-074), protected and english check clean. Not built, not device tested. No pull request yet.
+Packages 1 to 3 are on their own branches and not merged into `ui/redesign` yet (the shared docs files will conflict when merged). Next: package 5 (Boomer, DownloadUi). Next free task ID: **T-118**, next behaviour entry **B-075**.
+
+## UPDATE 2026-12-03 (T-118, stage B package 5: simple mode and downloads)
+Branch `ui/stage-b-5-boomer-downloads` (from `ui/redesign`), task `docs/tasks/T-118-design-stage-b-simple-mode-downloads.md`. Changed: `Boomer.kt`, `DownloadUi.kt` (look only), `Ui.kt` (tokens `Success`, `SuccessSoft` added). Maintainer decisions: simple-mode tile keeps 1.06 enlargement and the user highlight colour. Not done: big channel numbers (DESIGN.md 4.6), download ring (4.5). Checks: syntax check no new errors (16 before and after), ui-check exit 0 (305 colours / 79 radii), behaviour check 0 missing (new B-075), protected and english check clean. Not built, not device tested. No pull request yet.
+Packages 1 to 4 are on their own branches and not merged into `ui/redesign` yet (shared docs files and `Ui.kt` token lists will conflict when merged). Next: package 6 (AddPlaylistScreen, PlaylistEditDialog, ListImportUi; check the DB branches first). Next free task ID: **T-119**, next behaviour entry **B-076**.
+
+## UPDATE 2026-12-03 (T-119, stage B package 6: playlist and import)
+Branch `ui/stage-b-6-playlist-import` (from `ui/redesign`), task `docs/tasks/T-119-design-stage-b-playlist-import.md`. Changed: `AddPlaylistScreen.kt`, `PlaylistEditDialog.kt`, `ListImportUi.kt` (look only). The three files are not changed by the playlist branches (checked again at the start). Not done: phone pairing layout with the QR on the left (touches the focus order, own task). Checks: syntax check no new errors (18 before and after), ui-check exit 0 (316 colours / 81 radii), behaviour check 0 missing (new B-076), protected check clean, english check only two existing translation keys (`KEY`). Not built, not device tested. No pull request yet.
+Packages 1 to 5 are on their own branches and not merged into `ui/redesign` yet (shared docs files and token lists in `Ui.kt` will conflict when merged). Next: package 7 (dialogs and messages, 14 files, plan it in two parts). Next free task ID: **T-120**, next behaviour entry **B-077**.
+
+## UPDATE 2026-12-03 (T-120, stage B package 7a: dialogs)
+Branch `ui/stage-b-7a-dialogs` (from `ui/redesign`), task `docs/tasks/T-120-design-stage-b-dialogs.md`. Changed: `UpdatePrompt.kt`, `WhatsNew.kt`, `PhoneEdit.kt`, `RemoteUi.kt`, `LoadingOverlay.kt`, `DriveUi.kt`, `VpnSettings.kt`, `TransferUi.kt`, `LiveSettingsUi.kt` (look only). Not changed by the playlist branches (checked). Not built, not device tested. No pull request yet. Packages 1 to 6 and 7a are on their own branches, not merged into `ui/redesign`. Next: package 7b (GuideSearch, FitCalibration, MultiView, DualView, Sidebar, T-121, B-078).
+
+## UPDATE 2026-12-03 (T-121, stage B package 7b: overlays)
+Branch `ui/stage-b-7b-overlays` (from `ui/redesign`), task `docs/tasks/T-121-design-stage-b-overlays.md`. Changed: `GuideSearch.kt`, `FitCalibration.kt`, `MultiView.kt`, `DualView.kt`, `Sidebar.kt`, token `DS.Success` in `Ui.kt` (look only). Not changed by the playlist branches (checked). Not built, not device tested. No pull request yet. Stage B packages 1 to 7b are all on their own branches, not merged into `ui/redesign`. Next: merge them into `ui/redesign` (conflicts in shared docs and `Ui.kt` expected) only when the maintainer says so. Next free task ID: **T-122**, next behaviour entry **B-079**.
+
+## UPDATE 2026-12-03 (redesign branch)
+**Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
+- `ui/redesign` starts from `dev` and holds T-112 and T-113.
+- Every design package: branch from `ui/redesign`, pull request into `ui/redesign` (not into `dev`). CI (`build.yml`) runs on these pull requests.
+- Before each package and after every merge into `dev`: merge `origin/dev` into `ui/redesign` (a merge commit, no rebase, no force push). Conflicts then stay small and are solved on the UI side.
+- Do not change the files of the open playlist branches (check with `git diff --name-only origin/dev...origin/<branch>`).
+- `ui/redesign` goes into `dev` by one pull request when the maintainer says so (after the playlist branches are merged and stage C is done, or earlier as a milestone).
+- A separate branch does not remove conflicts, it moves them to the regular merge of `dev` into `ui/redesign`.
+Next: stage B with Sonnet 5.5 in a new chat, branches from `ui/redesign`. Next free task ID: **T-114**, next behaviour entry **B-071**.
+
+## UPDATE 2026-12-03 (T-113, same branch `claude/youthful-volta-v2p1ef`)
+T-113 (`docs/tasks/T-113-design-stage-a.md`), approved by the maintainer: design stage A in the shared files only (`ThemeMath.kt`, `Ui.kt`, `Components.kt`, `Header.kt`, `Dropdown.kt`, `Visuals.kt`), none of them changed by the playlist branches. Focus 1.04 everywhere, no shadow, glass buttons, white focus frames, outline badges, field ring, popups. Maintainer decided: Manrope everywhere (font is its own task: user font setting), 1.04 everywhere. Checks: 2 JVM focus tests passed here, syntax check without new errors, ui-check exit 0 (baseline lowered to 325 colours / 82 radii), behaviour check 96 markers 0 missing (new B-070, numbered above the playlist branches' B-063). Not built, not device tested. No pull request yet.
+Next: maintainer builds and runs the 9 steps in the task file; then stage B (screens not touched by the playlist branches) or the font task. Stage C (the seven shared screens) only after the playlist branches are merged into `dev`. Next free task ID: **T-114**.
+
+## UPDATE 2026-12-03 (T-112, branch `claude/youthful-volta-v2p1ef`)
+T-112 (`docs/tasks/T-112-design-rules-and-ui-skill.md`; renumbered from T-108, which is the playlist database task on `feature/T-108-playlist-database`): the maintainer chose the whole UI look in eight rounds of visual drafts, plus the logo (remote with a round hole and a white play sign). Written down as `docs/DESIGN.md` (status: decided, not yet implemented) and `docs/brand/ipvio-mark*.svg`. New skill `/ui-system`, new check `.claude/scripts/ui-check.sh` with baseline (333 raw colours, 89 raw radii; only to be lowered). No app code changed. Checks: ui-check exit 0 and negative test exit 1; behaviour check 92 markers, 0 missing; english-check clean. No pull request yet (not asked).
+Next: the maintainer approves the implementation order in `DESIGN.md` section 7; each step becomes its own task. Open question for the maintainer: the font pick Manrope also replaces Outfit in the page title and section headers (drafts said Outfit); `DESIGN.md` assumes Manrope everywhere. Next free task ID: **T-113** (T-108 to T-111 are used on the playlist branches).
 
 ## UPDATE 2026-12-01 (T-107, same branch, PR #198)
 Open problem solved in code: the slideshow at the top was the same in both modes (hypothesis 1). T-107 (`docs/tasks/T-107-home-first-view-and-calm-trailer.md`): new home first view (Live TV row under the picture, smaller title) and calm trailer (fade-out after 3 s, "Watch now" / "Stop trailer"). JVM `BillboardLogicTest` 16/16, syntax check clean, behaviour check 89 markers 0 missing (new B-045). Not built, not device tested. Next free task ID: T-108.

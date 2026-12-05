@@ -3,6 +3,7 @@ package com.ipvio.stream
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,13 +88,14 @@ fun rememberMeta(item: Item): Meta? = rememberMetaState(item).meta
 fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = false, icon: AIcon? = null, trailing: AIcon? = null, raw: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
-    val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, label = "pill")
-    val shape = RoundedCornerShape(50)
+    val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "pill")
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
     val c = buttonColors(f, primary = light)
     Box(
         modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }
             .clip(shape)
             .background(c.bg)
+            .border(DS.Line, c.line, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = { pulse.pulse(); onClick() })
             .padding(horizontal = 24.dp, vertical = 12.dp),
@@ -107,13 +109,14 @@ fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = fal
 fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, trailing: AIcon? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
-    val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, label = "small")
-    val shape = RoundedCornerShape(50)
+    val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "small")
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
     val c = buttonColors(f, primary = false)
     Box(
         modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }
             .clip(shape)
             .background(c.bg)
+            .border(DS.Line, c.line, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = { pulse.pulse(); onClick() })
             .padding(horizontal = 16.dp, vertical = 7.dp),
@@ -121,13 +124,19 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
     ) { IconLabel(icon, text, c.text, DS.TextSmall, FontWeight.SemiBold, iconSize = 15.dp, trailing = trailing) }
 }
 
+/**
+ * Small mark (LIVE, 4K, rating, list). T-113 (docs/DESIGN.md 4.2): outline in the text colour, radius [DS.RadiusBadge].
+ * [bg] stays under the outline: on pictures callers pass [DS.Scrim] so the mark stays readable; the default is no fill.
+ */
 @Composable
-fun Badge(text: String, bg: Color = Color(0x26FFFFFF), fg: Color = Color.White, icon: AIcon? = null, iconTint: Color = fg) {
+fun Badge(text: String, bg: Color = Color.Transparent, fg: Color = Color.White, icon: AIcon? = null, iconTint: Color = fg) {
+    val shape = RoundedCornerShape(DS.RadiusBadge)
+    val line = fg.copy(alpha = 0.6f)
     if (icon == null) Text(
         text, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(DS.RadiusXs)).background(bg).padding(horizontal = 10.dp, vertical = 5.dp)
+        modifier = Modifier.clip(shape).background(bg).border(DS.Line, line, shape).padding(horizontal = 10.dp, vertical = 5.dp)
     ) else Row(
-        Modifier.clip(RoundedCornerShape(DS.RadiusXs)).background(bg).padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.clip(shape).background(bg).border(DS.Line, line, shape).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         AppIcon(icon, iconTint, size = 14.dp)
@@ -141,16 +150,15 @@ fun RatingBadge(r: Double, bg: Color = DS.Scrim) = Badge(String.format("%.1f", r
 
 @Composable
 fun QualityBadge(q: String) {
-    val gold = q == "4K"
-    Badge(q, if (gold) Color(0xFFFFB300) else Color(0xCC000000), if (gold) Color.Black else Color.White)
+    // T-113: outline like every badge; 4K keeps its gold, now as text and line instead of a gold surface
+    Badge(q, DS.Scrim, if (q == "4K") DS.Gold else Color.White)
 }
 
+/** Heading above a row. T-113 (docs/DESIGN.md 2.2): larger, without the accent bar on the left (before: 22 sp with bar). */
 @Composable
 fun SectionHeader(title: String) {
     Row(Modifier.padding(start = DS.PageX, top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(4.dp).height(22.dp).clip(RoundedCornerShape(2.dp)).background(Accent1))
-        Spacer(Modifier.width(12.dp))
-        Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -177,9 +185,10 @@ fun PosterCard(
     val st = rememberMetaState(item)
     val m = st.meta
     var f by remember { mutableStateOf(false) }
-    val s by animateFloatAsState(if (f) focusScale(1.08f) else 1f, label = "poster")
-    val border = animateColorAsState(if (f) Accent2 else Color.Transparent, label = "pborder")   // T-096: read in the draw phase
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val s by animateFloatAsState(if (f) focusScale(1.08f) else 1f, focusTween(), label = "poster")
+    // T-113: white frame instead of the highlight colour (docs/DESIGN.md section 3)
+    val border = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "pborder")   // T-096: read in the draw phase
+    val shape = RoundedCornerShape(DS.RadiusCard)
     val live = item.kind == Kind.LIVE
     val img: String? = when {
         live -> item.logo
@@ -200,7 +209,7 @@ fun PosterCard(
         Box(
             posterMod.focusGlow(f, shape).clip(shape)
                 .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))
-                .drawnBorder(DS.FocusBorder, DS.RadiusM) { border.value },
+                .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { border.value },
             contentAlignment = Alignment.Center
         ) {
             // Round 17: placeholder (gradient, initials, icon, title) below the image, stays visible if it is missing or does not load
@@ -213,7 +222,7 @@ fun PosterCard(
             Box(Modifier.align(Alignment.TopStart).padding(8.dp)) {
                 // Broken (on playback "no longer available" or failed several times): warning icon instead of artwork
                 // kindBadge = false inside a list whose heading already names the kind (search results)
-                if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) Badge("Gestört", DS.Scrim, DS.Gold, AIcon.Warning) else if (kindBadge) Badge(kindLabel(item.kind), DS.Scrim)
+                if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) Badge("Gestört", DS.Scrim, DS.Warning, AIcon.Warning) else if (kindBadge) Badge(kindLabel(item.kind), DS.Scrim)
             }
             qualityOf(item)?.let { Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { QualityBadge(it) } }
             m?.rating?.let {
@@ -222,10 +231,9 @@ fun PosterCard(
                 }
             }
             if (Library.isWatch(item.id)) Box(Modifier.align(Alignment.BottomStart).padding(8.dp)) { Badge("Liste", DS.Scrim, Accent2, AIcon.Check) }
+            // T-113: hairline at the bottom edge, no track (before: 5 dp bar on a white track)
             if (progress != null) {
-                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(5.dp).background(Color(0x66FFFFFF))) {
-                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Accent2))
-                }
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(progress.coerceIn(0f, 1f)).height(DS.ProgressHeight).background(Accent2))
             }
         }
         Text(raw = true, text = item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = titleLines,
@@ -243,14 +251,14 @@ fun PosterCard(
 fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onLong: (() -> Unit)? = null, nowTitle: String? = null, progress: Float? = null) {
     val ctx = LocalContext.current
     var f by remember { mutableStateOf(false) }
-    val s by animateFloatAsState(if (f) focusScale(1.08f) else 1f, label = "live")
-    val border = animateColorAsState(if (f) Accent2 else Color.Transparent, label = "lborder")   // T-096: read in the draw phase
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val s by animateFloatAsState(if (f) focusScale(1.08f) else 1f, focusTween(), label = "live")
+    val border = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "lborder")   // T-096: read in the draw phase; T-113: white
+    val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
         modifier.graphicsLayer { scaleX = s; scaleY = s }
             .focusGlow(f, shape)
             .clip(shape).background(Surf)
-            .drawnBorder(DS.FocusBorder, DS.RadiusM) { border.value }
+            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { border.value }
             .onFocusChanged { f = it.isFocused }
             // Long OK: toggles the favorite, unless the row gives its own action (e.g. remove from "Recently watched")
             .favKeys { if (onLong != null) onLong() else Library.toggleFav(ctx, item.id) }
@@ -263,21 +271,19 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
         ) {
             if (item.logo != null) ArtImage(item.logo, item.title, Modifier.fillMaxSize().padding(20.dp), contentScale = ContentScale.Fit)
             else Text(raw = true, text = item.title.take(2).uppercase(), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
-            Text("LIVE", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(DS.RadiusXs))
-                    .background(Color(0xFFFF3B5C)).padding(horizontal = 7.dp, vertical = 2.dp))
+            // T-113: outline badge like every mark (before: red surface)
+            Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { Badge("LIVE", DS.Scrim, DS.LiveRed) }
             if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd).padding(10.dp), 20.dp)
             else qualityOf(item)?.let { Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { QualityBadge(it) } }
-            if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Gold, Modifier.align(Alignment.BottomEnd).padding(8.dp), 20.dp)
+            if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Warning, Modifier.align(Alignment.BottomEnd).padding(8.dp), 20.dp)
         }
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(raw = true, text = item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Search (T-051b): the running show and a progress bar; otherwise the channel group
             if (nowTitle != null) Text(raw = true, text = nowTitle, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             else Text(raw = true, text = item.group, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (progress != null) Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Surf2)) {
-                Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(Accent2))
-            }
+            // T-113: hairline without track
+            if (progress != null) Box(Modifier.padding(top = 6.dp).fillMaxWidth(progress.coerceIn(0f, 1f)).height(DS.ProgressHeight).background(Accent2))
         }
     }
 }

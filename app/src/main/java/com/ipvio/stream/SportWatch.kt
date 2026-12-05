@@ -172,8 +172,8 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
                         Text(raw = true, text = why, color = Muted, fontSize = spx(14), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     val dead = DeadLinks.isDead(h.ch.url)
-                    Box(Modifier.size(dpx(10)).clip(RoundedCornerShape(50)).background(if (dead) DS.Gold else Accent2))
-                    Text(if (dead) "Gestört" else "Verfügbar", color = if (dead) DS.Gold else Accent2, fontSize = spx(15), fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.size(dpx(10)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (dead) DS.Warning else DS.Success))
+                    Text(if (dead) "Gestört" else "Verfügbar", color = if (dead) DS.Warning else DS.Success, fontSize = spx(15), fontWeight = FontWeight.SemiBold)
                 }
             }
         }

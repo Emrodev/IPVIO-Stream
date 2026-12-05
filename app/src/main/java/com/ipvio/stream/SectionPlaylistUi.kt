@@ -119,7 +119,7 @@ fun SectionPlaylistPopup(tab: Int, onChanged: () -> Unit = {}, onDismiss: () -> 
             }
             if (PlaylistStore.loading) Text(Lang.tr("Wird geladen …"), color = Accent2, fontSize = 14.sp, raw = true, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
             PlaylistStore.extraError?.let {
-                Text(Lang.tr(it), color = DS.Danger, fontSize = 14.sp, maxLines = 3, raw = true, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+                Text(Lang.tr(it), color = DS.Error, fontSize = 14.sp, maxLines = 3, raw = true, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.graphics.lerp
 import android.content.Context
 import android.content.Intent
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,7 +58,7 @@ fun openTrailer(ctx: Context, key: String?, title: String) {
     try {
         ctx.startActivity(i)
     } catch (e: Exception) {
-        Toast.makeText(ctx, Lang.tr("Keine App zum Öffnen des Trailers gefunden"), Toast.LENGTH_LONG).show()
+        AppToast.show(ctx, Lang.tr("Keine App zum Öffnen des Trailers gefunden"), true)
     }
 }
 
@@ -65,7 +67,7 @@ fun openExternal(ctx: Context, url: String, title: String) {
     try {
         ctx.startActivity(Intent.createChooser(i, "Externer Player").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
     } catch (e: Exception) {
-        Toast.makeText(ctx, Lang.tr("Kein externer Player installiert (z. B. VLC)"), Toast.LENGTH_LONG).show()
+        AppToast.show(ctx, Lang.tr("Kein externer Player installiert (z. B. VLC)"), true)
     }
 }
 
@@ -379,7 +381,7 @@ private fun DetailScreenFull(
         // Number in the season, in another season or as total number across all seasons (e.g. 100)
         val tgt = EpisodeLogic.locate(item.episodes, season, n0)
         if (tgt == null) {
-            Toast.makeText(ctx, Lang.tr("Es gibt nur ${item.episodes.size} Folgen"), Toast.LENGTH_SHORT).show()
+            AppToast.show(ctx, Lang.tr("Es gibt nur ${item.episodes.size} Folgen"))
             return
         }
         val (tSeason, n) = tgt
@@ -503,7 +505,7 @@ private fun DetailScreenFull(
                         // Movie started: small progress bar with remaining time
                         if (!trailerVisible && item.kind != Kind.SERIES && resume != null && resume.dur > 0 && !ResumeLogic.finished(resume.pos, resume.dur)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
-                                Box(Modifier.width(dpx(180)).height(dpx(4)).clip(RoundedCornerShape(50)).background(Color(0x40FFFFFF))) {
+                                Box(Modifier.width(dpx(180)).height(DS.ProgressHeight)) {
                                     Box(Modifier.fillMaxWidth((resume.pos.toFloat() / resume.dur).coerceIn(0f, 1f)).fillMaxHeight().background(Accent2))
                                 }
                                 Text("noch " + ((resume.dur - resume.pos) / 60000).coerceAtLeast(1) + " Min", color = Muted, fontSize = spx(14))
@@ -661,7 +663,7 @@ private fun DetailScreenFull(
                             AIcon.Warning,
                             if (movieAlts.size > 1) "Diese Quelle war zuletzt nicht erreichbar – es wird eine andere genommen."
                             else "Diese Quelle war zuletzt nicht erreichbar.",
-                            DS.Gold, 14.sp, iconSize = 16.dp, maxLines = 3
+                            DS.Warning, 14.sp, iconSize = 16.dp, maxLines = 3
                         )
                         if (!trailerVisible && multi) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (qualities.size > 1) {
@@ -710,15 +712,14 @@ private fun DetailScreenFull(
                     horizontalArrangement = Arrangement.spacedBy(dpx(28))
                 ) {
                     LazyColumn(
-                        Modifier.width(dpx(250)).fillMaxHeight(),
+                        Modifier.width(dpx(96)).fillMaxHeight(),
                         state = seasonRowState,
                         verticalArrangement = Arrangement.spacedBy(dpx(6)),
                         contentPadding = PaddingValues(vertical = dpx(8))
                     ) {
                         items(seasons, key = { it }) { sn ->
-                            val cnt = remember(item.id, sn) { item.episodes.count { it.season == sn } }
                             SeasonEntry(
-                                sn, cnt, sn == season,
+                                sn, sn == season,
                                 if (sn == season) Modifier.focusRequester(seasonReq) else Modifier,
                                 onRight = {
                                     // Right or OK: show the season and jump to the first episode (same season: to the last position)
@@ -829,7 +830,7 @@ private fun DetailScreenFull(
 private fun WatchedChoiceDialog(seasonLabel: String, allLabel: String, onSeason: () -> Unit, onAll: () -> Unit, onClose: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
         Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusL)).background(Tok.GlassStrong).padding(24.dp),
+            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             PillButton(seasonLabel, light = true) { onSeason() }
@@ -842,15 +843,14 @@ private fun WatchedChoiceDialog(seasonLabel: String, allLabel: String, onSeason:
 @Composable
 private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.EpPos?, modifier: Modifier, onFocus: () -> Unit, onToggleSeen: () -> Unit, dlState: Int? = null, onMenu: (() -> Unit)? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(dpx(16))
-    // Round 17b: the selected episode floats forward (glass, shadow, slightly larger) instead of a white frame; the others stay calm
-    val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.02f) else 1f, label = "ep")
+    val shape = RoundedCornerShape(DS.RadiusCard)
+    // T-122 (DESIGN.md 3): the focused episode picture gets the white 4 dp frame; the row itself only a faint surface, no shadow
+    val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "ep")
+    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "epFb")
     Row(
         modifier.fillMaxWidth().padding(vertical = dpx(6))
             .graphicsLayer { scaleX = sc; scaleY = sc; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
-            .then(if (f) Modifier.shadow(dpx(24), shape, ambientColor = Tok.Lift, spotColor = Tok.Lift) else Modifier)
-            .clip(shape).background(if (f) Color(0x1FFFFFFF) else Color(0x08FFFFFF))
-            .border(1.dp, if (f) Color(0x33FFFFFF) else Color.Transparent, shape)
+            .clip(shape).background(if (f) DS.Overlay1 else Color.Transparent)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .favKeys(onToggleSeen)
             // T-052a: menu key starts the download of this episode
@@ -860,19 +860,20 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
         horizontalArrangement = Arrangement.spacedBy(dpx(22)), verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.width(dpx(300)).height(dpx(169)).clip(RoundedCornerShape(dpx(12)))
-                .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2))),
+            Modifier.width(dpx(300)).height(dpx(169)).clip(RoundedCornerShape(DS.RadiusCard))
+                .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2)))
+                .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value },
             contentAlignment = Alignment.Center
         ) {
             if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Text("E${ep.num}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             // Selected: round play button in the middle
-            if (f) Box(Modifier.align(Alignment.Center).size(dpx(58)).clip(RoundedCornerShape(50)).background(Color(0xEBF4F6FB)), contentAlignment = Alignment.Center) {
-                AppIcon(AIcon.Play, Color(0xFF05070D), size = dpx(26))
+            if (f) Box(Modifier.align(Alignment.Center).size(dpx(58)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
+                AppIcon(AIcon.Play, DS.FocusInk, size = dpx(26))
             }
             // Progress: bar at the bottom, watched = check mark top right
             if (prog != null && prog.done) Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { Badge("Gesehen", DS.Scrim, Accent2, AIcon.Check) }
-            else if (prog != null && prog.fraction > 0.02f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color(0x66FFFFFF))) {
+            else if (prog != null && prog.fraction > 0.02f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(DS.ProgressHeight)) {
                 Box(Modifier.fillMaxWidth(prog.fraction).fillMaxHeight().background(Accent2))
             }
         }
@@ -881,8 +882,8 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
                 Text(raw = true, text = "${ep.num}. ${em?.name ?: ep.title}", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = spx(if (f) 26 else 24), fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 v.quality?.let { QualityBadge(it) }
-                em?.imdb?.let { Badge("IMDb $it", Color(0xFFF5C518), Color.Black) }
-                if (em?.imdb == null) em?.rating?.let { RatingBadge(it, Color(0x26FFFFFF)) }
+                em?.imdb?.let { Badge("IMDb $it", DS.ImdbYellow, Color.Black) }
+                if (em?.imdb == null) em?.rating?.let { RatingBadge(it, DS.Overlay2) }
                 em?.runtime?.let { Badge("$it Min") }
                 // T-052a: download state of the episode
                 if (dlState == DownloadStore.DONE) Badge("Heruntergeladen", DS.Scrim, Accent2)
@@ -895,35 +896,25 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
     }
 }
 
-/** Season list entry: bar at the left and episode count for the shown season, light frame on focus. */
+/** Season list entry (T-127, DESIGN.md 4.2): a round number only. White with dark ink on focus, accent line for the shown season. */
 @Composable
-private fun SeasonEntry(season: Int, count: Int, selected: Boolean, modifier: Modifier, onRight: () -> Unit) {
+private fun SeasonEntry(season: Int, selected: Boolean, modifier: Modifier, onRight: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(dpx(12))
-    Row(
-        modifier.fillMaxWidth().clip(shape)
-            // Round 17b: shown season with a green shimmer, selected one as light glass (no white frame)
-            .background(
-                if (f) Brush.horizontalGradient(listOf(Color(0x2EFFFFFF), Color(0x14FFFFFF)))
-                else if (selected) Brush.horizontalGradient(listOf(Accent1.copy(alpha = 0.18f), Color.Transparent))
-                else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-            )
-            .onFocusChanged { f = it.isFocused }
-            .onPreviewKeyEvent { ev ->
-                if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false
-            }
-            .clickable(onClick = onRight)
-            .padding(horizontal = dpx(14), vertical = dpx(12)),
-        horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically
+    val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) Accent1.copy(alpha = 0.18f) else Color.Transparent, focusTween(), label = "seasonBg")
+    Box(
+        modifier.fillMaxWidth(), contentAlignment = Alignment.Center
     ) {
         Box(
-            Modifier.width(dpx(5)).height(dpx(if (selected) 46 else 24))
-                .then(if (selected) Modifier.shadow(dpx(10), RoundedCornerShape(50), ambientColor = Accent1, spotColor = Accent1) else Modifier)
-                .clip(RoundedCornerShape(50)).background(if (selected) Accent1 else Color.Transparent)
-        )
-        Column {
-            Text("Staffel $season", color = if (selected || f) Tok.TextHi else Tok.TextLow, fontSize = spx(26), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-            if (selected) Text(text = if (count == 1) "1 Folge" else "$count Folgen", color = Muted, fontSize = spx(15))
+            Modifier.size(dpx(64)).clip(CircleShape).background(bgC)
+                .border(DS.Line, if (f) DS.FocusFill else if (selected) Accent1 else DS.Hairline, CircleShape)
+                .onFocusChanged { f = it.isFocused }
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false
+                }
+                .clickable(onClick = onRight),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(season.toString(), color = if (f) DS.FocusInk else if (selected) Tok.TextHi else Tok.TextMid, fontSize = spx(26), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, raw = true)
         }
     }
 }

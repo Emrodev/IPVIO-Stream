@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -406,7 +407,7 @@ fun SearchScreen(
                             if (allRecent.size > 3) MiniChip("Alle anzeigen", false) { showAllHistory = true }
                         }
                         if (showAllHistory) Dialog(onDismissRequest = { showAllHistory = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                            Column(Modifier.width(620.dp).heightIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusL)).background(Tok.GlassStrong).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.width(620.dp).heightIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(Lang.tr("Letzte Suchanfragen"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -697,7 +698,7 @@ private fun SearchRowHeader(title: String, count: Int, headerReq: FocusRequester
     Row(Modifier.fillMaxWidth().padding(start = sk(64), end = sk(64), top = sk(32)), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = Color.White, fontSize = skf(26), fontWeight = FontWeight.Bold, maxLines = 1)
         Spacer(Modifier.width(sk(12)))
-        Box(Modifier.clip(RoundedCornerShape(50)).background(DS.Overlay2).padding(horizontal = sk(10), vertical = sk(2))) {
+        Box(Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.Overlay2).padding(horizontal = sk(10), vertical = sk(2))) {
             Text(count.toString(), color = Tok.TextMid, fontSize = skf(16), fontWeight = FontWeight.SemiBold, raw = true)
         }
         Spacer(Modifier.weight(1f))
@@ -799,12 +800,13 @@ private fun HitRow(
 @Composable
 private fun SportCard(c: HitCard, onClick: () -> Unit, modifier: Modifier) {
     var f by remember { mutableStateOf(false) }
-    val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, label = "sportcard")
-    val shape = RoundedCornerShape(DS.RadiusM)
+    val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "sportcard")
+    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "sportFb")
+    val shape = RoundedCornerShape(DS.RadiusCard)
     val p = c.program
     Column(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape).background(Surf)
-            .border(DS.FocusBorder, if (f) Accent2 else Surf2, shape)
+        modifier.graphicsLayer { scaleX = s; scaleY = s }.clip(shape).background(Surf)
+            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
     ) {
@@ -888,7 +890,7 @@ internal fun SearchKeyboard(
 private fun KbKey(label: String, modifier: Modifier, onFocusChange: (Boolean) -> Unit, onRight: (() -> Boolean)?, icon: AIcon? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.08f) else 1f, label = "kbkey")
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(DS.RadiusField)
     Box(
         modifier.height(42.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
             .background(if (f) DS.FocusFill else DS.Overlay2)
@@ -1027,13 +1029,13 @@ private fun SearchHeroInfo(item: Item?, modifier: Modifier) {
 @Composable
 private fun MiniChip(label: String, selected: Boolean, modifier: Modifier = Modifier, raw: Boolean = false, icon: AIcon? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
     val ink = if (f) DS.FocusInk else Color.White
     // Sketch: last searches as chips 44 px high with a clock icon
     Row(
         modifier.height(sk(44)).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) DS.Overlay3 else Surf)
-            .border(DS.Border, if (f) DS.FocusFill else if (selected) Color(0x99FFFFFF) else DS.Hairline, shape)
+            .border(DS.Border, if (f) DS.FocusFill else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = sk(16)),

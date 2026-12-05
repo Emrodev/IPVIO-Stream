@@ -454,7 +454,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.h2hItems(det: SportMa
 
 @Composable
 private fun FormDot(r: String) {
-    val c = when (r) { "W" -> Accent2; "L" -> DS.Danger; else -> Muted }
+    val c = when (r) { "W" -> DS.Success; "L" -> DS.Error; else -> Muted }
     Box(Modifier.clip(RoundedCornerShape(DS.RadiusXs)).background(c.copy(alpha = 0.25f)).padding(horizontal = dpx(8), vertical = dpx(2))) {
         Text(raw = true, text = when (r) { "W" -> Lang.tr("S"); "L" -> Lang.tr("N"); "D" -> Lang.tr("U"); else -> r }, color = c, fontSize = spx(14), fontWeight = FontWeight.Bold)
     }

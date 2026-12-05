@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.foundation.border
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +76,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
         // (on a phone in landscape and on a 1080p TV a fixed 420 dp middle part pushed the buttons off the screen)
         val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 24).coerceAtLeast(240).dp
         Column(
-            Modifier.width(760.dp).heightIn(max = maxH).clip(RoundedCornerShape(DS.RadiusL)).background(Tok.GlassStrong).padding(24.dp),
+            Modifier.width(760.dp).heightIn(max = maxH).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(Lang.tr("Playlist bearbeiten"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -92,7 +93,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     Field(id1, { id1 = it; addressErr = null }, "Device ID (optional)")
                     Field(id2, { id2 = it; addressErr = null }, "Device ID 2 (optional)")
                 }
-                StatusLine(addressErr, color = Color(0xFFFF8A80), fontSize = 15.sp)
+                StatusLine(addressErr, color = DS.Error, fontSize = 15.sp)
                 SelectRow("Inhalt der Playlist", PlaylistMode.labels[mode], PlaylistMode.labels, mode, active = mode != PlaylistMode.ALL) { mode = it }
                 // T-051 (23 Nov 2026): can be switched on again; the section menus load playlists the same way
                 if (!isActive) {
@@ -107,7 +108,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     BackupFields(backups)
                     PillButton("+ Backup-Server") { backups.add("") }
                     Hint(BACKUP_HINT)
-                    StatusLine(backupErr, color = Color(0xFFFF8A80), fontSize = 15.sp)
+                    StatusLine(backupErr, color = DS.Error, fontSize = 15.sp)
                 }
                 // Actions (not part of the draft)
                 if (!isActive) PillButton("Zur Hauptliste machen", modifier = Modifier.fillMaxWidth(), light = true) {

@@ -57,6 +57,7 @@ Automatic checks:
 | T21 | Sports Hub matching: folded team names, core names, other names, one team at the same start time; all sports shows collected, ended ones dropped, display capped (T-101) | exists (`SportMatchLogicTest`, `SportSlotsTest`) |
 | T20 | One version per title across languages, versions index, switch to the grid only for "Weak device" by hand, reload status progress and "Done" (T-097, T-099, T-100) | exists (`LangMergeLogicTest`, `DevicePerfLogicTest`, `ReloadStatusLogicTest`) |
 | T19 | Calm moment after the last key, longest waits, genre detection batch size and pause on weak devices, version step every 96 titles, fixed order of the start jobs (T-096) | exists (`CalmLogicTest`, `StartupLogicTest`) |
+| T24 | No new hard-coded colours or corner radii per file against a committed baseline (`.claude/scripts/ui-check.sh`, `docs/DESIGN.md` section 6, T-112) | exists as a script, run by hand and by the `/ui-system` skill; not in CI (CI change needs approval) |
 | T16 | What "Device performance" switches, card image sizes, translations of its texts (T-070) | exists (`DevicePerfLogicTest`, `DictT070Test`) |
 
 Manual checks on a device or Fire TV, for each release:

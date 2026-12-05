@@ -43,7 +43,7 @@ internal fun ListImportPage(ctx: Context) {
     PillButton("Datei vom Gerät wählen", light = true, icon = AIcon.Download) {
         try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
     }
-    if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = Color(0xFFFFB86B), fontSize = 15.sp)
+    if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = DS.Warning, fontSize = 15.sp)
 
     var serving by remember { mutableStateOf(false) }
     // Which panel the running server shows: the list upload or the Trakt sign-in (own button)
@@ -68,10 +68,10 @@ internal fun ListImportPage(ctx: Context) {
         else TraktSyncPanel(ctx) { traktVer++ }
     } else {
         Column(
-            Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x14FFFFFF)).padding(16.dp),
+            Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = Color(0xFFFFB86B), fontSize = 16.sp)
+            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)
             else {
                 Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
                 if (!traktMode) {
@@ -109,7 +109,7 @@ private fun TraktSyncPanel(ctx: android.content.Context, onDisconnected: () -> U
     val last = remember(running) { TraktSync.lastSyncMs(ctx) }
     val summary = remember(running) { TraktSync.lastSummary(ctx) }
     Column(
-        Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Color(0x14FFFFFF)).padding(16.dp),
+        Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Mit Trakt verbunden", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
