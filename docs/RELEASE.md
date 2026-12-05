@@ -1,6 +1,6 @@
 # Releasing a new version
 
-IPVIO Stream checks the latest GitHub release once a day and offers the update in the bell at the top right.
+IPVIO Stream checks the latest GitHub release only when the user presses "Check for updates now" in Settings > About > App update (T-133: no automatic check, no prompt, no bell entry).
 It reads `update.json`, a small file you attach to every release (section 3). Without that file it falls back to the GitHub API.
 Android installs an update **over** the old app (and keeps playlists, favorites, history and settings) only if
 both APKs are signed with **the same key**. Lose the key and every user has to uninstall and start from scratch.
@@ -106,22 +106,22 @@ SHA-256 of the APK, so the app can reject a damaged download before the installe
 | `versionName` | Shown to the user; use the same as the tag without `v`. |
 | `apk` | Name of the APK asset in the same release (a full `https://` address also works). |
 | `sha256` | Hash from step 2. **Required** for the built-in source. |
-| `minSupportedCode` | Installed apps with a lower `versionCode` get a required update (no "Later" button). `0` = off. |
-| `mandatory` | `true` = this update is required for everybody. Back still closes the dialog, so nobody is locked out. |
-| `notes` | Optional text under the version in the update dialog (max 300 characters). |
+| `minSupportedCode` | Since T-133 without effect in the app (no update is ever required). Versions before T-133 show a required update (no "Later" button) when their `versionCode` is lower. Keep `0`. |
+| `mandatory` | Since T-133 without effect in the app. Versions before T-133 show the update as required. Keep `false`. |
+| `notes` | Optional text shown after "Check for updates now" (max 300 characters). |
 
 4. Attach `update.json` to the release together with the APK (step 5 of section 2).
 
 Rules:
 - **Every time you rebuild the APK, calculate the hash again** and update `versionCode` and `sha256`. A wrong hash makes every user see "Checksum mismatch".
-- Use `"mandatory": true` or `minSupportedCode` only for real emergencies (a broken release). Both are visible to all users.
+- Keep `"mandatory": false` and `"minSupportedCode": 0` (as `release.yml` writes them). Other values only affect versions before T-133.
 - If `update.json` is missing or broken, the app falls back to the GitHub API. That path has **no hash**; the signature check still applies.
 - A custom update address (Settings > App update) may point to an `update.json` without `sha256`; if present it is checked.
 
 ## 4. What users see
 
-- Within a day the bell shows a red dot and "Update available: version 1.2". One click downloads and opens the installer.
-- Settings > About > App update: check now, install, or turn off the automatic check.
+- Nothing, unless they look: no prompt, no bell entry (T-133). Versions before T-133 still show the start dialog and the bell entry.
+- Settings > About > App update: "Check for updates now", then "Download and install".
 - The first time, Android asks to allow "Install unknown apps" for IPVIO Stream.
 
 Version 1.0 has no update check yet, so 1.0 users install 1.1 once by hand (Downloader code or link). From 1.1 on it works from inside the app.

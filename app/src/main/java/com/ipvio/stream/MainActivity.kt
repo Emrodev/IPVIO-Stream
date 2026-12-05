@@ -186,14 +186,10 @@ fun App(pick: Boolean = false) {
             LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); Calm.await(); runCatching { SportAlerts.run(c.applicationContext) } }
             Box(Modifier.fillMaxSize()) { AppContent(); SportAlertHost() }
         }
-        // New version available: dialog with one button (above every screen)
-        UpdatePromptHost()
         // Provider certificate does not match its address: ask once per host before an unencrypted connection (#69)
         TlsConsentDialog()
         // #95: keep the screen awake while the app is open, if the user switched it on (default off)
         KeepScreenOn("browse", General.keepAwakeBrowse)
-        // First start without a playlist: one non-blocking card that checks for updates (T-014)
-        if (picked) UpdateCardHost()
     }
 }
 
@@ -298,12 +294,7 @@ private fun AppContent() {
     LaunchedEffect(traktReady) {
         if (traktReady) { kotlinx.coroutines.delay(StartupLogic.TRAKT_DELAY_MS); Calm.await(); runCatching { TraktSync.autoSync(ctx) } }
     }
-    // New app version on GitHub? Check silently once a day; a find appears in the bell at the top right.
-    LaunchedEffect(Unit) {
-        delay(StartupLogic.UPDATE_CHECK_DELAY_MS)   // only after the start, the playlist takes priority (T-096: 15 s, before 3 s)
-        Calm.await()
-        runCatching { AppUpdate.startCheck(ctx) }
-    }
+    // T-133: no automatic update check and no update prompt (maintainer decision). Users check by hand in Settings > About.
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { General.cleanupLegacy(ctx) }
@@ -665,8 +656,8 @@ private fun AppContent() {
             else -> {}
         }
         if (RemoteUi.show) RemoteOverlay(Modifier.align(Alignment.Center))
-        // W-004: not over the player or the add screen, and not at the same time as the update dialog
-        if (p == null && !adding && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()
+        // W-004: not over the player or the add screen
+        if (p == null && !adding) WhatsNewHost()
         // Live preview of the View settings: bar at the bottom, the real app stays visible
         if (ViewLive.active) ViewLivePanel(ctx, goTab = { goTab(it) }, closeCats = { cats = null; browse = null }) {
             ViewLive.active = false

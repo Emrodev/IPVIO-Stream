@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- No more update reminders: the app no longer checks for a new version by itself. The update window at the start, the "Update available" entry in the bell and the update card on the first start are removed, and no update is ever required. To update, open Settings > About > App update and press "Check for updates now". The switch "Automatically check for updates" is removed. Versions already installed still show the old window until they are updated once (maintainer decision, T-133, B-047). Not built, not device tested yet
 - New in-app logo: the neon ring with the remote replaces the mark in the sidebar, on the home screen and in the playlist dialog; the loading screen shows it with the bold "IPVIO" wordmark. The app icon is not changed (T-132, B-046). Not built, not device tested yet
 ## 1.5.5 (versionCode 21)
 

@@ -26,9 +26,11 @@ data class UpdateInfo(
 /**
  * Update from within the app.
  * Default: `update.json`, a file attached to the latest release on GitHub (PRIMARY_URL). If it is missing or unreadable,
- * the GitHub API of the latest release is used (DEFAULT_URL). The app checks once a day, shows
- * "Update available" in the bell at the top right and installs on a button press. Android always asks once
- * (for apps outside the Play Store it does not work entirely without confirmation).
+ * the GitHub API of the latest release is used (DEFAULT_URL). T-133: the app never checks by itself and shows no prompt,
+ * no bell entry and no first-start card; it checks only when "Check for updates now" is pressed in Settings > About,
+ * and installs on a button press there. Android always asks once (for apps outside the Play Store it does not work
+ * entirely without confirmation). The flags `mandatory` and `minSupportedCode` in update.json are still read but no
+ * longer change anything: no update is ever required.
  *
  * A custom address (Settings > About) still works: either a GitHub API address
  * (https://api.github.com/repos/NAME/REPO/releases/latest) or a small JSON file
@@ -52,20 +54,11 @@ object AppUpdate {
     var available by mutableStateOf<UpdateInfo?>(null)
         private set
 
-    /** "Später" tapped in the start dialog: stays hidden until the app is started again. */
-    var promptDismissed by mutableStateOf(false)
-
     private fun prefs(c: Context) = c.getSharedPreferences("ipvio_upd", Context.MODE_PRIVATE)
     fun url(c: Context) = prefs(c).getString("url", "").orEmpty().ifBlank { DEFAULT_URL }
     fun setUrl(c: Context, v: String) = prefs(c).edit().putString("url", v.trim()).apply()
 
-    /** Automatic check at start (default: on). */
-    fun auto(c: Context) = prefs(c).getBoolean("auto", true)
-    fun setAuto(c: Context, on: Boolean) = prefs(c).edit().putBoolean("auto", on).apply()
-
-    /** T-014: the first-start update card was already decided (shown or skipped). New key, existing keys are untouched. */
-    fun firstCardSeen(c: Context) = prefs(c).getBoolean("first_card_seen", false)
-    fun markFirstCardSeen(c: Context) = prefs(c).edit().putBoolean("first_card_seen", true).apply()
+    // T-133: the keys "auto", "first_card_seen" and "last_start" of older versions stay in the file, unread.
 
     fun currentCode(c: Context): Long = runCatching {
         val pi = c.packageManager.getPackageInfo(c.packageName, 0)
@@ -133,29 +126,6 @@ object AppUpdate {
         return UpdateInfo(m.code, m.name, apkUrl, m.notes, m.sha256.orEmpty(), m.minSupportedCode, m.mandatory)
     }
 
-    /** At start: check silently at most once a day. Errors (no network, GitHub unreachable) stay invisible. */
-    suspend fun autoCheck(c: Context) {
-        if (!auto(c)) return
-        if (!UpdateLogic.due(prefs(c).getLong("last", 0L), System.currentTimeMillis())) {
-            // Remember a known update so the bell keeps showing it after a restart
-            restore(c); return
-        }
-        check(c)
-    }
-
-    /**
-     * At every app start (not only once a day): ask for a new version so the start dialog can offer it right away.
-     * At most every 10 minutes, so quick restarts do not use up GitHub's request limit. Errors stay invisible.
-     */
-    suspend fun startCheck(c: Context) {
-        if (!auto(c)) return
-        val now = System.currentTimeMillis()
-        val last = prefs(c).getLong("last_start", 0L)
-        if (now >= last && now - last < 10 * 60_000L) { restore(c); return }
-        prefs(c).edit().putLong("last_start", now).apply()
-        check(c)
-    }
-
     private fun remember(c: Context, u: UpdateInfo?) {
         val e = prefs(c).edit()
         // T-015: h, s, m are extra fields inside the same JSON value (old entries simply lack them); the key itself is unchanged.
@@ -165,18 +135,6 @@ object AppUpdate {
                 .put("h", u.sha256).put("s", u.minSupportedCode).put("m", u.mandatory).toString()
         )
         e.apply()
-    }
-
-    private fun restore(c: Context) {
-        val s = prefs(c).getString("known", null) ?: return
-        val o = runCatching { JSONObject(s) }.getOrNull() ?: return
-        val u = UpdateInfo(
-            o.optLong("c"), o.optString("n"), o.optString("a"), o.optString("t"),
-            UpdateLogic.normalizeSha(o.optString("h")).orEmpty(), o.optLong("s"), o.optBoolean("m")
-        )
-        // Installed in the meantime? Then do not show it any more
-        val newer = if (u.code > 0) UpdateLogic.isNewer(currentCode(c), u.code) else UpdateLogic.isNewerName(currentName(c), u.name)
-        if (newer) available = u else remember(c, null)
     }
 
     /** Download and open the installer; [status] gets progress and result as text. */
@@ -192,9 +150,6 @@ object AppUpdate {
             }
             .onFailure { status(it.message ?: "Fehler") }
     }
-
-    /** Is this update one the user may not postpone (T-015)? */
-    fun isRequired(c: Context, u: UpdateInfo): Boolean = UpdateLogic.isRequired(currentCode(c), u.minSupportedCode, u.mandatory)
 
     /** Downloads the APK into the cache; [onProgress] delivers percent (0..100) or -1 for unknown size. */
     suspend fun download(c: Context, info: UpdateInfo, onProgress: (Int) -> Unit): Result<File> = withContext(Dispatchers.IO) {
