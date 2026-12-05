@@ -703,3 +703,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `@Volatile var lastError = ""` in `app/src/main/java/com/ipvio/stream/SportData.kt`
 - Test steps: see `docs/tasks/T-131-design-stage-c-open-points.md`.
 - Status: not device tested.
+
+### B-088 Neon remote logo in the app and on the loading screen (T-136)
+
+- Expected: every in-app mark (sidebar, home screen, add playlist dialog and the picker dialog of the loading screen) shows the neon ring with the remote and the coloured keys. The loading screen shows that mark with the bold "IPVIO" wordmark next to it, pulsing while a load moves on, as before. Nothing else changes.
+- Marker: `fun BrandLockup(modifier: Modifier = Modifier)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
+- Marker: `BrandLockup(Modifier.height(80.dp).alpha(if (moving) breathe else 1f))` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `STOPS = [` in `docs/brand/make_neon_logo.py`
+- Test steps: see `docs/tasks/T-136-neon-logo-in-app.md`.

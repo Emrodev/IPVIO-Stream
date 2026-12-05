@@ -61,7 +61,7 @@
 - Internal: last hard-coded colours and corners in the header, the filter pills and two cards moved to the design tokens (T-130)
 - New look, stage 3 (simple mode and error code): the channel row of the simple mode shows big numbers with the name below, and a failed Sports Hub load shows a short grey error code (T-131, B-087). Not built, not device tested yet
 - Internal: design rules for the whole UI (`docs/DESIGN.md`, chosen by the maintainer element by element), the new logo as SVG (`docs/brand/`), the `/ui-system` skill and `.claude/scripts/ui-check.sh` (stops new hard-coded colours and corner radii). T-112. No app change; the app does not look different yet.
-
+- New in-app logo: the neon ring with the remote replaces the mark in the sidebar, on the home screen and in the playlist dialog; the loading screen shows it with the bold "IPVIO" wordmark. The app icon is not changed (T-136, B-088). Not built, not device tested yet
 ## 1.5.5 (versionCode 21)
 
 - New app icon and TV banner: a remote with a play button and colour keys in a neon frame, with calmer keys and no glow around the remote. The banner shows the logo with "IPVIO". The same logo now also appears inside the app (sidebar, home screen, loading screen) (T-108). Not built, not device tested yet

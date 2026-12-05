@@ -1,6 +1,28 @@
-Last update: 2026-12-05 (`ui/redesign` and the load speed branch merged into `feature/T-108-playlist-database`). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-05 (integration branch `integration/1.6` created). Read `CLAUDE.md` first, then this file.
 
 
+
+## UPDATE 2026-12-05 – integration branch `integration/1.6` (the next big update; work here from now on)
+
+**Maintainer order (2026-12-05):** collect everything for the next big update on one branch and keep working there until it is
+released; `dev` stays untouched until then. At the end: pull request `integration/1.6` → `dev` (merge commit), then the release
+merge `dev` → `main` (CLAUDE.md section 16, `/pre-release-check`, release notes per section 18).
+
+**Contents:** `feature/T-108-playlist-database` (database mode, T-132 guide, T-133–T-135 load speed, and `ui/redesign` = T-112
+to T-131), `feature/T-109-playlist-setup-choice` (**plan only, no code yet**: choose languages and categories before a playlist
+is loaded; plan approved 2026-12-02), and `dev` (1.5.5 plus the neon logo inside the app from `ui/logo-only`).
+
+**Priority:** T-108 wins over everything else; nothing of T-108 may be overwritten. Checked after each merge: every line
+T-108 (with the redesign) added is unchanged, its images are unchanged.
+
+**ID clash fixed:** the neon logo task of `dev` was T-132 / B-046 (both already used on the T-108 branch); on this branch it is
+**T-136** (`docs/tasks/T-136-neon-logo-in-app.md`) and **B-088**. Next free task ID: **T-137**, next behaviour entry **B-089**.
+
+**Not on this branch, on purpose:** `claude/happy-galileo-45cmou` (an older "T-109" = memory guard on the live heap for the
+memory mode; T-108 F24 already does this for the database mode). Ask the maintainer before taking it.
+
+**Next:** CI build of this branch; maintainer tests the design and the database mode; then implement T-109 (T-109a first)
+on this branch, one sub-task per step, plan file `docs/tasks/T-109-playlist-setup-choice.md`.
 
 ## UPDATE 2026-12-05 – load speed branch and `ui/redesign` merged into `feature/T-108-playlist-database`
 
