@@ -728,3 +728,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `?: detectScript(group) ?: UNKNOWN` in `app/src/main/java/com/ipvio/stream/LangTagLogic.kt`
 - Test steps (not device tested): 1. Load a playlist with Arabic or Cyrillic categories. 2. Settings > Languages: they appear under their language, not under "?". 3. Hide "?" (if you did): these titles now follow their language, not "?".
 - Open (T-109a, maintainer decision 4): a one-time migration of a hidden "?" is not done yet.
+
+### B-091 Player focus is white, live red and pills use the design tokens (T-138)
+
+- Expected: the focused control button, archive row, guide row and guide block in the player have a white border (not green). The LIVE badge uses the error red. Round buttons and pills keep their round shape. Playback, guide content and keys are unchanged.
+- Marker: `if (f) DS.FocusFill else Color(0x59FFFFFF), shape)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `val Live = DS.Error` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
+- Test steps (not device tested): see `docs/tasks/T-138-player-look.md`.
