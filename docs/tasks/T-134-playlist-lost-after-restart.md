@@ -1,6 +1,6 @@
 # T-134 Playlist gone after a restart (analysis)
 
-Status: analysis done (5 Dec 2026), fix planned, **waiting for the maintainer's approval** (storage of the playlist list, CLAUDE.md sections 5 and 6). No app code changed.
+Status: implemented (5 Dec 2026) after the maintainer's approval, not built, not device tested. Storage format unchanged (one new key `lists_enc_kept`).
 Report: a user says the playlist was gone after a restart.
 
 ## How the playlist list is stored
@@ -43,3 +43,22 @@ Tests: `PlaylistListLogic` (pure Kotlin) for merge, entry-wise parsing and the r
 
 ## Risks of the fix
 Data path of every user's playlists. Merge must never duplicate entries or reactivate a removed playlist (a copy older than a removal). Approval needed before implementation.
+
+## Implementation (approved by the maintainer on 5 Dec 2026)
+| File | Change |
+|---|---|
+| `PlaylistListLogic.kt` (new) | Pure rules: entry-wise parse, merge without duplicates, kept copies (max 5), retry pauses |
+| `PlaylistStore.kt` | `ensureOnce`: 2 quick retries (250 ms) before "unreadable"; entry-wise read; kept copies merged back at every start. `retryUnreadable`: background retries for about a minute (main thread for the list, keystore on IO), then merge, write with `commit`, `restored++`. `persist`: while unreadable, every unreadable copy goes to `lists_enc_kept` (no longer only the first); `sync` write for add, remove and restore. Old key `lists_enc_unreadable` is still read and removed once restored |
+| `MainActivity.kt` | `onResume` calls `retryUnreadable`; when `restored` changes, the "Add playlist" screen closes (the existing reload then loads the playlist) or an empty home loads the saved playlist |
+
+Covered: P-1, P-2, P-3, P-4, P-5. Not changed: P-6 (remembered add job), P-7 (backup content), the protected text of `HomeScreen.kt:791`.
+
+Tests: `PlaylistListLogicTest` 8/8, run here on the JVM (kotlinc 2.0.21 + JUnit 4.13.2 + org.json 20250517). Syntax check of `PlaylistStore.kt` and `MainActivity.kt` without errors. Not built with Gradle, not device tested.
+
+## Device test steps
+1. Normal start with a saved playlist: it loads as before; Settings > Diagnostics has no "could not be decrypted" line.
+2. Turn on "Start with the device", restart the box 3 times: the playlist is there every time (at most a moment on "Add playlist").
+3. Add a second playlist, switch the TV off at the plug within 5 s, switch on: both playlists are there.
+4. Remove a playlist, restart: it stays removed.
+5. Debug build only (simulates the keystore problem): make `Secrets.decrypt` return null for the first 3 s after process start. Start: "Add playlist" shows, then closes by itself within a few seconds and the playlist loads; Diagnostics shows "The saved playlist list could be read again".
+6. Same debug build, add the same playlist again during those 3 s: afterwards it is in the list once.

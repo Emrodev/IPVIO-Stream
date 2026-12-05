@@ -147,6 +147,10 @@ object PlaylistStore {
     var error by mutableStateOf<String?>(null)
     /** #112: a saved playlist list exists but could not be decrypted, so the app starts empty. Shown on the empty home screen. */
     var unreadable by mutableStateOf(false)
+    /** T-134: counts lists restored in the background after a failed decrypt (MainActivity then leaves "Add playlist"). */
+    var restored by mutableStateOf(0)
+        private set
+    @Volatile private var recovering = false
     /**
      * Updating failed while the old list is still shown (the old list stays). Before, this stayed silent, so it looked as if
      * the playlist simply did not update. Shown in the playlist settings; cleared by the next successful load.
@@ -351,48 +355,130 @@ object PlaylistStore {
         val p = prefs(c)
         // Prefers the encrypted version; the old plain-text version is adopted and replaced on first start.
         val enc = p.getString("lists_enc", null)
-        val dec = if (enc != null) Secrets.decrypt(enc) else null
-        // #112: the saved list exists but cannot be decrypted (e.g. the key was lost). It is kept, see persist()
+        var dec = if (enc != null) Secrets.decrypt(enc) else null
+        // T-134: right after a device start the keystore is sometimes a moment late: try again briefly before giving up
+        var tries = 0
+        while (enc != null && dec == null && tries < PlaylistListLogic.QUICK_TRIES) {
+            tries++
+            runCatching { Thread.sleep(PlaylistListLogic.QUICK_PAUSE_MS) }
+            dec = Secrets.decrypt(enc)
+        }
+        // #112: the saved list exists but cannot be decrypted (e.g. the key is not ready). It is kept, see persist();
+        // T-134: and tried again in the background, see [retryUnreadable]
         if (enc != null && dec == null) { unreadable = true; Diag.report("The saved playlist list could not be decrypted") }
         val json = dec ?: p.getString("lists", "[]")
-        try {
-            val a = JSONArray(json)
-            for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                lists.add(PL(o.getString("name"), o.getString("url")))
-            }
-        } catch (e: Exception) {
-        }
+        // T-134: entry by entry, so one damaged entry does not drop the others
+        PlaylistListLogic.parse(json)?.forEach { (n, u) -> lists.add(PL(n.ifBlank { hostOf(u) }, u)) }
         val old = p.getString("url", null)
         if (lists.isEmpty() && old != null) lists.add(PL(hostOf(old), old))
+        // T-134: copies kept from an earlier start whose list could not be read come back once they can be read
+        val kept = readKept(c)
+        val back = applyKept(c, kept)
         active = p.getInt("active", 0).coerceIn(0, maxOf(lists.size - 1, 0))
         multi = MultiLogic.decodeKeys(p.getString("multi", null))
         initHealth(c)
         syncFailover(c)
-        if (enc == null && lists.isNotEmpty()) persist(c)   // taking over the old plaintext list (after "active" is set)
+        if ((enc == null && lists.isNotEmpty()) || back) persist(c, sync = back)   // taking over the old plaintext list (after "active" is set)
+        forgetKept(c, kept)   // only after the merged list is on disk
+        if (unreadable) retryUnreadable(c)
     }
 
-    /** Delete leftovers of aborted downloads older than two days (a raw file can be over 200 MB). */
-    private fun cleanupStale(c: Context) {
-        runCatching {
-            val now = System.currentTimeMillis()
-            c.filesDir.listFiles { f ->
-                f.name.startsWith("pl_") && (f.name.endsWith(".m3u") || f.name.endsWith(".part") || f.name.endsWith(".info") || f.name.endsWith(".tmp"))
-            }?.filter { now - it.lastModified() > 2 * 86_400_000L }?.forEach { it.delete() }
+    private const val KEPT = "lists_enc_kept"
+
+    /** T-134: what the kept unreadable copies hold now. Reads the keystore only (no state change), so it may run on any thread. */
+    private class KeptRead(val entries: List<Pair<String, String>>, val read: List<String>, val legacyDone: Boolean)
+
+    private fun readKept(c: Context): KeptRead {
+        val p = prefs(c)
+        val kept = PlaylistListLogic.decodeKept(p.getString(KEPT, null))
+        val legacy = p.getString("lists_enc_unreadable", null)   // #112 key, written by versions before T-134
+        val tokens = kept + listOfNotNull(legacy?.takeIf { it !in kept })
+        val entries = ArrayList<Pair<String, String>>()
+        val read = ArrayList<String>()
+        var legacyDone = false
+        for (t in tokens) {
+            val d = Secrets.decrypt(t) ?: continue
+            PlaylistListLogic.parse(d)?.let { entries.addAll(it) }
+            read.add(t)
+            if (t == legacy) legacyDone = true
+        }
+        return KeptRead(entries, read, legacyDone)
+    }
+
+    /** Adds the readable kept entries that are not in the list yet. True if any came back. Main thread or inside [ensure]. */
+    private fun applyKept(c: Context, r: KeptRead): Boolean {
+        val add = PlaylistListLogic.missing(lists.map { it.url }, r.entries)
+        add.forEach { (n, u) -> lists.add(PL(n.ifBlank { hostOf(u) }, u)) }
+        if (add.isNotEmpty()) Diag.note("Saved playlists restored after the keystore could be read again: ${add.size}")
+        return add.isNotEmpty()
+    }
+
+    /** Forgets the kept copies that were read (call after the merged list was written). Copies kept since then stay. */
+    private fun forgetKept(c: Context, r: KeptRead) {
+        if (r.read.isEmpty()) return
+        val p = prefs(c)
+        val rest = PlaylistListLogic.decodeKept(p.getString(KEPT, null)) - r.read.toSet()
+        val e = p.edit()
+        if (rest.isEmpty()) e.remove(KEPT) else e.putString(KEPT, PlaylistListLogic.encodeKept(rest))
+        if (r.legacyDone) e.remove("lists_enc_unreadable")
+        e.commit()
+    }
+
+    /**
+     * T-134: the saved list could not be decrypted (keystore not ready after a device start). Tries again in the background
+     * for about a minute; called again when the app comes back to the foreground. Once the list can be read, its entries
+     * are merged into the current list (a playlist added again in the meantime stays once) and the home screen reloads.
+     */
+    fun retryUnreadable(c: Context) {
+        if (!unreadable || recovering) return
+        recovering = true
+        val app = c.applicationContext
+        switchScope.launch {
+            try {
+                for (pause in PlaylistListLogic.RETRY_DELAYS_MS) {
+                    delay(pause)
+                    if (!unreadable) break
+                    val enc = prefs(app).getString("lists_enc", null)
+                    val (mainEntries, kept) = withContext(Dispatchers.IO) {
+                        val d = enc?.let { Secrets.decrypt(it) }
+                        // null = the saved list is still unreadable; no saved list at all counts as read (nothing to restore)
+                        Pair(if (enc == null || d != null) PlaylistListLogic.parse(d ?: "[]").orEmpty() else null, readKept(app))
+                    }
+                    val wasEmpty = lists.isEmpty()
+                    val fromMain = PlaylistListLogic.missing(lists.map { it.url }, mainEntries.orEmpty())
+                    fromMain.forEach { (n, u) -> lists.add(PL(n.ifBlank { hostOf(u) }, u)) }
+                    val back = applyKept(app, kept) || fromMain.isNotEmpty()
+                    val done = mainEntries != null
+                    if (!back && !done) continue   // still unreadable
+                    if (done) unreadable = false
+                    if (wasEmpty) active = prefs(app).getInt("active", 0)
+                    active = active.coerceIn(0, maxOf(lists.size - 1, 0))
+                    persist(app, sync = true)
+                    forgetKept(app, kept)
+                    syncFailover(app)
+                    if (back) restored++
+                    if (done) { Diag.note("The saved playlist list could be read again"); break }
+                }
+            } finally { recovering = false }
         }
     }
 
-    private fun persist(c: Context) {
+    /** [sync] = write to disk before returning (adding, removing, restoring: a power cut right afterwards must not lose it). */
+    private fun persist(c: Context, sync: Boolean = false) {
         val a = JSONArray()
         for (l in lists) a.put(JSONObject().put("name", l.name).put("url", l.url))
         val e = prefs(c).edit().putInt("active", active).putString("multi", MultiLogic.encodeKeys(multi)).remove("url")
         val token = Secrets.encrypt(a.toString())
-        // #112: never replace an unreadable saved list without keeping it (the link and login may still be recoverable)
+        // #112, T-134: never replace a saved list that could not be read without keeping it; every such copy is kept
+        // (at most PlaylistListLogic.MAX_KEPT) and merged back once it can be read (see [applyKept]).
+        // Only while [unreadable]: otherwise the list in memory already holds what the saved one held.
         val prev = prefs(c).getString("lists_enc", null)
-        if (prev != null && Secrets.decrypt(prev) == null && !prefs(c).contains("lists_enc_unreadable")) e.putString("lists_enc_unreadable", prev)
+        if (unreadable && prev != null && prev != token && Secrets.decrypt(prev) == null) {
+            e.putString(KEPT, PlaylistListLogic.encodeKept(PlaylistListLogic.keep(PlaylistListLogic.decodeKept(prefs(c).getString(KEPT, null)), prev)))
+        }
         if (token != null) e.putString("lists_enc", token).remove("lists")
         else e.putString("lists", a.toString()).remove("lists_enc")
-        e.apply()
+        if (sync) e.commit() else e.apply()
     }
 
     // ------------------------------------------------------------------ remembered load job
@@ -598,7 +684,7 @@ object PlaylistStore {
         multi = multi - key(lists[i].url)
         lists.removeAt(i)
         active = active.coerceIn(0, maxOf(lists.size - 1, 0))
-        persist(c)
+        persist(c, sync = true)
         syncFailover(c)
         if (lists.isEmpty()) setItems(emptyList())
     }
@@ -1891,7 +1977,7 @@ object PlaylistStore {
     private fun finishSave(c: Context, u: String) {
         val idx = lists.indexOfFirst { it.url == u }
         if (idx >= 0) active = idx else { lists.add(PL(hostOf(u), u)); active = lists.size - 1 }
-        persist(c)
+        persist(c, sync = true)
         syncFailover(c)
         clearPending(c)
     }

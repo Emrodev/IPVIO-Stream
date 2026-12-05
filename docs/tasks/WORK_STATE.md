@@ -1,5 +1,8 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## UPDATE 2026-12-05 (T-134 fix, same branch)
+Maintainer approved the T-134 fix. Implemented: retry of the saved playlist list after a failed decrypt (quick + background + on resume), kept copies `lists_enc_kept` merged back, entry-wise read, sync write on add/remove. `PlaylistListLogicTest` 8/8 run here on the JVM; syntax check clean; behaviour check 102 markers, 0 missing (B-048). Not built, not device tested. Next free task ID: T-135.
+
 ## UPDATE 2026-12-05 (T-134 analysis + audit start, same branch)
 User report: playlist gone after a restart. Analysis in `docs/tasks/T-134-playlist-lost-after-restart.md`: most likely the keystore is not ready right after boot, the list is read once as empty with no retry, and re-adding overwrites the old list (P-1..P-7). Fix planned, waiting for approval; no app code changed. Full audit started: `docs/audit/AUDIT-STATE.md`, next stage 0 in a new chat. Next free task ID: T-135.
 

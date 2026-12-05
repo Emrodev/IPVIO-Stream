@@ -6,7 +6,7 @@ Audit branch: findings so far are on `claude/awesome-ritchie-tnri2l` (session br
 | # | Stage | Status | File | Findings |
 |---|-------|--------|------|----------|
 | 0 | Inventory | open (next) | – | – |
-| 1 | Start and loading | open; playlist storage path already analysed in `docs/tasks/T-134-playlist-lost-after-restart.md` (P-1..P-7) | – | 7 (pre-audit) |
+| 1 | Start and loading | open; playlist storage path analysed and fixed in T-134 (P-1..P-5 fixed, P-6, P-7 open) | – | 7 (pre-audit) |
 | 2 | Player and Live TV | open | – | – |
 | 3 | Sources and EPG | open | – | – |
 | 4 | Screens (performance and focus) | open | – | – |

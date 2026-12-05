@@ -120,6 +120,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // After standby or app switch set the window flag again in case the system dropped it
         ScreenAwake.apply()
+        // T-134: the saved playlist list could not be read at the start (keystore late after a device start): try again
+        runCatching { PlaylistStore.retryUnreadable(this) }
     }
 
     override fun onDestroy() {
@@ -319,6 +321,14 @@ private fun AppContent() {
             if (changed) AppNav.focusTab = 0
             if (tab != 0) { tab = 0; CatMemory.reset() }
         }
+    }
+
+    // T-134: the saved playlist list came back after a failed decrypt: leave "Add playlist" (the effect below then loads it),
+    // or load it when the home screen is empty.
+    LaunchedEffect(PlaylistStore.restored) {
+        if (PlaylistStore.restored == 0) return@LaunchedEffect
+        if (adding && !resumeAdd) adding = false
+        else if (!adding && PlaylistStore.channels.isEmpty() && !PlaylistStore.loading) PlaylistStore.savedUrl(ctx)?.let { PlaylistStore.load(ctx, it, false, true) }
     }
 
     // Left the add screen without anything loaded (e.g. resuming cancelled): load the saved playlist.

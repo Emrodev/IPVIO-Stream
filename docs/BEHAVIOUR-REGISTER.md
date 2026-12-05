@@ -398,3 +398,13 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `// T-133: no automatic check any more; the app looks for a new version only when this button is pressed.` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: see `docs/tasks/T-133-no-update-prompt.md`.
 - Status: not device tested.
+
+### B-048 Saved playlists survive a late keystore after a device start (T-134)
+
+- Expected: when the saved playlist list cannot be decrypted at the start (keystore not ready yet), the app tries again (briefly at once, then for about a minute and on every return to the app) and brings the list back by itself, leaving "Add playlist". A playlist added again in the meantime appears once. An unreadable saved list is never thrown away: every copy is kept and merged back as soon as it can be read. One damaged entry does not drop the other playlists.
+- Marker: `fun retryUnreadable(c: Context) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `private const val KEPT = "lists_enc_kept"` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `runCatching { PlaylistStore.retryUnreadable(this) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `LaunchedEffect(PlaylistStore.restored) {` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps: see `docs/tasks/T-134-playlist-lost-after-restart.md`.
+- Status: not device tested.
