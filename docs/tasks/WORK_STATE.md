@@ -69,16 +69,22 @@ fast path of `SearchIndex.norm`, category scan reads each category once, and a *
 samples every 50 ms of the loading and the reader thread, CPU, GC count and time, heap; lines "Load stats …" and "Profile …").
 Expected, not measured: sort passes 53 s → about 6 s; parse and insert lower by an unknown amount.
 
-**Next steps, in order:**
-1. Maintainer: fast build of this branch, first add of the large list, send the whole log of the load with the line times
-   (the "Speed", "Database", "Load stats" and "Profile" lines and those between them). Record the numbers in the T-135 task
-   file. About 55 s of the 558 s of 7529b0b are not covered by any step line: find them from the line times.
-2. From the profile: remove what dominates the parse (likely candidates: remaining regular expressions per movie in `clean`,
-   `YEAR`, `TitleText.title`; the spill of episodes; garbage collection if "Load stats parse memory" shows many seconds).
-3. Parse while downloading (download 65 s; the parse reads the finished file today). Core change: plan first, approval.
-4. The gap between download and parse: the new lines "list categories scanned" and "provider categories asked" show whether
-   the scan (a full read of the file) or the network takes the time; the scan could run during the download.
-Realistic without parallel parsing: unknown until the profile is in; under 5 min needs the parse well below 150 s.
+**Measurement of ad6a0ce (2026-12-05 12:30, CI run 47513386869):** download start to first titles **about 308 s** (was about
+503 s): download 66.7 s, category scan 28.8 s, parse step 161.4 s (parse 116.2 s + insert 45.2 s; was 252 + 52 s), ranks
+16.9 s (sort passes 9.6 s, was 53.6 s), indexes 12.7 s, stored list 20.2 s. "App start to first titles" 382 s includes about
+72 s of the maintainer entering the playlist: that was the "about 55 s not covered" of the earlier runs. Profile: the parse is
+still bound by the loading thread's processor time (insert 30 % of the samples, regular expressions about 10 %, string copies
+and 4.6 GB allocated); app line numbers are renumbered by R8 and cannot be read without the mapping file. Details and the
+estimate for 500,000 titles (about 8.5 min today): T-135 task file, section "Measurement".
+
+**Next steps, in order (proposal after the ad6a0ce measurement, not approved yet):**
+1. T-136: scan the categories while the list downloads (a list without a known size is read a second time today, 28.8 s);
+   `scanOf` then finds the result. About −29 s, same results. Brings this list to about 279 s.
+2. Write the stored list in the background after the first titles are shown (about −20 s for the user, format unchanged).
+3. Parse during the download (up to −67 s). Core change: plan first, approval.
+4. Per-entry cost of the parse (`stripDashTag` and `clean` regular expressions, string copies, insert 45 s). For readable line
+   numbers CI should keep the R8 mapping file of the fast build (change of `build.yml`, approval).
+Estimate: 1–3 give about 200 s for this list and about 5.5 min for 500,000 titles; the full goal also needs step 4.
 
 **Rules:** CLAUDE.md; English in the repository; every change with a JVM test where possible; record every device measurement
 in the T-134 task file; do not merge into `feature/T-108-playlist-database` or `dev` without the maintainer.
