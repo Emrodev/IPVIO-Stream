@@ -408,3 +408,11 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `LaunchedEffect(PlaylistStore.restored) {` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps: see `docs/tasks/T-134-playlist-lost-after-restart.md`.
 - Status: not device tested.
+
+### B-049 M3U titles keep text before a comma (T-135)
+
+- Expected: an M3U entry is named by everything after the first comma outside the quoted attributes of its `#EXTINF` line, so "Twilight, chapitre 2 : Tentation" is shown whole (movies, series, live channels). Series IDs, kind, language and quality are read as before, so lists, history and progress stay.
+- Marker: `name = M3uNameLogic.name(l)` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `keyName = M3uNameLogic.legacy(l)` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Test steps: see `docs/tasks/T-135-m3u-title-with-comma.md`.
+- Status: not device tested.

@@ -1,5 +1,8 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## UPDATE 2026-12-05 (T-135)
+M3U titles with a comma lost their first part (`substringAfterLast(',')` in `Models.kt`). Fixed with `M3uNameLogic`; series keys unchanged. Task file `docs/tasks/T-135-m3u-title-with-comma.md`, B-049. Next free task ID: T-136.
+
 ## UPDATE 2026-12-05 (first Gradle build in a session)
 Android SDK and JDK 25 installed in the session (not in the repo). Release build of 1.5.6 found a T-134 error (`cleanupStale` removed), fixed in PR #4/#5. `assembleRelease` OK (23.3 MB), `testDebugUnitTest` 919/919. Test APK signed with a temporary key (not the release key, no API keys from `secrets.properties`). Not device tested.
 
