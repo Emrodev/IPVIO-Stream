@@ -1,5 +1,8 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## UPDATE 2026-12-05 (T-134 analysis + audit start, same branch)
+User report: playlist gone after a restart. Analysis in `docs/tasks/T-134-playlist-lost-after-restart.md`: most likely the keystore is not ready right after boot, the list is read once as empty with no retry, and re-adding overwrites the old list (P-1..P-7). Fix planned, waiting for approval; no app code changed. Full audit started: `docs/audit/AUDIT-STATE.md`, next stage 0 in a new chat. Next free task ID: T-135.
+
 ## UPDATE 2026-12-05 (T-133, branch `claude/awesome-ritchie-tnri2l` from `dev` bd42276)
 Maintainer decision: no update information for users. Removed the start dialog (`UpdatePrompt.kt`), the first-start update card (`UpdateCard.kt`, `UpdateCardLogic.kt`), the automatic check (`AppUpdate.startCheck/autoCheck`), the bell entry and the "Automatically check for updates" switch. Manual "Check for updates now" in Settings > About stays. `docs/tasks/T-133-no-update-prompt.md`, B-047. Not built, not device tested. Open: installed versions up to 1.5.5 keep the old dialog until updated once. Next free task ID: T-134.
 
