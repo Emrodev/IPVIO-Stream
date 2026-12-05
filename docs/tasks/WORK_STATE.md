@@ -54,9 +54,17 @@ row …, title all …, memory sorts …, merge first row …, merge all …" (`
 
 **Decided by the maintainer:** no parallel parsing (2026-12-05). The language question before loading is T-109 (separate).
 
+**Measurement of 7529b0b (2026-12-05 11:43):** download 68 s, check skipped, parse 252 s, insert 52 s, ranks 61 s, indexes 12 s,
+stored list 19 s, app start to first titles **558 s**. Sort passes 53.6 s split: title first row 2.3 s, title all 20.9 s,
+memory sorts 0.4 s, merge first row 2.1 s, merge all 32.3 s. One whole sorted run takes about 2 s; about 49 s are spent after
+the first cursor window, which fits Android re-running the query for every further 2 MB window. Why the 64 MB window was
+slower is **unknown**, so do not use a larger window again.
+
 **Next steps, in order:**
-1. Get the maintainer's report for 7529b0b; read the "Database sort passes" line and fix the slow part (e.g. a primitive
-   sort in `ranksDesc` if "memory sorts" is large; if the SQL reads are slow, look at the query and the cursor).
+1. Sort passes: write each sorted result once into a temporary table (`CREATE TEMP TABLE … AS SELECT … ORDER BY …`, one sort,
+   about 2 s), then read it in keyset blocks (`WHERE rowid > ? ORDER BY rowid LIMIT 20000`), so no window refill re-sorts.
+   Expected (not measured): sort passes 53 s → about 6–8 s. Same pattern may help the category counts (8.5 s when Movies opens,
+   `BrowseDbLogic.countSql`) and the window read. Measure with the existing "Database sort passes" line.
 2. Parse while downloading (the parse reads the finished file today; download 65 s). Core change: plan first, approval.
 3. The 39 s of Xtream category requests between download and parse: check whether they can run during the download.
 4. Find out why the parse is about 100 × slower than on a PC (a timing split inside the parse: reading and decoding,

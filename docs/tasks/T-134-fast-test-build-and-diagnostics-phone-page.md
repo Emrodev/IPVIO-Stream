@@ -86,6 +86,11 @@ Remaining toward the 5 min target (from the start of the download, about 8.9 min
 49 s, download 65 s, Xtream category names 39 s, stored list 17.5 s, indexes 12.5 s. The maintainer decided not to parse in
 parallel (2026-12-05).
 
+## Measurement of the third round (maintainer, Fire TV Stick 4K, 2026-12-05, commit 7529b0b)
+
+App start to first titles 558 s. Sort passes 53.6 s: title first row 2.3 s, title all 20.9 s, memory sorts 0.4 s, merge
+first row 2.1 s, merge all 32.3 s. Category counts when Movies opens 8.5 s. Next step: see the handoff in `WORK_STATE.md`.
+
 ## Checks
 
 - Behaviour check: 162 markers, 0 missing. Protected check: no change. English check: no finding.
