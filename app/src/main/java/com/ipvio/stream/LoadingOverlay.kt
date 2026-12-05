@@ -4,9 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -33,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -50,7 +49,8 @@ import java.util.Locale
 
 /**
  * Loading screen when adding a playlist – deliberately kept calm:
- * dark background, the logo fades in gently and barely noticeably "breathes", below it a fine progress line.
+ * dark background, the emblem fades in and turns very slowly (T-137), beside it the wordmark, below them the
+ * counts of channels, movies and series and a fine progress line.
  * If the server knows the size, the line shows the exact state, otherwise a soft light streak glides slowly through.
  * With "Motion: off" everything stays still. If it takes very long: quotes (from 5 min), sayings (from 10 min), hint (from 15 min).
  */
@@ -59,7 +59,7 @@ fun PlaylistLoadingOverlay() {
     PlaylistStore.langAsk?.let { LangPicker(it); return }
     val moving = Look.motion > 0
     val t = rememberInfiniteTransition(label = "load")
-    val breathe by t.animateFloat(0.78f, 1f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
+    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(12000, easing = LinearEasing)), label = "spin")
     val sweep by t.animateFloat(-0.3f, 1.05f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "sweep")
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(if (moving) 700 else 0)) }
@@ -109,12 +109,28 @@ fun PlaylistLoadingOverlay() {
             Modifier.alpha(enter.value).widthIn(max = 760.dp).padding(horizontal = DS.PageX),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            BrandLockup(Modifier.height(80.dp).alpha(if (moving) breathe else 1f))
+            // T-137: the emblem turns slowly (still with Motion: off), the wordmark stays beside it
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                BrandMark(Modifier.size(96.dp).rotate(if (moving) spin else 0f))
+                BrandWordmark(Modifier.height(34.dp))
+            }
             Spacer(Modifier.height(40.dp))
             Text("Playlist wird geladen", color = Color.White.copy(alpha = 0.92f), fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
             Spacer(Modifier.height(8.dp))
             Crossfade(PlaylistStore.phase, animationSpec = tween(if (moving) 450 else 0), label = "phase") { p ->
                 Text(p, color = Muted, fontSize = 14.sp)
+            }
+            // T-137: counts of the entries loaded so far, from the lists the app already holds (updated every 5 s)
+            val counts = remember(now / 5000L) {
+                val ch = PlaylistStore.channels
+                intArrayOf(ch.count { it.kind == Kind.LIVE }, ch.count { it.kind == Kind.MOVIE }, ch.count { it.kind == Kind.SERIES })
+            }
+            val countLine = listOf(counts[0] to "Sender", counts[1] to "Filme", counts[2] to "Serien")
+                .filter { it.first > 0 }
+                .joinToString("  ·  ") { NumberFormat.getIntegerInstance(Locale.getDefault()).format(it.first) + " " + Lang.tr(it.second) }
+            if (countLine.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(countLine, color = Muted.copy(alpha = 0.85f), fontSize = 14.sp)
             }
             Spacer(Modifier.height(28.dp))
             // thin progress line

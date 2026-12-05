@@ -120,40 +120,40 @@ def emblem():
     cv.over(solid(DISC), inner)
 
     # remote body with a gradient border
-    rc = (502, 500)
+    rc = (512, 512)           # centred on the ring (T-137: was 502, 500)
     body = mask(rrect(rc[0], rc[1], 245, 491, 87))
     body_in = mask(rrect(rc[0], rc[1], 233, 479, 81))
     border = np.clip(body - body_in, 0, 1)
     cv.over(conic(*rc), blur(border, 8) * 0.8)
-    t = np.clip((YS - pt(255)) / pt(491), 0, 1)[..., None]
+    t = np.clip((YS - pt(512 - 491 / 2)) / pt(491), 0, 1)[..., None]
     fill = np.array(REMOTE_TOP, np.float32)[None, None, :] / 255.0 * (1 - t) + \
         np.array(REMOTE_BOTTOM, np.float32)[None, None, :] / 255.0 * t
     cv.over(fill, body)
     cv.over(conic(*rc), border)
 
     # play button: gradient ring, dark disc, white play sign
-    pc = (503, 393)
+    pc = (513, 405)           # body offset (+10, +12) from T-137
     p_out = mask(circle(pc[0], pc[1], 82))
     p_in = mask(circle(pc[0], pc[1], 73))
     p_ring = np.clip(p_out - p_in, 0, 1)
     cv.over(conic(*pc), blur(p_ring, 10) * 0.7)
     cv.over(conic(*pc), p_ring)
     cv.over(solid(PLAY_FILL), p_in)
-    tri = [(473, 361), (473, 430), (534, 395)]
+    tri = [(483, 373), (483, 442), (544, 407)]
     play = mask(lambda d: d.polygon([(pt(x), pt(y)) for x, y in tri], fill=255))
     cv.over(solid(WHITE), play)
 
     # four coloured keys and one dot
     keys = [
-        (450, 525, (255, 59, 92)), (503, 525, (61, 220, 132)), (556, 525, (255, 176, 32)),
-        (450, 581, (34, 211, 238)), (503, 581, (139, 92, 246)), (556, 581, (255, 79, 216)),
+        (460, 537, (255, 59, 92)), (513, 537, (61, 220, 132)), (566, 537, (255, 176, 32)),
+        (460, 593, (34, 211, 238)), (513, 593, (139, 92, 246)), (566, 593, (255, 79, 216)),
     ]
     for x, y, col in keys:
         cv.over(solid(col), mask(circle(x, y, 19.5)))
 
     # small dot at the bottom: dark disc with a thin outline
-    dot_out = mask(circle(503, 668, 26))
-    dot_in = mask(circle(503, 668, 22))
+    dot_out = mask(circle(513, 680, 26))
+    dot_in = mask(circle(513, 680, 22))
     cv.over(solid(SLOT_RING), np.clip(dot_out - dot_in, 0, 1))
     cv.over(solid(DISC), dot_in)
 
@@ -199,6 +199,17 @@ def lockup(rgb, a):
     return down(out_rgb, 2), down(out_a, 2)
 
 
+def wordmark():
+    """The bold "IPVIO" alone, white on transparent, cropped to the capitals (T-137: the loading screen turns the emblem next to it)."""
+    font = ImageFont.truetype(FONT, 412)
+    bb = font.getbbox("IPVIO", anchor="ls")
+    pad = 8
+    im = Image.new("RGBA", (bb[2] - bb[0] + 2 * pad, bb[3] - bb[1] + 2 * pad), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((pad - bb[0], pad - bb[1]), "IPVIO", font=font, fill=(255, 255, 255, 255), anchor="ls")
+    im = im.crop(im.getbbox())
+    return im
+
+
 def main():
     rgb, a = emblem()                                  # 1024
     mark_rgb, mark_a = down(rgb, 2), down(a, 2)        # 512
@@ -206,6 +217,8 @@ def main():
 
     lk_rgb, lk_a = lockup(rgb, a)                      # height 512
     Image.fromarray(unpremult(lk_rgb, lk_a), "RGBA").save(RES + "ic_brand_lockup.png", optimize=True)
+
+    wordmark().save(RES + "ic_brand_wordmark.png", optimize=True)
 
 
 if __name__ == "__main__":

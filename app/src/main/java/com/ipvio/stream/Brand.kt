@@ -33,3 +33,17 @@ fun BrandLockup(modifier: Modifier = Modifier) {
         contentScale = ContentScale.Fit
     )
 }
+
+/**
+ * The bold "IPVIO" wordmark alone: res/drawable/ic_brand_wordmark.png (white, transparent, width : height about 3.7 : 1).
+ * Used on the loading screen next to the turning [BrandMark] (T-137). Give it a height; the width follows from the image.
+ */
+@Composable
+fun BrandWordmark(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.ic_brand_wordmark),
+        contentDescription = null,
+        modifier = modifier,
+        contentScale = ContentScale.Fit
+    )
+}
