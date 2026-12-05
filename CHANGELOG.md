@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New in-app logo: the neon ring with the remote replaces the mark in the sidebar, on the home screen and in the playlist dialog; the loading screen shows it with the bold "IPVIO" wordmark. The app icon is not changed (T-132, B-046). Not built, not device tested yet
 ## 1.5.5 (versionCode 21)
 
 - New app icon and TV banner: a remote with a play button and colour keys in a neon frame, with calmer keys and no glow around the remote. The banner shows the logo with "IPVIO". The same logo now also appears inside the app (sidebar, home screen, loading screen) (T-108). Not built, not device tested yet

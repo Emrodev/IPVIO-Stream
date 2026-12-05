@@ -108,7 +108,7 @@ fun PlaylistLoadingOverlay() {
             Modifier.alpha(enter.value).widthIn(max = 760.dp).padding(horizontal = DS.PageX),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            BrandMark(Modifier.size(64.dp).alpha(if (moving) breathe else 1f))
+            BrandLockup(Modifier.height(80.dp).alpha(if (moving) breathe else 1f))
             Spacer(Modifier.height(40.dp))
             Text("Playlist wird geladen", color = Color.White.copy(alpha = 0.92f), fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
             Spacer(Modifier.height(8.dp))
