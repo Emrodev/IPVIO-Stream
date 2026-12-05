@@ -1069,6 +1069,12 @@ TBD per stage (see the table). This planning step changes only documentation:
   language; a fix needs the filter facts as database columns, a storage format change); a search keys file that is missing
   (a crash between the database and the keys rename) gives an empty movie and series search until the next load.
 
+### Fire TV Stick 4K, test build, 2026-12-05 (maintainer)
+Heap 384 MB, same Xtream list (563 MB, 297,645 titles, 1,428,867 episodes), first add: list read and parsed 386,635 ms,
+database written 170,186 ms (insert 90,900, ranks 65,623, indexes 12,514), stored list written 31,349 ms, app start to first
+titles 754,612 ms; window 220,622 titles (123.9 MB of 247.8 MB budget); guide loaded. Debug build (slower than a release,
+see T-133); release build not measured.
+
 ## Status
 
 Needs maintainer approval before implementation of each stage (storage format, IPTV core, CLAUDE.md sections 5 and 6).

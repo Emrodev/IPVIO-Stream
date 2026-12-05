@@ -1,4 +1,67 @@
-Last update: 2026-12-04 (T-133 noted: fast signed build for the users after their feedback). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-05 (handoff for a new T-108 chat). Read `CLAUDE.md` first, then this file.
+
+## HANDOFF 2026-12-05 – T-108: where it stands (read this first in a new T-108 chat)
+
+**Branch:** `feature/T-108-playlist-database` (head b066346 + this handoff). **Pull request:**
+[#215](https://github.com/Emrodev/IPVIO-Stream/pull/215) into `dev`, **draft**. **No release** (maintainer order 2026-12-04:
+"nicht releasen", the fix goes to the affected users first). `dev` already holds 1.5.5 (version bump and notes merged in #213),
+but `main` is not merged: the last GitHub release is still v1.5.4.
+
+### Done on 2026-12-04 (this chat)
+1. **T-132** (`docs/tasks/T-132-guide-after-reload-read-again.md`): after a database-mode reload the TV guide stayed at 67 of
+   2,920 channels. Option A (stored guide read again for about 15 min, `EpgCacheLogic.retryDelayMs`, only for reads that
+   stopped for memory) did not help: with 163,796 titles in memory the heap stayed above 70 %. Option B (maintainer "mach b"):
+   below 400 MB of heap the database-mode window gets half the budget (`CatalogModeLogic.windowBudget`, `GUIDE_ROOM_SHARE`),
+   so the guide fits. `budget()` itself is unchanged. Test build: phase 2 now needs a guide that is not cut.
+   **Automatic device test on 13945ae: PASS 21/21 and 5/5** (guide 2,920/2,920 after reload, cancel and restart; window
+   110,728 titles, 41.3 MB of 82.6 MB). Row F59 in the T-108 task file.
+2. **Merge of `dev` (1.5.5) into the branch** (32292ad): only conflict `CHANGELOG.md`; T-108 entries stay under "Unreleased",
+   above the 1.5.5 section.
+3. **Draft pull request #215** into `dev` (template filled: what and why, tests, manual steps, known open points).
+4. **Test build for the users:** the maintainer sent the debug APK of CI run 47342750451 (commit 32292ad, artifact
+   `ipvio-stream-debug`, package `com.ipvio.stream.test`, installed next to the normal app, playlist must be added again) to
+   the users whose large playlist did not load. Artifacts need a GitHub login, so the maintainer forwards the file himself.
+   Prepared but **not created**: a GitHub pre-release `test-t108-2026-12-04` with the notes in
+   `docs/release-notes/test-t108-2026-12-04.md` (cloud sessions may not create releases; the app ignores pre-releases in its
+   update check, `AppUpdate.kt`; use `--prerelease --latest=false`).
+5. **T-133** noted (`docs/tasks/T-133-fast-signed-test-build.md`): the test build is slower than a release (no R8, debuggable,
+   database probes on every load, database mode forced). **When the users give the green light, build the fast version:**
+   a signed release build of this branch as a pre-release (replaces the normal app, keeps the data). Open decision:
+   a manually started workflow (needs approval, CI and signing) or Android Studio with a local key.
+
+### Measured on the maintainer's Fire TV Stick 4K (test build, 2026-12-05, heap 384 MB)
+Same 563 MB Xtream list (297,645 titles, 1,428,867 episodes): download about 1.5 to 2 min; list read and parsed 386,635 ms
+(6.4 min; emulator 3 min); database written 170,186 ms (insert 90,900 ms, ranks 65,623 ms, indexes 12,514 ms); stored list
+written 31,349 ms; **app start to first titles 754,612 ms (12.6 min)**. Window 220,622 titles (123.9 MB of 247.8 MB budget),
+77,023 only in the database; guide loaded. Works, but too slow. Not measured: the same with a release build (T-133).
+
+### Open, in order
+1. **Automatic test of the merged state 32292ad:** report "NO REPORT" (phase 1 stuck at "1/6 adding the playlist" for
+   5,400 s, then `adb: device 'emulator-5554' not found`). Most likely the emulator went away; **unverified**, run it again
+   (one emulator only, or `ANDROID_SERIAL=emulator-5554`). A second running emulator breaks adb and gives an empty report
+   (seen on 9b17a4e); the result files can then be read with
+   `adb -s emulator-5554 exec-out run-as com.ipvio.stream.test cat files/autotest-1.txt` (and `autotest-2.txt`).
+2. **Users' feedback** on the test build, then T-133 (fast signed build) and a measurement of the load time on the Fire TV.
+3. **Load time** (12.6 min first load on the Fire TV): wait for the release-build numbers; then T-109 (choose languages
+   before the load: shown languages 518.8 MB, English 50.4 MB, German 30.1 MB) and maybe a faster database write
+   (ranks, insert) as its own task.
+4. **Manual device steps** the automatic test does not cover (PR #215 lists them): Home rows with the smaller window, Browse,
+   categories, search, playback, guide, phone remote, language change.
+5. **Known T-108 rest points** (maintainer decision, not blocking): parental / ignored-category filters in Browse apply after
+   the duplicate merge in the database mode (fix needs new database columns); missing search keys file gives an empty
+   movie/series search until the next load; release-build speed not measured; the G5 clean-up stays off.
+6. Then: PR #215 ready for review and merge into `dev` (maintainer), then T-109 (plan approved, branch
+   `feature/T-109-playlist-setup-choice`, still on the old T-108 state 4a1b0d4: update it from this branch first).
+7. A user sent a link to a Claude artifact with ideas for the database (`claude.ai/artifact/NzhmFpyF6wo1mHPE3fNoMh`); a cloud
+   session cannot open it (not shared). The maintainer can paste its content into a chat if it should be checked.
+
+### Checks that ran in this chat
+JVM: `EpgCacheLogicTest` 14/14, `CatalogModeLogicTest` 14/14 (kotlinc 2.0.21 with the pure files, not Gradle). Syntax checks
+of `Epg.kt`, `PlaylistStore.kt`, `AutoTest.kt`. Behaviour check 162 markers, 0 missing; English and protected checks clean.
+CI on 32292ad green ("Build APK" and "PR checks"). Automatic device test PASS on 13945ae.
+
+Next free task ID: **T-134** (T-111 to T-131 are used on the `ui/*` branches).
+
 
 ## TODO 2026-12-04 – T-133: build the FAST version once the users give the green light
 
