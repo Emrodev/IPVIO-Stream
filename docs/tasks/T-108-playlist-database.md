@@ -1075,6 +1075,24 @@ database written 170,186 ms (insert 90,900, ranks 65,623, indexes 12,514), store
 titles 754,612 ms; window 220,622 titles (123.9 MB of 247.8 MB budget); guide loaded. Debug build (slower than a release,
 see T-133); release build not measured.
 
+### Check of a user's architecture proposal (2026-12-05, no app change)
+A user sent a generic blueprint for a new IPTV app (Room 3, FTS5, Hilt, about 20 modules). Compared with this branch:
+- Already done here: SQLite for titles, keyset paging without `OFFSET`, no database reads on the main thread, streaming parser,
+  batched writes, precomputed counts and orders, no image crossfade on TV.
+- Not usable here: FTS5 and UPSERT (not in the SQLite 3.9.2 of Android 7, `minSdk 24`; a bundled SQLite is a new dependency),
+  Room and Hilt (rewrite, new dependencies), generation upserts (favorites hang on the item id, not on the row; the file is
+  rebuilt per load).
+- Baseline profile: `app/src/main/baseline-prof.txt` already marks every method of the app as hot (wildcard rule).
+- Search: substring match on folded keys, so "bbc one" already finds "UK| BBC ONE FHD"; no prefix stripping needed.
+- Writer pragmas: host measurement (Python sqlite3 3.53, 297,000 rows with this schema, journal off): insert 0.5 s, sorted
+  passes 0.4 s, rank update 0.3 s, all indexes 0.8 to 1.0 s, ANALYZE 0.1 s. `cache_size` 16 MB or 32 MB and `temp_store=MEMORY`
+  changed nothing beyond noise. The 170 s "database written" on the Fire TV is therefore spent outside SQLite (Kotlin side per
+  row, debug build, garbage collection near the heap limit), not in SQLite's page cache. No pragma change made.
+- `mmap_size` for the read connection: not done; reads are not the reported problem and whether Android's SQLite allows memory
+  mapping is **unverified**.
+Conclusion: the first lever for the 12.6 min first load is the release build (T-133: R8, not debuggable, no test probes);
+measure that before changing code. Then T-109 (load fewer languages).
+
 ## Status
 
 Needs maintainer approval before implementation of each stage (storage format, IPTV core, CLAUDE.md sections 5 and 6).
