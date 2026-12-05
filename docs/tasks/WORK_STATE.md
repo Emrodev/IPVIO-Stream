@@ -14,6 +14,11 @@ comes from the redesign. Checks: behaviour check 203 markers 0 missing, ui-check
 function removed on either side. Not built here (CI builds the branch), not device tested. Still to merge before the pull
 request into `dev`: `dev` itself (neon logo inside the app, `ui/logo-only`, also numbered T-132: ID clash with the T-132 of this
 branch). Next: maintainer tests the CI build (Design look on all screens, then T-135 test step 3).
+**Rule (maintainer, 2026-12-05): T-108 has priority over the redesign.** In every conflict the T-108 side wins; nothing of T-108
+may be overwritten. Checked after the merge: every line added or removed by T-108 since the common base (120 files) is
+unchanged in the merged state, the T-108 images are byte-identical, and in the files both sides changed the redesign touched
+only colours and layout (no playlist, database or loading code). Two compile errors that `ui/redesign` brought with it were
+fixed in af028ef (`AddPlaylistScreen.kt`, `SportLeague.kt`; redesign code only).
 
 ## HANDOFF 2026-12-05 – load speed of very large playlists (read this first in the new "load speed" chat)
 
