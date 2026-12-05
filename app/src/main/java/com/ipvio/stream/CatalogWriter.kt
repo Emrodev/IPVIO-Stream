@@ -209,12 +209,12 @@ class CatalogWriter private constructor(
         val tp = BrowseDbLogic.TitlePass(rows)
         val titleRank = IntArray(rows + 1)
         var tn = 0
-        db.rawQuery(BrowseDbLogic.TITLE_PASS_SQL, null).use { c ->
+        CatalogCursor.query(db, BrowseDbLogic.TITLE_PASS_SQL, null).use { c ->
             while (c.moveToNext()) { val rid = c.getInt(0); titleRank[rid] = ++tn; tp.add(rid, c.getString(1)) }
         }
         val ranks = listOf(titleRank, CatalogLogic.ranksDesc(kindOf, addedOf, rows), CatalogLogic.ranksDesc(kindOf, yearOf, rows))
         val mp = BrowseDbLogic.MergePass(rows)
-        db.rawQuery(BrowseDbLogic.MERGE_PASS_SQL, null).use { c ->
+        CatalogCursor.query(db, BrowseDbLogic.MERGE_PASS_SQL, null).use { c ->
             while (c.moveToNext()) mp.add(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3) ?: "")
         }
         langIds = mp.langs

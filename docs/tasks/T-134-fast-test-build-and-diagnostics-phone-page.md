@@ -38,7 +38,41 @@ phone now lands on the report page directly; the text is a little off. Changing 
    "Database mode" (or the report via "Open on phone").
 3. Settings > Diagnostics > "Open on phone": scan the QR code, type the code, press "Show": the whole report is shown.
 
+## Fast build measurement (maintainer, Fire TV Stick 4K, 2026-12-05, commit d025bce)
+
+Same 563 MB Xtream list (297,656 titles, 1,428,867 episodes), heap 384 MB, first add:
+
+| Step | Debug test build | Fast build |
+|---|---|---|
+| Download | about 1.5–2 min | 82 s |
+| Xtream category names (between download and check) | – | 39 s |
+| Check (languages counted) | not logged | 122 s |
+| List read and parsed (without insert) | 387 s | 249 s |
+| Insert | 91 s | 50 s |
+| Ranks (sort passes / update / orders) | 66 s | 60 s (53 / 6.4 / 0.8) |
+| Indexes | 12.5 s | 12.5 s |
+| Stored list written | 31 s | 18 s |
+| App start to first titles | 755 s | 693 s |
+
+Result: the optimized build is only about 10 % faster in total; the debug build was not the main cause.
+
+## Second round (same branch)
+
+| File | Change | Reason |
+|---|---|---|
+| `CatalogCursorLogic.kt` (new, pure), `CatalogCursor.kt` (new) | large reads use one 64 MB cursor window (Android 9 and later) | Android fills a 2 MB window and runs the whole query again from the first row for every further window; the sorted passes re-sorted 240,000 rows about ten times each (53 s, under 1 s on a PC) |
+| `CatalogWriter.kt` | title and merge passes through `CatalogCursor` | as above |
+| `Catalog.kt` | window read, Browse id read, category counts through `CatalogCursor` | same pattern (category counts 8.8 s) |
+| `CatalogModeLogic.kt`, `PlaylistStore.kt` | `skipCheck`: no counting pass when nobody asked for the language question and the uncompressed file is over 1.5 × the budget | the pass then only led to the database mode (122 s) |
+
+Risks: a list file over 1.5 × the budget whose titles would still fit in memory now goes to the database mode (it works, with
+the window); the 64 MB window is shared memory outside the Java heap, used only as far as rows are written (**unverified** on
+Fire OS); if it cannot be created, Android's default window is kept. Expected (not measured): about 2 min less for the
+check and most of the 53 s of sort passes. Still above the 5 min target: parse 249 s, insert 50 s, download 82 s; next
+candidates are parsing while downloading and a profile of the parse.
+
 ## Checks
 
 - Behaviour check: 162 markers, 0 missing. Protected check: no change. English check: no finding.
-- New JVM test not run here (no Gradle); runs in CI (`testDebugUnitTest`).
+- New JVM test `diagnosticsAddressOpensTheReportPage`: CI run 47502083657 green (unit tests and both APKs).
+- Second round: `CatalogCursorLogicTest` 3/3 and `CatalogModeLogicTest` 15/15 run here with kotlinc 2.0.21 (pure files, not Gradle).

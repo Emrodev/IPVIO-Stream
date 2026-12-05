@@ -305,7 +305,7 @@ class Catalog private constructor(
         offMain()
         lock.read {
             check(!closed) { "closed" }
-            db.rawQuery(CatalogModeLogic.windowSql(langs.size), langs.toTypedArray()).use { c ->
+            CatalogCursor.query(db, CatalogModeLogic.windowSql(langs.size), langs.toTypedArray()).use { c ->
                 while (c.moveToNext()) {
                     val kind = CatalogLogic.kindOf(c.getInt(1)) ?: continue
                     val row = c.getLong(0)
@@ -332,7 +332,7 @@ class Catalog private constructor(
         val rows = BrowseDbLogic.Rows(n)
         lock.read {
             check(!closed) { "closed" }
-            db.rawQuery(BrowseDbLogic.idsSql(category != null), args).use { c ->
+            CatalogCursor.query(db, BrowseDbLogic.idsSql(category != null), args).use { c ->
                 while (c.moveToNext()) {
                     rows.add(c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), !c.isNull(5) && c.getInt(5) != 0)
                 }
@@ -354,7 +354,7 @@ class Catalog private constructor(
         val hide = lidsOf(hiddenLangs)
         lock.read {
             check(!closed) { "closed" }
-            db.rawQuery(BrowseDbLogic.countSql(), arrayOf(CatalogLogic.kindCode(kind).toString())).use { c ->
+            CatalogCursor.query(db, BrowseDbLogic.countSql(), arrayOf(CatalogLogic.kindCode(kind).toString())).use { c ->
                 while (c.moveToNext()) {
                     val lid = c.getInt(5)
                     if (lid in hide) continue

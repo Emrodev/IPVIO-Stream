@@ -176,4 +176,15 @@ class CatalogModeLogicTest {
         assertEquals(0, b.kept)
         assertFalse(b.shrink())
     }
+
+    // T-134: the counting pass is left out only for a clearly too big, uncompressed list nobody asked a question for
+    @Test fun countingPassSkippedOnlyForClearlyTooBigLists() {
+        val budget = 236_000_000L
+        assertTrue(CatalogModeLogic.skipCheck(wantAsk = false, dbAllowed = true, gz = false, size = 563_000_000L, budget = budget))
+        assertFalse(CatalogModeLogic.skipCheck(wantAsk = false, dbAllowed = true, gz = false, size = 300_000_000L, budget = budget))
+        assertFalse(CatalogModeLogic.skipCheck(wantAsk = true, dbAllowed = true, gz = false, size = 563_000_000L, budget = budget))
+        assertFalse(CatalogModeLogic.skipCheck(wantAsk = false, dbAllowed = false, gz = false, size = 563_000_000L, budget = budget))
+        assertFalse(CatalogModeLogic.skipCheck(wantAsk = false, dbAllowed = true, gz = true, size = 563_000_000L, budget = budget))
+        assertFalse(CatalogModeLogic.skipCheck(wantAsk = false, dbAllowed = true, gz = false, size = 563_000_000L, budget = 0L))
+    }
 }

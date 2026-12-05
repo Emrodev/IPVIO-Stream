@@ -1544,7 +1544,11 @@ object PlaylistStore {
         // F49: a language question the user asked for is asked in the database mode too
         if (CatalogModeLogic.askFirst(useDb, wantAsk, unchosen)) {
             val size = if (gz) src.length() * 12 else src.length()
-            if (wantAsk || size > budget) {
+            if (CatalogModeLogic.skipCheck(wantAsk, dbAllowed, gz, size, budget)) {
+                // T-134: clearly too big for memory: straight into the database mode, without the counting pass
+                Diag.note("Database mode: list of ${size / 1_000_000} MB over ${budget / 1_000_000} MB budget, language count skipped")
+                useDb = true
+            } else if (wantAsk || size > budget) {
                 phase = "Playlist wird geprüft …"
                 val ts = SpeedLog.now()   // T-134
                 val scan = readFile(src, gz, cs, null) { r -> M3uParser.scanStream(r, guard()) }

@@ -381,6 +381,18 @@ object CatalogModeLogic {
      */
     fun askFirst(useDb: Boolean, wantAsk: Boolean, unchosen: Boolean): Boolean = (!useDb || wantAsk) && (wantAsk || unchosen)
 
+    /** T-134: a list file this many times larger than the memory budget cannot fit with every language shown. */
+    const val SKIP_CHECK_FACTOR = 1.5
+
+    /**
+     * T-134: the counting pass before the parse (languages and sizes) is left out and the database mode is used at once when
+     * nobody asked for the language question ([wantAsk]), the database mode is allowed, and the downloaded, uncompressed
+     * file is clearly too big ([size] over [SKIP_CHECK_FACTOR] times [budget]). The pass then only led to the database mode
+     * (122 s on a Fire TV Stick 4K for a 563 MB list). A compressed stored list is still counted (its size is a guess).
+     */
+    fun skipCheck(wantAsk: Boolean, dbAllowed: Boolean, gz: Boolean, size: Long, budget: Long): Boolean =
+        !wantAsk && dbAllowed && !gz && budget > 0L && size > budget * SKIP_CHECK_FACTOR
+
     /**
      * F51 (R5 at a cold start): a playlist that was in the database mode last time ([marker] of the stored window) and whose
      * shown languages still do not fit ([bytes] = the stored or shown language sizes) goes straight into the database mode,
