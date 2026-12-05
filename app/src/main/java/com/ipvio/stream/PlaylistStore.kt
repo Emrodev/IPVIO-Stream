@@ -463,6 +463,16 @@ object PlaylistStore {
         }
     }
 
+    /** Delete leftovers of aborted downloads older than two days (a raw file can be over 200 MB). */
+    private fun cleanupStale(c: Context) {
+        runCatching {
+            val now = System.currentTimeMillis()
+            c.filesDir.listFiles { f ->
+                f.name.startsWith("pl_") && (f.name.endsWith(".m3u") || f.name.endsWith(".part") || f.name.endsWith(".info") || f.name.endsWith(".tmp"))
+            }?.filter { now - it.lastModified() > 2 * 86_400_000L }?.forEach { it.delete() }
+        }
+    }
+
     /** [sync] = write to disk before returning (adding, removing, restoring: a power cut right afterwards must not lose it). */
     private fun persist(c: Context, sync: Boolean = false) {
         val a = JSONArray()
