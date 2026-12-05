@@ -1,6 +1,6 @@
 # T-134 Playlist gone after a restart (analysis)
 
-Status: implemented (5 Dec 2026) after the maintainer's approval, not built, not device tested. Storage format unchanged (one new key `lists_enc_kept`).
+Status: implemented (5 Dec 2026) after the maintainer's approval, built (release, session), not device tested. Storage format unchanged (one new key `lists_enc_kept`).
 Report: a user says the playlist was gone after a restart.
 
 ## How the playlist list is stored
@@ -62,3 +62,6 @@ Tests: `PlaylistListLogicTest` 8/8, run here on the JVM (kotlinc 2.0.21 + JUnit 
 4. Remove a playlist, restart: it stays removed.
 5. Debug build only (simulates the keystore problem): make `Secrets.decrypt` return null for the first 3 s after process start. Start: "Add playlist" shows, then closes by itself within a few seconds and the playlist loads; Diagnostics shows "The saved playlist list could be read again".
 6. Same debug build, add the same playlist again during those 3 s: afterwards it is in the list once.
+
+## Build in the session (5 Dec 2026)
+The first real Gradle build found an error: an edit had removed `cleanupStale` (`Unresolved reference`). Restored unchanged (PR #4, merged into `dev` and `main` with PR #5). Then `assembleRelease` succeeded (23.3 MB) and `testDebugUnitTest` ran 919 tests with 0 failures. The test APK was signed with a temporary key, so it cannot update installed apps. Not device tested.

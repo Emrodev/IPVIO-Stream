@@ -1,5 +1,8 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## UPDATE 2026-12-05 (first Gradle build in a session)
+Android SDK and JDK 25 installed in the session (not in the repo). Release build of 1.5.6 found a T-134 error (`cleanupStale` removed), fixed in PR #4/#5. `assembleRelease` OK (23.3 MB), `testDebugUnitTest` 919/919. Test APK signed with a temporary key (not the release key, no API keys from `secrets.properties`). Not device tested.
+
 ## UPDATE 2026-12-05 (release 1.5.6 prepared)
 T-133 and T-134 merged into `dev` of the fork `xromero2000x/IPVIO-Stream` (PR #1). Release 1.5.6 (versionCode 22): CHANGELOG section, `docs/release-notes/v1.5.6.md`. Pre-release check: 0 errors, 4 warnings (device test steps of the changed register entries, deleted `UpdateCardLogic.kt` listed, english-check line limit, build file = version bump). Actions has never run on the fork, so no CI result and no automatic GitHub release. Not built, not device tested.
 
