@@ -1780,11 +1780,10 @@ private fun UpdateSection(ctx: Context) {
     SectionTitle("App-Aktualisierung")
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var auto by remember { mutableStateOf(AppUpdate.auto(ctx)) }
     val info = AppUpdate.available
     val scope = rememberCoroutineScope()
     Text("Installiert: Version " + AppUpdate.currentName(ctx), color = Muted, fontSize = 16.sp)
-    ToggleRow("Automatisch nach Updates suchen", "Einmal am Tag. Ein neues Update erscheint in der Glocke oben rechts.", auto) { auto = it; AppUpdate.setAuto(ctx, it) }
+    // T-133: no automatic check any more; the app looks for a new version only when this button is pressed.
     // Buttons last: text below the last focusable element was cut off at the bottom of the page
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PillButton(if (busy) "Bitte warten …" else "Jetzt nach Update suchen") {

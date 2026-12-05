@@ -1,5 +1,20 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## UPDATE 2026-12-05 (release 1.5.6 prepared)
+T-133 and T-134 merged into `dev` of the fork `xromero2000x/IPVIO-Stream` (PR #1). Release 1.5.6 (versionCode 22): CHANGELOG section, `docs/release-notes/v1.5.6.md`. Pre-release check: 0 errors, 4 warnings (device test steps of the changed register entries, deleted `UpdateCardLogic.kt` listed, english-check line limit, build file = version bump). Actions has never run on the fork, so no CI result and no automatic GitHub release. Not built, not device tested.
+
+## UPDATE 2026-12-05 (T-134 fix, same branch)
+Maintainer approved the T-134 fix. Implemented: retry of the saved playlist list after a failed decrypt (quick + background + on resume), kept copies `lists_enc_kept` merged back, entry-wise read, sync write on add/remove. `PlaylistListLogicTest` 8/8 run here on the JVM; syntax check clean; behaviour check 102 markers, 0 missing (B-048). Not built, not device tested. Next free task ID: T-135.
+
+## UPDATE 2026-12-05 (T-134 analysis + audit start, same branch)
+User report: playlist gone after a restart. Analysis in `docs/tasks/T-134-playlist-lost-after-restart.md`: most likely the keystore is not ready right after boot, the list is read once as empty with no retry, and re-adding overwrites the old list (P-1..P-7). Fix planned, waiting for approval; no app code changed. Full audit started: `docs/audit/AUDIT-STATE.md`, next stage 0 in a new chat. Next free task ID: T-135.
+
+## UPDATE 2026-12-05 (T-133, branch `claude/awesome-ritchie-tnri2l` from `dev` bd42276)
+Maintainer decision: no update information for users. Removed the start dialog (`UpdatePrompt.kt`), the first-start update card (`UpdateCard.kt`, `UpdateCardLogic.kt`), the automatic check (`AppUpdate.startCheck/autoCheck`), the bell entry and the "Automatically check for updates" switch. Manual "Check for updates now" in Settings > About stays. `docs/tasks/T-133-no-update-prompt.md`, B-047. Not built, not device tested. Open: installed versions up to 1.5.5 keep the old dialog until updated once. Next free task ID: T-134.
+
+## UPDATE 2026-12-04 (T-108, branch `claude/wonderful-noether-19frel`)
+New app icon and TV banner from the maintainer's artwork (`docs/tasks/T-108-new-app-icon-and-tv-banner.md`). Source and build script in `docs/brand/`. Resources only; behaviour check 92 markers, 0 missing. Not built, not device tested. Open: should the in-app mark `ic_brand_mark.png` change too (maintainer). Pull request #213 into `dev` open; it also carries the release commit for 1.5.5 (versionCode 21, CHANGELOG section, `docs/release-notes/v1.5.5.md`). Pre-release check: 0 errors, 2 warnings (KDoc-only change without test; build file = version bump). Next free task ID: T-109.
+
 ## UPDATE 2026-12-01 (T-107, same branch, PR #198)
 Open problem solved in code: the slideshow at the top was the same in both modes (hypothesis 1). T-107 (`docs/tasks/T-107-home-first-view-and-calm-trailer.md`): new home first view (Live TV row under the picture, smaller title) and calm trailer (fade-out after 3 s, "Watch now" / "Stop trailer"). JVM `BillboardLogicTest` 16/16, syntax check clean, behaviour check 89 markers 0 missing (new B-045). Not built, not device tested. Next free task ID: T-108.
 
