@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Movies and Series > Categories: opening a folder (for example "ES") puts the focus on its first category instead of opening the sidebar, and the heading shows the folder ("Movies · Categories · ES") (T-139). Not device tested yet
+- Movies and Series > Categories: hold OK on a category and choose "Add to favorites"; favorite categories stand at the very top with a star. A hint "Hold OK = favorite category" shows at the top right (T-139). Not device tested yet
 - Settings > Playlists: new switch "Choose content before loading" (off by default). When on, adding a playlist asks, once the list is downloaded and before it is read, which languages to load and which of the categories without a language to keep (folders by common beginning, search, filter by type, "Select all" / "Select none"). Only the chosen categories are read and stored, so a very large playlist loads faster and needs less memory. The question comes every time, whatever the size of the list. Texts in 14 languages are drafts (T-109c). Not device tested yet
 - Player: the focus ring of the controls, the archive and the guide is white instead of green; the LIVE badge uses the app's error red (T-138). Not device tested yet
 - Categories whose name has no language code are read by their script (Arabic, Cyrillic, Greek, Hebrew, Hindi, Thai, Chinese, Korean, Japanese): they show under that language instead of "?" (T-109a). Not device tested yet

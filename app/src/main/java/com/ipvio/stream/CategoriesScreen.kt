@@ -147,7 +147,7 @@ fun CategoriesScreen(
     var mode by remember { mutableIntStateOf(if (AppSettings.ipvioFilter && req.ipvio.isNotEmpty()) 0 else 1) }
     var az by remember { mutableStateOf(false) }
     val area = req.area
-    if (area != null) CatOrder.init(ctx)
+    if (area != null) { CatOrder.init(ctx); VodCatFavs.init(ctx) }
     // Saved sorting (Standard / A–Z / own order) only for provider categories; auto genres keep the simple A–Z switch
     val saved = area != null && mode == 1
     val sideFocus = remember { FocusRequester() }
@@ -173,17 +173,38 @@ fun CategoriesScreen(
     // A folder row opens the folder; every other row works as before
     val pickOrOpen: (String, List<Item>, Int) -> Unit = { name, items, s ->
         val f = folderByLabel[name]
-        if (mode == 1 && f != null) { folder = f.prefix } else { onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
+        if (mode == 1 && f != null) {
+            // A folder opens with its first category selected (not where the last visit ended)
+            val t = req.title + "  ·  " + f.prefix
+            CatMemory.sel.remove(t); CatMemory.selName.remove(t)
+            folder = f.prefix
+        } else { onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
     }
-    val entries = remember(map, az, saved, CatOrder.version, req.recent, req.watch) {
+    // Opening or closing a folder replaces the rows under the focus: put the focus on the first row of the new list
+    // (before, it fell to the sidebar, which opened, and the list kept the old position)
+    val folderFirst = remember { booleanArrayOf(true) }
+    LaunchedEffect(folder) {
+        if (folderFirst[0]) { folderFirst[0] = false; return@LaunchedEffect }
+        repeat(6) {
+            withFrameNanos { }
+            if (runCatching { firstFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+        }
+    }
+    val favVersion = VodCatFavs.version
+    val entries = remember(map, az, saved, CatOrder.version, req.recent, req.watch, favVersion) {
         val l = map.entries.map { it.key to it.value }
         val base = if (saved && area != null) CatOrder.sorted(area, map.keys.toList()).mapNotNull { k -> map[k]?.let { k to it } }
             else if (az) l.sortedBy { it.first.lowercase() } else l
         val top = ArrayList<Pair<String, List<Item>>>()
         if (req.recent.isNotEmpty()) top.add(CAT_RECENT to req.recent)
         if (req.watch.isNotEmpty()) top.add(CAT_WATCH to req.watch)
-        top + base
+        // Favorite categories (long OK) stand at the very top, newest first
+        val (favNames, restNames) = if (area == null) emptyList<String>() to base.map { it.first }
+            else CatFavLogic.split(base.map { it.first }, VodCatFavs.names(area))
+        val byName = base.toMap()
+        favNames.mapNotNull { n -> byName[n]?.let { n to it } } + top + restNames.mapNotNull { n -> byName[n]?.let { n to it } }
     }
+    val favSet = remember(entries, favVersion) { if (area == null) emptySet() else VodCatFavs.names(area).toHashSet() }
     BrowseSiblings.entries = entries   // #27: the Category pill of the opened list switches between these
     val restoring = remember { CatMemory.restore[req.title] == true }
     var bgItem by remember { mutableStateOf<Item?>(null) }
@@ -197,7 +218,17 @@ fun CategoriesScreen(
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Bg.copy(alpha = .97f), Bg.copy(alpha = .6f)))))
         }
         Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = 32.dp, vertical = DS.PageY)) {
-            Text(req.title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(req.title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                // In an open folder the heading names it: "Movies · Categories · ES"
+                if (openFolder != null) {
+                    Text("  ·  ", color = Muted, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+                    Text(openFolder.prefix, color = Accent2, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+                }
+                Spacer(Modifier.weight(1f))
+                // The same hint as in Live TV: how to reach the menu of a category (favorite, move, private)
+                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text("OK halten = Kategorie als Favorit", color = Muted, fontSize = 13.sp)
+            }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -252,8 +283,11 @@ fun CategoriesScreen(
                 val noCount: (String) -> Int? = { null }
                 val countOf = if (dbKind == null) noCount else dbCount
                 val dbPrevFn: suspend (String) -> List<Item>? = { name -> if (dbKind == null || folderByLabel.containsKey(name)) null else dbPreview(ctx, dbKind, name) }
-                if (CatPrefs.listView) ListMode(title, entries, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
-                    if (dbKind == null) null else dbPrevFn) { bgItem = it }
+                // key(title): another folder is another list, so the selection and the scroll position start again
+                if (CatPrefs.listView) key(title) {
+                    ListMode(title, entries, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
+                        if (dbKind == null) null else dbPrevFn, favSet, if (area == null) null else ({ n: String -> VodCatFavs.toggle(ctx, area, n) })) { bgItem = it }
+                }
                 else TileMode(entries, catSort, firstFocus, pickOrOpen, countOf)
             }
         }
@@ -286,6 +320,7 @@ private fun ListMode(
     onPick: (String, List<Item>, Int) -> Unit, onOpen: (Item) -> Unit,
     onMove: ((String, Int) -> Unit)?, provider: Boolean,
     countOf: (String) -> Int? = { null }, dbPrev: (suspend (String) -> List<Item>?)? = null,
+    favs: Set<String> = emptySet(), onFav: ((String) -> Unit)? = null,
     onFocusItem: (Item) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -414,17 +449,22 @@ private fun ListMode(
                             } else Modifier
                         ),
                         onFocus = { sel = i }, onRight = { focusPreview() },
-                        onMenu = if ((onMove != null || privKind != null) && !isTopEntry(e.first)) ({ moveMenu = true }) else null,
-                        floating = isFloating
+                        onMenu = if ((onMove != null || privKind != null || onFav != null) && !isTopEntry(e.first)) ({ moveMenu = true }) else null,
+                        floating = isFloating, fav = e.first in favs
                     ) { if (!isFloating) onPick(e.first, all, sortFor(e.first, sort)) }
                     // Issue 19: the menu stays open while moving step by step; the row (and with it the menu) follows the category.
                     // Provider categories also get "Privat machen" (T-028); genre lists have no private option.
                     val moves = if (onMove != null) listOf("Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben") else emptyList()
+                    // Favorite first (long OK on a category, like in Live TV); the selection follows the row to the top
+                    val favLabel = if (onFav == null) null else if (e.first in favs) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen"
+                    val head = listOfNotNull(favLabel)
                     if (moveMenu) OptionPopup(
-                        moves + listOfNotNull(privKind?.let { if (PrivateCats.isPrivate(it, e.first)) "Nicht mehr privat" else "Privat machen" }),
+                        head + moves + listOfNotNull(privKind?.let { if (PrivateCats.isPrivate(it, e.first)) "Nicht mehr privat" else "Privat machen" }),
                         -1, { moveMenu = false }
-                    ) { k ->
-                        if (k >= moves.size || onMove == null) { moveMenu = false; privKind?.let { privateToggle(ctx, it, e.first) } }
+                    ) { k0 ->
+                        val k = k0 - head.size
+                        if (k < 0) { moveMenu = false; movedName = e.first; onFav?.invoke(e.first) }
+                        else if (k >= moves.size || onMove == null) { moveMenu = false; privKind?.let { privateToggle(ctx, it, e.first) } }
                         else {
                             movedName = e.first
                             when (k) {
@@ -483,7 +523,7 @@ private fun ListMode(
 @Composable
 private fun CatListRow(
     name: String, count: Int, selected: Boolean, modifier: Modifier,
-    onFocus: () -> Unit, onRight: () -> Unit, onMenu: (() -> Unit)? = null, floating: Boolean = false, onClick: () -> Unit
+    onFocus: () -> Unit, onRight: () -> Unit, onMenu: (() -> Unit)? = null, floating: Boolean = false, fav: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusS)
@@ -504,7 +544,11 @@ private fun CatListRow(
     ) {
         Text(name, color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 14.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp) else Text("$count", color = Muted, fontSize = 13.sp)
+        if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (fav) AppIcon(AIcon.Star, Accent2, size = 14.dp)
+            Text("$count", color = Muted, fontSize = 13.sp)
+        }
     }
 }
 

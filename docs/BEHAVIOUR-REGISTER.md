@@ -751,3 +751,16 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `object CategoryCut` in `app/src/main/java/com/ipvio/stream/ContentChoiceLogic.kt`
 - Test steps (**not device tested**): 1. Settings > Playlists: switch "Choose content before loading" on. 2. Add a playlist: after the download the screen "Which languages do you watch?" shows; the loading counter has stopped. 3. Uncheck a language, press "Next" (or "Load"): the playlist loads and shows no title of the unchecked language's categories. 4. Add the same list again, in step 2 search "24/7", press "Select none", "Load": no 24/7 category in Live TV. 5. Press Back on step 1 twice: the load is cancelled and the playlist is not added. 6. Switch off, add a playlist: no question, everything loads as before. 7. Reload the first playlist (Settings > Playlists): no question, the same categories stay out.
 
+### B-094 Open folder on the category page: focus on its first category, heading names it (T-139)
+
+- Expected: in Movies or Series > Categories, OK on a folder row ("ES  ›") opens it with the first category of the folder selected and focused; the sidebar does not open and the list starts at the top. The heading reads "Movies · Categories · ES". Back closes the folder and the folder row is selected again.
+- Marker: `val folderFirst = remember { booleanArrayOf(true) }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps (**not device tested**): 1. Movies > Categories with a list that has folders. 2. Scroll down, press OK on a folder: the first category inside is highlighted, no sidebar. 3. The heading shows the folder name after "Categories". 4. Back: the folder row is highlighted again.
+
+### B-095 Favorite categories of Movies and Series, hint (T-139)
+
+- Expected: hold OK (or the menu key) on a category opens its menu; "Add to favorites" puts it at the very top of the list with a star, newest favorite first; "Remove from favorites" puts it back. The choice is kept per profile and per area (Movies, Series) and is in the backup. A hint "Hold OK = favorite category" shows at the top right of the page (list view). Recently watched and My list cannot be marked.
+- Marker: `object VodCatFavs` in `app/src/main/java/com/ipvio/stream/VodCatFavs.kt`
+- Marker: `fun split(names: List<String>, favOrder: List<String>)` in `app/src/main/java/com/ipvio/stream/CatFavLogic.kt`
+- Test steps (**not device tested**): 1. Movies > Categories, hold OK on "DE": menu with "Add to favorites". 2. Choose it: "DE" is the first row, with a star. 3. Mark a second one: it stands above "DE". 4. Leave and reopen the page, restart the app: the order stays. 5. Series has its own favorites. 6. Menu on a favorite: "Remove from favorites".
+
