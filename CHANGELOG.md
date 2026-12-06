@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.5.7 (versionCode 23)
+
 - Fixed: in M3U playlists, a title with a comma lost its first part ("Twilight, chapitre 2 : Tentation" was shown as "chapitre 2 : Tentation"). Movies, series and live channels now show the whole name after the next playlist reload. Lists, history and progress are kept (T-135, B-049). Not device tested yet
 ## 1.5.6 (versionCode 22)
 

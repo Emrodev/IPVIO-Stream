@@ -1,5 +1,8 @@
 Last update: 2026-11-30 (T-082 open GitHub issues triage, analysis only, no app code changed). Read `CLAUDE.md` first, then this file.
 
+## UPDATE 2026-12-06 (release 1.5.7 prepared)
+T-135 (M3U titles with a comma) plus release 1.5.7 (versionCode 23, `docs/release-notes/v1.5.7.md`), because `main` already held the unpublished 1.5.6. Pre-release check: 0 errors, 2 warnings (B-049 device steps, build file = version bump). Merged into `dev` and `main` at the maintainer's request. Not device tested.
+
 ## UPDATE 2026-12-05 (T-135)
 M3U titles with a comma lost their first part (`substringAfterLast(',')` in `Models.kt`). Fixed with `M3uNameLogic`; series keys unchanged. Task file `docs/tasks/T-135-m3u-title-with-comma.md`, B-049. Next free task ID: T-136.
 
