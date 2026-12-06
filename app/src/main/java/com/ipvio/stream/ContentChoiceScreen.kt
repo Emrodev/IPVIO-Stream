@@ -200,8 +200,8 @@ private fun ContentCategories(
         }
     }
     Column(
-        Modifier.widthIn(max = 1000.dp).fillMaxHeight().padding(horizontal = DS.PageX, vertical = DS.PageY),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.widthIn(max = 1280.dp).fillMaxHeight().padding(horizontal = DS.PageX, vertical = DS.PageY),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Kategorien auswählen", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -212,17 +212,17 @@ private fun ContentCategories(
         }
         Text(
             "Das sind alle Kategorien der Playlist. Gib Zeichen oder Präfixe ein, zum Beispiel „DE |“ oder „24/7“, und wähle die gefundenen Kategorien mit „Alle auswählen“ oder „Keine auswählen“. Mit OK wählst du eine Kategorie ab. Einen Ordner öffnest du mit OK, mit OK gehalten wählst du ihn ganz an oder ab. Die größten stehen zuerst.",
-            color = Muted, fontSize = 15.sp, lineHeight = 21.sp
+            color = Muted, fontSize = 13.sp, lineHeight = 18.sp
         )
         if (fresh.isNotEmpty()) Text(
             nf.format(fresh.size) + " neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.",
             color = Accent2, fontSize = 14.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            FocusButton("Laden", Modifier.focusRequester(go), primary = true) { if (keptCategories > 0) onLoad() }
-            FocusButton("Alle auswählen") { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = true)) }
-            FocusButton("Keine auswählen") { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = false)) }
-            FocusButton("Alles laden") { onAll() }
+            FocusButton("Laden", Modifier.focusRequester(go), primary = true, compact = true) { if (keptCategories > 0) onLoad() }
+            FocusButton("Alle auswählen", compact = true) { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = true)) }
+            FocusButton("Keine auswählen", compact = true) { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = false)) }
+            FocusButton("Alles laden", compact = true) { onAll() }
             Text(
                 if (backHint) "Noch einmal Zurück drücken zum Abbrechen"
                 else if (keptCategories == 0) "Bitte mindestens eine Kategorie wählen."
@@ -230,7 +230,7 @@ private fun ContentCategories(
                 color = if (keptCategories == 0) DS.Error else Accent2, fontSize = 14.sp
             )
         }
-        Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE", height = 52.dp)
+        Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE", height = 40.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             for ((label, k) in listOf("Alle" to null, "Live TV" to Kind.LIVE, "Filme" to Kind.MOVIE, "Serien" to Kind.SERIES)) {
                 FocusButton(label, primary = kind == k, compact = true) { kind = k }
@@ -240,9 +240,9 @@ private fun ContentCategories(
         }
         if (tiles.isEmpty()) Text("Keine Kategorie gefunden", color = Muted, fontSize = 15.sp)
         LazyVerticalGrid(
-            GridCells.Fixed(3), Modifier.weight(1f),
+            GridCells.Fixed(4), Modifier.weight(1f),
             contentPadding = PaddingValues(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             itemsIndexed(tiles, key = { _, t -> t.key }) { i, t ->
                 val first = if (i == 0) Modifier.focusRequester(firstTile) else Modifier
@@ -286,26 +286,26 @@ private fun ChoiceTile(
     val ink = if (f) DS.FocusInk else Color.White
     val inkMuted = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted
     Row(
-        modifier.fillMaxWidth().height(68.dp).clip(shape)
+        modifier.fillMaxWidth().height(54.dp).clip(shape)
             .background(bgC)
             .border(if (checked && !f) DS.Border else DS.Line, if (f) DS.FocusFill else if (checked) Accent1 else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
-            Modifier.size(24.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(if (checked) Accent1 else DS.Overlay2),
+            Modifier.size(20.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(if (checked) Accent1 else DS.Overlay2),
             contentAlignment = Alignment.Center
         ) {
-            if (state == ContentChoiceLogic.State.ALL) AppIcon(AIcon.Check, OnAccent, size = 18.dp)
+            if (state == ContentChoiceLogic.State.ALL) AppIcon(AIcon.Check, OnAccent, size = 15.dp)
             else if (state == ContentChoiceLogic.State.SOME) Box(Modifier.size(width = 12.dp, height = 3.dp).background(OnAccent))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = true)
-            if (sub.isNotEmpty()) Text(sub, color = inkMuted, fontSize = 13.sp, maxLines = 1)
+            Text(title, color = ink, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = true)
+            if (sub.isNotEmpty()) Text(sub, color = inkMuted, fontSize = 11.sp, maxLines = 1)
         }
-        if (tag.isNotEmpty()) Text(tag, color = inkMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
+        if (tag.isNotEmpty()) Text(tag, color = inkMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
         if (folder) AppIcon(AIcon.Right, inkMuted, size = 18.dp)
     }
 }
