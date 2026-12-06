@@ -197,8 +197,8 @@ fun App(pick: Boolean = false) {
         TlsConsentDialog()
         // #95: keep the screen awake while the app is open, if the user switched it on (default off)
         KeepScreenOn("browse", General.keepAwakeBrowse)
-        // First start without a playlist: one non-blocking card that checks for updates (T-014)
-        if (picked) UpdateCardHost()
+        // T-140: the first-start update card (T-014) is no longer shown: it covered the phone code on the Add playlist screen.
+        // The update check itself (automatic check, update dialog, Settings) is unchanged.
     }
 }
 

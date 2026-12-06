@@ -211,14 +211,14 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                         }
                         Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
                         FocusButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { manual = true }
-                        FocusButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth(), compact = true) {
+                        FocusButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth()) {
                             try { pickBackup.launch(arrayOf("*/*")) }
                             catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Spiele die Sicherung über die Handy-Seite rechts ein." }
                         }
                         // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
                         // Settings then offer "Playlist hinzufügen" to leave it.
-                        if (canCancel) FocusButton("Abbrechen", Modifier.fillMaxWidth(), compact = true) { PlaylistStore.clearPending(ctx); onDone() }
-                        else FocusButton("Weiter ohne Playlist", Modifier.fillMaxWidth(), compact = true) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
+                        if (canCancel) FocusButton("Abbrechen", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); onDone() }
+                        else FocusButton("Weiter ohne Playlist", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
                         PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
                         // Many new users ask which link to enter: say clearly that the app brings no content of its own
                         Column(
@@ -233,7 +233,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                                 color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                         }
                     }
-                    PhoneCardTv(Modifier.weight(1.1f), if (serving && ip != null) "http://" + ip + ":" + receiver.port else null, receiver.code)
+                    PhoneCardTv(Modifier.weight(1.1f).padding(vertical = 12.dp), if (serving && ip != null) "http://" + ip + ":" + receiver.port else null, receiver.code)
                 }
             } else {
                 // Step 2: manual entry. Only the fields of the chosen mode; the expert controls sit behind "Advanced"
@@ -265,12 +265,12 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     } else if (!xtream) {
                         Field(url, { url = it }, "http://…/playlist.m3u")
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FocusButton("Aus Zwischenablage einfügen", compact = true) {
+                            FocusButton("Aus Zwischenablage einfügen") {
                                 val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 cm.primaryClip?.getItemAt(0)?.text?.let { url = it.toString() }
                             }
                             // Round 20: M3U file from the device (USB stick, Downloads …); on devices without a file picker via the phone page
-                            FocusButton("Datei vom Gerät", compact = true) {
+                            FocusButton("Datei vom Gerät") {
                                 try { pickFile.launch(arrayOf("*/*")) }
                                 catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Lade die Datei über die Handy-Seite rechts hoch." }
                             }
@@ -281,15 +281,15 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                             Field(user, { user = it }, "Benutzername", Modifier.weight(1f))
                             Field(pass, { pass = it }, "Passwort", Modifier.weight(1f), password = !showPass)
                         }
-                        FocusButton(if (showPass) "Passwort verbergen" else "Passwort anzeigen", compact = true) { showPass = !showPass }
+                        FocusButton(if (showPass) "Passwort verbergen" else "Passwort anzeigen") { showPass = !showPass }
                     }
                     if (advanced) {
                         // Expert controls: the user agent, the box model of a portal and the backup servers
-                        if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), compact = true) { nativeUa = !nativeUa }
-                        if (stalker) FocusButton("STB $stbModel", compact = true) { stbModel = StalkerModelLogic.next(stbModel) }
+                        if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC")) { nativeUa = !nativeUa }
+                        if (stalker) FocusButton("STB $stbModel") { stbModel = StalkerModelLogic.next(stbModel) }
                         if (xtream && !stalker) {
                             BackupFields(backups)
-                            FocusButton("+ Backup-Server", compact = true) { backups.add("") }
+                            FocusButton("+ Backup-Server") { backups.add("") }
                             Text(BACKUP_HINT, color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                         }
                     }
@@ -297,8 +297,8 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FocusButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", primary = true) { startLoad(false) }
                         if (tooBig && !PlaylistStore.loading) FocusButton("Sprachen wählen", primary = true) { startLoad(true) }
-                        FocusButton("Erweitert", compact = true) { advanced = !advanced }
-                        FocusButton("Zurück", compact = true) { manual = false }
+                        FocusButton("Erweitert") { advanced = !advanced }
+                        FocusButton("Zurück") { manual = false }
                     }
                 }
             }
@@ -562,7 +562,7 @@ private fun ModeTab(text: String, selected: Boolean, modifier: Modifier = Modifi
         modifier.graphicsLayer { scaleX = sc; scaleY = sc }
             .clip(shape).background(c.bg).border(DS.Line, c.line, shape)
             .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
