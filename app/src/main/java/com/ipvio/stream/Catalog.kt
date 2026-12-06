@@ -252,7 +252,7 @@ class Catalog private constructor(
 
     /** Languages a reader has to leave out for the choice [hidden]: none when the file holds only the shown ones. */
     fun hiddenLangs(hidden: Set<String>): Set<String> =
-        if (!counts.all) emptySet() else hidden.filterTo(HashSet()) { it !in LangTagLogic.PSEUDO }
+        if (!counts.all) emptySet() else hidden.filterTo(HashSet()) { !LangTagLogic.isPseudo(it) }
 
     /** F10: language numbers (`lid`) of the languages in [langs]. */
     fun lidsOf(langs: Set<String>): Set<Int> = langs.mapNotNullTo(HashSet()) { langIds[it] }

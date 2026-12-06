@@ -1,7 +1,6 @@
 # T-109 – Choose languages and categories before a playlist is loaded
 
-Status: **plan approved by the maintainer (2026-12-02)**, decisions below. No code yet; T-109a starts after the T-108 device
-test.
+Status: **plan approved (2026-12-02)**. T-109a done; T-109b and T-109c first version written on `integration/1.6` (6 Dec 2026), behind the switch "Choose content before loading" (default off). Not compiled, not device tested. T-109d open.
 Branch: `feature/T-109-playlist-setup-choice`, started from `feature/T-108-playlist-database` (its state at commit 4a1b0d4
 plus this plan). Depends on T-108 (database mode); T-108 is finished and tested first.
 
@@ -171,3 +170,12 @@ per stage.
 - T-109b (screens, texts in 14 languages): not started. Needs the screens on the device.
 - T-109c (load flow, parser hook in the IPTV core): not started. Needs a device test with the maintainer's list.
 - T-109d (Xtream, only chosen categories): not started. Needs its own approval.
+
+- T-109b + T-109c, first version (6 Dec 2026, branch `claude/bold-wozniak-dzicyo` from `integration/1.6`, not compiled, not device tested):
+  - Maintainer decision (6 Dec): the question comes **every time a playlist is added, whatever its size** (no size limit). The switch stays, default off (decision of 5 Dec).
+  - Flow: `PlaylistStore.loadInner` arms `chooseFor` for a playlist that is added now (not resumed, no stored choice); `buildOnce` calls `askContent` after the download and before the parse: one read `M3uParser.scanCategories` (every category as the parser names it, with kind, entries and language), then `ContentChoiceScreen.kt` (step 1 languages, step 2 categories without a language). The answer is stored per playlist (`ContentChoiceStore`, key `pl_choice_<hash>` in the `ipvio` preferences).
+  - Exclusion: the choice travels in the hidden set as the pseudo code `~cut:<id>` (`LangTagLogic.isPseudo`, `CategoryCut`), so every cache and database made with another choice is invalid. Applied in the parser (`Models.kt`), the cache reader (`PlaylistCacheIO.kt`) and the database window (`CatalogModeLogic.Window.offer`). Excluded categories are not written to the database.
+  - Not done: the final summary line with "Change" (the plan's step 4), "Choose content" in the playlist settings for a later change (plan point 5), new-category counter (point 6), T-109d, one-time migration of a hidden "?". The question comes after the download, not before it (the download is the same size; only the read and the database write shrink).
+  - Texts: `DictT109.kt`, 16 rows in 14 languages (drafts, not reviewed by native speakers). Tests: `ContentChoiceLoadTest.kt`, `DictT109Test.kt` (not run: no Android SDK or Kotlin compiler here). Behaviour B-093.
+  - Open for the device test: how long the category read takes on the 562 MB list (log line "categories read for the content choice"); how long the whole load takes with a typical choice.
+

@@ -163,7 +163,7 @@ class CatalogWriter private constructor(
     fun finish(parsed: ParsedPlaylist, hidden: Set<String>, epg: List<String>, all: Boolean = false, pref: List<String> = emptyList()): Boolean {
         if (failed || done) return false
         if (rows == 0) { fail("no titles"); return false }
-        ordHidden = if (all) hidden.filterTo(HashSet()) { it !in LangTagLogic.PSEUDO } else emptySet()
+        ordHidden = if (all) hidden.filterTo(HashSet()) { !LangTagLogic.isPseudo(it) } else emptySet()
         ordPref = pref
         return try {
             if (inTx) commit()

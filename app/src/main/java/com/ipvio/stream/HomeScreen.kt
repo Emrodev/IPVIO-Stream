@@ -816,7 +816,7 @@ fun HomeScreen(
                 // Download/parse without a shown list: loading screen with progress (and possibly language selection)
                 // On the settings tab only when a language choice is waiting: a mode switch re-parses the stored copy (heavy)
                 // and would otherwise unmount the settings, which then reopen on their first page
-                PlaylistStore.loading && all.isEmpty() && PlaylistStore.heavy && (!keepSettings || PlaylistStore.langAsk != null) -> PlaylistLoadingOverlay()
+                PlaylistStore.loading && all.isEmpty() && PlaylistStore.heavy && (!keepSettings || PlaylistStore.langAsk != null || PlaylistStore.contentAsk != null) -> PlaylistLoadingOverlay()
                 // The settings page stays mounted while the list is empty or being rebuilt (e.g. after a playlist mode switch):
                 // replacing it would drop the focus, and the next OK press could land on "Add playlist"
                 !keepSettings && ((PlaylistStore.loading && all.isEmpty()) || computing) -> SkeletonHome()

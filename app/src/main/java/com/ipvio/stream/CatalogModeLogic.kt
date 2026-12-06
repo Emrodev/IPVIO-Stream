@@ -136,8 +136,11 @@ object CatalogModeLogic {
         var dropped = 0
             private set
 
+        private val cut = CategoryCut.of(hidden)   // T-109c
+
         fun offer(i: Item) {
             if (hidden.isNotEmpty() && LangTagLogic.hides(hidden, i.lang, i.kind)) return
+            if (cut != null && i.group in cut) return
             add(i, 0L, i.kind, i.added, i.episodes.size, i.id in refs)
         }
 
@@ -247,7 +250,7 @@ object CatalogModeLogic {
     fun servesChoice(written: Set<String>, all: Boolean, cross: List<Set<String>>?, now: Set<String>): Boolean {
         if (written == now) return true
         if (!all || cross == null) return false
-        if (written.intersect(LangTagLogic.PSEUDO) != now.intersect(LangTagLogic.PSEUDO)) return false
+        if (written.filterTo(HashSet()) { LangTagLogic.isPseudo(it) } != now.filterTo(HashSet()) { LangTagLogic.isPseudo(it) }) return false
         for (m in cross) {
             val a = m.filterTo(HashSet()) { it !in now }
             if (a.isEmpty()) continue

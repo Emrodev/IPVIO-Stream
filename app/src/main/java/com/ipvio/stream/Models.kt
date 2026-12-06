@@ -433,6 +433,31 @@ object M3uParser {
             PlaylistScan(st.counts(), st.bytes, n)
         }
 
+    /**
+     * T-109c: one quick pass for the content choice: every category exactly as the parser names it ([Entry.group]), with
+     * its number of entries per kind and its language (from the category name, for live channels also from the first
+     * channel name). Nothing is collected per entry. Series count their episodes.
+     */
+    fun scanCategories(reader: java.io.Reader, check: (() -> Unit)? = null): List<ContentChoiceLogic.Category> =
+        LinePump(reader).use { pump ->
+            val counts = LinkedHashMap<String, IntArray>()   // live, movies, series
+            val sample = HashMap<String, String>()
+            var lastGroup: String? = null
+            var last: IntArray? = null
+            entries(pump.lines(), check) { e ->
+                if (isSeparator(e.name)) return@entries
+                val a = if (e.group == lastGroup) last!! else counts.getOrPut(e.group) { IntArray(3) }.also {
+                    lastGroup = e.group; last = it
+                    if (!sample.containsKey(e.group)) sample[e.group] = e.name
+                }
+                if (isLiveUrl(e.url)) a[0]++ else if (e.url.contains("/series/") || (mayBeEpisode(e.name) && seMatch(e.name) != null)) a[2]++ else a[1]++
+            }
+            counts.map { (g, a) ->
+                val kind = if (a[0] >= a[1] && a[0] >= a[2]) Kind.LIVE else if (a[2] > a[1]) Kind.SERIES else Kind.MOVIE
+                ContentChoiceLogic.Category(g, kind, a[0] + a[1] + a[2], LangTagLogic.of(g, sample[g] ?: "", kind == Kind.LIVE))
+            }
+        }
+
     /** An entry of the list: the #EXTINF line is only split further on demand (logo, tvg-id). */
     private class Entry(val info: String, val name: String, val group: String, val url: String)
 
@@ -632,6 +657,7 @@ object M3uParser {
         var headCu: CatchupInfo? = null
         val catchup = HashMap<String, CatchupInfo>()
         val mergeSeasons = LangTagLogic.MERGE_SEASONS in hidden   // #151
+        val cut = CategoryCut.of(hidden)   // T-109c: categories the user left out (null = none)
         val cross = if (allLangs) CatalogModeLogic.Cross() else null
 
         var nEntries = 0; var nSep = 0; var nLang = 0; var nMode = 0; var nEp = 0
@@ -659,6 +685,8 @@ object M3uParser {
         entries(lines, chk, onHeader = { header = it; headCu = CatchupLogic.fromInfo(it, "") }) { e ->
             nEntries++
             val kd = classify(e, st, langOf) ?: run { nSep++; return@entries }
+            // T-109c: a category the user left out is not read further (it stays counted in the language numbers above)
+            if (cut != null && e.group in cut) { nMode++; return@entries }
             var part = ""
             if (LangTagLogic.hides(hidden, kd.lang, kd.kind)) {
                 if (kd.lang in hidden) nLang++ else nMode++

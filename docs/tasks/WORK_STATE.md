@@ -1,6 +1,10 @@
 Last update: 2026-12-06 (handoff for a new chat). Read `CLAUDE.md` first, then this section, then the rest of this file.
 
 
+## UPDATE 2026-12-06 (later) – T-109b/c first version written (branch `claude/bold-wozniak-dzicyo`)
+
+Maintainer: ask **every time** a playlist is added, whatever its size. Done (not compiled, not device tested): switch "Choose content before loading" (default off), category scan, two-step screen, per-playlist storage, exclusion in parser, cache and database window, texts in 14 languages, tests, B-093, CHANGELOG. Details and open points: `docs/tasks/T-109-playlist-setup-choice.md` (Test results). Next: CI build, maintainer tests B-093 with the 562 MB list (note the log line "categories read for the content choice"), then "Choose content" in the playlist settings (plan point 5) and T-109d.
+
 ## HANDOFF 2026-12-06 – read this first (branch `integration/1.6`)
 
 **Branch:** `integration/1.6` (remote head `7c101ef`). Stay here until everything is tested. Nothing goes to `dev` or `main` yet. Push only to this branch, as a fast-forward, and only after the maintainer says so.

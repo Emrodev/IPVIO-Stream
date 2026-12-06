@@ -741,3 +741,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Expected: no user-visible change yet. Pure logic only: the choice screens (T-109b) and the load flow (T-109c) are not built.
 - Marker: `fun folders(names: List<String>, minSize: Int = 2)` in `app/src/main/java/com/ipvio/stream/ContentChoiceLogic.kt`
 - Test steps: not applicable until T-109b.
+
+### B-093 Choose content before loading (T-109c, behind a switch, default off)
+
+- Expected: with Settings > Playlists > "Choose content before loading" on, adding a playlist asks every time, whatever its size, once the list is downloaded and before it is read. Step 1 "Which languages do you watch?": one tile per language found in the category names (app language and English start selected; if the list has neither, every language starts selected); "Select all", "Select none", "Load everything", "Next". Step 2 "Categories without a language" (only when there are such categories): folders by common beginning, search, filter All / Live TV / Movies / Series, "Select all" / "Select none" act on what is shown; everything starts selected. "Load" reads only the chosen categories; the playlist shows no category that was left out. Back from step 2 returns to step 1; Back on step 1 shows a hint, the second press cancels the load. With the switch off, or for a playlist added before, nothing changes. The choice is stored per playlist and applies to every later reload of that playlist.
+- Marker: `fun scanCategories(reader: java.io.Reader` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `private suspend fun askContent(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun ContentPicker(` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
+- Marker: `object CategoryCut` in `app/src/main/java/com/ipvio/stream/ContentChoiceLogic.kt`
+- Test steps (**not device tested**): 1. Settings > Playlists: switch "Choose content before loading" on. 2. Add a playlist: after the download the screen "Which languages do you watch?" shows; the loading counter has stopped. 3. Uncheck a language, press "Next" (or "Load"): the playlist loads and shows no title of the unchecked language's categories. 4. Add the same list again, in step 2 search "24/7", press "Select none", "Load": no 24/7 category in Live TV. 5. Press Back on step 1 twice: the load is cancelled and the playlist is not added. 6. Switch off, add a playlist: no question, everything loads as before. 7. Reload the first playlist (Settings > Playlists): no question, the same categories stay out.
+

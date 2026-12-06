@@ -43,6 +43,8 @@ object AppSettings {
     var ipvioFilter by mutableStateOf(false)
     /** #151: Xtream series that a provider lists season by season are shown as one series. Off by default (it changes the series id). */
     var mergeSeasons by mutableStateOf(false)
+    /** T-109c: ask which languages and categories to load whenever a playlist is added. Off by default. */
+    var chooseContent by mutableStateOf(false)
     var gridCols by mutableIntStateOf(4)
     var gridRows by mutableIntStateOf(3)
     var cardW by mutableIntStateOf(150)
@@ -106,6 +108,7 @@ object AppSettings {
             p.edit().putBoolean("merge_seasons", !existingUser).apply()
         }
         mergeSeasons = p.getBoolean("merge_seasons", false)
+        chooseContent = p.getBoolean("choose_content", false)
         gridCols = p.getInt("grid_cols", 6).coerceIn(3, 10)
         gridRows = p.getInt("grid_rows", 3).coerceIn(2, 8)
         cardW = p.getInt("card_w", 150).coerceIn(110, 220)
@@ -238,6 +241,11 @@ object AppSettings {
         keys.forEach { e.remove(it) }
         e.apply()
         init(c)
+    }
+
+    fun setChooseContent(c: Context, v: Boolean) {
+        chooseContent = v
+        prefs(c).edit().putBoolean("choose_content", v).apply()
     }
 
     fun setMergeSeasons(c: Context, v: Boolean) {

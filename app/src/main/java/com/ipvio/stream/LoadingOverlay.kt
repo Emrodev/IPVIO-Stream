@@ -57,6 +57,7 @@ import java.util.Locale
 @Composable
 fun PlaylistLoadingOverlay() {
     PlaylistStore.langAsk?.let { LangPicker(it); return }
+    PlaylistStore.contentAsk?.let { ContentPicker(it); return }
     val moving = Look.motion > 0
     val t = rememberInfiniteTransition(label = "load")
     val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(12000, easing = LinearEasing)), label = "spin")
@@ -315,7 +316,7 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
 
 /** One language: name in the language itself (so everyone recognizes theirs), abbreviation and number of titles. */
 @Composable
-private fun LangTile(code: String, count: String, checked: Boolean, onClick: () -> Unit) {
+internal fun LangTile(code: String, count: String, checked: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)
     val unknown = code == LangTagLogic.UNKNOWN

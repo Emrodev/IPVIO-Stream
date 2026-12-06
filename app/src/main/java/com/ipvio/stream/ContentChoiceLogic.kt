@@ -89,4 +89,75 @@ object ContentChoiceLogic {
 
     fun decode(s: String?): Set<String> =
         (s ?: "").split(",").filter { it.isNotEmpty() }.map { URLDecoder.decode(it, "UTF-8") }.toSet()
+
+    // ---- T-109c: the choice made before a load ----
+
+    /** A category of a scanned list: its name as the parser reads it, the main kind, the entries and the detected language. */
+    data class Category(val name: String, val kind: Kind, val count: Int, val lang: String)
+
+    /** Languages found in the scan with their number of categories and entries, largest first; "no language" last. */
+    class LangRow(val code: String, val categories: Int, val entries: Int)
+
+    fun languageRows(cats: List<Category>): List<LangRow> =
+        cats.groupBy { it.lang }
+            .map { (l, c) -> LangRow(l, c.size, c.sumOf { it.count }) }
+            .sortedWith(compareBy<LangRow>({ it.code == LangTagLogic.UNKNOWN }, { -it.entries }, { it.code }))
+
+    /**
+     * Languages that start selected: the app language and English when the list has them; if it has neither, every language
+     * (nothing may disappear without the user choosing it).
+     */
+    fun preselectLanguages(cats: List<Category>, appLang: String): Set<String> {
+        val found = cats.map { it.lang }.filter { it != LangTagLogic.UNKNOWN }.toSet()
+        val pre = found.filterTo(HashSet()) { it == appLang || it == "en" }
+        return if (pre.isEmpty()) found else pre
+    }
+
+    /**
+     * The categories to leave out: every category whose detected language is not chosen. Categories without a language
+     * ([LangTagLogic.UNKNOWN]) are never dropped here (step 2 decides on them); [dropped] are the ones the user unchecked there.
+     */
+    fun excludedFor(cats: List<Category>, chosenLangs: Set<String>, dropped: Set<String>): Set<String> {
+        val out = HashSet<String>(dropped)
+        for (c in cats) if (c.lang != LangTagLogic.UNKNOWN && c.lang !in chosenLangs) out.add(c.name)
+        return out
+    }
+
+    /** One line for the summary: kept categories and entries after the choice. */
+    fun keptSummary(cats: List<Category>, excluded: Set<String>): Pair<Int, Int> {
+        val k = cats.filter { it.name !in excluded }
+        return k.size to k.sumOf { it.count }
+    }
+
+    /** Short id of a choice (changes with it): the number part of the pseudo code `~cut:<id>`. */
+    fun choiceId(excluded: Set<String>): String = Integer.toHexString(encode(excluded).hashCode()) + "." + excluded.size
+
+    /** Rows of step 2 for one filter: [kind] null = all kinds; the search words must all match. */
+    fun visibleNames(cats: List<Category>, kind: Kind?, query: String): List<String> =
+        cats.filter { (kind == null || it.kind == kind) && matches(it.name, query) }.map { it.name }
+}
+
+/**
+ * T-109c: the categories left out of a playlist while it is read (parser, cache, window). The set travels by id inside the
+ * hidden-language set as the pseudo code `~cut:<id>` ([LangTagLogic.CUT_PREFIX]), so a changed choice makes stored caches
+ * and databases invalid like a changed language does. Only the app registers the sets ([register]); readers ask [of] once
+ * per read, never per entry.
+ */
+object CategoryCut {
+    private val byId = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+
+    /** The pseudo code for [excluded] (null when nothing is left out); remembers the set for [of]. */
+    fun register(excluded: Set<String>): String? {
+        if (excluded.isEmpty()) return null
+        val id = ContentChoiceLogic.choiceId(excluded)
+        byId[id] = HashSet(excluded)
+        return LangTagLogic.CUT_PREFIX + id
+    }
+
+    /** The categories left out for this hidden set, or null when it carries no choice. */
+    fun of(hidden: Set<String>): Set<String>? {
+        if (hidden.isEmpty()) return null
+        for (h in hidden) if (h.startsWith(LangTagLogic.CUT_PREFIX)) return byId[h.substring(LangTagLogic.CUT_PREFIX.length)]
+        return null
+    }
 }

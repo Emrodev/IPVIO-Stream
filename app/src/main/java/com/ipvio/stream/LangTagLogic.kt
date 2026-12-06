@@ -24,6 +24,14 @@ object LangTagLogic {
     const val MERGE_SEASONS = "~merge"
     val PSEUDO = setOf(NO_LIVE, NO_VOD, MERGE_SEASONS)
 
+    /**
+     * T-109c: the content choice of a playlist (categories the user left out) travels in the same set as one more pseudo
+     * code `~cut:<id>` (see [CategoryCut]). A changed choice has another id, so a stored cache or database made with the
+     * old choice is not used. Every pseudo code starts with "~"; no language code does.
+     */
+    const val CUT_PREFIX = "~cut:"
+    fun isPseudo(code: String): Boolean = code.startsWith("~")
+
     /** Is an entry of this language and kind left out? */
     fun hides(hidden: Set<String>, lang: String, kind: Kind): Boolean =
         lang in hidden || (if (kind == Kind.LIVE) NO_LIVE in hidden else NO_VOD in hidden)

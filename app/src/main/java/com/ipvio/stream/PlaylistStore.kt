@@ -222,7 +222,7 @@ object PlaylistStore {
      * T-108 (F10): languages the database readers leave out: the database mode keeps every language in the file, memory and
      * the screens show only the chosen ones (no effect on a file that holds only the shown languages).
      */
-    fun hiddenLangs(): Set<String> = shownHidden.filterTo(HashSet()) { it !in LangTagLogic.PSEUDO }
+    fun hiddenLangs(): Set<String> = shownHidden.filterTo(HashSet()) { !LangTagLogic.isPseudo(it) }
 
     /**
      * T-108f (F5): marker of a stored list that is a database-mode window: the stamp of the database it belongs to (new
@@ -302,6 +302,11 @@ object PlaylistStore {
     /** Pending question: which languages should be loaded (very large playlist)? The loading screen then shows the selection. */
     var langAsk by mutableStateOf<LangAsk?>(null)
         private set
+    /** T-109c: pending question for a playlist that was just added: which languages and categories should be loaded? */
+    var contentAsk by mutableStateOf<ContentAsk?>(null)
+        private set
+    /** T-109c: address of a playlist that was just added and still has to ask (set by [loadInner], used once by [buildOnce]). */
+    @Volatile private var chooseFor: String? = null
     /** Start of the running download/parse (for the hints on long load times in the loading screen), 0 = none. */
     var loadStarted by mutableLongStateOf(0L)
         private set
@@ -440,6 +445,15 @@ object PlaylistStore {
         fun choose(shown: Set<String>?) { answer.complete(shown) }
         /** Skip: load the whole playlist. */
         fun chooseAll() { answer.complete(counts.keys) }
+    }
+
+    /**
+     * T-109c: the question for a newly added playlist. [cats] = every category of the list as the parser reads it. The answer is
+     * the set of categories to leave out (empty = keep everything), null = cancel.
+     */
+    class ContentAsk(val cats: List<ContentChoiceLogic.Category>, val appLang: String) {
+        internal val answer = CompletableDeferred<Set<String>?>()
+        fun choose(excluded: Set<String>?) { answer.complete(excluded) }
     }
 
     /** Show the language selection anyway while loading (hint after 15 minutes). */
@@ -1541,6 +1555,11 @@ object PlaylistStore {
         c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean,
         dbAllowed: Boolean = false, dbNow: Boolean = false, allLangs: Boolean = true, storedBytes: Map<String, Long>? = null
     ): Built {
+        // T-109c: a playlist that was just added asks which languages and categories to load, before anything is parsed
+        if (ask && chooseFor == url) {
+            chooseFor = null
+            askContent(c, url, src, gz, cs)
+        }
         // Hidden languages plus the content mode of this playlist (pseudo codes, never stored in the language filter)
         var hidden = PlaylistMode.withMode(c, url, LangFilter.hidden)
         val budget = budget()
@@ -1732,6 +1751,28 @@ object PlaylistStore {
         s.addAll(ImportedLists.allIds(c))
         s as Set<String>
     }.getOrDefault(emptySet())
+
+    /**
+     * T-109c: one quick read of the downloaded list for its categories, then the question. The answer is stored per playlist
+     * ([ContentChoiceStore]); the parse, the caches and the database leave those categories out ([CategoryCut]). A list with
+     * fewer than two categories is not worth a question. Cancel ends the load like the language question does.
+     */
+    private suspend fun askContent(c: Context, url: String, src: File, gz: Boolean, cs: Charset) {
+        phase = "Kategorien werden gelesen …"
+        val t0 = SpeedLog.now()
+        val cats = readFile(src, gz, cs, null) { r -> M3uParser.scanCategories(r, guard()) }
+        SpeedLog.since("S7", "categories read for the content choice", t0, cats.size, "categories")
+        if (cats.size < 2) return
+        val a = ContentAsk(cats, systemLang())
+        contentAsk = a
+        phase = "Inhalte auswählen"
+        val excluded = try { a.answer.await() } finally { contentAsk = null }
+        if (excluded == null) throw PlaylistError(MSG_CANCEL)
+        ContentChoiceStore.set(c, url, excluded)
+        val kept = ContentChoiceLogic.keptSummary(cats, excluded)
+        Diag.note("Content choice: ${kept.first} of ${cats.size} categories kept (${kept.second} entries), ${excluded.size} left out")
+        loadStarted = System.currentTimeMillis()   // the time spent answering is not load time
+    }
 
     private suspend fun askLanguages(counts: Map<String, Int>, bytes: Map<String, Long>, budget: Long, preselect: Set<String>): Set<String>? {
         val a = LangAsk(counts, bytes, preselect, budget)
@@ -2308,7 +2349,7 @@ object PlaylistStore {
         }
         if (head != null && !skipStored) {
             // Old version (whole list without language counts) with a very large file and no language selection: do not load everything into memory
-            val legacyTooBig = head.hidden == null && (hidden - LangTagLogic.PSEUDO).isEmpty() && cacheFile(c, u).length() > budget()
+            val legacyTooBig = head.hidden == null && hidden.none { !LangTagLogic.isPseudo(it) } && cacheFile(c, u).length() > budget()
             if (!legacyTooBig && (head.hidden == null || head.hidden == hidden)) {
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 val cached = takePreread(c, u, hidden) ?: readCache(c, u, hidden)
@@ -2408,6 +2449,8 @@ object PlaylistStore {
             loading = false   // also on cancel: otherwise the loading state (and the screen keep-awake) would stay stuck
             heavy = false
             langAsk = null
+            contentAsk = null
+            chooseFor = null
             loadStarted = 0L
             askRequested = false
             job = null
@@ -2434,6 +2477,8 @@ object PlaylistStore {
             writePending(c, LoadLogic.started(prev, u, resumed))
         }
         if (askNext && ask) forceAsk = true
+        // T-109c: a playlist that is added now (not resumed, no choice yet) asks for its content, when the switch is on
+        chooseFor = if (save && !resumed && ask && AppSettings.chooseContent && ContentChoiceStore.get(c, u) == null) u else null
         var usedCache = false
         if (rawChannels.isEmpty()) {
             val r = withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = skipNetworkWhenCached, ask = ask) }
@@ -2541,7 +2586,7 @@ object PlaylistStore {
             var total = p.items.size
             // T-108: database mode: the playlist's real counts ([p] holds only the window); the filter count is not known there
             if (real != null) { live = real[0]; movies = real[1]; series = real[2]; total = real.sum(); shown = total }
-            Diag.note(LoadReportLogic.line(hostOf(u), p.report, live, movies, series, shown, total, hidden - LangTagLogic.PSEUDO))
+            Diag.note(LoadReportLogic.line(hostOf(u), p.report, live, movies, series, shown, total, hidden.filterTo(HashSet()) { !LangTagLogic.isPseudo(it) }))
             // #73: memory side of the size check (numbers only), so a "too large" report can be read from the log
             Diag.note(LoadReportLogic.memoryLine(Runtime.getRuntime().maxMemory(), budget(), langBytes, hidden))
         }
@@ -2584,7 +2629,7 @@ object PlaylistStore {
                 Local.FAILED -> {
                     // New selection does not fit: restore the old selection (and, if already released, parse again)
                     val msg = error
-                    LangFilter.set(c, prev - LangTagLogic.PSEUDO)
+                    LangFilter.set(c, prev.filterTo(HashSet()) { !LangTagLogic.isPseudo(it) })
                     if (rawChannels.isEmpty()) withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = true, ask = false) }
                     error = msg
                 }
