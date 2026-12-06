@@ -44,7 +44,7 @@ object AppSettings {
     /** #151: Xtream series that a provider lists season by season are shown as one series. Off by default (it changes the series id). */
     var mergeSeasons by mutableStateOf(false)
     /** T-109c: ask which languages and categories to load whenever a playlist is added. Off by default. */
-    var chooseContent by mutableStateOf(false)
+    var chooseContent by mutableStateOf(true)
     /** T-109d: Xtream logins download only the chosen categories through the provider's API (needs [chooseContent]). Off by default. */
     var chooseOnlyDownload by mutableStateOf(false)
     var gridCols by mutableIntStateOf(4)
@@ -110,13 +110,9 @@ object AppSettings {
             p.edit().putBoolean("merge_seasons", !existingUser).apply()
         }
         mergeSeasons = p.getBoolean("merge_seasons", false)
-        // T-109: the content question is on for new installs (a fast first load) and off for users who already have a playlist.
-        if (!p.contains("choose_content")) {
-            val old = c.getSharedPreferences("ipvio", Context.MODE_PRIVATE)
-            val existingUser = old.contains("lists_enc") || old.contains("lists")
-            p.edit().putBoolean("choose_content", !existingUser).apply()
-        }
-        chooseContent = p.getBoolean("choose_content", false)
+        // T-109: the content question is on until the user switches it by hand ("choose_content_set" marks that choice).
+        // An earlier build stored "choose_content" = false for users with a saved playlist; that value is ignored.
+        chooseContent = if (p.getBoolean("choose_content_set", false)) p.getBoolean("choose_content", true) else true
         chooseOnlyDownload = p.getBoolean("choose_only_download", false)
         gridCols = p.getInt("grid_cols", 6).coerceIn(3, 10)
         gridRows = p.getInt("grid_rows", 3).coerceIn(2, 8)
@@ -259,7 +255,7 @@ object AppSettings {
 
     fun setChooseContent(c: Context, v: Boolean) {
         chooseContent = v
-        prefs(c).edit().putBoolean("choose_content", v).apply()
+        prefs(c).edit().putBoolean("choose_content", v).putBoolean("choose_content_set", true).apply()
     }
 
     fun setMergeSeasons(c: Context, v: Boolean) {

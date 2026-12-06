@@ -196,5 +196,5 @@ per stage.
 
 ## Update: first-install default and tiles
 
-- The switch "Choose content before loading" is decided once at the first start: on for fresh installs, off when a playlist is already saved (same rule as "Combine seasons"). "Download only the chosen categories" stays off.
+- The switch "Choose content before loading" is on until the user switches it by hand (`choose_content_set`); an earlier auto-written off value is ignored. "Download only the chosen categories" stays off.
 - Step 2 shows tiles (three per row), the biggest first; folder tiles open with OK, OK held selects or drops a whole folder. Not device tested.
