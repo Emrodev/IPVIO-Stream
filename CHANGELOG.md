@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal: the Impeccable design review tool is available to the assistant as a review aid; no app change (T-139)
 - Player: the focus ring of the controls, the archive and the guide is white instead of green; the LIVE badge uses the app's error red (T-138). Not device tested yet
 - Categories whose name has no language code are read by their script (Arabic, Cyrillic, Greek, Hebrew, Hindi, Thai, Chinese, Korean, Japanese): they show under that language instead of "?" (T-109a). Not device tested yet
 - Loading screen: the neon emblem turns slowly beside the "IPVIO" wordmark (still with Motion off), and the counts of channels, movies and series loaded so far show below the status line. The remote in the logo is centred in the ring (T-137). Not device tested yet

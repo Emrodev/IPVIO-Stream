@@ -33,6 +33,15 @@ description: Keep the IPVIO Stream UI consistent with docs/DESIGN.md (colours, t
 2. Run `.claude/scripts/behaviour-check.sh` (CLAUDE.md section 7a).
 3. Report: which `DESIGN.md` rules the change follows, the ui-check result, and the device test steps (what to look at on the TV, which element to focus). A passing ui-check is not a device test.
 
+## Review with Impeccable (T-139)
+
+The Impeccable skill in `.claude/skills/impeccable/` (pinned, see `docs/tasks/T-139-impeccable-review-hybrid.md`) is a review tool, not a rule source.
+
+- `docs/DESIGN.md` decides. If an Impeccable suggestion conflicts with a decided rule, follow DESIGN.md and report the conflict; never change the rule on your own.
+- Use `/impeccable critique <screen>` for a UX review and `/impeccable audit` for a technical check, then compare the result with the rules above.
+- `.claude/skills/impeccable/scripts/impeccable detect <file>` scans web files (`.html`, `.css`, `.jsx`, `.tsx`, etc.). It does not read Compose (`.kt`) code. Do not report Compose screens as checked by the detector.
+- Do not run `login`, `health on`, `world`, `journeys` or `walkthrough`: they contact an account or the impeccable.style service. Telemetry is off in `.impeccable/config.json`.
+
 ## Changing the rules
 
 Only the maintainer changes `DESIGN.md`. When a request conflicts with a rule, say so and ask before you write code. When the maintainer decides a new rule, update `DESIGN.md` in the same change (section and "Today in code" column) and add a CHANGELOG line.
