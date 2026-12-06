@@ -23,11 +23,24 @@ object ContentChoiceStore {
         return set
     }
 
-    /** Stores the choice. An empty set is a choice too ("keep everything" is stored as nothing: use [clear]). */
-    fun set(c: Context, url: String, excluded: Set<String>) {
-        if (excluded.isEmpty()) { clear(c, url); return }
+    /**
+     * Stores the choice and the names of all categories seen ([seen], one per line in a small file next to the stored list), so
+     * a later look at the list can tell which categories are new. An empty [excluded] is "keep everything": no choice stored.
+     */
+    fun set(c: Context, url: String, excluded: Set<String>, seen: Collection<String> = emptyList()) {
+        if (seen.isNotEmpty()) runCatching { seenFile(c, url).writeText(seen.joinToString("\n")) }
+        if (excluded.isEmpty()) { prefs(c).edit().remove(key(url)).apply(); return }
         prefs(c).edit().putString(key(url), ContentChoiceLogic.encode(excluded)).apply()
     }
 
-    fun clear(c: Context, url: String) { prefs(c).edit().remove(key(url)).apply() }
+    /** Category names seen when the choice was made (empty when unknown). */
+    fun seen(c: Context, url: String): Set<String> =
+        runCatching { seenFile(c, url).readLines().filter { it.isNotEmpty() }.toHashSet() }.getOrDefault(emptySet())
+
+    fun clear(c: Context, url: String) {
+        prefs(c).edit().remove(key(url)).apply()
+        runCatching { seenFile(c, url).delete() }
+    }
+
+    private fun seenFile(c: Context, url: String) = java.io.File(c.filesDir, key(url) + ".cats")
 }

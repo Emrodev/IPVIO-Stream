@@ -1,6 +1,6 @@
 # T-109 – Choose languages and categories before a playlist is loaded
 
-Status: **plan approved (2026-12-02)**. T-109a done; T-109b and T-109c first version written on `integration/1.6` (6 Dec 2026), behind the switch "Choose content before loading" (default off). Not compiled, not device tested. T-109d open.
+Status: **T-109a, T-109b and T-109c written (6 Dec 2026)**, behind the switch "Choose content before loading" (default off). Not compiled, not device tested: waiting for the maintainer's test. **T-109d (Xtream, only the chosen categories) is not started**: it waits for the measurement of one category request on the maintainer's provider and needs its own approval.
 Branch: `feature/T-109-playlist-setup-choice`, started from `feature/T-108-playlist-database` (its state at commit 4a1b0d4
 plus this plan). Depends on T-108 (database mode); T-108 is finished and tested first.
 
@@ -178,4 +178,12 @@ per stage.
   - Not done: the final summary line with "Change" (the plan's step 4), "Choose content" in the playlist settings for a later change (plan point 5), new-category counter (point 6), T-109d, one-time migration of a hidden "?". The question comes after the download, not before it (the download is the same size; only the read and the database write shrink).
   - Texts: `DictT109.kt`, 16 rows in 14 languages (drafts, not reviewed by native speakers). Tests: `ContentChoiceLoadTest.kt`, `DictT109Test.kt` (not run: no Android SDK or Kotlin compiler here). Behaviour B-093.
   - Open for the device test: how long the category read takes on the 562 MB list (log line "categories read for the content choice"); how long the whole load takes with a typical choice.
+
+- T-109 completion (6 Dec 2026, same branch; not compiled, not device tested):
+  - Screen redesigned on the maintainer's wish: one choice set (the dropped categories). Step 2 shows **every** category (not only those without a language), in folders by prefix ("DE", "FR" ...), each with its language code; the search finds characters and prefixes ("24/7", "DE |", "|"; case and accents ignored, every typed word must be part of the name); "Select all" / "Select none" act on the shown categories; a folder row toggles its shown categories. A language tile keeps or drops all categories of its language (`toggleLanguage`). Pure logic with tests in `ContentChoiceLogic.kt` / `ContentChoiceLoadTest.kt`.
+  - Plan point 5 done: Settings > Playlists > "Choose content" (`PlaylistStore.rechoose`): scans the stored whole list (`pl_<key>.m3u.gz`), asks with the current choice, stores it and reads the stored list again (`LangFilter.setAndApply`). Needs the stored whole list; otherwise a message asks for one reload.
+  - Plan point 6 in the form that is possible without touching the parser: the names of all categories seen at choice time are stored (`pl_choice_<hash>.cats` in the app files); on the next "Choose content" the categories not in it are counted ("N new categories", filter "New categories") and stay selected. There is **no automatic counter in the playlist row**: it would need a category scan at every reload.
+  - Decision 4 done: one-time migration of a hidden "?" (`LangFilter.init`, flag `script_migrated`); behaviour B-097.
+  - Not covered: the one-line summary with "Change" before loading (replaced by the "Load" button on both steps and the counter "N of M categories selected"), a category of a language the user dropped that appears later stays selected (a new category is always kept).
+  - Texts: `DictT109.kt` now 22 rows in 14 languages (drafts, not reviewed by native speakers).
 

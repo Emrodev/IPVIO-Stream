@@ -13,14 +13,20 @@ Keine auswählen¦Select none¦Hiçbirini seçme¦Ne odaberi ništa¦¦¦No sele
 {#0} Kategorien¦{#0} categories¦{#0} kategori¦{#0} kategorija¦¦¦{#0} categorías¦{#0} catégories¦{#0} categorie
 {#0} Einträge¦{#0} entries¦{#0} öğe¦{#0} stavki¦¦¦{#0} entradas¦{#0} entrées¦{#0} voci
 Bitte mindestens eine Kategorie wählen.¦Please choose at least one category.¦Lütfen en az bir kategori seç.¦Odaberi najmanje jednu kategoriju.¦¦¦Elige al menos una categoría.¦Choisis au moins une catégorie.¦Scegli almeno una categoria.
-Kategorien ohne Sprache¦Categories without a language¦Dili olmayan kategoriler¦Kategorije bez jezika¦¦¦Categorías sin idioma¦Catégories sans langue¦Categorie senza lingua
-Diese Kategorien konnte die App keiner Sprache zuordnen. Alles bleibt gewählt, bis du es abwählst. Mit OK wählst du ab, mit Rechts öffnest du einen Ordner.¦The app could not assign these categories to a language. Everything stays selected until you uncheck it. OK unchecks, Right opens a folder.¦Uygulama bu kategorileri bir dile atayamadı. Sen kaldırana kadar her şey seçili kalır. Tamam seçimi kaldırır, Sağ bir klasörü açar.¦Aplikacija nije mogla dodijeliti ove kategorije nijednom jeziku. Sve ostaje odabrano dok ne poništiš. OK poništava odabir, Desno otvara mapu.¦¦¦La app no pudo asignar estas categorías a ningún idioma. Todo queda seleccionado hasta que lo desmarques. OK desmarca, Derecha abre una carpeta.¦L'appli n'a pu attribuer ces catégories à aucune langue. Tout reste sélectionné jusqu'à ce que tu le décoches. OK décoche, Droite ouvre un dossier.¦L'app non ha potuto assegnare queste categorie a una lingua. Tutto resta selezionato finché non lo deselezioni. OK deseleziona, Destra apre una cartella.
 {#0} von {#1} Kategorien gewählt¦{#0} of {#1} categories selected¦{#1} kategoriden {#0} tanesi seçili¦Odabrano {#0} od {#1} kategorija¦¦¦{#0} de {#1} categorías seleccionadas¦{#0} catégories sur {#1} sélectionnées¦{#0} categorie su {#1} selezionate
 Keine Kategorie gefunden¦No category found¦Kategori bulunamadı¦Nije pronađena nijedna kategorija¦¦¦No se encontró ninguna categoría¦Aucune catégorie trouvée¦Nessuna categoria trovata
 Inhalte vor dem Laden wählen¦Choose content before loading¦İçeriği yüklemeden önce seç¦Odaberi sadržaj prije učitavanja¦¦¦Elegir contenido antes de cargar¦Choisir le contenu avant le chargement¦Scegli i contenuti prima del caricamento
 Ein: Beim Hinzufügen einer Playlist fragt die App, welche Sprachen und Kategorien geladen werden. Große Playlists laden so deutlich schneller und brauchen weniger Speicher. Aus: die Playlist wird komplett geladen.¦On: when you add a playlist, the app asks which languages and categories to load. Large playlists load much faster and need less memory this way. Off: the whole playlist is loaded.¦Açık: Bir oynatma listesi eklerken uygulama hangi dillerin ve kategorilerin yükleneceğini sorar. Büyük listeler böylece çok daha hızlı yüklenir ve daha az bellek kullanır. Kapalı: liste tamamen yüklenir.¦Uključeno: pri dodavanju playliste aplikacija pita koji se jezici i kategorije učitavaju. Velike playliste se tako učitavaju znatno brže i trebaju manje memorije. Isključeno: playlista se učitava u cijelosti.¦¦¦Activado: al añadir una lista, la app pregunta qué idiomas y categorías cargar. Así las listas grandes cargan mucho más rápido y necesitan menos memoria. Desactivado: la lista se carga completa.¦Activé : à l'ajout d'une liste, l'appli demande quelles langues et catégories charger. Les grandes listes se chargent ainsi bien plus vite et demandent moins de mémoire. Désactivé : la liste est chargée en entier.¦Attivo: quando aggiungi una playlist, l'app chiede quali lingue e categorie caricare. Le playlist grandi si caricano molto più in fretta e richiedono meno memoria. Disattivo: la playlist viene caricata per intero.
 Kategorien werden gelesen …¦Reading categories …¦Kategoriler okunuyor …¦Čitanje kategorija …¦¦¦Leyendo categorías …¦Lecture des catégories …¦Lettura delle categorie …
 Inhalte auswählen¦Choose content¦İçerik seç¦Odaberi sadržaj¦¦¦Elegir contenido¦Choisir le contenu¦Scegli i contenuti
+Kategorien auswählen¦Select categories¦Kategorileri seç¦Odaberi kategorije¦¦¦Elegir categorías¦Choisir les catégories¦Scegli le categorie
+Das sind alle Kategorien der Playlist. Gib Zeichen oder Präfixe ein, zum Beispiel „DE |“ oder „24/7“, und wähle die gefundenen Kategorien mit „Alle auswählen“ oder „Keine auswählen“. Mit OK wählst du eine Kategorie ab, mit Rechts öffnest du einen Ordner.¦These are all categories of the playlist. Type characters or prefixes, for example “DE |” or “24/7”, and choose the categories found with “Select all” or “Select none”. OK unchecks a category, Right opens a folder.¦Bunlar oynatma listesinin tüm kategorileridir. Karakterler veya önekler yaz, örneğin “DE |” veya “24/7”, ve bulunan kategorileri “Tümünü seç” ya da “Hiçbirini seçme” ile seç. Tamam bir kategorinin seçimini kaldırır, Sağ bir klasörü açar.¦Ovo su sve kategorije playliste. Upiši znakove ili prefikse, na primjer „DE |“ ili „24/7“, i pronađene kategorije odaberi pomoću „Odaberi sve“ ili „Ne odaberi ništa“. OK poništava odabir kategorije, Desno otvara mapu.¦¦¦Estas son todas las categorías de la lista. Escribe caracteres o prefijos, por ejemplo «DE |» o «24/7», y elige las categorías encontradas con «Seleccionar todo» o «No seleccionar nada». OK desmarca una categoría, Derecha abre una carpeta.¦Voici toutes les catégories de la liste. Saisis des caractères ou des préfixes, par exemple « DE | » ou « 24/7 », puis choisis les catégories trouvées avec « Tout sélectionner » ou « Tout désélectionner ». OK décoche une catégorie, Droite ouvre un dossier.¦Queste sono tutte le categorie della playlist. Digita caratteri o prefissi, ad esempio «DE |» o «24/7», e scegli le categorie trovate con «Seleziona tutto» o «Deseleziona tutto». OK deseleziona una categoria, Destra apre una cartella.
+Neue Kategorien¦New categories¦Yeni kategoriler¦Nove kategorije¦¦¦Categorías nuevas¦Nouvelles catégories¦Nuove categorie
+{#0} neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.¦{#0} new categories since your last choice. They stay selected until you uncheck them.¦Son seçiminden bu yana {#0} yeni kategori var. Sen kaldırana kadar seçili kalırlar.¦{#0} novih kategorija od tvog posljednjeg odabira. Ostaju odabrane dok ih ne poništiš.¦¦¦{#0} categorías nuevas desde tu última elección. Quedan seleccionadas hasta que las desmarques.¦{#0} nouvelles catégories depuis ton dernier choix. Elles restent sélectionnées jusqu'à ce que tu les décoches.¦{#0} nuove categorie dalla tua ultima scelta. Restano selezionate finché non le deselezioni.
+Inhalte wählen¦Choose content¦İçerik seç¦Odaberi sadržaj¦¦¦Elegir contenido¦Choisir le contenu¦Scegli i contenuti
+Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦The complete list is not stored. Please reload the playlist once.¦Tam liste kayıtlı değil. Lütfen oynatma listesini bir kez yeniden yükle.¦Cijela lista nije pohranjena. Učitaj playlistu još jednom.¦¦¦La lista completa no está guardada. Vuelve a cargar la lista una vez.¦La liste complète n'est pas enregistrée. Recharge la liste une fois.¦L'elenco completo non è salvato. Ricarica la playlist una volta.
+Es läuft gerade ein Ladevorgang.¦A load is running right now.¦Şu anda bir yükleme sürüyor.¦Trenutno je u toku učitavanje.¦¦¦Hay una carga en curso.¦Un chargement est en cours.¦È in corso un caricamento.
+Diese Playlist hat nur eine Kategorie.¦This playlist has only one category.¦Bu oynatma listesinde yalnızca bir kategori var.¦Ova playlista ima samo jednu kategoriju.¦¦¦Esta lista tiene una sola categoría.¦Cette liste n'a qu'une seule catégorie.¦Questa playlist ha una sola categoria.
 """
 
 val DictT109Nl = """
@@ -32,14 +38,20 @@ Keine auswählen¦Niets selecteren
 {#0} Kategorien¦{#0} categorieën
 {#0} Einträge¦{#0} items
 Bitte mindestens eine Kategorie wählen.¦Kies minstens één categorie.
-Kategorien ohne Sprache¦Categorieën zonder taal
-Diese Kategorien konnte die App keiner Sprache zuordnen. Alles bleibt gewählt, bis du es abwählst. Mit OK wählst du ab, mit Rechts öffnest du einen Ordner.¦De app kon deze categorieën aan geen enkele taal toewijzen. Alles blijft gekozen totdat je het uitvinkt. OK vinkt uit, Rechts opent een map.
 {#0} von {#1} Kategorien gewählt¦{#0} van {#1} categorieën gekozen
 Keine Kategorie gefunden¦Geen categorie gevonden
 Inhalte vor dem Laden wählen¦Inhoud kiezen vóór het laden
 Ein: Beim Hinzufügen einer Playlist fragt die App, welche Sprachen und Kategorien geladen werden. Große Playlists laden so deutlich schneller und brauchen weniger Speicher. Aus: die Playlist wird komplett geladen.¦Aan: bij het toevoegen van een afspeellijst vraagt de app welke talen en categorieën worden geladen. Grote lijsten laden zo veel sneller en gebruiken minder geheugen. Uit: de hele lijst wordt geladen.
 Kategorien werden gelesen …¦Categorieën worden gelezen …
 Inhalte auswählen¦Inhoud kiezen
+Kategorien auswählen¦Categorieën kiezen
+Das sind alle Kategorien der Playlist. Gib Zeichen oder Präfixe ein, zum Beispiel „DE |“ oder „24/7“, und wähle die gefundenen Kategorien mit „Alle auswählen“ oder „Keine auswählen“. Mit OK wählst du eine Kategorie ab, mit Rechts öffnest du einen Ordner.¦Dit zijn alle categorieën van de afspeellijst. Typ tekens of voorvoegsels, bijvoorbeeld “DE |” of “24/7”, en kies de gevonden categorieën met “Alles selecteren” of “Niets selecteren”. OK vinkt een categorie uit, Rechts opent een map.
+Neue Kategorien¦Nieuwe categorieën
+{#0} neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.¦{#0} nieuwe categorieën sinds je laatste keuze. Ze blijven gekozen totdat je ze uitvinkt.
+Inhalte wählen¦Inhoud kiezen
+Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦De volledige lijst is niet opgeslagen. Laad de afspeellijst één keer opnieuw.
+Es läuft gerade ein Ladevorgang.¦Er loopt al een laadproces.
+Diese Playlist hat nur eine Kategorie.¦Deze afspeellijst heeft maar één categorie.
 """
 
 val DictT109Ar = """
@@ -51,14 +63,20 @@ Keine auswählen¦إلغاء تحديد الكل
 {#0} Kategorien¦{#0} فئة
 {#0} Einträge¦{#0} عنصرًا
 Bitte mindestens eine Kategorie wählen.¦يرجى اختيار فئة واحدة على الأقل.
-Kategorien ohne Sprache¦فئات بلا لغة
-Diese Kategorien konnte die App keiner Sprache zuordnen. Alles bleibt gewählt, bis du es abwählst. Mit OK wählst du ab, mit Rechts öffnest du einen Ordner.¦تعذّر على التطبيق ربط هذه الفئات بأي لغة. يبقى كل شيء محددًا حتى تلغي تحديده. زر OK يلغي التحديد، والسهم الأيمن يفتح مجلدًا.
 {#0} von {#1} Kategorien gewählt¦تم تحديد {#0} من {#1} فئة
 Keine Kategorie gefunden¦لم يتم العثور على أي فئة
 Inhalte vor dem Laden wählen¦اختيار المحتوى قبل التحميل
 Ein: Beim Hinzufügen einer Playlist fragt die App, welche Sprachen und Kategorien geladen werden. Große Playlists laden so deutlich schneller und brauchen weniger Speicher. Aus: die Playlist wird komplett geladen.¦تشغيل: عند إضافة قائمة تشغيل يسأل التطبيق عن اللغات والفئات المراد تحميلها. بهذا تُحمَّل القوائم الكبيرة أسرع بكثير وتحتاج إلى ذاكرة أقل. إيقاف: تُحمَّل القائمة كاملة.
 Kategorien werden gelesen …¦جارٍ قراءة الفئات …
 Inhalte auswählen¦اختيار المحتوى
+Kategorien auswählen¦اختيار الفئات
+Das sind alle Kategorien der Playlist. Gib Zeichen oder Präfixe ein, zum Beispiel „DE |“ oder „24/7“, und wähle die gefundenen Kategorien mit „Alle auswählen“ oder „Keine auswählen“. Mit OK wählst du eine Kategorie ab, mit Rechts öffnest du einen Ordner.¦هذه كل فئات قائمة التشغيل. اكتب رموزًا أو بادئات، مثل «DE |» أو «24/7»، ثم حدّد الفئات التي تظهر بـ«تحديد الكل» أو «إلغاء تحديد الكل». زر OK يلغي تحديد فئة، والسهم الأيمن يفتح مجلدًا.
+Neue Kategorien¦فئات جديدة
+{#0} neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.¦{#0} فئة جديدة منذ آخر اختيار لك. تبقى محددة حتى تلغي تحديدها.
+Inhalte wählen¦اختيار المحتوى
+Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦القائمة الكاملة غير محفوظة. يرجى إعادة تحميل قائمة التشغيل مرة واحدة.
+Es läuft gerade ein Ladevorgang.¦هناك عملية تحميل جارية الآن.
+Diese Playlist hat nur eine Kategorie.¦تحتوي قائمة التشغيل هذه على فئة واحدة فقط.
 """
 
 val DictT109Pl = """
@@ -70,14 +88,20 @@ Keine auswählen¦Odznacz wszystko
 {#0} Kategorien¦{#0} kategorii
 {#0} Einträge¦{#0} pozycji
 Bitte mindestens eine Kategorie wählen.¦Wybierz co najmniej jedną kategorię.
-Kategorien ohne Sprache¦Kategorie bez języka
-Diese Kategorien konnte die App keiner Sprache zuordnen. Alles bleibt gewählt, bis du es abwählst. Mit OK wählst du ab, mit Rechts öffnest du einen Ordner.¦Aplikacja nie mogła przypisać tych kategorii do żadnego języka. Wszystko pozostaje zaznaczone, dopóki tego nie odznaczysz. OK odznacza, strzałka w prawo otwiera folder.
 {#0} von {#1} Kategorien gewählt¦Wybrano {#0} z {#1} kategorii
 Keine Kategorie gefunden¦Nie znaleziono kategorii
 Inhalte vor dem Laden wählen¦Wybierz zawartość przed wczytaniem
 Ein: Beim Hinzufügen einer Playlist fragt die App, welche Sprachen und Kategorien geladen werden. Große Playlists laden so deutlich schneller und brauchen weniger Speicher. Aus: die Playlist wird komplett geladen.¦Wł.: po dodaniu playlisty aplikacja pyta, które języki i kategorie wczytać. Duże playlisty wczytują się dzięki temu znacznie szybciej i zajmują mniej pamięci. Wył.: playlista jest wczytywana w całości.
 Kategorien werden gelesen …¦Odczytywanie kategorii …
 Inhalte auswählen¦Wybierz zawartość
+Kategorien auswählen¦Wybierz kategorie
+Das sind alle Kategorien der Playlist. Gib Zeichen oder Präfixe ein, zum Beispiel „DE |“ oder „24/7“, und wähle die gefundenen Kategorien mit „Alle auswählen“ oder „Keine auswählen“. Mit OK wählst du eine Kategorie ab, mit Rechts öffnest du einen Ordner.¦To wszystkie kategorie playlisty. Wpisz znaki lub prefiksy, na przykład „DE |” lub „24/7”, i wybierz znalezione kategorie przyciskiem „Zaznacz wszystko” lub „Odznacz wszystko”. OK odznacza kategorię, strzałka w prawo otwiera folder.
+Neue Kategorien¦Nowe kategorie
+{#0} neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.¦{#0} nowych kategorii od ostatniego wyboru. Pozostają zaznaczone, dopóki ich nie odznaczysz.
+Inhalte wählen¦Wybierz zawartość
+Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦Pełna lista nie jest zapisana. Wczytaj playlistę jeszcze raz.
+Es läuft gerade ein Ladevorgang.¦Trwa wczytywanie.
+Diese Playlist hat nur eine Kategorie.¦Ta playlista ma tylko jedną kategorię.
 """
 
 val DictT109Zh = """
@@ -89,14 +113,20 @@ Keine auswählen¦全不选
 {#0} Kategorien¦{#0} 个分类
 {#0} Einträge¦{#0} 项
 Bitte mindestens eine Kategorie wählen.¦请至少选择一个分类。
-Kategorien ohne Sprache¦没有语言的分类
-Diese Kategorien konnte die App keiner Sprache zuordnen. Alles bleibt gewählt, bis du es abwählst. Mit OK wählst du ab, mit Rechts öffnest du einen Ordner.¦应用无法将这些分类归入任何语言。在你取消勾选之前，所有分类都保持选中。按确定键取消勾选，按右键打开文件夹。
 {#0} von {#1} Kategorien gewählt¦已选择 {#0} / {#1} 个分类
 Keine Kategorie gefunden¦未找到分类
 Inhalte vor dem Laden wählen¦加载前选择内容
 Ein: Beim Hinzufügen einer Playlist fragt die App, welche Sprachen und Kategorien geladen werden. Große Playlists laden so deutlich schneller und brauchen weniger Speicher. Aus: die Playlist wird komplett geladen.¦开：添加播放列表时，应用会询问要加载哪些语言和分类。这样大型播放列表加载快得多，占用内存也更少。关：完整加载播放列表。
 Kategorien werden gelesen …¦正在读取分类 …
 Inhalte auswählen¦选择内容
+Kategorien auswählen¦选择分类
+Das sind alle Kategorien der Playlist. Gib Zeichen oder Präfixe ein, zum Beispiel „DE |“ oder „24/7“, und wähle die gefundenen Kategorien mit „Alle auswählen“ oder „Keine auswählen“. Mit OK wählst du eine Kategorie ab, mit Rechts öffnest du einen Ordner.¦这里是播放列表的所有分类。输入字符或前缀，例如“DE |”或“24/7”，然后用“全选”或“全不选”处理找到的分类。按确定键取消勾选一个分类，按右键打开文件夹。
+Neue Kategorien¦新分类
+{#0} neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.¦自上次选择以来有 {#0} 个新分类。在你取消勾选之前它们保持选中。
+Inhalte wählen¦选择内容
+Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦完整列表未保存。请重新加载一次播放列表。
+Es läuft gerade ein Ladevorgang.¦当前正在加载。
+Diese Playlist hat nur eine Kategorie.¦此播放列表只有一个分类。
 """
 
 val DictT109Pt = """
@@ -108,12 +138,18 @@ Keine auswählen¦Desmarcar tudo
 {#0} Kategorien¦{#0} categorias
 {#0} Einträge¦{#0} itens
 Bitte mindestens eine Kategorie wählen.¦Escolha pelo menos uma categoria.
-Kategorien ohne Sprache¦Categorias sem idioma
-Diese Kategorien konnte die App keiner Sprache zuordnen. Alles bleibt gewählt, bis du es abwählst. Mit OK wählst du ab, mit Rechts öffnest du einen Ordner.¦O app não conseguiu associar estas categorias a nenhum idioma. Tudo continua selecionado até você desmarcar. OK desmarca, Direita abre uma pasta.
 {#0} von {#1} Kategorien gewählt¦{#0} de {#1} categorias selecionadas
 Keine Kategorie gefunden¦Nenhuma categoria encontrada
 Inhalte vor dem Laden wählen¦Escolher o conteúdo antes de carregar
 Ein: Beim Hinzufügen einer Playlist fragt die App, welche Sprachen und Kategorien geladen werden. Große Playlists laden so deutlich schneller und brauchen weniger Speicher. Aus: die Playlist wird komplett geladen.¦Ativado: ao adicionar uma playlist, o app pergunta quais idiomas e categorias carregar. Assim, playlists grandes carregam bem mais rápido e usam menos memória. Desativado: a playlist é carregada por completo.
 Kategorien werden gelesen …¦Lendo as categorias …
 Inhalte auswählen¦Escolher conteúdo
+Kategorien auswählen¦Escolher categorias
+Das sind alle Kategorien der Playlist. Gib Zeichen oder Präfixe ein, zum Beispiel „DE |“ oder „24/7“, und wähle die gefundenen Kategorien mit „Alle auswählen“ oder „Keine auswählen“. Mit OK wählst du eine Kategorie ab, mit Rechts öffnest du einen Ordner.¦Estas são todas as categorias da playlist. Digite caracteres ou prefixos, por exemplo “DE |” ou “24/7”, e escolha as categorias encontradas com “Selecionar tudo” ou “Desmarcar tudo”. OK desmarca uma categoria, Direita abre uma pasta.
+Neue Kategorien¦Novas categorias
+{#0} neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.¦{#0} categorias novas desde a sua última escolha. Elas continuam selecionadas até você desmarcar.
+Inhalte wählen¦Escolher conteúdo
+Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦A lista completa não está salva. Recarregue a playlist uma vez.
+Es läuft gerade ein Ladevorgang.¦Há um carregamento em andamento.
+Diese Playlist hat nur eine Kategorie.¦Esta playlist tem apenas uma categoria.
 """

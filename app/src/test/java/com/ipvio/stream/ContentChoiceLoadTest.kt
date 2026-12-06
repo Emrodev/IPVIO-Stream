@@ -103,4 +103,48 @@ http://h/live/u/p/6.ts
         all.forEach { w.offer(it) }
         assertEquals(all.count { it.group != "DE | NEWS" }, w.total.sum())
     }
+
+    private fun keys() = scan().associate { it.name to ContentChoiceLogic.searchKey(it.name) }
+
+    @Test fun searchFindsSpecialCharactersAndPrefixes() {
+        val cats = scan()
+        assertEquals(listOf("24/7 KIDS", "24/7 MUSIC"), ContentChoiceLogic.visible(cats, keys(), null, "24/7"))
+        assertEquals(listOf("DE | NEWS"), ContentChoiceLogic.visible(cats, keys(), null, "de |"))
+        assertEquals(listOf("DE | NEWS", "US | MOVIES", "TR | DIZI"), ContentChoiceLogic.visible(cats, keys(), null, "|"))
+        assertEquals(cats.map { it.name }, ContentChoiceLogic.visible(cats, keys(), null, "  "))
+        assertEquals(emptyList<String>(), ContentChoiceLogic.visible(cats, keys(), Kind.SERIES, "news"))
+    }
+
+    @Test fun languageTileKeepsOrDropsAllItsCategories() {
+        val cats = scan()
+        var ex = ContentChoiceLogic.excludedFor(cats, setOf("de"), emptySet())
+        assertTrue(ContentChoiceLogic.languageKept(cats, ex, "de"))
+        assertFalse(ContentChoiceLogic.languageKept(cats, ex, "tr"))
+        ex = ContentChoiceLogic.toggleLanguage(cats, ex, "tr")
+        assertTrue(ContentChoiceLogic.languageKept(cats, ex, "tr"))
+        ex = ContentChoiceLogic.toggleLanguage(cats, ex, "de")
+        assertFalse(ContentChoiceLogic.languageKept(cats, ex, "de"))
+        assertTrue("DE | NEWS" in ex)
+    }
+
+    @Test fun selectAllAndNoneActOnTheShownNamesOnly() {
+        val shown = listOf("24/7 KIDS", "24/7 MUSIC")
+        val none = ContentChoiceLogic.setKept(setOf("TR | DIZI"), shown, keep = false)
+        assertEquals(setOf("TR | DIZI", "24/7 KIDS", "24/7 MUSIC"), none)
+        assertEquals(setOf("TR | DIZI"), ContentChoiceLogic.setKept(none, shown, keep = true))
+    }
+
+    @Test fun newCategoriesAreThoseNotSeenBefore() {
+        val cats = scan()
+        assertEquals(emptyList<String>(), ContentChoiceLogic.newCategories(cats, emptySet()).map { it.name })
+        val known = cats.map { it.name }.toSet() - "24/7 MUSIC"
+        assertEquals(listOf("24/7 MUSIC"), ContentChoiceLogic.newCategories(cats, known).map { it.name })
+    }
+
+    @Test fun scriptLanguagesAreThoseOfTheScriptDetection() {
+        val s = LangTagLogic.scriptLanguages()
+        assertTrue("ar" in s && "ru" in s && "el" in s)
+        assertFalse("de" in s)
+    }
 }
+

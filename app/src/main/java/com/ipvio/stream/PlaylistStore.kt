@@ -305,6 +305,12 @@ object PlaylistStore {
     /** T-109c: pending question for a playlist that was just added: which languages and categories should be loaded? */
     var contentAsk by mutableStateOf<ContentAsk?>(null)
         private set
+    /** T-109c: the same question for a playlist that is already loaded (Settings > Playlists > "Choose content"). */
+    var rechooseAsk by mutableStateOf<ContentAsk?>(null)
+        private set
+    /** True while the stored list is read for [rechooseAsk] (the settings button shows it). */
+    var rechooseReading by mutableStateOf(false)
+        private set
     /** T-109c: address of a playlist that was just added and still has to ask (set by [loadInner], used once by [buildOnce]). */
     @Volatile private var chooseFor: String? = null
     /** Start of the running download/parse (for the hints on long load times in the loading screen), 0 = none. */
@@ -451,7 +457,13 @@ object PlaylistStore {
      * T-109c: the question for a newly added playlist. [cats] = every category of the list as the parser reads it. The answer is
      * the set of categories to leave out (empty = keep everything), null = cancel.
      */
-    class ContentAsk(val cats: List<ContentChoiceLogic.Category>, val appLang: String) {
+    class ContentAsk(
+        val cats: List<ContentChoiceLogic.Category>, val appLang: String,
+        /** The categories left out by an earlier choice of this playlist (null = first choice: the languages decide). */
+        val initial: Set<String>? = null,
+        /** Categories of the earlier choice's scan; those not in it are new (empty = none known). */
+        val known: Set<String> = emptySet()
+    ) {
         internal val answer = CompletableDeferred<Set<String>?>()
         fun choose(excluded: Set<String>?) { answer.complete(excluded) }
     }
@@ -1757,6 +1769,38 @@ object PlaylistStore {
      * ([ContentChoiceStore]); the parse, the caches and the database leave those categories out ([CategoryCut]). A list with
      * fewer than two categories is not worth a question. Cancel ends the load like the language question does.
      */
+    /**
+     * T-109c: change the content choice of a playlist that is already loaded. The categories come from the stored whole list (no
+     * download); the question starts with the current choice. A new answer is stored and the list is read again from the stored
+     * list ([LangFilter.setAndApply]). Returns a message for the user when it cannot start, otherwise null.
+     */
+    suspend fun rechoose(c: Context, url: String): String? {
+        val u = PlaylistLogic.normalizeUrl(url) ?: return "Bitte eine gültige Adresse eingeben (beginnt mit http:// oder https://)."
+        if (loading || rechooseReading || rechooseAsk != null) return "Es läuft gerade ein Ladevorgang."
+        val gz = gzFile(c, u)
+        if (!gz.exists() || gz.length() == 0L) return "Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu."
+        rechooseReading = true
+        val cats = try {
+            withContext(Dispatchers.IO) { readFile(gz, true, Charsets.UTF_8, null) { r -> M3uParser.scanCategories(r) } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return PlaylistLogic.friendlyError(e)
+        } finally {
+            rechooseReading = false
+        }
+        if (cats.size < 2) return "Diese Playlist hat nur eine Kategorie."
+        val a = ContentAsk(cats, systemLang(), ContentChoiceStore.get(c, u) ?: emptySet(), ContentChoiceStore.seen(c, u))
+        rechooseAsk = a
+        val excluded = try { a.answer.await() } finally { rechooseAsk = null }
+        if (excluded == null) return null
+        if (excluded == (ContentChoiceStore.get(c, u) ?: emptySet<String>())) return null   // nothing changed
+        ContentChoiceStore.set(c, u, excluded, cats.map { it.name })
+        Diag.note("Content choice changed: ${excluded.size} of ${cats.size} categories left out")
+        LangFilter.setAndApply(c, LangFilter.hidden)   // read the stored list again with the new choice
+        return null
+    }
+
     private suspend fun askContent(c: Context, url: String, src: File, gz: Boolean, cs: Charset) {
         phase = "Kategorien werden gelesen …"
         val t0 = SpeedLog.now()
@@ -1768,7 +1812,7 @@ object PlaylistStore {
         phase = "Inhalte auswählen"
         val excluded = try { a.answer.await() } finally { contentAsk = null }
         if (excluded == null) throw PlaylistError(MSG_CANCEL)
-        ContentChoiceStore.set(c, url, excluded)
+        ContentChoiceStore.set(c, url, excluded, cats.map { it.name })
         val kept = ContentChoiceLogic.keptSummary(cats, excluded)
         Diag.note("Content choice: ${kept.first} of ${cats.size} categories kept (${kept.second} entries), ${excluded.size} left out")
         loadStarted = System.currentTimeMillis()   // the time spent answering is not load time

@@ -135,6 +135,34 @@ object ContentChoiceLogic {
     /** Rows of step 2 for one filter: [kind] null = all kinds; the search words must all match. */
     fun visibleNames(cats: List<Category>, kind: Kind?, query: String): List<String> =
         cats.filter { (kind == null || it.kind == kind) && matches(it.name, query) }.map { it.name }
+
+    /**
+     * Same as [visibleNames] with the search keys made once ([keys] = name to [searchKey]): used by the screen, so typing
+     * filters thousands of names without normalising each name again. Every word of the query must be part of the key;
+     * special characters and prefixes ("24/7", "EU | DE", "|") are kept, only case and accents are ignored.
+     */
+    fun visible(cats: List<Category>, keys: Map<String, String>, kind: Kind?, query: String): List<String> {
+        val words = searchKey(query).split(' ').filter { it.isNotEmpty() }
+        return cats.filter { c -> (kind == null || c.kind == kind) && words.all { w -> keys[c.name]?.contains(w) == true } }.map { it.name }
+    }
+
+    /** Is at least one category of [lang] kept? (The state of a language tile.) */
+    fun languageKept(cats: List<Category>, excluded: Set<String>, lang: String): Boolean =
+        cats.any { it.lang == lang && it.name !in excluded }
+
+    /** Language tile pressed: a language with kept categories is dropped completely, otherwise all its categories are kept. */
+    fun toggleLanguage(cats: List<Category>, excluded: Set<String>, lang: String): Set<String> {
+        val names = cats.filter { it.lang == lang }.map { it.name }
+        return if (languageKept(cats, excluded, lang)) excluded + names else excluded - names.toSet()
+    }
+
+    /** Keep ([keep] = true) or drop the categories [names]. Select all / none act on what the search shows. */
+    fun setKept(excluded: Set<String>, names: Collection<String>, keep: Boolean): Set<String> =
+        if (keep) excluded - names.toSet() else excluded + names
+
+    /** Categories of a scan that were not in the scan of the last choice ([known]): they are kept until the user drops them. */
+    fun newCategories(cats: List<Category>, known: Set<String>): List<Category> =
+        if (known.isEmpty()) emptyList() else cats.filter { it.name !in known }
 }
 
 /**

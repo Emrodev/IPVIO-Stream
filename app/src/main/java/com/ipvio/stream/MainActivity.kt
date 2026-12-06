@@ -185,7 +185,11 @@ fun App(pick: Boolean = false) {
         else {
             // after the start: the playlist and the home screen come first (T-096: and a moment without keys)
             LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); Calm.await(); runCatching { SportAlerts.run(c.applicationContext) } }
-            Box(Modifier.fillMaxSize()) { AppContent(); SportAlertHost(); AppToastHost() }
+            Box(Modifier.fillMaxSize()) {
+                AppContent(); SportAlertHost(); AppToastHost()
+                // T-109c: "Choose content" of a playlist that is already loaded (above every screen)
+                PlaylistStore.rechooseAsk?.let { ContentPicker(it) }
+            }
         }
         // New version available: dialog with one button (above every screen)
         UpdatePromptHost()

@@ -1457,6 +1457,10 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
                 else PlaylistStore.reloadOtherAsync(ctx, i)
             }
             SmallPill("Neu laden", icon = AIcon.Refresh) { if (isActive) reload() else PlaylistStore.reloadOtherAsync(ctx, i) }
+            // T-109c: change the languages and categories of this playlist (reads the stored list, no download)
+            SmallPill(if (PlaylistStore.rechooseReading) "Kategorien werden gelesen …" else "Inhalte wählen", icon = AIcon.Categories) {
+                if (!PlaylistStore.rechooseReading) scope.launch { PlaylistStore.rechoose(ctx, pl.url)?.let { AppToast.show(ctx, Lang.tr(it)) } }
+            }
             SmallPill("Bearbeiten") { editing = i }
         }
     }

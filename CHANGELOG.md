@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Choose content: the category screen lists every category of the playlist in folders ("DE", "FR", "4K" ...) with a search for characters and prefixes ("24/7", "DE |"), filter by type, and "Select all" / "Select none" for what the search shows; a language tile keeps or drops all categories of its language (T-109c). Not device tested yet
+- Settings > Playlists > "Choose content" per playlist: change the languages and categories of a loaded playlist from the stored list, without a download; new categories since the last choice are counted and stay selected (T-109c). Not device tested yet
+- Whoever had the language "?" (no tag) hidden gets the new script languages (Arabic, Russian, Greek, Hebrew, Hindi, Thai, Chinese, Korean, Japanese) hidden once as well, so nothing reappears (T-109a). Not device tested yet
 - Movies and Series > Categories: opening a folder (for example "ES") puts the focus on its first category instead of opening the sidebar, and the heading shows the folder ("Movies · Categories · ES") (T-139). Not device tested yet
 - Movies and Series > Categories: hold OK on a category and choose "Add to favorites"; favorite categories stand at the very top with a star. A hint "Hold OK = favorite category" shows at the top right (T-139). Not device tested yet
 - Settings > Playlists: new switch "Choose content before loading" (off by default). When on, adding a playlist asks, once the list is downloaded and before it is read, which languages to load and which of the categories without a language to keep (folders by common beginning, search, filter by type, "Select all" / "Select none"). Only the chosen categories are read and stored, so a very large playlist loads faster and needs less memory. The question comes every time, whatever the size of the list. Texts in 14 languages are drafts (T-109c). Not device tested yet

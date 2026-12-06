@@ -1,6 +1,10 @@
 Last update: 2026-12-06 (handoff for a new chat). Read `CLAUDE.md` first, then this section, then the rest of this file.
 
 
+## UPDATE 2026-12-06 (end of day) – T-109 completed except T-109d; T-139 done
+
+T-109: screen redesigned (all categories, folders, search, language tiles as shortcuts), "Choose content" per playlist, new-category count in that screen, migration of a hidden "?" (B-093, B-096, B-097). T-139: category page folder focus, heading, favorite categories (B-094, B-095). Nothing compiled or device tested. Next: CI build, the maintainer tests B-093 to B-097; then T-109d after his measurement of one Xtream category request.
+
 ## UPDATE 2026-12-06 (later) – T-109b/c first version written (branch `claude/bold-wozniak-dzicyo`)
 
 Maintainer: ask **every time** a playlist is added, whatever its size. Done (not compiled, not device tested): switch "Choose content before loading" (default off), category scan, two-step screen, per-playlist storage, exclusion in parser, cache and database window, texts in 14 languages, tests, B-093, CHANGELOG. Details and open points: `docs/tasks/T-109-playlist-setup-choice.md` (Test results). Next: CI build, maintainer tests B-093 with the 562 MB list (note the log line "categories read for the content choice"), then "Choose content" in the playlist settings (plan point 5) and T-109d.

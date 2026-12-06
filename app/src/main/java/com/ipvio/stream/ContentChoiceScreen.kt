@@ -40,44 +40,48 @@ import kotlinx.coroutines.delay
 import java.text.NumberFormat
 
 /**
- * T-109c: the question for a playlist that was just added (plan docs/tasks/T-109-playlist-setup-choice.md). It is asked every
- * time a playlist is added while the setting "Choose content before loading" is on, whatever the size of the list.
- * Step 1: the languages the app found in the category names (those of the app language and English start selected).
- * Step 2: the categories without a language, in folders by their common beginning, with search and a filter by type.
- * Everything in step 2 starts selected: nothing is left out unless the user unchecks it. The answer is the set of categories
- * to leave out ([ContentChoiceLogic.excludedFor]).
+ * T-109c: the question for the content of a playlist (plan docs/tasks/T-109-playlist-setup-choice.md). It is asked every time a
+ * playlist is added while "Choose content before loading" is on, whatever the size of the list, and it opens again from
+ * Settings > Playlists > "Choose content" with the current choice.
+ * Step 1 (first choice only): the languages found in the category names; those of the app language and English start
+ * selected. A language tile keeps or drops all categories of that language.
+ * Step 2: every category of the list, in folders by their common beginning ("DE", "FR", "4K" …), with a search for
+ * characters and prefixes ("24/7", "EU | DE"), a filter by type and "Select all" / "Select none" for what the search shows.
+ * One set of dropped categories ([excluded]) holds the whole choice; categories without a language start selected.
+ * The answer is that set ([PlaylistStore.ContentAsk.choose]); null cancels.
  */
 @Composable
 fun ContentPicker(ask: PlaylistStore.ContentAsk) {
     val cats = ask.cats
     val langRows = remember(ask) { ContentChoiceLogic.languageRows(cats).filter { it.code != LangTagLogic.UNKNOWN } }
-    val unknown = remember(ask) { cats.filter { it.lang == LangTagLogic.UNKNOWN } }
-    var step by remember(ask) { mutableIntStateOf(if (langRows.isEmpty()) 1 else 0) }
-    var chosen by remember(ask) { mutableStateOf(ContentChoiceLogic.preselectLanguages(cats, ask.appLang)) }
-    var dropped by remember(ask) { mutableStateOf<Set<String>>(emptySet()) }
-    // Back: step 2 returns to step 1; on the first step a hint, the second press cancels (the load stops, details stay saved)
+    val changing = ask.initial != null   // opened from the settings: straight to the categories, Back cancels
+    var step by remember(ask) { mutableIntStateOf(if (langRows.isEmpty() || changing) 1 else 0) }
+    var excluded by remember(ask) {
+        mutableStateOf(ask.initial ?: ContentChoiceLogic.excludedFor(cats, ContentChoiceLogic.preselectLanguages(cats, ask.appLang), emptySet()))
+    }
+    // Back: step 2 returns to step 1; on the first screen a hint, the second press cancels (the load stops, details stay saved)
     var lastBack by remember { mutableLongStateOf(0L) }
     BackHandler {
         val now = System.currentTimeMillis()
-        if (step == 1 && langRows.isNotEmpty()) step = 0
-        else if (now - lastBack < 3000) ask.choose(null) else lastBack = now
+        if (step == 1 && !changing && langRows.isNotEmpty()) step = 0
+        else if (changing || now - lastBack < 3000) ask.choose(null) else lastBack = now
     }
     LaunchedEffect(lastBack) { if (lastBack > 0) { delay(3000); lastBack = 0L } }
     val backHint = System.currentTimeMillis() - lastBack < 3000
-    val excluded = ContentChoiceLogic.excludedFor(cats, chosen, dropped)
     val kept = ContentChoiceLogic.keptSummary(cats, excluded)
     Box(
         Modifier.fillMaxSize().background(Brush.radialGradient(listOf(lerp(Bg, Color.White, 0.035f), lerp(Bg, Color.Black, 0.45f)), radius = 1500f)),
         contentAlignment = Alignment.TopCenter
     ) {
         if (step == 0) ContentLanguages(
-            ask, langRows, chosen, hasNext = unknown.isNotEmpty(), keptCategories = kept.first, backHint = backHint,
-            onChosen = { chosen = it },
-            onNext = { if (unknown.isNotEmpty()) step = 1 else ask.choose(excluded) },
+            ask, langRows, excluded, keptCategories = kept.first, backHint = backHint,
+            onExcluded = { excluded = it },
+            onNext = { step = 1 },
+            onLoad = { ask.choose(excluded) },
             onAll = { ask.choose(emptySet()) }
         ) else ContentCategories(
-            ask, unknown, dropped, keptCategories = kept.first, backHint = backHint,
-            onDropped = { dropped = it },
+            ask, excluded, keptCategories = kept.first, backHint = backHint,
+            onExcluded = { excluded = it },
             onLoad = { ask.choose(excluded) },
             onAll = { ask.choose(emptySet()) }
         )
@@ -87,12 +91,13 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
 /** Step 1: one tile per language (largest first). */
 @Composable
 private fun ContentLanguages(
-    ask: PlaylistStore.ContentAsk, rows: List<ContentChoiceLogic.LangRow>, chosen: Set<String>, hasNext: Boolean,
-    keptCategories: Int, backHint: Boolean, onChosen: (Set<String>) -> Unit, onNext: () -> Unit, onAll: () -> Unit
+    ask: PlaylistStore.ContentAsk, rows: List<ContentChoiceLogic.LangRow>, excluded: Set<String>,
+    keptCategories: Int, backHint: Boolean, onExcluded: (Set<String>) -> Unit, onNext: () -> Unit, onLoad: () -> Unit, onAll: () -> Unit
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val go = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(150); runCatching { go.requestFocus() } }
+    val langNames = remember(ask) { rows.associate { it.code to ask.cats.filter { c -> c.lang == it.code }.map { c -> c.name } } }
     Column(
         Modifier.widthIn(max = 1000.dp).fillMaxHeight().padding(horizontal = DS.PageX, vertical = DS.PageY),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -103,9 +108,10 @@ private fun ContentLanguages(
             color = Muted, fontSize = 15.sp, lineHeight = 21.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            FocusButton(if (hasNext) "Weiter" else "Laden", Modifier.focusRequester(go), primary = true) { if (keptCategories > 0) onNext() }
-            FocusButton("Alle auswählen") { onChosen(rows.map { it.code }.toSet()) }
-            FocusButton("Keine auswählen") { onChosen(emptySet()) }
+            FocusButton("Laden", Modifier.focusRequester(go), primary = true) { if (keptCategories > 0) onLoad() }
+            FocusButton("Weiter") { onNext() }
+            FocusButton("Alle auswählen") { onExcluded(excluded - rows.flatMap { langNames[it.code].orEmpty() }.toSet()) }
+            FocusButton("Keine auswählen") { onExcluded(excluded + rows.flatMap { langNames[it.code].orEmpty() }) }
             FocusButton("Alles laden") { onAll() }
         }
         Text(
@@ -119,8 +125,8 @@ private fun ContentLanguages(
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(rows, key = { it.code }) { r ->
-                LangTile(r.code, nf.format(r.categories) + " Kategorien", r.code in chosen) {
-                    onChosen(if (r.code in chosen) chosen - r.code else chosen + r.code)
+                LangTile(r.code, nf.format(r.categories) + " Kategorien", ContentChoiceLogic.languageKept(ask.cats, excluded, r.code)) {
+                    onExcluded(ContentChoiceLogic.toggleLanguage(ask.cats, excluded, r.code))
                 }
             }
         }
@@ -134,28 +140,30 @@ private sealed class CatRow {
     class Cat(val name: String, val indent: Boolean) : CatRow() { override val key = "c|$name" }
 }
 
-/** Step 2: categories without a language: folders, search, filter by type, select all / none on what is shown. */
+/** Step 2: every category: folders, search, filter by type, select all / none on what is shown. */
 @Composable
 private fun ContentCategories(
-    ask: PlaylistStore.ContentAsk, unknown: List<ContentChoiceLogic.Category>, dropped: Set<String>, keptCategories: Int,
-    backHint: Boolean, onDropped: (Set<String>) -> Unit, onLoad: () -> Unit, onAll: () -> Unit
+    ask: PlaylistStore.ContentAsk, excluded: Set<String>, keptCategories: Int,
+    backHint: Boolean, onExcluded: (Set<String>) -> Unit, onLoad: () -> Unit, onAll: () -> Unit
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val go = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(150); runCatching { go.requestFocus() } }
-    val byName = remember(ask) { unknown.associateBy { it.name } }
-    val keys = remember(ask) { unknown.associate { it.name to ContentChoiceLogic.searchKey(it.name) } }
-    val layout = remember(ask) { ContentChoiceLogic.folders(unknown.map { it.name }) }
+    val cats = ask.cats
+    val byName = remember(ask) { cats.associateBy { it.name } }
+    val keys = remember(ask) { cats.associate { it.name to ContentChoiceLogic.searchKey(it.name) } }
+    val layout = remember(ask) { ContentChoiceLogic.folders(cats.map { it.name }) }
+    val fresh = remember(ask) { ContentChoiceLogic.newCategories(cats, ask.known).map { it.name }.toHashSet() }
     var query by remember { mutableStateOf("") }
     var applied by remember { mutableStateOf("") }
-    LaunchedEffect(query) { delay(250); applied = query }   // a short pause after typing, so 2,000 names are filtered once
+    LaunchedEffect(query) { delay(250); applied = query }   // a short pause after typing, so thousands of names are filtered once
     var kind by remember { mutableStateOf<Kind?>(null) }
+    var onlyNew by remember { mutableStateOf(false) }
     var openFolders by remember { mutableStateOf<Set<String>>(emptySet()) }
     val searching = applied.isNotBlank()
-    // Names that pass the type filter and the search (every typed word must be part of the name)
-    val visible = remember(applied, kind, ask) {
-        val words = ContentChoiceLogic.searchKey(applied).split(' ').filter { it.isNotEmpty() }
-        unknown.filter { c -> (kind == null || c.kind == kind) && words.all { w -> keys[c.name]?.contains(w) == true } }.map { it.name }
+    // Names that pass the type filter, the search (every typed word must be part of the name) and "new only"
+    val visible = remember(applied, kind, onlyNew, ask) {
+        ContentChoiceLogic.visible(cats, keys, kind, applied).let { l -> if (onlyNew) l.filter { it in fresh } else l }
     }
     val visibleSet = remember(visible) { visible.toHashSet() }
     val rows = remember(visibleSet, openFolders, searching, ask) {
@@ -170,33 +178,39 @@ private fun ContentCategories(
         for (n in layout.second) if (n in visibleSet) out.add(CatRow.Cat(n, indent = false))
         out
     }
-    fun keep(n: String) = n !in dropped
+    fun keep(n: String) = n !in excluded
     Column(
         Modifier.widthIn(max = 1000.dp).fillMaxHeight().padding(horizontal = DS.PageX, vertical = DS.PageY),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Kategorien ohne Sprache", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("Kategorien auswählen", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Text(
-            "Diese Kategorien konnte die App keiner Sprache zuordnen. Alles bleibt gewählt, bis du es abwählst. Mit OK wählst du ab, mit Rechts öffnest du einen Ordner.",
+            "Das sind alle Kategorien der Playlist. Gib Zeichen oder Präfixe ein, zum Beispiel „DE |“ oder „24/7“, und wähle die gefundenen Kategorien mit „Alle auswählen“ oder „Keine auswählen“. Mit OK wählst du eine Kategorie ab, mit Rechts öffnest du einen Ordner.",
             color = Muted, fontSize = 15.sp, lineHeight = 21.sp
+        )
+        if (fresh.isNotEmpty()) Text(
+            nf.format(fresh.size) + " neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.",
+            color = Accent2, fontSize = 14.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             FocusButton("Laden", Modifier.focusRequester(go), primary = true) { if (keptCategories > 0) onLoad() }
-            FocusButton("Alle auswählen") { onDropped(dropped - visibleSet) }
-            FocusButton("Keine auswählen") { onDropped(dropped + visibleSet) }
+            FocusButton("Alle auswählen") { onExcluded(ContentChoiceLogic.setKept(excluded, visible, keep = true)) }
+            FocusButton("Keine auswählen") { onExcluded(ContentChoiceLogic.setKept(excluded, visible, keep = false)) }
             FocusButton("Alles laden") { onAll() }
             Text(
                 if (backHint) "Noch einmal Zurück drücken zum Abbrechen"
                 else if (keptCategories == 0) "Bitte mindestens eine Kategorie wählen."
-                else nf.format(unknown.count { keep(it.name) }) + " von " + nf.format(unknown.size) + " Kategorien gewählt",
+                else nf.format(cats.count { keep(it.name) }) + " von " + nf.format(cats.size) + " Kategorien gewählt",
                 color = if (keptCategories == 0) DS.Error else Accent2, fontSize = 14.sp
             )
         }
         Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE", height = 52.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             for ((label, k) in listOf("Alle" to null, "Live TV" to Kind.LIVE, "Filme" to Kind.MOVIE, "Serien" to Kind.SERIES)) {
                 FocusButton(label, primary = kind == k, compact = true) { kind = k }
             }
+            if (fresh.isNotEmpty()) FocusButton("Neue Kategorien", primary = onlyNew, compact = true) { onlyNew = !onlyNew }
+            Text(nf.format(visible.size) + " Kategorien", color = Muted, fontSize = 14.sp)
         }
         if (rows.isEmpty()) Text("Keine Kategorie gefunden", color = Muted, fontSize = 15.sp)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -205,8 +219,8 @@ private fun ContentCategories(
                     is CatRow.Folder -> {
                         val st = ContentChoiceLogic.folderState(r.members) { keep(it) }
                         ChoiceRow(
-                            r.label, nf.format(r.members.size) + " Kategorien", st, indent = false, folder = true, open = r.open,
-                            onToggle = { onDropped(if (st == ContentChoiceLogic.State.ALL) dropped + r.members else dropped - r.members.toSet()) },
+                            r.label, nf.format(r.members.size) + " Kategorien", "", st, indent = false, folder = true, open = r.open,
+                            onToggle = { onExcluded(ContentChoiceLogic.setKept(excluded, r.members, keep = st != ContentChoiceLogic.State.ALL)) },
                             onOpen = { openFolders = openFolders + r.label },
                             onClose = { openFolders = openFolders - r.label }
                         )
@@ -215,9 +229,10 @@ private fun ContentCategories(
                         val n = byName[r.name]
                         ChoiceRow(
                             r.name, if (n == null) "" else nf.format(n.count) + " Einträge",
+                            if (n == null || n.lang == LangTagLogic.UNKNOWN) "" else n.lang.uppercase(),
                             if (keep(r.name)) ContentChoiceLogic.State.ALL else ContentChoiceLogic.State.NONE,
                             indent = r.indent, folder = false, open = false,
-                            onToggle = { onDropped(if (keep(r.name)) dropped + r.name else dropped - r.name) },
+                            onToggle = { onExcluded(ContentChoiceLogic.setKept(excluded, listOf(r.name), keep = !keep(r.name))) },
                             onOpen = {}, onClose = {}
                         )
                     }
@@ -230,7 +245,7 @@ private fun ContentCategories(
 /** One row: check box (all / some / none), name and count. A folder opens with Right and closes with Left. */
 @Composable
 private fun ChoiceRow(
-    title: String, count: String, state: ContentChoiceLogic.State, indent: Boolean, folder: Boolean, open: Boolean,
+    title: String, count: String, tag: String, state: ContentChoiceLogic.State, indent: Boolean, folder: Boolean, open: Boolean,
     onToggle: () -> Unit, onOpen: () -> Unit, onClose: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
@@ -265,6 +280,7 @@ private fun ChoiceRow(
         }
         Text(title, color = ink, fontSize = 16.sp, fontWeight = if (folder) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f), raw = true)
         Text(count, color = inkMuted, fontSize = 13.sp, maxLines = 1)
+        if (tag.isNotEmpty()) Text(tag, color = inkMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
         if (folder) AppIcon(if (open) AIcon.Down else AIcon.Right, inkMuted, size = 16.dp)
     }
 }

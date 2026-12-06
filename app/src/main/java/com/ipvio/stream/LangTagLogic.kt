@@ -206,6 +206,9 @@ object LangTagLogic {
         if (group.isNotEmpty() && ParentalLogic.isAdult(group, "")) ADULT
         else detect(group) ?: (if (live) detect(title) else detectTagged(title)) ?: detectScript(group) ?: UNKNOWN
 
+    /** Languages that a category can get from its script ([detectScript]); see the one-time migration in [LangFilter.init]. */
+    fun scriptLanguages(): Set<String> = SCRIPT_LANG.values.toSet()
+
     /** Store hidden languages as text and read them again. */
     fun encode(hidden: Set<String>): String = hidden.sorted().joinToString(",")
     fun decode(s: String?): Set<String> = (s ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
