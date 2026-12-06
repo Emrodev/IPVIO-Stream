@@ -339,7 +339,12 @@ object M3uParser {
         }
 
     /** An entry of the list: the #EXTINF line is only split further on demand (logo, tvg-id). */
-    private class Entry(val info: String, val name: String, val group: String, val url: String)
+    /**
+     * [name] = the whole name (T-135, see [M3uNameLogic]); [keyName] = the name as read before T-135 (text after the last
+     * comma). Kind, language, counts and series keys still come from [keyName], so IDs and filters stay the same; only the
+     * shown titles use [name].
+     */
+    private class Entry(val info: String, val name: String, val group: String, val url: String, val keyName: String = name)
 
     /** Counts titles and amount of data per language; series count once per language (not every episode). */
     private class Stats {
@@ -360,6 +365,7 @@ object M3uParser {
     private inline fun entries(lines: Sequence<String>, noinline check: (() -> Unit)?, onHeader: (String) -> Unit = {}, onEntry: (Entry) -> Unit) {
         var info: String? = null
         var name: String? = null
+        var keyName: String? = null
         var group = "Sonstige"
         var extGroup: String? = null   // #145: a "#EXTGRP:" line applies until the next one
         var titleGroup = false
@@ -370,7 +376,8 @@ object M3uParser {
             if (!header && l.startsWith("#EXTM3U")) { header = true; onHeader(l) }
             if (l.startsWith("#EXTINF")) {
                 info = l
-                name = l.substringAfterLast(',').trim()
+                name = M3uNameLogic.name(l)
+                keyName = M3uNameLogic.legacy(l)
                 val g = attr(l, "group-title")?.ifBlank { null } ?: M3uGroupLogic.fromInfo(l)
                 titleGroup = g != null
                 group = g ?: extGroup ?: "Sonstige"
@@ -381,10 +388,10 @@ object M3uParser {
                 val n = name
                 val inf = info
                 if (n != null && inf != null) {
-                    onEntry(Entry(inf, n, group, l))
+                    onEntry(Entry(inf, n, group, l, keyName ?: n))
                     if (++k % 2000 == 0) check?.invoke()
                 }
-                name = null; info = null; extGroup = null
+                name = null; keyName = null; info = null; extGroup = null
             }
         }
     }
@@ -410,8 +417,8 @@ object M3uParser {
 
     /** Kind and language of an entry; counts it in [st]. null = separator, skipped. */
     private fun classify(e: Entry, st: Stats, langOf: LangOf): Kinded? {
-        if (isSeparator(e.name)) return null
-        val m = if (mayBeEpisode(e.name)) SE.find(e.name) else null
+        if (isSeparator(e.keyName)) return null
+        val m = if (mayBeEpisode(e.keyName)) SE.find(e.keyName) else null
         val isSeriesUrl = e.url.contains("/series/")
         val isMovie = e.url.contains("/movie/") || isVideoFile(e.url) || langOf.vod(e.group)
         // Channels with a live address are always live, even in groups like "ENGLISH | PREMIUM MOVIES" or
@@ -419,8 +426,8 @@ object M3uParser {
         // were missing from Live TV (and hidden completely with "Live TV only"). Applies to Stalker and Xtream addresses.
         val liveUrl = isLiveUrl(e.url)
         val kind = if (liveUrl) Kind.LIVE else if (m != null || isSeriesUrl) Kind.SERIES else if (isMovie) Kind.MOVIE else Kind.LIVE
-        val lang = langOf.of(e.group, e.name, kind == Kind.LIVE)
-        val countKey = if (kind == Kind.SERIES) (m?.groupValues?.get(1) ?: e.name).trim().lowercase() else null
+        val lang = langOf.of(e.group, e.keyName, kind == Kind.LIVE)
+        val countKey = if (kind == Kind.SERIES) (m?.groupValues?.get(1) ?: e.keyName).trim().lowercase() else null
         st.add(lang, e.info.length + e.url.length + 2, countKey)
         return Kinded(kind, lang, m)
     }
@@ -505,12 +512,12 @@ object M3uParser {
             if (LangTagLogic.hides(hidden, kd.lang, kd.kind)) { if (kd.lang in hidden) nLang++ else nMode++; return@entries }
             if (kd.kind == Kind.SERIES) nEp++
             val group = pool.of(e.group)
-            val q = quality(e.name, e.group)
+            val q = quality(e.keyName, e.group)
             when (kd.kind) {
                 Kind.SERIES -> {
                     val m = kd.se
                     // Key (= series ID) as before from the cleaned name, so Resume/My list are preserved
-                    val rawName = m?.groupValues?.get(1) ?: e.name
+                    val rawName = m?.groupValues?.get(1) ?: e.keyName
                     var cleaned = clean(rawName)
                     var season = m?.groupValues?.get(2)?.toIntOrNull() ?: 1
                     // #151: a provider series that is one season of a show ("Show S02") joins the other seasons of that show
@@ -529,19 +536,25 @@ object M3uParser {
                     if (!seasonOf && first != null && SeriesKeyLogic.differs(first.group, first.dist, first.placeholder, group, dist, ph)) {
                         key = SeriesKeyLogic.altKey(base, group, dist, first.group != group)
                     }
-                    val title = TitleText.title(cleaned)
+                    // T-135: shown title from the whole name (a comma in the name no longer cuts it); the key above stays
+                    val title = if (e.name == e.keyName) TitleText.title(cleaned) else {
+                        val full = if (mayBeEpisode(e.name)) SE.find(e.name)?.groupValues?.get(1) ?: e.name else e.name
+                        var fc = clean(full)
+                        if (seasonOf) SeasonMergeLogic.split(fc)?.let { fc = it.first }
+                        TitleText.title(fc)
+                    }
                     val acc = series.getOrPut(key) {
                         SeriesAcc(title, attr(e.info, "tvg-logo")?.ifBlank { null }, group, q, kd.lang, dist, ph)
                             .also { if (key != base) it.split = true }
                     }
                     if (acc.done) return@entries
                     val num = m?.groupValues?.get(3)?.toIntOrNull() ?: (acc.n + 1)
-                    val vl = pool.ofOrNull(LANG.find(e.name)?.groupValues?.get(1)?.uppercase())
+                    val vl = pool.ofOrNull(LANG.find(e.keyName)?.groupValues?.get(1)?.uppercase())
                     val label = pool.of(listOfNotNull(vl, q, group.take(18)).joinToString(" · "))
                     acc.add(season, num, pool.of(EpisodeTable.prefixOf(e.url)), e.url, label, q, vl)
                 }
                 Kind.MOVIE -> {
-                    val year = YEAR.find(e.name)?.groupValues?.get(1)?.toIntOrNull()
+                    val year = YEAR.find(e.keyName)?.groupValues?.get(1)?.toIntOrNull()
                     out.add(Item(e.url.hashCode().toString(), Kind.MOVIE, TitleText.title(clean(e.name)), year, e.url,
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q, lang = kd.lang,
                         added = attr(e.info, "added")?.toLongOrNull() ?: 0L,
