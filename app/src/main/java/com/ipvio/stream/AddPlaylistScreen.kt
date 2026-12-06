@@ -62,6 +62,11 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     var user by remember { mutableStateOf(pendX?.second ?: "") }
     var pass by remember { mutableStateOf(pendX?.third ?: "") }
     var showPass by remember { mutableStateOf(false) }
+    // T-140: on TV the screen has two steps. Step 1 offers the phone (QR code) and the other ways; step 2 is the manual entry.
+    // An interrupted entry goes straight to step 2 (its fields are filled in).
+    val sc = currentSizeClass()
+    val tv = sc == SizeClass.TV
+    var manual by remember { mutableStateOf(AddPlaylistStepLogic.startsManual(pend != null)) }
     // Backup servers (optional): after an interrupted entry, restore the ones already saved
     val backups = remember { backupList(pend?.url?.let { PlaylistStore.backups(ctx, it) } ?: emptyList()) }
     // Send from the phone: local mini server as long as this screen is open
@@ -71,6 +76,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
             Handler(Looper.getMainLooper()).post {
                 val u = if (inp.isXtream) PlaylistStore.xtreamUrl(inp.host, inp.user, inp.pass) else inp.url
                 stalker = false
+                manual = true
                 if (inp.isXtream) { xtream = true; host = inp.host; user = inp.user; pass = inp.pass } else { xtream = false; url = inp.url }
                 if (u == null) PlaylistStore.error = "Angaben unvollständig: Server, Benutzername und Passwort nötig."
                 else {
@@ -125,7 +131,11 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
             if (n >= 0) Profiles.restart(ctx) else PlaylistStore.error = "Keine gültige Sicherung gefunden."
         }
     }
-    BackHandler(enabled = canCancel) { PlaylistStore.clearPending(ctx); onDone() }
+    // T-140: on TV, Back in the manual step returns to step 1
+    val back = AddPlaylistStepLogic.back(tv, manual, canCancel)
+    BackHandler(enabled = back != AddPlaylistStepLogic.Back.NONE) {
+        if (back == AddPlaylistStepLogic.Back.TO_STEP_ONE) manual = false else { PlaylistStore.clearPending(ctx); onDone() }
+    }
 
     // Interrupted in the middle of loading last time: continue automatically without entering anything again
     LaunchedEffect(Unit) {
@@ -139,9 +149,32 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
 
     if (PlaylistStore.loading) { PlaylistLoadingOverlay(); return }
 
+    // #90: some providers reject the VLC user-agent (403); this playlist can send the app's own identifier instead
+    var nativeUa by remember { mutableStateOf(false) }
+    // #75: box model for portals that accept only certain models (pressed again for the next one)
+    var stbModel by remember { mutableStateOf(StalkerModelLogic.DEFAULT) }
+    // Same start for "Hinzufügen" and "Sprachen wählen"; the second one asks for the languages first (#73, 19 Nov feedback)
+    fun startLoad(chooseLanguages: Boolean) {
+        if (PlaylistStore.loading) return
+        val finalUrl = if (stalker) StalkerLogic.source(portal, mac, sn, devId, devId2, stbModel)?.encode() else if (xtream) PlaylistStore.xtreamUrl(host, user, pass) else url
+        if (finalUrl == null) PlaylistStore.error = if (stalker) "Angaben unvollständig: Portal-Adresse und MAC-Adresse (z. B. 00:1A:79:12:34:56) nötig." else "Angaben unvollständig: Server, Benutzername und Passwort nötig."
+        else if (xtream && !stalker && !backupsValid(backups)) PlaylistStore.error = BACKUP_INVALID
+        else {
+            if (xtream && !stalker) PlaylistStore.setBackups(ctx, finalUrl, backups.toList())
+            PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
+            if (chooseLanguages) PlaylistStore.requestLanguageChoice()
+            scope.launch { if (PlaylistStore.load(ctx, finalUrl, true)) onDone() }
+        }
+    }
+    // Playlist too big for the memory: offer the language selection right here, instead of a second "Hinzufügen"
+    val tooBig = PlaylistStore.error == PlaylistStore.MSG_TOO_BIG || PlaylistStore.error == PlaylistLogic.TOO_BIG_HINT
+
     // Start focus on the M3U/Xtream choice (not on an input field: that would open the on-screen keyboard immediately)
     val startFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(120); runCatching { startFocus.requestFocus() } }
+    // T-140 (TV): the first focus is on "Enter manually" in step 1 and on the first mode choice in step 2
+    val hubFocus = remember { FocusRequester() }
+    val manualFocus = remember { FocusRequester() }
+    LaunchedEffect(tv, manual) { delay(120); runCatching { (if (!tv) startFocus else if (manual) manualFocus else hubFocus).requestFocus() } }
 
     // Phone (narrow or portrait): single column, without the phone card, smaller margins
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
@@ -149,11 +182,128 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     // Everything should be visible at a glance: the screen is drawn a little smaller (TV 15 %, phone 8 %)
     // and scrolls without animation (the app-wide soft scrolling made this screen trail behind the cursor).
     val d0 = androidx.compose.ui.platform.LocalDensity.current
-    val dense = remember(d0.density, d0.fontScale, compact) { androidx.compose.ui.unit.Density(d0.density * (if (compact) 0.92f else 0.85f), d0.fontScale) }
+    // T-140: on TV the screen is no longer shrunk (before: x0.85, which made the texts smaller than the design sizes)
+    val dense = remember(d0.density, d0.fontScale, compact, tv) { if (tv) d0 else androidx.compose.ui.unit.Density(d0.density * (if (compact) 0.92f else 0.85f), d0.fontScale) }
     CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides dense,
         androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides InstantSpec
     ) {
+    if (tv) {
+        // T-140 (TV): no density override, texts at the design sizes, the phone (QR code) is the first way
+        Box(
+            Modifier.fillMaxSize()
+                .background(Bg)
+                // T-119 (DESIGN.md 4.6): vignette (edges slightly darker) instead of a coloured glow
+                .background(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)), radius = 1400f))
+                .padding(horizontal = DS.PageX, vertical = DS.PageY)
+        ) {
+            if (!manual) {
+                // Step 1: the other ways on the left, the phone (big QR code) on the right (the error texts say "right")
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+                    Column(
+                        // Padding in the scroll area: the focused button is enlarged and must not be cut off
+                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            BrandMark(Modifier.size(44.dp))
+                            Text("IPVIO", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
+                        FocusButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { manual = true }
+                        FocusButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth(), compact = true) {
+                            try { pickBackup.launch(arrayOf("*/*")) }
+                            catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Spiele die Sicherung über die Handy-Seite rechts ein." }
+                        }
+                        // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
+                        // Settings then offer "Playlist hinzufügen" to leave it.
+                        if (canCancel) FocusButton("Abbrechen", Modifier.fillMaxWidth(), compact = true) { PlaylistStore.clearPending(ctx); onDone() }
+                        else FocusButton("Weiter ohne Playlist", Modifier.fillMaxWidth(), compact = true) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
+                        PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
+                        // Many new users ask which link to enter: say clearly that the app brings no content of its own
+                        Column(
+                            // T-119 (DESIGN.md 4.3): notice = accent stripe on the left, no surface or frame
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard))
+                                .drawBehind { drawRect(Accent1, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
+                                .padding(start = 14.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text("Wichtig zu wissen", color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
+                            Text("IPVIO Stream ist nur ein Abspielgerät. Die App liefert selbst keine Sender, Filme, Serien und keine Playlist. Den Link oder die Zugangsdaten bekommst du von deinem IPTV-Anbieter oder aus deiner eigenen Quelle. Wir können dir keinen Link nennen.",
+                                color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
+                        }
+                    }
+                    PhoneCardTv(Modifier.weight(1.1f), if (serving && ip != null) "http://" + ip + ":" + receiver.port else null, receiver.code)
+                }
+            } else {
+                // Step 2: manual entry. Only the fields of the chosen mode; the expert controls sit behind "Advanced"
+                var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() }) }
+                Column(
+                    Modifier.widthIn(max = 760.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BrandMark(Modifier.size(36.dp))
+                        Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ModeTab("M3U-Link", !xtream && !stalker, Modifier.focusRequester(manualFocus)) { xtream = false; stalker = false }
+                        ModeTab("Xtream-Login", xtream && !stalker) { xtream = true; stalker = false }
+                        ModeTab("Stalker-Portal", stalker) { stalker = true; xtream = false }
+                    }
+                    if (stalker) {
+                        Field(portal, { portal = it }, "Portal-Adresse (z. B. http://portal.tld:8080/c/)")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Field(mac, { mac = it }, "MAC-Adresse", Modifier.weight(1f))
+                            Field(sn, { sn = it }, "Seriennummer (optional)", Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Field(devId, { devId = it }, "Device ID (optional)", Modifier.weight(1f))
+                            Field(devId2, { devId2 = it }, "Device ID 2 (optional)", Modifier.weight(1f))
+                        }
+                        Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
+                    } else if (!xtream) {
+                        Field(url, { url = it }, "http://…/playlist.m3u")
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FocusButton("Aus Zwischenablage einfügen", compact = true) {
+                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.primaryClip?.getItemAt(0)?.text?.let { url = it.toString() }
+                            }
+                            // Round 20: M3U file from the device (USB stick, Downloads …); on devices without a file picker via the phone page
+                            FocusButton("Datei vom Gerät", compact = true) {
+                                try { pickFile.launch(arrayOf("*/*")) }
+                                catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Lade die Datei über die Handy-Seite rechts hoch." }
+                            }
+                        }
+                    } else {
+                        Field(host, { host = it }, "Server (z. B. http://server.tld:8080)")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Field(user, { user = it }, "Benutzername", Modifier.weight(1f))
+                            Field(pass, { pass = it }, "Passwort", Modifier.weight(1f), password = !showPass)
+                        }
+                        FocusButton(if (showPass) "Passwort verbergen" else "Passwort anzeigen", compact = true) { showPass = !showPass }
+                    }
+                    if (advanced) {
+                        // Expert controls: the user agent, the box model of a portal and the backup servers
+                        if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), compact = true) { nativeUa = !nativeUa }
+                        if (stalker) FocusButton("STB $stbModel", compact = true) { stbModel = StalkerModelLogic.next(stbModel) }
+                        if (xtream && !stalker) {
+                            BackupFields(backups)
+                            FocusButton("+ Backup-Server", compact = true) { backups.add("") }
+                            Text(BACKUP_HINT, color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
+                        }
+                    }
+                    PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FocusButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", primary = true) { startLoad(false) }
+                        if (tooBig && !PlaylistStore.loading) FocusButton("Sprachen wählen", primary = true) { startLoad(true) }
+                        FocusButton("Erweitert", compact = true) { advanced = !advanced }
+                        FocusButton("Zurück", compact = true) { manual = false }
+                    }
+                }
+            }
+        }
+    } else
     Row(
         Modifier.fillMaxSize()
             .background(Bg)
@@ -232,25 +382,6 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 Text(BACKUP_HINT, color = Muted, fontSize = 15.sp)
             }
             PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = 14.sp, lineHeight = 18.sp) }
-            // #90: some providers reject the VLC user-agent (403); this playlist can send the app's own identifier instead
-            var nativeUa by remember { mutableStateOf(false) }
-            // #75: box model for portals that accept only certain models (pressed again for the next one)
-            var stbModel by remember { mutableStateOf(StalkerModelLogic.DEFAULT) }
-            // Same start for "Hinzufügen" and "Sprachen wählen"; the second one asks for the languages first (#73, 19 Nov feedback)
-            fun startLoad(chooseLanguages: Boolean) {
-                if (PlaylistStore.loading) return
-                val finalUrl = if (stalker) StalkerLogic.source(portal, mac, sn, devId, devId2, stbModel)?.encode() else if (xtream) PlaylistStore.xtreamUrl(host, user, pass) else url
-                if (finalUrl == null) PlaylistStore.error = if (stalker) "Angaben unvollständig: Portal-Adresse und MAC-Adresse (z. B. 00:1A:79:12:34:56) nötig." else "Angaben unvollständig: Server, Benutzername und Passwort nötig."
-                else if (xtream && !stalker && !backupsValid(backups)) PlaylistStore.error = BACKUP_INVALID
-                else {
-                    if (xtream && !stalker) PlaylistStore.setBackups(ctx, finalUrl, backups.toList())
-                    PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
-                    if (chooseLanguages) PlaylistStore.requestLanguageChoice()
-                    scope.launch { if (PlaylistStore.load(ctx, finalUrl, true)) onDone() }
-                }
-            }
-            // Playlist too big for the memory: offer the language selection right here, instead of a second "Hinzufügen"
-            val tooBig = PlaylistStore.error == PlaylistStore.MSG_TOO_BIG || PlaylistStore.error == PlaylistLogic.TOO_BIG_HINT
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), compact = true) { nativeUa = !nativeUa }
                 if (stalker) FocusButton("STB $stbModel", compact = true) { stbModel = StalkerModelLogic.next(stbModel) }
@@ -349,10 +480,16 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
             }
         }
     }
-    if (bigQr && address != null) Dialog(onDismissRequest = { bigQr = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    if (bigQr && address != null) BigQrDialog(address, code) { bigQr = false }
+}
+
+/** The QR code at full size with the address and the code; Back or OK closes it. */
+@Composable
+private fun BigQrDialog(address: String, code: String, onClose: () -> Unit) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val close = remember { FocusRequester() }
         LaunchedEffect(Unit) { delay(100); runCatching { close.requestFocus() } }
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f)).clickable { bigQr = false }.focusRequester(close).focusable(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f)).clickable { onClose() }.focusRequester(close).focusable(), contentAlignment = Alignment.Center) {
             Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
                 QrImage(address, 440.dp)
                 Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -365,6 +502,73 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
                 }
             }
         }
+    }
+}
+
+/**
+ * T-140 (TV, step 1): the phone is the first way. The QR code is large enough to scan from the sofa, the address and the code
+ * stand under it for a phone that does not scan. The QR code is still the only focus target of the card (OK enlarges it).
+ */
+@Composable
+private fun PhoneCardTv(modifier: Modifier, address: String?, code: String) {
+    val shape = RoundedCornerShape(DS.RadiusPanel)
+    var bigQr by remember { mutableStateOf(false) }
+    Column(
+        modifier.fillMaxHeight().clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).verticalScroll(rememberScrollState()).padding(22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Einfacher mit dem Handy", color = Accent2, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
+        if (address == null) {
+            Text(
+                "Die Übertragung vom Handy ist gerade nicht verfügbar. Das Gerät muss mit dem WLAN verbunden sein.",
+                color = DS.Warning, fontSize = DS.TextLead, lineHeight = 26.sp
+            )
+        } else {
+            var qf by remember { mutableStateOf(false) }
+            Column(
+                Modifier.clip(RoundedCornerShape(DS.RadiusCard)).border(if (qf) DS.PictureFocusBorder else 0.dp, DS.FocusFill, RoundedCornerShape(DS.RadiusCard))
+                    .onFocusChanged { qf = it.isFocused }.clickable { bigQr = true }.padding(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                QrImage(address, 220.dp)
+                Text("OK = groß", color = Muted, fontSize = DS.TextHint)
+            }
+            // The card cannot see when a phone connects; the loading screen takes over when the phone sends the list
+            Text("Wartet auf das Handy …", color = Color.White, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold)
+            Text("Handy mit demselben WLAN verbinden wie dieses Gerät.", color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
+            Text("Oder Adresse im Browser eintippen:", color = Muted, fontSize = DS.TextHint)
+            Text(address, color = Accent2, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Code", color = Muted, fontSize = DS.TextLead)
+                Text(code, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp)
+            }
+        }
+    }
+    if (bigQr && address != null) BigQrDialog(address, code) { bigQr = false }
+}
+
+/**
+ * T-140: choice of the way to enter a playlist (M3U, Xtream, Stalker). DESIGN.md 4.1: a pill, the active one has a dot in
+ * front, focus is a white fill. Kept apart from the action buttons so a chosen mode never looks like the "Add" action.
+ */
+@Composable
+private fun ModeTab(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val sc by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "modeTab")
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val c = buttonColors(f, false)
+    Row(
+        modifier.graphicsLayer { scaleX = sc; scaleY = sc }
+            .clip(shape).background(c.bg).border(DS.Line, c.line, shape)
+            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // The dot is always there (transparent when not chosen), so the pill does not change its width
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (!selected) Color.Transparent else if (f) DS.FocusInk else Accent1))
+        Text(text, color = c.text, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold)
     }
 }
 

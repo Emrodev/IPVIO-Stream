@@ -4,6 +4,9 @@ package com.ipvio.stream
 // language other than German showed the English text even where a translation exists (German¦English; other
 // languages fall back to English as with DictPm). Polish rows: DictPl9.
 val DictPhone = """
+Manuell eingeben¦Enter manually
+Erweitert¦Advanced
+Wartet auf das Handy …¦Waiting for your phone …
 oder Playlist-Datei vom Handy¦or a playlist file from your phone
 TV-Guide-Adresse (EPG, XMLTV)¦TV guide address (EPG, XMLTV)
 Liste hochladen¦Upload list

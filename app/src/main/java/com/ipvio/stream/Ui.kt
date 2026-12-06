@@ -152,6 +152,9 @@ object DS {
     val TextSmall = 14.sp
     val TextBody = 16.sp
     val TextLead = 18.sp
+    /** T-140: small text (meta, hints) at the DESIGN.md size 15 sp, and the section heading size 26 sp. */
+    val TextHint = 15.sp
+    val TextSection = 26.sp
 
     /** T-140: smallest touch target on tablet and phone (48 dp). Not applied on TV, the focus ring marks the target there. */
     val TouchMin = SizeClassLogic.TOUCH_MIN_DP.dp

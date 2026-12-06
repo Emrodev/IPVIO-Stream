@@ -78,6 +78,14 @@ Still awaiting approval: this plan as a whole. No code is written until the main
 - Checks that ran: `ui-check.sh` at baseline, `behaviour-check.sh` 227 markers 0 missing. Not run: Gradle, JVM tests, any compile (no Android SDK or Kotlin compiler here). The 600 dp border is the Android tablet convention, not measured on the maintainer's devices.
 - No behaviour register entry: no visible behaviour yet.
 
+## Step 3 result (6 Dec 2026, TV only, written, not compiled, not run)
+
+- `AddPlaylistScreen.kt`: on TV (`currentSizeClass() == TV`) two steps. Step 1: the other ways on the left ("Enter manually", restore backup, continue without playlist / cancel, error text, the unchanged notice), the phone card on the right (`PhoneCardTv`: QR 220 dp, "Waiting for your phone …", WLAN line, address and code). Step 2: `ModeTab` choices (a dot marks the chosen mode, so a chosen mode no longer looks like the "Add" action: F4), only the fields of the chosen mode, "Advanced" for the user agent, box model and backup servers (F3), "Add", "Back". No density override on TV (F1), hint text at 15 sp and body at 18 sp (`DS.TextHint`, `DS.TextSection`, new). No buttons in horizontal scroll rows on TV (F11), demo exit and cancel stand in the column. Tablet and phone: old layout unchanged (step 4).
+- Kept as before: all load paths, `startLoad` (hoisted, same code), the phone receiver (a login sent from the phone now also switches to step 2), the German keys of all existing texts (the error texts still say "right": the phone card stays on the right), the notice text (not shortened, F6 is solved by its place and size, not by copy).
+- New files: `AddPlaylistStepLogic.kt` and `AddPlaylistStepLogicTest.kt` (start step, Back rule). New texts in `DictPhone.kt` (German and English only; the other 12 languages show English until translated, `pre-release-check` will report this). Register entry B-099, CHANGELOG, TESTING T39.
+- Findings covered on TV: F1, F2, F3, F4, F6 (position), F7, F8 (static status line only: the card cannot see a phone connect), F9 partly, F11, F12 (footer buttons, still buttons), F14 (error shown in both steps, not yet space reserved). Not done: F13 (the step line is gone with the numbered steps on TV, still in the old layout), F14 reserved space.
+- Checks that ran: `behaviour-check.sh` 230 markers 0 missing, `ui-check.sh` at baseline, `protected-check.sh` (against the last commit) no change in protected identifiers, brace check of the edited file. Not run: Gradle, compile, JVM tests, device. **Compile errors are possible** (Compose code written without a compiler).
+
 ## Documentation needed
 
 `docs/BEHAVIOUR-REGISTER.md` (new entry for the Add Playlist screen per size class), `CHANGELOG.md`, `docs/DESIGN.md` (size classes; maintainer edits it), `docs/TESTING.md` (new JVM tests).
