@@ -66,6 +66,7 @@ Consequence for the plan: a size-class token is not enough. Phone in portrait is
 3. Scope: **all 14 findings** (F1–F14), split into subtasks (steps 3 and 4 above, plus the P2/P3 items as step 4b).
 4. Order after the pilot: **loading screen and start**, then Home (T-141 ff.).
 5. Phone and tablet are adapted in the same pass as the TV view (maintainer request, same day).
+6. **Landscape stays** the default on phone and tablet (decided after step 1). Portrait support is not part of this task; the phone and tablet work is about touch size, legibility and the use of tablet space in landscape. Revisit portrait later as its own task.
 
 Still awaiting approval: this plan as a whole. No code is written until the maintainer says so.
 
