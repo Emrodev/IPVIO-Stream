@@ -17,7 +17,21 @@ Source: critique of `AddPlaylistScreen.kt` (score 27/40, findings F1–F14, arch
 - On compact the phone card (QR, steps) is not drawn at all.
 - `FocusButton(compact = true)` is about 36 dp high (9 dp padding, 16 sp text), below the 48 dp touch minimum.
 - A tablet in landscape (width at least 900 dp) gets the TV composition.
-- How the app detects TV versus tablet versus phone elsewhere (leanback feature, UI mode): **unverified**, to be read in step 1.
+- How the app detects TV versus tablet versus phone: see "Step 1 result" below (read, verified).
+
+## Step 1 result: how the app tells the device classes apart (read only, 6 Dec 2026)
+
+Verified in the code:
+
+- **One device test only:** `MobilePrefs.isMobile(ctx)` = no leanback and no Fire TV feature, touchscreen present. It does not tell phone from tablet. Only `SettingsHub.kt` and `SettingsReset.kt` call it. Screens never ask it.
+- **Phone and tablet run landscape by default.** `MobilePrefs.apply` sets `SCREEN_ORIENTATION_SENSOR_LANDSCAPE` (switch "landscape", default on, Settings > General). `docs/FAQ.md` says the same. Portrait exists only when the user turns that switch off. The manifest sets no orientation and handles `screenSize`, `orientation`, `density` and `uiMode` itself.
+- **The whole UI is the TV design, scaled.** `App()` (`MainActivity.kt`) multiplies the density by `ThemeMath.uiFactor` (design width 960 dp; above 1000 dp scaled up to 2.0, below that scaled down to at least 0.72, so a 780 × 360 dp phone in landscape runs at about 0.72–0.8). On top of this a second scale exists: `Design.k = maxWidth / 1658`, used by `dpx()` / `spx()` on Home, movies, series, sidebar and header.
+- **Add Playlist uses neither of the two helper functions.** It writes plain `dp` / `sp` and applies its own density (0.85 TV, 0.92 compact) on top of `uiFactor`. Relative to the 960 dp design basis a 12 sp hint is therefore drawn at about 10 sp; on a landscape phone it ends up smaller still (about 0.72 × 0.92 × 12 ≈ 8 sp). This corrects the critique wording: F1 is a relative size problem, absolute pixels depend on the device.
+- **Only a few screens know a phone layout:** `compact` or a portrait test appears in `AddPlaylistScreen.kt` (20 times), `LiveNow.kt` (9), `ContentChoiceScreen.kt` (6) and in single places in `LiveTab`, `SportUi` and `Ui`. Every other screen assumes landscape.
+- **Tablets** get the TV composition in landscape, with the uiFactor between 1 and 2 and no touch-size rule.
+- **Touch:** 66 `clickable` modifiers; gestures (`pointerInput`, tap and drag) only in the player, `MultiView`, `Boomer`, `SportTab`, `SportUi`.
+
+Consequence for the plan: a size-class token is not enough. Phone in portrait is today an unsupported, user-switched mode, so making phone and tablet "look good" means deciding **whether portrait becomes supported** (a product decision) and then reviewing every screen against the two scaling systems.
 
 ## Proposed steps (each step needs its own approval and test)
 
