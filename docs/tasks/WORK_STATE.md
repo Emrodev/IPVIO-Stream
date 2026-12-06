@@ -1,4 +1,40 @@
-Last update: 2026-12-05 (integration branch `integration/1.6` created). Read `CLAUDE.md` first, then this file.
+Last update: 2026-12-06 (handoff for a new chat). Read `CLAUDE.md` first, then this section, then the rest of this file.
+
+
+## HANDOFF 2026-12-06 – read this first (branch `integration/1.6`)
+
+**Branch:** `integration/1.6` (remote head `7c101ef`). Stay here until everything is tested. Nothing goes to `dev` or `main` yet. Push only to this branch, as a fast-forward, and only after the maintainer says so.
+
+**Maintainer decisions (5–6 Dec 2026):**
+- Manrope: no. Outfit stays, no new font.
+- Loading screen: the neon emblem turns slowly (12 s per turn, still with Motion off). The wordmark sits beside it. Counts of channels, movies and series show from the lists the app already holds.
+- Player: focus white (not green), live red = `DS.Error`, round buttons and pills use the tokens. Guide block colours unchanged.
+- T-109 (choose languages and categories before a load): c behind a switch, default off. d (Xtream only chosen categories) waits for the maintainer's measurement of one category request on his provider.
+- Launcher icon (app icon): open. Options A (neon emblem with IPVIO below), B (old flat mark with IPVIO), C (no change). A preview of A was sent; no decision yet.
+
+**Done on this branch (not device tested, not compiled here):**
+- T-137 (`8547a53`): loading screen emblem turns, wordmark beside it, counts line; remote centred in the logo (`docs/brand/make_neon_logo.py`, new `ic_brand_wordmark.png`). Behaviour B-089.
+- T-109a (`b06e283`, `7c101ef`): script-based language for categories without a code (B-090); `ContentChoiceLogic.kt` (folders, search key, selection, storage) with JVM tests. Behaviour B-092.
+- T-138 (`6d39ff9`, `3a92ca3`, `bf0db94`): player colours that equal tokens, white focus, live red and pills on tokens (B-091). ui-check baseline lowered: 84 colours, 3 radii.
+- Checks at the last commit: behaviour-check 214 markers, 0 missing; ui-check at baseline; protected-check clean (earlier run). Gradle and JVM tests never run here (no Android SDK).
+
+**Build:** run `47574643663` on `7c101ef`: success. Artifacts `ipvio-stream-debug` (about 27 MB) and `ipvio-stream-fasttest` (about 14 MB). The artifact download is blocked from the assistant session (agent proxy), so the APK must be fetched by the maintainer (GitHub login, or `gh run download 47574643663 -n ipvio-stream-debug`).
+
+**Open:**
+1. Test release: a pre-release `test-latest` that gets its APK replaced on every build would give a fixed link. Not created. Needs the maintainer's OK (public). Steps given to the maintainer.
+2. T-109a rest: check the grouping on the maintainer's real category names (562 MB list); one-time migration of a hidden "?" (decision 4). JVM tests not yet run.
+3. T-109b: selection screens, texts in 14 languages (drafts, marked not reviewed by native speakers). Not started.
+4. T-109c: load flow behind a switch, default off. The exclusion must run through about eight places in the load path (`Models.kt` parser, `PlaylistCacheIO.kt`, `CatalogModeLogic.kt`, five places in `PlaylistStore.kt`). Not started. Maintainer approved behind a switch.
+5. T-109d: Xtream per category. Not started. Blocked on the request-time measurement (1,749 categories = 1,749 requests).
+6. FRow (`SportUi.kt`, `FRow`): white focus needs dark text in each row; about 10 call sites in the Sport files. Not started.
+7. Player: about 84 translucent colours and the guide block palette stay as they are (no token equals them). Needs a palette decision.
+8. Launcher icon (`ic_logo_fg.png`, legacy icons): decision A/B/C open (see decisions).
+9. DESIGN.md: section 4 still says "loading: spinner only", which the maintainer overruled for the loading screen. Only the maintainer edits DESIGN.md. The stale "Open" line in section 8 is still there.
+
+**Next step:** after the maintainer tests the build on the device, decide the launcher icon (A/B/C), then T-109c behind the switch (one stage per step, a test step after each).
+
+**Rules to keep:** German with the maintainer, English in the repository. Every UI change: `ui-check.sh`, `behaviour-check.sh`, a BEHAVIOUR-REGISTER entry, a CHANGELOG line, device test steps. Protected areas (player logic, IPTV core, PlaylistStore) only with an approved plan for each step.
+
 
 
 
