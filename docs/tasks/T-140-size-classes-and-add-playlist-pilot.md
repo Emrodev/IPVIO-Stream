@@ -70,6 +70,14 @@ Consequence for the plan: a size-class token is not enough. Phone in portrait is
 
 Still awaiting approval: this plan as a whole. No code is written until the maintainer says so.
 
+## Step 2 result (6 Dec 2026, written, not compiled, not run)
+
+- New `SizeClassLogic.kt` (pure Kotlin): `SizeClass` TV / TABLET / PHONE; `of(isMobile, smallestWidthDp)` (not mobile = TV; mobile from 600 dp = tablet, else phone); `touchMinDp`, `isTouch`.
+- `Ui.kt`: `DS.TouchMin` (48 dp) and `@Composable currentSizeClass()` (reads `MobilePrefs.isMobile` and `smallestScreenWidthDp`). Nothing calls them yet, so nothing on screen changes.
+- Test `SizeClassLogicTest.kt`, row T38 in `docs/TESTING.md`, CHANGELOG line.
+- Checks that ran: `ui-check.sh` at baseline, `behaviour-check.sh` 227 markers 0 missing. Not run: Gradle, JVM tests, any compile (no Android SDK or Kotlin compiler here). The 600 dp border is the Android tablet convention, not measured on the maintainer's devices.
+- No behaviour register entry: no visible behaviour yet.
+
 ## Documentation needed
 
 `docs/BEHAVIOUR-REGISTER.md` (new entry for the Add Playlist screen per size class), `CHANGELOG.md`, `docs/DESIGN.md` (size classes; maintainer edits it), `docs/TESTING.md` (new JVM tests).

@@ -153,6 +153,9 @@ object DS {
     val TextBody = 16.sp
     val TextLead = 18.sp
 
+    /** T-140: smallest touch target on tablet and phone (48 dp). Not applied on TV, the focus ring marks the target there. */
+    val TouchMin = SizeClassLogic.TOUCH_MIN_DP.dp
+
     // Layers above the background (white with opacity)
     val Overlay1 = Color(0x14FFFFFF)
     val Overlay2 = Color(0x22FFFFFF)
@@ -202,6 +205,17 @@ class ButtonColors(val bg: Color, val text: Color, val line: Color = Color.Trans
 @Suppress("UNUSED_PARAMETER")
 fun buttonColors(focused: Boolean, primary: Boolean): ButtonColors =
     if (focused) ButtonColors(DS.FocusFill, DS.FocusInk, DS.FocusFill) else ButtonColors(DS.Overlay3, Color.White, DS.GlassLine)
+
+/**
+ * T-140: the device class this screen is drawn for (TV, tablet, phone), see [SizeClassLogic]. Read from the device and the
+ * smallest screen width, which does not change when the device is rotated. Nothing uses it yet; screens adopt it one by one.
+ */
+@Composable
+fun currentSizeClass(): SizeClass {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val sw = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp
+    return remember(sw) { SizeClassLogic.of(MobilePrefs.isMobile(ctx), sw) }
+}
 
 /** T-113: the animation of every focus change (scale, colour): [ThemeMath.FOCUS_MS] ms, ease out, no overshoot. */
 fun <T> focusTween(): androidx.compose.animation.core.TweenSpec<T> =
