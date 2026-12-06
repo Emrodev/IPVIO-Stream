@@ -1,6 +1,15 @@
 Last update: 2026-12-06 (handoff for a new chat). Read `CLAUDE.md` first, then this section, then the rest of this file.
 
 
+## HANDOFF 2026-12-06 (session on `claude/stoic-maxwell-u7g9gp`) – Impeccable and redesign plan
+
+- Impeccable installed as review tool (T-139): `.claude/skills/impeccable` (4.13.1, engine 0.1.35, checksum verified). Telemetry off in `.impeccable/config.json`; design hook on for this project (personal file `.claude/settings.local.json` is NOT committed, maintainer decision).
+- Redesign plan written as T-140 (`docs/tasks/T-140-app-wide-redesign-plan.md`), awaiting approval: P0 decision sheet first, then shared components, screen groups, player last.
+- Open questions for the maintainer: order of P1 to P6; playlist branches into `dev` first; how to take P0 (one sheet or per screen group).
+- Maintainer plan: test T-109 first (branch `feature/T-109-playlist-setup-choice`), then start the redesign.
+- Checks on this branch: ui-check exit 0 (84 colours, 3 radii, no entries over baseline), behaviour-check 214 markers, 0 missing. Nothing built, nothing device tested.
+- Next free task ID: **T-141**.
+
 ## HANDOFF 2026-12-06 – read this first (branch `integration/1.6`)
 
 **Branch:** `integration/1.6` (remote head `7c101ef`). Stay here until everything is tested. Nothing goes to `dev` or `main` yet. Push only to this branch, as a fast-forward, and only after the maintainer says so.
