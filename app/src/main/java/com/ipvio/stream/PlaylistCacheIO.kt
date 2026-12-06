@@ -152,7 +152,7 @@ object PlaylistCacheIO {
     }
 
     /** Reads an entry; hidden languages return null (they are counted anyway). */
-    private fun DataInputStream.readItem(version: Int, pool: StringPool, hidden: Set<String>, counts: HashMap<String, Int>, cut: Set<String>? = null): Item? {
+    private fun DataInputStream.readItem(version: Int, pool: StringPool, hidden: Set<String>, counts: HashMap<String, Int>, cut: CutSet? = null): Item? {
         val id = str() ?: ""
         val kind = Kind.entries.getOrNull(readInt()) ?: throw IOException("Zwischenspeicher beschädigt")
         var lang: String? = if (version >= 4) pool.of(str() ?: LangTagLogic.UNKNOWN) else null

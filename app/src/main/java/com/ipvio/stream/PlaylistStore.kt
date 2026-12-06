@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -497,7 +499,10 @@ object PlaylistStore {
         job?.cancel()
     }
 
-    private fun cancelled() = job?.isActive == false
+    /** T-109e: the question asked during the download was cancelled: the running download stops at its next check. */
+    @Volatile private var dlAbort = false
+
+    private fun cancelled() = job?.isActive == false || dlAbort
 
     private fun prefs(c: Context) = c.getSharedPreferences("ipvio", Context.MODE_PRIVATE)
 
@@ -1161,6 +1166,19 @@ object PlaylistStore {
             Diag.note(hostOf(u) + ": M3U address (not an Xtream login), movies and series come only from the list")
             return downloadList(c, u)
         }
+        // T-109d: a choice made before the download: only the chosen categories come through the provider's API
+        if (AppSettings.chooseOnlyDownload && ContentChoiceStore.onlyChosen(c, u)) {
+            val cut = ContentChoiceStore.get(c, u)?.mapTo(HashSet()) { LoadLogic.normGroup(XtreamLogic.attr(it)) }
+            if (cut != null) {
+                try {
+                    Diag.note(hostOf(u) + ": Xtream, only the chosen categories through the provider's API (" + cut.size + " left out)")
+                    return downloadApi(c, u, acct, cut)
+                } catch (e: PlaylistError) {
+                    if (e.message?.startsWith("Zugang abgelehnt") == true) throw e
+                    Diag.note(hostOf(u) + ": the API did not deliver the chosen categories (" + (e.message ?: "?").take(60) + "), loading the whole list")
+                }
+            }
+        }
         // If get.php has already failed once for this login, use the API right away
         if (useApi(c, u)) { Diag.note(hostOf(u) + ": Xtream, loaded through the provider's API"); return apiOrList(c, u, acct) }
         val got = try {
@@ -1276,12 +1294,13 @@ object PlaylistStore {
     }
 
     /** Build the list via the provider's API (see [XtreamApi]) and store it like a finished download. */
-    private fun downloadApi(c: Context, u: String, acct: XtreamLogic.Acct): Pair<File, Charset> {
+    private fun downloadApi(c: Context, u: String, acct: XtreamLogic.Acct, cut: Set<String>? = null): Pair<File, Charset> {
         val raw = rawFile(c, u)
         val info = infoFile(c, u)
         val part = partFile(c, u)
         val pi = LoadLogic.PartInfo.decode(runCatching { info.readText() }.getOrNull())?.takeIf { it.urlHash == key(u) }
-        if (pi != null && raw.exists() && raw.length() > 0 && System.currentTimeMillis() - raw.lastModified() < RAW_MAX_AGE) {
+        // (a list made for another choice is never reused: [cut] != null starts again)
+        if (cut == null && pi != null && raw.exists() && raw.length() > 0 && System.currentTimeMillis() - raw.lastModified() < RAW_MAX_AGE) {
             return raw to Charsets.UTF_8
         }
         raw.delete(); part.delete()
@@ -1298,7 +1317,7 @@ object PlaylistStore {
         api.onTempBytes = { k -> synchronized(lock) { tempN += k; show() } }
         val counter = CountingOut(FileOutputStream(part)) { k -> synchronized(lock) { listN = k; show() } }
         try {
-            val n = OutputStreamWriter(BufferedOutputStream(counter, 1 shl 16), Charsets.UTF_8).use { w -> api.write(acct, w) }
+            val n = OutputStreamWriter(BufferedOutputStream(counter, 1 shl 16), Charsets.UTF_8).use { w -> api.write(acct, w, cut) }
             PlaylistDiag.log("download(api)", "entries=$n bytes=${part.length()}")
             if (n == 0) throw PlaylistError("Keine Sender in der Playlist gefunden.")
         } catch (e: Throwable) {
@@ -1778,10 +1797,17 @@ object PlaylistStore {
         val u = PlaylistLogic.normalizeUrl(url) ?: return "Bitte eine gültige Adresse eingeben (beginnt mit http:// oder https://)."
         if (loading || rechooseReading || rechooseAsk != null) return "Es läuft gerade ein Ladevorgang."
         val gz = gzFile(c, u)
-        if (!gz.exists() || gz.length() == 0L) return "Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu."
+        // T-109d: a list that holds only the chosen categories cannot show the others: they come from the provider again, and
+        // a new choice downloads again
+        val only = AppSettings.chooseOnlyDownload && ContentChoiceStore.onlyChosen(c, u)
+        val acct = if (only) XtreamLogic.fromUrl(u) else null
+        if (!only && (!gz.exists() || gz.length() == 0L)) return "Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu."
         rechooseReading = true
         val cats = try {
-            withContext(Dispatchers.IO) { readFile(gz, true, Charsets.UTF_8, null) { r -> M3uParser.scanCategories(r) } }
+            withContext(Dispatchers.IO) {
+                if (acct != null) XtreamApi(client, uaFor(c, u)).categoryChoices(acct)
+                else readFile(gz, true, Charsets.UTF_8, null) { r -> M3uParser.scanCategories(r) }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1789,15 +1815,21 @@ object PlaylistStore {
         } finally {
             rechooseReading = false
         }
+        if (acct != null && cats.isEmpty()) return "Der Anbieter hat seine Kategorien nicht geliefert."
         if (cats.size < 2) return "Diese Playlist hat nur eine Kategorie."
         val a = ContentAsk(cats, systemLang(), ContentChoiceStore.get(c, u) ?: emptySet(), ContentChoiceStore.seen(c, u))
         rechooseAsk = a
         val excluded = try { a.answer.await() } finally { rechooseAsk = null }
         if (excluded == null) return null
         if (excluded == (ContentChoiceStore.get(c, u) ?: emptySet<String>())) return null   // nothing changed
-        ContentChoiceStore.set(c, u, excluded, cats.map { it.name })
+        ContentChoiceStore.set(c, u, excluded, cats.map { it.name }, onlyChosen = only)
         Diag.note("Content choice changed: ${excluded.size} of ${cats.size} categories left out")
-        LangFilter.setAndApply(c, LangFilter.hidden)   // read the stored list again with the new choice
+        if (only) {
+            // the stored list lacks what was left out: download again (the active list here, another one in the background)
+            val i = lists.indexOfFirst { it.url == u }
+            val app = c.applicationContext
+            if (i == active) switchScope.launch { load(app, u, false, ask = false) } else if (i >= 0) reloadOtherAsync(app, i)
+        } else LangFilter.setAndApply(c, LangFilter.hidden)   // read the stored list again with the new choice
         return null
     }
 
@@ -1807,15 +1839,48 @@ object PlaylistStore {
         val cats = readFile(src, gz, cs, null) { r -> M3uParser.scanCategories(r, guard()) }
         SpeedLog.since("S7", "categories read for the content choice", t0, cats.size, "categories")
         if (cats.size < 2) return
+        askWith(c, url, cats, onlyChosen = false)
+    }
+
+    /** The question itself: shows it, waits for the answer, stores the choice. Cancel throws like the language question. */
+    private suspend fun askWith(c: Context, url: String, cats: List<ContentChoiceLogic.Category>, onlyChosen: Boolean) {
         val a = ContentAsk(cats, systemLang())
         contentAsk = a
         phase = "Inhalte auswählen"
         val excluded = try { a.answer.await() } finally { contentAsk = null }
         if (excluded == null) throw PlaylistError(MSG_CANCEL)
-        ContentChoiceStore.set(c, url, excluded, cats.map { it.name })
+        ContentChoiceStore.set(c, url, excluded, cats.map { it.name }, onlyChosen)
         val kept = ContentChoiceLogic.keptSummary(cats, excluded)
-        Diag.note("Content choice: ${kept.first} of ${cats.size} categories kept (${kept.second} entries), ${excluded.size} left out")
+        Diag.note("Content choice: ${kept.first} of ${cats.size} categories kept, ${excluded.size} left out" + (if (onlyChosen && excluded.isNotEmpty()) ", only the chosen are downloaded" else ""))
         loadStarted = System.currentTimeMillis()   // the time spent answering is not load time
+    }
+
+    /**
+     * T-109e / T-109d: Xtream login that was just added. The categories come from the provider's API (three small requests,
+     * seconds), so the question can be shown before the list is there:
+     * - "only chosen" on (T-109d): ask first, then [download] takes only the chosen categories through the API;
+     * - off: the whole list (get.php) downloads while the question is open; the choice is applied when it is read.
+     * If the provider does not give its categories, the old way follows: the question comes after the download.
+     */
+    private suspend fun downloadAsking(c: Context, u: String, acct: XtreamLogic.Acct): Pair<File, Charset> = coroutineScope {
+        phase = "Kategorien werden gelesen …"
+        val cats = runCatching { XtreamApi(client, uaFor(c, u)).categoryChoices(acct) }.getOrNull().orEmpty()
+        if (cats.size < 2) return@coroutineScope downloadWithRetry(c, u)   // chooseFor stays: buildOnce asks after the download
+        chooseFor = null
+        if (AppSettings.chooseOnlyDownload) {
+            askWith(c, u, cats, onlyChosen = true)
+            downloadWithRetry(c, u)
+        } else {
+            val dl = async(Dispatchers.IO) { downloadWithRetry(c, u) }
+            try {
+                askWith(c, u, cats, onlyChosen = false)
+            } catch (e: Throwable) {
+                dlAbort = true   // the running download stops at its next check
+                dl.cancel()
+                throw e
+            }
+            dl.await()
+        }
     }
 
     private suspend fun askLanguages(counts: Map<String, Int>, bytes: Map<String, Long>, budget: Long, preselect: Set<String>): Set<String>? {
@@ -2495,6 +2560,7 @@ object PlaylistStore {
             langAsk = null
             contentAsk = null
             chooseFor = null
+            dlAbort = false
             loadStarted = 0L
             askRequested = false
             job = null
@@ -2511,6 +2577,7 @@ object PlaylistStore {
         val savedFilter = savedName?.let { SublistStore.allFor(c, h).firstOrNull { it.name == savedName }?.filter }
         if (savedFilter != null) setSublistForLoad(c, u, savedFilter, savedName)
         job = currentCoroutineContext()[Job]
+        dlAbort = false
         loading = true; error = null; heavy = false
         phase = "Gespeicherte Playlist wird gelesen …"; bytesRead = 0L; totalBytes = -1L; downloadDone = false
         var forceAsk = false
@@ -2545,7 +2612,9 @@ object PlaylistStore {
         // screens stay smooth while the new list is downloaded and parsed. A load the user started keeps full speed.
         val ok = withContext(if (usedCache && startup) BgWork.io else Dispatchers.IO) {
             try {
-                val (src, cs) = downloadWithRetry(c, u)
+                // T-109e: an Xtream login that was just added asks at once (categories from the API), while the list downloads
+                val xt = if (chooseFor == u && StalkerLogic.parse(u) == null && !u.startsWith("file://")) XtreamLogic.fromUrl(u) else null
+                val (src, cs) = if (xt != null) downloadAsking(c, u, xt) else downloadWithRetry(c, u)
                 val gzTmp = tmp(gzFile(c, u))
                 val b = build(c, u, src, false, cs, ask, gzTmp, forceAsk)
                 val parsed = b.parsed

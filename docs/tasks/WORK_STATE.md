@@ -1,6 +1,10 @@
 Last update: 2026-12-06 (handoff for a new chat). Read `CLAUDE.md` first, then this section, then the rest of this file.
 
 
+## UPDATE 2026-12-06 (night) – T-109e and T-109d written
+
+Xtream: question during the download (switch 1) and optional download of only the chosen categories (switch 2, off by default). B-098. Not compiled, not device tested. Test both ways with the 562 MB login and compare the log lines.
+
 ## UPDATE 2026-12-06 (end of day) – T-109 completed except T-109d; T-139 done
 
 T-109: screen redesigned (all categories, folders, search, language tiles as shortcuts), "Choose content" per playlist, new-category count in that screen, migration of a hidden "?" (B-093, B-096, B-097). T-139: category page folder focus, heading, favorite categories (B-094, B-095). Nothing compiled or device tested. Next: CI build, the maintainer tests B-093 to B-097; then T-109d after his measurement of one Xtream category request.

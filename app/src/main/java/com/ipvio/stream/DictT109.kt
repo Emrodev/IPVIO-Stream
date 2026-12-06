@@ -27,6 +27,9 @@ Inhalte wählen¦Choose content¦İçerik seç¦Odaberi sadržaj¦¦¦Elegir con
 Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦The complete list is not stored. Please reload the playlist once.¦Tam liste kayıtlı değil. Lütfen oynatma listesini bir kez yeniden yükle.¦Cijela lista nije pohranjena. Učitaj playlistu još jednom.¦¦¦La lista completa no está guardada. Vuelve a cargar la lista una vez.¦La liste complète n'est pas enregistrée. Recharge la liste une fois.¦L'elenco completo non è salvato. Ricarica la playlist una volta.
 Es läuft gerade ein Ladevorgang.¦A load is running right now.¦Şu anda bir yükleme sürüyor.¦Trenutno je u toku učitavanje.¦¦¦Hay una carga en curso.¦Un chargement est en cours.¦È in corso un caricamento.
 Diese Playlist hat nur eine Kategorie.¦This playlist has only one category.¦Bu oynatma listesinde yalnızca bir kategori var.¦Ova playlista ima samo jednu kategoriju.¦¦¦Esta lista tiene una sola categoría.¦Cette liste n'a qu'une seule catégorie.¦Questa playlist ha una sola categoria.
+Nur gewählte Kategorien herunterladen¦Download only the chosen categories¦Yalnızca seçilen kategorileri indir¦Preuzmi samo odabrane kategorije¦¦¦Descargar solo las categorías elegidas¦Télécharger uniquement les catégories choisies¦Scarica solo le categorie scelte
+Ein (nur Xtream): Die Frage kommt sofort nach „Hinzufügen“, und der Download holt über die Schnittstelle des Anbieters nur die gewählten Kategorien. Das ist kleiner und schneller. Serien laden ihre Episoden erst beim Öffnen. Aus: die komplette Liste wird geladen, während du auswählst.¦On (Xtream only): the question comes right after “Add”, and the download takes only the chosen categories through the provider's interface. This is smaller and faster. Series load their episodes only when opened. Off: the whole list loads while you choose.¦Açık (yalnızca Xtream): Soru “Ekle”den hemen sonra gelir ve indirme, sağlayıcının arayüzü üzerinden yalnızca seçilen kategorileri alır. Bu daha küçük ve daha hızlıdır. Diziler bölümlerini yalnızca açıldığında yükler. Kapalı: sen seçerken tüm liste yüklenir.¦Uključeno (samo Xtream): pitanje dolazi odmah nakon „Dodaj“, a preuzimanje putem sučelja pružatelja uzima samo odabrane kategorije. To je manje i brže. Serije učitavaju epizode tek kad ih otvoriš. Isključeno: cijela lista se učitava dok biraš.¦¦¦Activado (solo Xtream): la pregunta aparece justo después de «Añadir» y la descarga toma solo las categorías elegidas a través de la interfaz del proveedor. Es más pequeño y rápido. Las series cargan sus episodios solo al abrirlas. Desactivado: la lista completa se carga mientras eliges.¦Activé (Xtream uniquement) : la question vient juste après « Ajouter » et le téléchargement ne prend que les catégories choisies via l'interface du fournisseur. C'est plus petit et plus rapide. Les séries chargent leurs épisodes seulement à l'ouverture. Désactivé : la liste complète se charge pendant que tu choisis.¦Attivo (solo Xtream): la domanda arriva subito dopo «Aggiungi» e il download prende solo le categorie scelte tramite l'interfaccia del fornitore. È più piccolo e veloce. Le serie caricano gli episodi solo all'apertura. Disattivo: l'elenco completo viene caricato mentre scegli.
+Der Anbieter hat seine Kategorien nicht geliefert.¦The provider did not deliver its categories.¦Sağlayıcı kategorilerini göndermedi.¦Pružatelj nije isporučio svoje kategorije.¦¦¦El proveedor no entregó sus categorías.¦Le fournisseur n'a pas fourni ses catégories.¦Il fornitore non ha consegnato le sue categorie.
 """
 
 val DictT109Nl = """
@@ -52,6 +55,9 @@ Inhalte wählen¦Inhoud kiezen
 Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦De volledige lijst is niet opgeslagen. Laad de afspeellijst één keer opnieuw.
 Es läuft gerade ein Ladevorgang.¦Er loopt al een laadproces.
 Diese Playlist hat nur eine Kategorie.¦Deze afspeellijst heeft maar één categorie.
+Nur gewählte Kategorien herunterladen¦Alleen gekozen categorieën downloaden
+Ein (nur Xtream): Die Frage kommt sofort nach „Hinzufügen“, und der Download holt über die Schnittstelle des Anbieters nur die gewählten Kategorien. Das ist kleiner und schneller. Serien laden ihre Episoden erst beim Öffnen. Aus: die komplette Liste wird geladen, während du auswählst.¦Aan (alleen Xtream): de vraag komt direct na “Toevoegen” en de download haalt via de interface van de aanbieder alleen de gekozen categorieën op. Dat is kleiner en sneller. Series laden hun afleveringen pas bij het openen. Uit: de hele lijst wordt geladen terwijl je kiest.
+Der Anbieter hat seine Kategorien nicht geliefert.¦De aanbieder heeft zijn categorieën niet geleverd.
 """
 
 val DictT109Ar = """
@@ -77,6 +83,9 @@ Inhalte wählen¦اختيار المحتوى
 Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦القائمة الكاملة غير محفوظة. يرجى إعادة تحميل قائمة التشغيل مرة واحدة.
 Es läuft gerade ein Ladevorgang.¦هناك عملية تحميل جارية الآن.
 Diese Playlist hat nur eine Kategorie.¦تحتوي قائمة التشغيل هذه على فئة واحدة فقط.
+Nur gewählte Kategorien herunterladen¦تنزيل الفئات المختارة فقط
+Ein (nur Xtream): Die Frage kommt sofort nach „Hinzufügen“, und der Download holt über die Schnittstelle des Anbieters nur die gewählten Kategorien. Das ist kleiner und schneller. Serien laden ihre Episoden erst beim Öffnen. Aus: die komplette Liste wird geladen, während du auswählst.¦تشغيل (Xtream فقط): يظهر السؤال مباشرة بعد «إضافة»، ويجلب التنزيل الفئات المختارة فقط عبر واجهة المزوّد. هذا أصغر وأسرع. تحمّل المسلسلات حلقاتها عند فتحها فقط. إيقاف: تُحمَّل القائمة كاملة أثناء اختيارك.
+Der Anbieter hat seine Kategorien nicht geliefert.¦لم يرسل المزوّد فئاته.
 """
 
 val DictT109Pl = """
@@ -102,6 +111,9 @@ Inhalte wählen¦Wybierz zawartość
 Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦Pełna lista nie jest zapisana. Wczytaj playlistę jeszcze raz.
 Es läuft gerade ein Ladevorgang.¦Trwa wczytywanie.
 Diese Playlist hat nur eine Kategorie.¦Ta playlista ma tylko jedną kategorię.
+Nur gewählte Kategorien herunterladen¦Pobieraj tylko wybrane kategorie
+Ein (nur Xtream): Die Frage kommt sofort nach „Hinzufügen“, und der Download holt über die Schnittstelle des Anbieters nur die gewählten Kategorien. Das ist kleiner und schneller. Serien laden ihre Episoden erst beim Öffnen. Aus: die komplette Liste wird geladen, während du auswählst.¦Wł. (tylko Xtream): pytanie pojawia się zaraz po „Dodaj”, a pobieranie przez interfejs dostawcy obejmuje tylko wybrane kategorie. Jest mniejsze i szybsze. Seriale wczytują odcinki dopiero po otwarciu. Wył.: cała lista wczytuje się, gdy wybierasz.
+Der Anbieter hat seine Kategorien nicht geliefert.¦Dostawca nie dostarczył swoich kategorii.
 """
 
 val DictT109Zh = """
@@ -127,6 +139,9 @@ Inhalte wählen¦选择内容
 Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦完整列表未保存。请重新加载一次播放列表。
 Es läuft gerade ein Ladevorgang.¦当前正在加载。
 Diese Playlist hat nur eine Kategorie.¦此播放列表只有一个分类。
+Nur gewählte Kategorien herunterladen¦仅下载所选分类
+Ein (nur Xtream): Die Frage kommt sofort nach „Hinzufügen“, und der Download holt über die Schnittstelle des Anbieters nur die gewählten Kategorien. Das ist kleiner und schneller. Serien laden ihre Episoden erst beim Öffnen. Aus: die komplette Liste wird geladen, während du auswählst.¦开（仅 Xtream）：点击“添加”后立即显示问题，下载只通过服务商的接口获取所选分类。这样更小更快。剧集只在打开时加载分集。关：你选择时加载完整列表。
+Der Anbieter hat seine Kategorien nicht geliefert.¦服务商没有提供其分类。
 """
 
 val DictT109Pt = """
@@ -152,4 +167,7 @@ Inhalte wählen¦Escolher conteúdo
 Die komplette Liste ist nicht gespeichert. Bitte lade die Playlist einmal neu.¦A lista completa não está salva. Recarregue a playlist uma vez.
 Es läuft gerade ein Ladevorgang.¦Há um carregamento em andamento.
 Diese Playlist hat nur eine Kategorie.¦Esta playlist tem apenas uma categoria.
+Nur gewählte Kategorien herunterladen¦Baixar somente as categorias escolhidas
+Ein (nur Xtream): Die Frage kommt sofort nach „Hinzufügen“, und der Download holt über die Schnittstelle des Anbieters nur die gewählten Kategorien. Das ist kleiner und schneller. Serien laden ihre Episoden erst beim Öffnen. Aus: die komplette Liste wird geladen, während du auswählst.¦Ativado (somente Xtream): a pergunta aparece logo após “Adicionar” e o download pega só as categorias escolhidas pela interface do provedor. Fica menor e mais rápido. As séries carregam os episódios só ao abrir. Desativado: a lista completa é carregada enquanto você escolhe.
+Der Anbieter hat seine Kategorien nicht geliefert.¦O provedor não entregou suas categorias.
 """

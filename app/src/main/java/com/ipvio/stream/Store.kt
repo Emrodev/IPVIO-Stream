@@ -45,6 +45,8 @@ object AppSettings {
     var mergeSeasons by mutableStateOf(false)
     /** T-109c: ask which languages and categories to load whenever a playlist is added. Off by default. */
     var chooseContent by mutableStateOf(false)
+    /** T-109d: Xtream logins download only the chosen categories through the provider's API (needs [chooseContent]). Off by default. */
+    var chooseOnlyDownload by mutableStateOf(false)
     var gridCols by mutableIntStateOf(4)
     var gridRows by mutableIntStateOf(3)
     var cardW by mutableIntStateOf(150)
@@ -109,6 +111,7 @@ object AppSettings {
         }
         mergeSeasons = p.getBoolean("merge_seasons", false)
         chooseContent = p.getBoolean("choose_content", false)
+        chooseOnlyDownload = p.getBoolean("choose_only_download", false)
         gridCols = p.getInt("grid_cols", 6).coerceIn(3, 10)
         gridRows = p.getInt("grid_rows", 3).coerceIn(2, 8)
         cardW = p.getInt("card_w", 150).coerceIn(110, 220)
@@ -241,6 +244,11 @@ object AppSettings {
         keys.forEach { e.remove(it) }
         e.apply()
         init(c)
+    }
+
+    fun setChooseOnlyDownload(c: Context, v: Boolean) {
+        chooseOnlyDownload = v
+        prefs(c).edit().putBoolean("choose_only_download", v).apply()
     }
 
     fun setChooseContent(c: Context, v: Boolean) {

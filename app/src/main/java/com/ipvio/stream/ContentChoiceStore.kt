@@ -27,18 +27,21 @@ object ContentChoiceStore {
      * Stores the choice and the names of all categories seen ([seen], one per line in a small file next to the stored list), so
      * a later look at the list can tell which categories are new. An empty [excluded] is "keep everything": no choice stored.
      */
-    fun set(c: Context, url: String, excluded: Set<String>, seen: Collection<String> = emptyList()) {
+    fun set(c: Context, url: String, excluded: Set<String>, seen: Collection<String> = emptyList(), onlyChosen: Boolean = false) {
         if (seen.isNotEmpty()) runCatching { seenFile(c, url).writeText(seen.joinToString("\n")) }
-        if (excluded.isEmpty()) { prefs(c).edit().remove(key(url)).apply(); return }
-        prefs(c).edit().putString(key(url), ContentChoiceLogic.encode(excluded)).apply()
+        if (excluded.isEmpty()) { prefs(c).edit().remove(key(url)).remove(key(url) + "_only").apply(); return }
+        prefs(c).edit().putString(key(url), ContentChoiceLogic.encode(excluded)).putBoolean(key(url) + "_only", onlyChosen).apply()
     }
+
+    /** T-109d: this choice was made before the download and the stored list holds only the chosen categories. */
+    fun onlyChosen(c: Context, url: String): Boolean = prefs(c).getBoolean(key(url) + "_only", false)
 
     /** Category names seen when the choice was made (empty when unknown). */
     fun seen(c: Context, url: String): Set<String> =
         runCatching { seenFile(c, url).readLines().filter { it.isNotEmpty() }.toHashSet() }.getOrDefault(emptySet())
 
     fun clear(c: Context, url: String) {
-        prefs(c).edit().remove(key(url)).apply()
+        prefs(c).edit().remove(key(url)).remove(key(url) + "_only").apply()
         runCatching { seenFile(c, url).delete() }
     }
 

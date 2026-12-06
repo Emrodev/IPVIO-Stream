@@ -182,10 +182,28 @@ object CategoryCut {
         return LangTagLogic.CUT_PREFIX + id
     }
 
-    /** The categories left out for this hidden set, or null when it carries no choice. */
-    fun of(hidden: Set<String>): Set<String>? {
+    /** The categories left out for this hidden set, or null when it carries no choice. One matcher per reader (not shared). */
+    fun of(hidden: Set<String>): CutSet? {
         if (hidden.isEmpty()) return null
-        for (h in hidden) if (h.startsWith(LangTagLogic.CUT_PREFIX)) return byId[h.substring(LangTagLogic.CUT_PREFIX.length)]
+        for (h in hidden) if (h.startsWith(LangTagLogic.CUT_PREFIX)) return byId[h.substring(LangTagLogic.CUT_PREFIX.length)]?.let { CutSet(it) }
         return null
+    }
+}
+
+/**
+ * T-109e: the category names the user dropped, matched as the parser reads them. The names may come from the provider's
+ * category list (before the download) or from the list itself (after it): spelling can differ in case, spaces and quotes, so
+ * a name also matches through [LoadLogic.normGroup]. Entries of one category follow each other: the last answer is kept.
+ */
+class CutSet(val names: Set<String>) {
+    private val norm: Set<String> = names.mapTo(HashSet()) { LoadLogic.normGroup(it) }
+    private var lastG: String? = null
+    private var lastR = false
+
+    operator fun contains(group: String): Boolean {
+        if (group == lastG) return lastR
+        val r = group in names || LoadLogic.normGroup(group) in norm
+        lastG = group; lastR = r
+        return r
     }
 }

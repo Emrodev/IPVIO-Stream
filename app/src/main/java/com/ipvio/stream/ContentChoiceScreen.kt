@@ -228,7 +228,7 @@ private fun ContentCategories(
                     is CatRow.Cat -> {
                         val n = byName[r.name]
                         ChoiceRow(
-                            r.name, if (n == null) "" else nf.format(n.count) + " Einträge",
+                            r.name, if (n == null || n.count <= 0) "" else nf.format(n.count) + " Einträge",   // counts are not known before the download
                             if (n == null || n.lang == LangTagLogic.UNKNOWN) "" else n.lang.uppercase(),
                             if (keep(r.name)) ContentChoiceLogic.State.ALL else ContentChoiceLogic.State.NONE,
                             indent = r.indent, folder = false, open = false,

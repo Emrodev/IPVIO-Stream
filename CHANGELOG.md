@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Choose content, Xtream logins: the question now comes right after "Add", while the list downloads in the background (the categories come from the provider's interface). New switch "Download only the chosen categories" (off by default): the download then takes only the chosen categories through the provider's interface, which is smaller and faster; series load their episodes when opened (T-109d, T-109e). Not device tested yet
 - Choose content: the category screen lists every category of the playlist in folders ("DE", "FR", "4K" ...) with a search for characters and prefixes ("24/7", "DE |"), filter by type, and "Select all" / "Select none" for what the search shows; a language tile keeps or drops all categories of its language (T-109c). Not device tested yet
 - Settings > Playlists > "Choose content" per playlist: change the languages and categories of a loaded playlist from the stored list, without a download; new categories since the last choice are counted and stay selected (T-109c). Not device tested yet
 - Whoever had the language "?" (no tag) hidden gets the new script languages (Arabic, Russian, Greek, Hebrew, Hindi, Thai, Chinese, Korean, Japanese) hidden once as well, so nothing reappears (T-109a). Not device tested yet

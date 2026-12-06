@@ -1,6 +1,6 @@
 # T-109 – Choose languages and categories before a playlist is loaded
 
-Status: **T-109a, T-109b and T-109c written (6 Dec 2026)**, behind the switch "Choose content before loading" (default off). Not compiled, not device tested: waiting for the maintainer's test. **T-109d (Xtream, only the chosen categories) is not started**: it waits for the measurement of one category request on the maintainer's provider and needs its own approval.
+Status: **T-109a, T-109b and T-109c written (6 Dec 2026)**, behind the switch "Choose content before loading" (default off). Not compiled, not device tested: waiting for the maintainer's test. T-109d and T-109e written the same day on the maintainer's order (no measurement; he chooses by the switch and compares).
 Branch: `feature/T-109-playlist-setup-choice`, started from `feature/T-108-playlist-database` (its state at commit 4a1b0d4
 plus this plan). Depends on T-108 (database mode); T-108 is finished and tested first.
 
@@ -186,4 +186,10 @@ per stage.
   - Decision 4 done: one-time migration of a hidden "?" (`LangFilter.init`, flag `script_migrated`); behaviour B-097.
   - Not covered: the one-line summary with "Change" before loading (replaced by the "Load" button on both steps and the counter "N of M categories selected"), a category of a language the user dropped that appears later stays selected (a new category is always kept).
   - Texts: `DictT109.kt` now 22 rows in 14 languages (drafts, not reviewed by native speakers).
+
+- T-109e + T-109d (6 Dec 2026, not compiled, not device tested; maintainer order: no measurement, he decides by trying; approval for the Xtream download path given in the same order):
+  - T-109e: `loadInner` calls `downloadAsking` for an Xtream login that was just added: `XtreamApi.categoryChoices` (three small requests) gives the categories (names as group-title; counts unknown, shown blank); the question opens at once, the get.php download runs in `async` meanwhile; Back cancels it (`dlAbort`, checked by `cancelled()`). If the provider gives no categories the old way follows (question after the download).
+  - T-109d, behind its own switch "Download only the chosen categories" (default off, needs the first switch): the question first, then `download()` uses `downloadApi(..., cut)`: `XtreamApi.write` with `streamKind` (up to 60 chosen categories of a kind: one request each with `&category_id=`; more: whole kind, dropped skipped). The choice carries the flag `pl_choice_<hash>_only`; reloads use the same path; the stored list holds only the chosen categories, so "Choose content" reads the categories from the provider and downloads again. API failure: whole get.php list, choice applied while reading. M3U, files and Stalker are unchanged.
+  - Matching: `CutSet` compares names exactly and through `LoadLogic.normGroup` (the provider's category names and the list's group titles can differ in case, spaces and quotes).
+  - Risks: **unverified** whether a provider honours `category_id`; the filter also works if it does not. Series episodes are lazy in this path (as for API logins today). The question before the download needs the provider's category requests to work with the login (otherwise old way).
 

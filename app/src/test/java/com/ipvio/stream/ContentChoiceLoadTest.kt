@@ -77,7 +77,7 @@ http://h/live/u/p/6.ts
         assertNull(CategoryCut.register(emptySet()))
         val code = CategoryCut.register(setOf("A", "B"))!!
         assertTrue(LangTagLogic.isPseudo(code))
-        assertEquals(setOf("A", "B"), CategoryCut.of(setOf("de", code)))
+        assertEquals(setOf("A", "B"), CategoryCut.of(setOf("de", code))?.names)
         assertNull(CategoryCut.of(setOf("de", LangTagLogic.NO_VOD)))
         assertNull(CategoryCut.of(emptySet()))
     }
@@ -146,5 +146,21 @@ http://h/live/u/p/6.ts
         assertTrue("ar" in s && "ru" in s && "el" in s)
         assertFalse("de" in s)
     }
-}
 
+    @Test fun cutSetMatchesSpellingFromTheProviderList() {
+        // the names come from the provider's category list, the list has its own spelling (case, spaces, quotes)
+        val cut = CutSet(setOf("DE | Kids", "Best \"Of\""))
+        assertTrue("DE | Kids" in cut)
+        assertTrue("de | kids " in cut)
+        assertTrue("Best 'Of'" in cut)
+        assertFalse("DE | News" in cut)
+        assertFalse("DE | News" in cut)   // asked twice in a row: the remembered answer is the same
+    }
+
+    @Test fun parserLeavesOutACategoryEvenWhenTheSpellingDiffers() {
+        val code = CategoryCut.register(setOf("us | movies"))!!
+        val groups = M3uParser.parseLines(list.lineSequence(), setOf(code)).items.map { it.group }.toSet()
+        assertFalse("US | MOVIES" in groups)
+        assertTrue("DE | NEWS" in groups)
+    }
+}

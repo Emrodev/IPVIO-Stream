@@ -1490,6 +1490,10 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     ToggleRow("Inhalte vor dem Laden wählen", "Ein: Beim Hinzufügen einer Playlist fragt die App, welche Sprachen und Kategorien geladen werden. Große Playlists laden so deutlich schneller und brauchen weniger Speicher. Aus: die Playlist wird komplett geladen.", AppSettings.chooseContent) {
         AppSettings.setChooseContent(ctx, it)
     }
+    // T-109d: Xtream only; the question comes at once and the download takes only the chosen categories (off: the whole list loads while you choose)
+    if (AppSettings.chooseContent) ToggleRow("Nur gewählte Kategorien herunterladen", "Ein (nur Xtream): Die Frage kommt sofort nach „Hinzufügen“, und der Download holt über die Schnittstelle des Anbieters nur die gewählten Kategorien. Das ist kleiner und schneller. Serien laden ihre Episoden erst beim Öffnen. Aus: die komplette Liste wird geladen, während du auswählst.", AppSettings.chooseOnlyDownload) {
+        AppSettings.setChooseOnlyDownload(ctx, it)
+    }
     SectionTitle("Serien")
     ToggleRow("Staffeln zusammenfassen", "Manche Anbieter führen jede Staffel als eigene Serie („Show S01“, „Show S02“). Ein: diese Staffeln erscheinen als eine Serie. Gilt für Xtream-Playlists. Verlauf und „Meine Liste“ dieser Serien beginnen neu; die alten Einträge bleiben erhalten, wenn du es wieder ausschaltest.", AppSettings.mergeSeasons) {
         AppSettings.setMergeSeasons(ctx, it)

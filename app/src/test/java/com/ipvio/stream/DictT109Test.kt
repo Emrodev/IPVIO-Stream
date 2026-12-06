@@ -12,7 +12,7 @@ class DictT109Test {
     @Test
     fun everyLanguageHasEveryRow() {
         val main = keys(DictT109)
-        assertEquals(22, main.size)
+        assertEquals(25, main.size)
         for (line in DictT109.lineSequence().filter { it.contains('¦') }) assertEquals(line.substringBefore('¦'), 9, line.split('¦').size)
         for (col in listOf(DictT109Nl, DictT109Ar, DictT109Pl, DictT109Zh, DictT109Pt)) assertEquals(main, keys(col))
     }
