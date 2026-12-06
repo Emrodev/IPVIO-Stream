@@ -1003,3 +1003,6 @@ The full list with test steps is in `docs/tasks/WORK_STATE-history.md`, section 
 - One branch and one PR per change, into `dev`. Merge into `main` only through release PRs (`CLAUDE.md` section 16).
 - Protected areas (`CLAUDE.md` section 5) and approval list (section 6) apply before any change.
 - The assistant cannot run Gradle or test on a device. Every change ends with test steps for the maintainer.
+
+## T-109 update (tiles, default on)
+- Done: step 2 as tiles sorted by entries, folder tiles (OK opens, OK held toggles), `choose_content` default on for fresh installs. Texts updated in `DictT109.kt`. Not device tested; CI build pending.

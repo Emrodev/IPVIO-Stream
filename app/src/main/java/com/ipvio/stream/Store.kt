@@ -110,6 +110,12 @@ object AppSettings {
             p.edit().putBoolean("merge_seasons", !existingUser).apply()
         }
         mergeSeasons = p.getBoolean("merge_seasons", false)
+        // T-109: the content question is on for new installs (a fast first load) and off for users who already have a playlist.
+        if (!p.contains("choose_content")) {
+            val old = c.getSharedPreferences("ipvio", Context.MODE_PRIVATE)
+            val existingUser = old.contains("lists_enc") || old.contains("lists")
+            p.edit().putBoolean("choose_content", !existingUser).apply()
+        }
         chooseContent = p.getBoolean("choose_content", false)
         chooseOnlyDownload = p.getBoolean("choose_only_download", false)
         gridCols = p.getInt("grid_cols", 6).coerceIn(3, 10)

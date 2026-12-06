@@ -193,3 +193,8 @@ per stage.
   - Matching: `CutSet` compares names exactly and through `LoadLogic.normGroup` (the provider's category names and the list's group titles can differ in case, spaces and quotes).
   - Risks: **unverified** whether a provider honours `category_id`; the filter also works if it does not. Series episodes are lazy in this path (as for API logins today). The question before the download needs the provider's category requests to work with the login (otherwise old way).
 
+
+## Update: first-install default and tiles
+
+- The switch "Choose content before loading" is decided once at the first start: on for fresh installs, off when a playlist is already saved (same rule as "Combine seasons"). "Download only the chosen categories" stays off.
+- Step 2 shows tiles (three per row), the biggest first; folder tiles open with OK, OK held selects or drops a whole folder. Not device tested.
