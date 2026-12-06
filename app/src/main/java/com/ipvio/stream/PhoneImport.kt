@@ -74,7 +74,9 @@ object PhoneImportLogic {
     fun message(de: Boolean, kind: String): String = message(if (de) 0 else 1, kind)
 
     /** What the page additionally offers (round 20). */
-    class Features(val upload: Boolean = false, val transfer: Boolean = false, val crash: Boolean = false, val epg: Boolean = false, val list: Boolean = false, val keys: Boolean = false, val vpn: Boolean = false)
+    class Features(val upload: Boolean = false, val transfer: Boolean = false, val crash: Boolean = false, val epg: Boolean = false, val list: Boolean = false, val keys: Boolean = false, val vpn: Boolean = false,
+        /** T-140: only restoring a backup is possible (no download): a link to [restorePage] instead of the transfer page. */
+        val restore: Boolean = false)
 
     private const val CSS = """body{font-family:system-ui,sans-serif;background:#0B0F19;color:#fff;margin:0;padding:20px;max-width:560px}
 h1{font-size:22px}h2{font-size:16px;color:#9aa;margin-top:28px}a{color:#86EFAC}pre{white-space:pre-wrap;background:#171a26;padding:12px;border-radius:10px;font-size:13px}
@@ -138,6 +140,7 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <button onclick="vp()">${t("Datei hochladen", "Upload file")}</button><p id="vs"></p>""" + sendFileJs("vp", "/vpn", "vc", "vf", "vs") else "") +
             (if (feats.keys) """<h2><a href="/keys">${t("API-Schlüssel eingeben (TMDB, OMDb, Untertitel)", "Enter API keys (TMDB, OMDb, subtitles)")}</a></h2>""" else "") +
             (if (feats.transfer) """<h2><a href="/transfer">${t("Einstellungen auf ein anderes Gerät übertragen", "Transfer settings to another device")}</a></h2>""" else "") +
+            (if (feats.restore && !feats.transfer) """<h2><a href="/restore">${t("Sicherung einspielen", "Upload backup")}</a></h2>""" else "") +
             (if (feats.crash) """<h2><a href="/crash">${t("Letzten Absturzbericht anzeigen", "Show the last crash report")}</a></h2>""" else "") +
             "</body></html>"
     }
@@ -173,6 +176,18 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <label><input type="checkbox" name="pl" value="1"> ${t("Playlists mit Zugangsdaten mitnehmen", "Include playlists with logins")}</label>
 <button type="submit">${t("Herunterladen", "Download")}</button></form>
 <h2>${t("Sicherung einspielen", "Upload backup")}</h2>
+<input id="rc" inputmode="numeric" maxlength="4" placeholder="${t("Code vom Fernseher", "Code from the TV")}">
+<input id="rf" type="file" accept=".json,application/json">
+<button onclick="rs()">${t("Einspielen", "Restore")}</button><p id="rst"></p>""" + sendFileJs("rs", "/restore", "rc", "rf", "rst") +
+            """<p>${t("Die Datei mit Playlists enthält deine Zugangsdaten. Gib sie nicht weiter.", "The file with playlists contains your logins. Do not share it.")}</p></body></html>"""
+    }
+
+    /** T-140: only the restore half of the transfer page, for a device that cannot offer a backup download (Add playlist screen). */
+    fun restorePage(li: Int): String {
+        fun t(a: String, b: String) = tr(li, a, b)
+        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPVIO Stream</title><style>$CSS</style></head><body>
+<h1>${t("Sicherung einspielen", "Upload backup")}</h1>
+<p>${t("1. Auf dem alten Gerät die Sicherung herunterladen. 2. Auf dem neuen Gerät diese Seite öffnen und die Datei einspielen.", "1. Download the backup on the old device. 2. Open this page on the new device and upload the file.")}</p>
 <input id="rc" inputmode="numeric" maxlength="4" placeholder="${t("Code vom Fernseher", "Code from the TV")}">
 <input id="rf" type="file" accept=".json,application/json">
 <button onclick="rs()">${t("Einspielen", "Restore")}</button><p id="rst"></p>""" + sendFileJs("rs", "/restore", "rc", "rf", "rst") +
@@ -417,7 +432,7 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         val h = readHead(ins) ?: return
         val afterHead = ins.count
         val li = PhoneImportLogic.langIndex(h.lang)
-        val feats = PhoneImportLogic.Features(saveUpload != null, backup != null, crash != null, onEpg != null, onList != null, onKeys != null, onVpn != null)
+        val feats = PhoneImportLogic.Features(saveUpload != null, backup != null, crash != null, onEpg != null, onList != null, onKeys != null, onVpn != null, restore != null)
         val r: Reply = when (h.method + " " + h.path) {
             "GET /" -> html(200, PhoneImportLogic.page(li, feats))
             "POST /send" -> {
@@ -533,6 +548,7 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                 }
             }
             "GET /transfer" -> if (backup != null) html(200, PhoneImportLogic.transferPage(li)) else html(404, PhoneImportLogic.message(li, "bad"))
+            "GET /restore" -> if (restore != null) html(200, PhoneImportLogic.restorePage(li)) else html(404, PhoneImportLogic.message(li, "bad"))
             "GET /backup" -> {
                 val b = backup
                 val c = codeOk(h.query["code"])

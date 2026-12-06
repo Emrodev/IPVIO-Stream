@@ -266,7 +266,9 @@ fun Field(
     /** Start in edit mode right away (keyboard opens without pressing OK first). */
     autoOpen: Boolean = false,
     /** Height of the field (default 62 dp; the search screen uses a smaller one, #101). */
-    height: Dp = 62.dp
+    height: Dp = 62.dp,
+    /** T-140: small control at the right end inside the field (e.g. the eye of a password); it has its own focus. */
+    trailing: (@Composable () -> Unit)? = null
 ) {
     var f by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(autoOpen) }
@@ -317,7 +319,7 @@ fun Field(
                 returnToBox = true
                 editing = false
             }),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().padding(end = if (trailing != null) 48.dp else 0.dp)
                 .focusRequester(textReq)
                 .onFocusChanged {
                     if (it.isFocused) { hadFocus = true; f = true }
@@ -333,6 +335,7 @@ fun Field(
                 }
         )
         if (value.isEmpty()) Text(hint, color = Muted, fontSize = 20.sp)
+        if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
 }
 

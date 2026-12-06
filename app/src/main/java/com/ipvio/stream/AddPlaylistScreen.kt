@@ -67,6 +67,9 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     val sc = currentSizeClass()
     val tv = sc == SizeClass.TV
     var manual by remember { mutableStateOf(AddPlaylistStepLogic.startsManual(pend != null)) }
+    // T-140 (TV): a device without a file picker opens a help window with the phone address instead of an error text.
+    // null = closed, otherwise the kind of file the phone should send
+    var phoneHelp by remember { mutableStateOf<PhoneHelp?>(null) }
     // Backup servers (optional): after an interrupted entry, restore the ones already saved
     val backups = remember { backupList(pend?.url?.let { PlaylistStore.backups(ctx, it) } ?: emptyList()) }
     // Send from the phone: local mini server as long as this screen is open
@@ -190,6 +193,12 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     ) {
     if (tv) {
         // T-140 (TV): no density override, texts at the design sizes, the phone (QR code) is the first way
+        val phoneAddress = if (serving && ip != null) "http://" + ip + ":" + receiver.port else null
+        // Without a file picker (most TV boxes) the phone page takes over: show its address instead of an error text
+        fun needPhone(kind: PhoneHelp) {
+            if (phoneAddress == null) PlaylistStore.error = "Die Übertragung vom Handy ist gerade nicht verfügbar. Das Gerät muss mit dem WLAN verbunden sein."
+            else phoneHelp = kind
+        }
         Box(
             Modifier.fillMaxSize()
                 .background(Bg)
@@ -197,12 +206,13 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 .background(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)), radius = 1400f))
                 .padding(horizontal = DS.PageX, vertical = DS.PageY)
         ) {
-            if (!manual) {
-                // Step 1: the other ways on the left, the phone (big QR code) on the right (the error texts say "right")
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+            // Both steps have the same two parts: the way to enter on the left, the phone card on the right
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+                if (!manual) {
+                    // Step 1: the other ways
                     Column(
                         // Padding in the scroll area: the focused button is enlarged and must not be cut off
-                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+                        Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -213,7 +223,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                         FocusButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { manual = true }
                         FocusButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth()) {
                             try { pickBackup.launch(arrayOf("*/*")) }
-                            catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Spiele die Sicherung über die Handy-Seite rechts ein." }
+                            catch (e: Exception) { needPhone(PhoneHelp.BACKUP) }
                         }
                         // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
                         // Settings then offer "Playlist hinzufügen" to leave it.
@@ -233,75 +243,81 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                                 color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                         }
                     }
-                    PhoneCardTv(Modifier.weight(1.1f).padding(vertical = 12.dp), if (serving && ip != null) "http://" + ip + ":" + receiver.port else null, receiver.code)
-                }
-            } else {
-                // Step 2: manual entry. Only the fields of the chosen mode; the expert controls sit behind "Advanced"
-                var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() }) }
-                Column(
-                    Modifier.widthIn(max = 760.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        BrandMark(Modifier.size(36.dp))
-                        Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ModeTab("M3U-Link", !xtream && !stalker, Modifier.focusRequester(manualFocus)) { xtream = false; stalker = false }
-                        ModeTab("Xtream-Login", xtream && !stalker) { xtream = true; stalker = false }
-                        ModeTab("Stalker-Portal", stalker) { stalker = true; xtream = false }
-                    }
-                    if (stalker) {
-                        Field(portal, { portal = it }, "Portal-Adresse (z. B. http://portal.tld:8080/c/)")
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Field(mac, { mac = it }, "MAC-Adresse", Modifier.weight(1f))
-                            Field(sn, { sn = it }, "Seriennummer (optional)", Modifier.weight(1f))
+                } else {
+                    // Step 2: manual entry. One column of fields for the chosen mode; the rarely needed ones sit behind "Advanced"
+                    var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank()) }
+                    Column(
+                        Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            BrandMark(Modifier.size(36.dp))
+                            Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Field(devId, { devId = it }, "Device ID (optional)", Modifier.weight(1f))
-                            Field(devId2, { devId2 = it }, "Device ID 2 (optional)", Modifier.weight(1f))
-                        }
-                        Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
-                    } else if (!xtream) {
-                        Field(url, { url = it }, "http://…/playlist.m3u")
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FocusButton("Aus Zwischenablage einfügen") {
-                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.primaryClip?.getItemAt(0)?.text?.let { url = it.toString() }
+                            ModeTab("M3U-Link", !xtream && !stalker, Modifier.focusRequester(manualFocus)) { xtream = false; stalker = false }
+                            ModeTab("Xtream-Login", xtream && !stalker) { xtream = true; stalker = false }
+                            ModeTab("Stalker-Portal", stalker) { stalker = true; xtream = false }
+                        }
+                        if (stalker) {
+                            Field(portal, { portal = it }, "Portal-Adresse (z. B. http://portal.tld:8080/c/)")
+                            Field(mac, { mac = it }, "MAC-Adresse")
+                        } else if (!xtream) {
+                            Field(url, { url = it }, "http://…/playlist.m3u")
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                FocusButton("Aus Zwischenablage einfügen") {
+                                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cm.primaryClip?.getItemAt(0)?.text?.let { url = it.toString() }
+                                }
+                                // Round 20: M3U file from the device (USB stick, Downloads …); without a file picker the phone page takes over
+                                FocusButton("Datei vom Gerät") {
+                                    try { pickFile.launch(arrayOf("*/*")) }
+                                    catch (e: Exception) { needPhone(PhoneHelp.PLAYLIST) }
+                                }
                             }
-                            // Round 20: M3U file from the device (USB stick, Downloads …); on devices without a file picker via the phone page
-                            FocusButton("Datei vom Gerät") {
-                                try { pickFile.launch(arrayOf("*/*")) }
-                                catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Lade die Datei über die Handy-Seite rechts hoch." }
+                        } else {
+                            Field(host, { host = it }, "Server (z. B. http://server.tld:8080)")
+                            Field(user, { user = it }, "Benutzername")
+                            // The eye inside the field shows or hides the password
+                            Field(pass, { pass = it }, "Passwort", password = !showPass, trailing = { EyeToggle(showPass) { showPass = !showPass } })
+                        }
+                        if (advanced) {
+                            // Rarely needed: serial and device IDs of a portal, the box model, the user agent and the backup servers
+                            if (stalker) {
+                                Field(sn, { sn = it }, "Seriennummer (optional)")
+                                Field(devId, { devId = it }, "Device ID (optional)")
+                                Field(devId2, { devId2 = it }, "Device ID 2 (optional)")
+                                Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
+                                FocusButton("STB $stbModel") { stbModel = StalkerModelLogic.next(stbModel) }
+                            } else {
+                                FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC")) { nativeUa = !nativeUa }
+                            }
+                            if (xtream && !stalker) {
+                                BackupFields(backups)
+                                FocusButton("+ Backup-Server") { backups.add("") }
+                                Text(BACKUP_HINT, color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                             }
                         }
-                    } else {
-                        Field(host, { host = it }, "Server (z. B. http://server.tld:8080)")
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Field(user, { user = it }, "Benutzername", Modifier.weight(1f))
-                            Field(pass, { pass = it }, "Passwort", Modifier.weight(1f), password = !showPass)
+                        PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FocusButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", primary = true) { startLoad(false) }
+                            if (tooBig && !PlaylistStore.loading) FocusButton("Sprachen wählen", primary = true) { startLoad(true) }
+                            // The button says what a press does: open the expert fields, or go back to the simple ones
+                            FocusButton(if (advanced) "Einfach" else "Erweitert") { advanced = !advanced }
+                            FocusButton("Zurück") { manual = false }
                         }
-                        FocusButton(if (showPass) "Passwort verbergen" else "Passwort anzeigen") { showPass = !showPass }
-                    }
-                    if (advanced) {
-                        // Expert controls: the user agent, the box model of a portal and the backup servers
-                        if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC")) { nativeUa = !nativeUa }
-                        if (stalker) FocusButton("STB $stbModel") { stbModel = StalkerModelLogic.next(stbModel) }
-                        if (xtream && !stalker) {
-                            BackupFields(backups)
-                            FocusButton("+ Backup-Server") { backups.add("") }
-                            Text(BACKUP_HINT, color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
-                        }
-                    }
-                    PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FocusButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", primary = true) { startLoad(false) }
-                        if (tooBig && !PlaylistStore.loading) FocusButton("Sprachen wählen", primary = true) { startLoad(true) }
-                        FocusButton("Erweitert") { advanced = !advanced }
-                        FocusButton("Zurück") { manual = false }
                     }
                 }
+                PhoneCardTv(Modifier.weight(0.95f).padding(vertical = 12.dp), phoneAddress, receiver.code)
             }
+        }
+        phoneHelp?.let { kind ->
+            if (phoneAddress != null) BigQrDialog(
+                phoneAddress, receiver.code,
+                body = if (kind == PhoneHelp.BACKUP) "Auf diesem Gerät gibt es keine Dateiauswahl. Öffne diese Adresse auf dem Handy und spiele dort die Sicherung ein."
+                    else "Auf diesem Gerät gibt es keine Dateiauswahl. Öffne diese Adresse auf dem Handy und lade dort die Playlist-Datei hoch.",
+                extra = "Handy mit demselben WLAN verbinden wie dieses Gerät."
+            ) { phoneHelp = null }
         }
     } else
     Row(
@@ -483,9 +499,28 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
     if (bigQr && address != null) BigQrDialog(address, code) { bigQr = false }
 }
 
+/** What the phone should send when the device has no file picker (T-140). */
+private enum class PhoneHelp { BACKUP, PLAYLIST }
+
+/** Eye inside the password field (DESIGN.md 4.1): shows or hides the password. Focus is a white round fill. */
+@Composable
+private fun EyeToggle(shown: Boolean, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(if (f) DS.FocusFill else Color.Transparent)
+            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { AppIcon(if (shown) AIcon.EyeOff else AIcon.Eye, if (f) DS.FocusInk else Muted, size = 22.dp) }
+}
+
 /** The QR code at full size with the address and the code; Back or OK closes it. */
 @Composable
-private fun BigQrDialog(address: String, code: String, onClose: () -> Unit) {
+private fun BigQrDialog(
+    address: String, code: String,
+    body: String = "Handy und dieses Gerät müssen im selben WLAN sein. Halte die Kamera auf das Bild. Es klappt auch aus einiger Entfernung.",
+    extra: String? = null,
+    onClose: () -> Unit
+) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val close = remember { FocusRequester() }
         LaunchedEffect(Unit) { delay(100); runCatching { close.requestFocus() } }
@@ -494,7 +529,8 @@ private fun BigQrDialog(address: String, code: String, onClose: () -> Unit) {
                 QrImage(address, 440.dp)
                 Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("Mit der Handy-Kamera scannen", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    Text("Handy und dieses Gerät müssen im selben WLAN sein. Halte die Kamera auf das Bild. Es klappt auch aus einiger Entfernung.", color = Muted, fontSize = 18.sp, lineHeight = 26.sp)
+                    Text(body, color = Muted, fontSize = 18.sp, lineHeight = 26.sp)
+                    if (extra != null) Text(extra, color = Muted, fontSize = 16.sp)
                     Text("Oder Adresse im Browser eintippen:", color = Muted, fontSize = 16.sp)
                     Text(address, color = Accent2, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                     Text("Code: $code", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, raw = true)

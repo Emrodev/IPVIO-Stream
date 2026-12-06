@@ -86,6 +86,10 @@ Still awaiting approval: this plan as a whole. No code is written until the main
 - Findings covered on TV: F1, F2, F3, F4, F6 (position), F7, F8 (static status line only: the card cannot see a phone connect), F9 partly, F11, F12 (footer buttons, still buttons), F14 (error shown in both steps, not yet space reserved). Not done: F13 (the step line is gone with the numbered steps on TV, still in the old layout), F14 reserved space.
 - Checks that ran: `behaviour-check.sh` 230 markers 0 missing, `ui-check.sh` at baseline, `protected-check.sh` (against the last commit) no change in protected identifiers, brace check of the edited file. Not run: Gradle, compile, JVM tests, device. **Compile errors are possible** (Compose code written without a compiler).
 
+## Step 3 follow-up (6 Dec 2026, maintainer feedback on the first build)
+
+Done in the same branch, not compiled, not run: one size for all buttons; the phone card starts at the height of the left column; the first-start update card is no longer mounted; step 2 keeps the phone card on the right; eye in the password field (`Field(trailing = …)`); "Advanced" reads "Simple" when open; serial number and device IDs of a portal moved behind "Advanced"; no file picker: a window with the phone page address; new phone-remote page `GET /restore` (restore only, same code check as `POST /restore`) that is linked from the phone page only when no full transfer page exists. The phone-remote route is new, existing routes and parameters are unchanged (CLAUDE.md section 5); requested by the maintainer (section 6, transfer). Test `PhoneImportTest.restoreOnlyPage_linkedOnlyWithoutTransfer`. The background stays the theme colour with the vignette (DESIGN.md 4.6): depth comes from the phone card; a lighter default background would be a separate decision.
+
 ## Documentation needed
 
 `docs/BEHAVIOUR-REGISTER.md` (new entry for the Add Playlist screen per size class), `CHANGELOG.md`, `docs/DESIGN.md` (size classes; maintainer edits it), `docs/TESTING.md` (new JVM tests).

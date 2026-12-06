@@ -161,4 +161,16 @@ class PhoneImportTest {
             assertTrue(rawRequest(pi.port, "GET /transfer", ByteArray(0)).startsWith("HTTP/1.1 404"))
         } finally { pi.stop() }
     }
+
+    @Test fun restoreOnlyPage_linkedOnlyWithoutTransfer() {
+        // T-140: the Add playlist screen can restore a backup but not offer one for download
+        val onlyRestore = PhoneImportLogic.page(1, PhoneImportLogic.Features(restore = true))
+        assertTrue(onlyRestore.contains("href=\"/restore\""))
+        assertFalse(PhoneImportLogic.page(1).contains("href=\"/restore\""))
+        // with the full transfer page the link to it is enough
+        assertFalse(PhoneImportLogic.page(1, PhoneImportLogic.Features(transfer = true, restore = true)).contains("href=\"/restore\""))
+        val p = PhoneImportLogic.restorePage(1)
+        assertTrue(p.contains("/restore?code="))
+        assertFalse(p.contains("action=\"/backup\""))   // no download of the backup (it holds the logins)
+    }
 }
