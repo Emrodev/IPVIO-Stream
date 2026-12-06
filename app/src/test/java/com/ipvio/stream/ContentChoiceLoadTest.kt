@@ -49,8 +49,10 @@ http://h/live/u/p/6.ts
     @Test fun preselectIsAppLanguageAndEnglishOrEverything() {
         val cats = scan()
         assertEquals(setOf("de", "en"), ContentChoiceLogic.preselectLanguages(cats, "de"))
+        // app language not in the list, English is: only English
+        assertEquals(setOf("en"), ContentChoiceLogic.preselectLanguages(cats, "fr"))
         // neither the app language nor English in the list: nothing may disappear, so every language starts selected
-        assertEquals(setOf("de", "en", "tr"), ContentChoiceLogic.preselectLanguages(cats, "fr"))
+        assertEquals(setOf("de", "tr"), ContentChoiceLogic.preselectLanguages(cats.filter { it.lang != "en" }, "fr"))
         val noMatch = cats.filter { it.lang == "tr" }
         assertEquals(setOf("tr"), ContentChoiceLogic.preselectLanguages(noMatch, "fr"))
     }
