@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -124,7 +125,7 @@ private fun ContentLanguages(
             contentPadding = PaddingValues(4.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(rows, key = { it.code }) { r ->
+            gridItems(rows, key = { it.code }) { r ->
                 LangTile(r.code, nf.format(r.categories) + " Kategorien", ContentChoiceLogic.languageKept(ask.cats, excluded, r.code)) {
                     onExcluded(ContentChoiceLogic.toggleLanguage(ask.cats, excluded, r.code))
                 }
