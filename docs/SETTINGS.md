@@ -15,7 +15,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Live TV & guide | TV guide source, channel lists, reminders, rewind live TV (on-device buffer), recordings and their storage |
 | Playlists | Add, edit, remove playlists, show several at the same time ("Also show"), language filter, refresh interval or fixed time |
 | Profiles | Per-person history, favourites and parental controls |
-| API keys | Your own TMDB and OMDb keys, with a connection test |
+| API keys | Your own TMDB, OMDb and MDBList keys, with a connection test |
 | Parental controls | PIN, hide adult content |
 | Storage | Cache, history, resume points, backup, transfer to another device over Wi-Fi, optional Google Drive |
 | Diagnostics | Status and troubleshooting information |

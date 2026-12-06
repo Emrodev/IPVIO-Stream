@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
  *   TMDB   https://www.themoviedb.org/settings/api  – posters, descriptions, cast, trailers, automatic genres
  *   OMDb   https://www.omdbapi.com/apikey.aspx      – IMDb and Rotten Tomatoes ratings
  *
+ *   MDBList https://mdblist.com/preferences/      – lists and combined ratings (key only; entered in the app, never built in)
+ *
  *   OpenSubtitles https://www.opensubtitles.com/consumers – online subtitle search in the player
  *   SubDL         https://subdl.com/panel/api              – online subtitle search in the player
  *
@@ -44,6 +46,16 @@ object Config {
         val o = clean(p.getString("omdb", "").orEmpty())
         if (t.isNotEmpty()) { TMDB_KEY = t; tmdbOwn = true }
         if (o.isNotEmpty()) { OMDB_KEY = o; omdbOwn = true }
+        MDB_KEY = clean(p.getString("mdblist", "").orEmpty())
+    }
+
+    /** MDBList key; entered in the app only (no build-time fallback). Empty = MDBList is not asked. */
+    @Volatile var MDB_KEY: String = ""
+        private set
+
+    fun saveMdb(c: Context, key: String) {
+        MDB_KEY = clean(key)
+        prefs(c).edit().putString("mdblist", MDB_KEY).apply()
     }
 
     /** Stores the entered keys; empty = remove key (then secrets.properties applies again if present). */
@@ -76,6 +88,7 @@ object Config {
     /** Entered key (for the input field); keys from secrets.properties are not shown. */
     fun ownTmdb(c: Context): String = clean(prefs(c).getString("tmdb", "").orEmpty())
     fun ownOmdb(c: Context): String = clean(prefs(c).getString("omdb", "").orEmpty())
+    fun ownMdb(c: Context): String = clean(prefs(c).getString("mdblist", "").orEmpty())
 }
 
 /** Checks a key with a small request to the service. */
@@ -88,6 +101,11 @@ object KeyCheck {
     suspend fun omdb(key: String): String? = check("https://www.omdbapi.com/?apikey=" + Config.clean(key) + "&i=tt0111161") { code, body ->
         if (code == 200 && body.contains("\"Response\":\"True\"")) null
         else if (code == 401 || body.contains("Invalid API key")) "Schlüssel ungültig" else "Fehler $code"
+    }
+
+    /** MDBList: `GET /user` with the key. Endpoint **unverified** (docs.mdblist.com was not reachable when this was written); 200 = OK. */
+    suspend fun mdblist(key: String): String? = check("https://api.mdblist.com/user?apikey=" + Config.clean(key)) { code, _ ->
+        if (code == 200) null else if (code == 401 || code == 403) "Schlüssel ungültig" else "Fehler $code"
     }
 
     suspend fun openSubtitles(key: String): String? = SubSearch.checkOs(key)

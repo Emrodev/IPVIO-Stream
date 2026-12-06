@@ -161,4 +161,16 @@ class PhoneImportTest {
             assertTrue(rawRequest(pi.port, "GET /transfer", ByteArray(0)).startsWith("HTTP/1.1 404"))
         } finally { pi.stop() }
     }
+
+    @Test fun keysPageHasTheMdbListField() {
+        val page = PhoneImportLogic.keysPage(1)
+        assertTrue(page.contains("name=\"mdb\""))
+        assertTrue(page.contains("MDBList API key"))
+        assertTrue(PhoneImportLogic.keysPage(0).contains("MDBList API-Schl"))
+    }
+
+    @Test fun mdbListKeyIsTakenFromTheForm() {
+        val keys = PhoneImportLogic.toKeys(mapOf("mdb" to " ab12CD-34 ", "tmdb" to "", "code" to "1234"))
+        assertEquals(mapOf("mdb" to "ab12CD-34"), keys)
+    }
 }

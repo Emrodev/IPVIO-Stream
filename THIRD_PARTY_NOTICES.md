@@ -31,6 +31,7 @@ The font files in `app/src/main/res/font/` are subsets/copies of the original fo
 |---|---|---|
 | The Movie Database (TMDB) | film and series information, images | *This product uses the TMDB API but is not endorsed or certified by TMDB.* Users must provide their own API key and follow the TMDB terms of use. |
 | OMDb API | IMDb and Rotten Tomatoes ratings | Users must provide their own API key. |
+| MDBList API | lists and ratings (key only so far) | Users must provide their own API key. |
 | TheIntroDB | intro, recap and credits times | Read access without a key. |
 
 IMDb, Rotten Tomatoes, TMDB, Android TV, Google TV and Fire TV are trademarks of their respective owners. IPVIO Stream is not affiliated with or endorsed by them.

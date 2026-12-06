@@ -1627,6 +1627,8 @@ private fun ApiKeysPage(ctx: Context) {
     var omdb by remember { mutableStateOf(Config.ownOmdb(ctx)) }
     var tmdbStatus by remember { mutableStateOf("") }
     var omdbStatus by remember { mutableStateOf("") }
+    var mdb by remember { mutableStateOf(Config.ownMdb(ctx)) }
+    var mdbStatus by remember { mutableStateOf("") }
     var osKey by remember { mutableStateOf(Config.OS_KEY) }
     var sdKey by remember { mutableStateOf(Config.SD_KEY) }
     var osStatus by remember { mutableStateOf("") }
@@ -1637,11 +1639,13 @@ private fun ApiKeysPage(ctx: Context) {
         // Keep the keys the phone did not send, store the rest; "Speichern und prüfen" then checks them as usual
         got["tmdb"]?.let { tmdb = Config.clean(it); tmdbStatus = "" }
         got["omdb"]?.let { omdb = Config.clean(it); omdbStatus = "" }
+        got["mdb"]?.let { mdb = Config.clean(it); mdbStatus = "" }
         got["os"]?.let { osKey = it; osStatus = "" }
         got["sd"]?.let { sdKey = it; sdStatus = "" }
         Config.save(ctx, tmdb, omdb)
+        Config.saveMdb(ctx, mdb)
         Config.saveSubs(ctx, osKey, sdKey)
-        tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
+        tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); mdb = Config.ownMdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
     }
     Hint("Die App enthält keine eigenen Schlüssel. Mit deinen eigenen, kostenlosen Schlüsseln zeigt sie Poster, Beschreibungen, Besetzung, Trailer, automatische Genres sowie IMDb- und Rotten-Tomatoes-Wertungen. Ohne Schlüssel übernimmt sie Beschreibung, Cover und Bewertung von deinem Anbieter (bei Xtream-Zugängen).")
 
@@ -1654,6 +1658,11 @@ private fun ApiKeysPage(ctx: Context) {
     Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel")
     Hint("Kostenlos unter omdbapi.com > API Key (FREE). Danach den Aktivierungslink in der E-Mail anklicken, sonst funktioniert der Schlüssel nicht. Geht auch ohne TMDB-Schlüssel.")
     if (omdbStatus.isNotBlank()) Text(omdbStatus, color = if (omdbStatus == "Schlüssel gültig") Accent2 else Muted, fontSize = 16.sp)
+
+    SectionTitle("MDBList (Listen und Wertungen)")
+    Field(mdb, { mdb = it; mdbStatus = "" }, "MDBList API-Schlüssel")
+    Hint("Kostenlos unter mdblist.com: Konto anlegen, anmelden, dann in den Einstellungen den API-Schlüssel kopieren und hier eintragen. Der Schlüssel bleibt nur auf diesem Gerät.")
+    if (mdbStatus.isNotBlank()) Text(mdbStatus, color = if (mdbStatus == "Schlüssel gültig") Accent2 else Muted, fontSize = 16.sp)
 
     SectionTitle("Untertitel online suchen")
     Field(osKey, { osKey = it; osStatus = "" }, "OpenSubtitles API-Schlüssel")
@@ -1670,18 +1679,21 @@ private fun ApiKeysPage(ctx: Context) {
             if (busy) return@PillButton
             busy = true
             Config.save(ctx, tmdb, omdb)
+            Config.saveMdb(ctx, mdb)
             Config.saveSubs(ctx, osKey, sdKey)
-            tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
+            tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); mdb = Config.ownMdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
             scope.launch {
                 tmdbStatus = if (tmdb.isEmpty()) "" else KeyCheck.tmdb(tmdb) ?: "Schlüssel gültig"
                 omdbStatus = if (omdb.isEmpty()) "" else KeyCheck.omdb(omdb) ?: "Schlüssel gültig"
+                mdbStatus = if (mdb.isEmpty()) "" else KeyCheck.mdblist(mdb) ?: "Schlüssel gültig"
                 osStatus = if (osKey.isEmpty()) "" else KeyCheck.openSubtitles(osKey) ?: "Schlüssel gültig"
                 sdStatus = if (sdKey.isEmpty()) "" else KeyCheck.subdl(sdKey) ?: "Schlüssel gültig"
                 busy = false
             }
         }
-        if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty()) ConfirmPill("Schlüssel entfernen") {
+        if (tmdb.isNotEmpty() || omdb.isNotEmpty() || mdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty()) ConfirmPill("Schlüssel entfernen") {
             tmdb = ""; omdb = ""; tmdbStatus = ""; omdbStatus = ""; Config.save(ctx, "", "")
+            mdb = ""; mdbStatus = ""; Config.saveMdb(ctx, "")
             osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
         }
     }
@@ -1689,7 +1701,7 @@ private fun ApiKeysPage(ctx: Context) {
 
 /**
  * "Enter on phone" for the API keys: reuses the local phone server ([PhoneImport]) with its /keys page.
- * [onKeys] runs on the main thread with the non-blank keys ("tmdb", "omdb", "os", "sd").
+ * [onKeys] runs on the main thread with the non-blank keys ("tmdb", "omdb", "mdb", "os", "sd").
  */
 @Composable
 private fun ApiKeysPhoneEntry(ctx: Context, onKeys: (Map<String, String>) -> Unit) {

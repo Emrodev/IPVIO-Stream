@@ -21,7 +21,7 @@ Connecting Trakt is optional and off until you do it in *Settings > Import & Tra
 
 ## Other services
 
-Metadata services (TMDB, OMDb, subtitle services) are only used with keys you enter yourself, and receive the titles you look up. Your playlist provider receives the requests needed to play and list content. The app checks GitHub for updates.
+Metadata services (TMDB, OMDb, MDBList, subtitle services) are only used with keys you enter yourself, and receive the titles you look up. Your playlist provider receives the requests needed to play and list content. The app checks GitHub for updates.
 
 ## Contact
 

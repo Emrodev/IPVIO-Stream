@@ -168,6 +168,7 @@ The app ships **without any API keys**. You can add your own free keys under **S
 |---|---|---|
 | TMDB | posters, descriptions in your language, cast, trailers, automatic genres, episode info, similar titles | free, see below |
 | OMDb | IMDb and Rotten Tomatoes ratings | free, see below |
+| MDBList | lists and ratings (key is stored; not used yet) | free, key from mdblist.com > settings |
 | SubDL | online subtitle search | free, see [docs/SUBTITLES.md](docs/SUBTITLES.md) |
 | OpenSubtitles | online subtitle search (limited free access) | see [docs/SUBTITLES.md](docs/SUBTITLES.md) |
 | TheIntroDB | intro, recap and credits times | no key needed |
