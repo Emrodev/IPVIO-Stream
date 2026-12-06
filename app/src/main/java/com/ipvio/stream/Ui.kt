@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -131,6 +132,10 @@ object DS {
     val RadiusPanel = 22.dp
     /** T-113: badges (LIVE, 4K, rating, list). */
     val RadiusBadge = 6.dp
+    /** T-140: list buttons ([ListButton]) and the mode choice of the Add playlist screen. */
+    val RadiusButton = 8.dp
+    /** T-140: height of a list button. */
+    val ButtonHeight = 52.dp
     /** T-113: buttons, tabs, filter pills (percent of the height, i.e. fully round ends). */
     const val RadiusPillPercent = 50
 
@@ -251,6 +256,40 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
 }
 
 /**
+ * T-140: list button, the maintainer's pick "D" from the button drafts: a dark row (the same white overlay as a field), the
+ * label on the left, a chevron on the right, the same height everywhere. [primary] marks the main action of a screen with the
+ * accent colour (dark ink). Focus is white with dark ink; a primary button keeps its fill and gets the white ring instead,
+ * so it stays recognisable while focused. [chevron] = false puts the label on the left without an arrow (for switches and
+ * small actions); [center] centres the label (buttons that stand side by side).
+ */
+@Composable
+fun ListButton(
+    text: String, modifier: Modifier = Modifier, primary: Boolean = false, chevron: Boolean = true,
+    center: Boolean = false, onClick: () -> Unit
+) {
+    var f by remember { mutableStateOf(false) }
+    val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "listBtn")
+    val shape = RoundedCornerShape(DS.RadiusButton)
+    val fill = if (primary) Accent1 else if (f) DS.FocusFill else DS.Overlay1
+    val ink = if (primary || f) DS.FocusInk else Color.White
+    androidx.compose.foundation.layout.Row(
+        modifier.graphicsLayer { scaleX = sc; scaleY = sc }
+            .focusRing(f && primary, DS.RadiusButton)
+            .clip(shape).background(fill)
+            .onFocusChanged { f = it.isFocused }
+            .clickable(onClick = onClick)
+            .heightIn(min = DS.ButtonHeight)
+            .padding(horizontal = if (center) 12.dp else 22.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (center) androidx.compose.foundation.layout.Arrangement.Center else androidx.compose.foundation.layout.Arrangement.SpaceBetween
+    ) {
+        Text(text, color = ink, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold,
+            modifier = if (center) Modifier else Modifier.weight(1f))
+        if (chevron && !center) AppIcon(AIcon.Right, ink, size = 18.dp)
+    }
+}
+
+/**
  * Text field for remote-control use: focus only highlights the field, OK (or a tap) starts editing and opens the
  * keyboard. While editing, Up/Down leave the field; Done closes the keyboard and returns to the highlighted state.
  */
@@ -340,7 +379,10 @@ fun Field(
 }
 
 /** T-113: white ring with a gap around a focused input field, drawn outside the bounds (no layout change). */
-private fun Modifier.fieldRing(focused: Boolean): Modifier = drawWithContent {
+private fun Modifier.fieldRing(focused: Boolean): Modifier = focusRing(focused, DS.RadiusField)
+
+/** White ring with a small gap, drawn outside the element so the layout does not move (DESIGN.md 3). */
+internal fun Modifier.focusRing(focused: Boolean, radius: Dp): Modifier = drawWithContent {
     drawContent()
     if (!focused) return@drawWithContent
     val w = DS.FieldRing.toPx()
@@ -348,7 +390,7 @@ private fun Modifier.fieldRing(focused: Boolean): Modifier = drawWithContent {
     drawRoundRect(
         Color.White, topLeft = androidx.compose.ui.geometry.Offset(-out, -out),
         size = androidx.compose.ui.geometry.Size(size.width + 2 * out, size.height + 2 * out),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(DS.RadiusField.toPx() + out),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx() + out),
         style = Stroke(w)
     )
 }

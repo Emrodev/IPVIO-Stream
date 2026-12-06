@@ -212,7 +212,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     // Step 1: the other ways
                     Column(
                         // Padding in the scroll area: the focused button is enlarged and must not be cut off
-                        Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+                        Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -220,15 +220,15 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                             Text("IPVIO", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
-                        FocusButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { manual = true }
-                        FocusButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth()) {
+                        ListButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { manual = true }
+                        ListButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth()) {
                             try { pickBackup.launch(arrayOf("*/*")) }
                             catch (e: Exception) { needPhone(PhoneHelp.BACKUP) }
                         }
                         // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
                         // Settings then offer "Playlist hinzufügen" to leave it.
-                        if (canCancel) FocusButton("Abbrechen", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); onDone() }
-                        else FocusButton("Weiter ohne Playlist", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
+                        if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); onDone() }
+                        else ListButton("Weiter ohne Playlist", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
                         PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
                         // Many new users ask which link to enter: say clearly that the app brings no content of its own
                         Column(
@@ -247,33 +247,31 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     // Step 2: manual entry. One column of fields for the chosen mode; the rarely needed ones sit behind "Advanced"
                     var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank()) }
                     Column(
-                        Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+                        Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             BrandMark(Modifier.size(36.dp))
                             Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ModeTab("M3U-Link", !xtream && !stalker, Modifier.focusRequester(manualFocus)) { xtream = false; stalker = false }
-                            ModeTab("Xtream-Login", xtream && !stalker) { xtream = true; stalker = false }
-                            ModeTab("Stalker-Portal", stalker) { stalker = true; xtream = false }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ModeTab("M3U-Link", !xtream && !stalker, Modifier.weight(1f).focusRequester(manualFocus)) { xtream = false; stalker = false }
+                            ModeTab("Xtream-Login", xtream && !stalker, Modifier.weight(1f)) { xtream = true; stalker = false }
+                            ModeTab("Stalker-Portal", stalker, Modifier.weight(1f)) { stalker = true; xtream = false }
                         }
                         if (stalker) {
                             Field(portal, { portal = it }, "Portal-Adresse (z. B. http://portal.tld:8080/c/)")
                             Field(mac, { mac = it }, "MAC-Adresse")
                         } else if (!xtream) {
                             Field(url, { url = it }, "http://…/playlist.m3u")
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                FocusButton("Aus Zwischenablage einfügen") {
-                                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    cm.primaryClip?.getItemAt(0)?.text?.let { url = it.toString() }
-                                }
-                                // Round 20: M3U file from the device (USB stick, Downloads …); without a file picker the phone page takes over
-                                FocusButton("Datei vom Gerät") {
-                                    try { pickFile.launch(arrayOf("*/*")) }
-                                    catch (e: Exception) { needPhone(PhoneHelp.PLAYLIST) }
-                                }
+                            ListButton("Aus Zwischenablage einfügen", Modifier.fillMaxWidth(), chevron = false) {
+                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.primaryClip?.getItemAt(0)?.text?.let { url = it.toString() }
+                            }
+                            // Round 20: M3U file from the device (USB stick, Downloads …); without a file picker the phone page takes over
+                            ListButton("Datei vom Gerät", Modifier.fillMaxWidth(), chevron = false) {
+                                try { pickFile.launch(arrayOf("*/*")) }
+                                catch (e: Exception) { needPhone(PhoneHelp.PLAYLIST) }
                             }
                         } else {
                             Field(host, { host = it }, "Server (z. B. http://server.tld:8080)")
@@ -288,27 +286,28 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                                 Field(devId, { devId = it }, "Device ID (optional)")
                                 Field(devId2, { devId2 = it }, "Device ID 2 (optional)")
                                 Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
-                                FocusButton("STB $stbModel") { stbModel = StalkerModelLogic.next(stbModel) }
+                                ListButton("STB $stbModel", Modifier.fillMaxWidth(), chevron = false) { stbModel = StalkerModelLogic.next(stbModel) }
                             } else {
-                                FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC")) { nativeUa = !nativeUa }
+                                ListButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), Modifier.fillMaxWidth(), chevron = false) { nativeUa = !nativeUa }
                             }
                             if (xtream && !stalker) {
                                 BackupFields(backups)
-                                FocusButton("+ Backup-Server") { backups.add("") }
+                                ListButton("+ Backup-Server", Modifier.fillMaxWidth(), chevron = false) { backups.add("") }
                                 Text(BACKUP_HINT, color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                             }
                         }
                         PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FocusButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", primary = true) { startLoad(false) }
-                            if (tooBig && !PlaylistStore.loading) FocusButton("Sprachen wählen", primary = true) { startLoad(true) }
+                        // The main action stands alone and in the accent colour; the others sit below it, side by side
+                        ListButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", Modifier.fillMaxWidth(), primary = true, center = true) { startLoad(false) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             // The button says what a press does: open the expert fields, or go back to the simple ones
-                            FocusButton(if (advanced) "Einfach" else "Erweitert") { advanced = !advanced }
-                            FocusButton("Zurück") { manual = false }
+                            ListButton(if (advanced) "Einfach" else "Erweitert", Modifier.weight(1f), center = true) { advanced = !advanced }
+                            ListButton("Zurück", Modifier.weight(1f), center = true) { manual = false }
                         }
+                        if (tooBig && !PlaylistStore.loading) ListButton("Sprachen wählen", Modifier.fillMaxWidth(), center = true) { startLoad(true) }
                     }
                 }
-                PhoneCardTv(Modifier.weight(0.95f).padding(vertical = 12.dp), phoneAddress, receiver.code)
+                PhoneCardTv(Modifier.weight(0.85f).padding(vertical = 12.dp), phoneAddress, receiver.code)
             }
         }
         phoneHelp?.let { kind ->
@@ -591,20 +590,20 @@ private fun PhoneCardTv(modifier: Modifier, address: String?, code: String) {
 @Composable
 private fun ModeTab(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "modeTab")
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
-    val c = buttonColors(f, false)
+    val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "modeTab")
+    val shape = RoundedCornerShape(DS.RadiusButton)
+    val ink = if (f) DS.FocusInk else Color.White
     Row(
         modifier.graphicsLayer { scaleX = sc; scaleY = sc }
-            .clip(shape).background(c.bg).border(DS.Line, c.line, shape)
+            .clip(shape).background(if (f) DS.FocusFill else DS.Overlay1)
             .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .heightIn(min = DS.ButtonHeight).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.Center
     ) {
-        // The dot is always there (transparent when not chosen), so the pill does not change its width
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (!selected) Color.Transparent else if (f) DS.FocusInk else Accent1))
-        Text(text, color = c.text, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold)
+        // The dot is always there (transparent when not chosen), so the text does not move when the choice changes
+        Box(Modifier.padding(end = 8.dp).size(7.dp).clip(CircleShape).background(if (!selected) Color.Transparent else if (f) DS.FocusInk else Accent1))
+        Text(text, color = ink, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
