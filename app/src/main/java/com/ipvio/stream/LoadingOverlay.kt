@@ -121,14 +121,9 @@ fun PlaylistLoadingOverlay() {
             Crossfade(PlaylistStore.phase, animationSpec = tween(if (moving) 450 else 0), label = "phase") { p ->
                 Text(p, color = Muted, fontSize = DS.TextLead)
             }
-            // T-137: counts of the entries loaded so far, from the lists the app already holds (updated every 5 s)
-            val counts = remember(now / 5000L) {
-                val ch = PlaylistStore.channels
-                intArrayOf(ch.count { it.kind == Kind.LIVE }, ch.count { it.kind == Kind.MOVIE }, ch.count { it.kind == Kind.SERIES })
-            }
-            val countLine = listOf(counts[0] to "Sender", counts[1] to "Filme", counts[2] to "Serien")
-                .filter { it.first > 0 }
-                .joinToString("  ·  ") { NumberFormat.getIntegerInstance(Locale.getDefault()).format(it.first) + " " + Lang.tr(it.second) }
+            // T-137/T-140: one total of the entries loaded so far, from the lists the app already holds (updated every 5 s)
+            val total = remember(now / 5000L) { PlaylistStore.channels.size }
+            val countLine = if (total > 0) NumberFormat.getIntegerInstance(Locale.getDefault()).format(total) + " " + Lang.tr("Einträge geladen") else ""
             if (countLine.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 Text(countLine, color = Muted, fontSize = DS.TextLead)

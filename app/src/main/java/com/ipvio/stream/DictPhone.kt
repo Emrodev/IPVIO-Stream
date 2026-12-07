@@ -5,6 +5,7 @@ package com.ipvio.stream
 // languages fall back to English as with DictPm). Polish rows: DictPl9.
 val DictPhone = """
 Einfach¦Simple
+Einträge geladen¦Entries loaded
 Auf diesem Gerät gibt es keine Dateiauswahl. Öffne diese Adresse auf dem Handy und spiele dort die Sicherung ein.¦This device has no file picker. Open this address on your phone and restore the backup there.
 Auf diesem Gerät gibt es keine Dateiauswahl. Öffne diese Adresse auf dem Handy und lade dort die Playlist-Datei hoch.¦This device has no file picker. Open this address on your phone and upload the playlist file there.
 Manuell eingeben¦Enter manually
