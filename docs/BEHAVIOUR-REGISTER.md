@@ -675,7 +675,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-084 Season numbers and download ring (T-127)
 
 - Expected: the season list on a series page shows round numbers; Right or OK on a number shows that season and jumps to its first episode, Left from the episodes returns to the numbers. The download list shows a filling ring in front of the status while a download runs or is paused.
-- Marker: `private fun SeasonEntry(season: Int, selected: Boolean, modifier: Modifier, onRight: () -> Unit)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `// Serien-Detail (B-135): playback options` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `fun ProgressRing(fraction: Float` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
 - Test steps: see `docs/tasks/T-127-design-stage-c-seasons-ring.md`.
 - Status: not device tested.
@@ -684,7 +684,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Expected: the screen margin test draws red corner marks at the picture edge and white corner marks with a green dot at the safe frame; the arrow keys still change the margin and OK saves. The phone card on the add playlist screen has the QR code on the left (focusable, OK opens the big QR) and the steps on the right.
 - Marker: `// T-128 (DESIGN.md 4.6): corners only. Outer edge of the picture: four red corner marks` in `app/src/main/java/com/ipvio/stream/FitCalibration.kt`
-- Marker: `// T-128 (DESIGN.md 4.6): QR code on the left, the steps on the right.` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `// Layout: the QR code sits on top, the steps and the address run underneath` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Test steps: see `docs/tasks/T-128-design-stage-c-calibration-pairing.md`.
 - Status: not device tested.
 
@@ -714,12 +714,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-089 Loading screen: turning emblem and entry counts (T-137)
 
-- Expected: on the loading screen the neon emblem turns slowly (one turn in 12 s) and stays still with "Motion: off". The bold "IPVIO" wordmark stands beside it, not under it. Below the status text a line shows the counts loaded so far ("N Sender · N Filme · N Serien"); a count of 0 is left out. The remote is centred in the ring in the emblem and in the lockup image.
+- Expected: on the loading screen the neon emblem turns slowly (one turn in 12 s) and stays still with "Motion: off". The bold "IPVIO" wordmark stands beside it, not under it. Below the status text a line shows one total of the entries loaded so far ("N entries loaded", T-140; before: separate counts for channels, movies and series). The remote is centred in the ring in the emblem and in the lockup image.
 - Marker: `val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(12000, easing = LinearEasing)), label = "spin")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `BrandMark(Modifier.size(96.dp).rotate(if (moving) spin else 0f))` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `fun BrandWordmark(modifier: Modifier = Modifier)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
 - Marker: `rc = (512, 512)` in `docs/brand/make_neon_logo.py`
-- Test steps (not device tested): 1. Start a playlist load: the emblem turns slowly, the wordmark sits to its right. 2. Settings > View > Motion off: the emblem stays still. 3. While the list loads, the counts line shows channels, movies and series and grows every few seconds; with a list of only live TV only "N Sender" shows. 4. Check on a 1080p TV that the emblem is sharp and the remote sits in the middle of the ring.
+- Test steps (not device tested): 1. Start a playlist load: the emblem turns slowly, the wordmark sits to its right. 2. Settings > View > Motion off: the emblem stays still. 3. While the list loads, one total line ("N entries loaded") grows every few seconds. 4. Check on a 1080p TV that the emblem is sharp and the remote sits in the middle of the ring.
 
 ### B-090 Language from the script of a category name (T-109a)
 
@@ -793,3 +793,352 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `I18nCore.CODES.indexOf("he"), DictHe1` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps: see `docs/tasks/T-142-hebrew-app-language.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-099 Add Playlist on TV: two steps, the phone first (T-140 step 3)
+
+- Expected (TV only; tablet and phone keep the old one-screen layout until T-140 step 4): step 1 shows the large QR code (220 dp) with the address and the code, the line "Waiting for your phone …", and on the left the buttons "Enter manually", "Restore backup from another device" and "Continue without playlist" (or "Cancel" when a playlist already exists). Focus starts on "Enter manually". Step 2 (manual entry) shows three mode choices (M3U link, Xtream-Login, Stalker portal; the chosen one has a dot) and only the fields of that mode; "Advanced" opens the user agent ("Identifier: VLC"), the box model (Stalker) and the backup servers (Xtream); "Add" adds, "Back" returns to step 1. Back in step 2 returns to step 1; Back in step 1 cancels only when a playlist already exists. An interrupted entry opens step 2 with its fields filled in. A login sent from the phone fills the fields, switches to step 2 and starts loading as before. The screen is no longer shrunk (no density override on TV); the notice "Good to know" is unchanged and sits at the bottom of the left column.
+- Marker: `object AddPlaylistStepLogic` in `app/src/main/java/com/ipvio/stream/AddPlaylistStepLogic.kt`
+- Marker: `private fun PhoneCardTv(` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `private fun ModeTab(` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. First start (no playlist): step 1 shows, focus on "Enter manually", QR on the right is readable from the sofa; the phone page opens from the QR and sends a login: loading starts. 2. OK on "Enter manually": step 2; M3U, Xtream and Stalker each show only their fields; the chosen mode has a dot. 3. Xtream: "Advanced" shows the user agent, "+ Backup-Server" and its hint; "Add" with a wrong login shows the error under the fields. 4. Back in step 2: step 1, not the home screen; Back in step 1 does nothing (no playlist yet). 5. Add a playlist, then Settings > Playlists > add another: step 1 shows "Cancel"; Back and Cancel return to the app. 6. Kill the app while a list loads, reopen: step 2 with the fields filled in, loading resumes. 7. "Restore a backup" and "Continue without playlist" work as before. 8. Compare the text size with the old build: hints and notice are larger.
+- Also (T-140, maintainer decision): the "Check for updates" card of the first start is gone, so nothing covers the QR code or the phone code on step 1. All buttons of the TV screen have one size and the phone card starts at the same height as the left column. Test step: first start without a playlist: no card appears over the phone code; Settings still has "Check for updates automatically".
+- Also (T-140, maintainer request): step 2 keeps the phone card on the right and shows all fields in one column; the eye inside the password field toggles the password (focusable, white round fill); "Advanced" turns into "Simple" while the expert fields are open; Stalker serial number and device IDs sit behind "Advanced". On a device without a file picker, "Restore backup from another device" and "File from device" open a window with the QR code and address of the phone page; the phone main page then links to "Upload backup" (`/restore`, a page that only restores, with the code from the TV; no download of a backup on this screen).
+- Marker: `"GET /restore" -> if (restore != null)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `private fun EyeToggle(` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Step 2, Xtream: the eye at the right end of the password field shows and hides the password; Right from the field reaches the eye. 2. "Advanced" opens fields and the button reads "Simple"; "Simple" closes them. 3. Stalker: serial number and device IDs only under "Advanced". 4. Step 1, "Restore backup from another device": a window with a QR code; scan it, the phone page shows "Upload backup"; choose a backup JSON, enter the code from the TV: the app restarts with the data. 5. The same with "File from device" (M3U mode): upload a playlist file from the phone. 6. Without Wi-Fi the error text about the missing connection shows instead of the window.
+- Also (T-140, maintainer pick "D" of the button drafts): on the TV Add playlist screen all buttons are `ListButton` rows (dark row, label left, arrow right, minimum height 52 dp). The main action ("Enter manually" in step 1, "Add" in step 2) is filled with the accent colour; focused, it keeps its fill and gets a white ring. All other buttons turn white with dark text when focused. Step 2: "Add" stands alone full width, "Advanced" / "Simple" and "Back" sit side by side below it, "Choose languages" below that when offered.
+- Marker: `fun ListButton(` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Test steps (**not device tested**, Fire TV): 1. Step 1: "Enter manually" is green, the other rows dark with an arrow, all the same height and width. 2. Move focus over the rows: a dark row turns white; "Enter manually" stays green with a white ring. 3. Step 2: the three modes are equal thirds, no text cut off; "Add" is green and full width; "Advanced" and "Back" below it side by side. 4. Long labels ("Restore backup from another device") wrap inside the row instead of being cut.
+
+### B-100 Loading screen: more readable, no quotes or sayings (T-140)
+
+- Expected: the loading screen keeps its calm centred layout (turning emblem, wordmark, status text, counts, progress bar). Texts are larger and brighter (status text and counts 15 sp or more, hints and the footer line clearly readable), the progress bar is wider and thicker. The quotes (from 5 minutes) and sayings (from 10 minutes) no longer appear, however long the load takes. From 15 minutes the hint about the language selection still appears with two list buttons ("Choose languages" main action, "Keep waiting"). Removal approved by the maintainer.
+- Marker: `val showHint = LoadFun.stage(elapsed) >= 3 && !hintClosed && !PlaylistStore.askRequested` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `ListButton("Sprachen wählen", Modifier.weight(1f).focusRequester(first), primary = true, center = true)` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Test steps (**not device tested**, Fire TV): 1. Start a playlist load: the text is easy to read from the sofa, the bar is clearly visible. 2. Let a slow load run past 5 and 10 minutes: no quote or saying appears. 3. Past 15 minutes: the language hint shows two rows side by side; OK on "Choose languages" opens the picker, "Keep waiting" closes the hint. 4. Back twice cancels within a second or two, also while the counts of an Xtream login are still loading (reported: nothing happened); the Add playlist screen comes back with the message that loading was cancelled.
+- Marker: `runCatching { client.dispatcher.cancelAll() }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+
+### B-102 Buttons are pills; data-removing actions have a red outline (design decisions, 7 Dec 2026)
+
+- Expected: list buttons (`ListButton`, e.g. the Add playlist buttons) are full pills; the mode tabs of the Add playlist screen are pills too. A focused button turns white with dark text (unchanged). A data-removing action (`ConfirmPill`, default) shows a red outline and red text at rest; the first press asks "Wirklich? OK zum Bestätigen" (the question expires after 4 s), the second press runs it. "Verschieben und neu starten" (download folder) keeps the normal outline. The load-error screen of the home screen shows a warning icon in an outline circle above the text instead of the brand mark. No radius 8 dp is left in the app.
+- Marker: `fun ListButton(` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `val redAtRest = danger && !light && !f` in `app/src/main/java/com/ipvio/stream/Components.kt`
+- Marker: `fun ConfirmPill(label: String, danger: Boolean = true` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `"Verschieben und neu starten", danger = false` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Marker: `Modifier.size(72.dp).clip(RoundedCornerShape(DS.RadiusPillPercent))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Add playlist (TV, step 1 and 2): buttons are pills, the main action is green at rest, focus turns any button white. 2. Settings > Playlists > delete a playlist: the "Delete" button is red-outlined; OK once asks "Wirklich?", OK again deletes. 3. Settings > Downloads > move folder: the button is not red. 4. Home with no network (wrong playlist address): the error text has a warning icon in a circle above it; "Try again" still works.
+- Status: not device tested. Code only; no build here (CLAUDE.md section 3).
+
+### B-103 Switch and select rows are pills; poster and landscape cards grow to 1.04 on focus (UI loop, queue A1, A3, A12)
+
+- Expected: switch rows (`ToggleRow`) and selection rows (`SelectRow`) have the full pill shape. Poster and landscape cards on focus scale to 1.04 with the existing white 4 dp frame. Focus colour unchanged (white).
+- Marker: `// B-132: switch rows are rectangles` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `focusScale(1.04f) else 1f, focusTween(), label = "ptile")` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `focusScale(1.04f) else 1f, focusTween(), label = "land")` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings: a switch row and a selection row are pills; focus turns them white. 2. Home: move across a poster row and a landscape row; the focused card grows only slightly.
+- Status: not device tested. Code only; no build here.
+
+### B-104 New-episode badge is outline-only (UI loop, queue C14)
+
+- Expected: the "Neue Folge" badge on a series poster (a favourite series with a new episode) is an outline badge with the sparkle icon, no filled background.
+- Marker: `Badge("Neue Folge", fg = Accent2, icon = AIcon.Sparkle)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps (**not device tested**, Fire TV): 1. Favourite a series that has a new episode (or use the bell test data). 2. Home row: the badge is outlined, not filled; the text stays readable.
+- Status: not device tested. Code only; no build here.
+
+### B-105 Filter tiles are pills; TLS consent dialog uses the 22 dp panel radius (UI loop, queue C7, B9)
+
+- Expected: the filter tiles (`FilterTile`, with the arrow for the drop-down) are full pills. The TLS consent dialog has the same 22 dp corner as the other dialogs.
+- Marker: `// B-132: filter tiles are rectangles` in `app/src/main/java/com/ipvio/stream/Dropdown.kt` (inside `FilterTile`, line 81)
+- Marker: `Modifier.width(720.dp).clip(RoundedCornerShape(DS.RadiusPanel))` in `app/src/main/java/com/ipvio/stream/TlsConsentDialog.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Movies > filter tiles: pills with the arrow; focus turns white. 2. Settings that show the TLS consent dialog: the corners match the other dialogs.
+- Status: not device tested. Code only; no build here.
+
+### B-106 Demo mode shows an outline DEMO badge on the home screen (UI loop, queue C4)
+
+- Expected: when the app runs in demo mode ("Continue without playlist"), the home screen shows an outline badge "DEMO" in the top right corner. Outside demo mode nothing is shown.
+- Marker: `if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(18), end = dpx(24)), contentAlignment = Alignment.TopEnd) { Badge("DEMO", fg = Accent2) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Add playlist > "Continue without playlist": the home screen shows the outlined DEMO badge top right. 2. Add a real playlist: the badge is gone.
+- Status: not device tested. Code only; no build here.
+
+### B-107 Person photos in the cast row: white focus ring (UI loop, queue C1)
+
+- Expected: the round person photo in the cast row keeps its circle; on focus its ring is white (was accent), like every other focus.
+- Marker: `.border(3.dp, if (f) DS.FocusFill else Color.Transparent, CircleShape),` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
+- Test steps (**not device tested**, Fire TV): 1. Detail page of a movie with cast: move focus along the cast row; the ring is white.
+- Status: not device tested. Code only; no build here.
+
+### B-108 Small text is 15 sp in all screens outside the player (UI loop, queue B13, C30)
+
+- Expected: texts that were 12, 13 or 14 sp are 15 sp on every screen outside the player (settings, sport, browse, detail, add playlist, loading, downloads, drive, view settings and others). Player screens (`Player*.kt`, `DualView.kt`, `MultiView.kt`) are unchanged.
+- Marker: `fontSize = 15.sp` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `fontSize = 15.sp` in `app/src/main/java/com/ipvio/stream/SportTab.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings: all hints and labels are 15 sp; check that no line is cut off. 2. Sport hub and sport table: text fits in the cards. 3. Add playlist and loading screen: text fits. 4. Player: unchanged.
+- Status: not device tested. Code only; no build here. Tight layouts may need a second look on the device.
+
+### B-109 Bell and profile share one glass group in the header (UI loop, queue A6)
+
+- Expected: the bell and the profile circle in the top-right header sit in one glass capsule (`DS.Overlay1`, hairline `DS.GlassLine`). Each icon keeps its own white focus circle; the focus order and the profile focus request are unchanged. The View button, the playlist button and the clock stay outside the group.
+- Marker: `// A6: bell and profile share one glass group` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home screen: the bell and profile look like one capsule at rest. 2. Move focus with the remote: bell, then profile; each shows the white circle, and the capsule does not move. 3. Open the bell list and the profile: both still open. 4. With several playlists and the clock on: the header row still fits on one line.
+- Status: not device tested. Code only; no build here.
+
+### B-110 Home rows show an arrow at the right edge while more titles follow (UI loop, queue C24)
+
+- Expected: when a home row can scroll further to the right, a round dark button with an arrow sits at the right edge of the row. It disappears at the end of the row. The soft fade is gone.
+- Marker: `// C24: arrow at the row edge` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home screen: a row with more titles than fit shows the arrow at its right edge. 2. Move to the last title: the arrow disappears. 3. Short rows show no arrow. 4. Focus, scrolling and the card expansion work as before.
+- Status: not device tested. Code only; no build here.
+
+### B-111 Channel card without a programme title shows a red dot before "Live" (UI loop, queue C17)
+
+- Expected: a channel card on the home screen without a known programme title shows a red dot and "Live" in the line where the programme would be. The dot is static, not pulsing, so the card does not redraw every frame.
+- Marker: `// C17: red dot plus` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Live TV row on the home screen: a channel without an EPG entry shows the red dot and "Live". 2. A channel with an EPG entry shows the programme title as before. 3. Text and dot fit in the card.
+- Status: not device tested. Code only; no build here.
+
+### B-112 Add playlist on TV: phone pairing has the QR code on the left and the steps on the right (UI loop, queue C22)
+
+- Expected: in the phone card of Add playlist, the QR code sits on top and the text underneath (B-122); the text "Wartet auf das Handy …", the network note, the address and the code sit on the right. Pressing OK on the QR code still opens the large QR dialog. Update: the QR code is 150 dp (as in the phone card T-128) and the gap is 20 dp, so the text column is wide enough to read.
+- Marker: `// Layout: the QR code sits on top, the steps and the address run underneath` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Add playlist on the TV: the QR code is left, the text and address right. 2. The address and the code are fully visible, also on a small TV. 3. OK on the QR code opens the large QR code. 4. Without a network the warning text still shows.
+- Status: not device tested. Code only; no build here.
+
+### B-113 Settings: the phone-open information has an accent stripe and no box (UI loop, queue C16)
+
+- Expected: after "Am Handy öffnen" in Settings > Diagnostics, the information about the address, the QR code and the code sits beside a thin accent stripe on the left. The grey box around it is gone. The text is unchanged.
+- Marker: `// C16: info notice = accent stripe` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings > Diagnostics > "Am Handy öffnen": the stripe shows on the left, no box. 2. The address, the QR code and the code are all visible. 3. Without a Wi-Fi connection the warning text still shows.
+- Status: not device tested. Code only; no build here.
+
+### B-114 Colour choice: each swatch has a small preview pill (UI loop, queue C36)
+
+- Expected: under each colour swatch of the custom colours (Settings > Design) a small pill in the same colour shows the word "Aa" in a matching readable colour. Choosing and focusing work as before.
+- Marker: `// C36: the swatch plus a small app preview` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings > Design > custom colours: each swatch has a pill with "Aa". 2. The pill matches the swatch colour; the "Aa" is readable on dark and light colours. 3. Choosing a colour still applies it. 4. The swatch rows fit the screen.
+- Status: not device tested. Code only; no build here.
+
+### B-115 Phone pages follow the phone's light or dark theme (UI loop, queue C18)
+
+- Expected: the phone pages (remote control, import, edit playlists) keep their dark look when the phone uses the dark theme. With the light theme they use light backgrounds and dark text; the green buttons keep their colours. The routes (`/r`, `/b/CODE`) and their parameters are unchanged.
+- Marker: `@media (prefers-color-scheme: light)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `@media (prefers-color-scheme: light)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `@media (prefers-color-scheme: light)` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
+- Test steps (**not device tested**, phone with light and dark theme): 1. Phone in dark theme: the pages look as before. 2. Phone in light theme: the remote page, the import page and the edit page are light, text is readable, input fields are visible. 3. The green buttons still work. 4. The routes open as before.
+- Status: not device tested. Code only; no build here. The browser tab colour (`theme-color`) stays dark.
+
+### B-116 Player: "IM ARCHIV" in the TV guide is an outline badge (UI loop, queue C2)
+- Marker: `// C2: "IM ARCHIV" is an outline badge` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+
+- Expected: in the TV guide of the player, a show that can be played from the archive shows "IM ARCHIV" as an outline badge with no fill. "JETZT" keeps its accent fill; other statuses keep their translucent fill. The text and the playback are unchanged.
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Live TV, TV guide, a channel with archive: a past show that can be played shows the outline "IM ARCHIV". 2. The current show still shows "JETZT" with the accent fill. 3. Opening the archive show still starts playback from the archive.
+- Status: not device tested. Visual change in a protected file, approved by the maintainer on 2026-12-08 (visual items only).
+
+### B-117 Player: skip and next-episode pills use the theme's glass colour (UI loop, queue C15)
+- Marker: `// C15: glass token of the theme` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Status: not device tested. Approved by the maintainer on 8 Dec 2026 (CLAUDE.md section 6).
+### B-118 Player timeline: 6 dp accent track, no growth on focus; time bubble stays (UI loop, queue A7)
+- Marker: `// A7: the track is 6 dp at rest and on focus` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Status: not device tested. Approved by the maintainer on 8 Dec 2026 (CLAUDE.md section 6).
+### B-119 Settings overview: neutral tiles instead of a coloured gradient per area (UI loop, queue C28)
+
+- Expected: the nine tiles of the Settings overview are neutral dark glass with a hairline border and a 6 dp radius. The icon is in the accent colour on a soft circle. The title, the description and the arrow are white. On focus the tile turns white with dark text and a white frame, as the other tiles do. The per-area colour gradients are gone. Each tile still opens its own page.
+- Marker: `Settings tile: neutral dark glass with a hairline` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings overview: all tiles look the same (neutral), no colour gradients. 2. Move focus across the tiles: the focused tile turns white with dark text. 3. Each tile opens its page; the page numbers are unchanged. 4. The Back button works as before.
+- Status: not device tested. Visual change; the per-area colour gradients were removed in the same change (`catColors`).
+
+### B-109 Changes found in protected player files and in Add playlist (recorded after the fact, 8 Dec 2026)
+
+- Found in the working tree without a register entry. The three player changes were reverted on 8 Dec 2026 (maintainer decision). Add playlist (TV) change kept, plan approval still open for it.
+- PlayerGuide (guide header): the search, now, settings and zoom pills use the compact size (`compact = true`). Found without a register entry; kept by the maintainer's decision. Approved by the maintainer on 8 Dec 2026.
+- Marker: `SmallPill(zoomNames[GuidePrefs.zoom], Modifier.focusRequester(first), compact = true)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Add playlist (TV) (C22): QR code left, steps and address right. Marker: `// Layout: the QR code sits on top, the steps and the address run underneath` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Add playlist (TV) step 1: QR left, steps right, nothing cut off.
+- Status: not device tested. Code only.
+
+### B-120 Settings: one type scale, one page title size, no second frame, 48 dp touch targets (impeccable audit, typeset, layout, polish, harden)
+
+- Expected: all hints in Settings are 15 sp (were 14 sp). Section headings are 26 sp (were 22 sp). The page title is 38 sp on the overview and on every page (pages were 36 sp), and it stays on one line with an ellipsis if the title is too long. The settings content sits directly on the page, without the extra frame around it. The last row of the overview (Reset all and Donate) is set apart from the settings above it. Colour swatches and choice chips are at least 48 dp high.
+- Marker: `// Typeset: hint text is 15 sp` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings overview and any page: the title is the same size on both. 2. Any hint text: 15 sp, nothing cut off. 3. A section heading is larger than before but fits. 4. Focus moves across the rows and chips as before; the swatches and chips are easy to hit on a phone. 5. Settings > Storage or Diagnostics: the long German titles stay on one line.
+- Status: not device tested. Code only; no build here.
+
+### B-121 Colour choice: the "Aa" sample in each swatch is 15 sp (UI loop, impeccable typeset on the settings pages)
+
+- Expected: the small "Aa" pill under each custom colour swatch (Settings > Design) shows its word at 15 sp (was 10 sp) and is 22 dp high. The colour and the choice are unchanged.
+- Marker: `// Typeset: the sample word is 15 sp` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings > Design > custom colours: the "Aa" in each pill is readable from the sofa. 2. The pills do not overlap the next swatch row. 3. Choosing a colour still applies it.
+- Status: not device tested. Code only; no build here.
+
+### B-122 Add playlist: phone cards show the QR code on top and the text underneath (both cards); settings type roles 16/18 sp (UI loop, layout and typeset)
+
+- Expected: in the phone card of Add playlist (the card with the four steps and the first TV card), the QR code is on top and the steps, the address and the code are underneath at full width. Pressing OK on the QR code still opens the large QR dialog. In the settings, row labels and row values are 18 sp (were 17 sp), and the tab labels of the view settings are 16 sp (were 17 sp).
+- Marker: `// Layout: the QR code sits on top, the steps and the address run underneath` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Add playlist, second step with the four steps: the QR code is on top, the steps below it, all lines readable without scrolling sideways. 2. The first TV card: same order (QR, then text). 3. OK on the QR code opens the large QR code. 4. Settings: row labels and values are 18 sp, the view tabs 16 sp; nothing is cut off.
+- Status: not device tested. Code only; no build here.
+
+### B-123 Movies, series, categories, sports, Live TV search: error text, chip labels and touch heights (UI loop, audit and typeset pass)
+
+- Expected: the error text of a category or browse screen is 15 sp (was 11 sp). The search chip labels are 15 sp (were 14 sp). The search rows and the category filter pills are at least 48 dp high (were 30, 42 and 44 dp). The "LIVE" and "JETZT" badges on the home screen are 12 sp (were 10 and 11 sp); they sit on a picture and are the only exception to the 15 sp rule for small text, because they are badges and not running text.
+- Marker: `// Typeset: error text 15 sp` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `// Typeset: chip label 15 sp` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Search: type a word, the chips show 15 sp text and are easy to hit. 2. A category with an error (e.g. no connection): the error text is readable. 3. Home screen: "LIVE" and "JETZT" on the channel cards fit their badges. 4. Browse filter pills: no overlap with the next row.
+- Status: not device tested. Code only; no build here.
+
+### B-124 Sports: long team names and opponent names are cut with an ellipsis, not wrapped (UI loop, layout and polish)
+
+- Expected: in the sports match rows, the team names in the 110 dp columns of the match comparison, the team name with the formation in the lineup, and the opponent in the league list stay on one line and end with "…" when they are too long. Nothing else changes.
+- Marker: `// Layout: a long team name is cut with an ellipsis` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Sports hub: a match with a long team name shows the name on one line, cut with "…". 2. Open a match: the team name and formation are on one line. 3. League page: an opponent with a long name is cut, the time next to it stays visible. 4. Short names are unchanged.
+- Status: not device tested. Code only; no build here.
+
+### B-125 Settings overview in five groups with headings (UI loop, impeccable critique of the hub)
+
+- Expected: the Settings overview has five headings with their tiles below: "Aussehen" (Ansicht, Design und Farbe, Startseite anpassen, Menü), "Wiedergabe" (Player, Ton & Untertitel, Live-TV & Guide, Boomer Mode), "Inhalte" (Genres & Kategorien, Playlists, Import & Trakt, Sports Hub), "Konto" (Profile, API-Schlüssel, Jugendschutz), "System" (Allgemein, Sprache & Region, Speicher, Diagnose). "Über IPVIO Stream", "Alles zurücksetzen" and "Spende" stay at the bottom, set apart (see B-126). Every tile still opens the same page. The focus starts on the top left tile ("Ansicht").
+- Marker: `internal object SettingsGroups` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Open Settings: five headings, all 22 tiles present, footer with Reset all and Donate at the bottom. 2. Focus starts on "Ansicht" (top left). 3. Move down and across each group: focus moves to the next tile, the group headings are not focusable. 4. Open one tile from each group: the right page opens, Back returns to the overview at the same tile. 5. The headings are translated in the app language (they reuse existing translations).
+- Status: not device tested. Code only; no build here.
+
+### B-126 Settings overview: balanced rows, a search field, and the reset tile in danger style (impeccable critique, F1, F2, F4)
+
+- Expected: the groups are balanced: "Aussehen", "Wiedergabe", "Inhalte" and "System" have four tiles each, "Konto" three. "Boomer Mode" is under "Wiedergabe". "Über IPVIO Stream" moved to the footer with "Alles zurücksetzen" and "Spende". A search field "Suche" above the groups filters the tiles by title and subtitle and shows the matches in one list without headings; "Keine Treffer" shows when nothing matches. "Alles zurücksetzen" has a red outline at rest, as the confirm buttons do. Every tile still opens its page.
+- Marker: `// Search in the overview (polish of the hub critique, F1)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings overview: four tiles per row in the first groups, the footer with About, Reset all (red outline) and Donate. 2. Type "Trakt" in the search: only Import & Trakt appears. 3. Type something that matches nothing: "Keine Treffer" appears. 4. Clear the search: the groups come back. 5. Reset all still asks for confirmation. 6. Boomer Mode opens from the Wiedergabe group.
+- Status: not device tested. Code only; no build here.
+
+### B-127 Categories screen (movies and series): page title 38 sp, the source switch is called "Quelle" (impeccable critique and polish)
+
+- Expected: the page title of the categories screen (and the folder name after the dot) is 38 sp, the same size as the Settings titles. The first pill of the toolbar is called "Quelle" (was "Filter"); it switches between the provider categories and the automatic genres. Its options, the sort, the view and the columns work as before.
+- Marker: `// Polish: the switch picks the source of the categories, so it is called "Quelle"` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Movies > Categories: the title is 38 sp and fits on one line. 2. Open a folder: the folder name after the dot is the same size. 3. The first pill reads "Quelle"; switching between "Anbieter-Kategorien" and "Auto-Genres" changes the list. 4. The sort, view and column pills still open and apply.
+- Status: not device tested. Code only; no build here.
+
+### B-128 Page titles of the browse, sports and search screens are 38 sp; a long browse title is cut with an ellipsis (UI loop, typeset pass over the movies, series, sports and Live TV screens)
+
+- Expected: the page title of a category (browse), the sports hub ("Sport"), a sports league page and the search ("Suche") is 38 sp, the same size as the Settings titles and the categories screen (were 26, 34, 34 and 36 sp). A long category name in the browse screen ends with "…" on one line.
+- Marker: `// Typeset: page title 38 sp, as on the categories screen and in Settings` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Open a category: the title is 38 sp on one line; a long name ends with "…". 2. Sports hub: the "Sport" title is the same size as the settings title. 3. Open a league: the league name fits on one line. 4. Search: the "Suche" title is 38 sp and does not overlap the field.
+- Status: not device tested. Code only; no build here.
+
+### B-129 Home and browse: one row heading size (26 sp), 48 dp hero buttons outside the home screen, the browse title yields to its counter (impeccable critique, home and browse screens)
+
+- Expected: the row headings on the home screen ("Weiterschauen" and the other rows) are 26 sp, the same as section headings (were 23 and 25 sp). The hero buttons on the detail and other screens are 48 dp high (were 46 dp). In the browse screen header, a long category title is cut before the counter, the hint and the pills are pushed out.
+- Marker: `// Typeset: row heading 26 sp, the same as section headings` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `// Polish: 48 dp minimum touch height on the other screens` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `// Layout: the title takes the space it needs and is cut` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home: "Weiterschauen" and the other row headings are the same size. 2. Detail page: the buttons are easy to hit, no overlap. 3. Browse with a long category name: the name is cut with "…", the "N Titel" counter and the "Zurück = Filter" hint stay visible.
+- Status: not device tested. Code only; no build here.
+
+### B-130 Settings pages: one heading size, the reset buttons in danger style, profile actions on their own line, error messages in the warning colour, German hints (impeccable critique of the settings pages)
+
+- Expected: the section headings "Untertitel-Stil" (Audio) and "TV-Programm (EPG)" (Live TV) are 26 sp like the other section headings. "Alle Einstellungen zurücksetzen" (Reset) has the red outline at rest. In Profiles, each profile shows its name on one line and its actions on a line underneath, which scrolls sideways when they do not fit. A failed key check on the API page is shown in the warning colour; a valid key stays in the accent colour. The three hints of the filter page, the reset hint and the language hint of the playlist page, and one sentence of the Trakt sign-in are German (they were English).
+- Marker: `// Typeset: section heading like the others (26 sp, SectionTitle)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `// Layout: the name on its own line, the actions underneath` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `// Polish: the hints of this page were English in a German screen` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings > Audio: "Untertitel-Stil" is a section heading. 2. Settings > Live TV: "TV-Programm (EPG)" is a section heading. 3. Settings > Reset: the reset button has a red outline; OK opens the confirmation. 4. Settings > Profiles: each profile shows the name, the buttons underneath; on a narrow screen they scroll sideways. 5. Settings > API keys: enter a wrong key and check it: the message is red, a valid key shows the accent colour. 6. Settings > Filter: all three hints are German.
+- Status: not device tested. Code only; no build here. The small pills (`SmallPill`) are now 48 dp high with 15 sp text by default (see B-131); the player guide and multi view keep the old look.
+
+### B-131 Small pills: 48 dp touch height and 15 sp text by default; the player keeps the old look (decision of the maintainer, delegated)
+
+- Expected: every small pill ("SmallPill", for example "Prüfen", "Umbenennen", "Neu laden", "Wechseln", "Hoch", "Runter") is at least 48 dp high with 15 sp text. The player guide (search, now, settings, zoom, row height, past shows) and the multi view (layout, close) keep the old 14 sp look (`compact = true`), so the protected player looks as before.
+- Marker: `// Decision (B-131): the default is a touch target of 48 dp` in `app/src/main/java/com/ipvio/stream/Components.kt`
+- Marker: `compact = true) { onClose() }` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings: the small pills (Umbenennen, Wechseln, Neu laden, Hoch, Runter) are taller and their text is 15 sp; the rows still fit. 2. Live TV guide in the player: the pills look as before (small). 3. Multi view: the layout and close pills look as before. 4. Profiles: the actions still scroll sideways on a narrow screen.
+- Status: not device tested. Code only; no build here. The protected files only get the `compact = true` argument; no look change there.
+
+### B-132 Pills limited to actions: chips, filters, switch and select rows, tags, small buttons and the toast are rectangles (impeccable critique of the pill shapes)
+
+- Expected: pill shapes (fully round ends) are used only for actions and navigation: the main buttons (PillButton, the list buttons, the hero buttons), the header tabs, the header bell and profile group, the switches and the carousel dots. Everything else has a 12 dp rounded rectangle: the choice chips of the settings and the view popup, the filter pills and tiles (Quelle, Sortierung, Ansicht, Spalten, the sport and browse filters, year chips), the switch and select rows, the small buttons (SmallPill, for example Prüfen, Umbenennen, Neu laden), the mode tabs of Add playlist, the toast and the sports alert, the counter badges and the preview chips of the design page. The search field in the header is a rectangle, like the other input fields.
+- Marker: `// B-132: small buttons are rectangles` in `app/src/main/java/com/ipvio/stream/Components.kt`
+- Marker: `// Pill style reduced (B-132): chips are rectangles` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings: the choice chips and the switch and select rows are rounded rectangles; the main buttons are still pills. 2. Movies > filter: the filter pills (Quelle, Sortierung, Ansicht) are rectangles. 3. Sports hub: the filter and table tags are rectangles and readable. 4. Live TV: the channel chips are rectangles. 5. The toast and the sports alert are rectangles. 6. The focus still turns the element white.
+- Status: not device tested. Code only; no build here. The player is not changed by this entry.
+
+### B-133 Sports hub: the top-level tabs are underlined square tabs, not pills; the league and filter chips below stay chips (UI loop, two levels)
+
+- Expected: the top row of the sports hub (Live, Spiele, Spielplan, Ligen, Teams, and so on) uses square-cornered tabs (6 dp) with an accent underline on the chosen one, not pills. The league and filter chips below stay rounded rectangles (B-132), so the two levels look different. Focus still turns the tab white.
+- Marker: `// B-133: the top-level tabs are TopTab` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `Top-level navigation tab (B-133)` in `app/src/main/java/com/ipvio/stream/TopTab.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Sports hub: the top tabs are square with a thin accent line under the chosen tab. 2. Open a team: the top tabs and the league row below look clearly different. 3. Move focus across the tabs: the focused tab is white with dark text. 4. The chosen tab opens its page as before.
+- Status: not device tested. Code only; no build here.
+
+### B-134 Detail screen (movies and series): one primary action, the other actions are square buttons; names and jumps are chips; cast tabs are tabs (impeccable critique of the detail screen)
+
+- Expected: on the detail page, the primary action ("Abspielen", "Erneut abspielen", "Trailer stoppen") is a pill in the accent colour with dark text. The other actions ("Von vorn", "Meine Liste", "Favorit", "Trailer", "Extern", "Gesehen", "Staffel gesehen", "Als gesehen markieren", "Aus Zuletzt geschaut entfernen") are 12 dp square buttons with a fine outline and white text. Actor names, "Mehr lesen" and "Zu Folge springen" are square chips; "Springen" (the primary jump action) stays a pill. The cast tabs (Alle, Darsteller, Crew) are top-level tabs, and the film/series filter is a chip. The same hero buttons also appear on the home screen.
+- Marker: `// Button hierarchy (B-134)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `// B-134: the cast tabs are top-level tabs` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Open a movie: "Abspielen" is the one accent pill; the other buttons are square outlined buttons. 2. Focus moves across the buttons; the focused one is white. 3. A series: "Gesehen" and "Staffel gesehen" are square; the episode list still works. 4. Cast: the tabs look like tabs, the film/series filter like chips. 5. The home screen hero: "Jetzt ansehen" is the accent pill, the other hero buttons are square.
+- Status: not device tested. Code only; no build here.
+
+### B-135 Series detail: season tabs with progress, one "Gesehen" choice, playback options behind one button, episode numbers with the season, short information line
+
+- Expected: the season list shows square tabs with "Staffel N", the seen and total episodes ("3 / 12") and a thin progress line. The shown season has the accent colour. The "Gesehen" button always opens the choice (this season or the whole series), also when the series has one season. The source, quality and language rows are hidden behind the button "Wiedergabe-Optionen" (and "Optionen ausblenden" when open). An episode row shows "S2 · E4  Title". Above the episode list the line shows the number of episodes of the season ("12 Folgen in dieser Staffel") instead of the navigation help. The "Zu Folge springen" field is unchanged.
+- Marker: `// Serien-Detail (B-135): playback options` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Open a series: the season tabs show "Staffel N", "x / y" and a line; the shown season is in the accent colour. 2. Focus moves between seasons; Right opens the season. 3. "Gesehen" opens the choice even for one season; "Staffel" and "Serie" toggle as before. 4. "Wiedergabe-Optionen" shows and hides the source, quality and language rows; a film with several sources has the same button. 5. Episode rows read "S2 · E4  Title". 6. The line above the episodes shows the episode count. 7. The jump field still works.
+- Status: not device tested. Code only; no build here.
+
+
+### B-136 Home: own row "Zuletzt geschaut · Live TV" with larger channel cards; "Zuletzt geschaut" shows movies and series only
+
+- Expected: "Zuletzt geschaut" lists only movies and series. The new row "Zuletzt geschaut · Live TV" (block "histlive" in the home layout, visible by default; can be moved or hidden in Settings > Startseite anpassen) lists the recently watched live channels with a channel card about 15 % wider and 128 dp high. "Show all" opens Live TV. Other channel rows keep their size.
+- Marker: `fun LiveRecentRow(title: String, list: List<Item>, onOpen: (Item) -> Unit, onAll: () -> Unit)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `"histlive" -> { if (histLiveRow.isNotEmpty())` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `LayoutBlock("histlive", "Zuletzt geschaut · Live TV"` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Watch one live channel and one movie. Home: "Zuletzt geschaut" shows only the movie; "Zuletzt geschaut · Live TV" shows the channel with a larger card. 2. "Show all" on the live row opens Live TV. 3. Settings > Startseite anpassen: the new block can be hidden and moved. 4. "Meine Sender" and "Live TV gerade" keep their size.
+- Status: not device tested. Code only; no build here. Note: the title is German text; translations are open (queue D3).
+
+### B-137 Detail screen (series): season download with the episode picker; quiet description; readable "Down" hint (polish P1, P3, P4)
+
+- Expected: on a series detail page the "Download season" button sits in the row with "Pick episodes" and "Watched" (not in the row with My list, Favorite, Trailer, External). Without a description and with a TMDB key, no "not found" line is shown; without a TMDB key the tip stays. The "Down for details and playback" hint on the big picture is 15 sp in the normal text colour.
+- Marker: `// T-052a / T-055 (polish P1): season download sits with the episode picker` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `// polish P3: without a description and with a TMDB key, nothing is shown` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `// polish P4: readable hint` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Open a series: the row with Pick episodes, Download season and Watched is one row. 2. A series without a description (with a TMDB key): no "not found" line. 3. Big picture: the hint "Down for details and playback" is readable.
+- Status: not device tested. Code only. Translation of the German texts still open (queue D3).
+
+### B-138 Detail screen (movie): the file download sits with the watched buttons (polish P1 for films; P3 and P4 as in B-137)
+
+- Expected: on a movie detail page the "Download" button for the file is in the row with "Mark as watched" and "Remove from recently watched", not in the row with My list, Favorite, Trailer, External. The other polish (quiet description, readable hint) is as in B-137.
+- Marker: `// T-052a: download of a movie file (step 1); polish P1 (film): with the watched buttons` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Open a movie: the download button is in the row with the watched button. 2. The download still starts as before.
+- Status: not device tested. Code only.
+
+### B-139 Detail page inside the category list: no own scroll on focus (jitter fix)
+
+- Expected: a series or movie opened from a category list (embedded detail) no longer jitters when focus moves through the page. The detail page does not scroll itself to the top when the header gets focus, and does not scroll itself to the episodes area when the episodes area gets focus; the list above does the scrolling. The normal series and movie screens are unchanged.
+- Marker: `if (heroFocused && !embedded) repeat(4)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (it.hasFocus && !embedded) scope.launch { listState.animateScrollToItem(EP_PANE) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Categories > Series > open a series with several seasons. Move Up and Down through the header, season list and episodes: no jitter. 2. Series tab > open the same series: unchanged.
+- Status: not device tested. Code only; the jitter was seen on the emulator only as movement between frames, not confirmed on a device.
+
+### B-140 Settings search also finds single settings and shows the page they are on
+
+- Expected: in Settings, the search field matches the tile names and, in addition, single settings by name and search words (for example "Untertitel", "Trailer", "Zeitzone", "PIN"). Each hit is a row "setting · page"; a click opens that page. "Keine Treffer" only when nothing matches.
+- Marker: `val itemHits = SETTING_HITS.filter` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private val SETTING_HITS = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
+- Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
+
+### B-141 TV banner and launcher icon: centred loading-screen mark and wordmark
+
+- Expected: the TV banner shows the mark and the "IPVIO" wordmark (the same images as the loading screen) as one group, centred, about 80 % of the width. The launcher foreground shows the mark alone, centred. The old images are in the working tree backup only; the loading screen images are unchanged.
+- Asset (binary, not checked by behaviour-check): app/src/main/res/drawable/banner.png (640 x 360, centred group)
+- Asset (binary, not checked by behaviour-check): app/src/main/res/drawable/ic_logo_fg.png (432 x 432, centred mark)
+- Test steps (**not device tested**, Fire TV): 1. Launcher: the IPVIO tile shows the mark on black, centred. 2. Launcher banner row: mark and wordmark centred in the tile. 3. Loading screen: unchanged.
+- Status: not device tested. Legacy launcher images (mipmap webp, pre-Android 8) are not regenerated.
+
+### B-142 Texts without a new dictionary entry: existing keys are translated (queue D3)
+
+- Expected: the home row title "Zuletzt geschaut · Live TV" is built from the translated keys "Zuletzt geschaut" and "Live TV". The episode count on the detail page reads "<n> Episoden" (translated word "Episoden") instead of "<n> Folgen in dieser Staffel"; the loading hint uses the key "lade Infos …".
+- Marker: `Lang.tr("Zuletzt geschaut") + " · " + Lang.tr("Live TV")` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `"${eps.size} " + Lang.tr("Episoden")` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**): 1. Switch the app language to English: the row title reads "Recently watched · Live TV", the detail page reads "12 Episodes". 2. German: unchanged.
+- Status: not device tested. No new dictionary keys were added; the block name in the home layout settings still uses the German text.
+
+### B-143 Translations for the texts added in the UI loop (DictUi.kt, all 15 languages)
+
+- Expected: the 23 texts that were missing in the dictionaries (settings search labels, the home layout block description, the sidebar and player labels) are shown in the chosen app language. The settings search row shows "label · page", each part translated on its own. Texts that are identical in all languages (for example "OMDb (IMDb, Rotten Tomatoes)") need no column.
+- Marker: `fun loadUiTexts()` in `app/src/main/java/com/ipvio/stream/DictUi.kt`
+- Marker: `loadUiTexts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Test steps (**not device tested**): 1. Settings: switch the app language to English; search "trailer": the labels read in English, the page name too. 2. Switch to Turkish or Arabic: the same search shows the translated labels. 3. German: unchanged.
+- Status: not device tested. The translations were written by the assistant and need a native speaker's review (queue D3). Remaining German in the app is outside this change.

@@ -93,7 +93,7 @@ fun VodDownloadButton(item: Item, url: String, h: Int) {
                 else -> askNotice = true
             }
         }
-        if (message.isNotEmpty()) Text(message, color = DS.Error, fontSize = 14.sp)
+        if (message.isNotEmpty()) Text(message, color = DS.Error, fontSize = 15.sp)
     }
     if (askNotice) Dialog(onDismissRequest = { askNotice = false }) {
         Column(
@@ -256,8 +256,8 @@ fun DownloadsSettings(ctx: Context) {
     var moveMsg by remember { mutableStateOf<String?>(null) }
     SelectRow("Speicherort der Downloads", labels[chosen], labels, chosen) { i -> chosen = i; moveMsg = null }
     if (chosen != current) {
-        Text("Die Downloads werden an den neuen Ort verschoben. Danach startet die App neu.", color = Muted, fontSize = 13.sp)
-        ConfirmPill(if (moving) "Verschiebe …" else "Verschieben und neu starten") {
+        Text("Die Downloads werden an den neuen Ort verschoben. Danach startet die App neu.", color = Muted, fontSize = 15.sp)
+        ConfirmPill(if (moving) "Verschiebe …" else "Verschieben und neu starten", danger = false) {
             if (!moving) {
                 moving = true
                 scope.launch {
@@ -268,13 +268,13 @@ fun DownloadsSettings(ctx: Context) {
             }
         }
     }
-    moveMsg?.let { Text(it, color = DS.Error, fontSize = 14.sp) }
+    moveMsg?.let { Text(it, color = DS.Error, fontSize = 15.sp) }
     SelectRow("Automatisch löschen", if (autoIdx == 0) "Aus" else Lang.tr("{0} Tage").replace("{0}", dayChoices[autoIdx].toString()),
         listOf("Aus", "14 Tage", "30 Tage", "90 Tage"), autoIdx, active = autoIdx > 0) { i ->
         autoIdx = i
         DownloadStore.setAutoDeleteDays(ctx, dayChoices[i])
     }
-    Text("Nicht genutzte Downloads werden nach der gewählten Zeit gelöscht. Als genutzt gilt der Tag, an dem du den Download zuletzt abgespielt hast.", color = Muted, fontSize = 13.sp)
+    Text("Nicht genutzte Downloads werden nach der gewählten Zeit gelöscht. Als genutzt gilt der Tag, an dem du den Download zuletzt abgespielt hast.", color = Muted, fontSize = 15.sp)
     ToggleRow("Nur im WLAN laden", "Downloads warten, wenn kein ungemessenes Netz (WLAN oder Ethernet) da ist.", wifi) {
         wifi = it
         DownloadStore.setWifiOnly(ctx, it)
@@ -309,7 +309,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Column(Modifier.width(420.dp)) {
                             Text(raw = true, text = key, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Text(list.size.toString() + " · " + SettingsLogic.fmtBytes(list.sumOf { it.bytes }), color = Muted, fontSize = 13.sp)
+                            Text(list.size.toString() + " · " + SettingsLogic.fmtBytes(list.sumOf { it.bytes }), color = Muted, fontSize = 15.sp)
                         }
                         PillButton("Folgen anzeigen", light = true) { openKey = key }
                     }
@@ -328,7 +328,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
             }
         }
     }
-    Text("Die Dateien liegen auf diesem Gerät. Löschen gibt den Speicher frei.", color = Muted, fontSize = 13.sp)
+    Text("Die Dateien liegen auf diesem Gerät. Löschen gibt den Speicher frei.", color = Muted, fontSize = 15.sp)
 }
 
 /** One download: title, state and size, with its actions. */
@@ -351,7 +351,7 @@ private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((Download
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // T-127 (DESIGN.md 4.5): ring that fills while it loads or is paused
                 if (r.state == DownloadState.DOWNLOADING || r.state == DownloadState.STOPPED) ProgressRing(r.percent / 100f, ringSize = 18.dp)
-                Text(status + "  ·  " + SettingsLogic.fmtBytes(r.bytes), color = Muted, fontSize = 13.sp)
+                Text(status + "  ·  " + SettingsLogic.fmtBytes(r.bytes), color = Muted, fontSize = 15.sp)
             }
         }
         // Queue actions. Pause and resume are one button (same place in the row), so the focus stays on it when the label changes

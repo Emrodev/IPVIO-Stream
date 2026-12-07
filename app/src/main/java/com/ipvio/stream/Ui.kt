@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -131,6 +132,8 @@ object DS {
     val RadiusPanel = 22.dp
     /** T-113: badges (LIVE, 4K, rating, list). */
     val RadiusBadge = 6.dp
+    /** T-140: height of a list button. */
+    val ButtonHeight = 52.dp
     /** T-113: buttons, tabs, filter pills (percent of the height, i.e. fully round ends). */
     const val RadiusPillPercent = 50
 
@@ -152,6 +155,25 @@ object DS {
     val TextSmall = 14.sp
     val TextBody = 16.sp
     val TextLead = 18.sp
+    /** T-140: small text (meta, hints) at the DESIGN.md size 15 sp, and the section heading size 26 sp. */
+    val TextHint = 15.sp
+    val TextSection = 26.sp
+
+    /** T-147 step 1: colours of one Home quick tile (gradient top and bottom, icon). Values as before. */
+    class TileTone(val top: Color, val bottom: Color, val icon: Color)
+    /** Home quick tile "Live TV". */
+    val TileLive = TileTone(Color(0xFF6B3A0E), Color(0xFF2B1708), Color(0xFFF59E0B))
+    /** Home quick tile "Filme". */
+    val TileMovies = TileTone(Color(0xFF1E3A8A), Color(0xFF0F1B45), Color(0xFF60A5FA))
+    /** Home quick tile "Serien". */
+    val TileSeries = TileTone(Color(0xFF4C1D95), Color(0xFF22104A), Color(0xFFC084FC))
+    /** Home quick tile "Favoriten". */
+    val TileFavorites = TileTone(Color(0xFF7F1D1D), Color(0xFF3A0B0B), Color(0xFFFB7185))
+    /** Home quick tile "Meine Liste" (English label in the UI: My list). */
+    val TileMyList = TileTone(Color(0xFF134E4A), Color(0xFF082725), Color(0xFF2DD4BF))
+
+    /** T-140: smallest touch target on tablet and phone (48 dp). Not applied on TV, the focus ring marks the target there. */
+    val TouchMin = SizeClassLogic.TOUCH_MIN_DP.dp
 
     // Layers above the background (white with opacity)
     val Overlay1 = Color(0x14FFFFFF)
@@ -203,6 +225,17 @@ class ButtonColors(val bg: Color, val text: Color, val line: Color = Color.Trans
 fun buttonColors(focused: Boolean, primary: Boolean): ButtonColors =
     if (focused) ButtonColors(DS.FocusFill, DS.FocusInk, DS.FocusFill) else ButtonColors(DS.Overlay3, Color.White, DS.GlassLine)
 
+/**
+ * T-140: the device class this screen is drawn for (TV, tablet, phone), see [SizeClassLogic]. Read from the device and the
+ * smallest screen width, which does not change when the device is rotated. Nothing uses it yet; screens adopt it one by one.
+ */
+@Composable
+fun currentSizeClass(): SizeClass {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val sw = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp
+    return remember(sw) { SizeClassLogic.of(MobilePrefs.isMobile(ctx), sw) }
+}
+
 /** T-113: the animation of every focus change (scale, colour): [ThemeMath.FOCUS_MS] ms, ease out, no overshoot. */
 fun <T> focusTween(): androidx.compose.animation.core.TweenSpec<T> =
     tween(ThemeMath.FOCUS_MS, easing = androidx.compose.animation.core.LinearOutSlowInEasing)
@@ -234,6 +267,39 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
 }
 
 /**
+ * T-140: list button, the maintainer's pick "D" from the button drafts: a dark row (the same white overlay as a field), the
+ * label on the left, a chevron on the right, the same height everywhere. [primary] marks the main action of a screen with the
+ * accent colour at rest (text in [OnAccent]). Focus is white with dark ink for every button, primary or not, so there is one
+ * focus language (critique F1, F2). Buttons are pills (maintainer decision, 7 Dec 2026). [chevron] = false puts the label on
+ * the left without an arrow (for switches and small actions); [center] centres the label (buttons that stand side by side).
+ */
+@Composable
+fun ListButton(
+    text: String, modifier: Modifier = Modifier, primary: Boolean = false, chevron: Boolean = true,
+    center: Boolean = false, onClick: () -> Unit
+) {
+    var f by remember { mutableStateOf(false) }
+    val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "listBtn")
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val fill = if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay1
+    val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
+    androidx.compose.foundation.layout.Row(
+        modifier.graphicsLayer { scaleX = sc; scaleY = sc }
+            .clip(shape).background(fill)
+            .onFocusChanged { f = it.isFocused }
+            .clickable(onClick = onClick)
+            .heightIn(min = DS.ButtonHeight)
+            .padding(horizontal = if (center) 12.dp else 22.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (center) androidx.compose.foundation.layout.Arrangement.Center else androidx.compose.foundation.layout.Arrangement.SpaceBetween
+    ) {
+        Text(text, color = ink, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold,
+            modifier = if (center) Modifier else Modifier.weight(1f))
+        if (chevron && !center) AppIcon(AIcon.Right, ink, size = 18.dp)
+    }
+}
+
+/**
  * Text field for remote-control use: focus only highlights the field, OK (or a tap) starts editing and opens the
  * keyboard. While editing, Up/Down leave the field; Done closes the keyboard and returns to the highlighted state.
  */
@@ -249,7 +315,9 @@ fun Field(
     /** Start in edit mode right away (keyboard opens without pressing OK first). */
     autoOpen: Boolean = false,
     /** Height of the field (default 62 dp; the search screen uses a smaller one, #101). */
-    height: Dp = 62.dp
+    height: Dp = 62.dp,
+    /** T-140: small control at the right end inside the field (e.g. the eye of a password); it has its own focus. */
+    trailing: (@Composable () -> Unit)? = null
 ) {
     var f by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(autoOpen) }
@@ -300,7 +368,7 @@ fun Field(
                 returnToBox = true
                 editing = false
             }),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().padding(end = if (trailing != null) 48.dp else 0.dp)
                 .focusRequester(textReq)
                 .onFocusChanged {
                     if (it.isFocused) { hadFocus = true; f = true }
@@ -316,11 +384,15 @@ fun Field(
                 }
         )
         if (value.isEmpty()) Text(hint, color = Muted, fontSize = 20.sp)
+        if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
 }
 
 /** T-113: white ring with a gap around a focused input field, drawn outside the bounds (no layout change). */
-private fun Modifier.fieldRing(focused: Boolean): Modifier = drawWithContent {
+private fun Modifier.fieldRing(focused: Boolean): Modifier = focusRing(focused, DS.RadiusField)
+
+/** White ring with a small gap, drawn outside the element so the layout does not move (DESIGN.md 3). */
+internal fun Modifier.focusRing(focused: Boolean, radius: Dp): Modifier = drawWithContent {
     drawContent()
     if (!focused) return@drawWithContent
     val w = DS.FieldRing.toPx()
@@ -328,7 +400,7 @@ private fun Modifier.fieldRing(focused: Boolean): Modifier = drawWithContent {
     drawRoundRect(
         Color.White, topLeft = androidx.compose.ui.geometry.Offset(-out, -out),
         size = androidx.compose.ui.geometry.Size(size.width + 2 * out, size.height + 2 * out),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(DS.RadiusField.toPx() + out),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx() + out),
         style = Stroke(w)
     )
 }

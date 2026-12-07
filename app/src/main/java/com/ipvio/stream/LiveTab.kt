@@ -687,7 +687,7 @@ private fun CatRow(
                 maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw)
         }
         if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
-        else if (count >= 0) Text("$count", color = inkMuted, fontSize = 13.sp)
+        else if (count >= 0) Text("$count", color = inkMuted, fontSize = 15.sp)
     }
 }
 
@@ -847,9 +847,9 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
     ) {
         AppIcon(AIcon.Bell, Accent2, size = 30.dp)
         Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(raw = true, text = Reminders.whenText(r, nowSec), color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(raw = true, text = Reminders.whenText(r, nowSec), color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(raw = true, text = r.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(raw = true, text = r.chTitle, color = Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(raw = true, text = r.chTitle, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         PillButton("Umschalten", Modifier.focusRequester(fr), light = true) { onSwitch() }
         PillButton("Schließen") { onClose() }

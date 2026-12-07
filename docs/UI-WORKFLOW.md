@@ -78,7 +78,7 @@ Docs-only steps (this file, reviews, proposals) skip steps 4 to 7 but still run 
 - [ ] Strings via dictionaries; no German key changed
 - [ ] Register entry, test or reason, CHANGELOG line
 - [ ] `ui-check`, `behaviour-check`, `protected-check`, `english-check` results written down
-- [ ] Device test steps for Fire TV, tablet, phone (not run by Claude)
+- [ ] Device test steps for Fire TV (maintainer). Tablet and phone: best-effort check by reading the code, marked **not device tested**; the maintainer does not test them (decision 7 Dec 2026)
 
 ## 6. Maintenance
 

@@ -129,8 +129,8 @@ fun SportTableDialog(l: SportData.League, onClose: () -> Unit) {
 @Composable
 private fun TableClose(modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    // T-116: glass pill, white with dark ink on focus
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    // T-116: glass rectangle (B-132), white with dark ink on focus
+    val shape = RoundedCornerShape(DS.RadiusField)
     val bgC by animateColorAsState(if (f) DS.FocusFill else DS.Overlay3, focusTween(), label = "tcl")
     Box(
         modifier.clip(shape).background(bgC).border(DS.Line, if (f) DS.FocusFill else DS.GlassLine, shape)

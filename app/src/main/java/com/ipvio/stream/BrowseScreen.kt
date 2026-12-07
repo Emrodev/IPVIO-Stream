@@ -220,7 +220,7 @@ private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> U
         verticalArrangement = Arrangement.spacedBy(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(Lang.tr(title), color = Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(Lang.tr(title), color = Muted, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
             repeat(4) { i ->
@@ -229,7 +229,8 @@ private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> U
             }
             Spacer(Modifier.weight(1f))
         }
-        err?.let { Text(it, color = DS.Error, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+        // Typeset: error text 15 sp (B-108 minimum outside the player), was 11 sp
+        err?.let { Text(it, color = DS.Error, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
         listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "ESC").chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
@@ -253,15 +254,16 @@ private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> U
 @Composable
 private fun YearChip(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
     Box(
-        modifier.height(30.dp).clip(shape)
+        // Polish: 48 dp touch height (Android minimum), was 30 dp
+        modifier.height(48.dp).clip(shape)
             .background(if (f) SolidColor(DS.FocusFill) else if (primary) SolidColor(lerp(DS.Overlay3, Look.accent1, 0.32f)) else SolidColor(DS.Overlay3))
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = if (f) DS.FocusInk else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    ) { Text(text, color = if (f) DS.FocusInk else Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
 
 /**
@@ -580,7 +582,11 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     .border(DS.Line, Tok.Line, RoundedCornerShape(DS.RadiusCard)).padding(start = 18.dp, end = 18.dp, top = 10.dp)
             ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(req.title, color = Color.White, fontSize = spx(26), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                // Typeset: page title 38 sp, as on the categories screen and in Settings (was 26 sp)
+                // Harden: a long category name is cut with an ellipsis instead of being clipped
+                // Layout: the title takes the space it needs and is cut when the counter, hint and pills need the room
+                Text(req.title, color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false))
                 Text(if (ready) "${list.size} Titel" else "Lade …", color = Muted, fontSize = 16.sp)
                 // New info from the genre detection: re-sort only on request so nothing shifts under the cursor
                 if (newer && ready) SmallPill("Neue Infos · aktualisieren") {
@@ -589,7 +595,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 Spacer(Modifier.weight(1f))
                 // Position and hint now sit discreetly in the header instead of above the titles
                 if (list.isNotEmpty()) {
-                    Text("Zurück = Filter", color = Muted, fontSize = 13.sp)
+                    Text("Zurück = Filter", color = Muted, fontSize = 15.sp)
                     FocusCounter(state, list.size)
                 }
                 // Space for the genre display at the top right so it covers nothing
@@ -772,7 +778,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
 @Composable
 private fun FocusCounter(state: BrowseState, size: Int) {
     Text("${minOf(state.focused + 1, size)} / $size", color = Color.White, fontSize = 15.sp,
-        fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Surf2).padding(horizontal = 14.dp, vertical = 5.dp))
+        fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(Surf2).padding(horizontal = 14.dp, vertical = 5.dp))
 }
 
 /**
@@ -829,10 +835,11 @@ private fun CinemaView(
         // Hint: Down continues here
         if (t < 0.99f) Row(
             Modifier.align(Alignment.BottomEnd).padding(end = dpx(28), bottom = dpx(18)).graphicsLayer { alpha = 1f - t }
-                .clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.Glass).padding(horizontal = dpx(16), vertical = dpx(6)),
+                .clip(RoundedCornerShape(DS.RadiusField)).background(Tok.Glass).padding(horizontal = dpx(16), vertical = dpx(6)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
         ) {
-            IconLabel(AIcon.Down, "Runter für Details und Abspielen", Muted, 14.sp, iconSize = 16.dp, maxLines = 1)
+            // polish P4: readable hint (was muted 14 sp on a glass pill)
+            IconLabel(AIcon.Down, "Runter für Details und Abspielen", Tok.TextMid, 15.sp, iconSize = 16.dp, maxLines = 1)
         }
         // Title row (lies above the detail header), pushes itself up out of the picture when opened
         Box(Modifier.fillMaxWidth().height(rowH).offset { androidx.compose.ui.unit.IntOffset(0, -(rowH.toPx() * t).toInt()) }.background(Bg)) {

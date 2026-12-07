@@ -84,44 +84,54 @@ fun rememberMetaState(item: Item): MetaState {
 @Composable
 fun rememberMeta(item: Item): Meta? = rememberMetaState(item).meta
 
+/**
+ * Pill button. [danger] = true marks a data-removing action: red outline and red text at rest (focus stays white like every
+ * button). Ignored when [light] is set.
+ */
 @Composable
-fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = false, icon: AIcon? = null, trailing: AIcon? = null, raw: Boolean = false, onClick: () -> Unit) {
+fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = false, icon: AIcon? = null, trailing: AIcon? = null, raw: Boolean = false, danger: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "pill")
     val shape = RoundedCornerShape(DS.RadiusPillPercent)
     val c = buttonColors(f, primary = light)
+    val redAtRest = danger && !light && !f
+    val lineColor = if (redAtRest) DS.Danger else c.line
+    val textColor = if (redAtRest) DS.Danger else c.text
     Box(
         modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }
             .clip(shape)
             .background(c.bg)
-            .border(DS.Line, c.line, shape)
+            .border(DS.Line, lineColor, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = { pulse.pulse(); onClick() })
             .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        IconLabel(icon, text, c.text, 17.sp, FontWeight.SemiBold, iconSize = 18.dp, trailing = trailing, raw = raw)
+        IconLabel(icon, text, textColor, 17.sp, FontWeight.SemiBold, iconSize = 18.dp, trailing = trailing, raw = raw)
     }
 }
 
 @Composable
-fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, trailing: AIcon? = null, onClick: () -> Unit) {
+fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, trailing: AIcon? = null, compact: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "small")
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: small buttons are rectangles, pills stay on PillButton
     val c = buttonColors(f, primary = false)
+    // Decision (B-131): the default is a touch target of 48 dp with 15 sp text. compact = true keeps the old
+    // 14 sp / about 34 dp look; the player guide and multi view use it so the protected player is not changed.
     Box(
         modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }
             .clip(shape)
+            .defaultMinSize(minHeight = if (compact) 0.dp else 48.dp)
             .background(c.bg)
             .border(DS.Line, c.line, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = { pulse.pulse(); onClick() })
-            .padding(horizontal = 16.dp, vertical = 7.dp),
+            .padding(horizontal = 16.dp, vertical = if (compact) 7.dp else 12.dp),
         contentAlignment = Alignment.Center
-    ) { IconLabel(icon, text, c.text, DS.TextSmall, FontWeight.SemiBold, iconSize = 15.dp, trailing = trailing) }
+    ) { IconLabel(icon, text, c.text, if (compact) DS.TextSmall else DS.TextHint, FontWeight.SemiBold, iconSize = 15.dp, trailing = trailing) }
 }
 
 /**
@@ -133,14 +143,14 @@ fun Badge(text: String, bg: Color = Color.Transparent, fg: Color = Color.White, 
     val shape = RoundedCornerShape(DS.RadiusBadge)
     val line = fg.copy(alpha = 0.6f)
     if (icon == null) Text(
-        text, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        text, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
         modifier = Modifier.clip(shape).background(bg).border(DS.Line, line, shape).padding(horizontal = 10.dp, vertical = 5.dp)
     ) else Row(
         Modifier.clip(shape).background(bg).border(DS.Line, line, shape).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         AppIcon(icon, iconTint, size = 14.dp)
-        if (text.isNotEmpty()) Text(text, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        if (text.isNotEmpty()) Text(text, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -243,7 +253,7 @@ fun PosterCard(
             Kind.MOVIE -> m?.year ?: item.year?.toString() ?: "Film"
             Kind.LIVE -> item.group
         }
-        Text(sub, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sub, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -280,8 +290,8 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(raw = true, text = item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Search (T-051b): the running show and a progress bar; otherwise the channel group
-            if (nowTitle != null) Text(raw = true, text = nowTitle, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            else Text(raw = true, text = item.group, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (nowTitle != null) Text(raw = true, text = nowTitle, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Text(raw = true, text = item.group, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // T-113: hairline without track
             if (progress != null) Box(Modifier.padding(top = 6.dp).fillMaxWidth(progress.coerceIn(0f, 1f)).height(DS.ProgressHeight).background(Accent2))
         }
