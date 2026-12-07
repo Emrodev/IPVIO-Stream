@@ -177,7 +177,7 @@ fun App(pick: Boolean = false) {
         LocalOverscrollFactory provides null,
         // T-029: Arabic is laid out right to left (the other languages stay left to right)
         androidx.compose.ui.platform.LocalLayoutDirection provides
-            (if (Lang.code() == "ar") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr)
+            (if (Lang.code() == "ar" || Lang.code() == "he") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr)
     ) {
         val c = LocalContext.current
         var picked by remember { mutableStateOf(!pick) }
