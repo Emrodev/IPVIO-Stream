@@ -1,17 +1,27 @@
-## HANDOFF 2026-12-08 - translation pass (pre-release check, section 2)
+## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
-**Read first:** `CLAUDE.md`, `docs/tasks/TRANSLATION-QUEUE.md` (614 texts), `docs/BEHAVIOUR-REGISTER.md` (B-142, B-143 for the UI loop translations).
+**State:** branch `feature/ui-redesign-r1-7`, commit `99bc987`, pushed. PR #235 into `dev` (https://github.com/Emrodev/IPVIO-Stream/pull/235). Not merged; `main` untouched. Working tree: app and docs committed; `.claude/settings.local.json`, `docs/1.html` to `4.html`, `.claude/skills/impeccable`, `.claude/agents`, `.impeccable/config.json` are NOT committed on purpose.
 
-**Goal:** every text in the queue has real translations in all flagged languages; `python .claude/scripts/pre-release-check.py` section 2 shows no ERROR. Work in blocks of about 60 texts: short labels first (455), then long descriptions (159).
+**Read first:** `CLAUDE.md` sections 3, 4, 5, 16, 17, 18; `docs/tasks/TRANSLATION-QUEUE.md` (614 flagged texts: 455 short, 159 long); `docs/ui-loop/DECISIONS.md`.
 
-**Rules:** English-only repo text; no German in code comments; work local, no commit or push until the maintainer says so; no bulk `sed` across the source tree (permission check denies it), edit file by file; register each new block in `Lang.kt` (`I18nCore.load` for the main rows, `I18nCore.loadColumn` for nl, ar, pl, zh, pt, he). Format: `de¦en¦tr¦bs¦hr¦sr¦es¦fr¦it` for main rows, `de¦translation` for columns. Check the column count per row with a short script after each block.
+**Goal:** `PYTHONUTF8=1 python .claude/scripts/pre-release-check.py` section 2 shows no ERROR (it reported 614 ERROR and 262 WARN on 8 Dec 2026). Go block by block: about 60 texts per block, short labels first, screens in order (settings, home, detail, player-adjacent texts last).
 
-**Quality:** flag rows for native review in the report (especially ar, he, zh). Do not invent claims about the product.
+**How the dictionaries work (verified):** `I18nCore.load(block)` registers main rows `de¦en¦tr¦bs¦hr¦sr¦es¦fr¦it` (9 columns). `I18nCore.loadColumn(lang, block)` registers rows `de¦translation` for nl, ar, pl, zh, pt, he. Template: `app/src/main/java/com/ipvio/stream/DictUi.kt` (`loadUiTexts()`, called from `Lang.kt`). New rows for existing German keys go in a new block registered the same way; check the column count per row after each block. Missing row = German or English is shown.
 
-**Start:** the first 60 short labels in the queue file, grouped by screen (settings first).
+**Rules:**
+- No German in code comments; English-only repo text.
+- Edit file by file. No bulk `sed` over the source tree (denied by the permission check). Use the editor per file.
+- Each block: run the checker, fix what it flags, re-run, then commit on this branch with an English message and the Co-Authored-By line. Push only as far as the maintainer asks.
+- Keep `docs/BEHAVIOUR-REGISTER.md` and `CHANGELOG.md` in step if a visible text changes.
+- Do not add or change player texts without the maintainer's approval (CLAUDE.md section 5 covers the player parts, not the labels).
+- Translation quality: flag ar, he and zh rows for a native speaker in the commit message. The checker only checks presence.
 
+**Known issues to decide with the maintainer:**
+- `DictHe9.kt`: 10 texts are in no main block, so they are never shown. Decide whether they belong to a screen or can go.
+- Release notes for 1.5.6 are missing (`docs/release-notes/v1.5.6.md`).
+- The checker needs `PYTHONUTF8=1` and was patched for Windows (bash calls, `errors="replace"`) in this branch.
 
-Last update: 2026-12-07 (cleanup of T-140, dev pushes). Read `CLAUDE.md` first, then the first section below, then the rest of this file.
+**Start:** run the checker, list the first 60 flagged short labels from `TRANSLATION-QUEUE.md` that belong to the settings screens, and translate that block.
 
 
 ## HANDOFF 2026-12-08 - UI loop, next session (20 open items)
