@@ -1,6 +1,6 @@
 # T-151 Phone remote: D-pad tab and tab layout (idea from webos-iptv-player)
 
-Status: **PLAN, waiting for approval** (CLAUDE.md sections 5 and 6: phone-remote routes are protected, phone-to-TV control).
+Status: **PLAN (updated after the maintainer's screenshot and design review), waiting for approval** (CLAUDE.md sections 5 and 6: phone-remote routes are protected, phone-to-TV control).
 
 ## Goal
 
@@ -38,6 +38,15 @@ The phone page (`/r`) gets the three-tab layout of the reference project: **Remo
 - Phone-to-TV control is a security-relevant surface (section 6): any device on the LAN with the code can press keys. Same trust level as the existing `stop`/`play` commands, but now with full navigation. Rate limit of the key route to decide.
 - Large HTML string in `RemoteLogic.kt` grows; keep it readable.
 - Not testable here (no Gradle, no device).
+
+## Decisions so far (maintainer)
+
+- Screenshot received: three tabs (Remote, Search, Setup). Remote tab = now-playing card, quick-nav (Live, Guide, Movies, Series), round D-pad with OK, Back, Play/Pause, four colour keys, VOL and CH columns with Mute.
+- **Look:** our own. Same structure, but dark with IPVIO green, following `docs/DESIGN.md` and the system theme (C18). No copy of the reference colours.
+- **Scope of step 1:** copy the layout only. Design-review findings F1 (one primary accent), F3 (colour key labels) and F4 (connection state) are **not** part of step 1.
+- **Not copied:** the AI chat in the Search tab (needs an external AI server). Our current search, recently watched and favourites stay.
+- Audio and subtitle pills and the now-playing card wait until we know what the protected player can report (unverified).
+- Still open: approval of this plan to start implementation.
 
 ## Open questions for the maintainer
 
