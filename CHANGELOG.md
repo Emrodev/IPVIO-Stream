@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Player > Subtitles search: each result shows its number of downloads (for example "↓1.2k") in front of the provider, so popular subtitles are easy to find; the order of the list is unchanged (issue #223, the smaller text asked for there is not done). Not device tested yet
 - Language tags: Tamil, Telugu, Kannada, Gujarati, Marathi and Punjabi are now recognised in category and channel names (by the language word or by the script) and show as their own languages in the language choice. A category that used to show under "?" can now show under one of these languages (issue #222). Not device tested yet
 - New logo: the neon IPVIO logo replaces the earlier logo everywhere in the app: the launcher icon (round and square), the themed icon, the TV banner, the sidebar, the home screen, the add playlist screen and the loading screen. Not device tested yet
 - Choose content, Xtream logins: the question now comes right after "Add", while the list downloads in the background (the categories come from the provider's interface). New switch "Download only the chosen categories" (off by default): the download then takes only the chosen categories through the provider's interface, which is smaller and faster; series load their episodes when opened (T-109d, T-109e). Not device tested yet
