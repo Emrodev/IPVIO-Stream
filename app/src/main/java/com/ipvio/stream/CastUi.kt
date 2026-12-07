@@ -45,15 +45,15 @@ fun PersonCard(p: Person, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Box(
             Modifier.size(104.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Surf2, Surf)))
-                .border(3.dp, if (f) Accent2 else Color.Transparent, CircleShape),
+                .border(3.dp, if (f) DS.FocusFill else Color.Transparent, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             if (p.photo != null) AsyncImage(p.photo, p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Text(raw = true, text = p.name.split(" ").mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase(), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         }
-        Text(raw = true, text = p.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        Text(raw = true, text = p.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-        p.role?.let { Text(raw = true, text = it, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
+        p.role?.let { Text(raw = true, text = it, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
     }
 }
 
@@ -183,7 +183,8 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     tabNames.forEachIndexed { n, name ->
-                        PillButton(name, light = tab == n, raw = false) { tab = n }
+                        // B-134: the cast tabs are top-level tabs (TopTab), not action pills
+                        TopTab(name, tab == n) { tab = n }
                     }
                 }
                 when (tab) {
@@ -198,7 +199,7 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
 @Composable
 private fun FactRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, color = Muted, fontSize = 14.sp, modifier = Modifier.width(110.dp))
+        Text(label, color = Muted, fontSize = 15.sp, modifier = Modifier.width(110.dp))
         Text(raw = true, text = value, color = Color.White, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
@@ -232,7 +233,8 @@ private fun FilmographyTab(
             color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, raw = true, modifier = Modifier.weight(1f)
         )
         listOf("Alle", "Filme", "Serien").forEachIndexed { n, name ->
-            PillButton(name, light = kindFilter == n) { onFilter(n) }
+            // B-134: the film/series filter is a chip (FilterPill), not an action pill
+            FilterPill(name, kindFilter == n) { onFilter(n) }
         }
     }
     when {
@@ -266,10 +268,10 @@ private fun MissingCard(e: FilmoEntry, modifier: Modifier) {
         ) {
             if (e.poster != null) AsyncImage(e.poster, e.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)), contentAlignment = Alignment.Center) {
-                Text("Nicht in der Playlist", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text("Nicht in der Playlist", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
         }
-        Text(raw = true, text = e.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        e.year?.let { Text(raw = true, text = it.toString(), color = Muted, fontSize = 13.sp) }
+        Text(raw = true, text = e.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        e.year?.let { Text(raw = true, text = it.toString(), color = Muted, fontSize = 15.sp) }
     }
 }

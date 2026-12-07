@@ -241,11 +241,11 @@ private fun LangIntro(ask: PlaylistStore.LangAsk, onSelect: () -> Unit) {
         }
         Text(
             "„Alles laden“ lädt alle " + nf.format(ask.titles) + " Titel. Das kann einige Minuten dauern.",
-            color = Muted, fontSize = 14.sp
+            color = Muted, fontSize = 15.sp
         )
         Text(
             if (backHint) "Noch einmal Zurück drücken zum Abbrechen" else "",
-            color = Accent2, fontSize = 13.sp
+            color = Accent2, fontSize = 15.sp
         )
     }
 }
@@ -281,7 +281,7 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
                 )
                 if (shown.isNotEmpty()) Text(
                     if (fits) "Passt in den Speicher dieses Geräts." else "Sehr groß für dieses Gerät – das Laden kann lange dauern.",
-                    color = if (fits) Accent2 else DS.Warning, fontSize = 13.sp
+                    color = if (fits) Accent2 else DS.Warning, fontSize = 15.sp
                 )
             }
         }
@@ -323,9 +323,9 @@ internal fun LangTile(code: String, count: String, checked: Boolean, onClick: ()
         Column(Modifier.weight(1f)) {
             if (unknown) Text("Ohne Kennung", color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             else Text(LangTagLogic.name(code), color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
-            Text(count, color = inkMuted, fontSize = 13.sp, maxLines = 1)
+            Text(count, color = inkMuted, fontSize = 15.sp, maxLines = 1)
         }
-        if (!unknown) Text(code.uppercase(), color = inkMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold, raw = true)
+        if (!unknown) Text(code.uppercase(), color = inkMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold, raw = true)
     }
 }
 
@@ -361,7 +361,7 @@ fun PlaylistLoadInline() {
             return@Column
         }
         Text("Playlist wird geladen", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        if (PlaylistStore.phase.isNotBlank()) Text(PlaylistStore.phase, color = Muted, fontSize = 14.sp)
+        if (PlaylistStore.phase.isNotBlank()) Text(PlaylistStore.phase, color = Muted, fontSize = 15.sp)
         val read = PlaylistStore.bytesRead
         val f = ReloadStatusLogic.fraction(PlaylistStore.totalBytes, read, PlaylistStore.downloadDone)
         val frac by animateFloatAsState(f ?: 0f, tween(400), label = "reloadFrac")
@@ -378,8 +378,8 @@ fun PlaylistLoadInline() {
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (read > 0) mb(read) else "", color = Muted, fontSize = 13.sp, raw = true)
-            Text(if (f != null) ((frac * 100).toInt()).toString() + " %" else "", color = Muted, fontSize = 13.sp, raw = true)
+            Text(if (read > 0) mb(read) else "", color = Muted, fontSize = 15.sp, raw = true)
+            Text(if (f != null) ((frac * 100).toInt()).toString() + " %" else "", color = Muted, fontSize = 15.sp, raw = true)
         }
     }
 }

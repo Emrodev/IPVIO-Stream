@@ -187,8 +187,8 @@ fun SportAlertHost() {
     // T-116 (DESIGN.md 4.4): glass pill at the bottom, centred, like a toast (before: box at the top right with an accent frame)
     if (a != null) Box(Modifier.fillMaxSize().padding(bottom = 48.dp), contentAlignment = Alignment.BottomCenter) {
         Column(
-            Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.GlassStrong)
-                .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent)).padding(horizontal = 32.dp, vertical = 14.dp),
+            Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusField)).background(Tok.GlassStrong)
+                .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField)).padding(horizontal = 32.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -196,7 +196,7 @@ fun SportAlertHost() {
             Text(raw = true, text = a.text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // T-049a: OK jumps to the game when a channel for it is known
             if (androidx.compose.runtime.remember(a, SportWatch.version) { SportAlerts.jumpTarget(a) } != null) {
-                Text("OK: Zum Spiel", color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("OK: Zum Spiel", color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -207,7 +207,7 @@ fun SportAlertHost() {
         val shown = games.take(SportAlerts.MAX_GAMES)
         @Composable
         fun card(content: @Composable () -> Unit) = Box(
-            Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.GlassStrong).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent))
+            Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(Tok.GlassStrong).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField))
                 .padding(horizontal = (22 * k).dp, vertical = (10 * k).dp)
         ) { content() }
         if (SportAlerts.miniLayout == 2 && shown.size > 1) {

@@ -102,10 +102,10 @@ fun DesignPreviewPanel(modifier: Modifier) {
             }
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Neu", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Neu", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     // T-117: outline badge like in the app (DESIGN.md 4.2), the accent shows as text and line
                     Box(Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, p.high.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                        Text("4K", color = p.high, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("4K", color = p.high, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,14 +120,14 @@ fun DesignPreviewPanel(modifier: Modifier) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(
-                        Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.Overlay3).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent)).padding(horizontal = 10.dp, vertical = 5.dp),
+                        Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(DS.Overlay3).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField)).padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         AppIcon(AIcon.Play, p.high, size = 11.dp)
-                        Text("Abspielen", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text("Abspielen", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
-                    Box(Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.Overlay3).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent)).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                        Text("Meine Liste", color = Color.White, fontSize = 13.sp, maxLines = 1)
+                    Box(Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(DS.Overlay3).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField)).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                        Text("Meine Liste", color = Color.White, fontSize = 15.sp, maxLines = 1)
                     }
                 }
             }
@@ -144,7 +144,7 @@ fun DesignPreviewPanel(modifier: Modifier) {
             fontWeight = FontWeight.SemiBold, fontFamily = fam, maxLines = 1)
         Text(
             if (probe) "Nur Vorschau – OK übernimmt das Design." else "Markiere eine Einstellung, um sie hier zu sehen.",
-            color = Muted, fontSize = 13.sp
+            color = Muted, fontSize = 15.sp
         )
     }
 }

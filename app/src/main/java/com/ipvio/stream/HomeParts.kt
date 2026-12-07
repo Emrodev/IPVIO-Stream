@@ -40,6 +40,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -201,12 +202,15 @@ fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier =
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "herobtn")
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
-    val ink = if (f) DS.FocusInk else Color.White
+    // Button hierarchy (B-134): the primary action is a pill in the accent colour; the other actions are square buttons
+    val shape = if (primary) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
+    val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
+    // T-147 step 1: on tablet and phone the button is at least 48 dp high (touch); on TV the focus ring marks it, no minimum
+    val btnH = if (currentSizeClass() == SizeClass.TV) dpx(h) else maxOf(dpx(h), DS.TouchMin)
     Row(
-        modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }.height(dpx(h)).clip(shape)
-            .background(if (f) DS.FocusFill else DS.Overlay3)
-            .border(DS.Line, if (f) DS.FocusFill else DS.GlassLine, shape)
+        modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }.height(btnH).clip(shape)
+            .background(if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay3)
+            .border(DS.Line, if (f) DS.FocusFill else if (primary) Accent1 else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = { pulse.pulse(); onClick() })
@@ -214,7 +218,7 @@ fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier =
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
     ) {
-        AppIcon(icon, if (f) DS.FocusInk else if (primary) Accent1 else Color.White, size = dpx(h * 0.4f))
+        AppIcon(icon, if (f) DS.FocusInk else if (primary) OnAccent else Color.White, size = dpx(h * 0.4f))
         Text(text, color = ink, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
@@ -225,7 +229,8 @@ fun DetailPill(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "detpill")
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    // B-134: detail chips (names, jumps) are rectangles; only the light primary action stays a pill
+    val shape = if (light) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else Color.White
     Row(
         modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }.height(dpx(h)).clip(shape)
@@ -258,7 +263,8 @@ fun RowTitle(
         Modifier.fillMaxWidth().padding(start = dpx(29), end = dpx(28), top = dpx(28)),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, color = Color.White, fontSize = spx(25), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        // Typeset: row heading 26 sp, the same as section headings (was 25 sp)
+        Text(title, color = Color.White, fontSize = spx(26), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f), raw = raw)
         if (onAll != null) {
             var f by remember { mutableStateOf(false) }
@@ -387,7 +393,7 @@ private fun QuickTileCard(t: QuickTile, modifier: Modifier) {
             MenuIcon(t.icon, t.iconColor, Modifier.size(dpx(34)))
             Column(Modifier.weight(1f)) {
                 Text(t.title, color = Color.White, fontSize = spx(18), fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(t.sub, color = Tok.TextMid, fontSize = spx(14), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.sub, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             AppIcon(AIcon.Right, Color.White, size = dpx(18))
         }
@@ -452,7 +458,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.tileArt(id: Int, c:
 
 /** Channel card (design): logo, name, running show, start/end time and progress. */
 @Composable
-fun ChannelNowCard(item: Item, modifier: Modifier, onClick: () -> Unit) {
+fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), onClick: () -> Unit) {
     val ctx = LocalContext.current
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "chnow")
@@ -461,7 +467,7 @@ fun ChannelNowCard(item: Item, modifier: Modifier, onClick: () -> Unit) {
     val epg by produceState(emptyList<EpgEntry>(), item.id) { value = Epg.now(item) }
     val nowE = Epg.current(epg)
     Column(
-        modifier.height(dpx(110)).graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape)
+        modifier.height(cardHeight).graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape)
             .background(CardBg)
             .border(DS.Line, CardLine, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
@@ -479,7 +485,8 @@ fun ChannelNowCard(item: Item, modifier: Modifier, onClick: () -> Unit) {
             val still = remember(item.id, LiveStills.version, General.homeClassic) { if (General.homeClassic) null else LiveStills.model(ctx, item) }
             if (still != null) Box(Modifier.width(dpx(104)).height(dpx(58)).clip(RoundedCornerShape(DS.RadiusCard)).background(Color.Black)) {
                 AsyncImage(still, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                Text(raw = true, text = "LIVE", color = DS.LiveRed, fontSize = spx(10), fontWeight = FontWeight.ExtraBold,
+                // Typeset: badge on a picture, 12 sp (was 10 sp). Documented exception to B-108 (badge, not running text)
+                Text(raw = true, text = "LIVE", color = DS.LiveRed, fontSize = spx(12), fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.align(Alignment.BottomStart).padding(dpx(4)).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Scrim).border(DS.Line, DS.LiveRed.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = dpx(5), vertical = dpx(1)))
                 if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd).padding(dpx(3)), dpx(14))
             } else Box(Modifier.size(dpx(58)), contentAlignment = Alignment.Center) {
@@ -490,9 +497,13 @@ fun ChannelNowCard(item: Item, modifier: Modifier, onClick: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(2))) {
                 Text(raw = true, text = item.title, color = Color.White, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (nowE != null) {
-                    Text(raw = true, text = nowE.title, color = Tok.TextMid, fontSize = spx(13), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end), color = Tok.TextLow, fontSize = spx(13), maxLines = 1)
-                } else Text("Live", color = Tok.TextLow, fontSize = spx(13), maxLines = 1)
+                    Text(raw = true, text = nowE.title, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end), color = Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
+                } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(6))) {
+                    // C17: red dot plus "Live" when no programme title is known (static dot, no redraw per frame)
+                    Box(Modifier.size(dpx(8)).clip(CircleShape).background(DS.LiveRed))
+                    Text("Live", color = Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
+                }
             }
         }
         Spacer(Modifier.height(dpx(8)))
@@ -510,6 +521,27 @@ fun ChannelNowRow(title: String, list: List<Item>, onOpen: (Item) -> Unit, onAll
     CardRow(title, list, CARD_POSTER, onOpen, onAll, RowStates.get("${NavState.tab}|chnow"))
 }
 
+/**
+ * Row of recently watched live channels on the home screen: the channel card a little larger than in the channel rows,
+ * so the row stands out from the movie and series rows. Shows only live titles; "Show all" opens Live TV.
+ */
+@Composable
+fun LiveRecentRow(title: String, list: List<Item>, onOpen: (Item) -> Unit, onAll: () -> Unit) {
+    val g = LocalCardGrid.current
+    if (list.isEmpty()) return
+    Column {
+        RowTitle(title, null, null, raw = true, onAll = onAll)
+        LazyRow(
+            contentPadding = PaddingValues(start = RowPadX, end = RowPadX, top = dpx(30), bottom = dpx(30)),
+            horizontalArrangement = Arrangement.spacedBy(g.gap)
+        ) {
+            items(list.take(30), key = { it.id }) { ch ->
+                ChannelNowCard(ch, Modifier.width(g.chan * 1.15f), cardHeight = dpx(128)) { onOpen(ch) }
+            }
+        }
+    }
+}
+
 /** Poster without text (design "Top 10 · Trending"). Without an image: title on a colored surface. */
 @Composable
 fun PosterTile(item: Item, modifier: Modifier, reorder: List<Item>? = null, onClick: () -> Unit) {
@@ -519,7 +551,7 @@ fun PosterTile(item: Item, modifier: Modifier, reorder: List<Item>? = null, onCl
     val reorderMod = if (reorder != null) Modifier.followFav(item.id).menuKeys({ favMenu = true }, { favMenu = true }) else Modifier
     val m = st.meta
     var f by remember { mutableStateOf(false) }
-    val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "ptile")
+    val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "ptile")
     val shape = RoundedCornerShape(DS.RadiusCard)
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "ptb")
     val rowF = LocalRowFocus.current
@@ -558,7 +590,7 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, o
     val reorderMod = if (reorder != null) Modifier.followFav(item.id).menuKeys({ favMenu = true }, { favMenu = true }) else Modifier
     val m = st.meta
     var f by remember { mutableStateOf(false) }
-    val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "land")
+    val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "land")
     val shape = RoundedCornerShape(DS.RadiusCard)
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "lnb")
     val rowF = LocalRowFocus.current
@@ -580,17 +612,17 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, o
         if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Warning, Modifier.align(Alignment.TopStart).padding(dpx(8)), dpx(18))
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = dpx(12), end = dpx(12), bottom = dpx(10))) {
             Text(raw = true, text = item.title, color = Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            m?.genres?.firstOrNull()?.let { Text(raw = true, text = it, color = SoftInk, fontSize = spx(13), maxLines = 1) }
+            m?.genres?.firstOrNull()?.let { Text(raw = true, text = it, color = SoftInk, fontSize = DS.TextHint, maxLines = 1) }
             Row(Modifier.padding(top = dpx(4)), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (item.kind == Kind.SERIES) seasonsText(item) else (m?.year ?: item.year?.toString() ?: "Film"),
-                    color = SoftInk, fontSize = spx(12), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    color = SoftInk, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     raw = item.kind != Kind.SERIES
                 )
                 m?.rating?.let {
                     AppIcon(AIcon.Star, Accent1, size = dpx(14))
                     Spacer(Modifier.width(dpx(5)))
-                    Text(raw = true, text = String.format("%.1f", it), color = Color.White, fontSize = spx(13), fontWeight = FontWeight.SemiBold)
+                    Text(raw = true, text = String.format("%.1f", it), color = Color.White, fontSize = DS.TextHint, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -650,6 +682,11 @@ fun CardRow(
             }
         }
         }
+        // C24: arrow at the row edge while more titles follow to the right (replaces the soft fade)
+        if (state.canScrollForward) Box(
+            Modifier.align(Alignment.CenterEnd).padding(end = dpx(8)).size(dpx(44)).clip(CircleShape).background(DS.Scrim),
+            contentAlignment = Alignment.Center
+        ) { AppIcon(AIcon.Right, Color.White, size = dpx(22)) }
         }
     }
 }
@@ -771,7 +808,7 @@ fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, a
         }
         if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Warning, Modifier.align(Alignment.TopStart).padding(dpx(8)), dpx(18))
         // New episode for a favorite series (disappears as soon as the series is opened)
-        if (item.kind == Kind.SERIES && NewEpisodes.list.any { it.id == item.id }) Box(Modifier.align(Alignment.TopStart).padding(dpx(8))) { Badge("Neue Folge", DS.Scrim, Accent2, AIcon.Sparkle) }
+        if (item.kind == Kind.SERIES && NewEpisodes.list.any { it.id == item.id }) Box(Modifier.align(Alignment.TopStart).padding(dpx(8))) { Badge("Neue Folge", fg = Accent2, icon = AIcon.Sparkle) }
         // 17c: darkening as a simple surface on top (cheaper than transparency of the whole card)
         Box(Modifier.fillMaxSize().drawBehind { val d = 1f - dimA; if (d > 0.01f) drawRect(Color.Black.copy(alpha = d)) })
     }
@@ -930,14 +967,15 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
                     Text(raw = true, text = item.title, color = Tok.TextLow, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (nowE != null) Text("JETZT", color = Accent1, fontSize = spx(11), fontWeight = FontWeight.ExtraBold,
+                    // Typeset: status badge 12 sp (was 11 sp); same badge exception as LIVE
+                    if (nowE != null) Text("JETZT", color = Accent1, fontSize = spx(12), fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, Accent1.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = dpx(6), vertical = dpx(1)))
                 }
                 Text(
                     raw = true, text = nowE?.title ?: if (epg == null) "" else "Kein Programm verfügbar",
                     color = Color.White, fontSize = spx(21), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                if (nowE != null) Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end) + "  ·  " + ((nowE.end - nowE.start) / 60) + " Min", color = Tok.TextLow, fontSize = spx(14), maxLines = 1)
+                if (nowE != null) Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end) + "  ·  " + ((nowE.end - nowE.start) / 60) + " Min", color = Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
                 if (nowE != null && nowE.desc.isNotBlank()) Text(raw = true, text = nowE.desc, color = Tok.TextMid, fontSize = spx(15), lineHeight = spx(20), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }

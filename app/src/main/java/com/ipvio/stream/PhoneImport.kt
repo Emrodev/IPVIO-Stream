@@ -82,7 +82,9 @@ object PhoneImportLogic {
 h1{font-size:22px}h2{font-size:16px;color:#9aa;margin-top:28px}a{color:#86EFAC}pre{white-space:pre-wrap;background:#171a26;padding:12px;border-radius:10px;font-size:13px}
 input,textarea{width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border-radius:10px;border:1px solid #333;background:#171a26;color:#fff;font-size:16px}
 input[type=checkbox]{width:auto}label{display:block;margin:8px 0}
-button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#4ADE80;color:#0B0F19;font-size:17px;font-weight:700}"""
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#4ADE80;color:#0B0F19;font-size:17px;font-weight:700}
+/* C18: follow the phone's system theme (dark stays the default) */
+@media (prefers-color-scheme: light){body{background:#f4f6fb;color:#0b1220}h2{color:#5a6a8a}a{color:#15803d}pre{background:#e3e8f2}input,textarea{background:#fff;color:#0b1220;border-color:#c5cee0}}"""
 
     /** Small script: send a file as the body and show the response. */
     private fun sendFileJs(fn: String, path: String, codeId: String, fileId: String, statusId: String): String =
@@ -100,6 +102,7 @@ body{font-family:system-ui,sans-serif;background:#0B0F19;color:#fff;margin:0;pad
 h1{font-size:22px}h2{font-size:16px;color:#9aa;margin-top:28px}
 input,textarea{width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border-radius:10px;border:1px solid #333;background:#171a26;color:#fff;font-size:16px}
 button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#4ADE80;color:#0B0F19;font-size:17px;font-weight:700}
+@media (prefers-color-scheme: light){body{background:#f4f6fb;color:#0b1220}h2{color:#5a6a8a}input,textarea{background:#fff;color:#0b1220;border-color:#c5cee0}}
 </style></head><body><h1>IPVIO Stream</h1>
 <p>${t("Sende deine Playlist an den Fernseher. Den Code siehst du auf dem Bildschirm.", "Send your playlist to the TV. You can see the code on the screen.")}</p>
 <form method="post" action="/send"><h2>${t("M3U-Link", "M3U link")}</h2>

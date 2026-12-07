@@ -390,7 +390,7 @@ internal fun BoomerTile(title: String, logo: String?, k: Float, modifier: Modifi
             else if (Boomer.logos) Text(raw = true, text = title.take(3).uppercase(), color = Color.White, fontSize = spx(72 * k), fontWeight = FontWeight.ExtraBold)
             if (number != null && Boomer.logos) Text(
                 number.toString(), color = Color.White, fontSize = spx(48 * k), fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.GlassStrong)
+                modifier = Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(DS.RadiusField)).background(Tok.GlassStrong)
                     .padding(horizontal = dpx(18 * k), vertical = dpx(4 * k))
             )
         }
@@ -426,7 +426,7 @@ internal fun BoomerPlayerOverlay(title: String, tick: Int, failed: Boolean, onBa
                 raw = true, text = title, color = Color.White, fontSize = spx(64 * Boomer.TEXT_K[Boomer.textSize]), fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 // T-118 (DESIGN.md 4.4): glass pill like a toast
-                modifier = Modifier.padding(bottom = dpx(64)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.GlassStrong).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent)).padding(horizontal = dpx(48), vertical = dpx(20))
+                modifier = Modifier.padding(bottom = dpx(64)).clip(RoundedCornerShape(DS.RadiusField)).background(Tok.GlassStrong).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent)).padding(horizontal = dpx(48), vertical = dpx(20))
             )
         }
     }
@@ -624,7 +624,7 @@ private fun PickRow(title: String, sub: String, logo: String?, selected: Boolean
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(raw = true, text = title, color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (sub.isNotBlank()) Text(raw = true, text = sub, color = inkMuted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotBlank()) Text(raw = true, text = sub, color = inkMuted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (selected) AppIcon(AIcon.Check, if (f) DS.FocusInk else Accent2, size = 30.dp) else AppIcon(AIcon.Plus, inkMuted, size = 30.dp)
     }

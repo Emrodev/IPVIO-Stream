@@ -117,7 +117,7 @@ private fun ContentLanguages(
         Text(
             if (backHint) "Noch einmal Zurück drücken zum Abbrechen"
             else if (keptCategories == 0) "Bitte mindestens eine Kategorie wählen." else "",
-            color = if (keptCategories == 0) DS.Error else Accent2, fontSize = 13.sp
+            color = if (keptCategories == 0) DS.Error else Accent2, fontSize = 15.sp
         )
         LazyVerticalGrid(
             GridCells.Fixed(3), Modifier.weight(1f),
@@ -212,11 +212,11 @@ private fun ContentCategories(
         }
         Text(
             "Das sind alle Kategorien der Playlist. Gib Zeichen oder Präfixe ein, zum Beispiel „DE |“ oder „24/7“, und wähle die gefundenen Kategorien mit „Alle auswählen“ oder „Keine auswählen“. Mit OK wählst du eine Kategorie ab. Einen Ordner öffnest du mit OK, mit OK gehalten wählst du ihn ganz an oder ab. Die größten stehen zuerst.",
-            color = Muted, fontSize = 13.sp, lineHeight = 18.sp
+            color = Muted, fontSize = 15.sp, lineHeight = 18.sp
         )
         if (fresh.isNotEmpty()) Text(
             nf.format(fresh.size) + " neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.",
-            color = Accent2, fontSize = 14.sp
+            color = Accent2, fontSize = 15.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             FocusButton("Laden", Modifier.focusRequester(go), primary = true, compact = true) { if (keptCategories > 0) onLoad() }
@@ -227,7 +227,7 @@ private fun ContentCategories(
                 if (backHint) "Noch einmal Zurück drücken zum Abbrechen"
                 else if (keptCategories == 0) "Bitte mindestens eine Kategorie wählen."
                 else nf.format(cats.count { keep(it.name) }) + " von " + nf.format(cats.size) + " Kategorien gewählt",
-                color = if (keptCategories == 0) DS.Error else Accent2, fontSize = 14.sp
+                color = if (keptCategories == 0) DS.Error else Accent2, fontSize = 15.sp
             )
         }
         Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE", height = 40.dp)
@@ -236,7 +236,7 @@ private fun ContentCategories(
                 FocusButton(label, primary = kind == k, compact = true) { kind = k }
             }
             if (fresh.isNotEmpty()) FocusButton("Neue Kategorien", primary = onlyNew, compact = true) { onlyNew = !onlyNew }
-            Text(nf.format(shownNames.size) + " Kategorien", color = Muted, fontSize = 14.sp)
+            Text(nf.format(shownNames.size) + " Kategorien", color = Muted, fontSize = 15.sp)
         }
         if (tiles.isEmpty()) Text("Keine Kategorie gefunden", color = Muted, fontSize = 15.sp)
         LazyVerticalGrid(
@@ -302,7 +302,7 @@ private fun ChoiceTile(
             else if (state == ContentChoiceLogic.State.SOME) Box(Modifier.size(width = 12.dp, height = 3.dp).background(OnAccent))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, color = ink, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = true)
+            Text(title, color = ink, fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = true)
             if (sub.isNotEmpty()) Text(sub, color = inkMuted, fontSize = 11.sp, maxLines = 1)
         }
         if (tag.isNotEmpty()) Text(tag, color = inkMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)

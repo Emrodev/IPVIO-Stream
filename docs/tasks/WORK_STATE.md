@@ -1,5 +1,76 @@
+## HANDOFF 2026-12-08 - translation pass (pre-release check, section 2)
+
+**Read first:** `CLAUDE.md`, `docs/tasks/TRANSLATION-QUEUE.md` (614 texts), `docs/BEHAVIOUR-REGISTER.md` (B-142, B-143 for the UI loop translations).
+
+**Goal:** every text in the queue has real translations in all flagged languages; `python .claude/scripts/pre-release-check.py` section 2 shows no ERROR. Work in blocks of about 60 texts: short labels first (455), then long descriptions (159).
+
+**Rules:** English-only repo text; no German in code comments; work local, no commit or push until the maintainer says so; no bulk `sed` across the source tree (permission check denies it), edit file by file; register each new block in `Lang.kt` (`I18nCore.load` for the main rows, `I18nCore.loadColumn` for nl, ar, pl, zh, pt, he). Format: `de¦en¦tr¦bs¦hr¦sr¦es¦fr¦it` for main rows, `de¦translation` for columns. Check the column count per row with a short script after each block.
+
+**Quality:** flag rows for native review in the report (especially ar, he, zh). Do not invent claims about the product.
+
+**Start:** the first 60 short labels in the queue file, grouped by screen (settings first).
+
+
 Last update: 2026-12-07 (cleanup of T-140, dev pushes). Read `CLAUDE.md` first, then the first section below, then the rest of this file.
 
+
+## HANDOFF 2026-12-08 - UI loop, next session (20 open items)
+
+**Read first:** `CLAUDE.md`, this section, `docs/ui-loop/QUEUE.md` (status per item), `docs/ui-loop/DECISIONS.md` (the decided options), `docs/ui-loop/REPORT.md` (what was done and why).
+
+**Rules that the maintainer set (keep them):**
+- Local only. No branch, no commit, no push until the maintainer has tested everything.
+- Name every file before changing it. The maintainer confirms file by file. Do not run bulk edits (`sed -i` across the source tree was denied by the permission check; do not work around it).
+- Player is protected: `Player*.kt`, `DualView.kt`, `MultiView.kt` (live core), `PlayerScreen.kt`. No changes there without a plan approval.
+- Each change: one line in `docs/BEHAVIOUR-REGISTER.md` (new ID after B-108), one line under `Unreleased` in `CHANGELOG.md`, and a queue update.
+- No German text in code comments or docs; use the English column of the dictionaries.
+- Check after each change: `bash .claude/scripts/behaviour-check.sh` (last run: 256 markers, 0 missing), `ui-check.sh` (no new deviation), `protected-check.sh HEAD`.
+
+**Done in the loop so far:** E2 (behaviour-check parser fixed), A1, A3, A4, A12, A13, B1-B6, B8-B10, B13/C30 (small text 15 sp outside the player, B-108), B7, C1, C4, C5, C6, C7, C10, C14, C19, C21, C26, C31, C33, C38, plus the process items. Earlier step 1 (pill buttons, danger outline on ConfirmPill, load-error icon) is in B-102.
+
+**Open, 20 items. Target and first step for each:**
+
+| ID | Item (decided option) | Target file (screen) | First step |
+|---|---|---|---|
+| A6 | Round header buttons: one glass group, no per-icon surface | `Header.kt` (HeaderBar, top right) | read HeaderBar icon buttons, group with DS.Overlay1 |
+| A9 / C12 | Multi select: checkbox with tick, no eye icon | `ContentChoiceScreen.kt` (ChoiceRow with border/checked) | check current checked indicator |
+| A11 / C11 | Locked content: dark overlay with "18+", no blur | `HomeScreen.kt`, `BrowseScreen.kt`, `LiveTab.kt` (adult filter via `ParentalLogic.isAdult`) | find where adult posters are drawn |
+| C3 | Category list: plain list with counts | `CategoriesScreen.kt` | read list row layout |
+| C8 | Picture size calibration: corner marks, not frame | `FitCalibration.kt` | read the frame drawing |
+| C9 | Key hints: grey text with dividers | not found yet (not in Settings or Player) | search for key-hint footers in screens; ask the maintainer for the screen if still not found |
+| C16 | Info notice: accent stripe, no surface | `SettingsHub.kt` (`Hint`, notice texts) | decide which notices use a box |
+| C17 | Now playing: pulsing dot plus "Live" | `LiveTab.kt` / `HomeParts.kt` (ChannelNowCard) | check the current "LIVE" label |
+| C18 | Phone pages follow the system theme (routes unchanged) | `PhoneImport.kt`, `RemoteLogic.kt` (generated HTML/CSS) | change CSS only, keep `/r` and `/b/CODE` routes |
+| C22 | Phone pairing: QR left, steps right | `AddPlaylistScreen.kt` (`PhoneCardTv`) | check current arrangement |
+| C23 | Rating: meta text with divider | `DetailScreen.kt` (rating line, `HeroMetaLine` / `ScoreRow`) | read the rating row |
+| C24 | More content: arrow at row edge | `HomeParts.kt` (`CardRow`, scroll edge) | decide: arrow indicator at the row end |
+| C25 | Search: keyboard left, results right | `SearchScreen.kt` | compare with current layout |
+| C27 | Settings groups: heading plus one line of text | `SettingsHub.kt` (`SectionTitle`, group heads) | add explanation line under each group head |
+| C28 | Settings overview: 6 dp tiles | `SettingsHub.kt` (overview tiles) | check tile radius (should be `DS.RadiusCard`) |
+| C29 | Simple mode: big numbers from row position | `Boomer.kt` | confirm that list position is the number shown |
+| C34 | Steps: step row with line | `Dropdown.kt` (`StepRow`, used by `ViewSettings.kt`) | change StepRow to numbers with line |
+| C36 | Colour choice: small app preview | `SettingsHub.kt` (swatches), `Look.kt` | add a mini preview per swatch |
+
+**Deferred (need the maintainer):** A7, B12, C2, C13, C15, C32, C35 (player or live core), C37 (player), D1 (`docs/DESIGN.md` is maintainer only), D4 (font file), D6 (contrast on mockup pages, not rendered), A5 (needs new brand asset), B11 (too vague).
+
+**Next:** start with the screens in the order of the table, one file at a time, confirm each file with the maintainer before editing, then update register, CHANGELOG and queue.
+
+**Session 2026-12-08 (UI loop, local only, nothing committed):**
+- A6 done: `Header.kt`, bell and profile in one glass group (B-109, CHANGELOG line). Checks: behaviour-check 257 markers, 0 missing; ui-check no deviation; protected-check no change. Not compiled, not device tested.
+- Closed without edit (maintainer confirmed): A9 / C12 (ContentChoiceScreen already has the tick checkbox, no eye), A11 / C11 (adult titles stay hidden, no locked poster), C3 (list with counts is already the default), C8 (FitCalibration already has corner marks).
+- Maintainer asked to finish everything without questions. Done in the same session, B-110 to B-115 and CHANGELOG lines: C16, C17, C18, C22, C24, C36 (code changes). C23, C25, C28, C29, C34 were already in place: queue set to done, no edit.
+- Still open: C9 (the only key-hint texts are in protected player files) and C27 (new German group copy and translations need a maintainer decision; CLAUDE.md section 5).
+- Checks after the last code change: behaviour-check 265 markers, 0 missing; ui-check no deviation; protected-check no change. Not compiled, not device tested. Chosen option per item: DECISIONS.md option a.
+
+
+## UPDATE 2026-12-07 (UI loop, local only) - partial run, nothing committed
+
+- Current branch `claude/redesign`, 87 uncommitted changes (incl. Schritt 1 of the picks: pill buttons, danger outline on ConfirmPill, load-error icon, B-102, CHANGELOG line, T-145 status). Nothing committed.
+- E2 done: `behaviour-check.sh` repaired (246 markers, 0 missing). Details in `docs/ui-loop/REPORT.md`.
+- Maintainer decision: work only locally in this folder on `claude/redesign`; no branch, no commit, no push until everything is tested.
+- Loop done in this run: E2, A1, A3, A12, B4, C26 plus checks B1, B3, B10, C10, D5, E8 (see `docs/ui-loop/REPORT.md`). About 60 queue items still `open`, 5 `deferred` (D1, D4, B12, C37 and one more).
+- `run-loop.ps1` changed: no branch switch, no commit; log to `docs/ui-loop/RUN-LOG.md`.
+- Next: continue the open groups in `docs/ui-loop/QUEUE.md`, then the maintainer tests on device (steps in REPORT.md).
 ## UPDATE 2026-12-07 (evening) – dev state, PR cleanup, T-140 split (branch `claude/t140-ui-add-playlist`)
 
 **On `dev` (head `9e9376b`, pushed with the maintainer's OK, not compiled, CI result not checked by me):** T-108, T-109a to e, T-139 and the redesign (from `b5598b8`), the Impeccable skill, `PRODUCT.md`, `docs/UI-WORKFLOW.md`, the design review and critique files, and Hebrew as 15th language (PR 229, renumbered T-142 / B-101, with extra Hebrew columns `DictT109He`, `DictHe9`, machine-translated, not reviewed by a native speaker; tests not run). Not on `dev`: the MDBList key (`719be17`) and everything of T-140.

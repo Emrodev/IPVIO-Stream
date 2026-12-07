@@ -389,7 +389,10 @@ fun HomeScreen(
     // Row lists that were built anew inside the rows on every recomposition
     val newMovies = remember(rowMovies) { RecentSortLogic.newestN(rowMovies, 40) { it.added } }   // #125: same order as the "Neu hinzugefügt" page
     val newSeries = remember(rowSeries) { RecentSortLogic.newestN(rowSeries, 40) { it.added } }
-    val histTop = remember(histHome) { histHome.take(30) }
+    // Movies and series in "Recently watched"; live channels get their own row ("histlive")
+    val histVod = remember(histHome) { histHome.filter { it.kind != Kind.LIVE } }
+    val histTop = remember(histVod) { histVod.take(30) }
+    val histLiveRow = remember(histHome) { histHome.filter { it.kind == Kind.LIVE }.take(30) }
     val trendItems = dbLists?.trend ?: data.trendItems
     val trendTop = remember(trendItems) { trendItems.take(10) }
     val wlVod = remember(watchHome) { watchHome.filter { it.kind != Kind.LIVE } }
@@ -555,11 +558,11 @@ fun HomeScreen(
     val movieCount = if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movies.size
     val seriesCount = if (series.isEmpty() && PlaylistStore.loading) lastSeries[0] else series.size
     val tiles = listOf(
-        QuickTile("Live TV", "$liveCount Sender", 3, Color(0xFF6B3A0E), Color(0xFF2B1708), Color(0xFFF59E0B), logos = liveLogos) { onTab(3) },
-        QuickTile("Filme", "$movieCount Filme", 1, Color(0xFF1E3A8A), Color(0xFF0F1B45), Color(0xFF60A5FA), image = tileImg[1]) { onTab(1) },
-        QuickTile("Serien", "$seriesCount Serien", 2, Color(0xFF4C1D95), Color(0xFF22104A), Color(0xFFC084FC), image = tileImg[2]) { onTab(2) },
-        QuickTile("Favoriten", "Deine Auswahl", 7, Color(0xFF7F1D1D), Color(0xFF3A0B0B), Color(0xFFFB7185), image = tileImg[MenuLogic.FAVS]) { onTab(MenuLogic.FAVS) },
-        QuickTile("Meine Liste", "${watchList.count { it.kind != Kind.LIVE }} Titel", 8, Color(0xFF134E4A), Color(0xFF082725), Color(0xFF2DD4BF), image = tileImg[MenuLogic.MYLIST]) { onTab(MenuLogic.MYLIST) }
+        QuickTile("Live TV", "$liveCount Sender", 3, DS.TileLive.top, DS.TileLive.bottom, DS.TileLive.icon, logos = liveLogos) { onTab(3) },
+        QuickTile("Filme", "$movieCount Filme", 1, DS.TileMovies.top, DS.TileMovies.bottom, DS.TileMovies.icon, image = tileImg[1]) { onTab(1) },
+        QuickTile("Serien", "$seriesCount Serien", 2, DS.TileSeries.top, DS.TileSeries.bottom, DS.TileSeries.icon, image = tileImg[2]) { onTab(2) },
+        QuickTile("Favoriten", "Deine Auswahl", 7, DS.TileFavorites.top, DS.TileFavorites.bottom, DS.TileFavorites.icon, image = tileImg[MenuLogic.FAVS]) { onTab(MenuLogic.FAVS) },
+        QuickTile("Meine Liste", "${watchList.count { it.kind != Kind.LIVE }} Titel", 8, DS.TileMyList.top, DS.TileMyList.bottom, DS.TileMyList.icon, image = tileImg[MenuLogic.MYLIST]) { onTab(MenuLogic.MYLIST) }
     )
     DisposableEffect(Unit) { onDispose { HomeReturn.returning = true } }
 
@@ -799,6 +802,9 @@ fun HomeScreen(
         true
     }) {
         if (bbTab) BillboardLayer(bbA, calmA, bbItemState, hidden, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
+        // C4 (UI loop): demo mode marker, outline badge in the top right corner
+        // In the free middle of the header (between search and clock), so it covers no content or header button
+        if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(22)), contentAlignment = Alignment.TopCenter) { Badge("DEMO", fg = Accent2) }
         BoxWithConstraints(Modifier.fillMaxSize().sidebarPad()) {
             // Card widths and height of the big picture from the available space (as in the design: everything at a glance)
             // T-107: the new home shows 8 poster cards per row (the "Large" size showed 6); "Small" keeps its 10
@@ -822,8 +828,14 @@ fun HomeScreen(
                 !keepSettings && ((PlaylistStore.loading && all.isEmpty()) || computing) -> SkeletonHome()
                 !keepSettings && all.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        BrandMark(Modifier.size(72.dp))
                         val err = PlaylistStore.error
+                        // Load error: a warning icon in an outline circle (maintainer decision, 7 Dec 2026); otherwise the brand mark
+                        if (err != null) Box(
+                            Modifier.size(72.dp).clip(RoundedCornerShape(DS.RadiusPillPercent))
+                                .border(DS.Line, DS.Warning, RoundedCornerShape(DS.RadiusPillPercent)),
+                            contentAlignment = Alignment.Center
+                        ) { AppIcon(AIcon.Warning, DS.Warning, size = 34.dp) }
+                        else BrandMark(Modifier.size(72.dp))
                         // Everything hidden (language filter does not fit this playlist): be able to get it back directly
                         val allHidden = err == null && PlaylistStore.langCounts.isNotEmpty() && PlaylistStore.langCounts.keys.all { it in LangFilter.hidden }
                         Text(
@@ -898,7 +910,9 @@ fun HomeScreen(
                                         item(key = "because") { ItemsRow("Weil du „" + src.title + "“ geschaut hast", l, cardW, onOpen) { onBrowse(BrowseReq("Ähnlich wie " + src.title, l, SORT_PLAYLIST)) } }
                                     } }
                                     "wl" -> { if (wl.isNotEmpty()) item(key = "wl") { ItemsRow("Meine Liste", wl, cardW, onOpen) { onTab(MenuLogic.MYLIST) } } }
-                                    "hist" -> { if (histHome.isNotEmpty()) item(key = "hist") { ItemsRow("Zuletzt geschaut", histTop, cardW, onOpen) { onBrowse(BrowseReq("Zuletzt geschaut", histHome, SORT_PLAYLIST)) } } }
+                                    "hist" -> { if (histVod.isNotEmpty()) item(key = "hist") { ItemsRow("Zuletzt geschaut", histTop, cardW, onOpen) { onBrowse(BrowseReq("Zuletzt geschaut", histVod, SORT_PLAYLIST)) } } }
+                                    // Recently watched live channels: own row with the channel card (see LiveRecentRow)
+                                    "histlive" -> { if (histLiveRow.isNotEmpty()) item(key = "histlive") { LiveRecentRow(Lang.tr("Zuletzt geschaut") + " · " + Lang.tr("Live TV"), histLiveRow, onOpen) { onTab(3) } } }
                                     "newm" -> { if (rowMovies.isNotEmpty()) item(key = "newm") {
                                         ItemsRow("Neu hinzugefügt · Filme", newMovies, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · Filme", rowMovies, SORT_NEW)) }
                                     } }
@@ -1137,8 +1151,9 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
     Column {
         val g = LocalCardGrid.current
         Row(Modifier.padding(start = dpx(29), top = dpx(26), end = dpx(28)), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
-            Text("Weiterschauen", color = Color.White, fontSize = spx(23), fontWeight = FontWeight.Bold)
-            Text("OK lange drücken = entfernen", color = Muted, fontSize = spx(13), modifier = Modifier.padding(bottom = dpx(3)))
+            // Typeset: row heading 26 sp, as the other row headings (was 23 sp)
+            Text("Weiterschauen", color = Color.White, fontSize = spx(26), fontWeight = FontWeight.Bold)
+            Text("OK lange drücken = entfernen", color = Muted, fontSize = DS.TextHint, modifier = Modifier.padding(bottom = dpx(3)))
         }
         LazyRow(
             state = RowStates.get("${NavState.tab}|resume"),
@@ -1193,7 +1208,7 @@ private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifi
                 Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Accent2))
             }
         }
-        if (sub != null) Text(sub, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+        if (sub != null) Text(sub, color = Muted, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
     }
 }
 
@@ -1261,7 +1276,8 @@ private fun Hero(
                 Modifier.padding(top = dpx(if (home) 12 else 8)).onFocusChanged { if (it.hasFocus) onFocusTop() },
                 horizontalArrangement = Arrangement.spacedBy(dpx(16))
             ) {
-                val h = if (home) 52 else 46
+                // Polish: 48 dp minimum touch height on the other screens (was 46 dp)
+                val h = if (home) 52 else 48
                 HeroButton("Jetzt ansehen", AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), h) { onPlay(item) }
                 if (home) HeroButton("Mehr Infos", AIcon.Info, false, Modifier.focusRequester(HeroFocus.second), h = h) { onOpen(item) }
                 else {

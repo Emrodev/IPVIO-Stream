@@ -132,8 +132,6 @@ object DS {
     val RadiusPanel = 22.dp
     /** T-113: badges (LIVE, 4K, rating, list). */
     val RadiusBadge = 6.dp
-    /** T-140: list buttons ([ListButton]) and the mode choice of the Add playlist screen. */
-    val RadiusButton = 8.dp
     /** T-140: height of a list button. */
     val ButtonHeight = 52.dp
     /** T-113: buttons, tabs, filter pills (percent of the height, i.e. fully round ends). */
@@ -160,6 +158,19 @@ object DS {
     /** T-140: small text (meta, hints) at the DESIGN.md size 15 sp, and the section heading size 26 sp. */
     val TextHint = 15.sp
     val TextSection = 26.sp
+
+    /** T-147 step 1: colours of one Home quick tile (gradient top and bottom, icon). Values as before. */
+    class TileTone(val top: Color, val bottom: Color, val icon: Color)
+    /** Home quick tile "Live TV". */
+    val TileLive = TileTone(Color(0xFF6B3A0E), Color(0xFF2B1708), Color(0xFFF59E0B))
+    /** Home quick tile "Filme". */
+    val TileMovies = TileTone(Color(0xFF1E3A8A), Color(0xFF0F1B45), Color(0xFF60A5FA))
+    /** Home quick tile "Serien". */
+    val TileSeries = TileTone(Color(0xFF4C1D95), Color(0xFF22104A), Color(0xFFC084FC))
+    /** Home quick tile "Favoriten". */
+    val TileFavorites = TileTone(Color(0xFF7F1D1D), Color(0xFF3A0B0B), Color(0xFFFB7185))
+    /** Home quick tile "Meine Liste" (English label in the UI: My list). */
+    val TileMyList = TileTone(Color(0xFF134E4A), Color(0xFF082725), Color(0xFF2DD4BF))
 
     /** T-140: smallest touch target on tablet and phone (48 dp). Not applied on TV, the focus ring marks the target there. */
     val TouchMin = SizeClassLogic.TOUCH_MIN_DP.dp
@@ -258,9 +269,9 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
 /**
  * T-140: list button, the maintainer's pick "D" from the button drafts: a dark row (the same white overlay as a field), the
  * label on the left, a chevron on the right, the same height everywhere. [primary] marks the main action of a screen with the
- * accent colour (dark ink). Focus is white with dark ink; a primary button keeps its fill and gets the white ring instead,
- * so it stays recognisable while focused. [chevron] = false puts the label on the left without an arrow (for switches and
- * small actions); [center] centres the label (buttons that stand side by side).
+ * accent colour at rest (text in [OnAccent]). Focus is white with dark ink for every button, primary or not, so there is one
+ * focus language (critique F1, F2). Buttons are pills (maintainer decision, 7 Dec 2026). [chevron] = false puts the label on
+ * the left without an arrow (for switches and small actions); [center] centres the label (buttons that stand side by side).
  */
 @Composable
 fun ListButton(
@@ -269,12 +280,11 @@ fun ListButton(
 ) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "listBtn")
-    val shape = RoundedCornerShape(DS.RadiusButton)
-    val fill = if (primary) Accent1 else if (f) DS.FocusFill else DS.Overlay1
-    val ink = if (primary || f) DS.FocusInk else Color.White
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val fill = if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay1
+    val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
     androidx.compose.foundation.layout.Row(
         modifier.graphicsLayer { scaleX = sc; scaleY = sc }
-            .focusRing(f && primary, DS.RadiusButton)
             .clip(shape).background(fill)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)

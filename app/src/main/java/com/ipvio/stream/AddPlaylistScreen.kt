@@ -347,9 +347,9 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     .padding(start = 14.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text("Wichtig zu wissen", color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("Wichtig zu wissen", color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text("IPVIO Stream ist nur ein Abspielgerät. Die App liefert selbst keine Sender, Filme, Serien und keine Playlist. Den Link oder die Zugangsdaten bekommst du von deinem IPTV-Anbieter oder aus deiner eigenen Quelle. Wir können dir keinen Link nennen.",
-                    color = Muted, fontSize = 12.sp, lineHeight = 16.sp)
+                    color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
             }
             // The padding sits inside the scrolling row: an enlarged (focused) button must not be cut off at its edge
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -367,7 +367,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     Field(devId, { devId = it }, "Device ID (optional)", Modifier.weight(1f))
                     Field(devId2, { devId2 = it }, "Device ID 2 (optional)", Modifier.weight(1f))
                 }
-                Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Muted, fontSize = 12.sp, lineHeight = 16.sp)
+                Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
             } else if (!xtream) {
                 Field(url, { url = it }, "http://…/playlist.m3u")
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -396,7 +396,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 }
                 Text(BACKUP_HINT, color = Muted, fontSize = 15.sp)
             }
-            PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = 14.sp, lineHeight = 18.sp) }
+            PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = 15.sp, lineHeight = 18.sp) }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), compact = true) { nativeUa = !nativeUa }
                 if (stalker) FocusButton("STB $stbModel", compact = true) { stbModel = StalkerModelLogic.next(stbModel) }
@@ -408,7 +408,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 else FocusButton("Weiter ohne Playlist", compact = true) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
             }
             // Second device? Take everything over in one step
-            Text("Schon ein anderes Gerät mit IPVIO Stream? Spiele die Sicherung ein: Playlists, Zugangsdaten, Verlauf, Favoriten und Einstellungen sind danach sofort da.", color = Muted, fontSize = 12.sp, lineHeight = 16.sp)
+            Text("Schon ein anderes Gerät mit IPVIO Stream? Spiele die Sicherung ein: Playlists, Zugangsdaten, Verlauf, Favoriten und Einstellungen sind danach sofort da.", color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
             Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
                 FocusButton("Sicherung von anderem Gerät einspielen", compact = true) {
                     try { pickBackup.launch(arrayOf("*/*")) }
@@ -459,8 +459,9 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
                 "Die Übertragung vom Handy ist gerade nicht verfügbar. Das Gerät muss mit dem WLAN verbunden sein.",
                 color = DS.Warning, fontSize = 17.sp, lineHeight = 24.sp
             )
-        } else Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
-            // T-128 (DESIGN.md 4.6): QR code on the left, the steps on the right. The QR code is still the only focus target of the card.
+        } else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // Layout: the QR code sits on top, the steps and the address run underneath at full width, so every line can be read.
+            // The QR code is still the only focus target of the card.
             var qf by remember { mutableStateOf(false) }
             Column(
                 Modifier.clip(RoundedCornerShape(DS.RadiusCard)).border(if (qf) DS.PictureFocusBorder else 0.dp, DS.FocusFill, RoundedCornerShape(DS.RadiusCard))
@@ -468,11 +469,11 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 QrImage(address, 150.dp)
-                Text("OK = groß", color = Muted, fontSize = 12.sp)
+                Text("OK = groß", color = Muted, fontSize = 15.sp)
             }
             Column(
                 // T-119 (DESIGN.md 4.3): numbers joined by a thin line; the rows between the steps are indented to the text
-                Modifier.weight(1f).drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (size.height - 48.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
+                Modifier.fillMaxWidth().drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (size.height - 48.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Step(1, "Handy mit demselben WLAN verbinden wie dieses Gerät.")
@@ -561,22 +562,27 @@ private fun PhoneCardTv(modifier: Modifier, address: String?, code: String) {
             )
         } else {
             var qf by remember { mutableStateOf(false) }
-            Column(
-                Modifier.clip(RoundedCornerShape(DS.RadiusCard)).border(if (qf) DS.PictureFocusBorder else 0.dp, DS.FocusFill, RoundedCornerShape(DS.RadiusCard))
-                    .onFocusChanged { qf = it.isFocused }.clickable { bigQr = true }.padding(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                QrImage(address, 220.dp)
-                Text("OK = groß", color = Muted, fontSize = DS.TextHint)
-            }
-            // The card cannot see when a phone connects; the loading screen takes over when the phone sends the list
-            Text("Wartet auf das Handy …", color = Color.White, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold)
-            Text("Handy mit demselben WLAN verbinden wie dieses Gerät.", color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
-            Text("Oder Adresse im Browser eintippen:", color = Muted, fontSize = DS.TextHint)
-            Text(address, color = Accent2, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, raw = true)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Code", color = Muted, fontSize = DS.TextLead)
-                Text(code, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp)
+            // Layout: the QR code on top, the text underneath at full width (readable on the TV)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(
+                    Modifier.clip(RoundedCornerShape(DS.RadiusCard)).border(if (qf) DS.PictureFocusBorder else 0.dp, DS.FocusFill, RoundedCornerShape(DS.RadiusCard))
+                        .onFocusChanged { qf = it.isFocused }.clickable { bigQr = true }.padding(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    QrImage(address, 150.dp)
+                    Text("OK = groß", color = Muted, fontSize = DS.TextHint)
+                }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // The card cannot see when a phone connects; the loading screen takes over when the phone sends the list
+                    Text("Wartet auf das Handy …", color = Color.White, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold)
+                    Text("Handy mit demselben WLAN verbinden wie dieses Gerät.", color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
+                    Text("Oder Adresse im Browser eintippen:", color = Muted, fontSize = DS.TextHint)
+                    Text(address, color = Accent2, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Code", color = Muted, fontSize = DS.TextLead)
+                        Text(code, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp)
+                    }
+                }
             }
         }
     }
@@ -591,7 +597,7 @@ private fun PhoneCardTv(modifier: Modifier, address: String?, code: String) {
 private fun ModeTab(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "modeTab")
-    val shape = RoundedCornerShape(DS.RadiusButton)
+    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: mode tabs are rectangles, the action buttons stay pills
     val ink = if (f) DS.FocusInk else Color.White
     Row(
         modifier.graphicsLayer { scaleX = sc; scaleY = sc }
@@ -650,10 +656,10 @@ internal fun HostHealthLine(addr: String) {
     val color = if (h.ok) DS.Success else DS.Error
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         AppIcon(if (h.ok) AIcon.Check else AIcon.Close, color, size = 16.dp)
-        if (h.ok) Text("Erreichbar", color = color, fontSize = 14.sp)
+        if (h.ok) Text("Erreichbar", color = color, fontSize = 15.sp)
         else {
             val t = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, Lang.locale()).format(java.util.Date(h.at))
-            Text("Nicht erreichbar seit $t", color = color, fontSize = 14.sp)
+            Text("Nicht erreichbar seit $t", color = color, fontSize = 15.sp)
         }
     }
 }

@@ -2,7 +2,13 @@
 
 ## Goal
 
-One composition per size class for the Add playlist screen on tablet and phone: touch targets of at least 48 dp, no text below 15 sp for small text, nothing clipped at font scale 1.3, both orientations. The TV composition (T-140 step 3) stays. Depends on T-145.
+Best-effort tablet and phone layout for the Add playlist screen. **Maintainer decision (7 Dec 2026):** the app is TV first. Tablet and phone get a reasonable layout on every screen, but the maintainer does **not** test them on devices and does not want extra effort spent there. So no device test steps are required for tablet and phone. Touch targets of at least 48 dp and no clipped text at font scale 1.3 are checked by reading the code only. Landscape only, as today. The TV composition (T-140 step 3) stays. Depends on T-145.
+
+## Decision rule for every screen (maintainer, 7 Dec 2026)
+
+- TV is the primary target and gets the full device tests.
+- Every screen task also checks tablet and phone by reading the code: touch size, no clipped text, no obviously unusable layout. Keep it small; no new size-class logic unless a screen needs it.
+- Tablet and phone results are marked **not device tested** in the register and the report. They are not a blocker.
 
 ## Changes
 

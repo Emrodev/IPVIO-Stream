@@ -88,6 +88,7 @@ private val HOME_BLOCKS = listOf(
     LayoutBlock("trend", "Top 10 heute", "Die beliebtesten Titel des Tages"),
     LayoutBlock("because", "Weil du etwas geschaut hast", "Ähnliche Titel zu deinem letzten Film oder deiner letzten Serie"),
     LayoutBlock("wl", "Meine Liste", "Titel, die du dir gemerkt hast"),
+    LayoutBlock("histlive", "Zuletzt geschaut · Live TV", "Die zuletzt gesehenen Sender mit aktuellem Programm"),
     LayoutBlock("hist", "Zuletzt geschaut", "Alles, was du zuletzt gestartet hast"),
     LayoutBlock("newm", "Neue Filme", "Zuletzt hinzugefügte Filme"),
     LayoutBlock("topm", "Beste Filme", "Die am besten bewerteten Filme"),
@@ -124,7 +125,7 @@ internal fun BlockLayoutPage(ctx: Context, layout: BlockLayout, intro: String) {
         Modifier.widthIn(max = 900.dp).clip(RoundedCornerShape(DS.RadiusField)).background(DS.Overlay2).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("So sieht die Reihenfolge aus", color = Muted, fontSize = 13.sp)
+        Text("So sieht die Reihenfolge aus", color = Muted, fontSize = DS.TextHint)
         if (shownNow.isEmpty()) Text("Nichts gezeigt", color = Muted, fontSize = 15.sp)
         shownNow.forEachIndexed { i, t -> Text(raw = true, text = "${i + 1}.  " + Lang.tr(t), color = Color.White, fontSize = 15.sp) }
     }
@@ -138,10 +139,10 @@ internal fun BlockLayoutPage(ctx: Context, layout: BlockLayout, intro: String) {
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(b.title, color = if (on) Color.White else Muted, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Text(b.sub, color = Muted, fontSize = 13.sp)
+                    Text(b.sub, color = Muted, fontSize = DS.TextHint)
                 }
                 SmallPill(if (on) "Gezeigt" else "Versteckt", icon = if (on) AIcon.Eye else AIcon.EyeOff) { layout.setShown(ctx, id, !on) }
-                if (b.fixed) Text("Immer oben", color = Muted, fontSize = 13.sp)
+                if (b.fixed) Text("Immer oben", color = Muted, fontSize = DS.TextHint)
                 else {
                     SmallPill("Hoch", icon = AIcon.Up) { layout.move(ctx, id, -1) }
                     SmallPill("Runter", icon = AIcon.Down) { layout.move(ctx, id, 1) }
@@ -206,10 +207,10 @@ internal fun HomeEditBar(ctx: Context, id: String, modifier: Modifier = Modifier
             .background(if (on) DS.Overlay3 else DS.GoldSoft).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(b.title, color = if (on) Color.White else Muted, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        if (!on) Text("Versteckt", color = DS.Gold, fontSize = 14.sp)
+        Text(b.title, color = if (on) Color.White else Muted, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        if (!on) Text("Versteckt", color = DS.Gold, fontSize = DS.TextHint)
         SmallPill(if (on) "Ausblenden" else "Einblenden", icon = if (on) AIcon.EyeOff else AIcon.Eye) { HomeLayout.setShown(ctx, id, !on) }
-        if (b.fixed) Text("Immer oben", color = Muted, fontSize = 13.sp)
+        if (b.fixed) Text("Immer oben", color = Muted, fontSize = DS.TextHint)
         else {
             SmallPill("Hoch", icon = AIcon.Up) { HomeLayout.move(ctx, id, -1) }
             SmallPill("Runter", icon = AIcon.Down) { HomeLayout.move(ctx, id, 1) }

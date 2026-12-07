@@ -33,10 +33,12 @@ Findings F1 to F3 of `docs/DESIGN-CRITIQUE-2026-12-07.md`. The focused main acti
 
 ## Test results
 
-- Everything: not run (plan only, no code written for this task yet unless stated in Goal).
+- Static checks run here: `ui-check.sh` (69 raw colours, 3 raw radii, 0 over baseline); `grep -F` for all new markers (B-102) found in their files.
+- `behaviour-check.sh` did not count markers in this environment (its marker regex matched no line in the loop), so its result is **not** shown. The markers were checked with `grep -F` instead.
+- Not compiled (no Gradle here). Device tests: not run (see B-102 test steps).
 
 ## Status
 
-Needs maintainer approval before implementation.
+Approved by the maintainer on 7 Dec 2026 (step 1 of the decided picks). Implemented in the working tree on `claude/redesign`, not committed. Changes: `ListButton` and the mode tabs use the pill radius, `DS.RadiusButton` removed; `PillButton` and `ConfirmPill` get a `danger` outline (the destructive actions keep their confirmation); load-error icon on the home screen. Before this task, `ListButton` already had white focus, `OnAccent` ink and the panel radius.
 
-planned
+in-progress
