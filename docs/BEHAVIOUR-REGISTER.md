@@ -1157,3 +1157,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun sdLanguages` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
 - Test steps (**not device tested**, needs a SubDL key): 1. App language Portuguese, play "The King's Speech", Audio & Subtitles > Search subtitles online. 2. Brazilian Portuguese entries from SubDL appear. 3. Another language (English): unchanged.
 - Status: not device tested. Unit test `subdlAsksForBrazilianPortugueseToo`. OpenSubtitles (`pt-br`) not changed.
+
+### B-146 "Combine seasons" handles titles with the show name repeated after the marker (#151)
+
+- Expected: with "Combine seasons" on, the Xtream series "Bull S01 Bull" to "Bull S06 Bull" appear as one series "Bull" with six seasons. The repeated name must equal the name in front, otherwise the title is left alone ("Show S02 Special").
+- Marker: `private fun repeated` in `app/src/main/java/com/ipvio/stream/SeasonMergeLogic.kt`
+- Test steps (**not device tested**, Xtream playlist like the reporter's): 1. Settings > Playlists > Series: "Combine seasons" on; reload the playlist. 2. Categories > Series: "Alarm für Cobra 11" and "Bull" appear once each. 3. Open one: the season list shows all seasons, episodes play. 4. Titles like "Show S01" still merge as before.
+- Status: not device tested. Unit test `splitsTitlesThatRepeatTheShowNameAfterTheMarker`.

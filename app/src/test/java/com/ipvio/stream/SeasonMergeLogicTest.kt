@@ -19,6 +19,14 @@ class SeasonMergeLogicTest {
         assertEquals("Show" to 7, SeasonMergeLogic.split("Show Temporada 7"))
     }
 
+    @Test fun splitsTitlesThatRepeatTheShowNameAfterTheMarker() {
+        // as listed by a real Xtream provider (#151)
+        assertEquals("Bull" to 6, SeasonMergeLogic.split("Bull S06 Bull"))
+        assertEquals("7 vs. Wild" to 1, SeasonMergeLogic.split("7 vs. Wild S01 7 vs. Wild"))
+        assertEquals("Alarm für Cobra 11" to 5, SeasonMergeLogic.split("Alarm für Cobra 11 S05 Alarm für Cobra 11"))
+        assertNull(SeasonMergeLogic.split("Show S02 Another Show"))
+    }
+
     @Test fun leavesOtherTitlesAlone() {
         assertNull(SeasonMergeLogic.split("Show"))
         assertNull(SeasonMergeLogic.split("Show 2"))
