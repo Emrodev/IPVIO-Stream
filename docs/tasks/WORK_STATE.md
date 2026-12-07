@@ -1,5 +1,7 @@
 Last update: 2026-12-06 (handoff for a new chat). Read `CLAUDE.md` first, then this section, then the rest of this file.
 
+Update 2026-12-07 (quick fixes before release, branch `claude/gracious-goldberg-l3yqsi`, started from `dev`): issue #222 Indian language tags (`LangTagLogic`, new `IndianLangTagTest`, CHANGELOG). Not built, test not run (no Gradle here). Skipped on purpose: #225 search button on Categories (needs wiring through `MainActivity` and the pill row focus).
+
 
 ## UPDATE 2026-12-06 (night) – T-109e and T-109d written
 
