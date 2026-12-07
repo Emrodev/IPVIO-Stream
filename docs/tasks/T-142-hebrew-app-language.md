@@ -38,3 +38,14 @@ All unit tests pass. Device: the language list, Settings, Language & region, sea
 2. The menus are Hebrew and mirrored (sidebar on the right); Left/Right navigation works in the mirrored layout.
 3. Set the device language to Hebrew and the app language to "Automatic (device)": Hebrew.
 4. Switch back to another language: unchanged texts, left to right.
+
+## Added when merged into dev (2026-12-07)
+
+The pull request was written before the content choice (T-109) and the sound levelling texts reached `dev`. When it was merged, two Hebrew blocks were added, machine-translated from the English column and **not reviewed by a native speaker**:
+
+- `DictT109He.kt`: the 25 rows of the content choice texts (T-109c). `DictT109Test` now also checks the Hebrew column.
+- `DictHe9.kt`: 14 rows (sound levelling, the wide-screen hint, update line fragments, "Playback:").
+- `DictT070Test` and `DictT106Test` load the Hebrew column, so they check it as well.
+- Task number T-110 and register entry B-047 were renumbered to T-142 and B-101, because both were already used on `dev`.
+
+Test results: the JVM tests were **not run** (no Gradle here); CI or the maintainer must run them. Hebrew on the device was tested by the contributor on the pull request base only, not on the merged `dev`.

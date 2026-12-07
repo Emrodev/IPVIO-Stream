@@ -7,7 +7,7 @@ import org.junit.Test
 /** T-142: Hebrew as app language. */
 class HebrewLanguageTest {
     private val he = I18nCore.CODES.indexOf("he")
-    private val hebrew = listOf(DictHe1, DictHe2, DictHe3, DictHe4, DictHe5, DictHe6, DictHe7, DictHe8)
+    private val hebrew = listOf(DictHe1, DictHe2, DictHe3, DictHe4, DictHe5, DictHe6, DictHe7, DictHe8, DictHe9, DictT109He)
 
     @Test fun hebrewIsAppendedSoStoredIndicesDoNotMove() {
         assertEquals(I18nCore.CODES.size - 1, he)
