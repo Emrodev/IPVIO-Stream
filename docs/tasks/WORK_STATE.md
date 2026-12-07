@@ -1,4 +1,12 @@
-Last update: 2026-12-07 (handoff for a new chat, UI work T-140). Read `CLAUDE.md` first, then the first section below, then the rest of this file.
+Last update: 2026-12-07 (UI tooling session, docs only). Read `CLAUDE.md` first, then the first section below, then the rest of this file.
+
+## UPDATE 2026-12-07 (UI tooling) – Impeccable setup checked, review and workflow written (branch `claude/t140-ui-add-playlist`)
+
+Docs only, no app code changed. Not compiled, not device tested (no Gradle, SDK or device here). New: `docs/DESIGN-REVIEW-2026-12-07.md` (doctor findings, Android rule table, second opinion on the picks, corrections C1 to C9, open decisions) and `docs/UI-WORKFLOW.md` (command map, per-screen path, what Claude cannot check); short pointer added to the `ui-system` skill. Nothing repaired in the Impeccable setup.
+
+Key findings: (1) Impeccable does not see `docs/DESIGN.md` (`designPath: null`, it looks in the repo root), so only PRODUCT.md is loaded today. (2) `ic_brand_mark.png` exists, the "dead path" is only a short path. (3) The design hook would not fire on `.kt` files (from the reference, untested). (4) `.impeccable/critique/` does not exist and is not git-ignored. (5) `normalize` does not exist; `ui-check.sh` plus `extract` replace it. (6) Picks total 77, not 76. (7) The accent-filled main button is a new 7 Dec rule, not a stored pick (the pick is glass at rest). (8) `DS.RadiusButton` has four uses in two files (`Ui.kt`, `AddPlaylistScreen.kt:594`). Checks run: `behaviour-check.sh` 236 markers, 0 missing; `ui-check.sh` at baseline (84 colours, 3 radii).
+
+**Next:** the maintainer answers the 7 open decisions in `docs/DESIGN-REVIEW-2026-12-07.md` section 4 and releases the evaluation; then F1 to F3 as a small T-140 fix with its own plan, register entry and CHANGELOG line.
 
 ## UPDATE 2026-12-07 (later) – UI selection critique done (branch `claude/t140-ui-add-playlist`)
 
