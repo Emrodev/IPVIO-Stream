@@ -36,3 +36,7 @@ description: Keep the IPVIO Stream UI consistent with docs/DESIGN.md (colours, t
 ## Changing the rules
 
 Only the maintainer changes `DESIGN.md`. When a request conflicts with a rule, say so and ask before you write code. When the maintainer decides a new rule, update `DESIGN.md` in the same change (section and "Today in code" column) and add a CHANGELOG line.
+
+## Workflow with Impeccable
+
+For a whole screen (audit, plan, approval, implement, polish, gate) follow `docs/UI-WORKFLOW.md`. Impeccable does not read `docs/DESIGN.md` (it looks in the repository root), so name the path in every step. `normalize` does not exist in the installed version; `ui-check.sh` plus `extract` replace it. Never run `document` (it would write a root `DESIGN.md`).
