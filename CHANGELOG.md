@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Live TV category list: wrap-around at the ends works again when the first row is the playlist chooser or the last row is the hidden-categories row (the edge rows did not carry the focus target). Not compiled or device tested
+
 ## 1.5.6 (versionCode 22)
 
 - Series detail (B-135): season tabs show the episode count and progress; one "Gesehen" choice; playback options behind one button; episode rows show the season; a short count line above the episodes. Not compiled or device tested
