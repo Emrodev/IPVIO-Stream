@@ -785,6 +785,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `class CutSet(` in `app/src/main/java/com/ipvio/stream/ContentChoiceLogic.kt`
 - Test steps (**not device tested**): 1. Switch "Choose content before loading" on, "Download only the chosen categories" off. Add the Xtream login: the language question shows within seconds, the download progress runs behind it; after "Load" the list is read without the dropped categories. 2. Press Back twice on the question: the load stops, nothing is added. 3. Switch "Download only the chosen categories" on, add the login again: the question first, then a smaller download (see the Diagnostics log line "only the chosen categories through the provider's API"); Live TV, Movies and Series show only the chosen categories; open a series: its episodes load. 4. Settings > Playlists > "Choose content": the categories come from the provider; change one, "Load": the list downloads again. 5. Compare the load time of 1 and 3 with the 562 MB list (log lines "list downloaded", "list read and parsed").
 
+### B-101 App language Hebrew, right to left (T-142)
+
+- Expected: Settings > Language & region > App language lists "עברית" as the last entry. Choosing it shows the menus in Hebrew with the layout mirrored (sidebar on the right), like Arabic. Devices set to Hebrew (also reported as the legacy code "iw") get Hebrew with "Automatic (device)". The other languages keep their stored choice.
+- Marker: `"he")` in `app/src/main/java/com/ipvio/stream/I18nCore.kt`
+- Marker: `Lang.code() == "he"` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `I18nCore.CODES.indexOf("he"), DictHe1` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Test steps: see `docs/tasks/T-142-hebrew-app-language.md`.
+- Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
 
 ### B-099 Add Playlist on TV: two steps, the phone first (T-140 step 3)
 
