@@ -49,6 +49,24 @@ object MatchLogic {
         return t
     }
 
+    /** A title split into its name and a release year written at the end ("Tulsa King 2022", "Tulsa King (2022)"). */
+    data class YearSplit(val title: String, val year: Int)
+
+    private val TRAILING_YEAR = Regex("""^(.*\p{L}.*?)\s+[\(\[]?\s*((?:19|20)\d{2})\s*[\)\]]?$""")
+
+    /**
+     * Name and year when the title ends with a year between 1900 and 2035, otherwise null. The name must keep a letter, so
+     * "2012" or "1917" alone are never split. A title that really contains the number ("Wonder Woman 1984") is why the caller
+     * tries the full title first and uses this only when that finds no hit of the same name.
+     */
+    fun splitTrailingYear(title: String): YearSplit? {
+        val m = TRAILING_YEAR.find(searchTitle(title)) ?: return null
+        val y = m.groupValues[2].toInt()
+        if (y !in 1900..2035) return null
+        val name = m.groupValues[1].trim().trimEnd('-', '–', '|', ':').trim()
+        return if (name.isEmpty()) null else YearSplit(name, y)
+    }
+
     /**
      * Best hit: exactly the same name (for movies with a matching year preferred), among several equal ones the one with the most
      * votes. Without a hit of the same name the first TMDB hit (as before).

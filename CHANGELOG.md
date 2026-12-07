@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Series and movies with a year at the end of the title ("Tulsa King 2022", "Tulsa King (2022)") find their information again: if the full title has no hit of the same name, the lookup is repeated without the year and the year picks between equal names (#218). Not compiled or device tested
 - Live TV category list: wrap-around at the ends works again when the first row is the playlist chooser or the last row is the hidden-categories row (the edge rows did not carry the focus target). Not compiled or device tested
 
 ## 1.5.6 (versionCode 22)

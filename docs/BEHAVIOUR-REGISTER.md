@@ -1142,3 +1142,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `loadUiTexts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): 1. Settings: switch the app language to English; search "trailer": the labels read in English, the page name too. 2. Switch to Turkish or Arabic: the same search shows the translated labels. 3. German: unchanged.
 - Status: not device tested. The translations were written by the assistant and need a native speaker's review (queue D3). Remaining German in the app is outside this change.
+
+### B-144 A year at the end of a title is used for the TMDB lookup (#218)
+
+- Expected: a series or movie named like "Tulsa King 2022" or "Tulsa King (2022)" shows poster and description. The lookup uses the full title first; only when that has no hit of the same name, it searches again without the year and uses the year to choose between equal names. Titles that contain a number ("Wonder Woman 1984") keep working through the first step.
+- Marker: `fun splitTrailingYear` in `app/src/main/java/com/ipvio/stream/MatchLogic.kt`
+- Marker: `searchWithYear(i, tv)` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Test steps (**not device tested**): 1. Playlist with a series named "Tulsa King 2022": open it, poster and description appear. 2. A series without a year in the name: unchanged. 3. "Wonder Woman 1984": still shows the 2020 film.
+- Status: not device tested. Unit test `TrailingYearTest`.

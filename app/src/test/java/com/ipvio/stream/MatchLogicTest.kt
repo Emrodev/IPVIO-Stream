@@ -52,3 +52,25 @@ class MatchLogicTest {
         assertTrue(MatchLogic.seasonsFit(3, 0))
     }
 }
+
+/** #218: a year at the end of a series or movie title is used for the TMDB lookup. */
+class TrailingYearTest {
+    @Test fun splitsYearAtTheEnd() {
+        assertEquals(MatchLogic.YearSplit("Tulsa King", 2022), MatchLogic.splitTrailingYear("Tulsa King 2022"))
+        assertEquals(MatchLogic.YearSplit("Tulsa King", 2022), MatchLogic.splitTrailingYear("Tulsa King (2022)"))
+        assertEquals(MatchLogic.YearSplit("Tulsa King", 2022), MatchLogic.splitTrailingYear("DE - Tulsa King [2022]"))
+    }
+
+    @Test fun keepsTitlesWithoutRealYear() {
+        assertNull(MatchLogic.splitTrailingYear("Tulsa King"))
+        assertNull(MatchLogic.splitTrailingYear("2012"))               // the name would be empty
+        assertNull(MatchLogic.splitTrailingYear("1917"))
+        assertNull(MatchLogic.splitTrailingYear("Blade Runner 2049"))  // outside the year range
+        assertNull(MatchLogic.splitTrailingYear("Show 1899"))
+    }
+
+    @Test fun titleWithNumberIsStillSplitSoCallerMustTryFullTitleFirst() {
+        // Wonder Woman 1984 looks like a year; Meta tries the full title first and splits only without a same-name hit
+        assertEquals(MatchLogic.YearSplit("Wonder Woman", 1984), MatchLogic.splitTrailingYear("Wonder Woman 1984"))
+    }
+}

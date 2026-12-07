@@ -332,7 +332,7 @@ object MetaRepo {
             memPut(k, it); return it
         }
         val tv = i.kind == Kind.SERIES
-        val results = search(i, tv) ?: return null
+        val (results, matchTitle, matchYear) = searchWithYear(i, tv) ?: return null
         try {
             if (results.length() == 0) {
                 misses.add(k); missTs[k] = System.currentTimeMillis(); dirty = true
@@ -341,7 +341,7 @@ object MetaRepo {
             }
             // Do not blindly take the first hit: one with the same name wins (see MatchLogic)
             val cands = candidates(results, tv)
-            val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: return null
+            val best = MatchLogic.pick(matchTitle, matchYear, cands) ?: return null
             val m = metaOf(results.getJSONObject(cands.indexOf(best)), tv)
             memPut(k, m)
             save(ctx, k, m)
@@ -351,10 +351,24 @@ object MetaRepo {
         }
     }
 
+    /**
+     * Search with the full title first. If that has no hit of the same name and the title ends with a year ("Tulsa King 2022"),
+     * search again without the year and use it to tell equal names apart (#218). Returns hits, the title and the year to match with.
+     */
+    private suspend fun searchWithYear(i: Item, tv: Boolean): Triple<org.json.JSONArray, String, Int?>? {
+        val first = search(i, tv) ?: return null
+        val ownYear = if (tv) null else i.year
+        val split = MatchLogic.splitTrailingYear(i.title) ?: return Triple(first, i.title, ownYear)
+        if (candidates(first, tv).any { MatchLogic.sameTitle(i.title, it.name, it.original) }) return Triple(first, i.title, ownYear)
+        val again = search(i, tv, split.title, if (tv) null else (i.year ?: split.year))
+        if (again == null || again.length() == 0) return Triple(first, i.title, ownYear)
+        return Triple(again, split.title, i.year.takeIf { !tv } ?: split.year)
+    }
+
     /** TMDB search with a cleaned title (without "DE - " & co.); null = no response. */
-    private suspend fun search(i: Item, tv: Boolean): org.json.JSONArray? {
-        val q = URLEncoder.encode(MatchLogic.searchTitle(i.title), "UTF-8")
-        val yr = if (!tv && i.year != null) "&year=${i.year}" else ""
+    private suspend fun search(i: Item, tv: Boolean, title: String = i.title, year: Int? = if (tv) null else i.year): org.json.JSONArray? {
+        val q = URLEncoder.encode(MatchLogic.searchTitle(title), "UTF-8")
+        val yr = if (year != null) "&year=$year" else ""
         val body = get(
             "https://api.themoviedb.org/3/search/${if (tv) "tv" else "movie"}" +
                 "?api_key=${Config.TMDB_KEY}&language=${Lang.tmdb()}&query=$q$yr"
@@ -394,10 +408,10 @@ object MetaRepo {
      */
     private suspend fun rematch(ctx: Context, i: Item, wrongId: Int): Meta? {
         val tv = i.kind == Kind.SERIES
-        val r = search(i, tv) ?: return null
+        val (r, matchTitle, matchYear) = searchWithYear(i, tv) ?: return null
         return try {
-            val cands = candidates(r, tv).filter { it.id != wrongId && MatchLogic.sameTitle(i.title, it.name, it.original) }
-            val y = if (tv) null else i.year?.toString()
+            val cands = candidates(r, tv).filter { it.id != wrongId && MatchLogic.sameTitle(matchTitle, it.name, it.original) }
+            val y = matchYear?.toString()
             val best = (cands.filter { y != null && it.year == y }.ifEmpty { cands }).maxByOrNull { it.votes } ?: return null
             val all = candidates(r, tv)
             val m = metaOf(r.getJSONObject(all.indexOfFirst { it.id == best.id }), tv)
