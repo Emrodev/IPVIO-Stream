@@ -1,4 +1,28 @@
-Last update: 2026-12-06 (handoff for a new chat). Read `CLAUDE.md` first, then this section, then the rest of this file.
+Last update: 2026-12-07 (handoff for a new chat, UI work T-140). Read `CLAUDE.md` first, then the first section below, then the rest of this file.
+
+## HANDOFF 2026-12-07 – UI redesign T-140 (branch `claude/t140-ui-add-playlist`, same branch continues)
+
+**Branch:** `claude/t140-ui-add-playlist` (HEAD `273273a`, pushed). Started from `claude/peaceful-wright-qdiuow` at `0ba2c28`. No pull request. Nothing in this branch was compiled or device tested (no Gradle here).
+
+**Done in T-140** (task file `docs/tasks/T-140-size-classes-and-add-playlist-pilot.md`; register B-099, B-100; CHANGELOG lines under "Unreleased"):
+1. Size classes (TV / tablet / phone), 48 dp touch minimum (`SizeClassLogic.kt`).
+2. Add playlist on TV in two steps (phone first), manual step with password eye and Advanced/Simple, restore-only phone page `/restore`, list button look `ListButton` (main action in accent colour).
+3. First-start update card unmounted (dead code stays: `UpdateCard.kt`, `UpdateCardLogic.kt`).
+4. Loading screen: larger and brighter texts, wider bar, list buttons for the 15-minute hint, quotes and sayings removed (maintainer approved), one total count "N entries loaded" instead of three counts.
+5. Back twice during a load now also cancels Xtream interface requests (own OkHttp dispatcher in `PlaylistStore`, `cancel()` calls `cancelAll()`). Probable cause of "Back does nothing", not confirmed on device.
+
+**Next (maintainer wish):** have the whole saved UI selection criticised with impeccable (`/impeccable critique`), then re-evaluate: what is good, what is bad, what do we change. Plan for the new chat:
+- Read the picks from the five selection artifacts (data, not text): round 1 `VNDo3zJssp8z288VjSms39` (doc `current`), round 2 `Rdb6zCi6q7xw5wvdZWzA6F` (`round2`), round 3 `QU4QZKEDvjeSkPJmhGzWTa` (`round3`), rounds 4 to 7 `AseAZcNmRGY3ADxobpEvDL` (`rounds4to6`), round 8 `MvK69gEF1NAhFQzGxntWfD` (`logoAndBase`, use "picks" only, "favs" are logo). Ignore everything about the logo. Round 1 has no loading-screen element; check the other rounds for it.
+- Compare with `docs/DESIGN.md` (the stages A to C are already in the code) and with the new T-140 button look (list row "D").
+- Open questions from the selection text: page title (stored "D facet", wanted only the font of D), channel info when zapping (stored "A glass card bottom", wanted today's dark gradient), font (stored Manrope + Inter, later "no new font"; the code has no Manrope).
+- Output: a critique per element and screen, a keep / change / drop list, and a proposal for `docs/DESIGN.md` (only the maintainer edits that file). Snapshot goes to `.impeccable/critique/`.
+
+**Open, maintainer side:** CI build; device tests on Fire TV, tablet and phone (B-099, B-100); check Back twice during a load (Xtream and M3U); translations of the new texts in 12 languages ("Manuell eingeben", "Erweitert", "Einfach", "Wartet auf das Handy …", "Einträge geladen" and two phone-address texts); DESIGN.md edit with the button proposal; decision on the dead `UpdateCard` code; a lighter default background is a separate decision.
+
+**Open, code:** T-140 step 4 (tablet and phone layouts of Add playlist, 48 dp targets); critique leftovers F13 and reserved error space; Home screen next, then the rest, one task per screen. `FocusButton`, `PillButton`, `SmallPill` stay until the rollout.
+
+**Checks that run here:** `.claude/scripts/behaviour-check.sh` (236 markers, 0 missing), `ui-check.sh` (84 raw colours, 3 radii, at baseline), `protected-check.sh <base-ref>`, `english-check.sh`.
+
 
 
 ## UPDATE 2026-12-06 (night) – T-109e and T-109d written
