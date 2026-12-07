@@ -1,5 +1,7 @@
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
+Update 2026-12-07 (release 1.5.6 prepared on `claude/gracious-goldberg-l3yqsi`): #235 and #236 merged into `dev`; version 1.5.6 (code 22), CHANGELOG section, `docs/release-notes/v1.5.6.md`. Fixed DictAudio/DictNlAudio/DictPlAudio registration (Lang.kt), B-106 entry. Open by maintainer decision: about 609 translation gaps (English/German text in other languages) reported by pre-release-check; translation comes later. Not device tested. Next: PR into `dev`, then `dev` to `main` merge commit.
+
 **State:** branch `feature/ui-redesign-r1-7`, commit `99bc987`, pushed. PR #235 into `dev` (https://github.com/Emrodev/IPVIO-Stream/pull/235). Not merged; `main` untouched. Working tree: app and docs committed; `.claude/settings.local.json`, `docs/1.html` to `4.html`, `.claude/skills/impeccable`, `.claude/agents`, `.impeccable/config.json` are NOT committed on purpose.
 
 **Read first:** `CLAUDE.md` sections 3, 4, 5, 16, 17, 18; `docs/tasks/TRANSLATION-QUEUE.md` (614 flagged texts: 455 short, 159 long); `docs/ui-loop/DECISIONS.md`.

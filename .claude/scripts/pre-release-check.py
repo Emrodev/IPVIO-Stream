@@ -75,6 +75,12 @@ def load_model():
             dict_file_of_block[name] = Path(f).name
 
     lang = read("app/src/main/java/com/ipvio/stream/Lang.kt")
+    # Registration that Lang.kt delegates to a function in a Dict file (loadUiTexts in DictUi.kt): read it at the call
+    ui = Path(SRC / "DictUi.kt")
+    if ui.exists():
+        fn = re.search(r'fun loadUiTexts\(\) \{(.*?)\n\}', ui.read_text(encoding="utf-8"), re.S)
+        if fn:
+            lang = lang.replace("loadUiTexts()", fn.group(1))
     events = []
     for mm in re.finditer(r'I18nCore\.load\(([^)]*)\)', lang):
         events.append((mm.start(), "main", [x.strip() for x in mm.group(1).split(",") if x.strip()]))

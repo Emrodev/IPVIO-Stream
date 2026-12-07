@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.5.6 (versionCode 22)
+
 - Series detail (B-135): season tabs show the episode count and progress; one "Gesehen" choice; playback options behind one button; episode rows show the season; a short count line above the episodes. Not compiled or device tested
 - Detail screen (B-134): one accent pill as the primary action; the other actions are square buttons; names and jumps are chips; cast tabs are tabs. Not compiled or device tested
 - Sports hub (B-133): the top-level tabs are underlined square tabs instead of pills; league and filter chips stay chips. Not compiled or device tested
