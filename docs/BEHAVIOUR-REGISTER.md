@@ -855,9 +855,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-106 Demo mode shows an outline DEMO badge on the home screen (UI loop, queue C4)
 
-- Expected: when the app runs in demo mode ("Continue without playlist"), the home screen shows an outline badge "DEMO" in the top right corner. Outside demo mode nothing is shown.
-- Marker: `if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(18), end = dpx(24)), contentAlignment = Alignment.TopEnd) { Badge("DEMO", fg = Accent2) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Test steps (**not device tested**, Fire TV): 1. Add playlist > "Continue without playlist": the home screen shows the outlined DEMO badge top right. 2. Add a real playlist: the badge is gone.
+- Expected: when the app runs in demo mode ("Continue without playlist"), the home screen shows an outline badge "DEMO" at the top centre. Outside demo mode nothing is shown.
+- Marker: `if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(22)), contentAlignment = Alignment.TopCenter) { Badge("DEMO", fg = Accent2) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Add playlist > "Continue without playlist": the home screen shows the outlined DEMO badge at the top centre. 2. Add a real playlist: the badge is gone.
 - Status: not device tested. Code only; no build here.
 
 ### B-107 Person photos in the cast row: white focus ring (UI loop, queue C1)
