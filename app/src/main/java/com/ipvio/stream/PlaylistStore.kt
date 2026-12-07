@@ -428,7 +428,8 @@ object PlaylistStore {
     @Volatile private var askNext = false
     @Volatile private var call: Call? = null
 
-    private val client = Net.withTimeouts(20, 120).newBuilder().addInterceptor(TlsFallback.interceptor()).build()
+    // T-140: its own dispatcher, so cancel() can stop every request of a load (also the Xtream interface calls) without touching other features
+    private val client = Net.withTimeouts(20, 120).newBuilder().dispatcher(okhttp3.Dispatcher()).addInterceptor(TlsFallback.interceptor()).build()
 
     private val XTREAM = Regex("""^(https?://[^/]+)/get\.php\?.*?username=([^&]+).*?password=([^&]+)""")
     // Common player identifier: some providers throttle unknown identifiers heavily (browser/VLC then load much faster)
@@ -496,6 +497,7 @@ object PlaylistStore {
         askRequested = false
         langAsk?.choose(null)
         runCatching { call?.cancel() }
+        runCatching { client.dispatcher.cancelAll() }   // T-140: Xtream interface calls were not stopped, Back seemed to do nothing
         job?.cancel()
     }
 
