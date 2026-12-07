@@ -127,7 +127,7 @@ internal fun VpnSection(ctx: Context) {
                     Text("Code", color = Muted, fontSize = 16.sp)
                     Text(server.code, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 }
-                Text("Am Handy „WireGuard-Konfiguration (VPN)“ wählen, den Code eingeben und die .conf-Datei hochladen.", color = Muted, fontSize = 14.sp)
+                Text("Am Handy „WireGuard-Konfiguration (VPN)“ wählen, den Code eingeben und die .conf-Datei hochladen.", color = Muted, fontSize = 15.sp)
             }
             PillButton("Import beenden") { server.stop(); serving = false }
         }

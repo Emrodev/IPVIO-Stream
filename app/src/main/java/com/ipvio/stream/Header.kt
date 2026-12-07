@@ -109,16 +109,24 @@ fun HeaderBar(
             ClockPill()
             Spacer(Modifier.width(dpx(14)))
         }
-        BellButton(onReminder, onNewEpisode)
-        Spacer(Modifier.width(dpx(14)))
-        ProfileCircle(onProfile)
+        // A6: bell and profile share one glass group (no surface per icon). Height 52 dp = header height.
+        Row(
+            Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent))
+                .background(DS.Overlay1)
+                .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent))
+                .padding(dpx(2)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BellButton(onReminder, onNewEpisode)
+            ProfileCircle(onProfile)
+        }
     }
 }
 
 @Composable
 private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: the search is an input field, a rectangle
     Row(
         // Left: into the sidebar. Without it Compose found nothing to the left and Android entered the screen again
         // from the right edge, so the focus jumped to the profile circle.
@@ -228,7 +236,7 @@ private fun ViewButton() {
                     verticalArrangement = Arrangement.spacedBy(dpx(14))
                 ) {
                     Text("Ansicht", color = Color.White, fontSize = spx(20), fontWeight = FontWeight.Bold)
-                    Text("Kartengröße", color = Muted, fontSize = spx(14))
+                    Text("Kartengröße", color = Muted, fontSize = spx(15))
                     Row(horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
                         listOf("Klein", "Normal", "Groß").forEachIndexed { i, l ->
                             ChoiceChip(l, General.cardSize == i, if (i == General.cardSize) Modifier.focusRequester(first) else Modifier) {
@@ -236,25 +244,25 @@ private fun ViewButton() {
                             }
                         }
                     }
-                    Text("Bilder bei Filmen und Serien", color = Muted, fontSize = spx(14))
+                    Text("Bilder bei Filmen und Serien", color = Muted, fontSize = spx(15))
                     Row(horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
                         listOf("Cover", "Szenenbild").forEachIndexed { i, l ->
                             ChoiceChip(l, General.cardArt == i, Modifier) { General.setCardView(ctx, General.cardSize, i) }
                         }
                     }
-                    Text("Vorschau beim Markieren", color = Muted, fontSize = spx(14))
+                    Text("Vorschau beim Markieren", color = Muted, fontSize = spx(15))
                     Row(horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
                         listOf("Infos auf dem Poster", "Breites Szenenbild").forEachIndexed { i, l ->
                             ChoiceChip(l, General.previewStyle == i, Modifier) { General.setPreviewStyle(ctx, i) }
                         }
                     }
-                    Text("Schriftgröße (gilt für die ganze App)", color = Muted, fontSize = spx(14))
+                    Text("Schriftgröße (gilt für die ganze App)", color = Muted, fontSize = spx(15))
                     Row(horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
                         General.TEXT_SCALES.forEachIndexed { i, l ->
                             ChoiceChip(l, General.textScaleIdx == i, Modifier) { General.setTextScale(ctx, i) }
                         }
                     }
-                    Text("Zurück schließt dieses Fenster", color = Muted, fontSize = spx(13))
+                    Text("Zurück schließt dieses Fenster", color = Muted, fontSize = spx(15))
                 }
             }
         }
@@ -264,7 +272,7 @@ private fun ViewButton() {
 @Composable
 private fun ChoiceChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
     Row(
         modifier.height(dpx(42)).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) Accent1.copy(alpha = .22f) else DS.Overlay1)
@@ -338,7 +346,7 @@ private fun ClockPill() {
     dfmt.timeZone = General.zone()
     Column(horizontalAlignment = Alignment.End) {
         Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(20), fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
-        Text(dfmt.format(java.util.Date(now)), color = Tok.TextLow, fontSize = spx(12), maxLines = 1, raw = true)
+        Text(dfmt.format(java.util.Date(now)), color = Tok.TextLow, fontSize = spx(15), maxLines = 1, raw = true)
     }
 }
 

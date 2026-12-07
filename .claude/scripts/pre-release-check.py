@@ -28,7 +28,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
+ROOT = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], encoding="utf-8", errors="replace").strip())
 SRC = ROOT / "app/src/main/java/com/ipvio/stream"
 ANDROID_DEBUG_DIGEST = "e447a64b67fa17ad8caf0372e93e8b52fc9809b9e4c17c75e8477538ebe8b560"  # Android default debug key
 
@@ -40,7 +40,7 @@ def add(section, level, text):
 
 
 def git(*args):
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
 
 
 def read(path):
@@ -280,7 +280,7 @@ def check_signing(rel_docs):
             add(S, "WARN", f"APK found at {apk} but apksigner is not installed; run "
                            "`apksigner verify --print-certs <apk>` on the maintainer machine")
         else:
-            out = subprocess.run([signer, "verify", "--print-certs", str(apk)], capture_output=True, text=True).stdout
+            out = subprocess.run([signer, "verify", "--print-certs", str(apk)], capture_output=True, encoding="utf-8", errors="replace").stdout
             m = re.search(r"certificate SHA-256 digest: ([0-9a-f]{64})", out)
             if not m:
                 add(S, "ERROR", "apksigner could not read a certificate from the APK")
@@ -314,8 +314,8 @@ def check_docs(vn, vc):
     if not rn.exists():
         add(S, "ERROR", f"{rn.relative_to(ROOT)} is missing (release.yml falls back to the PR list without it)")
     else:
-        out = subprocess.run([str(ROOT / ".claude/scripts/check-release-notes.sh"), vn], cwd=ROOT,
-                             capture_output=True, text=True).stdout
+        out = subprocess.run(["bash", str(ROOT / ".claude/scripts/check-release-notes.sh"), vn], cwd=ROOT,
+                             capture_output=True, encoding="utf-8", errors="replace").stdout
         for line in out.splitlines():
             if line.startswith("ERROR:"):
                 add(S, "ERROR", "release notes: " + line[6:].strip())
@@ -353,7 +353,7 @@ def check_docs(vn, vc):
             " (go through their device test steps before release, CLAUDE.md 7a)")
     else:
         add("5 Behaviour", "PASS", "no register entry touches a changed file")
-    bc = subprocess.run([str(ROOT / ".claude/scripts/behaviour-check.sh")], cwd=ROOT, capture_output=True, text=True)
+    bc = subprocess.run(["bash", str(ROOT / ".claude/scripts/behaviour-check.sh")], cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     if bc.returncode == 0:
         add("5 Behaviour", "PASS", "behaviour-check.sh: " + (bc.stdout.strip().splitlines() or ["ok"])[-1])
     else:
@@ -409,11 +409,11 @@ def check_tests_and_tools(base):
                    + (sorted(glob.glob(str(ROOT / "docs/quality/baseline-*.md")))[-1].split("/")[-1]
                       if glob.glob(str(ROOT / "docs/quality/baseline-*.md")) else "none"))
 
-    pr = subprocess.run([str(ROOT / ".claude/scripts/protected-check.sh")], cwd=ROOT, capture_output=True, text=True)
+    pr = subprocess.run(["bash", str(ROOT / ".claude/scripts/protected-check.sh")], cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     add(S, "PASS" if pr.returncode == 0 else "ERROR",
         "protected-check.sh: " + ((pr.stdout.strip().splitlines() or ["ok"])[-1] if pr.returncode == 0
                                   else (pr.stdout + pr.stderr).strip()[-300:]))
-    ec = subprocess.run([str(ROOT / ".claude/scripts/english-check.sh")], cwd=ROOT, capture_output=True, text=True)
+    ec = subprocess.run(["bash", str(ROOT / ".claude/scripts/english-check.sh")], cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     last = (ec.stdout.strip().splitlines() or ["?"])[-1]
     add(S, "PASS" if "No German word" in ec.stdout else "WARN", "english-check.sh: " + last)
 

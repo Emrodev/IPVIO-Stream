@@ -1,4 +1,135 @@
-Last update: 2026-12-06 (handoff for a new chat). Read `CLAUDE.md` first, then this section, then the rest of this file.
+## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
+
+**State:** branch `feature/ui-redesign-r1-7`, commit `99bc987`, pushed. PR #235 into `dev` (https://github.com/Emrodev/IPVIO-Stream/pull/235). Not merged; `main` untouched. Working tree: app and docs committed; `.claude/settings.local.json`, `docs/1.html` to `4.html`, `.claude/skills/impeccable`, `.claude/agents`, `.impeccable/config.json` are NOT committed on purpose.
+
+**Read first:** `CLAUDE.md` sections 3, 4, 5, 16, 17, 18; `docs/tasks/TRANSLATION-QUEUE.md` (614 flagged texts: 455 short, 159 long); `docs/ui-loop/DECISIONS.md`.
+
+**Goal:** `PYTHONUTF8=1 python .claude/scripts/pre-release-check.py` section 2 shows no ERROR (it reported 614 ERROR and 262 WARN on 8 Dec 2026). Go block by block: about 60 texts per block, short labels first, screens in order (settings, home, detail, player-adjacent texts last).
+
+**How the dictionaries work (verified):** `I18nCore.load(block)` registers main rows `de¦en¦tr¦bs¦hr¦sr¦es¦fr¦it` (9 columns). `I18nCore.loadColumn(lang, block)` registers rows `de¦translation` for nl, ar, pl, zh, pt, he. Template: `app/src/main/java/com/ipvio/stream/DictUi.kt` (`loadUiTexts()`, called from `Lang.kt`). New rows for existing German keys go in a new block registered the same way; check the column count per row after each block. Missing row = German or English is shown.
+
+**Rules:**
+- No German in code comments; English-only repo text.
+- Edit file by file. No bulk `sed` over the source tree (denied by the permission check). Use the editor per file.
+- Each block: run the checker, fix what it flags, re-run, then commit on this branch with an English message and the Co-Authored-By line. Push only as far as the maintainer asks.
+- Keep `docs/BEHAVIOUR-REGISTER.md` and `CHANGELOG.md` in step if a visible text changes.
+- Do not add or change player texts without the maintainer's approval (CLAUDE.md section 5 covers the player parts, not the labels).
+- Translation quality: flag ar, he and zh rows for a native speaker in the commit message. The checker only checks presence.
+
+**Known issues to decide with the maintainer:**
+- `DictHe9.kt`: 10 texts are in no main block, so they are never shown. Decide whether they belong to a screen or can go.
+- Release notes for 1.5.6 are missing (`docs/release-notes/v1.5.6.md`).
+- The checker needs `PYTHONUTF8=1` and was patched for Windows (bash calls, `errors="replace"`) in this branch.
+
+**Start:** run the checker, list the first 60 flagged short labels from `TRANSLATION-QUEUE.md` that belong to the settings screens, and translate that block.
+
+
+## HANDOFF 2026-12-08 - UI loop, next session (20 open items)
+
+**Read first:** `CLAUDE.md`, this section, `docs/ui-loop/QUEUE.md` (status per item), `docs/ui-loop/DECISIONS.md` (the decided options), `docs/ui-loop/REPORT.md` (what was done and why).
+
+**Rules that the maintainer set (keep them):**
+- Local only. No branch, no commit, no push until the maintainer has tested everything.
+- Name every file before changing it. The maintainer confirms file by file. Do not run bulk edits (`sed -i` across the source tree was denied by the permission check; do not work around it).
+- Player is protected: `Player*.kt`, `DualView.kt`, `MultiView.kt` (live core), `PlayerScreen.kt`. No changes there without a plan approval.
+- Each change: one line in `docs/BEHAVIOUR-REGISTER.md` (new ID after B-108), one line under `Unreleased` in `CHANGELOG.md`, and a queue update.
+- No German text in code comments or docs; use the English column of the dictionaries.
+- Check after each change: `bash .claude/scripts/behaviour-check.sh` (last run: 256 markers, 0 missing), `ui-check.sh` (no new deviation), `protected-check.sh HEAD`.
+
+**Done in the loop so far:** E2 (behaviour-check parser fixed), A1, A3, A4, A12, A13, B1-B6, B8-B10, B13/C30 (small text 15 sp outside the player, B-108), B7, C1, C4, C5, C6, C7, C10, C14, C19, C21, C26, C31, C33, C38, plus the process items. Earlier step 1 (pill buttons, danger outline on ConfirmPill, load-error icon) is in B-102.
+
+**Open, 20 items. Target and first step for each:**
+
+| ID | Item (decided option) | Target file (screen) | First step |
+|---|---|---|---|
+| A6 | Round header buttons: one glass group, no per-icon surface | `Header.kt` (HeaderBar, top right) | read HeaderBar icon buttons, group with DS.Overlay1 |
+| A9 / C12 | Multi select: checkbox with tick, no eye icon | `ContentChoiceScreen.kt` (ChoiceRow with border/checked) | check current checked indicator |
+| A11 / C11 | Locked content: dark overlay with "18+", no blur | `HomeScreen.kt`, `BrowseScreen.kt`, `LiveTab.kt` (adult filter via `ParentalLogic.isAdult`) | find where adult posters are drawn |
+| C3 | Category list: plain list with counts | `CategoriesScreen.kt` | read list row layout |
+| C8 | Picture size calibration: corner marks, not frame | `FitCalibration.kt` | read the frame drawing |
+| C9 | Key hints: grey text with dividers | not found yet (not in Settings or Player) | search for key-hint footers in screens; ask the maintainer for the screen if still not found |
+| C16 | Info notice: accent stripe, no surface | `SettingsHub.kt` (`Hint`, notice texts) | decide which notices use a box |
+| C17 | Now playing: pulsing dot plus "Live" | `LiveTab.kt` / `HomeParts.kt` (ChannelNowCard) | check the current "LIVE" label |
+| C18 | Phone pages follow the system theme (routes unchanged) | `PhoneImport.kt`, `RemoteLogic.kt` (generated HTML/CSS) | change CSS only, keep `/r` and `/b/CODE` routes |
+| C22 | Phone pairing: QR left, steps right | `AddPlaylistScreen.kt` (`PhoneCardTv`) | check current arrangement |
+| C23 | Rating: meta text with divider | `DetailScreen.kt` (rating line, `HeroMetaLine` / `ScoreRow`) | read the rating row |
+| C24 | More content: arrow at row edge | `HomeParts.kt` (`CardRow`, scroll edge) | decide: arrow indicator at the row end |
+| C25 | Search: keyboard left, results right | `SearchScreen.kt` | compare with current layout |
+| C27 | Settings groups: heading plus one line of text | `SettingsHub.kt` (`SectionTitle`, group heads) | add explanation line under each group head |
+| C28 | Settings overview: 6 dp tiles | `SettingsHub.kt` (overview tiles) | check tile radius (should be `DS.RadiusCard`) |
+| C29 | Simple mode: big numbers from row position | `Boomer.kt` | confirm that list position is the number shown |
+| C34 | Steps: step row with line | `Dropdown.kt` (`StepRow`, used by `ViewSettings.kt`) | change StepRow to numbers with line |
+| C36 | Colour choice: small app preview | `SettingsHub.kt` (swatches), `Look.kt` | add a mini preview per swatch |
+
+**Deferred (need the maintainer):** A7, B12, C2, C13, C15, C32, C35 (player or live core), C37 (player), D1 (`docs/DESIGN.md` is maintainer only), D4 (font file), D6 (contrast on mockup pages, not rendered), A5 (needs new brand asset), B11 (too vague).
+
+**Next:** start with the screens in the order of the table, one file at a time, confirm each file with the maintainer before editing, then update register, CHANGELOG and queue.
+
+**Session 2026-12-08 (UI loop, local only, nothing committed):**
+- A6 done: `Header.kt`, bell and profile in one glass group (B-109, CHANGELOG line). Checks: behaviour-check 257 markers, 0 missing; ui-check no deviation; protected-check no change. Not compiled, not device tested.
+- Closed without edit (maintainer confirmed): A9 / C12 (ContentChoiceScreen already has the tick checkbox, no eye), A11 / C11 (adult titles stay hidden, no locked poster), C3 (list with counts is already the default), C8 (FitCalibration already has corner marks).
+- Maintainer asked to finish everything without questions. Done in the same session, B-110 to B-115 and CHANGELOG lines: C16, C17, C18, C22, C24, C36 (code changes). C23, C25, C28, C29, C34 were already in place: queue set to done, no edit.
+- Still open: C9 (the only key-hint texts are in protected player files) and C27 (new German group copy and translations need a maintainer decision; CLAUDE.md section 5).
+- Checks after the last code change: behaviour-check 265 markers, 0 missing; ui-check no deviation; protected-check no change. Not compiled, not device tested. Chosen option per item: DECISIONS.md option a.
+
+
+## UPDATE 2026-12-07 (UI loop, local only) - partial run, nothing committed
+
+- Current branch `claude/redesign`, 87 uncommitted changes (incl. Schritt 1 of the picks: pill buttons, danger outline on ConfirmPill, load-error icon, B-102, CHANGELOG line, T-145 status). Nothing committed.
+- E2 done: `behaviour-check.sh` repaired (246 markers, 0 missing). Details in `docs/ui-loop/REPORT.md`.
+- Maintainer decision: work only locally in this folder on `claude/redesign`; no branch, no commit, no push until everything is tested.
+- Loop done in this run: E2, A1, A3, A12, B4, C26 plus checks B1, B3, B10, C10, D5, E8 (see `docs/ui-loop/REPORT.md`). About 60 queue items still `open`, 5 `deferred` (D1, D4, B12, C37 and one more).
+- `run-loop.ps1` changed: no branch switch, no commit; log to `docs/ui-loop/RUN-LOG.md`.
+- Next: continue the open groups in `docs/ui-loop/QUEUE.md`, then the maintainer tests on device (steps in REPORT.md).
+## UPDATE 2026-12-07 (evening) – dev state, PR cleanup, T-140 split (branch `claude/t140-ui-add-playlist`)
+
+**On `dev` (head `9e9376b`, pushed with the maintainer's OK, not compiled, CI result not checked by me):** T-108, T-109a to e, T-139 and the redesign (from `b5598b8`), the Impeccable skill, `PRODUCT.md`, `docs/UI-WORKFLOW.md`, the design review and critique files, and Hebrew as 15th language (PR 229, renumbered T-142 / B-101, with extra Hebrew columns `DictT109He`, `DictHe9`, machine-translated, not reviewed by a native speaker; tests not run). Not on `dev`: the MDBList key (`719be17`) and everything of T-140.
+
+**Pull requests:** 207 and 214 closed. 228 (HLS non-IDR keyframes, player, fork `rotemlevi`) stays open on purpose: needs a player plan, its task ID must change (T-143 reserved). Nothing was written to the contributor.
+
+**T-140 split (docs only):** `dev` merged into this branch. T-140 status corrected; new task files T-144 (Back cancels Xtream requests, protected), T-145 (`ListButton` F1 to F3), T-146 (Add playlist tablet and phone), T-147 Home, T-148 Detail, T-149 Live TV, T-150 Settings. T-141 (extra playlist memory check on the live heap, protected, needs approval). All planned, none implemented.
+
+**Open decisions (maintainer):** the 7 points in `docs/DESIGN-REVIEW-2026-12-07.md` section 4; approval of the plan of T-145 first; device tests B-099, B-100; CI of `dev` (Hebrew tests, `DictT106Test`, `DictT109Test`); `pre-release-check.py` before any release.
+
+**Checks run today:** `behaviour-check.sh` 239 markers 0 missing, `ui-check.sh` at baseline, `english-check.sh` clean. Not run: Gradle, JVM tests, device.
+
+**Next:** maintainer reads T-145, approves or changes the plan; then implement T-145 with register entry and CHANGELOG line.
+
+## UPDATE 2026-12-07 (UI tooling) – Impeccable setup checked, review and workflow written (branch `claude/t140-ui-add-playlist`)
+
+Docs only, no app code changed. Not compiled, not device tested (no Gradle, SDK or device here). New: `docs/DESIGN-REVIEW-2026-12-07.md` (doctor findings, Android rule table, second opinion on the picks, corrections C1 to C9, open decisions) and `docs/UI-WORKFLOW.md` (command map, per-screen path, what Claude cannot check); short pointer added to the `ui-system` skill. Nothing repaired in the Impeccable setup.
+
+Key findings: (1) Impeccable does not see `docs/DESIGN.md` (`designPath: null`, it looks in the repo root), so only PRODUCT.md is loaded today. (2) `ic_brand_mark.png` exists, the "dead path" is only a short path. (3) The design hook would not fire on `.kt` files (from the reference, untested). (4) `.impeccable/critique/` does not exist and is not git-ignored. (5) `normalize` does not exist; `ui-check.sh` plus `extract` replace it. (6) Picks total 77, not 76. (7) The accent-filled main button is a new 7 Dec rule, not a stored pick (the pick is glass at rest). (8) `DS.RadiusButton` has four uses in two files (`Ui.kt`, `AddPlaylistScreen.kt:594`). Checks run: `behaviour-check.sh` 236 markers, 0 missing; `ui-check.sh` at baseline (84 colours, 3 radii).
+
+**Next:** the maintainer answers the 7 open decisions in `docs/DESIGN-REVIEW-2026-12-07.md` section 4 and releases the evaluation; then F1 to F3 as a small T-140 fix with its own plan, register entry and CHANGELOG line.
+
+## UPDATE 2026-12-07 (later) – UI selection critique done (branch `claude/t140-ui-add-playlist`)
+
+Whole saved UI selection (76 picks, logo ignored) criticised with impeccable: `docs/DESIGN-CRITIQUE-2026-12-07.md` (27/40, 13 findings F1 to F13) and `docs/DESIGN-PROPOSAL-2026-12-07.md` (keep / change / drop and text for `docs/DESIGN.md`; only the maintainer edits that file). Open questions settled: page title Outfit 44 bold, channel info keeps the dark gradient, font Outfit + Inter (no Manrope). Maintainer answers: main action in accent colour becomes a rule (one per screen); F1 to F3 (`ListButton`: white focus, `OnAccent`, `RadiusPanel` instead of `RadiusButton`) to be done as a small T-140 fix. **Not started: waits for the maintainer to release the evaluation.** No app code changed. `PRODUCT.md` written at the repo root with `impeccable init` (users, position, constraints confirmed by the maintainer). Next: release, then F1 to F3 with register entry and CHANGELOG line.
+
+## HANDOFF 2026-12-07 – UI redesign T-140 (branch `claude/t140-ui-add-playlist`, same branch continues)
+
+**Branch:** `claude/t140-ui-add-playlist` (HEAD `273273a`, pushed). Started from `claude/peaceful-wright-qdiuow` at `0ba2c28`. No pull request. Nothing in this branch was compiled or device tested (no Gradle here).
+
+**Done in T-140** (task file `docs/tasks/T-140-size-classes-and-add-playlist-pilot.md`; register B-099, B-100; CHANGELOG lines under "Unreleased"):
+1. Size classes (TV / tablet / phone), 48 dp touch minimum (`SizeClassLogic.kt`).
+2. Add playlist on TV in two steps (phone first), manual step with password eye and Advanced/Simple, restore-only phone page `/restore`, list button look `ListButton` (main action in accent colour).
+3. First-start update card unmounted (dead code stays: `UpdateCard.kt`, `UpdateCardLogic.kt`).
+4. Loading screen: larger and brighter texts, wider bar, list buttons for the 15-minute hint, quotes and sayings removed (maintainer approved), one total count "N entries loaded" instead of three counts.
+5. Back twice during a load now also cancels Xtream interface requests (own OkHttp dispatcher in `PlaylistStore`, `cancel()` calls `cancelAll()`). Probable cause of "Back does nothing", not confirmed on device.
+
+**Next (maintainer wish):** have the whole saved UI selection criticised with impeccable (`/impeccable critique`), then re-evaluate: what is good, what is bad, what do we change. Plan for the new chat:
+- Read the picks from the five selection artifacts (data, not text): round 1 `VNDo3zJssp8z288VjSms39` (doc `current`), round 2 `Rdb6zCi6q7xw5wvdZWzA6F` (`round2`), round 3 `QU4QZKEDvjeSkPJmhGzWTa` (`round3`), rounds 4 to 7 `AseAZcNmRGY3ADxobpEvDL` (`rounds4to6`), round 8 `MvK69gEF1NAhFQzGxntWfD` (`logoAndBase`, use "picks" only, "favs" are logo). Ignore everything about the logo. Round 1 has no loading-screen element; check the other rounds for it.
+- Compare with `docs/DESIGN.md` (the stages A to C are already in the code) and with the new T-140 button look (list row "D").
+- Open questions from the selection text: page title (stored "D facet", wanted only the font of D), channel info when zapping (stored "A glass card bottom", wanted today's dark gradient), font (stored Manrope + Inter, later "no new font"; the code has no Manrope).
+- Output: a critique per element and screen, a keep / change / drop list, and a proposal for `docs/DESIGN.md` (only the maintainer edits that file). Snapshot goes to `.impeccable/critique/`.
+
+**Open, maintainer side:** CI build; device tests on Fire TV, tablet and phone (B-099, B-100); check Back twice during a load (Xtream and M3U); translations of the new texts in 12 languages ("Manuell eingeben", "Erweitert", "Einfach", "Wartet auf das Handy …", "Einträge geladen" and two phone-address texts); DESIGN.md edit with the button proposal; decision on the dead `UpdateCard` code; a lighter default background is a separate decision.
+
+**Open, code:** T-140 step 4 (tablet and phone layouts of Add playlist, 48 dp targets); critique leftovers F13 and reserved error space; Home screen next, then the rest, one task per screen. `FocusButton`, `PillButton`, `SmallPill` stay until the rollout.
+
+**Checks that run here:** `.claude/scripts/behaviour-check.sh` (236 markers, 0 missing), `ui-check.sh` (84 raw colours, 3 radii, at baseline), `protected-check.sh <base-ref>`, `english-check.sh`.
+
 
 
 ## UPDATE 2026-12-06 (night) – T-109e and T-109d written

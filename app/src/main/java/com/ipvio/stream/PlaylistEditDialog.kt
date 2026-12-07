@@ -80,7 +80,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(Lang.tr("Playlist bearbeiten"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(PlaylistStore.hostOf(url), color = Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(PlaylistStore.hostOf(url), color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Scroll without the app-wide soft scrolling: with it the list trailed slowly behind the focus (same fix as the add screen)
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -193,9 +193,9 @@ private fun RefreshEditor(ctx: Context, url: String, spec: PlaylistRefreshLogic.
         // Shown for the stored state of this list; a changed draft is calculated from the last refresh
         val plan = PlaylistRefreshLogic.plan(spec, General.plan())
         val last = PlaylistRefresh.lastFor(ctx, url)
-        Text("Zuletzt aktualisiert: " + (if (last > 0) dayLabel(last / 1000) + " " + hhmm(last / 1000) else "noch nie"), color = Muted, fontSize = 14.sp)
+        Text("Zuletzt aktualisiert: " + (if (last > 0) dayLabel(last / 1000) + " " + hhmm(last / 1000) else "noch nie"), color = Muted, fontSize = 15.sp)
         SettingsLogic.nextDue(plan, last, System.currentTimeMillis(), General.zone())?.let {
-            Text("Nächste Aktualisierung: " + dayLabel(it / 1000) + " " + hhmm(it / 1000), color = Accent2, fontSize = 14.sp)
+            Text("Nächste Aktualisierung: " + dayLabel(it / 1000) + " " + hhmm(it / 1000), color = Accent2, fontSize = 15.sp)
         }
     }
 }

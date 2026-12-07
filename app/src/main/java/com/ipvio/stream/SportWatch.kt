@@ -169,7 +169,7 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
                             1 -> Lang.tr("Laut TV-Guide") + ": " + h.show
                             else -> Lang.tr("Sendername passt")
                         }
-                        Text(raw = true, text = why, color = Muted, fontSize = spx(14), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(raw = true, text = why, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     val dead = DeadLinks.isDead(h.ch.url)
                     Box(Modifier.size(dpx(10)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (dead) DS.Warning else DS.Success))
@@ -193,7 +193,7 @@ internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> U
             verticalArrangement = Arrangement.spacedBy(dpx(8))
         ) {
             Text("Sender zuordnen", color = Tok.TextHi, fontSize = spx(20), fontWeight = FontWeight.Bold)
-            Text(raw = true, text = if (g.solo) g.title else g.home.name + " – " + g.away.name, color = Muted, fontSize = spx(14), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(raw = true, text = if (g.solo) g.title else g.home.name + " – " + g.away.name, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (pool.isEmpty()) Text("Keine Sender in der Playlist.", color = Muted, fontSize = spx(15), modifier = Modifier.focusRequester(first))
             LazyColumn(Modifier.height(dpx(420)).width(dpx(520)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
                 itemsIndexed(pool, key = { i, c -> c.id + "#" + i }) { i, c ->

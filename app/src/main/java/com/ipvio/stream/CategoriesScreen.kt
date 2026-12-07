@@ -219,15 +219,16 @@ fun CategoriesScreen(
         }
         Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = 32.dp, vertical = DS.PageY)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(req.title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                // Typeset: page title 38 sp, the same size as the Settings titles (was 28 sp)
+                Text(req.title, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
                 // In an open folder the heading names it: "Movies · Categories · ES"
                 if (openFolder != null) {
-                    Text("  ·  ", color = Muted, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
-                    Text(openFolder.prefix, color = Accent2, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+                    Text("  ·  ", color = Muted, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+                    Text(openFolder.prefix, color = Accent2, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 }
                 Spacer(Modifier.weight(1f))
                 // The same hint as in Live TV: how to reach the menu of a category (favorite, move, private)
-                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text("OK halten = Kategorie als Favorit", color = Muted, fontSize = 13.sp)
+                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text("OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)
             }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
@@ -235,7 +236,8 @@ fun CategoriesScreen(
                     // Provider categories first; the choice is saved (same setting as "Automatic genres")
                     val modes = listOf("Anbieter-Kategorien", "Auto-Genres")
                     val sel = if (mode == 0) 1 else 0
-                    DropdownPill("Filter", modes[sel], modes, sel, modifier = Modifier.focusRequester(pillFocus), icon = FIcon.Genre) {
+                    // Polish: the switch picks the source of the categories, so it is called "Quelle" (was "Filter")
+                    DropdownPill("Quelle", modes[sel], modes, sel, modifier = Modifier.focusRequester(pillFocus), icon = FIcon.Genre) {
                         mode = if (it == 1) 0 else 1
                         folder = null
                         AppSettings.set(ctx, mode == 0)
@@ -258,13 +260,13 @@ fun CategoriesScreen(
                     }
                     // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
                     if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)
-                    Text("${entries.size} Kategorien", color = Muted, fontSize = 14.sp)
+                    Text("${entries.size} Kategorien", color = Muted, fontSize = 15.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))
             if (mode == 0 && req.ipvio.isEmpty()) AutoGenresOff()
             else {
-                if (mode == 0 && Classifier.running) Text("Genres werden gerade im Hintergrund erkannt. Die Kategorien erscheinen nach und nach.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
+                if (mode == 0 && Classifier.running) Text("Genres werden gerade im Hintergrund erkannt. Die Kategorien erscheinen nach und nach.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 8.dp))
                 // Auto genres: titles sorted by rating (best first); provider categories keep their sorting
                 val catSort = if (mode == 0) 2 else req.sort
                 // Menu key / long OK on a provider category: move it (switches to the own order)
@@ -542,12 +544,12 @@ private fun CatListRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(name, color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 14.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
+        Text(name, color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 15.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
         else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (fav) AppIcon(AIcon.Star, Accent2, size = 14.dp)
-            Text("$count", color = Muted, fontSize = 13.sp)
+            Text("$count", color = Muted, fontSize = 15.sp)
         }
     }
 }
@@ -599,7 +601,7 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(name, color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${count ?: items.size} Titel", color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("${count ?: items.size} Titel", color = Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
         if (posters.isNotEmpty()) {
             Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).width(118.dp).height(100.dp)) {

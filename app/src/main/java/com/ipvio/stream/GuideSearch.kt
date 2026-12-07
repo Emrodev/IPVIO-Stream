@@ -117,7 +117,7 @@ fun GuideSearchDialog(channels: List<Item>, onPick: (Item) -> Unit, onClose: () 
                         Text(
                             raw = true,
                             text = if (e == null) h.channel.group + (nowShow?.let { "  ·  " + Lang.tr("Jetzt") + ": " + it.title + "  " + hhmm(it.start) + " - " + hhmm(it.end) } ?: "") else h.channel.title + "  ·  " + dayLabel(e.start) + " " + hhmm(e.start) + " - " + hhmm(e.end),
-                            color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

@@ -328,7 +328,8 @@ fun SearchScreen(
                     .drawBehind { drawLine(DS.Hairline, Offset(size.width - 1f, 0f), Offset(size.width - 1f, size.height), 2f) }
                     .padding(start = sk(37), end = sk(37), top = sk(44), bottom = sk(40))
             ) {
-                Text(Lang.tr("Suche"), color = Color.White, fontSize = skf(36), fontWeight = FontWeight.ExtraBold, raw = true)
+                // Typeset: page title 38 sp (was 36 sp)
+                Text(Lang.tr("Suche"), color = Color.White, fontSize = skf(38), fontWeight = FontWeight.ExtraBold, raw = true)
                 Spacer(Modifier.height(sk(22)))
                 Box(Modifier.fillMaxWidth()) {
                     if (AppSettings.systemKeyboard) {
@@ -641,7 +642,8 @@ private fun SuggestionRow(text: String, label: String, typed: String, modifier: 
         }
         Spacer(Modifier.width(sk(10)))
         Box(Modifier.clip(RoundedCornerShape(sk(6))).background(if (f) DS.Overlay2 else DS.Overlay2).padding(horizontal = sk(8), vertical = sk(3))) {
-            Text(label, color = if (f) DS.FocusInk else Tok.TextMid, fontSize = skf(14), fontWeight = FontWeight.Bold, maxLines = 1)
+            // Typeset: chip label 15 sp (B-108 minimum outside the player), was 14 sp
+            Text(label, color = if (f) DS.FocusInk else Tok.TextMid, fontSize = skf(15), fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
@@ -698,7 +700,7 @@ private fun SearchRowHeader(title: String, count: Int, headerReq: FocusRequester
     Row(Modifier.fillMaxWidth().padding(start = sk(64), end = sk(64), top = sk(32)), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = Color.White, fontSize = skf(26), fontWeight = FontWeight.Bold, maxLines = 1)
         Spacer(Modifier.width(sk(12)))
-        Box(Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.Overlay2).padding(horizontal = sk(10), vertical = sk(2))) {
+        Box(Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(DS.Overlay2).padding(horizontal = sk(10), vertical = sk(2))) {
             Text(count.toString(), color = Tok.TextMid, fontSize = skf(16), fontWeight = FontWeight.SemiBold, raw = true)
         }
         Spacer(Modifier.weight(1f))
@@ -815,13 +817,13 @@ private fun SportCard(c: HitCard, onClick: () -> Unit, modifier: Modifier) {
                 .background(Brush.linearGradient(listOf(colorFor(c.item).copy(alpha = .8f), Surf2)))
                 .padding(12.dp)
         ) {
-            Text(raw = true, text = c.item.group.ifBlank { c.item.title }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            Text(raw = true, text = c.item.group.ifBlank { c.item.title }, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.TopStart))
         }
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(raw = true, text = p?.title ?: c.item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(raw = true, text = (if (p != null) hhmm(p.start) + " – " + hhmm(p.end) + "  ·  " else "") + c.item.title, color = Muted, fontSize = 13.sp,
+            Text(raw = true, text = (if (p != null) hhmm(p.start) + " – " + hhmm(p.end) + "  ·  " else "") + c.item.title, color = Muted, fontSize = 15.sp,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
@@ -892,7 +894,8 @@ private fun KbKey(label: String, modifier: Modifier, onFocusChange: (Boolean) ->
     val sc by animateFloatAsState(if (f) focusScale(1.08f) else 1f, label = "kbkey")
     val shape = RoundedCornerShape(DS.RadiusField)
     Box(
-        modifier.height(42.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
+        // Polish: 48 dp touch height (Android minimum), was 42 dp
+        modifier.height(48.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
             .background(if (f) DS.FocusFill else DS.Overlay2)
             .onPreviewKeyEvent { e ->
                 if (onRight != null && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) onRight() else false
@@ -1029,11 +1032,12 @@ private fun SearchHeroInfo(item: Item?, modifier: Modifier) {
 @Composable
 private fun MiniChip(label: String, selected: Boolean, modifier: Modifier = Modifier, raw: Boolean = false, icon: AIcon? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val shape = RoundedCornerShape(DS.RadiusField)   // Pill style reduced (B-132): chips are rectangles
     val ink = if (f) DS.FocusInk else Color.White
     // Sketch: last searches as chips 44 px high with a clock icon
     Row(
-        modifier.height(sk(44)).clip(shape)
+        // Polish: 48 dp touch height (Android minimum), was 44 dp
+        modifier.height(sk(48)).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) DS.Overlay3 else Surf)
             .border(DS.Border, if (f) DS.FocusFill else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
