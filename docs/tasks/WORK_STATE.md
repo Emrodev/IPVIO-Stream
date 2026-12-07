@@ -131,6 +131,8 @@ Whole saved UI selection (76 picks, logo ignored) criticised with impeccable: `d
 **Checks that run here:** `.claude/scripts/behaviour-check.sh` (236 markers, 0 missing), `ui-check.sh` (84 raw colours, 3 radii, at baseline), `protected-check.sh <base-ref>`, `english-check.sh`.
 
 
+Update 2026-12-07 (quick fixes before release, branch `claude/gracious-goldberg-l3yqsi`, started from `dev`): issue #222 Indian language tags (`LangTagLogic`, new `IndianLangTagTest`, CHANGELOG). Not built, test not run (no Gradle here). Skipped on purpose: #225 search button on Categories (needs wiring through `MainActivity` and the pill row focus).
+
 
 ## UPDATE 2026-12-06 (night) – T-109e and T-109d written
 

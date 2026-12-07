@@ -94,7 +94,9 @@ object LangTagLogic {
         "PERSIAN" to "fa", "IRAN" to "fa", "AFGHAN" to "fa",
         "UKRAINE" to "uk", "BULGARIA" to "bg", "HUNGARY" to "hu",
         "SWEDEN" to "sv", "DENMARK" to "da", "NORWAY" to "nb", "FINLAND" to "fi",
-        "PAKISTAN" to "ur", "VIETNAM" to "vi", "THAILAND" to "th", "PHILIPPINES" to "tl"
+        "PAKISTAN" to "ur", "VIETNAM" to "vi", "THAILAND" to "th", "PHILIPPINES" to "tl",
+        // #222: Indian languages by whole word only (the short codes MAR, PAN, TEL, KAN are ordinary words and names)
+        "TAMIL" to "ta", "TELUGU" to "te", "KANNADA" to "kn", "GUJARATI" to "gu", "MARATHI" to "mr", "PUNJABI" to "pa"
     )
 
     /** Display names in the respective language itself, so everyone recognizes their language immediately. */
@@ -105,7 +107,8 @@ object LangTagLogic {
         "yu" to "Ex-YU / Balkan", "el" to "Ελληνικά", "ro" to "Română", "hu" to "Magyar", "cs" to "Čeština",
         "sv" to "Svenska", "da" to "Dansk", "nb" to "Norsk", "fi" to "Suomi", "fa" to "فارسی", "ku" to "Kurdî",
         "he" to "עברית", "uk" to "Українська", "bg" to "Български", "ur" to "اردو", "vi" to "Tiếng Việt",
-        "th" to "ไทย", "tl" to "Filipino", ADULT to "18+"
+        "th" to "ไทย", "tl" to "Filipino",
+        "ta" to "தமிழ்", "te" to "తెలుగు", "kn" to "ಕನ್ನಡ", "gu" to "ગુજરાતી", "mr" to "मराठी", "pa" to "ਪੰਜਾਬੀ", ADULT to "18+"
     )
 
     fun name(code: String): String = NAMES[code] ?: code.uppercase()
@@ -171,7 +174,9 @@ object LangTagLogic {
         Character.UnicodeScript.GREEK to "el", Character.UnicodeScript.HEBREW to "he",
         Character.UnicodeScript.DEVANAGARI to "hi", Character.UnicodeScript.THAI to "th",
         Character.UnicodeScript.HAN to "zh", Character.UnicodeScript.HANGUL to "ko",
-        Character.UnicodeScript.HIRAGANA to "ja", Character.UnicodeScript.KATAKANA to "ja"
+        Character.UnicodeScript.HIRAGANA to "ja", Character.UnicodeScript.KATAKANA to "ja",
+        Character.UnicodeScript.TAMIL to "ta", Character.UnicodeScript.TELUGU to "te", Character.UnicodeScript.KANNADA to "kn",
+        Character.UnicodeScript.GUJARATI to "gu", Character.UnicodeScript.GURMUKHI to "pa"
     )
 
     /**
