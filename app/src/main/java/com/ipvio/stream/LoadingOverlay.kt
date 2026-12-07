@@ -52,7 +52,8 @@ import java.util.Locale
  * dark background, the emblem fades in and turns very slowly (T-137), beside it the wordmark, below them the
  * counts of channels, movies and series and a fine progress line.
  * If the server knows the size, the line shows the exact state, otherwise a soft light streak glides slowly through.
- * With "Motion: off" everything stays still. If it takes very long: quotes (from 5 min), sayings (from 10 min), hint (from 15 min).
+ * With "Motion: off" everything stays still. If it takes very long: a hint (from 15 min). The quotes (from 5 min) and the sayings
+ * (from 10 min) are gone (T-140, maintainer decision).
  */
 @Composable
 fun PlaylistLoadingOverlay() {
@@ -76,7 +77,7 @@ fun PlaylistLoadingOverlay() {
     }
     val frac by animateFloatAsState(target, tween(600), label = "frac")
     val line = Accent1.copy(alpha = 0.85f)
-    val barW = 360.dp
+    val barW = 480.dp
 
     // An accidental Back does not cancel: only the second press within 3 s
     var lastBack by remember { mutableLongStateOf(0L) }
@@ -95,7 +96,6 @@ fun PlaylistLoadingOverlay() {
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
     val started = PlaylistStore.loadStarted
     val elapsed = if (started > 0) now - started else 0L
-    val fun1 = LoadFun.line(elapsed)
     var hintClosed by remember { mutableStateOf(false) }
     val showHint = LoadFun.stage(elapsed) >= 3 && !hintClosed && !PlaylistStore.askRequested
 
@@ -116,10 +116,10 @@ fun PlaylistLoadingOverlay() {
                 BrandWordmark(Modifier.height(34.dp))
             }
             Spacer(Modifier.height(40.dp))
-            Text("Playlist wird geladen", color = Color.White.copy(alpha = 0.92f), fontSize = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
+            Text("Playlist wird geladen", color = Color.White.copy(alpha = 0.92f), fontSize = DS.TextSection, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
             Spacer(Modifier.height(8.dp))
             Crossfade(PlaylistStore.phase, animationSpec = tween(if (moving) 450 else 0), label = "phase") { p ->
-                Text(p, color = Muted, fontSize = 14.sp)
+                Text(p, color = Muted, fontSize = DS.TextLead)
             }
             // T-137: counts of the entries loaded so far, from the lists the app already holds (updated every 5 s)
             val counts = remember(now / 5000L) {
@@ -131,11 +131,11 @@ fun PlaylistLoadingOverlay() {
                 .joinToString("  ·  ") { NumberFormat.getIntegerInstance(Locale.getDefault()).format(it.first) + " " + Lang.tr(it.second) }
             if (countLine.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
-                Text(countLine, color = Muted.copy(alpha = 0.85f), fontSize = 14.sp)
+                Text(countLine, color = Muted, fontSize = DS.TextLead)
             }
             Spacer(Modifier.height(28.dp))
             // thin progress line
-            Box(Modifier.width(barW).height(3.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.08f))) {
+            Box(Modifier.width(barW).height(4.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.08f))) {
                 if (known) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(frac).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(line))
                 } else {
@@ -149,25 +149,12 @@ fun PlaylistLoadingOverlay() {
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.width(barW), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (read > 0) mb(read) else "", color = Muted.copy(alpha = 0.8f), fontSize = 13.sp)
-                Text(if (known) ((frac * 100).toInt()).toString() + " %" else "", color = Muted.copy(alpha = 0.8f), fontSize = 13.sp)
-            }
-            // From 5 minutes: quotes, from 10 minutes: sayings (deliberately in English)
-            if (fun1 != null) {
-                Spacer(Modifier.height(30.dp))
-                Crossfade(fun1, animationSpec = tween(if (moving) 900 else 0), label = "fun") { (text, author) ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            "“$text”", color = Color.White.copy(alpha = 0.78f), fontSize = 17.sp, fontStyle = FontStyle.Italic,
-                            textAlign = TextAlign.Center, lineHeight = 24.sp, raw = true
-                        )
-                        if (author != null) Text("— $author", color = Muted.copy(alpha = 0.8f), fontSize = 13.sp, raw = true, modifier = Modifier.padding(top = 6.dp))
-                    }
-                }
+                Text(if (read > 0) mb(read) else "", color = Muted, fontSize = DS.TextHint)
+                Text(if (known) ((frac * 100).toInt()).toString() + " %" else "", color = Muted, fontSize = DS.TextHint)
             }
             if (PlaylistStore.askRequested) {
                 Spacer(Modifier.height(18.dp))
-                Text("Die Sprachauswahl erscheint, sobald der Download fertig ist.", color = Accent2, fontSize = 14.sp)
+                Text("Die Sprachauswahl erscheint, sobald der Download fertig ist.", color = Accent2, fontSize = DS.TextHint)
             }
             if (showHint) {
                 Spacer(Modifier.height(24.dp))
@@ -176,7 +163,7 @@ fun PlaylistLoadingOverlay() {
             Spacer(Modifier.height(30.dp))
             Text(
                 if (hint) "Noch einmal Zurück drücken zum Abbrechen" else "Deine Angaben sind gespeichert – bei einer Unterbrechung geht es beim nächsten Start weiter.",
-                color = if (hint) Accent2 else Muted.copy(alpha = 0.55f), fontSize = 13.sp, textAlign = TextAlign.Center
+                color = if (hint) Accent2 else Muted.copy(alpha = 0.85f), fontSize = DS.TextHint, textAlign = TextAlign.Center
             )
         }
     }
@@ -199,11 +186,12 @@ private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
         )
         if (Lang.code() != "en") Text(
             "Das dauert ungewöhnlich lange. Mit der Sprachauswahl lädst du nur die Titel, die du wirklich brauchst.",
-            color = Muted, fontSize = 14.sp, lineHeight = 20.sp
+            color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp
         )
+        // T-140: list buttons, the main action in the accent colour
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 6.dp)) {
-            FocusButton("Sprachen wählen", Modifier.focusRequester(first), primary = true) { onChoose() }
-            FocusButton("Weiter warten") { onClose() }
+            ListButton("Sprachen wählen", Modifier.weight(1f).focusRequester(first), primary = true, center = true) { onChoose() }
+            ListButton("Weiter warten", Modifier.weight(1f), center = true) { onClose() }
         }
     }
 }
