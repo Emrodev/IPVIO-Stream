@@ -42,6 +42,13 @@ class SubSearchLogicTest {
         assertTrue(SubSearchLogic.sdSearchUrl(movie.copy(tmdbId = 0), "k").contains("&film_name=Example+Movie&year=2010&type=movie"))
     }
 
+    @Test fun subdlAsksForBrazilianPortugueseToo() {
+        assertEquals("PT,BR_PT", SubSearchLogic.sdLanguages(listOf("pt")))
+        assertEquals("EN,PT,BR_PT", SubSearchLogic.sdLanguages(listOf("en", "pt")))
+        assertEquals("DE,EN", SubSearchLogic.sdLanguages(listOf("de", "en")))
+        assertTrue(SubSearchLogic.sdSearchUrl(episode.copy(langs = listOf("pt")), "k").contains("&languages=PT%2CBR_PT"))
+    }
+
     @Test fun openSubtitlesHitsSkipMachineTranslationAndMultiCd() {
         val body = """{"data":[
           {"attributes":{"language":"en","release":"Example.Movie.2010.1080p","hearing_impaired":false,"download_count":900,"files":[{"file_id":111,"file_name":"a.srt"}]}},

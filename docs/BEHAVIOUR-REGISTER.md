@@ -1150,3 +1150,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `searchWithYear(i, tv)` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Test steps (**not device tested**): 1. Playlist with a series named "Tulsa King 2022": open it, poster and description appear. 2. A series without a year in the name: unchanged. 3. "Wonder Woman 1984": still shows the 2020 film.
 - Status: not device tested. Unit test `TrailingYearTest`.
+
+### B-145 SubDL subtitle search also asks for Brazilian Portuguese (#208)
+
+- Expected: with Portuguese as the wanted subtitle language, the SubDL request is `languages=PT,BR_PT`, so Brazilian Portuguese subtitles are listed. Other languages are sent as before.
+- Marker: `fun sdLanguages` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
+- Test steps (**not device tested**, needs a SubDL key): 1. App language Portuguese, play "The King's Speech", Audio & Subtitles > Search subtitles online. 2. Brazilian Portuguese entries from SubDL appear. 3. Another language (English): unchanged.
+- Status: not device tested. Unit test `subdlAsksForBrazilianPortugueseToo`. OpenSubtitles (`pt-br`) not changed.

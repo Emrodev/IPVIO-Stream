@@ -78,9 +78,14 @@ object SubSearchLogic {
         }
         sb.append("&type=").append(if (q.isEpisode) "tv" else "movie")
         if (q.isEpisode) sb.append("&season_number=").append(q.season).append("&episode_number=").append(q.episode)
-        sb.append("&languages=").append(enc(q.langs.joinToString(",") { it.uppercase() })).append("&subs_per_page=30")
+        sb.append("&languages=").append(enc(sdLanguages(q.langs))).append("&subs_per_page=30")
         return sb.toString()
     }
+
+    /** SubDL language list: upper-case codes; Portuguese also asks for Brazilian Portuguese (`BR_PT`, #208). */
+    fun sdLanguages(langs: List<String>): String =
+        langs.flatMap { if (it.equals("pt", ignoreCase = true)) listOf("PT", "BR_PT") else listOf(it.uppercase()) }
+            .distinct().joinToString(",")
 
     fun osHits(body: String): List<Hit> {
         val a = runCatching { JSONObject(body).optJSONArray("data") }.getOrNull() ?: return emptyList()
