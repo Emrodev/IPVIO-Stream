@@ -1,6 +1,14 @@
 # T-140 – Size classes (TV, tablet, phone) and the Add Playlist screen as pilot
 
-Status: **plan only, decisions recorded, awaiting approval to implement** (6 Dec 2026). No code changed. Not compiled, not device tested.
+Status: **steps 1 to 3 written, pilot only, not compiled, not device tested** (updated 7 Dec 2026). Step 4 (tablet and phone layouts of Add playlist) is **not done** and moved to T-146. Needs a maintainer device test (B-099, B-100) before anything builds on it.
+
+**Cleanup 7 Dec 2026 (docs only):** T-140 had grown into four jobs. They are now split so that each screen has its own task and plan, as in `docs/UI-WORKFLOW.md`:
+- T-144: Back during a load also cancels Xtream interface requests (`PlaylistStore`, protected area, needs approval; was part of T-140 by mistake).
+- T-145: `ListButton` correction (white focus, `OnAccent`, `RadiusPanel` instead of `RadiusButton`; findings F1 to F3).
+- T-146: Add playlist on tablet and phone (T-140 step 4, 48 dp targets).
+- T-147 Home, T-148 Detail, T-149 Live TV, T-150 Settings; the player only with its own plan.
+- T-143 is reserved for the open pull request 228 (HLS non-IDR keyframes, renumbered from its T-109).
+What T-140 itself delivered (code on this branch): size class token and 48 dp minimum (`SizeClassLogic.kt`), Add playlist on TV in two steps with the phone first, the list button look, the first-start update card unmounted, the loading screen (larger texts, one total count, no quotes). The Back fix is listed under T-144.
 
 Source: critique of `AddPlaylistScreen.kt` (score 27/40, findings F1–F14, archive `.impeccable/critique/2026-12-06T12-31-39Z__ava-com-ipvio-stream-addplaylistscreen-kt-b9a773f1.md`) and the maintainer request to go through the whole app and adapt the phone and tablet views at the same time as the TV view.
 
@@ -100,4 +108,4 @@ Drafts A to F were compared on a private page; the maintainer chose **D** (dark 
 
 ## Test results
 
-None. Plan only.
+Not run (no Gradle, no Android SDK, no device here). `behaviour-check.sh` (239 markers, 0 missing) and `ui-check.sh` (at baseline) run on 7 Dec 2026 after merging `dev`. The maintainer's device tests of B-099 and B-100 are open.

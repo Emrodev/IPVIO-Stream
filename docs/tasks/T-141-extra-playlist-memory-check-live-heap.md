@@ -18,7 +18,7 @@ Origin: pull request 207 (old "T-109" memory guard, closed 2026-12-07). Its guar
 - Player and IPTV core beyond this one check: `PlayerScreen.kt`, playlist sources (Xtream, Stalker, M3U), EPG.
 - The memory guard of the main load (`guard()`, database mode): already done in T-108.
 - SharedPreferences names and keys, stored file names, cache formats, backup JSON keys.
-- UI strings (the German text of the message "Zu wenig Speicher für eine weitere Playlist auf diesem Gerät." stays as the translation key).
+- UI strings (the existing message text for "not enough memory for another playlist" and its translation key stay as they are).
 - Manifest components, phone-remote routes.
 
 ## Acceptance criteria

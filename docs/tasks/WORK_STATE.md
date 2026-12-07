@@ -1,4 +1,18 @@
-Last update: 2026-12-07 (UI tooling session, docs only). Read `CLAUDE.md` first, then the first section below, then the rest of this file.
+Last update: 2026-12-07 (cleanup of T-140, dev pushes). Read `CLAUDE.md` first, then the first section below, then the rest of this file.
+
+## UPDATE 2026-12-07 (evening) – dev state, PR cleanup, T-140 split (branch `claude/t140-ui-add-playlist`)
+
+**On `dev` (head `9e9376b`, pushed with the maintainer's OK, not compiled, CI result not checked by me):** T-108, T-109a to e, T-139 and the redesign (from `b5598b8`), the Impeccable skill, `PRODUCT.md`, `docs/UI-WORKFLOW.md`, the design review and critique files, and Hebrew as 15th language (PR 229, renumbered T-142 / B-101, with extra Hebrew columns `DictT109He`, `DictHe9`, machine-translated, not reviewed by a native speaker; tests not run). Not on `dev`: the MDBList key (`719be17`) and everything of T-140.
+
+**Pull requests:** 207 and 214 closed. 228 (HLS non-IDR keyframes, player, fork `rotemlevi`) stays open on purpose: needs a player plan, its task ID must change (T-143 reserved). Nothing was written to the contributor.
+
+**T-140 split (docs only):** `dev` merged into this branch. T-140 status corrected; new task files T-144 (Back cancels Xtream requests, protected), T-145 (`ListButton` F1 to F3), T-146 (Add playlist tablet and phone), T-147 Home, T-148 Detail, T-149 Live TV, T-150 Settings. T-141 (extra playlist memory check on the live heap, protected, needs approval). All planned, none implemented.
+
+**Open decisions (maintainer):** the 7 points in `docs/DESIGN-REVIEW-2026-12-07.md` section 4; approval of the plan of T-145 first; device tests B-099, B-100; CI of `dev` (Hebrew tests, `DictT106Test`, `DictT109Test`); `pre-release-check.py` before any release.
+
+**Checks run today:** `behaviour-check.sh` 239 markers 0 missing, `ui-check.sh` at baseline, `english-check.sh` clean. Not run: Gradle, JVM tests, device.
+
+**Next:** maintainer reads T-145, approves or changes the plan; then implement T-145 with register entry and CHANGELOG line.
 
 ## UPDATE 2026-12-07 (UI tooling) – Impeccable setup checked, review and workflow written (branch `claude/t140-ui-add-playlist`)
 
