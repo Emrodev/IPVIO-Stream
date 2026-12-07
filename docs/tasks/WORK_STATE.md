@@ -1,5 +1,9 @@
 Last update: 2026-12-07 (handoff for a new chat, UI work T-140). Read `CLAUDE.md` first, then the first section below, then the rest of this file.
 
+## UPDATE 2026-12-07 (later) – UI selection critique done (branch `claude/t140-ui-add-playlist`)
+
+Whole saved UI selection (76 picks, logo ignored) criticised with impeccable: `docs/DESIGN-CRITIQUE-2026-12-07.md` (27/40, 13 findings F1 to F13) and `docs/DESIGN-PROPOSAL-2026-12-07.md` (keep / change / drop and text for `docs/DESIGN.md`; only the maintainer edits that file). Open questions settled: page title Outfit 44 bold, channel info keeps the dark gradient, font Outfit + Inter (no Manrope). Maintainer answers: main action in accent colour becomes a rule (one per screen); F1 to F3 (`ListButton`: white focus, `OnAccent`, `RadiusPanel` instead of `RadiusButton`) to be done as a small T-140 fix. **Not started: waits for the maintainer to release the evaluation.** No app code changed. Next: release, then F1 to F3 with register entry and CHANGELOG line.
+
 ## HANDOFF 2026-12-07 – UI redesign T-140 (branch `claude/t140-ui-add-playlist`, same branch continues)
 
 **Branch:** `claude/t140-ui-add-playlist` (HEAD `273273a`, pushed). Started from `claude/peaceful-wright-qdiuow` at `0ba2c28`. No pull request. Nothing in this branch was compiled or device tested (no Gradle here).
