@@ -1,5 +1,9 @@
 Last update: 2026-12-06 (handoff for a new chat). Read `CLAUDE.md` first, then this section, then the rest of this file.
 
+## UPDATE 2026-12-07 – T-143 further-playlist memory check
+
+T-143 (`docs/tasks/T-143-extra-playlist-memory-check.md`), branch `claude/happy-galileo-45cmou` (reset to `dev`): `loadExtras` decides on the live heap with `heapGate(0L)` (`GcGate`, T-108 F26) instead of `Mem.heapTight(0.6)`. Leftover of the closed pull request #207. B-102, TESTING T40. `GcGate` tests 2/2 run here outside Gradle; behaviour check 231 markers, 0 missing. Not device tested. Task IDs T-137 to T-142 were already used on `dev` and other branches, so the "next free" lines below are stale; next free task ID: **T-144**, next behaviour entry **B-103**.
+
 
 ## UPDATE 2026-12-06 (night) – T-109e and T-109d written
 

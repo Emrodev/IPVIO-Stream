@@ -2352,10 +2352,13 @@ object PlaylistStore {
         if (urls.isEmpty()) { if (extras.isNotEmpty()) { extras.clear(); rebuild(c) }; return }
         heavy = false
         var changed = false
+        // T-143: decide on the live heap (System.gc() does not collect on Android, the heap use includes garbage): no time gap,
+        // so a tight heap is confirmed by one real collection before each further playlist is skipped (GcGate, T-108 F26)
+        val gate = heapGate(0L)
         for (url in urls) {
             if (!network && extras.containsKey(url)) continue
             if (cancelled()) throw CancellationException("abgebrochen")
-            if (Mem.heapTight(0.6)) { extraError = "Zu wenig Speicher für eine weitere Playlist auf diesem Gerät."; break }
+            if (gate.tight(0.6)) { extraError = "Zu wenig Speicher für eine weitere Playlist auf diesem Gerät."; break }
             phase = "Weitere Playlist wird geladen: " + nameOf(url)
             val r = try {
                 loadExtra(c, url, network)

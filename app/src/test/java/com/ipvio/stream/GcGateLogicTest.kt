@@ -40,4 +40,19 @@ class GcGateLogicTest {
         assertTrue(need > text / 2 + CatalogLogic.MIN_FREE_BYTES)
         assertEquals(CatalogLogic.MIN_FREE_BYTES, CatalogModeLogic.neededBytes(0))
     }
+
+    /** T-143: the further-playlist check uses a gate without a gap: every tight check collects once, a loose one never. */
+    @Test
+    fun withoutAGapEveryTightCheckCollectsOnce() {
+        var used = 0.50; var gcs = 0; var live = 0.40
+        val g = GcGate(0L, { used }, { 1_000L }, { gcs++; used = live })
+        assertFalse(g.tight(0.6))           // below the limit: no collection
+        assertEquals(0, gcs)
+        used = 0.70
+        assertFalse(g.tight(0.6))           // garbage only: one collection, live heap 40 %, the playlist loads
+        assertEquals(1, gcs)
+        used = 0.70; live = 0.65
+        assertTrue(g.tight(0.6))            // same clock time, still collects; live heap 65 %: skipped
+        assertEquals(2, gcs)
+    }
 }

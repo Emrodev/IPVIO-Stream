@@ -793,3 +793,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `I18nCore.CODES.indexOf("he"), DictHe1` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps: see `docs/tasks/T-142-hebrew-app-language.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-102 A further playlist is skipped for memory only when the memory in use is really too full (T-143)
+
+- Expected: before each further playlist the app checks the memory. When more than 60 % looks used, it first runs one real memory collection and skips the playlist with "Not enough memory for another playlist on this device." only when more than 60 % is still in use. Below 60 % nothing is collected and the playlist loads as before.
+- Marker: `if (gate.tight(0.6)) { extraError =` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: see `docs/tasks/T-143-extra-playlist-memory-check.md`.
+- Status: not device tested.
