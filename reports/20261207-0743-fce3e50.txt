@@ -1,0 +1,184 @@
+commit: fce3e5075c5e83cd6172013b6d3a319e2f9f97e1
+script exit code: 0
+script output (last lines):
+APK: app/build/outputs/apk/debug/app-debug.apk
+Installing and clearing the test app's data ...
+Phase 1 (about 20-30 minutes on the weak emulator) ...
+  10:19:38  1/6 adding the playlist
+  10:22:04  2/6 waiting for the TV guide
+  timeout after 5400 s
+Restart, phase 2 (about 3 minutes) ...
+  10:22:04  2/6 waiting for the TV guide
+  11:49:50  restart: waiting for the list
+  11:50:16  restart: watching for a download (90 s)
+  11:56:48  phase 2 done: FAIL
+
+RESULT: FAIL (3 of 4 checks failed)
+  FAIL  restart: no new download — download: bytes=37256286 sized=false tailCut=false
+  FAIL  restart: favorite from phase 1 — no state file
+  FAIL  restart: guide there, not cut — 0 channels, cut=false
+
+Report: autotest-report-20261207-0922.txt  -> send this file.
+
+==================================================
+
+cat: files/autotest-1.txt: No such file or directory
+
+==================================================
+
+IPVIO Stream automatic device test, phase 2
+RESULT: FAIL (3 of 4 checks failed)
+  ok    restart: list shown — 23041 titles after 26 s
+  FAIL  restart: no new download — download: bytes=37256286 sized=false tailCut=false
+  FAIL  restart: favorite from phase 1 — no state file
+  FAIL  restart: guide there, not cut — 0 channels, cut=false
+Version: 1.5.5 (21)
+Titles shown: 23041; guide: 0 channels, cut=false
+Heap: 536 MB max
+
+Log since the phase started:
+11:49:50  Database mode: this language choice needs a new parse (series in several languages)
+11:49:50  Download engine started: 0 known downloads, folder downloads
+11:49:50  Opened Tab 0: 440 ms
+11:50:08  download: bytes=37256286 sized=false tailCut=false
+11:50:08  Speed S7: list downloaded 17085 ms, 37 MB
+11:50:08  Load stats category scan: wall 0.7 s, app CPU 1.4 s, loading thread CPU 0.7 s
+11:50:08  Load stats category scan memory: GC 4 times 0.2 s, blocking GC 0 times 0.0 s, allocated 60 MB, heap 22 of 536 MB
+11:50:08  Profile category scan: taking the samples took 0.0 s
+11:50:08  Profile category scan, loading thread: 13 samples every 50 ms
+11:50:08  Profile category scan, loading thread, self 15.4 %: com.android.icu.charset.NativeConverter.decode
+11:50:08  Profile category scan, loading thread, self 15.4 %: java.lang.String.charAt
+11:50:08  Profile category scan, loading thread, self 15.4 %: java.lang.StringFactory.newStringFromChars
+11:50:08  Profile category scan, loading thread, self 7.7 %: java.lang.String.fastSubstring
+11:50:08  Profile category scan, loading thread, self 7.7 %: java.lang.String.substring
+11:50:08  Profile category scan, loading thread, self 7.7 %: kotlin.io.LinesSequence$iterator$1.hasNext
+11:50:08  Profile category scan, loading thread, app line 53.8 %: LoadLogic.scanGroups:51
+11:50:08  Profile category scan, loading thread, app line 23.1 %: LoadLogic.groupTitle:280
+11:50:08  Profile category scan, loading thread, app line 15.4 %: LoadLogic.groupTitle:276
+11:50:08  Profile category scan, loading thread, app line 7.7 %: LoadLogic.scanGroups:61
+11:50:08  Profile category scan, loading thread, total 100.0 %: LoadLogic.scanGroups
+11:50:08  Profile category scan, loading thread, total 100.0 %: PlaylistStore$loadInner$ok$1.invokeSuspend
+11:50:08  Profile category scan, loading thread, total 100.0 %: PlaylistStore.access$downloadWithRetry
+11:50:08  Profile category scan, loading thread, total 100.0 %: PlaylistStore.download
+11:50:08  Profile category scan, loading thread, total 100.0 %: PlaylistStore.downloadWithRetry
+11:50:08  Profile category scan, loading thread, total 100.0 %: PlaylistStore.missesCategories
+11:50:08  Speed S7: list categories scanned 721 ms, 164 categories
+11:50:08  categories: provider=72 inList=164 cut=false
+11:50:09  Speed S7: provider categories asked 329 ms, 92 categories
+11:50:09  vod: get.php movie categories 86/86, series 6/6, partial=false
+11:50:09  iptv.watchhd.to: Xtream list (get.php) with movies or series
+11:50:14  Load stats parse: wall 5.2 s, app CPU 11.4 s, loading thread CPU 4.8 s
+11:50:14  Load stats parse memory: GC 13 times 1.4 s, blocking GC 0 times 0.0 s, allocated 401 MB, heap 47 of 536 MB
+11:50:14  Profile parse: taking the samples took 0.1 s
+11:50:14  Load stats parse reader: CPU 0.5 s, waited for the parser 3.3 s; parser waited for lines 0.0 s, after the last line 1.2 s
+11:50:14  Profile parse, loading thread: 99 samples every 50 ms
+11:50:14  Profile parse, loading thread, self 27.3 %: java.lang.String.charAt
+11:50:14  Profile parse, loading thread, self 7.1 %: android.database.sqlite.SQLiteConnection.nativeBindString
+11:50:14  Profile parse, loading thread, self 5.1 %: kotlin.jvm.internal.Intrinsics.checkNotNullParameter
+11:50:14  Profile parse, loading thread, self 4.0 %: java.lang.StringFactory.newStringFromBytes
+11:50:14  Profile parse, loading thread, self 3.0 %: com.android.icu.util.regex.MatcherNative.setInputImpl
+11:50:14  Profile parse, loading thread, self 3.0 %: com.android.icu.util.regex.PatternNative.openMatcherImpl
+11:50:14  Profile parse, loading thread, self 3.0 %: kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue
+11:50:14  Profile parse, loading thread, self 2.0 %: android.database.sqlite.SQLiteConnection.nativeExecuteForLastInsertedRowId
+11:50:14  Profile parse, loading thread, self 2.0 %: java.lang.String.fastSubstring
+11:50:14  Profile parse, loading thread, self 2.0 %: java.util.HashMap.get
+11:50:14  Profile parse, loading thread, self 2.0 %: java.util.LinkedHashMap.get
+11:50:14  Profile parse, loading thread, self 2.0 %: kotlin.jvm.internal.FunctionReference.<init>
+11:50:14  Profile parse, loading thread, app line 9.1 %: CatalogWriter.write:145
+11:50:14  Profile parse, loading thread, app line 5.1 %: M3uParser.clean:382
+11:50:14  Profile parse, loading thread, app line 4.0 %: M3uParser.seMatch$app:246
+11:50:14  Profile parse, loading thread, app line 3.0 %: EpisodeTable$Companion.of:112
+11:50:14  Profile parse, loading thread, app line 3.0 %: M3uParser.attr:361
+11:50:14  Profile parse, loading thread, app line 3.0 %: M3uParser.mayHaveTag$app:392
+11:50:14  Profile parse, loading thread, app line 3.0 %: M3uParser.parseLines:725
+11:50:14  Profile parse, loading thread, app line 3.0 %: M3uParser.parseLines:742
+11:50:14  Profile parse, loading thread, app line 3.0 %: M3uParser.parseLines:933
+11:50:14  Profile parse, loading thread, app line 3.0 %: StringPool.of:800
+11:50:14  Profile parse, loading thread, app line 2.0 %: CatalogLogic$encodeTable$1.<init>:12
+11:50:14  Profile parse, loading thread, app line 2.0 %: CatalogWriter.write:152
+11:50:14  Profile parse, loading thread, total 100.0 %: M3uParser.parseLines
+11:50:14  Profile parse, loading thread, total 100.0 %: M3uParser.parseStream
+11:50:14  Profile parse, loading thread, total 100.0 %: PlaylistStore$$ExternalSyntheticLambda6.invoke
+11:50:14  Profile parse, loading thread, total 100.0 %: PlaylistStore$loadInner$ok$1.invokeSuspend
+11:50:14  Profile parse, loading thread, total 100.0 %: PlaylistStore.build
+11:50:14  Profile parse, loading thread, total 100.0 %: PlaylistStore.build$default
+11:50:14  Profile parse, loading thread, total 100.0 %: PlaylistStore.buildOnce
+11:50:14  Profile parse, loading thread, total 100.0 %: PlaylistStore.buildOnce$default
+11:50:14  Profile parse, loading thread, total 100.0 %: PlaylistStore.buildOnce$lambda$123
+11:50:14  Profile parse, loading thread, total 100.0 %: PlaylistStore.readFile
+11:50:14  Profile parse, loading thread, total 24.2 %: M3uParser.parseLines$emit
+11:50:14  Profile parse, loading thread, total 22.2 %: PlaylistStore$$ExternalSyntheticLambda3.invoke
+11:50:14  Profile parse, reader thread: 76 samples every 50 ms
+11:50:14  Profile parse, reader thread, self 85.5 %: jdk.internal.misc.Unsafe.park
+11:50:14  Profile parse, reader thread, self 6.6 %: java.util.zip.Deflater.deflateBytesBytes
+11:50:14  Profile parse, reader thread, self 2.6 %: com.android.icu.charset.NativeConverter.encode
+11:50:14  Profile parse, reader thread, self 2.6 %: java.io.BufferedReader.readLine
+11:50:14  Profile parse, reader thread, self 1.3 %: com.android.icu.charset.NativeConverter.decode
+11:50:14  Profile parse, reader thread, self 1.3 %: java.lang.StringFactory.newStringFromChars
+11:50:14  Database mode: 0 forced memory collections while reading
+11:50:14  Speed S7: list read and parsed 3895 ms, 23041 titles
+11:50:14  Database ranks: sort passes 134 ms, update 96 ms, stored orders 78 ms
+11:50:14  Database sort passes: title first row 22 ms, title all 47 ms, memory sorts 33 ms, merge first row 20 ms, merge all 54 ms
+11:50:15  Database test write: 23041 titles, 131931 episodes, 8 MB, insert 1321 ms, ranks 308 ms, indexes 129 ms
+11:50:15  Load stats database: wall 0.5 s, app CPU 1.1 s, loading thread CPU 0.5 s
+11:50:15  Load stats database memory: GC 1 times 0.1 s, blocking GC 0 times 0.0 s, allocated 10 MB, heap 26 of 536 MB
+11:50:15  Profile database: taking the samples took 0.0 s
+11:50:15  Profile database, loading thread: 10 samples every 50 ms
+11:50:15  Profile database, loading thread, self 30.0 %: android.database.sqlite.SQLiteConnection.nativeExecuteForChangedRowCount
+11:50:15  Profile database, loading thread, self 10.0 %: BrowseDbLogic.select
+11:50:15  Profile database, loading thread, self 10.0 %: SearchKeysLogic$Writer.finish
+11:50:15  Profile database, loading thread, self 10.0 %: android.database.CursorWindow.nativeGetString
+11:50:15  Profile database, loading thread, self 10.0 %: java.io.FileDescriptor.sync
+11:50:15  Profile database, loading thread, self 10.0 %: java.lang.Integer.<init>
+11:50:15  Profile database, loading thread, self 10.0 %: java.lang.ThreadLocal$ThreadLocalMap.-$$Nest$mgetEntry
+11:50:15  Profile database, loading thread, self 10.0 %: kotlin.collections.ArraysKt___ArraysKt.indexOf
+11:50:15  Profile database, loading thread, app line 20.0 %: CatalogWriter.finish:173
+11:50:15  Profile database, loading thread, app line 20.0 %: CatalogWriter.writeRanks:240
+11:50:15  Profile database, loading thread, app line 10.0 %: BrowseDbLogic.select:101
+11:50:15  Profile database, loading thread, app line 10.0 %: BrowseDbLogic.select:107
+11:50:15  Profile database, loading thread, app line 10.0 %: CatalogLogic.ranksDesc:118
+11:50:15  Profile database, loading thread, app line 10.0 %: CatalogWriter.finish:181
+11:50:15  Profile database, loading thread, app line 10.0 %: CatalogWriter.writeRanks:227
+11:50:15  Profile database, loading thread, app line 10.0 %: SearchKeysLogic$Writer.finish:85
+11:50:15  Profile database, loading thread, total 100.0 %: CatalogWriter.finish
+11:50:15  Profile database, loading thread, total 100.0 %: PlaylistStore$loadInner$ok$1.invokeSuspend
+11:50:15  Profile database, loading thread, total 100.0 %: PlaylistStore.build
+11:50:15  Profile database, loading thread, total 100.0 %: PlaylistStore.build$default
+11:50:15  Profile database, loading thread, total 100.0 %: PlaylistStore.buildOnce
+11:50:15  Profile database, loading thread, total 100.0 %: PlaylistStore.buildOnce$default
+11:50:15  Profile database, loading thread, total 60.0 %: CatalogWriter.writeRanks
+11:50:15  Profile database, loading thread, total 20.0 %: BrowseDbLogic.select
+11:50:15  Speed S7: database written 1867 ms, 23041 titles
+11:50:15  Database mode (test build): 5419 live, 13132 movies, 4490 series; 23041 titles in memory (13.7 MB of 330.4 MB budget), 0 only in the database
+11:50:15  parsed: live=5419 movies=13132 series=4490 liveCategories=71 first="24/7" last="Österreich - Schweiz" languages=22 hidden=[]
+11:50:16  Load stats stored list: wall 0.4 s, app CPU 1.0 s, loading thread CPU 0.4 s
+11:50:16  Load stats stored list memory: GC 1 times 0.1 s, blocking GC 0 times 0.0 s, allocated 35 MB, heap 29 of 536 MB
+11:50:16  Profile stored list: taking the samples took 0.0 s
+11:50:16  Profile stored list, loading thread: 8 samples every 50 ms
+11:50:16  Profile stored list, loading thread, self 50.0 %: java.io.BufferedOutputStream.write
+11:50:16  Profile stored list, loading thread, self 12.5 %: java.lang.String.charAt
+11:50:16  Profile stored list, loading thread, self 12.5 %: java.lang.String.fastSubstring
+11:50:16  Profile stored list, loading thread, self 12.5 %: libcore.io.Linux.writeBytes
+11:50:16  Profile stored list, loading thread, self 12.5 %: libcore.util.CharsetUtils.toUtf8Bytes
+11:50:16  Profile stored list, loading thread, app line 50.0 %: PlaylistCacheIO.str:117
+11:50:16  Profile stored list, loading thread, app line 25.0 %: PlaylistCacheIO.item:146
+11:50:16  Profile stored list, loading thread, app line 12.5 %: EpisodeTable.get:77
+11:50:16  Profile stored list, loading thread, app line 12.5 %: PlaylistCacheIO.item:147
+11:50:16  Profile stored list, loading thread, total 100.0 %: PlaylistCacheIO.item
+11:50:16  Profile stored list, loading thread, total 100.0 %: PlaylistCacheIO.write
+11:50:16  Profile stored list, loading thread, total 100.0 %: PlaylistStore$loadInner$ok$1.invokeSuspend
+11:50:16  Profile stored list, loading thread, total 100.0 %: PlaylistStore.access$writeCache
+11:50:16  Profile stored list, loading thread, total 100.0 %: PlaylistStore.writeCache
+11:50:16  Profile stored list, loading thread, total 50.0 %: PlaylistCacheIO.str
+11:50:16  Speed S7: stored list written 447 ms, 23041 titles
+11:50:16  iptv.watchhd.to: list has 155176 entries → 5419 live, 13132 movies, 4490 series (from 136544 series entries); left out: 81 divider lines
+11:50:16  memory: heap 512.0 MB, budget for the list 315.1 MB, shown languages 35.3 MB; per language: ? 34.3 MB, de 0.4 MB, en 0.3 MB, yu 0.0 MB, el 0.0 MB, fr 0.0 MB, tr
+11:50:16  Speed S1: app start to first titles 26860 ms, 23041 titles
+11:50:16  Home (database): Top lists from 0 titles with metadata (0 entries), 0 trending titles in 1 ms
+11:50:17  Database: 8.9 MB, search keys 0.5 MB, 23041 rows (live 5419, movies 13132, series 4490), 131931 episodes, 162 categories, counted in 1 ms
+11:50:17  Database read test: first page 27 ms, category A-Z 4 ms, deep A-Z page 1 ms, newest 2 ms, 297 by id 7 ms, versions 0 ms, 20 episodes 0 ms
+11:50:17  Search keys test: 17622 titles, 0.5 MB, load arrays 9 ms, load mapped 0 ms; many hits (2101) arrays 3 ms, mapped 5 ms; no hit arrays 4 ms, mapped 2 ms
+11:50:17  Database live test: 5419 channels in 87 ms (16 ms per 1,000, range), EPG addresses 1, catch-up 172, about 3.3 MB, fits: yes
+11:50:26  Category counts (database): 86 categories of movie counted in 71 ms
+11:50:26  Category counts (database): 5 categories of series counted in 8 ms
+11:50:28  Guide: 0 channels matched by a similar ID or name, 169 channels without tvg-id matched by name
