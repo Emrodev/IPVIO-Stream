@@ -2,6 +2,14 @@
 
 Status: **PLAN (updated after the maintainer's screenshot and design review), waiting for approval** (CLAUDE.md sections 5 and 6: phone-remote routes are protected, phone-to-TV control).
 
+## Subtasks
+
+- **T-152** three-tab layout of the phone page (first, can ship with inactive keys).
+- **T-151** (this file) key route and TV-side key injection for the D-pad.
+- **T-153** colour keys as configurable shortcuts (after T-152).
+
+Order: T-152, then T-151, then T-153.
+
 ## Goal
 
 The phone page (`/r`) gets the three-tab layout of the reference project: **Remote** (D-pad, like the Fire TV app), **Search** (what we have today) and **Setup** (the existing gear page). Today the page has search plus player controls (skip, pause, stop, volume) but no way to move around the TV screens.
