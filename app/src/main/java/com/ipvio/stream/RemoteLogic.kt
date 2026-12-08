@@ -58,10 +58,14 @@ object RemoteLogic {
             ",\"r\":" + (rating?.takeIf { it > 0 }?.let { oneDecimal(it) } ?: "0") + ",\"gn\":" + arr(genres.take(4).map(::q)) +
             ",\"rt\":" + runtime.coerceAtLeast(0) + ",\"pc\":" + pct.coerceIn(0, 100) + ",\"s\":" + season + ",\"e\":" + ep + "}"
 
-    /** T-160c: the actions of the colour keys for the phone page: press and hold id per colour. */
-    fun colourKeys(ids: List<String>): String =
-        ColourKeyLogic.COLOURS.mapIndexed { c, name -> "\"" + name + "\":[" + q(ids.getOrElse(c * 2) { "none" }) + "," + q(ids.getOrElse(c * 2 + 1) { "none" }) + "]" }
-            .joinToString(",", "{", "}")
+    /**
+     * T-160c: the colour keys for the phone page: per colour the press and the hold binding, each with its stored form "v"
+     * and, for a channel or a category, the name "n".
+     */
+    fun colourKeys(slots: List<Pair<String, String>>): String {
+        fun one(i: Int): String { val s = slots.getOrNull(i); return "{\"v\":" + q(s?.first ?: "none") + ",\"n\":" + q(s?.second.orEmpty()) + "}" }
+        return ColourKeyLogic.COLOURS.mapIndexed { c, name -> "\"" + name + "\":[" + one(c * 2) + "," + one(c * 2 + 1) + "]" }.joinToString(",", "{", "}")
+    }
 
     /** A live channel: the [item] JSON plus favorite flag "f" and, if known, the running show "np" with start "ns" and end "ne" (epoch seconds). */
     fun live(item: String, fav: Boolean, nowTitle: String?, start: Long, end: Long): String =
@@ -148,6 +152,7 @@ object RemoteLogic {
         val lang = I18nCore.CODES.getOrElse(li) { "en" }
         val actions = ColourKeyLogic.Action.entries.joinToString(",", "{", "}") { "'" + it.id + "':'" + js(t(it.de, ACTION_EN[it] ?: it.de)) + "'" }
         val icons = ICONS.entries.joinToString(",", "{", "}") { "'" + it.key + "':'" + js(it.value) + "'" }
+        val simple = ColourKeyLogic.SIMPLE.joinToString(",", "[", "]") { "'" + it.id + "'" }
         return """<!doctype html><html lang="$lang"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070b14">
 <meta name="color-scheme" content="dark light">
@@ -256,6 +261,10 @@ h3{font-size:15px;font-weight:700;color:var(--soft);margin:24px 2px 10px}
 .ck i{display:block;width:100%;height:38px;border-radius:999px;transition:transform .12s}
 .ck .red i{background:var(--kr)}.ck .green i{background:var(--kg)}.ck .yellow i{background:var(--ky)}.ck .blue i{background:var(--kb)}
 .ck .dn{background:none!important;color:inherit!important}.ck .dn i{transform:scale(.94);outline:2px solid var(--tx);outline-offset:2px}
+.ck .off b{color:var(--mute);font-weight:500}.ck .off i{opacity:.32}
+.ckh{display:flex;align-items:center;gap:10px;margin:24px 2px 2px}.ckh b{font-size:17px;font-weight:700}
+.sw{display:block;width:30px;height:14px;border-radius:999px}.sw.red{background:var(--kr)}.sw.green{background:var(--kg)}.sw.yellow{background:var(--ky)}.sw.blue{background:var(--kb)}
+.pop{padding:28px 64px 0 20px}.pop h2{font:700 20px/1.25 Manrope,Inter,system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 8px}.pop p{margin:0;color:var(--soft);line-height:1.5;max-width:60ch}
 .ck b{font-size:13px;font-weight:600;line-height:1.2;text-align:center;min-height:2.4em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ck small{font-size:11.5px;line-height:1.2;color:var(--mute);text-align:center;min-height:1.2em}
 #btns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -321,8 +330,14 @@ sOff:'${js(t("Live-Ergebnisse sind am Fernseher ausgeschaltet (Sports Hub).", "L
 league:'${js(t("Liga wählen", "Choose a league"))}',cont:'${js(t("Weiterschauen", "Continue watching"))}',idle:'${js(t("Es läuft nichts.", "Nothing is playing."))}',wait:'${js(t("Die Playlist wird noch geladen.", "The playlist is still loading."))}',
 progLive:'${js(t("Läuft jetzt", "Live now"))}',progUp:'${js(t("Demnächst", "Upcoming"))}',progHint:'${js(t("Tippe einen Sendungstitel ein, z. B. Formula 1.", "Type a programme title, e.g. Formula 1."))}',
 bg:'${js(t("Die App ist auf dem Fernseher nicht geöffnet.", "The app is not open on the TV."))}',rate:'${js(t("Zu viele Tastendrücke. Kurz warten.", "Too many key presses. Wait a moment."))}',more:'${js(t("Mehr laden", "Load more"))}',playTv:'${js(t("Auf dem Fernseher abspielen", "Play on TV"))}',
-epsBtn:'${js(t("Folgen", "Episodes"))}',noDesc:'${js(t("Keine Beschreibung vorhanden.", "No description available."))}',hold:'${js(t("Halten", "Hold"))}',stalker:'${js(t("Stalker-Portal und mehr", "Stalker portal and more"))}',paused:'${js(t("Pausiert", "Paused"))}'};
-var P=$icons,ACT=$actions;
+epsBtn:'${js(t("Folgen", "Episodes"))}',noDesc:'${js(t("Keine Beschreibung vorhanden.", "No description available."))}',hold:'${js(t("Halten", "Hold"))}',stalker:'${js(t("Stalker-Portal und mehr", "Stalker portal and more"))}',paused:'${js(t("Pausiert", "Paused"))}',
+unset:'${js(t("Nicht belegt", "Not set"))}',noFn:'${js(t("Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.", "This key has no function yet. You can assign one now."))}',
+assign:'${js(t("Jetzt zuweisen", "Assign now"))}',press:'${js(t("Drücken", "Press"))}',aChan:'${js(t("Ein Sender …", "A channel …"))}',aCat:'${js(t("Eine Kategorie …", "A category …"))}',
+ckeys:'${js(t("Farbtasten", "Color keys"))}',chcat:'${js(t("Sender und Kategorien", "Channels and categories"))}',
+ckHint:'${js(t("Jede Taste kann beim Drücken und beim Halten etwas anderes tun. Gilt auch für Fernbedienungen mit Farbtasten.", "Each key can do one thing on press and another on hold. This also applies to remotes with color keys."))}',
+close:'${js(t("Schließen", "Close"))}',schCh:'${js(t("Sender suchen", "Search channels"))}',mov:'${js(t("Filme", "Movies"))}',ser:'${js(t("Serien", "Series"))}',
+cRed:'${js(t("Rot", "Red"))}',cGreen:'${js(t("Grün", "Green"))}',cYellow:'${js(t("Gelb", "Yellow"))}',cBlue:'${js(t("Blau", "Blue"))}'};
+var P=$icons,ACT=$actions,SIMPLE=$simple;
 var code='';try{code=new URLSearchParams(location.search).get('code')||sessionStorage.getItem('ipvio_code')||''}catch(e){}
 var kind='m',data={m:[],s:[],l:[]},cat=null,tm=null,seq=0,pane='s',bseq=0,dseq=0;
 var qEl=document.getElementById('q'),list=document.getElementById('list'),toastEl=document.getElementById('toast'),hd=document.getElementById('hd'),pr=document.getElementById('pr');
@@ -429,7 +444,7 @@ function card(title,sub,badge){var c=el('div','card');var b=el('b',null,title);i
 function head(title,backFn){list.innerHTML='';if(backFn)list.appendChild(backBtn(backFn));if(title)list.appendChild(el('div','sec',title))}
 function fail(e){if(e!==0)toast(L.err)}
 function settings(){head(L.set,null);
- [[L.pls,plView],[L.cLive,function(){catView('live')}],[L.cMov,function(){catView('movie')}],[L.cSer,function(){catView('series')}],
+ [[L.pls,plView],[L.ckeys,ckView],[L.cLive,function(){catView('live')}],[L.cMov,function(){catView('movie')}],[L.cSer,function(){catView('series')}],
   [L.imp,importList],[L.teams,function(){teamsView(false)}],[L.adult,adultView],[L.lang,langView]].forEach(function(x){var r=row(x[0],null,null,x[1]);r.appendChild(ic('right'));list.appendChild(r)});
  var st=row(L.stalker,null,null,function(){location.href='/'});st.appendChild(ic('out'));list.appendChild(st)}
 function plView(){msg(L.load);api('pls').then(function(a){head(L.pls,settings);
@@ -523,19 +538,52 @@ var REP={up:1,down:1,left:1,right:1,chup:1,chdown:1},COL={red:1,green:1,yellow:1
 function send(k,o){o=o||{};o.k=k;try{if(navigator.vibrate)navigator.vibrate(8)}catch(e){}
  return api('key',o).then(function(d){if(d&&d.bg)toast(L.bg);else if(d&&d.rate)toast(L.rate)}).catch(function(e){if(e!==0)toast(L.err)})}
 Array.prototype.forEach.call(document.querySelectorAll('[data-key]'),function(b){var k=b.getAttribute('data-key'),t=null,held=false,down=false,n=0;
- function stop(fire){clearTimeout(t);t=null;b.classList.remove('dn');if(fire&&down&&COL[k]&&!held)send(k);down=false}
+ function stop(fire){clearTimeout(t);t=null;b.classList.remove('dn');if(fire&&down&&COL[k]&&!held)fireCol(k,false);down=false}
  b.addEventListener('pointerdown',function(e){if(e.button>0)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}
   down=true;held=false;b.classList.add('dn');
-  if(COL[k]){t=setTimeout(function(){held=true;send(k,{hold:1})},600);return}
+  if(COL[k]){t=setTimeout(function(){held=true;fireCol(k,true)},600);return}
   send(k);if(REP[k]){n=0;t=setTimeout(function loop(){send(k,{r:++n});t=setTimeout(loop,160)},450)}});
  b.addEventListener('pointerup',function(){stop(true)});
  b.addEventListener('pointercancel',function(){stop(false)});
  b.addEventListener('lostpointercapture',function(){if(down)stop(true)});
- b.addEventListener('click',function(e){if(e.detail===0)send(k)});
+ b.addEventListener('click',function(e){if(e.detail===0){if(COL[k])fireCol(k,false);else send(k)}});
  b.addEventListener('contextmenu',function(e){e.preventDefault()})});
-function ckeys(){api('ckeys').then(function(d){['red','green','yellow','blue'].forEach(function(c){var b=document.querySelector('.ck .'+c),a=d[c];if(!b||!a)return;
- b.querySelector('b').textContent=a[0]!='none'?ACT[a[0]]||'':'';b.querySelector('small').textContent=a[1]!='none'?L.hold+': '+(ACT[a[1]]||''):'';
- b.setAttribute('aria-label',(ACT[a[0]]||'')+(a[1]!='none'?', '+L.hold+': '+(ACT[a[1]]||''):''))})}).catch(function(){})}
+var CK=null,CKC=['red','green','yellow','blue'],CKN={red:L.cRed,green:L.cGreen,yellow:L.cYellow,blue:L.cBlue};
+function ckLabel(b){if(!b||b.v=='none')return '';var id=b.v.split(':')[0];if(id=='ch'||id=='cat')return b.n||'';if(id=='cats')return b.v=='cats:s'?L.cSer:L.cMov;return ACT[id]||''}
+function ckSlot(c,hold){return CKC.indexOf(c)*2+(hold?1:0)}
+function ckLabels(){if(!CK)return;CKC.forEach(function(c){var b=document.querySelector('.ck .'+c),a=CK[c];if(!b||!a)return;var p=ckLabel(a[0]),h=ckLabel(a[1]);
+ b.querySelector('b').textContent=p||L.unset;b.querySelector('small').textContent=h?L.hold+': '+h:'';b.classList.toggle('off',!p&&!h);
+ b.setAttribute('aria-label',CKN[c]+': '+(p||L.unset)+(h?', '+L.hold+': '+h:''))})}
+function ckeys(){return api('ckeys').then(function(d){CK=d;ckLabels();return d}).catch(function(){})}
+function fireCol(k,hold){var a=CK&&CK[k],b=a&&a[hold?1:0];if(a&&(!b||b.v=='none')){unset(k,hold);return}send(k,hold?{hold:1}:null)}
+function unset(k,hold){openSheet();shb.innerHTML='';var w=el('div','pop');w.appendChild(el('h2',null,CKN[k]+' · '+(hold?L.hold:L.press)));w.appendChild(el('p',null,L.noFn));shb.appendChild(w);
+ var a=el('div','da');a.appendChild(btn('pri',L.assign,function(){var s=ckSlot(k,hold);go('u');ckPick(s)}));a.appendChild(btn('sec2',L.close,closeSheet));shb.appendChild(a)}
+function ckSet(slot,v){api('ckset',{s:slot,v:v}).then(function(d){CK=d;ckLabels();toast(L.done);ckView()}).catch(fail)}
+function ckView(){head(L.ckeys,settings);list.appendChild(el('div','msg',L.ckHint));
+ var draw=function(){CKC.forEach(function(c){var h0=el('div','ckh');h0.appendChild(el('i','sw '+c));h0.appendChild(el('b',null,CKN[c]));list.appendChild(h0);
+  [0,1].forEach(function(h){var r=row(h?L.hold:L.press,ckLabel(CK[c][h])||L.unset,null,function(){ckPick(ckSlot(c,h))});r.appendChild(ic('right'));list.appendChild(r)})})};
+ if(CK)draw();else ckeys().then(function(){if(CK&&pane=='u')draw()})}
+function ckPick(slot){var c=CKC[slot>>1],h=slot&1,cur=CK&&CK[c]?CK[c][h]:{v:'none',n:''},cid=cur.v.split(':')[0];
+ head(CKN[c]+' · '+(h?L.hold:L.press),ckView);
+ SIMPLE.forEach(function(id){var r=row(ACT[id],null,null,function(){ckSet(slot,id)});if(cur.v==id)r.appendChild(ic('check'));list.appendChild(r)});
+ list.appendChild(el('div','sec',L.chcat));
+ [[L.aChan,cid=='ch'?cur.n:null,function(){ckChan(slot)},cid=='ch',true],[L.cMov,null,function(){ckSet(slot,'cats:m')},cur.v=='cats:m'],
+  [L.cSer,null,function(){ckSet(slot,'cats:s')},cur.v=='cats:s'],[L.aCat,cid=='cat'?cur.n:null,function(){ckCat(slot)},cid=='cat',true]].forEach(function(x){
+  var r=row(x[0],x[1],null,x[2]);r.appendChild(ic(x[3]?'check':x[4]?'right':''));list.appendChild(r)})}
+function ckChan(slot){head(L.aChan,function(){ckPick(slot)});var f=el('input','fld');f.type='search';f.placeholder=L.schCh;f.autocomplete='off';list.appendChild(f);
+ var box=el('div');list.appendChild(box);var sq=0,tmr=null;
+ function fill(a,q){box.innerHTML='';if(!a.length){box.appendChild(el('div','msg',q?L.none:L.hint));return}
+  a.forEach(function(it){var r=row(it.t,it.g,null,function(){ckSet(slot,'ch:'+it.id)});
+   if(it.p){var im=new Image();im.className='logo';im.alt='';im.loading='lazy';im.onerror=function(){im.remove()};im.src=it.p;r.insertBefore(im,r.firstChild)}box.appendChild(r)})}
+ function load(){var q=f.value.trim(),me=++sq;box.innerHTML='';box.appendChild(el('div','msg',L.load));
+  (q?api('search',{q:q}).then(function(d){return d.l||[]}):api('favs')).then(function(a){if(me==sq)fill(a,q)}).catch(function(e){if(e!==0&&me==sq)fill([],q)})}
+ f.oninput=function(){clearTimeout(tmr);tmr=setTimeout(load,300)};load()}
+var ckK='l';
+function ckCat(slot){head(L.aCat,function(){ckPick(slot)});var bar=el('div','sub'),box=el('div'),k=ckK;
+ [['l','Live TV'],['m',L.mov],['s',L.ser]].forEach(function(x){var b=el('button',x[0]==k?'on':null,x[1]);b.onclick=function(){ckK=x[0];ckCat(slot)};bar.appendChild(b)});
+ list.appendChild(bar);list.appendChild(box);box.appendChild(el('div','msg',L.load));
+ (k=='l'?api('cats'):api('browse',{k:k})).then(function(a){if(ckK!=k)return;box.innerHTML='';if(!a.length){box.appendChild(el('div','msg',L.none));return}
+  a.forEach(function(c){box.appendChild(row(c.g,c.n+'',null,function(){ckSet(slot,'cat:'+k+'|'+c.g)}))})}).catch(function(e){if(e!==0)box.innerHTML=''})}
 function clock(s){s=Math.max(0,s|0);var h=(s/3600)|0,m=((s%3600)/60)|0,r=s%60;return(h?h+':'+(m<10?'0':''):'')+m+':'+(r<10?'0':'')+r}
 function poll(){if(pane!='r'||document.hidden)return;api('state').then(function(d){
  document.getElementById('nowc').className='now'+(d.a&&d.pl?' on':'');document.getElementById('nowt').textContent=d.a?(d.t||L.ok):L.idle;
@@ -550,6 +598,7 @@ document.addEventListener('visibilitychange',poll);
 setInterval(poll,3000);
 var p0='${DEFAULT_TAB}';try{p0=sessionStorage.getItem('ipvio_tab')||p0}catch(e){}
 go(p0);
+if(pane!='r')ckeys();
 </script></body></html>"""
     }
 
@@ -559,12 +608,14 @@ go(p0);
     /** English labels of the colour key actions (German in [ColourKeyLogic.Action.de]). */
     private val ACTION_EN = mapOf(
         ColourKeyLogic.Action.NONE to "None", ColourKeyLogic.Action.LAST_CHANNEL to "Last channel",
-        ColourKeyLogic.Action.CONTINUE to "Continue watching", ColourKeyLogic.Action.SEARCH to "Search",
+        ColourKeyLogic.Action.CONTINUE to "Continue watching",
         ColourKeyLogic.Action.GUIDE to "TV guide", ColourKeyLogic.Action.FAVORITES to "Favorites",
         ColourKeyLogic.Action.MY_LIST to "My list", ColourKeyLogic.Action.HISTORY to "History",
         ColourKeyLogic.Action.LIVE to "Live TV", ColourKeyLogic.Action.MOVIES to "Movies",
         ColourKeyLogic.Action.SERIES to "Series", ColourKeyLogic.Action.HOME to "Start page",
         ColourKeyLogic.Action.SPORTS to "Sports", ColourKeyLogic.Action.MUTE to "Mute",
-        ColourKeyLogic.Action.PHONE to "Phone remote", ColourKeyLogic.Action.SURPRISE to "Surprise me"
+        ColourKeyLogic.Action.PHONE to "Phone remote", ColourKeyLogic.Action.SURPRISE to "Surprise me",
+        ColourKeyLogic.Action.CHANNEL to "A channel …", ColourKeyLogic.Action.CATEGORIES to "Categories",
+        ColourKeyLogic.Action.CATEGORY to "A category …"
     )
 }

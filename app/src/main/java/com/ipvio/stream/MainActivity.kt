@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
             val acts = General.colourKeys
             val press = acts[ColourKeyLogic.slot(colour, false)]
             val hold = acts[ColourKeyLogic.slot(colour, true)]
-            if (press != ColourKeyLogic.Action.NONE || hold != ColourKeyLogic.Action.NONE) {
+            if (!press.empty || !hold.empty) {
                 val fire = when (event.action) {
                     android.view.KeyEvent.ACTION_DOWN -> RemoteNav.tracker.down(colour, event.repeatCount, event.eventTime)
                     android.view.KeyEvent.ACTION_UP -> RemoteNav.tracker.up(colour, event.eventTime)
@@ -513,7 +513,8 @@ private fun AppContent() {
     }
     // T-160: area or shortcut from the phone remote or a colour key (RemoteNav.run)
     LaunchedEffect(RemoteNav.request, all) {
-        val a = RemoteNav.request ?: return@LaunchedEffect
+        val b = RemoteNav.request ?: return@LaunchedEffect
+        val a = b.action
         if (all.isEmpty()) return@LaunchedEffect
         RemoteNav.request = null
         RemoteUi.show = false
@@ -540,6 +541,31 @@ private fun AppContent() {
             ColourKeyLogic.Action.SURPRISE -> {
                 val pick = RemoteBrowse.surprise(all)
                 if (pick != null) { leave(); open(pick) }
+            }
+            // Quick key for one channel
+            ColourKeyLogic.Action.CHANNEL -> {
+                val ch = liveAll.firstOrNull { it.id == b.arg }
+                if (ch != null) { leave(); ZapContext.list = emptyList(); ZapContext.key = null; start(ch, ch.title, ch.url) }
+            }
+            // Categories page of movies or series (the area opens it as soon as its data is ready, as with W-002)
+            ColourKeyLogic.Action.CATEGORIES -> {
+                val t = ColourKeyLogic.tabOfKind(b.arg)
+                leave(); goTab(t); AppNav.pendingVodCats = t
+            }
+            // One category: Live TV selects it in the category column; movies and series open it like a pick on the categories page
+            ColourKeyLogic.Action.CATEGORY -> {
+                val (k, name) = ColourKeyLogic.category(b) ?: return@LaunchedEffect
+                val t = ColourKeyLogic.tabOfKind(k)
+                if (k == "l") { leave(); goTab(t); AppNav.liveSel = name }
+                else {
+                    val kind = if (k == "s") Kind.SERIES else Kind.MOVIE
+                    val list = all.filter { it.kind == kind && it.group == name && RemoteBrowse.visible(it) }
+                        .ifEmpty { if (PlaylistStore.dbKey != null) listOf(CatPlaceholder.of(kind, name)) else emptyList() }
+                    if (list.isNotEmpty()) {
+                        leave(); goTab(t); AppNav.pendingVodCats = -1
+                        browse = BrowseState(BrowseReq(name, list, 0, null, category = name, db = BrowseDbReq(kind, name)))
+                    }
+                }
             }
             else -> ColourKeyLogic.tabOf(a)?.let { t -> leave(); goTab(t) }
         }

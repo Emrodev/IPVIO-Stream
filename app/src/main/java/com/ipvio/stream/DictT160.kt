@@ -29,7 +29,17 @@ Gelbe Taste drücken¦Yellow key: press¦Sarı tuş: bas¦Žuta tipka: pritisni�
 Gelbe Taste halten¦Yellow key: hold¦Sarı tuş: basılı tut¦Žuta tipka: drži¦Žuta tipka: drži¦Žuti taster: drži¦Tecla amarilla: mantener¦Touche jaune : maintien¦Tasto giallo: tieni premuto
 Blaue Taste drücken¦Blue key: press¦Mavi tuş: bas¦Plava tipka: pritisni¦Plava tipka: pritisni¦Plavi taster: pritisni¦Tecla azul: pulsar¦Touche bleue : appui¦Tasto blu: premi
 Blaue Taste halten¦Blue key: hold¦Mavi tuş: basılı tut¦Plava tipka: drži¦Plava tipka: drži¦Plavi taster: drži¦Tecla azul: mantener¦Touche bleue : maintien¦Tasto blu: tieni premuto
-Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Halten heißt: länger als eine halbe Sekunde drücken. Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦Red, green, yellow and blue on the remote and on the phone remote. Hold means: press for longer than half a second. Many Fire TV remotes have no color keys; then they work only from the phone.¦Kumandada ve telefon kumandasında kırmızı, yeşil, sarı ve mavi. Basılı tutmak: yarım saniyeden uzun basmak demektir. Birçok Fire TV kumandasında renkli tuş yoktur; o zaman yalnızca telefondan çalışırlar.¦Crvena, zelena, žuta i plava na daljinskom i na telefonu kao daljinskom. Držanje znači: pritisnuti duže od pola sekunde. Mnogi Fire TV daljinski nemaju tipke u boji; tada rade samo preko telefona.¦Crvena, zelena, žuta i plava na daljinskom i na mobitelu kao daljinskom. Držanje znači: pritisnuti dulje od pola sekunde. Mnogi Fire TV daljinski nemaju tipke u boji; tada rade samo preko mobitela.¦Crvena, zelena, žuta i plava na daljinskom i na telefonu kao daljinskom. Držanje znači: pritisnuti duže od pola sekunde. Mnogi Fire TV daljinski nemaju tastere u boji; tada rade samo preko telefona.¦Rojo, verde, amarillo y azul en el mando y en el mando del móvil. Mantener significa pulsar más de medio segundo. Muchos mandos de Fire TV no tienen teclas de colores; entonces solo funcionan desde el móvil.¦Rouge, vert, jaune et bleu sur la télécommande et sur la télécommande du téléphone. Maintenir signifie appuyer plus d'une demi-seconde. Beaucoup de télécommandes Fire TV n'ont pas de touches de couleur ; elles ne fonctionnent alors que depuis le téléphone.¦Rosso, verde, giallo e blu sul telecomando e sul telecomando del telefono. Tenere premuto significa premere per più di mezzo secondo. Molti telecomandi Fire TV non hanno tasti colorati; in quel caso funzionano solo dal telefono.
+Nicht belegt¦Not set¦Atanmadı¦Nije dodijeljeno¦Nije dodijeljeno¦Nije dodeljeno¦Sin asignar¦Non attribuée¦Non assegnato
+Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.¦This key has no function yet. You can assign one now.¦Bu tuşun henüz bir işlevi yok. Şimdi bir işlev atayabilirsiniz.¦Ova tipka još nema funkciju. Sada joj možete dodijeliti jednu.¦Ova tipka još nema funkciju. Sada joj možete dodijeliti jednu.¦Ovaj taster još nema funkciju. Sada mu možete dodeliti jednu.¦Esta tecla aún no tiene ninguna función. Puedes asignarle una ahora.¦Cette touche n'a pas encore de fonction. Vous pouvez lui en attribuer une maintenant.¦Questo tasto non ha ancora una funzione. Puoi assegnarne una ora.
+Jetzt zuweisen¦Assign now¦Şimdi ata¦Dodijeli sada¦Dodijeli sada¦Dodeli sada¦Asignar ahora¦Attribuer maintenant¦Assegna ora
+Drücken¦Press¦Bas¦Pritisni¦Pritisni¦Pritisni¦Pulsar¦Appui¦Premi
+Ein Sender …¦A channel …¦Bir kanal …¦Jedan kanal …¦Jedan kanal …¦Jedan kanal …¦Un canal …¦Une chaîne …¦Un canale …
+Eine Kategorie …¦A category …¦Bir kategori …¦Jedna kategorija …¦Jedna kategorija …¦Jedna kategorija …¦Una categoría …¦Une catégorie …¦Una categoria …
+Jede Taste kann beim Drücken und beim Halten etwas anderes tun. Gilt auch für Fernbedienungen mit Farbtasten.¦Each key can do one thing on press and another on hold. This also applies to remotes with color keys.¦Her tuş basıldığında ve basılı tutulduğunda farklı bir şey yapabilir. Bu, renkli tuşları olan kumandalar için de geçerlidir.¦Svaka tipka može raditi jedno pri pritisku, a drugo pri držanju. Vrijedi i za daljinske s tipkama u boji.¦Svaka tipka može raditi jedno pri pritisku, a drugo pri držanju. Vrijedi i za daljinske s tipkama u boji.¦Svaki taster može da radi jedno pri pritisku, a drugo pri držanju. Važi i za daljinske sa tasterima u boji.¦Cada tecla puede hacer una cosa al pulsarla y otra al mantenerla. También vale para mandos con teclas de colores.¦Chaque touche peut faire une chose à l'appui et une autre en maintien. Cela vaut aussi pour les télécommandes à touches de couleur.¦Ogni tasto può fare una cosa alla pressione e un'altra tenendolo premuto. Vale anche per i telecomandi con tasti colorati.
+Sender und Kategorien¦Channels and categories¦Kanallar ve kategoriler¦Kanali i kategorije¦Kanali i kategorije¦Kanali i kategorije¦Canales y categorías¦Chaînes et catégories¦Canali e categorie
+Film-Kategorien¦Movie categories¦Film kategorileri¦Kategorije filmova¦Kategorije filmova¦Kategorije filmova¦Categorías de películas¦Catégories de films¦Categorie di film
+Serien-Kategorien¦Series categories¦Dizi kategorileri¦Kategorije serija¦Kategorije serija¦Kategorije serija¦Categorías de series¦Catégories de séries¦Categorie di serie
+Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦Red, green, yellow and blue on the remote and on the phone remote. They have no function at first. Hold means: press for longer than half a second. You assign a channel or a category on the phone (Phone remote > Setup > Color keys). Many Fire TV remotes have no color keys; then they work only from the phone.¦Kumandada ve telefon kumandasında kırmızı, yeşil, sarı ve mavi. Başlangıçta hiçbir işlevleri yoktur. Basılı tutmak: yarım saniyeden uzun basmak demektir. Bir kanal veya kategoriyi telefondan atarsınız (Telefon kumandası > Kurulum > Renkli tuşlar). Birçok Fire TV kumandasında renkli tuş yoktur; o zaman yalnızca telefondan çalışırlar.¦Crvena, zelena, žuta i plava na daljinskom i na telefonu kao daljinskom. Na početku nemaju funkciju. Držanje znači: pritisnuti duže od pola sekunde. Kanal ili kategoriju dodjeljujete na telefonu (Telefon kao daljinski > Postavke > Tipke u boji). Mnogi Fire TV daljinski nemaju tipke u boji; tada rade samo preko telefona.¦Crvena, zelena, žuta i plava na daljinskom i na mobitelu kao daljinskom. Na početku nemaju funkciju. Držanje znači: pritisnuti dulje od pola sekunde. Kanal ili kategoriju dodjeljujete na mobitelu (Mobitel kao daljinski > Postavke > Tipke u boji). Mnogi Fire TV daljinski nemaju tipke u boji; tada rade samo preko mobitela.¦Crvena, zelena, žuta i plava na daljinskom i na telefonu kao daljinskom. Na početku nemaju funkciju. Držanje znači: pritisnuti duže od pola sekunde. Kanal ili kategoriju dodeljujete na telefonu (Telefon kao daljinski > Podešavanje > Tasteri u boji). Mnogi Fire TV daljinski nemaju tastere u boji; tada rade samo preko telefona.¦Rojo, verde, amarillo y azul en el mando y en el mando del móvil. Al principio no tienen ninguna función. Mantener significa pulsar más de medio segundo. Un canal o una categoría se asignan en el móvil (Mando en el móvil > Configuración > Teclas de colores). Muchos mandos de Fire TV no tienen teclas de colores; entonces solo funcionan desde el móvil.¦Rouge, vert, jaune et bleu sur la télécommande et sur la télécommande du téléphone. Au départ, elles n'ont aucune fonction. Maintenir signifie appuyer plus d'une demi-seconde. Une chaîne ou une catégorie s'attribue sur le téléphone (Télécommande sur le téléphone > Configuration > Touches de couleur). Beaucoup de télécommandes Fire TV n'ont pas de touches de couleur ; elles ne fonctionnent alors que depuis le téléphone.¦Rosso, verde, giallo e blu sul telecomando e sul telecomando del telefono. All'inizio non hanno alcuna funzione. Tenere premuto significa premere per più di mezzo secondo. Un canale o una categoria si assegnano sul telefono (Telecomando sul telefono > Configurazione > Tasti colorati). Molti telecomandi Fire TV non hanno tasti colorati; in quel caso funzionano solo dal telefono.
 """
 
 val DictT160Nl = """
@@ -57,7 +67,17 @@ Gelbe Taste drücken¦Gele toets: indrukken
 Gelbe Taste halten¦Gele toets: vasthouden
 Blaue Taste drücken¦Blauwe toets: indrukken
 Blaue Taste halten¦Blauwe toets: vasthouden
-Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Halten heißt: länger als eine halbe Sekunde drücken. Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦Rood, groen, geel en blauw op de afstandsbediening en op de telefoon. Vasthouden betekent: langer dan een halve seconde indrukken. Veel Fire TV-afstandsbedieningen hebben geen kleurtoetsen; dan werken ze alleen via de telefoon.
+Nicht belegt¦Niet ingesteld
+Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.¦Deze toets heeft nog geen functie. Je kunt er nu een toewijzen.
+Jetzt zuweisen¦Nu toewijzen
+Drücken¦Indrukken
+Ein Sender …¦Een zender …
+Eine Kategorie …¦Een categorie …
+Jede Taste kann beim Drücken und beim Halten etwas anderes tun. Gilt auch für Fernbedienungen mit Farbtasten.¦Elke toets kan bij indrukken iets anders doen dan bij vasthouden. Dit geldt ook voor afstandsbedieningen met kleurtoetsen.
+Sender und Kategorien¦Zenders en categorieën
+Film-Kategorien¦Filmcategorieën
+Serien-Kategorien¦Seriecategorieën
+Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦Rood, groen, geel en blauw op de afstandsbediening en op de telefoon. In het begin hebben ze geen functie. Vasthouden betekent: langer dan een halve seconde indrukken. Een zender of categorie wijs je toe op de telefoon (Telefoon als afstandsbediening > Instellen > Kleurtoetsen). Veel Fire TV-afstandsbedieningen hebben geen kleurtoetsen; dan werken ze alleen via de telefoon.
 """
 
 val DictT160Ar = """
@@ -85,7 +105,17 @@ Gelbe Taste drücken¦الزر الأصفر: ضغط
 Gelbe Taste halten¦الزر الأصفر: ضغط مطوّل
 Blaue Taste drücken¦الزر الأزرق: ضغط
 Blaue Taste halten¦الزر الأزرق: ضغط مطوّل
-Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Halten heißt: länger als eine halbe Sekunde drücken. Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦الأحمر والأخضر والأصفر والأزرق على جهاز التحكم وعلى الهاتف. الضغط المطوّل يعني الضغط لأكثر من نصف ثانية. كثير من أجهزة تحكم Fire TV لا تحتوي على أزرار ملونة؛ عندها تعمل من الهاتف فقط.
+Nicht belegt¦غير معيّن
+Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.¦هذا الزر ليس له وظيفة بعد. يمكنك تعيين وظيفة له الآن.
+Jetzt zuweisen¦تعيين الآن
+Drücken¦ضغط
+Ein Sender …¦قناة …
+Eine Kategorie …¦فئة …
+Jede Taste kann beim Drücken und beim Halten etwas anderes tun. Gilt auch für Fernbedienungen mit Farbtasten.¦يمكن لكل زر أن يؤدي وظيفة عند الضغط وأخرى عند الضغط المطوّل. ينطبق هذا أيضًا على أجهزة التحكم ذات الأزرار الملونة.
+Sender und Kategorien¦القنوات والفئات
+Film-Kategorien¦فئات الأفلام
+Serien-Kategorien¦فئات المسلسلات
+Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦الأحمر والأخضر والأصفر والأزرق على جهاز التحكم وعلى الهاتف. في البداية لا توجد لها أي وظيفة. الضغط المطوّل يعني الضغط لأكثر من نصف ثانية. تعيّن القناة أو الفئة من الهاتف (الهاتف كجهاز تحكم > الإعداد > الأزرار الملونة). كثير من أجهزة تحكم Fire TV لا تحتوي على أزرار ملونة؛ عندها تعمل من الهاتف فقط.
 """
 
 val DictT160Pl = """
@@ -113,7 +143,17 @@ Gelbe Taste drücken¦Żółty przycisk: naciśnij
 Gelbe Taste halten¦Żółty przycisk: przytrzymaj
 Blaue Taste drücken¦Niebieski przycisk: naciśnij
 Blaue Taste halten¦Niebieski przycisk: przytrzymaj
-Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Halten heißt: länger als eine halbe Sekunde drücken. Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦Czerwony, zielony, żółty i niebieski na pilocie i na telefonie. Przytrzymanie oznacza naciśnięcie dłuższe niż pół sekundy. Wiele pilotów Fire TV nie ma kolorowych przycisków; wtedy działają tylko z telefonu.
+Nicht belegt¦Nieprzypisany
+Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.¦Ten przycisk nie ma jeszcze funkcji. Możesz ją teraz przypisać.
+Jetzt zuweisen¦Przypisz teraz
+Drücken¦Naciśnij
+Ein Sender …¦Kanał …
+Eine Kategorie …¦Kategoria …
+Jede Taste kann beim Drücken und beim Halten etwas anderes tun. Gilt auch für Fernbedienungen mit Farbtasten.¦Każdy przycisk może robić co innego po naciśnięciu i po przytrzymaniu. Dotyczy to też pilotów z kolorowymi przyciskami.
+Sender und Kategorien¦Kanały i kategorie
+Film-Kategorien¦Kategorie filmów
+Serien-Kategorien¦Kategorie seriali
+Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦Czerwony, zielony, żółty i niebieski na pilocie i na telefonie. Na początku nie mają żadnej funkcji. Przytrzymanie oznacza naciśnięcie dłuższe niż pół sekundy. Kanał lub kategorię przypisujesz na telefonie (Telefon jako pilot > Konfiguracja > Kolorowe przyciski). Wiele pilotów Fire TV nie ma kolorowych przycisków; wtedy działają tylko z telefonu.
 """
 
 val DictT160Zh = """
@@ -141,7 +181,17 @@ Gelbe Taste drücken¦黄色键：按下
 Gelbe Taste halten¦黄色键：长按
 Blaue Taste drücken¦蓝色键：按下
 Blaue Taste halten¦蓝色键：长按
-Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Halten heißt: länger als eine halbe Sekunde drücken. Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦遥控器和手机遥控器上的红、绿、黄、蓝键。长按指按住超过半秒。许多 Fire TV 遥控器没有彩色按键，这时只能通过手机使用。
+Nicht belegt¦未设置
+Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.¦此按键尚未设置功能。你现在可以为它指定一个。
+Jetzt zuweisen¦立即设置
+Drücken¦按下
+Ein Sender …¦一个频道 …
+Eine Kategorie …¦一个分类 …
+Jede Taste kann beim Drücken und beim Halten etwas anderes tun. Gilt auch für Fernbedienungen mit Farbtasten.¦每个按键按下和长按时可以执行不同的功能。这也适用于带彩色按键的遥控器。
+Sender und Kategorien¦频道和分类
+Film-Kategorien¦电影分类
+Serien-Kategorien¦剧集分类
+Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦遥控器和手机遥控器上的红、绿、黄、蓝键。默认没有任何功能。长按指按住超过半秒。频道或分类在手机上设置（手机遥控器 > 设置 > 彩色按键）。许多 Fire TV 遥控器没有彩色按键，这时只能通过手机使用。
 """
 
 val DictT160Pt = """
@@ -169,7 +219,17 @@ Gelbe Taste drücken¦Tecla amarela: pressionar
 Gelbe Taste halten¦Tecla amarela: segurar
 Blaue Taste drücken¦Tecla azul: pressionar
 Blaue Taste halten¦Tecla azul: segurar
-Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Halten heißt: länger als eine halbe Sekunde drücken. Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦Vermelho, verde, amarelo e azul no controle remoto e no celular. Segurar significa pressionar por mais de meio segundo. Muitos controles do Fire TV não têm teclas coloridas; nesse caso elas funcionam só pelo celular.
+Nicht belegt¦Não definido
+Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.¦Esta tecla ainda não tem função. Você pode atribuir uma agora.
+Jetzt zuweisen¦Atribuir agora
+Drücken¦Pressionar
+Ein Sender …¦Um canal …
+Eine Kategorie …¦Uma categoria …
+Jede Taste kann beim Drücken und beim Halten etwas anderes tun. Gilt auch für Fernbedienungen mit Farbtasten.¦Cada tecla pode fazer uma coisa ao pressionar e outra ao segurar. Isso também vale para controles com teclas coloridas.
+Sender und Kategorien¦Canais e categorias
+Film-Kategorien¦Categorias de filmes
+Serien-Kategorien¦Categorias de séries
+Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦Vermelho, verde, amarelo e azul no controle remoto e no celular. No início não têm nenhuma função. Segurar significa pressionar por mais de meio segundo. Um canal ou uma categoria você atribui no celular (Celular como controle > Configuração > Teclas coloridas). Muitos controles do Fire TV não têm teclas coloridas; nesse caso elas funcionam só pelo celular.
 """
 
 val DictT160He = """
@@ -197,5 +257,15 @@ Gelbe Taste drücken¦מקש צהוב: לחיצה
 Gelbe Taste halten¦מקש צהוב: לחיצה ארוכה
 Blaue Taste drücken¦מקש כחול: לחיצה
 Blaue Taste halten¦מקש כחול: לחיצה ארוכה
-Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Halten heißt: länger als eine halbe Sekunde drücken. Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦אדום, ירוק, צהוב וכחול בשלט ובטלפון. לחיצה ארוכה פירושה לחיצה של יותר מחצי שנייה. בשלטים רבים של Fire TV אין מקשים צבעוניים; אז הם פועלים רק מהטלפון.
+Nicht belegt¦לא מוגדר
+Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.¦למקש הזה עדיין אין פעולה. אפשר להקצות לו אחת עכשיו.
+Jetzt zuweisen¦הקצה עכשיו
+Drücken¦לחיצה
+Ein Sender …¦ערוץ …
+Eine Kategorie …¦קטגוריה …
+Jede Taste kann beim Drücken und beim Halten etwas anderes tun. Gilt auch für Fernbedienungen mit Farbtasten.¦כל מקש יכול לעשות דבר אחד בלחיצה ודבר אחר בלחיצה ארוכה. זה חל גם על שלטים עם מקשים צבעוניים.
+Sender und Kategorien¦ערוצים וקטגוריות
+Film-Kategorien¦קטגוריות סרטים
+Serien-Kategorien¦קטגוריות סדרות
+Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.¦אדום, ירוק, צהוב וכחול בשלט ובטלפון. בהתחלה אין להם שום פעולה. לחיצה ארוכה פירושה לחיצה של יותר מחצי שנייה. ערוץ או קטגוריה מקצים בטלפון (הטלפון כשלט > הגדרה > מקשים צבעוניים). בשלטים רבים של Fire TV אין מקשים צבעוניים; אז הם פועלים רק מהטלפון.
 """

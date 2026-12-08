@@ -22,8 +22,8 @@ import java.lang.ref.WeakReference
 object RemoteNav {
     @Volatile private var front: WeakReference<Activity>? = null
 
-    /** Action waiting for the App composable (MainActivity), null = none. */
-    var request by mutableStateOf<ColourKeyLogic.Action?>(null)
+    /** Binding waiting for the App composable (MainActivity), null = none. */
+    var request by mutableStateOf<ColourKeyLogic.Binding?>(null)
 
     /** Press and hold of the TV remote's colour keys. */
     val tracker = ColourKeyLogic.Tracker()
@@ -78,18 +78,18 @@ object RemoteNav {
         return d || u
     }
 
-    /** Runs a colour key or area action. Returns false for [ColourKeyLogic.Action.NONE]. */
-    fun run(a: Activity?, action: ColourKeyLogic.Action): Boolean {
-        when (action) {
+    /** Runs a colour key binding or an area action. Returns false for an empty binding. */
+    fun run(a: Activity?, b: ColourKeyLogic.Binding): Boolean {
+        when (b.action) {
             ColourKeyLogic.Action.NONE -> return false
             ColourKeyLogic.Action.MUTE -> a?.let { toggleMute(it) }
             ColourKeyLogic.Action.PHONE -> RemoteUi.show = true
             ColourKeyLogic.Action.LAST_CHANNEL -> {
                 // In the player on a live channel: "0" is the player's own "last channel" key (PlayerScreen is not changed)
                 if (a != null && AppNav.playing && RemoteHub.player != null && RemoteHub.nowLive) inject(a, KeyEvent.KEYCODE_0)
-                else request = action
+                else request = b
             }
-            else -> request = action
+            else -> request = b
         }
         return true
     }

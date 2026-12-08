@@ -214,8 +214,18 @@ object RemoteHub {
             "ctl" -> control(q["c"].orEmpty(), q["v"].orEmpty())
             // T-160b: a key of the phone's remote tab (D-pad, Play/Pause, channel, mute, colour and area keys)
             "key" -> key(q)
-            // T-160c: actions of the colour keys, for the labels on the phone
-            "ckeys" -> RemoteLogic.colourKeys(General.colourKeys.map { it.id })
+            // T-160c: bindings of the colour keys, for the labels and the setup on the phone
+            "ckeys" -> ckeysJson()
+            // T-160c: assign one colour key slot from the phone ("s" = slot 0..7, "v" = binding as in ColourKeyLogic.parseSlot)
+            "ckset" -> {
+                val c = appCtx ?: return null
+                val slot = q["s"]?.toIntOrNull()?.takeIf { it in 0 until ColourKeyLogic.SLOTS } ?: return null
+                val b = ColourKeyLogic.parseSlot(q["v"]) ?: return null
+                // A channel must exist in the loaded list
+                if (b.action == ColourKeyLogic.Action.CHANNEL && all.none { it.id == b.arg && it.kind == Kind.LIVE }) return null
+                onMain(false) { General.setColourKey(c, slot, b); true }
+                ckeysJson()
+            }
             // T-160d: browse movies and series: without "g" the categories, with "g" one page ("o" = cursor)
             "browse" -> {
                 val c = appCtx ?: return null
@@ -245,6 +255,15 @@ object RemoteHub {
         }
     }
 
+    /** Name shown for a binding with an argument: the channel's title or the category name ("" for the others). */
+    private fun bindingName(b: ColourKeyLogic.Binding): String = when (b.action) {
+        ColourKeyLogic.Action.CHANNEL -> PlaylistStore.channels.firstOrNull { it.id == b.arg }?.title.orEmpty()
+        ColourKeyLogic.Action.CATEGORY -> ColourKeyLogic.category(b)?.second.orEmpty()
+        else -> ""
+    }
+
+    private fun ckeysJson(): String = RemoteLogic.colourKeys(General.colourKeys.map { it.wire to bindingName(it) })
+
     private val keyLimit = RemoteKeyLogic.Limiter()
 
     /**
@@ -261,7 +280,7 @@ object RemoteHub {
             when {
                 k.injected -> RemoteNav.press(a, k, RemoteKeyLogic.repeat(q["r"]))
                 k.colour >= 0 -> RemoteNav.run(a, General.colourKeys[ColourKeyLogic.slot(k.colour, q["hold"] == "1")])
-                else -> RemoteKeyLogic.areaAction(k)?.let { RemoteNav.run(a, it) }
+                else -> RemoteKeyLogic.areaAction(k)?.let { RemoteNav.run(a, ColourKeyLogic.Binding(it)) }
             }
             "{\"ok\":true}"
         }

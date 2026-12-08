@@ -285,13 +285,28 @@ line for the layout idea from `lennylxx/webos-iptv-player`, `docs/tasks/WORK_STA
 13. Repeat steps 6 to 8 on a Google TV device with Android 14 or newer (Back check).
 14. Make a backup, change a colour key, restore the backup: the stored choice comes back.
 
+## Change after review (8 Dec 2026, maintainer)
+
+The maintainer asked for variable colour keys instead of fixed defaults:
+
+- All eight slots start empty ("None"); "Search" is no longer an action (the phone has its own search).
+- New bindings with an argument: one channel (quick channel key, `ch:<id>`), the categories page of movies or series
+  (`cats:m`, `cats:s`), one category of Live TV, movies or series (`cat:l|name`, `cat:m|name`, `cat:s|name`).
+  Stored one slot per line in `colour_keys`.
+- The phone sets the keys: Setup > Color keys, per colour "Press" and "Hold". An empty key pressed on the phone opens a
+  sheet with "Assign now". New api name `ckset` (slot and binding, checked on the TV; a channel must be in the list).
+- TV Settings keep the simple actions; a channel or category set on the phone stays as the first choice there.
+- Live TV category: `AppNav.liveSel`, consumed by one new `LaunchedEffect` in `LiveTab.kt` (additive; the category
+  memory of Live TV is not changed). Movie and series category: opened like a pick on the categories page
+  (`BrowseState(BrowseReq(..., category = name, db = BrowseDbReq(kind, name)))`).
+
 ## Implementation (8 Dec 2026)
 
 | File | Change |
 |---|---|
 | `RemoteLogic.kt` | New page: tabs, design tokens as CSS custom properties, line icons (`ICONS`), Remote tab, browsing, detail sheet; new JSON builders `cat`, `page`, `info`, `colourKeys`; `item` and `resume` with optional poster and rating |
 | `RemoteKeyLogic.kt` (new) | Key whitelist, repeat clamp, area actions, token-bucket limiter |
-| `ColourKeyLogic.kt` (new) | Actions, defaults, stored string, menu area per action, press/hold tracker |
+| `ColourKeyLogic.kt` (new) | Actions and bindings (with channel or category argument), empty defaults, stored string, menu area per action, press/hold tracker |
 | `RemoteNav.kt` (new) | Front activity, key injection with Back fallback, action runner, mute |
 | `RemoteBrowse.kt` (new) | Filters, poster and rating, categories, pages (memory and database mode), detail with an 8 s timeout, "Surprise me" |
 | `RemoteHub.kt` | Api names `key`, `ckeys`, `browse`, `info`; poster and rating in the item JSON |
@@ -299,6 +314,7 @@ line for the layout idea from `lennylxx/webos-iptv-player`, `docs/tasks/WORK_STA
 | `MainActivity.kt` | Colour keys in `dispatchKeyEvent`; `RemoteNav.attach/detach` in `onResume/onPause`; runs `RemoteNav.request` in the App composable |
 | `General.kt` | `colourKeys` and `setColourKey` (key `colour_keys` in `ipvio_general`) |
 | `SettingsHub.kt` | Section "Farbtasten" ("Color keys") in General with 8 choice rows |
+| `Nav.kt`, `LiveTab.kt` | `AppNav.liveSel`: a colour key opens one Live TV category |
 | `DictT160.kt` (new), `Lang.kt` | 25 new texts in all 15 languages |
 | Tests | `RemoteLogicTest` (updated: no gear button; new page, JSON tests), `RemoteKeyLogicTest`, `ColourKeyLogicTest` (new) |
 | Docs | `BEHAVIOUR-REGISTER.md` B-150 to B-153, `CHANGELOG.md`, `FEATURES.md`, `SECURITY.md` item 17 |
@@ -314,12 +330,13 @@ Run here (8 Dec 2026):
 - `node --check` on the page script (Kotlin templates replaced): passes.
 - Page rendered in Chromium (Playwright, 390 x 844, dark and light) against a mock server with test data: Search with
   Continue watching, category chips and poster grid; Remote tab; Setup; detail sheet. No script errors.
+- Colour key setup in that render: an empty red key opens the sheet; "Assign now" opens "Red · Press"; "A channel …" lists the favourite channels; picking one stores `ch:<id>` through `ckset` and the red key shows the channel name. No script errors.
 - Key behaviour in that render: a tap sends one `key` call; holding Down sends the first repeat after 450 ms and then
   every 160 ms (`r=1..4` in one second); a short red tap sends `k=red`; a red hold sends only `k=red&hold=1`.
 - `behaviour-check.sh`: 327 markers, 0 missing. `protected-check.sh origin/dev`: no change in protected identifiers.
   `ui-check.sh`: no entry over the baseline. `english-check.sh origin/dev`: only German translation keys in code
   (`ColourKeyLogic.Action.de`, `RemoteLogic.TABS`), which are the dictionary keys. `pre-release-check.py` section 2:
-  all 25 new texts have a translation in every language.
+  all 35 new texts have a translation in every language.
 
 Not run: Gradle build, JVM tests (`RemoteLogicTest`, `RemoteKeyLogicTest`, `ColourKeyLogicTest`), device tests. A Kotlin
 compiler could not be run in this environment.

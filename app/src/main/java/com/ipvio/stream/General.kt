@@ -24,7 +24,7 @@ object General {
     /** Resume the last watched movie / series at start at the remembered position. */
     var resumeVod by mutableStateOf(false)
     var confirmExit by mutableStateOf(true)
-    /** T-160c: action per colour key, press and hold (8 slots, see [ColourKeyLogic]); stored as "colour_keys". */
+    /** T-160c: binding per colour key, press and hold (8 slots, all empty at first, see [ColourKeyLogic]); stored as "colour_keys". */
     var colourKeys by mutableStateOf(ColourKeyLogic.DEFAULTS)
     /** #95: keep the screen awake while the app is open, not only during playback (default off = as before). */
     var keepAwakeBrowse by mutableStateOf(false)
@@ -184,8 +184,9 @@ object General {
     }
 
     fun setAutoStart(c: Context, v: Boolean) { autoStart = v; prefs(c).edit().putBoolean("auto_start", v).apply() }
-    fun setColourKey(c: Context, slot: Int, a: ColourKeyLogic.Action) {
-        colourKeys = ColourKeyLogic.with(colourKeys, slot, a)
+    fun setColourKey(c: Context, slot: Int, b: ColourKeyLogic.Binding) {
+        if (slot !in 0 until ColourKeyLogic.SLOTS) return
+        colourKeys = ColourKeyLogic.with(colourKeys, slot, b)
         prefs(c).edit().putString("colour_keys", ColourKeyLogic.write(colourKeys)).apply()
     }
     fun setStartTab(c: Context, v: Int) { startTab = v.coerceIn(0, 4); prefs(c).edit().putInt("start_tab", startTab).apply() }

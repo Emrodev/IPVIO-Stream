@@ -105,9 +105,19 @@ class RemoteLogicTest {
     }
 
     @Test fun colour_keys_json_lists_press_and_hold_per_colour() {
-        assertEquals("{\"red\":[\"last\",\"cont\"],\"green\":[\"favs\",\"mylist\"],\"yellow\":[\"search\",\"sport\"],\"blue\":[\"guide\",\"mute\"]}",
-            RemoteLogic.colourKeys(ColourKeyLogic.DEFAULTS.map { it.id }))
-        assertTrue(RemoteLogic.colourKeys(emptyList()).contains("\"red\":[\"none\",\"none\"]"))
+        val j = RemoteLogic.colourKeys(listOf("last" to "", "none" to "", "ch:7" to "Das \"Erste\"", "none" to "", "none" to "", "none" to "", "cat:m|Kids" to "Kids", "cats:s" to ""))
+        assertEquals("{\"red\":[{\"v\":\"last\",\"n\":\"\"},{\"v\":\"none\",\"n\":\"\"}],\"green\":[{\"v\":\"ch:7\",\"n\":\"Das \\\"Erste\\\"\"},{\"v\":\"none\",\"n\":\"\"}]," +
+            "\"yellow\":[{\"v\":\"none\",\"n\":\"\"},{\"v\":\"none\",\"n\":\"\"}],\"blue\":[{\"v\":\"cat:m|Kids\",\"n\":\"Kids\"},{\"v\":\"cats:s\",\"n\":\"\"}]}", j)
+        assertTrue(RemoteLogic.colourKeys(emptyList()).contains("\"red\":[{\"v\":\"none\",\"n\":\"\"},{\"v\":\"none\",\"n\":\"\"}]"))
+    }
+
+    @Test fun page_has_the_colour_key_setup_on_the_phone() {
+        val p = RemoteLogic.page(1)
+        for (a in listOf("'ckset'", "function ckView()", "function ckPick(slot)", "function ckChan(slot)", "function ckCat(slot)", "function unset(k,hold)", "[L.ckeys,ckView]"))
+            assertTrue(a, p.contains(a))
+        // "Search" is no colour key action any more; every simple action is offered
+        assertTrue(ColourKeyLogic.Action.of("search") == null)
+        for (a in ColourKeyLogic.SIMPLE) assertTrue(a.id, p.contains("'" + a.id + "'"))
     }
 
     @Test fun game_json() {
