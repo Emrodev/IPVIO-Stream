@@ -1150,3 +1150,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-147 Archive panel: Left/Right reach every column, Up/Down picks the day (T-154, issue #231)
+
+- Expected: in the player's Archive panel (channel with catch-up, Archive in the player menu) the D-pad moves between the three columns: Right from a channel goes to the Day column (also while the programme is still loading, the focus then moves to the selected day when the days arrive), Right from a day goes to the shows, Left goes back. Up/Down in the Day column selects another day and the show list starts at the playing show, or the newest of that day. Left in the first column closes the panel and Back closes it, as before. A channel without archive data shows its message and Left/Right still move away.
+- Marker: `fun moveFocus(req: FocusRequester` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `fun programmeTarget(` in `app/src/main/java/com/ipvio/stream/ArchiveFocusLogic.kt`
+- Test steps (**not device tested**, Fire TV Stick, a channel with 7 days of catch-up): 1. Open the channel, player menu, Archive: the show list has the focus. 2. Left: the Day column has the focus. 3. Up/Down: the day changes, the shows change. 4. Right: the first show (newest, or the playing one) has the focus; OK plays it. 5. Open the Archive again, Left twice to the channels, move Down through several channels quickly and press Right at once: the Day column gets the focus, also while it shows "loading". 6. Pick an old day with many shows, press Right: the focus is on a show. 7. Left in the channel column closes the panel; Back closes it.
+- Status: not device tested.
+
