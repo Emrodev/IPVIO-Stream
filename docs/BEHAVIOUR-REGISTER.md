@@ -1150,3 +1150,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-146 Series: a finished episode is replaced by the next one in "Continue watching" (T-153, issue #250)
+
+- Expected: in "Continue watching" a series whose episode was watched to the end shows the next episode ("Up next" with its episode number) with no progress bar, also when the series was opened from a search result, a Top list or a category in the database mode. Opening the series and the episode list is unchanged. Finishing the last episode in the list removes the entry, as before.
+- Marker: `SeriesLookupLogic.needsDatabaseLookup(` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `fun needsDatabaseLookup(` in `app/src/main/java/com/ipvio/stream/SeriesLookupLogic.kt`
+- Test steps (**not device tested**, Fire TV, playlist in the database mode; settings > Diagnostics shows "Database mode"): 1. Find a series with at least 3 episodes through the search (not through Continue watching). Play episode 1 for about a minute, press Back: Home and the Series page show the series in Continue watching with the progress bar. 2. Play episode 1 to the end (or seek to the last minute and let it end), with "Next episode automatically" off, then press Back: the series is still in Continue watching and reads "Up next" with episode 2. 3. Same with auto-next on: episode 2 starts, press Back within 20 seconds: the series stays, "Up next" shows episode 2. 4. Restart the app: the entry is still there. 5. Finish the last episode of a short series: the entry is removed. 6. A playlist in the memory mode behaves as in step 2.
+- Status: not device tested.
+
