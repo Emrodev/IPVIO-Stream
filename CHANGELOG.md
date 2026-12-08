@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TV guide (T-151, B-148): the time window stays at the current half hour while moving Up/Down; a show that started before the window keeps its width and shows its title; a running show keeps the window at the current time; Right from a channel goes to the running show, Left from the first show back to the channel; the info panel names the channel (and "No guide data available") when there is no guide data. Device tested on Android TV by the contributor
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 
 ## 1.5.6 (versionCode 22)

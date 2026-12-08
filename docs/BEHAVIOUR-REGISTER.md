@@ -1150,3 +1150,16 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-148 TV guide: steady time window, long shows keep their title, Left/Right between channel and running show (T-151)
+
+- Expected: in the player's TV guide, moving Up/Down through the channels keeps the time window at the start of the current half hour; the grid and the "now" line do not jump with each channel's show times. A show that started before the window (e.g. a film 17:30–20:30 seen at 18:30) keeps its full width and shows its title and time at the window's left edge. Selecting a running show keeps the window at the current time; other shows are centred as before. Right on a channel name focuses the running show (or the next one). Left on a show that touches the window's left edge goes back to the channel name in one press; shows further right still go to their left neighbour. When a channel has no guide data, the info panel shows the channel name and "No guide data available" (or "loading …") instead of the general key hints. Back keeps its original behaviour.
+- Marker: `GuideWindowLogic.nowAnchor(nowSec, minStart, base + maxSpan - viewMin * 60L)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `GuideWindowLogic.startForShow(e.start, e.end, nowSec, viewMin, minStart` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `wrapContentWidth(Alignment.Start, unbounded = true)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `GuideWindowLogic.leftGoesToChannel(e.start, winStart())` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `fun leftGoesToChannel(showStart: Long, winStart: Long)` in `app/src/main/java/com/ipvio/stream/GuideWindowLogic.kt`
+- Test steps: 1. Play a live channel, open the TV guide. Move Down and Up through ten channels: the time window and the now line stay put. 2. Find a show that started before the window (a film or a match): its block reaches the left edge and its title is readable. 3. Move onto that running show: the window stays at the current time. 4. On a channel name press Right: the running show gets the focus. 5. On the first show in the window press Left: the channel name gets the focus. On a later show Left goes to the show before it. 6. Pick a channel without guide data: the panel shows its name and "No guide data available". 7. Back closes the guide as before (channel, then category, then close). 8. Catch-up: past shows are still reachable with the seek keys (one day back).
+- Status: device tested by the contributor on two Android TV devices (1.5.5 and 1.5.6 builds), Dec 2026. Not tested on Fire TV, a phone or a tablet.
