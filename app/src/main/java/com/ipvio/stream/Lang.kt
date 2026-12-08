@@ -34,7 +34,7 @@ object Lang {
 
     private fun register() {
         val t0 = android.os.SystemClock.elapsedRealtime()
-        I18nCore.load(DictW, DictA, DictB, DictC, DictD, DictE, DictF, DictG, DictH, DictI, DictJ, DictK, DictL, DictM, DictN, DictO, DictP, DictEn1, DictEn2, DictEn3, DictEn4, DictPm, DictT051, DictT055, DictSport, DictT031, DictAudio, DictPhone, DictT070, DictT071, DictT078, DictT079, DictTrailer, DictT080, DictT081, DictT082, DictT083, DictT084, DictRel153, DictT106, DictT109)
+        I18nCore.load(DictW, DictA, DictB, DictC, DictD, DictE, DictF, DictG, DictH, DictI, DictJ, DictK, DictL, DictM, DictN, DictO, DictP, DictEn1, DictEn2, DictEn3, DictEn4, DictPm, DictT051, DictT055, DictSport, DictT031, DictAudio, DictPhone, DictT070, DictT071, DictT078, DictT079, DictTrailer, DictT080, DictT081, DictT082, DictT083, DictT084, DictRel153, DictT106, DictT109, DictT151)
         // UI loop texts (DictUi.kt): settings search, home block, live row, sidebar, player and settings names
         loadUiTexts()
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)

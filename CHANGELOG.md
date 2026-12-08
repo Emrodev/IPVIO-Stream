@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Own TV guide (T-151): several own XMLTV addresses; the own guide fills the gaps of the playlist's guide or is used first; channel logos from the guide for channels without one (or always); any live channel can be tied by hand to any guide channel via "Choose TV guide …" in the channel menu. Not compiled or device tested
+
 ## 1.5.6 (versionCode 22)
 
 - Series detail (B-135): season tabs show the episode count and progress; one "Gesehen" choice; playback options behind one button; episode rows show the season; a short count line above the episodes. Not compiled or device tested
