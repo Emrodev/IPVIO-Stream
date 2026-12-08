@@ -1150,3 +1150,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-146 Archive popup: D-pad moves between channels, days and shows (T-153)
+
+- Expected: in the player's Archive popup, Right from the channel column moves focus to the selected day (also when the days are still loading, then as soon as they appear). Up/Down in the Day column selects another day. Right goes to the shows, Left goes back. Left in the channel column closes the popup.
+- Marker: `fun focusDays()` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `object ArchiveFocusLogic` in `app/src/main/java/com/ipvio/stream/ArchiveFocusLogic.kt`
+- Test steps: see `docs/tasks/T-153-archive-dpad-focus.md`.
+- Status: **not device tested**.

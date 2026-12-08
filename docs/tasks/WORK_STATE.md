@@ -1,3 +1,7 @@
+## UPDATE 2026-12-08 (3) - issue #231 (archive D-pad focus)
+
+Branch `claude/issue-231-archive-dpad-focus` from `dev`: task T-153, behaviour B-146. Fix in `PlayerArchive.kt` plus `ArchiveFocusLogic.kt` and its test. behaviour-check passed (markers), unit tests not run (no Gradle), not device tested. No PR created. Next free: T-154, B-147. Next issue: #194.
+
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
 ## UPDATE 2026-12-08 – open pull requests reviewed

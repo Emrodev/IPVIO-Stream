@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Archive in the player: on Fire TV the remote can now move focus from the channel column to the Day column and between all three columns. Before, the key was consumed without moving when the days were still loading or the selected day was scrolled out of view. The shows list now starts at the right show after a day change (issue #231, T-153, B-146). Not device tested
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 
 ## 1.5.6 (versionCode 22)
