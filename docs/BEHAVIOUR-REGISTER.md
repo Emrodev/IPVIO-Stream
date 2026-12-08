@@ -1150,3 +1150,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+### B-144 Score alerts can be muted per game and per team (T-151, issue #130)
+
+- Expected: on the Sports Hub game page, the alert pill for this game (text: alerts on or off for this game) switches the alerts of that game on or off. For each favourite team in the game, the pill for that team (text: alerts on or off for the team) switches that team's alerts on or off. A muted game or team gets no "Dein Team spielt gleich", "Dein Team spielt jetzt" or "Punkte!" alert. The mini score window and the score overlay are not affected. Settings > Sports Hub lists muted teams and games in its section "muted" (see the code marker); switching an entry on turns its alerts back on. The global alerts switch still turns all alerts off. Existing settings are kept.
+- Marker: `fun isMuted(g: SportData.Game) = SportAlertMuteLogic.isMuted(` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `if (!enabled || isMuted(g)) continue` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `"Stummgeschaltet"` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
+- Marker: `fun loadT151Texts()` in `app/src/main/java/com/ipvio/stream/DictT151.kt`
+- Test steps (**not device tested**): 1. With a favourite team playing, open its game in the Sports Hub: press "Hinweise zu diesem Spiel: Aus"; the goal and start alerts for that game do not appear. 2. Press it again: the alerts come back. 3. Mute a favourite team from its game page: its games give no alerts; another favourite's game still does. 4. Settings > Sports Hub, alerts section: the muted game and team are listed under "Stummgeschaltet"; switch one on: it disappears from the list and its alerts return. 5. Restart the app: the muted items are still muted. 6. Turn "Hinweise bei Spielen deiner Teams" off and on: the muted items stay muted.
+- Status: not device tested. Logic covered by `SportAlertMuteLogicTest` (not run here, no Kotlin compiler in this environment). The new texts are translated into all 15 app languages in `DictT151.kt` (T-151); the translations still need a native speaker's review (queue D3).
