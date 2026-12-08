@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Series (T-153, B-146, issue #250): a series opened from a search result, a Top list or a category in the database mode no longer disappears from Continue watching when an episode is watched to the end; the next episode is offered instead, and the next-episode card and auto-next work for it. Not compiled or device tested.
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 - Sports alerts can be switched off per game and per team: the game page has a switch for the game and one for each favourite team in it; Settings > Sports Hub lists the muted items under "Stummgeschaltet" (German key) and turns them back on (issue #130, T-151). Not device tested yet
 
