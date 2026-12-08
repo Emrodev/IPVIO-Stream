@@ -1,5 +1,9 @@
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
+## UPDATE 2026-12-08 – open pull requests reviewed
+
+PR #234 (T-143) closed without merge (the case no longer shows up since the database mode). PR #228 (HLS without IDR frames, by rotemlevi) was taken over on branch `claude/gifted-goldberg-sssjy5`: the commit is cherry-picked onto `dev`, task T-109 renumbered to **T-152** and behaviour entry B-046 to **B-145** (both IDs were taken on `dev`). Code unchanged. Not built, not device tested after the merge. PR #244 and #247 both claim T-151 (and #247 B-144): one must renumber. Next free: T-153, B-146.
+
 Update 2026-12-07 (release 1.5.6 prepared on `claude/gracious-goldberg-l3yqsi`): #235 and #236 merged into `dev`; version 1.5.6 (code 22), CHANGELOG section, `docs/release-notes/v1.5.6.md`. Fixed DictAudio/DictNlAudio/DictPlAudio registration (Lang.kt), B-106 entry. Open by maintainer decision: about 609 translation gaps (English/German text in other languages) reported by pre-release-check; translation comes later. Not device tested. Next: PR into `dev`, then `dev` to `main` merge commit.
 
 **State:** branch `feature/ui-redesign-r1-7`, commit `99bc987`, pushed. PR #235 into `dev` (https://github.com/Emrodev/IPVIO-Stream/pull/235). Not merged; `main` untouched. Working tree: app and docs committed; `.claude/settings.local.json`, `docs/1.html` to `4.html`, `.claude/skills/impeccable`, `.claude/agents`, `.impeccable/config.json` are NOT committed on purpose.

@@ -1152,3 +1152,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `ChannelLogo(Xmltv.logoFor(item)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps (**not device tested**): 1. Settings > Live TV: enter an XMLTV address with channel icons, "Save & load": channels without a logo get the guide logo. 2. Hold OK on a channel > "Choose TV guide …", pick a differently named guide channel: after the reload the channel shows that program. 3. "No TV guide", then "Automatic". 4. Restart: the choice is kept.
 - Status: not device tested. Not compiled with Gradle.
+
+### B-145 Live TV: HLS channels without IDR frames start playing (T-152)
+
+- Expected: a live HLS channel whose segments contain no IDR frame (open GOP, typical for relayed broadcast channels) shows a picture and sound within a few seconds, like any other channel. Archive playback (catch-up) of such a channel also starts. Streams with IDR frames start as before.
+- Marker: `DefaultHlsExtractorFactory(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES, true)` in `app/src/main/java/com/ipvio/stream/NonIdrHlsMediaSourceFactory.kt`
+- Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
+- Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
