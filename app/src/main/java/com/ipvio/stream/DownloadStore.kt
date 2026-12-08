@@ -58,6 +58,9 @@ object DownloadStore {
 
     @Volatile private var manager: DownloadManager? = null   // T-095: read without the lock by hasAny
     private var store: SimpleCache? = null
+    /** database and download threads of the engine, closed by [release] (before, each release left them open). */
+    private var dbProvider: StandaloneDatabaseProvider? = null
+    private var pool: java.util.concurrent.ExecutorService? = null
     /** Addresses of finished downloads (address → download id): the player reads these from the cache (cache key = address). */
     private val doneIds: MutableMap<String, String> = ConcurrentHashMap()
     private val bg = CoroutineScope(SupervisorJob() + Dispatchers.IO + BgWork.guard)   // T-093: errors logged, no app crash
@@ -168,8 +171,12 @@ object DownloadStore {
     private fun release() {
         runCatching { manager?.release() }
         runCatching { store?.release() }
+        runCatching { pool?.shutdown() }
+        runCatching { dbProvider?.close() }
         manager = null
         store = null
+        pool = null
+        dbProvider = null
         doneIds.clear()
         progress.clear()
     }
@@ -182,7 +189,7 @@ object DownloadStore {
         manager?.let { return it }
         val app = c.applicationContext
         appContext = app
-        val db = StandaloneDatabaseProvider(app)
+        val db = StandaloneDatabaseProvider(app).also { dbProvider = it }   // closed by release
         val dir = folder(app).apply { mkdirs() }
         val cache = SimpleCache(dir, NoOpCacheEvictor(), db)
         store = cache
@@ -190,7 +197,7 @@ object DownloadStore {
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(30_000)
-        val m = DownloadManager(app, db, cache, DefaultDataSource.Factory(app, http), Executors.newFixedThreadPool(2))
+        val m = DownloadManager(app, db, cache, DefaultDataSource.Factory(app, http), Executors.newFixedThreadPool(2).also { pool = it })
         // One download at a time: a slow connection gets the full bandwidth and the progress stays readable
         m.setMaxParallelDownloads(1)
         m.setRequirements(requirementsFor(wifiOnly(app)))
