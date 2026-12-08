@@ -4,7 +4,7 @@
 
 **Checks:** `behaviour-check.sh`: 314 markers, 0 missing. `english-check.sh`: only UI and key strings flagged (German UI keys, existing convention). `protected-check.sh`: no protected identifier changed. NOT run: Kotlin compile, Gradle, unit test, device test (no Kotlin compiler or Android SDK here).
 
-**Open:** new UI labels need dictionary rows (translation queue). Maintainer: build, run `SportAlertMuteLogicTest`, device test steps in B-144. T-057 stays as it was. Next issue: #250 (Sonnet, medium) per the maintainer; not verified here.
+**Open:** translations of the 4 new texts are in `DictT151.kt` for all 15 languages; native speaker review open (queue D3). `DictT151Test` added. Maintainer: build, run `SportAlertMuteLogicTest`, device test steps in B-144. T-057 stays as it was. Next issue: #250 (Sonnet, medium) per the maintainer; not verified here.
 
 ---
 

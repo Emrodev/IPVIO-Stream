@@ -305,7 +305,7 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
                         val key = SportFavs.key(t)
                         if (!SportFavs.has(t)) continue
                         val tMuted = SportAlerts.isTeamMuted(key)
-                        FilterPill(if (tMuted) "Hinweise für " + t.short + ": Aus" else "Hinweise für " + t.short + ": An", !tMuted, Modifier.trackFocus(), raw = true) {
+                        FilterPill(t.short + ": " + Lang.tr(if (tMuted) "Hinweise: Aus" else "Hinweise: An"), !tMuted, Modifier.trackFocus(), raw = true) {
                             SportAlerts.setTeamMute(muteCtx, key, t.name, !tMuted)
                         }
                     }

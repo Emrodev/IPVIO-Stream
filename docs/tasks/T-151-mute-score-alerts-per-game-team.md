@@ -23,11 +23,11 @@ Two new keys in the existing preference file `ipvio_sportalerts`: `mutedGames`, 
 
 - A muted team also mutes the alerts of its pinned games.
 - Keys are the normalised team name (`SportFavs.key`). A renamed team in the feed gets a new key and is not muted.
-- UI labels are German keys without dictionary rows yet. Translation is open.
+- Translations: `app/src/main/java/com/ipvio/stream/DictT151.kt` (4 texts, 15 languages), registered in `Lang.kt`. Written by the assistant; native speaker review open (queue D3). Test: `DictT151Test` (not run here).
 
 ## Tests
 
-- Unit test: `app/src/test/java/com/ipvio/stream/SportAlertMuteLogicTest.kt` (9 cases). Not run here: no Kotlin compiler or Gradle in this environment.
+- Unit tests: `SportAlertMuteLogicTest.kt` (9 cases) and `DictT151Test.kt` (translation completeness). Both not run here. Not run here: no Kotlin compiler or Gradle in this environment.
 - Behaviour register: B-144.
 
 ### Manual test steps (maintainer)
