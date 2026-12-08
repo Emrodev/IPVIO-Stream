@@ -64,20 +64,20 @@ fun UpdateCardHost() {
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 Text("Auf Updates prüfen", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Dieser Hinweis erscheint nur einmal.", color = Muted, fontSize = 12.sp)
+                Text("Dieser Hinweis erscheint nur einmal.", color = Muted, fontSize = 15.sp)
             }
             when (state.phase) {
-                Phase.CHECKING -> Text("Suche nach Updates …", color = Tok.TextMid, fontSize = 14.sp)
+                Phase.CHECKING -> Text("Suche nach Updates …", color = Tok.TextMid, fontSize = 15.sp)
                 Phase.UP_TO_DATE -> Text(
                     Lang.tr("Du hast die neueste Version ({0}).").replace("{0}", AppUpdate.currentName(ctx)),
-                    color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, raw = true
+                    color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, raw = true
                 )
                 Phase.AVAILABLE -> Text(
                     Lang.tr("Neue Version {0} (installiert: {1})").replace("{0}", state.version).replace("{1}", AppUpdate.currentName(ctx)),
-                    color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, raw = true
+                    color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, raw = true
                 )
-                Phase.OFFLINE -> Text("Keine Verbindung. Prüfe das Netzwerk und versuche es erneut.", color = Tok.TextMid, fontSize = 14.sp)
-                Phase.ERROR -> Text(state.message, color = Tok.TextMid, fontSize = 14.sp)
+                Phase.OFFLINE -> Text("Keine Verbindung. Prüfe das Netzwerk und versuche es erneut.", color = Tok.TextMid, fontSize = 15.sp)
+                Phase.ERROR -> Text(state.message, color = Tok.TextMid, fontSize = 15.sp)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {

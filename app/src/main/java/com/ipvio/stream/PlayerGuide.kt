@@ -243,10 +243,10 @@ fun Guide(
                         Box(Modifier.width(1.dp).height(14.dp).background(Color(0x44FFFFFF)))
                         Text(raw = true, text = hhmm(nowSec), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TNUM)
                     }
-                    SmallPill("Suche", icon = AIcon.Edit) { showSearch = true }
-                    SmallPill("Jetzt", icon = AIcon.Dot) { jumpNow() }
+                    SmallPill("Suche", icon = AIcon.Edit, compact = true) { showSearch = true }
+                    SmallPill("Jetzt", icon = AIcon.Dot, compact = true) { jumpNow() }
                     Box {
-                        SmallPill("", icon = AIcon.Gear) { showSettings = true }
+                        SmallPill("", icon = AIcon.Gear, compact = true) { showSettings = true }
                         if (showSettings) {
                             val first = remember { FocusRequester() }
                             LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
@@ -261,15 +261,15 @@ fun Guide(
                                     Text("TV-Guide – Ansicht", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                         Text("Zoom", color = Color.White, fontSize = 15.sp)
-                                        SmallPill(zoomNames[GuidePrefs.zoom], Modifier.focusRequester(first)) { GuidePrefs.zoom = (GuidePrefs.zoom + 1) % 3; GuidePrefs.save(ctx) }
+                                        SmallPill(zoomNames[GuidePrefs.zoom], Modifier.focusRequester(first), compact = true) { GuidePrefs.zoom = (GuidePrefs.zoom + 1) % 3; GuidePrefs.save(ctx) }
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                         Text("Zeilenhöhe", color = Color.White, fontSize = 15.sp)
-                                        SmallPill(rowNames[GuidePrefs.rowSize]) { GuidePrefs.rowSize = (GuidePrefs.rowSize + 1) % 3; GuidePrefs.save(ctx) }
+                                        SmallPill(rowNames[GuidePrefs.rowSize], compact = true) { GuidePrefs.rowSize = (GuidePrefs.rowSize + 1) % 3; GuidePrefs.save(ctx) }
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                         Text("Vergangene Sendungen", color = Color.White, fontSize = 15.sp)
-                                        SmallPill(if (GuidePrefs.hidePast) "Ausblenden" else "Abdunkeln") { GuidePrefs.hidePast = !GuidePrefs.hidePast; GuidePrefs.save(ctx) }
+                                        SmallPill(if (GuidePrefs.hidePast) "Ausblenden" else "Abdunkeln", compact = true) { GuidePrefs.hidePast = !GuidePrefs.hidePast; GuidePrefs.save(ctx) }
                                     }
                                     Text("Zurück: Sendung, Sender, Kategorie, dann schließen", color = Muted, fontSize = 13.sp)
                                     Text("Jetzt ${hhmm(nowSec)} · Zeitzone ${epgZone().id} (änderbar unter Einstellungen > Sprache & Region)", color = Muted, fontSize = 13.sp)
@@ -487,7 +487,11 @@ private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Mo
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     status, color = if (isNow) OnAccent else Tok.TextMid, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.clip(RoundedCornerShape(DS.RadiusXs)).background(if (isNow) Accent1 else Color(0x2EFFFFFF)).padding(horizontal = 8.dp, vertical = 3.dp)
+                    // C2: "IM ARCHIV" is an outline badge (no fill); JETZT keeps the accent fill, other statuses keep the translucent fill
+                    modifier = Modifier.clip(RoundedCornerShape(DS.RadiusXs))
+                        .background(if (isNow) Accent1 else if (archived) Color.Transparent else Color(0x2EFFFFFF))
+                        .then(if (archived) Modifier.border(DS.Line, Tok.TextMid, RoundedCornerShape(DS.RadiusXs)) else Modifier)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 )
                 Text(raw = true, text = ch.title, color = PT.T2, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Text(raw = true, text = "·  ${hhmm(e.start)} – ${hhmm(e.end)}", color = PT.T2, fontSize = 13.sp, style = TNUM, maxLines = 1)

@@ -85,7 +85,7 @@ internal fun TransferSection(ctx: Context) {
                     Text("Code", color = Muted, fontSize = 16.sp)
                     Text(server.code, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 }
-                Text("Altes Gerät: Sicherung herunterladen. Neues Gerät: hier ebenfalls starten und die Datei einspielen. Danach startet die App neu.", color = Muted, fontSize = 14.sp)
+                Text("Altes Gerät: Sicherung herunterladen. Neues Gerät: hier ebenfalls starten und die Datei einspielen. Danach startet die App neu.", color = Muted, fontSize = 15.sp)
             }
             PillButton("Übertragung beenden", Modifier.focusRequester(stopReq)) { server.stop(); serving = false }
         }

@@ -44,7 +44,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 fun FilterPill(text: String, active: Boolean, modifier: Modifier = Modifier, icon: FIcon? = null, caret: Boolean = false, aicon: AIcon? = null, raw: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, label = "fp")
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: filter pills are rectangles
     // Consistent with the buttons of the detail page (round 15): slightly transparent with a fine border, selection filled light
     val c = ButtonColors(
         if (f) DS.FocusFill else if (active) Color.White.copy(alpha = 0.3f) else DS.Overlay3,
@@ -78,7 +78,7 @@ fun FilterPill(text: String, active: Boolean, modifier: Modifier = Modifier, ico
 fun FilterTile(value: String, label: String?, active: Boolean, modifier: Modifier = Modifier, icon: FIcon? = null, caret: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.05f) else 1f, label = "ft")
-    val shape = RoundedCornerShape(DS.RadiusS)
+    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: filter tiles are rectangles
     val ink = if (f) DS.FocusInk else Color.White
     Row(
         modifier.graphicsLayer { scaleX = s; scaleY = s }

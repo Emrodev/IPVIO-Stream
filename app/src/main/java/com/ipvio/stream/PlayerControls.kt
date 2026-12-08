@@ -124,7 +124,8 @@ fun PSkipPill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) 
         modifier
             .graphicsLayer { scaleX = sc; scaleY = sc }
             .height(38.dp).clip(shape)
-            .background(if (f) DS.FocusFill else Color(0x8C000000))
+            // C15: glass token of the theme (was a fixed black); used by the skip and next-episode pills
+            .background(if (f) DS.FocusFill else Tok.Glass)
             .border(if (f) 3.dp else 1.dp, if (f) DS.FocusFill else Color(0x59FFFFFF), shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
@@ -152,7 +153,8 @@ fun PSeekTrack(
         val d = dur().coerceAtLeast(1L).toFloat()
         val w = size.width
         val cy = size.height / 2f
-        val th = (6f + 4f * fp).dp.toPx()
+        // A7: the track is 6 dp at rest and on focus (it used to grow to 10 dp); the handle still grows
+        val th = 6f.dp.toPx()
         val top = cy - th / 2f
         val rad = CornerRadius(th / 2f)
         drawRoundRect(PT.Track, Offset(0f, top), Size(w, th), rad)

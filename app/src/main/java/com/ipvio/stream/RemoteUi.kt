@@ -80,7 +80,7 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
                 }
                 Text(
                     "Suche und starte Filme, Serien und Sender am Handy. Handy und Fernseher müssen im selben WLAN sein.",
-                    color = Muted, fontSize = 14.sp
+                    color = Muted, fontSize = 15.sp
                 )
             }
             PillButton("Schließen", Modifier.focusRequester(focus), light = true) { close() }

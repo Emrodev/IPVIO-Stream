@@ -28,7 +28,7 @@ the rest.
   gate per `loadExtras` run, at most one collection per further playlist. Message text and limit unchanged. No new logic
   class was needed (the plan proposed a new function; `GcGate` already does it).
 - `app/src/test/java/com/ipvio/stream/GcGateLogicTest.kt` – new test `withoutAGapEveryTightCheckCollectsOnce`.
-- `docs/BEHAVIOUR-REGISTER.md` – B-102 (B-100 and B-101 are used on other branches).
+- `docs/BEHAVIOUR-REGISTER.md` – B-144 (B-102 to B-143 are used on `dev`).
 - `docs/TESTING.md` – row T40 (T38 and T39 are used on other branches).
 - `CHANGELOG.md` – entry under `## Unreleased`.
 
@@ -63,7 +63,7 @@ the rest.
 ## Documentation
 
 - `CHANGELOG.md`, `## Unreleased`: "Fixed: on devices with little memory a further playlist could be skipped with "Not enough
-  memory for another playlist on this device." although the memory was only filled with data no longer in use (T-143, B-102)."
+  memory for another playlist on this device." although the memory was only filled with data no longer in use (T-143, B-144)."
 - `docs/BEHAVIOUR-REGISTER.md`: new entry with the marker of the new call in `loadExtras`.
 - `docs/TESTING.md`: the new test.
 

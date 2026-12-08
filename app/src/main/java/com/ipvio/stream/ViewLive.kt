@@ -62,7 +62,7 @@ private val LIVE_TABS = listOf("Karten", "Seitenleiste", "Raster", "Startseite",
 @Composable
 private fun LChip(label: String, selected: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
     // T-114: glass with a 1 dp line at rest, white when focused (DESIGN.md 4.1)
     Row(
         Modifier.height(32.dp).clip(shape)
@@ -74,7 +74,7 @@ private fun LChip(label: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         if (selected) AppIcon(AIcon.Check, if (f) DS.FocusInk else OnAccent, size = 14.dp)
-        Text(label, color = if (f) DS.FocusInk else if (selected) OnAccent else Color.White, fontSize = 13.sp,
+        Text(label, color = if (f) DS.FocusInk else if (selected) OnAccent else Color.White, fontSize = 15.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
@@ -83,7 +83,7 @@ private fun LChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun LRow(label: String, choices: List<String>, selected: Int, onPick: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, color = Muted, fontSize = 13.sp, maxLines = 1)
+        Text(label, color = Muted, fontSize = 15.sp, maxLines = 1)
         choices.forEachIndexed { i, c -> LChip(c, selected == i) { onPick(i) } }
     }
 }
@@ -92,7 +92,7 @@ private fun LRow(label: String, choices: List<String>, selected: Int, onPick: (I
 @Composable
 private fun LStep(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, color = Muted, fontSize = 13.sp, maxLines = 1)
+        Text(label, color = Muted, fontSize = 15.sp, maxLines = 1)
         LChip("−", false, onMinus)
         Text(value, color = Accent2, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(46.dp), maxLines = 1,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, raw = true)
@@ -112,7 +112,7 @@ private fun CardPreview() {
     val size = intArrayOf(86, 100, 116)[General.cardSize.coerceIn(0, 2)].dp
     val shape = RoundedCornerShape(DS.RadiusCard)
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text("So sieht eine Karte aus: normal und markiert", color = Muted, fontSize = 12.sp, maxLines = 1)
+        Text("So sieht eine Karte aus: normal und markiert", color = Muted, fontSize = 15.sp, maxLines = 1)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             Box(Modifier.height(size).width(if (land) size * 16 / 9 else size * 2 / 3).clip(shape).background(DS.Overlay2)) {
                 coil.compose.AsyncImage(if (land) back else poster, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)

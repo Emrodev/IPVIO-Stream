@@ -71,8 +71,8 @@ fun MultiViewScreen(live: List<Item>, onClose: () -> Unit) {
         Column(Modifier.fillMaxSize().background(Color.Black).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Mehrfachansicht", color = Color.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                SmallPill(MultiViewLogic.LAYOUT_NAMES[layout], icon = AIcon.Grid) { layout = (layout + 1) % MultiViewLogic.LAYOUT_NAMES.size }
-                SmallPill("Schließen", icon = AIcon.Close) { onClose() }
+                SmallPill(MultiViewLogic.LAYOUT_NAMES[layout], icon = AIcon.Grid, compact = true) { layout = (layout + 1) % MultiViewLogic.LAYOUT_NAMES.size }
+                SmallPill("Schließen", icon = AIcon.Close, compact = true) { onClose() }
                 Text("OK = Ton hierher, OK lange = Sender wechseln", color = Muted, fontSize = 14.sp)
             }
             @Composable

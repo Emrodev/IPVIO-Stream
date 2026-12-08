@@ -65,8 +65,8 @@ fun AppToastHost() {
     Box(Modifier.fillMaxSize().padding(bottom = 48.dp), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(visible = t != null, enter = fadeIn(focusTween()), exit = fadeOut(focusTween())) {
             Box(
-                Modifier.widthIn(max = 720.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.GlassStrong)
-                    .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent)).padding(horizontal = 28.dp, vertical = 12.dp)
+                Modifier.widthIn(max = 720.dp).clip(RoundedCornerShape(DS.RadiusField)).background(Tok.GlassStrong)
+                    .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField)).padding(horizontal = 28.dp, vertical = 12.dp)
             ) {
                 Text(raw = true, text = t ?: "", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

@@ -42,7 +42,7 @@ internal fun ViewPage(ctx: Context, live: Boolean = false) {
     }
     // Live panel: only the area that was started; the real app behind shows the matching screen
     if (live) {
-        Text(tabs[tab], color = Accent2, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        Text(tabs[tab], color = Accent2, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
         when (tab) {
             0 -> CardsTab(ctx)
             1 -> SidebarTab(ctx)
@@ -84,7 +84,7 @@ private fun TabLayout(preview: @Composable () -> Unit, controls: @Composable Col
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), content = controls)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             preview()
-            Text("Vorschau", color = Muted, fontSize = 13.sp)
+            Text("Vorschau", color = Muted, fontSize = 15.sp)
         }
     }
 }

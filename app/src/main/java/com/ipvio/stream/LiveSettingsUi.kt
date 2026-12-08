@@ -75,7 +75,7 @@ private fun RecordingsList(ctx: Context) {
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true)
                     Text(
                         listOf(f.channel, dayLabel(f.startMs / 1000) + " " + hhmm(f.startMs / 1000), (f.bytes / (1024 * 1024)).toString() + " MB").filter { it.isNotBlank() }.joinToString("  ·  "),
-                        color = Muted, fontSize = 13.sp, maxLines = 1, raw = true
+                        color = Muted, fontSize = 15.sp, maxLines = 1, raw = true
                     )
                 }
                 if (f.running) SmallPill("Stoppen") { Recorder.active.firstOrNull { it.file == f.file }?.let { Recorder.stop(ctx, it) }; tick++ }
