@@ -1,7 +1,8 @@
 # T-160 – Phone remote: three tabs, D-pad and colour key shortcuts (issue #245)
 
-Status: **PLAN, waiting for the maintainer's approval.** Nothing is implemented. CLAUDE.md sections 5 and 6 apply: phone-remote
-routes are protected, phone-to-TV control is security-relevant, and a new stored setting (step c) changes the storage format.
+Status: **PLAN, second version with the maintainer's answers, waiting for approval to implement.** Nothing is implemented.
+CLAUDE.md sections 5 and 6 apply: phone-remote routes are protected, phone-to-TV control is security-relevant, and a new
+stored setting (step c) changes the storage format.
 
 Issue: #245 "Phone remote: three-tab page with D-pad and colour key shortcuts" (maintainer).
 Branch: `claude/issue-245-phone-remote-tabs` (from `dev`).
@@ -10,15 +11,16 @@ Branch: `claude/issue-245-phone-remote-tabs` (from `dev`).
 
 The issue names T-151, T-152 and T-153 (drafts on `claude/festive-hamilton-ivuu3j`). Those IDs are taken by other work:
 T-151 by PR #244 (guide) and PR #251 (score alerts), T-152 on `dev` (HLS keyframes), T-153 by PR #253 (series) and PR #247
-(custom EPG). T-159 is claimed by PR #256. This plan therefore uses **T-160** with three subtasks:
+(custom EPG). T-159 is claimed by PR #256. This plan therefore uses **T-160** with four subtasks:
 
 | Subtask | Content | Draft it replaces |
 |---|---|---|
 | T-160a | Three-tab page: Remote, Search, Setup | T-152 draft |
 | T-160b | `key` api name and key injection on the TV | T-151 draft |
-| T-160c | Colour keys as configurable shortcuts | T-153 draft |
+| T-160c | Colour keys as configurable shortcuts (press and hold) | T-153 draft |
+| T-160d | Browse movies and series with posters, rating and description | new (maintainer, 8 Dec 2026) |
 
-Order: a, then b, then c. Each subtask is its own commit with its own register entry and CHANGELOG line. The drafts on
+Order: a, b, d, c (see below). Each subtask is its own commit with its own register entry and CHANGELOG line. The drafts on
 `claude/festive-hamilton-ivuu3j` are superseded by this file.
 
 ## Analysis (verified in the code on `dev`, 8 Dec 2026)
@@ -87,122 +89,205 @@ Live TV / Movie / Series categories, Import list, Favorite teams, Parental contr
   through the predictive back callbacks, so a Back key event injected into the activity may not reach Compose
   `BackHandler`s (**unverified**, see risks).
 
+## Maintainer decisions (8 Dec 2026, answers to the first plan)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | What is "Setup"? | Left to Claude. Chosen: today's gear view of `/r`. The gear button leaves the header; its content is the Setup tab. Setup also gets one link "Stalker portal and more" to the existing page `/` (that page already has the Stalker form). |
+| 2 | Player strip | Moves into the Remote tab only. The Remote tab holds everything the real remote can do; Search is only search and browsing. |
+| 3 | Look | The whole page gets a new look that matches the app (`docs/DESIGN.md` tokens: navy surfaces, white focus, green only for small signals, pill buttons, 22 dp panels), refined with the `impeccable` skill. The green tab fills go. |
+| 4 | Translations | Every new text in all 15 UI languages in the same change. |
+| 5 | Play/Pause | Injected as a key, like the real remote. |
+| 6 | Security extras | Not important to the maintainer. Chosen: keep the key whitelist and the rate limit (they also protect against flooding), **drop** the `X-IPVIO-Remote` header (it would change the request parsing in `PhoneImport.kt`). |
+| 7 | Last channel, colour keys in the player | Left to Claude. See T-160c. |
+| 8 | Guide = last channel with the guide | Yes. |
+| 9 | `/b/CODE` | Unknown. Nothing in this task touches it; CLAUDE.md stays as it is. |
+| new | Colour keys | Each key gets its own function, on **press and on hold** (8 slots), with sensible defaults and a list of useful actions. |
+| new | Browsing | Movies and series on the phone with posters, rating and description, "like a small app, basic, not Netflix". Added as T-160d. |
+
 ## Goal
 
-The phone page `/r` gets three tabs: **Remote**, **Search**, **Setup**. Search is today's page. Setup is today's gear
-view. Remote is new: round D-pad with OK, Back, Play/Pause, four colour keys, VOL and CH columns with Mute, quick-nav pills
-Live, Guide, Movies, Series. Layout from `lennylxx/webos-iptv-player` (Apache-2.0), look from `docs/DESIGN.md` (navy,
-white focus, green only for small signals), no emoji, line icons as inline SVG. The colour keys get shortcuts that the
-user sets in Settings, the same on the phone and on a TV remote with colour keys.
+The phone page `/r` gets three tabs: **Remote**, **Search**, **Setup**, and a new look that matches the app.
+
+- **Remote:** round D-pad with OK, Back, Play/Pause, four colour keys, VOL and CH columns with Mute, quick-nav pills Live,
+  Guide, Movies, Series, the "now playing" line and today's player strip (-30 s, -10 s, +10 s, +30 s, Stop).
+- **Search:** search field and today's five content buttons (Movies, Series, Live TV, Sport, TV guide). Movies and series
+  are shown with posters and can be browsed by category, with a small detail sheet (T-160d).
+- **Setup:** today's gear view.
+
+The colour keys run a shortcut chosen in Settings, on press and on hold, the same on the phone and on a TV remote with
+colour keys. Layout idea from `lennylxx/webos-iptv-player` (Apache-2.0); no code copied. No emoji; line icons as inline SVG.
 
 ## Plan per subtask
 
-### T-160a – three tabs (page only, no TV change)
+Order: **a → b → d → c**. Each subtask is one commit with its own register entry, CHANGELOG line and tests. Browsing (d)
+comes before the colour keys (c) because it is independent of the TV key path and gives the most visible gain.
+
+### T-160a – three tabs and new look (page only)
 
 | File | Change | Reason |
 |---|---|---|
-| `RemoteLogic.kt` (`page()`) | New bottom tab bar (`#nav`, new id; the existing `#tabs` row and its JS stay as they are). Search tab = today's header, list and player strip. Setup tab = calls the existing `settings()` view; its "Back" goes to Search as today. Remote tab = new block with the keys from the mock, inactive until T-160b (greyed, no requests). Last tab kept in `sessionStorage` (try/catch, page works without it). New CSS in the existing `<style>` block including the light theme. | The page is one generated string; all page work happens here. |
-| `RemoteLogic.kt` | Small pure helper for the tab list and default tab (`remoteTabs()`), so the JVM test can cover it. | Testable logic (CLAUDE.md section 17). |
-| Dictionaries (`DictPhone.kt` or a new block registered like `DictUi.kt`) | New source keys with English labels "Remote", "Search", "Setup", plus the quick-nav and key labels. Other languages: see open question 4. | New visible texts. |
-| `app/src/test/java/com/ipvio/stream/RemoteLogicTest.kt` | Tests: page contains the three tabs, still contains `#tabs`, `#ctl`, `settings()`, and the `prefers-color-scheme` block; tab helper defaults to Search. | Guard against losing today's page parts. |
+| `RemoteLogic.kt` (`page()`) | New bottom tab bar (`#nav`, new id; the content row `#tabs` and its JS stay). Search tab = header with search field, `#tabs`, list. Setup tab = the existing `settings()` view (its Back goes to Search). Remote tab = new block; the existing `#ctl` strip and `#now` line move into it unchanged in function. Gear button removed from the header (its view is the Setup tab). Last tab kept in `sessionStorage` (try/catch, page works without it). Remote keys greyed until T-160b. | All page work happens in this generated string. |
+| `RemoteLogic.kt` (CSS) | New stylesheet from the `docs/DESIGN.md` tokens as CSS custom properties on `:root`, light theme in the existing `prefers-color-scheme: light` block (B-115 marker stays). Pills, 22 px panels, white focus ring (`:focus-visible`), green only for small signals (live badge, active dot). Refined with `/impeccable`. Split into private functions (`css()`, `remoteTab()`, `script()`) inside `RemoteLogic.kt` to keep `page()` readable. | Decision 3. |
+| Dictionaries | New source keys with English, plus all other 13 languages, in a new block registered like `DictUi.kt` (`I18nCore.load` main rows with 9 columns, `I18nCore.loadColumn` for nl, ar, pl, zh, pt, he). ar, he and zh rows flagged for a native speaker. | Decision 4; `pre-release-check.py` must stay without new ERRORs. |
+| `RemoteLogicTest.kt` | Page contains the three tabs, still contains `#tabs`, `#ctl`, `settings()` and the `prefers-color-scheme` block, no gear button; tab helper defaults to Search. | Guard against losing today's parts. |
 
-Not changed: `PhoneImport.kt`, `RemoteHub.kt`, every api name, the gear view itself.
+Not changed: `PhoneImport.kt`, `RemoteHub.kt`, every api name, the content of the gear view.
 
 ### T-160b – `key` api name and key injection
 
 | File | Change | Reason |
 |---|---|---|
-| New `RemoteKeyLogic.kt` (pure) | Whitelist of key names (`up`, `down`, `left`, `right`, `ok`, `back`, `playpause`, `chup`, `chdown`, `mute`, `red`, `green`, `yellow`, `blue`, `live`, `guide`, `movies`, `series`) to an enum; anything else is rejected. Optional repeat count `r` (0 to 50, clamped). Rate limiter (token bucket, about 12 keys per second, burst 20) as pure code with an injected clock. | Input validation and rate limit testable on the JVM. |
-| `RemoteHub.kt` | New branch `"key"` in `handle()`: parse with `RemoteKeyLogic`, check the rate limit, then on the main thread (`onMain`) build `KeyEvent` down and up with the mapped `KEYCODE_*` and pass it to the current activity's `dispatchKeyEvent`. `back`: if the event is not consumed, call `onBackPressedDispatcher.onBackPressed()` (predictive-back fallback). `mute`: `AudioManager.adjustStreamVolume(STREAM_MUSIC, ADJUST_TOGGLE_MUTE, FLAG_SHOW_UI)`. `live`, `movies`, `series`, `guide`: set a new `AppNav` signal that `MainActivity` turns into `goTab(3)`, `goTab(1)`, `goTab(2)`, `openEpg()`. Replies `{"ok":true}`, `{"idle":true}` when no activity is in front, `{"ok":false,"rate":true}` when throttled. VOL buttons keep using `ctl` `vol` (unchanged). | The TV decides what a key does; injection reaches only the app's own window. |
-| `RemoteHub.kt` + `MainActivity.kt` | `MainActivity` sets a weak reference to itself in `onResume` and clears it in `onPause`; `RemoteHub` reads it. New `AppNav.remoteNav` signal (counter plus target), collected in `App` next to `RemoteHub.playReq`. | `RemoteHub` has only the application context today (verified). |
-| `PhoneImport.kt` | `readHead` also reads one request header, `X-IPVIO-Remote`. The `key` api name answers 403 without it. Other api names unchanged. | Blocks cross-site requests from other web pages: a custom header forces a CORS preflight the server never answers. Needs approval (option, see open question 6). |
-| `RemoteLogic.kt` (`page()`) | Remote tab keys become active: one request per press, arrows and CH repeat while held (450 ms, then every 160 ms, as in the reference), `fetch` sends the `X-IPVIO-Remote` header. Short vibration on press where the browser supports it. | Phone side of the feature. |
-| `app/src/test/java/com/ipvio/stream/RemoteKeyLogicTest.kt` | Whitelist, unknown names, repeat clamp, rate limiter (burst, refill, reject). | CLAUDE.md section 17. |
+| New `RemoteKeyLogic.kt` (pure) | Whitelist of key names (`up`, `down`, `left`, `right`, `ok`, `back`, `playpause`, `chup`, `chdown`, `mute`, `red`, `green`, `yellow`, `blue`, `live`, `guide`, `movies`, `series`) to an enum; anything else rejected. Optional `r` (repeat count, 0 to 50) and `hold` (0/1, colour keys). Token-bucket rate limit (about 12 keys per second, burst 20) with an injected clock. | Input validation and rate limit testable on the JVM. |
+| `RemoteHub.kt` | New branch `"key"`: parse, rate-limit, then on the main thread build `KeyEvent` down and up with the mapped `KEYCODE_*` and pass it to the foreground activity's `dispatchKeyEvent`. `back`: if not consumed, `onBackPressedDispatcher.onBackPressed()` (predictive-back fallback). `mute`: `AudioManager.ADJUST_TOGGLE_MUTE`. `live`, `movies`, `series`, `guide`: new `AppNav` signal that `MainActivity` turns into `goTab(3)`, `goTab(1)`, `goTab(2)`, `openEpg()`. Replies `{"ok":true}`, `{"idle":true}` (app not in front), `{"ok":false,"rate":true}`. VOL keeps `ctl` `vol`. | The TV decides what a key does; only the app's own window is reached. |
+| `MainActivity.kt` | Weak reference to itself for `RemoteHub` (set in `onResume`, cleared in `onPause`); collect the new `AppNav` signal next to `RemoteHub.playReq`. | `RemoteHub` has only the application context today. |
+| `RemoteLogic.kt` | Remote keys active: one request per press; arrows and CH repeat while held (450 ms, then every 160 ms); short vibration where supported. | Phone side. |
+| `RemoteKeyLogicTest.kt` | Whitelist, unknown names, clamps, rate limiter. | Section 17. |
 
-Not changed: `PlayerScreen.kt` and every other player file (they only receive the same key events as from the real remote),
-the code check and lock, existing api names.
+Not changed: `PlayerScreen.kt` and the other player files (they receive the same key events as from the real remote),
+`PhoneImport.kt`, the code check and lock, existing api names.
 
-Alternative for the injection (if device tests show screens react differently): `Instrumentation.sendKeyDownUpSync()`
-from the server thread. It goes through the full input pipeline like the real remote, works without permission only for the
-app's own window (a `SecurityException` otherwise, which then means "idle"). **Unverified** on Fire OS. Recommended: start
-with `dispatchKeyEvent` (simpler, no thread blocking), switch only if the device test fails.
+Fallback if screens react differently on a device: `Instrumentation.sendKeyDownUpSync()` from the server thread (full
+input pipeline, own window only). **Unverified** on Fire OS; used only if the device test of the first way fails.
 
-### T-160c – colour keys as shortcuts
+### T-160d – browse movies and series with posters
 
-Needs its own short approval before implementation (new stored setting). Outline:
+What the TV already has (verified): `Item.logo` (poster address from the provider), `Item.tmdb`, and `MetaRepo.cached(i)`
+(stored poster, rating, genres, year; no network). `MetaRepo.basic()` and `MetaRepo.providerMeta()` load the description,
+backdrop and runtime (network: TMDB with the user's key, or the provider's info call for Xtream). Categories and pages in the
+database mode come from `Catalog.categories()` / `Catalog.page()` and `CatCounts.preview()`.
+
+| File | Change | Reason |
+|---|---|---|
+| `RemoteLogic.kt` (pure) | `item()` gets two **additional** JSON fields: `p` (poster address) and `r` (rating, one decimal). Existing fields unchanged. New builders `info(...)` (detail) and `catPage(...)`. | Additive; old pages ignore unknown fields. |
+| `RemoteHub.kt` | `itemJson` fills `p` from `MetaRepo.cached(i)?.poster` or `Item.logo`, `r` from the cached score; no network per list item. New api name `browse` (`k` = m or s; without `g`: category list with counts; with `g`: one page of 40 titles, `o` = offset), using the same filters as search (`PrivateCats.visible`, hidden categories, adult filter) and the database mode where active. New api name `info` (`id`): detail from `MetaRepo.cached` and, if missing, one `MetaRepo.basic()` / `providerMeta()` call with an 8 s timeout on the server thread; answer includes whether the title was started (progress from `WatchStore`). | Browsing needs category pages and a detail call. |
+| `PhoneImport.kt` | The CSP of the `/r` page only allows images from `http:` and `https:` (today `img-src data:`). All other pages keep today's CSP. Implemented as a per-reply CSP value, default unchanged. | The phone loads posters directly from TMDB or the provider. Alternative (more code, more TV load): an image proxy api name on the TV. |
+| `RemoteLogic.kt` (page) | Movies and Series without a query: category chips (horizontal) and a poster grid (2 or 3 columns, `loading="lazy"`, placeholder with the title when an image fails), "Load more" at the end. Search results show the same cards. Tap = detail sheet: backdrop or poster, title, year, rating, genres, runtime, description, buttons "Play on TV" (continues where stopped) and, for series, "Episodes" (today's episode list). Continue watching row with posters on top when nothing is searched. | The maintainer's wish: basic, but visual. |
+| Tests | `RemoteLogicTest`: `item()` with and without poster and rating, `info()` and `catPage()` JSON, escaping. New `RemoteBrowseLogic` helpers (paging, filter) if logic moves out of `RemoteHub`. | Section 17. |
+
+Known limits (to state in the release notes): without a TMDB key and without provider info (M3U lists) only the
+playlist's poster and no description are shown; the description needs network on the TV and can take a few seconds.
+
+### T-160c – colour keys as shortcuts (press and hold)
+
+**Decisions taken (question 7):**
+
+- **Last channel:** in the player on a live channel it zaps back to the previous channel by injecting the digit 0
+  (the player already does "0 = last channel"; `PlayerScreen.kt` is not changed). Outside the player it starts the last
+  watched live channel from `History`.
+- **In the player:** colour keys work everywhere, including the player, because `MainActivity.dispatchKeyEvent` runs
+  first. Exception: while the number entry or a player panel is open, the press goes on to the player as before (nothing
+  handles colour keys there today, verified).
+- **Hold:** a press of at least 600 ms (TV: `repeatCount > 0` or `isLongPress`; phone: touch held 600 ms, sends `hold=1`).
+  A short press fires on key up only when no hold fired, so the two never both run.
+
+**Actions to choose from (all reach existing code; none changes the player):**
+
+| Action | Runs |
+|---|---|
+| Last channel | as above |
+| Continue watching | starts the newest entry of Continue watching at its position (same path as the phone's "play") |
+| Search | `goTab(4)`, also when Search is hidden in the menu (to verify on device) |
+| TV guide | `openEpg()` |
+| Favorites / My list / History | `goTab(7)` / `goTab(8)` / `goTab(9)` |
+| Live TV / Movies / Series / Home | `goTab(3)` / `goTab(1)` / `goTab(2)` / `goTab(0)` |
+| Sports | `goTab(10)` |
+| Mute | `AudioManager.ADJUST_TOGGLE_MUTE` |
+| Phone remote | opens the QR card (`RemoteUi.show = true`) |
+| Surprise me | opens the detail page of a random movie from the loaded list (respects hidden categories and the adult filter) |
+| None | nothing |
+
+**Defaults:**
+
+| Key | Press | Hold |
+|---|---|---|
+| Red | Last channel | Continue watching |
+| Green | Favorites | My list |
+| Yellow | Search | Sports |
+| Blue | TV guide | Mute |
 
 | File | Change |
 |---|---|
-| New `ColourKeyLogic.kt` (pure) | Shortcut ids (Last channel, Favorites, TV guide, Search, Movies, Series, Live TV, Recently watched, None), defaults red = last channel, green = favorites, yellow = TV guide, blue = search, parse and write of the stored string, damaged value falls back to the default. |
-| `MainActivity.kt` (`dispatchKeyEvent`) | `KEYCODE_PROG_RED/GREEN/YELLOW/BLUE` on key down: look up the shortcut and run it through the same `AppNav` signal as T-160b; consume the key. Phone colour keys go through `key` and therefore the same code path. |
-| Settings (file to confirm: `SettingsHub.kt` or the remote section) | Four rows "Red key", "Green key", "Yellow key", "Blue key", each a choice list. |
-| New SharedPreferences key (name to agree, e.g. `colour_keys` in an existing settings file) | New key only. `Backup.kt` `NAMES` only after approval. |
-| `RemoteHub.kt` / `RemoteLogic.kt` | The page reads the four labels (through the existing `state` answer extended with a new field, or a new api name: to decide) and shows them on the colour keys. |
-| `app/src/test/java/com/ipvio/stream/ColourKeyLogicTest.kt` | Defaults, unknown id, round trip, all four keys. |
+| New `ColourKeyLogic.kt` (pure) | Action ids, defaults, parse and write of the stored string (8 slots), damaged or unknown value falls back to the default per slot, press/hold decision from key timing. |
+| `MainActivity.kt` (`dispatchKeyEvent`) | `KEYCODE_PROG_RED/GREEN/YELLOW/BLUE`: press and hold detection, run the action through the `AppNav` signal of T-160b. Phone colour keys go through `key` and the same code. |
+| Settings (`SettingsHub.kt`, section to confirm when reading the file) | "Colour keys": four rows (Red, Green, Yellow, Blue), each with "Press" and "Hold" choice lists. |
+| New preference key `colour_keys` in `ipvio_general` | New key only, nothing renamed. `ipvio_general` is already in `Backup.kt` `NAMES`, so the backup carries it without a change to `NAMES`; profiles use their `_p<ID>` copy as usual. Restore of an older backup keeps the defaults. |
+| `RemoteHub.kt` / `RemoteLogic.kt` | The page shows the press label on each colour key and the hold label small underneath; read through a new api name `ckeys` (the `state` answer stays unchanged). |
+| `ColourKeyLogicTest.kt` | Defaults, unknown id, damaged string, round trip, press versus hold. |
 
 ## Acceptance criteria
 
 T-160a
-1. `/r` shows the tabs Remote, Search, Setup. Search opens by default on the first visit; the last tab stays chosen while the page is open.
-2. Search behaves exactly as today: search, the five content buttons, Continue watching, categories, favorites, Sport, TV guide, player strip and "now playing" line.
-3. Setup shows today's gear view (Playlists, categories, import, favorite teams, parental control, app language) and works as today.
-4. Remote tab shows the layout from the issue; dark by default, light with the phone's light theme; no emoji; touch targets at least 44 px.
+1. `/r` shows the tabs Remote, Search, Setup in the new look. Search opens on the first visit; the last tab stays chosen while the page is open.
+2. Search works as today: search, the five content buttons, Continue watching, categories, favorites, Sport, TV guide.
+3. Setup shows today's gear view and works as today; the link to `/` opens the import page with the Stalker form.
+4. The Remote tab holds the player strip and the "now playing" line; they work as today.
+5. Dark by default, light with the phone's light theme; no emoji; touch targets at least 44 px; every new text translated in all 15 languages.
 
 T-160b
-5. With the right code, the D-pad moves the focus on Home, in lists, in Settings and in the player; OK selects; Back goes back one step; holding an arrow repeats.
-6. Play/Pause, CH+ and CH- act like the same keys on the real remote; Mute toggles the sound; VOL still works.
-7. Live, Guide, Movies, Series open the matching area on the TV (Guide = last channel with the guide, as the sidebar entry).
-8. Without the code or with a wrong code the TV does nothing (403 / 429 as for every api name). Unknown key names do nothing. More than the rate limit is dropped.
-9. With the app in the background the TV does nothing and the phone shows "Nothing is playing."-style idle text (exact text to decide).
+6. With the right code the D-pad moves the focus on Home, in lists, in Settings and in the player; OK selects; Back goes back one step; holding an arrow repeats.
+7. Play/Pause, CH+, CH- act like the real remote; Mute toggles the sound; VOL works.
+8. Live, Guide, Movies, Series open the matching area (Guide = last channel with the guide).
+9. Wrong or missing code: nothing happens (403 / 429 as for every api name). Unknown key names and presses above the rate limit do nothing.
+10. App in the background: nothing happens on the TV; the phone shows a short "The app is not open on the TV." note.
+
+T-160d
+11. Movies and Series without a search show categories and a poster grid; scrolling loads more; hidden categories and adult titles (with the filter on) do not appear.
+12. Tapping a title shows poster, title, year, rating, genres and description where known; "Play on TV" starts it (continues a started title); series show their episodes.
+13. Without a TMDB key the cards still show the playlist poster or the title; nothing breaks.
+14. Works in the memory mode and in the database mode.
 
 T-160c
-10. Each colour key can be set in Settings; the choice survives a restart; "None" does nothing.
-11. Pressing a colour key on the phone or on a remote with colour keys runs the same shortcut; the phone shows its label.
+15. Settings > Colour keys sets press and hold for each colour; the choice survives a restart and a backup and restore.
+16. A colour key on the phone or on a remote with colour keys runs the chosen action; press and hold never both fire; "None" does nothing.
+17. Last channel zaps back in the player and starts the last watched channel outside it.
 
 All
-12. Routes `/r`, all existing api names and parameters, stored keys and backup names are unchanged. `behaviour-check.sh` passes.
+18. Routes `/r`, all existing api names and parameters, stored keys and backup names are unchanged. `behaviour-check.sh` passes; `pre-release-check.py` shows no new ERROR.
 
 ## Risks
 
-- **Security (section 6):** a found or sniffed code now allows full navigation of the app. Mitigations in this plan: rate
-  limit, whitelist, injection only into the app's own window, the custom header against cross-site requests. Not in this
-  plan (separate decision): longer code, growing lock, per-client lock, HTTPS.
-- **Unverified:** whether every screen reacts to injected key events like to the real remote (focus restore, long press,
-  screens that read `repeatCount`, `onPreviewKeyEvent` Back handlers). Device test on Fire TV and Google TV needed.
-- **Unverified:** Back on Android 16+ with `targetSdk 37` (predictive back). Fallback planned, still needs a device test.
+- **Security:** a found or sniffed code allows full navigation of the app (maintainer accepts). Whitelist, rate limit and
+  injection into the own window only stay. The wider image CSP on `/r` lets the phone load images from any host (no
+  scripts); the phone's address becomes visible to the poster hosts.
+- **Unverified:** whether every screen reacts to injected key events like to the real remote; Back on Android 16+ with
+  `targetSdk 37` (fallback planned); `goTab(4)` while Search is hidden in the menu; digit 0 injection for "last channel"
+  while the player shows a panel.
 - **Unverified:** which remotes have colour keys (most Fire TV remotes have none). Without them T-160c works only from the phone.
-- **Colour keys in the player:** `MainActivity.dispatchKeyEvent` runs before the player, so a shortcut also fires while
-  watching. "Last channel" inside the player is private to `PlayerScreen.kt` (protected); see open question 7.
-- **Visible change** for existing users of the phone page (section 6): the page gets a tab bar; the gear may move.
-- `page()` grows; keep the new parts in separate private functions inside `RemoteLogic.kt`.
-- New texts without translations make `pre-release-check.py` report ERRORs (section 16).
+- **Visible change** (section 6): new look, tabs, gear gone from the header, player strip only in the Remote tab.
+- **Load on the TV:** the detail call can use the network (TMDB or provider) from the server thread; one call per tap,
+  8 s timeout. Poster images do not go through the TV.
+- **Translations:** about 60 to 80 new texts in 15 languages, machine-made for most languages; ar, he, zh flagged for review.
+- `page()` grows a lot; split into private functions inside `RemoteLogic.kt`.
 - Nothing can be built or run here (no Gradle, no SDK, no device).
 
 ## Documentation (with the implementation)
 
 `docs/BEHAVIOUR-REGISTER.md` (one entry per subtask, next free ID at that time; B-149 is taken by PR #256), `CHANGELOG.md`,
-`docs/FEATURES.md` (phone remote row), `docs/SECURITY.md` (key route, rate limit, header), `NOTICE` or README credit
-for the layout idea from `lennylxx/webos-iptv-player` (no code copied: their page is TypeScript built with esbuild),
-`docs/tasks/WORK_STATE.md`.
+`docs/FEATURES.md` (phone remote row, colour keys), `docs/SECURITY.md` (key route, rate limit, image CSP of `/r`), a credit
+line for the layout idea from `lennylxx/webos-iptv-player`, `docs/tasks/WORK_STATE.md`.
 
 ## Test steps for the maintainer (after implementation)
 
-1. Fire TV: sidebar > phone remote, scan the QR code. The page opens on Search; search a film and start it: plays on the TV.
-2. Switch to Setup: Playlists, categories, language work as before. Back returns to Search.
-3. Switch to Remote: on Home press Right, Down, OK: focus moves and the item opens. Back closes it. Hold Down in a long list: it scrolls.
-4. Settings on the TV via the phone D-pad: open a setting and close it with Back.
-5. Start a live channel; press CH+, CH-, Play/Pause, Mute, VOL+ on the phone: same result as the real remote.
-6. Press Live, Guide, Movies, Series: the matching area opens.
-7. Enter a wrong code 5 times: the page shows the code prompt, the TV ignores keys for one minute.
-8. Put the app in the background (Home key) and press keys on the phone: nothing happens on the TV.
-9. Phone in light mode: the Remote tab is light and readable.
-10. Repeat 3 to 6 on a Google TV device with Android 14 or newer (Back check).
-11. T-160c: set red = Favorites in Settings, press red on the phone and, if available, on the remote.
+1. Fire TV: sidebar > phone remote, scan the QR code. The page opens on Search in the new look.
+2. Movies without a search: categories and posters appear; scroll down, more load. Tap a poster: the detail sheet shows the description; "Play on TV" starts it.
+3. Series: open one, "Episodes", start an episode.
+4. Search "matrix": the results show posters.
+5. Setup: Playlists, categories, language work as before; the Stalker link opens the import page.
+6. Remote: on Home press Right, Down, OK: the focus moves and the item opens; Back closes it. Hold Down in a long list: it scrolls.
+7. Start a live channel: CH+, CH-, Play/Pause, Mute, VOL+, -10 s on a film, Stop: same result as the real remote.
+8. Live, Guide, Movies, Series pills open the matching area.
+9. Home key on the TV, then press keys on the phone: nothing happens; the phone shows the note.
+10. Phone in light mode: all three tabs readable.
+11. Settings > Colour keys: set red hold = Surprise me. On the phone: red press zaps back, red hold opens a random movie.
+12. With a remote that has colour keys (Android TV / Google TV): same as step 11.
+13. Repeat steps 6 to 8 on a Google TV device with Android 14 or newer (Back check).
+14. Make a backup, change a colour key, restore the backup: the stored choice comes back.
 
 ## Test results
 
-None. Plan only. `behaviour-check.sh` and `english-check` run on this plan commit only (see the commit report).
+None. Plan only. `behaviour-check.sh` and `english-check` run on the plan commits (see the commit reports).
 
 ## Status
 
-PLAN. Waiting for approval of T-160a and T-160b; T-160c needs a second approval after the open questions are answered.
+PLAN (second version, with the maintainer's answers). Waiting for approval to implement T-160a, b, d and c in this order.
