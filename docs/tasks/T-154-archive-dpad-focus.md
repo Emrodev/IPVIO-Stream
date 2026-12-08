@@ -1,4 +1,4 @@
-# T-153 – Archive popup: D-pad cannot reach the Day column (issue #231)
+# T-154 – Archive popup: D-pad cannot reach the Day column (issue #231)
 
 Status: implemented on `claude/issue-231-archive-dpad-focus`, **not built, not device tested**.
 

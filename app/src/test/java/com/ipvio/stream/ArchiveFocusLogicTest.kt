@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-153: focus decisions of the archive panel (pure, no Android). */
+/** T-154: focus decisions of the archive panel (pure, no Android). */
 class ArchiveFocusLogicTest {
     private val days = listOf("08.12.", "07.12.", "06.12.", "05.12.")
 
