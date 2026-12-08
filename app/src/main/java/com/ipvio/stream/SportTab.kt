@@ -485,7 +485,7 @@ private fun SportCard(s: SportLogic.Slot, modifier: Modifier, onClick: () -> Uni
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
             Box(Modifier.size(dpx(44)).clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay2), contentAlignment = Alignment.Center) {
-                val glogo = Xmltv.logoFor(s.ch)   // T-151: guide logo as fallback
+                val glogo = Xmltv.logoFor(s.ch)   // T-153: guide logo as fallback
                 if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
                 else Text(raw = true, text = s.ch.title.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
             }
@@ -524,7 +524,7 @@ private fun SportChannelTile(c: Item, modifier: Modifier, onClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(dpx(8))
     ) {
         Box(Modifier.size(dpx(96), dpx(64)), contentAlignment = Alignment.Center) {
-            val glogo = Xmltv.logoFor(c)   // T-151: guide logo as fallback
+            val glogo = Xmltv.logoFor(c)   // T-153: guide logo as fallback
             if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             else Text(raw = true, text = c.title.take(3).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }

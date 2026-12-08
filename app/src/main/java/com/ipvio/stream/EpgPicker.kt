@@ -25,7 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * T-151: picks the guide channel of a live channel by hand ("Choose TV guide" in the channel menu). Lists every channel of
+ * T-153: picks the guide channel of a live channel by hand ("Choose TV guide" in the channel menu). Lists every channel of
  * the loaded XMLTV guide files with name, ID and logo, searchable. "Automatic" removes the choice, "No TV guide" keeps the
  * channel away from the XMLTV guide (the provider's Xtream program still shows).
  */

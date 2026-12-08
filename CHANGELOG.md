@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Own TV guide (T-151): several own XMLTV addresses; the own guide fills the gaps of the playlist's guide or is used first; channel logos from the guide for channels without one (or always); any live channel can be tied by hand to any guide channel via "Choose TV guide …" in the channel menu. Not compiled or device tested
+- Own TV guide (T-153): several own XMLTV addresses; the own guide fills the gaps of the playlist's guide or is used first; channel logos from the guide for channels without one (or always); any live channel can be tied by hand to any guide channel via "Choose TV guide …" in the channel menu. Not compiled or device tested
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 
 ## 1.5.6 (versionCode 22)

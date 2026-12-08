@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-151: user control over the XMLTV guide. Pure logic (no Android), covered by EpgOverrideLogicTest.
+ * T-153: user control over the XMLTV guide. Pure logic (no Android), covered by EpgOverrideLogicTest.
  *
  * - Own guide addresses: the "own XMLTV address" field may hold several addresses, separated by spaces or line breaks.
  * - Order of the guide files: the playlist's guides first (own guide only fills the gaps) or the own guide first.
@@ -14,9 +14,12 @@ object EpgOverrideLogic {
     /** Stored value of a channel that gets no program from the XMLTV guide. */
     const val NONE = "-"
 
-    /** Guide addresses of the own-guide field: split at spaces, commas and line breaks, only http(s), no duplicates. */
+    /**
+     * Guide addresses of the own-guide field: split at whitespace only (a comma can be part of an address, e.g.
+     * "?ids=a,b"), only http(s), no duplicates.
+     */
     fun splitUrls(field: String?): List<String> =
-        (field ?: "").split(Regex("""[\s,]+""")).map { it.trim() }.filter { it.startsWith("http://") || it.startsWith("https://") }.distinct()
+        (field ?: "").split(Regex("""\s+""")).map { it.trim() }.filter { it.startsWith("http://") || it.startsWith("https://") }.distinct()
 
     /** All guide addresses in load order: the playlist's first, unless [ownFirst]. Earlier files win the automatic match. */
     fun orderUrls(playlist: List<String>, own: List<String>, ownFirst: Boolean): List<String> =

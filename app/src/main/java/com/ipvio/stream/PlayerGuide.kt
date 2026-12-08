@@ -580,7 +580,7 @@ private fun GuideRow(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(Modifier.size(38.dp).clip(RoundedCornerShape(DS.RadiusXs)).background(DS.Overlay2), contentAlignment = Alignment.Center) {
-                val glogo = Xmltv.logoFor(ch)   // T-151: guide logo as fallback
+                val glogo = Xmltv.logoFor(ch)   // T-153: guide logo as fallback
                 if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
             }
             Text(

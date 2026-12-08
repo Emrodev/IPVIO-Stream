@@ -672,7 +672,7 @@ private fun AppContent() {
             else -> {}
         }
         if (RemoteUi.show) RemoteOverlay(Modifier.align(Alignment.Center))
-        // T-151: guide channel picker of the channel menu (Live TV and player)
+        // T-153: guide channel picker of the channel menu (Live TV and player)
         EpgPickerHost()
         // W-004: not over the player or the add screen, and not at the same time as the update dialog
         if (p == null && !adding && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()

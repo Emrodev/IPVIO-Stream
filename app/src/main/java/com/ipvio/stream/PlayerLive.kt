@@ -394,7 +394,7 @@ private fun ChannelRow(item: Item, current: Boolean, modifier: Modifier, onFocus
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(Modifier.size(46.dp).clip(RoundedCornerShape(DS.RadiusXs)).background(if (f) Color(0x14000000) else DS.Overlay2), contentAlignment = Alignment.Center) {
-            val glogo = Xmltv.logoFor(item)   // T-151: guide logo as fallback
+            val glogo = Xmltv.logoFor(item)   // T-153: guide logo as fallback
             if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

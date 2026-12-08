@@ -1143,7 +1143,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Settings: switch the app language to English; search "trailer": the labels read in English, the page name too. 2. Switch to Turkish or Arabic: the same search shows the translated labels. 3. German: unchanged.
 - Status: not device tested. The translations were written by the assistant and need a native speaker's review (queue D3). Remaining German in the app is outside this change.
 
-### B-144 Own TV guide: guide logos, fallback order and manual channel choice (T-151)
+### B-144 Own TV guide: guide logos, fallback order and manual channel choice (T-153)
 
 - Expected: a live channel without a logo shows the logo of its TV guide channel (`<icon>`); with "Prefer logos from the TV guide" on, the guide logo replaces the playlist logo. The own XMLTV addresses fill the gaps of the playlist's guide, or come first with "Use my own TV guide first". Hold OK on a channel > "Choose TV guide …" ties the channel to any guide channel ("Automatic" = as before, "No TV guide" = no XMLTV program). A manual choice wins over tvg-id and name matching and survives a restart and a backup.
 - Marker: `EpgOverrideLogic.resolve(manual[i.id]` in `app/src/main/java/com/ipvio/stream/Epg.kt`

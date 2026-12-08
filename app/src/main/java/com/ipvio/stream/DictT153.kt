@@ -1,8 +1,8 @@
 package com.ipvio.stream
 
-// T-151: own TV guide (several XMLTV addresses, guide first or as fallback, guide logos, own guide channel per channel).
+// T-153: own TV guide (several XMLTV addresses, guide first or as fallback, guide logos, own guide channel per channel).
 // Format: German key¦English. Other languages fall back to English (as DictPhone). Drafted by the assistant.
-val DictT151 = """
+val DictT153 = """
 TV-Guide wählen …¦Choose TV guide …
 TV-Guide wählen (eigene Wahl) …¦Choose TV guide (own choice) …
 TV-Guide wählen¦Choose TV guide

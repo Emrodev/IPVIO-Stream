@@ -17,7 +17,7 @@ object EpgCacheLogic {
     /** File name in the cache folder. */
     const val FILE = "xmltv_guide.bin"
     private const val MAGIC = 0x45504731   // "EPG1"
-    /** T-151: version 2 adds the guide's channel logos; a version-1 copy is simply loaded again from the network. */
+    /** T-153: version 2 adds the guide's channel logos; a version-1 copy is simply loaded again from the network. */
     const val VERSION = 2
 
     /** Guide data older than this is loaded again from the network (it holds shows from −1 h to +36 h). */
@@ -43,7 +43,7 @@ object EpgCacheLogic {
         val truncated: Boolean,
         /** T-132: this read was ended early by its memory check ([read] with [stop]); never written to the file. */
         val stopped: Boolean = false,
-        /** T-151: guide ID (lower case) → logo address, only for the channels the guide was loaded for. */
+        /** T-153: guide ID (lower case) → logo address, only for the channels the guide was loaded for. */
         val icons: Map<String, String> = emptyMap()
     )
 
@@ -147,7 +147,7 @@ object EpgCacheLogic {
         return if (total > RETRY_TOTAL_MS) null else d
     }
 
-    // ---------------------------------------------------------------------------------------- T-151: channel list
+    // ---------------------------------------------------------------------------------------- T-153: channel list
 
     /** File name of the guide's channel list (all channels of all guide files, for the channel picker). */
     const val CHANNELS_FILE = "xmltv_channels.bin"

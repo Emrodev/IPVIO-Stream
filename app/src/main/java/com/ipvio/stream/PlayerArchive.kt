@@ -138,7 +138,7 @@ fun BoxScope.ArchivePanel(
                             onClick = { runCatching { daySel.requestFocus() } }
                         ) {
                             Box(Modifier.size(34.dp).clip(RoundedCornerShape(DS.RadiusXs)).background(DS.Overlay1), contentAlignment = Alignment.Center) {
-                                val glogo = Xmltv.logoFor(c)   // T-151: guide logo as fallback
+                                val glogo = Xmltv.logoFor(c)   // T-153: guide logo as fallback
                                 if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
                             }
                             Column(Modifier.weight(1f)) {

@@ -42,7 +42,7 @@ object Backup {
         "ipvio_sportset",
         // T-062: buttons of the Live TV player
         "ipvio_playerbtns",
-        // T-151: own choice of TV guide channel per live channel
+        // T-153: own choice of TV guide channel per live channel
         "ipvio_epgmap"
     )
 

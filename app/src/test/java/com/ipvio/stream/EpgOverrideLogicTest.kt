@@ -12,7 +12,9 @@ class EpgOverrideLogicTest {
     private val L = EpgOverrideLogic
 
     @Test fun splitUrls_takesSeveralAddresses() {
-        assertEquals(listOf("http://a/x.xml", "https://b/y.xml.gz"), L.splitUrls(" http://a/x.xml  https://b/y.xml.gz,\nhttp://a/x.xml ftp://c"))
+        assertEquals(listOf("http://a/x.xml", "https://b/y.xml.gz"), L.splitUrls(" http://a/x.xml  https://b/y.xml.gz\nhttp://a/x.xml ftp://c"))
+        // A comma inside an address is kept (review of PR #247)
+        assertEquals(listOf("http://a/epg?ids=a,b", "http://b/x"), L.splitUrls("http://a/epg?ids=a,b http://b/x"))
         assertEquals(emptyList<String>(), L.splitUrls(""))
         assertEquals(emptyList<String>(), L.splitUrls(null))
     }
