@@ -16,16 +16,32 @@ object RecentSortLogic {
      */
     fun <T> newestN(items: List<T>, n: Int, added: (T) -> Long): List<T> {
         if (n <= 0) return emptyList()
-        if (items.none { added(it) > 0L }) return items.takeLast(n).asReversed()
-        // The head of the queue is the weakest candidate: the oldest one, and among equal dates the later one in the list
-        val heap = java.util.PriorityQueue<Int>(n + 1) { a, b ->
-            val c = added(items[a]).compareTo(added(items[b]))
-            if (c != 0) c else b.compareTo(a)
+        // the boxed heap compare (two Long objects per comparison) over 180,000+ titles froze the home screen on
+        // a 32-bit TV box (ANR). Dates are read once; the best [n] are kept in a small primitive array instead.
+        val keys = keysOf(items, added) ?: return items.takeLast(n).asReversed()
+        val cap = minOf(n, keys.size)
+        // Kept candidates, newest first; among equal dates the earlier list position first
+        val idx = IntArray(cap)
+        var count = 0
+        for (i in keys.indices) {
+            val k = keys[i]
+            var p: Int
+            if (count < cap) { p = count; count++ }
+            // A later entry with the same date as the weakest kept one never replaces it (playlist order wins)
+            else if (k <= keys[idx[cap - 1]]) continue
+            else p = cap - 1
+            while (p > 0 && keys[idx[p - 1]] < k) { idx[p] = idx[p - 1]; p-- }
+            idx[p] = i
         }
-        for (i in items.indices) { heap.add(i); if (heap.size > n) heap.poll() }
-        return heap.sortedWith { a, b ->
-            val c = added(items[b]).compareTo(added(items[a]))
-            if (c != 0) c else a.compareTo(b)
-        }.map { items[it] }
+        return List(count) { items[idx[it]] }
+    }
+
+    /** The dates of [items] in list order, or null when no item has one. Iterates once (no index access on the list). */
+    private fun <T> keysOf(items: List<T>, added: (T) -> Long): LongArray? {
+        val keys = LongArray(items.size)
+        var any = false
+        var i = 0
+        for (x in items) { val k = added(x); keys[i++] = k; if (k > 0L) any = true }
+        return if (any) keys else null
     }
 }

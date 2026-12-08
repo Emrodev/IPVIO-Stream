@@ -253,9 +253,15 @@ fun BoomerHome(
     val order = BoomerLayout.order
     val hidden = BoomerLayout.hidden
     val d = data
-    val rows = remember(d, favs, hist, custom, vod, watch, entries, order, hidden, onPlay, onVod, onResume) {
-        if (d == null) emptyList() else buildRows(d, favs, hist, custom, vod, watch, entries, onPlay, onVod, onResume)
+    // null while the rows are built in the background, so the screen says "loading" instead of "nothing to see"
+    val rowsOrNull by produceState<List<BRow>?>(null, d, favs, hist, custom, vod, watch, entries, order, hidden, onPlay, onVod, onResume) {
+        val current = d
+        value = if (current == null) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            buildRows(current, favs, hist, custom, vod, watch, entries, onPlay, onVod, onResume)
+        }
     }
+    val rows = rowsOrNull.orEmpty()
+    LaunchedEffect(rowsOrNull != null) { if (rowsOrNull != null) StartupGate.homeShown() }
     // The first row with tiles gets the focus at the start; for channels the last watched one
     val focusRow = rows.indexOfFirst { it.id != "clock" }
     val startIdx = remember(rows) {
@@ -316,7 +322,7 @@ fun BoomerHome(
             }
             if (focusRow < 0) {
                 Text(
-                    if (loading || d == null) "Die Inhalte werden geladen …" else "Hier gibt es noch nichts zu sehen. Bitte lass den Bildschirm einrichten.",
+                    if (loading || d == null || rowsOrNull == null) "Die Inhalte werden geladen …" else "Hier gibt es noch nichts zu sehen. Bitte lass den Bildschirm einrichten.",
                     color = Color.White, fontSize = spx(40), fontWeight = FontWeight.Bold
                 )
             }

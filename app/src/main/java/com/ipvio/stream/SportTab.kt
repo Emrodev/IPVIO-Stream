@@ -69,7 +69,18 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
     val ctx = LocalContext.current
     SportFavs.init(ctx)
     SportLeagues.init(ctx)
-    val channels = remember(live) { live.filter { SportLogic.isSportChannel(it) } }
+    // matching 50,000+ channel names against the sports patterns took seconds on the main thread. The home screen
+    // prepares the channel list in the background (SportWatch.prewarm); the sport of each channel is found here, also off
+    // the main thread. The result carries the list it was made from (produceState keeps its last value on a new list).
+    val channelsFor by produceState<Triple<List<Item>, List<Item>, List<Int>>?>(null, live) {
+        value = withContext(Dispatchers.Default) {
+            val ch = SportWatch.sportChannelsOf(live)
+            Triple(live, ch, ch.map { SportLogic.categoryOf("", it.title + " " + it.group) })
+        }
+    }
+    val channelsNow = channelsFor?.takeIf { it.first === live }
+    val channelsReady = channelsNow != null
+    val channels = channelsNow?.second.orEmpty()
     var tick by remember { mutableLongStateOf(0L) }
     var matchPool by remember { mutableStateOf<List<SportLogic.Slot>>(emptyList()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); tick++ } }
@@ -141,7 +152,7 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
     val now = if (!showNow) emptyList() else allNow.filterIndexed { i, _ -> sport == -1 || nowCats[i] == sport }
     val soon = soonIn.filter { sport == -1 || soonCats[it] == sport }.map { allSoon[it] }
     val gamesShown = if (sport == -2) games.filter { SportFavs.isFavGame(it) } else games.filterIndexed { i, _ -> sport == -1 || gameCats[i] == sport }
-    val chCats = remember(channels) { channels.map { SportLogic.categoryOf("", it.title + " " + it.group) } }
+    val chCats = channelsNow?.third.orEmpty()   // same order as [channels], computed with them in the background
     val chShown = if (sport == -1) channels else channels.filterIndexed { i, _ -> chCats[i] == sport }
     // Which channels show which game (team names in the show title, start not more than 3 hours away)
     SportFix.init(ctx)
@@ -190,7 +201,7 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
     val hasAnything = channels.isNotEmpty() || allNow.isNotEmpty() || allSoon.isNotEmpty() || games.isNotEmpty()
 
     Box(Modifier.fillMaxSize()) {
-        if (!hasAnything && slots != null && (gamesLoaded || !General.sportLive)) {
+        if (!hasAnything && channelsReady && slots != null && (gamesLoaded || !General.sportLive)) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 EmptyState(AIcon.Live, "Keine Sportsender gefunden", "Sportsender werden an Kategorie und Namen erkannt (z. B. „Sport“, „DAZN“, „Eurosport“). Sport-Sendungen erscheinen, sobald der TV-Guide geladen ist.")
                 Spacer(Modifier.height(dpx(16)))

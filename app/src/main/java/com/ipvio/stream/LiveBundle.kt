@@ -63,6 +63,11 @@ object LiveBundleLogic {
     // Bundling a big list (all channels) takes noticeable time: results of the last lists are kept (same list object = same result)
     private val cache = ArrayList<Pair<List<Item>, Result>>()
 
+    /** Quick identity lookup; safe to call while composing. */
+    fun cached(items: List<Item>): Result? = synchronized(this) {
+        cache.firstOrNull { it.first === items }?.second
+    }
+
     @Synchronized
     fun bundle(items: List<Item>): Result {
         cache.firstOrNull { it.first === items }?.let { return it.second }

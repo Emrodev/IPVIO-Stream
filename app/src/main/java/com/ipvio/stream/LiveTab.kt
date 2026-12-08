@@ -130,7 +130,13 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         }
     }
     // Genres (sports, movies, documentary, kids, news, music) – detected by category and channel name
-    val genres = remember(live) { LiveGenre.split(live) }
+    // produceState keeps its last value when [live] changes. The result carries the list it was made from, so a
+    // playlist switch never shows the genre lists of the previous playlist while the new ones are computed.
+    val noGenres = remember { LinkedHashMap<String, List<Item>>() }
+    val genresFor by produceState<Pair<List<Item>, LinkedHashMap<String, List<Item>>>?>(LiveGenre.cached(live)?.let { live to it }, live) {
+        value = live to LiveGenre.split(live)
+    }
+    val genres: LinkedHashMap<String, List<Item>> = genresFor?.takeIf { it.first === live }?.second ?: LiveGenre.cached(live) ?: noGenres
     val favs = remember(favsAll, srcK) { if (srcK.isEmpty()) favsAll else favsAll.filter { it.src in srcK } }
     CatFavs.init(ctx)
     ChannelLists.init(ctx)
@@ -200,7 +206,15 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     }
     // Quality variants of one channel as a single row (not in favorites, own lists, recordings or while filling a list)
     val bundleOn = General.bundleLive && sel != FAV_CAT && sel != "REC" && curList == null && addTo == null
-    val bundled = remember(rawList, bundleOn) { if (bundleOn) LiveBundleLogic.bundle(rawList) else null }
+    val bundleSeed = remember(rawList, bundleOn) { if (bundleOn) LiveBundleLogic.cached(rawList) else null }
+    // the result carries the list it was made from. Without that, after a category switch the rows of the previous
+    // category stayed on screen until the new bundle was ready, and OK there started a channel of the old category.
+    val bundledFor by produceState<Pair<List<Item>, LiveBundleLogic.Result>?>(bundleSeed?.let { rawList to it }, rawList, bundleOn) {
+        value = if (bundleOn) rawList to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            LiveBundleLogic.bundle(rawList)
+        } else null
+    }
+    val bundled = if (bundleOn) bundledFor?.takeIf { it.first === rawList }?.second ?: bundleSeed else null
     val list = bundled?.list ?: rawList
     val variantsOf = bundled?.variants.orEmpty()
     // requestFocus() returns false (no exception) when the row is not composed (scrolled away). Check that result,
