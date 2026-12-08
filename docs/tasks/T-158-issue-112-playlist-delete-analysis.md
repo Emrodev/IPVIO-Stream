@@ -1,7 +1,7 @@
 # T-158 – Issue #112: playlists delete themselves (analysis of every delete and overwrite path)
 
 - **Issue:** #112 "Playlist Delete by itself" (reporter pepeo8, Xtream login; second reporter: Fire TV only, never on Google TV, seen on 1.4.4; reopened 30 Nov 2026 with a 1.5.2 log line "The saved playlist list could not be decrypted" at start)
-- **Status:** analysis done, **no code changed. Waiting for approval** (protected storage, CLAUDE.md sections 5 and 6)
+- **Status:** analysis done; the maintainer left the open questions to the assistant (8 Dec 2026), see "Decisions". S1 to S4 implemented, not compiled, not device tested
 - **Branch:** `claude/issue-112-playlist-delete` (from `origin/dev` at `ea94284`)
 - **Related:** T-027 (unreadable list kept, 1.4.4), T-056 (no new key over an existing alias, 1.5.1), **T-156** (branch `claude/issue-112-playlist-vanishes`, not in `dev`, no pull request: diagnostics line and host-name hint, approved there and implemented, not built)
 - **Dependencies:** T-156 touches the same two functions (`PlaylistStore.ensureOnce`, `persist`). Decide the order first (open question 1).
@@ -113,3 +113,36 @@ Every proposed step keeps the existing preference names, the encrypted format of
 2. Approve S1 to S4 (and S5)? Which storage form for S1: a JSON array in `lists_enc_unreadable` or extra keys?
 3. Recovery rule for S2: add old playlists back only until the user deletes a playlist, or always once per kept token?
 4. Can the reporters tell: Fire OS version, whether the box restarted before, and whether they had more than one playlist?
+
+## Decisions (8 Dec 2026, delegated by the maintainer)
+
+1. T-158 is built on `dev` alone, without T-156. T-156 (branch `claude/issue-112-playlist-vanishes`) touches the same lines of `ensureOnce` and `persist` and has to be rebased on top of T-158 before its pull request.
+2. S1 to S4 are done. S5 (notice on the Add playlist screen) is left out to keep the change small; it stays a follow-up.
+3. Storage form for S1: the existing key `lists_enc_unreadable` holds one token per line, at most 5, oldest dropped first. An old single value is read as a list of one. No new preference key, no renamed key.
+4. Recovery rule for S2: each kept token is read once. When it can be decrypted, its playlists whose address is missing are added, and the token is removed (its content is now in `lists_enc`, written in the same edit). A playlist the user deletes afterwards does not come back. No extra "recovered" key is needed.
+5. Question 4 (Fire OS version and so on): not asked on GitHub; the maintainer decides whether to ask the reporters.
+
+## Implemented
+
+| File | Change |
+|---|---|
+| `PlaylistKeepLogic.kt` (new, pure) | `decode` / `encode` of the kept tokens (one per line), `add` (no duplicates, at most 5), `mustKeep` (keep the start token even when it is readable again, keep any token that cannot be read now), `missing` (entries whose address is not in the list yet), `recoveredLine` (diagnostics, numbers only), start retry waits (2 x 250 ms) |
+| `PlaylistStore.kt` | `ensureOnce`: start read tried 3 times (`decryptAtStart`); remembers the unreadable token (`startToken`); parses each entry on its own (`parseLists`); reads the kept tokens again (`recoverKept`) and saves when one was recovered. `persist`: keeps the start token or an unreadable token in `lists_enc_unreadable` before overwriting, and while the start read failed tries the kept tokens again before it writes; clears `unreadable` when the start token was recovered |
+| `Secrets.kt` | `key()` is `@Synchronized`, so a missing alias cannot get two keys at once |
+| `PlaylistKeepLogicTest.kt` (new) | 15 JVM tests |
+| `docs/BEHAVIOUR-REGISTER.md` | B-148 (B-146 and B-147 are taken on other branches) |
+| `CHANGELOG.md`, `docs/TESTING.md` | one line each |
+
+Unchanged: preference names, the encrypted format of `lists_enc`, backup JSON keys, file names, the plain-text fallback, the UI.
+
+Known limits:
+- The start retries add up to about 500 ms, only when the first read fails. `ensureOnce` can run on the main thread.
+- A recovered playlist is added at the end of the list; its old position, "shown in addition" state and main-list state are not restored. Its backup servers and settings are stored per address and are still there; the failover group is rebuilt at the next start.
+- `persist` is still not synchronized (as before); two saves at the same moment could both read the kept tokens. Low risk.
+- Case a (alias gone) and case c (key replaced by an old version): the kept token stays unreadable; only a backup with playlists or adding the playlist again helps.
+
+## Checks run after the implementation
+
+- JVM: `PlaylistKeepLogicTest` 15/15 and `SecretsLogicTest` 3/3 passed, compiled here with the Kotlin compiler 2.0.21 from the local Gradle install and run with JUnit 4.13.2.
+- `behaviour-check.sh`: 318 markers, 0 missing. `english-check.sh origin/dev`: no German word. `protected-check.sh origin/dev`: no change in protected identifiers. `ui-check.sh`: 0 entries over baseline.
+- Not run: Gradle build (no Android SDK), so `PlaylistStore.kt` and `Secrets.kt` are not compiled; Android Lint; device test.
