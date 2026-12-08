@@ -1693,6 +1693,9 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     var pinStep by remember { mutableIntStateOf(1) }
     var firstPin by remember { mutableStateOf<String?>(null) }
     var pinMsg by remember { mutableStateOf<String?>(null) }
+    // "Switch" to a profile with a PIN asks for that PIN first
+    var enterFor by remember { mutableIntStateOf(-1) }
+    var enterMsg by remember { mutableStateOf<String?>(null) }
     Profiles.list.toList().forEach { p ->
         val isActive = p.id == Profiles.active
         // Layout: the name on its own line, the actions underneath (scrolls sideways when they do not fit, e.g. on a phone)
@@ -1710,7 +1713,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
                 if (Parental.hasPinFor(ctx, p.id)) AppIcon(AIcon.Lock, Accent2, size = 22.dp)
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!isActive) SmallPill("Wechseln") { Profiles.switchTo(ctx, p.id) }
+                if (!isActive) SmallPill("Wechseln") { if (Parental.hasPinFor(ctx, p.id)) { enterFor = p.id; enterMsg = null } else Profiles.switchTo(ctx, p.id) }
                 SmallPill("Umbenennen") { editing = p.id; name = p.name }
                 SmallPill(if (Parental.hasPinFor(ctx, p.id)) "PIN ändern" else "PIN hinzufügen") {
                     pinFor = p.id; pinStep = if (Parental.hasPinFor(ctx, p.id)) 0 else 1; firstPin = null; pinMsg = null
@@ -1747,6 +1750,19 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
             },
             { pinFor = -1; pinMsg = null }
         )
+    }
+    // PIN of the profile to switch to (a locked active profile was already unlocked when this page opened)
+    if (enterFor >= 0) {
+        val enterName = Profiles.list.firstOrNull { it.id == enterFor }?.let { Profiles.displayName(it) } ?: ""
+        androidx.compose.runtime.key(enterFor) {
+            PinPad(Lang.tr("Aktuelle PIN für „{0}“").replace("{0}", enterName), Lang.tr("4 Ziffern. Ein Profil mit PIN öffnest du nur mit dieser PIN."), enterMsg,
+                { p ->
+                    if (Parental.verifyFor(ctx, enterFor, p)) { val id = enterFor; enterFor = -1; enterMsg = null; Profiles.switchTo(ctx, id) }
+                    else enterMsg = Parental.pinError()
+                },
+                { enterFor = -1; enterMsg = null }
+            )
+        }
     }
     ToggleRow("Beim Start fragen: Wer schaut?", "Zeigt beim Öffnen der App die Profilauswahl, sobald es mehr als ein Profil gibt.", Profiles.askAtStart) { Profiles.setAsk(ctx, it) }
     Hint("Beim Wechseln startet die App kurz neu.")
