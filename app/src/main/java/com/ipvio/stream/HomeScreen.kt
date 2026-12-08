@@ -843,6 +843,11 @@ fun HomeScreen(
                             color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold
                         )
                         if (err == null && PlaylistStore.unreadable) Text("Die gespeicherten Zugangsdaten konnten nicht gelesen werden. Bitte füge die Playlist erneut hinzu.", color = Muted, fontSize = 16.sp)
+                        // T-156: which playlists were saved (host names only), so only the login has to be typed again
+                        if (err == null && PlaylistStore.unreadable) SavedListHintLogic.line(PlaylistStore.unreadableHosts)?.let {
+                            Text("Gespeicherte Playlists:", color = Muted, fontSize = 16.sp)
+                            Text(it, color = Color.White, fontSize = 16.sp)
+                        }
                         if (err != null) {
                             Text(err, color = Muted, fontSize = 16.sp)
                             Text("Prüfe die Internetverbindung, die Adresse und die Zugangsdaten.", color = Muted, fontSize = 16.sp)

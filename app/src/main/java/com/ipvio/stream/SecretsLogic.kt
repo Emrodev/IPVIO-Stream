@@ -15,4 +15,19 @@ object SecretsLogic {
         aliasExists -> KeyAction.UNAVAILABLE
         else -> KeyAction.GENERATE
     }
+
+    /**
+     * T-156 step 1: one diagnostics line that tells the three failure cases apart (alias lost, key not readable now, key
+     * readable but the value does not fit). Only yes/no values and the exception class name; no key material, no text of
+     * the value. [aliasExists] and [keyReadable] are null while unknown (the key was not looked at yet).
+     */
+    fun stateLine(aliasExists: Boolean?, keyReadable: Boolean?, keyError: String?, decryptError: String?): String {
+        fun yn(b: Boolean?) = when (b) { true -> "yes"; false -> "no"; null -> "unknown" }
+        val sb = StringBuilder("Key store: alias ").append(yn(aliasExists)).append(", key readable ").append(yn(keyReadable))
+        if (!keyError.isNullOrBlank()) sb.append(", key error ").append(clean(keyError))
+        if (!decryptError.isNullOrBlank()) sb.append(", decrypt error ").append(clean(decryptError))
+        return sb.toString()
+    }
+
+    private fun clean(name: String): String = name.filter { it.isLetterOrDigit() || it == '_' || it == '.' }.take(60)
 }

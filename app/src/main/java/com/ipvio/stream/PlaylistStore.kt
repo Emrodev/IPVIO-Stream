@@ -282,6 +282,9 @@ object PlaylistStore {
     var error by mutableStateOf<String?>(null)
     /** #112: a saved playlist list exists but could not be decrypted, so the app starts empty. Shown on the empty home screen. */
     var unreadable by mutableStateOf(false)
+
+    /** T-156: host names of the saved playlists, shown beside [unreadable] (no login data). */
+    var unreadableHosts by mutableStateOf<List<String>>(emptyList())
     /**
      * Updating failed while the old list is still shown (the old list stays). Before, this stayed silent, so it looked as if
      * the playlist simply did not update. Shown in the playlist settings; cleared by the next successful load.
@@ -526,7 +529,12 @@ object PlaylistStore {
         val enc = p.getString("lists_enc", null)
         val dec = if (enc != null) Secrets.decrypt(enc) else null
         // #112: the saved list exists but cannot be decrypted (e.g. the key was lost). It is kept, see persist()
-        if (enc != null && dec == null) { unreadable = true; Diag.report("The saved playlist list could not be decrypted") }
+        if (enc != null && dec == null) {
+            unreadable = true
+            unreadableHosts = SavedListHintLogic.decode(p.getString("lists_hint", null))
+            Diag.report("The saved playlist list could not be decrypted")
+            Diag.report(Secrets.stateLine())   // T-156: alias lost, key not readable or value does not fit
+        }
         val json = dec ?: p.getString("lists", "[]")
         try {
             val a = JSONArray(json)
@@ -565,6 +573,10 @@ object PlaylistStore {
         if (prev != null && Secrets.decrypt(prev) == null && !prefs(c).contains("lists_enc_unreadable")) e.putString("lists_enc_unreadable", prev)
         if (token != null) e.putString("lists_enc", token).remove("lists")
         else e.putString("lists", a.toString()).remove("lists_enc")
+        // T-156: host names only (no login), so an unreadable list can still say which playlists were saved.
+        // An empty list never clears the hint while the saved list is unreadable.
+        if (lists.isNotEmpty()) e.putString("lists_hint", SavedListHintLogic.encode(lists.map { hostOf(it.url) }))
+        else if (!unreadable) e.remove("lists_hint")
         e.apply()
     }
 

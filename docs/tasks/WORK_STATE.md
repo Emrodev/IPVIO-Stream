@@ -1,6 +1,6 @@
 ## UPDATE 2026-12-08 (4) - issue #112 analysed (branch `claude/issue-112-playlist-vanishes`)
 
-T-156 (`docs/tasks/T-156-issue-112-playlist-vanishes-key-lost.md`): analysis and plan only, no code change. Waiting for approval (secrets and storage, CLAUDE.md sections 5 and 6): step 1 diagnostics for the key state, step 2 recovery option A, B, C or D. Next free task ID: T-157 (T-153 to T-155 are on other branches).
+T-156 (`docs/tasks/T-156-issue-112-playlist-vanishes-key-lost.md`): analysis and plan only, no code change. Maintainer approved step 1 (diagnostics) and option B (host names kept in `lists_hint`); implemented, JVM tests 10/10, not built, not device tested; B-146, CHANGELOG done. Next free task ID: T-157 (T-153 to T-155 are on other branches).
 
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 

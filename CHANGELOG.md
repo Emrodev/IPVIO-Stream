@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Playlists (#112): when the saved login data cannot be read any more (the secure key of the device was lost, seen on some Fire TV sticks), the empty home screen now also lists the hosts of the playlists you had saved, so you only need to type the login again. Settings > Diagnostics shows why the key could not be used (yes/no values and an error class name only). Playlists, logins and the stored list are not changed. Hosts only are kept in plain text, never user names or passwords (T-156, B-146). Not built, not device tested
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 
 ## 1.5.6 (versionCode 22)

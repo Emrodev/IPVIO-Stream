@@ -21,11 +21,23 @@ object Secrets {
     private const val ALIAS = "ipvio_secrets_v1"
     private const val PREFIX = "v1:"
 
+    // T-156: what the last key look-up and the last decrypt found (for the diagnostics line, no secrets)
+    @Volatile private var aliasSeen: Boolean? = null
+    @Volatile private var keySeen: Boolean? = null
+    @Volatile private var keyError: String? = null
+    @Volatile private var decryptError: String? = null
+
+    /** T-156: one line for Settings > Diagnostics, see [SecretsLogic.stateLine]. */
+    fun stateLine(): String = SecretsLogic.stateLine(aliasSeen, keySeen, keyError, decryptError)
+
     private fun key(): SecretKey? = try {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val existing = ks.getKey(ALIAS, null) as? SecretKey
+        keyError = null
+        keySeen = existing != null
         // #112: never create a new key over an alias that still exists, see SecretsLogic
-        when (SecretsLogic.keyAction(existing != null, ks.containsAlias(ALIAS))) {
+        val aliasExists = ks.containsAlias(ALIAS).also { aliasSeen = it }
+        when (SecretsLogic.keyAction(existing != null, aliasExists)) {
             SecretsLogic.KeyAction.USE -> existing
             SecretsLogic.KeyAction.UNAVAILABLE -> null
             SecretsLogic.KeyAction.GENERATE -> KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
@@ -40,6 +52,8 @@ object Secrets {
             }
         }
     } catch (e: Exception) {
+        keyError = e.javaClass.simpleName
+        keySeen = false
         null
     }
 
@@ -62,9 +76,10 @@ object Secrets {
             val ct = Base64.decode(parts[1], Base64.NO_WRAP)
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(128, iv))
-            String(c.doFinal(ct), Charsets.UTF_8)
+            String(c.doFinal(ct), Charsets.UTF_8).also { decryptError = null }
         }
     } catch (e: Exception) {
+        decryptError = e.javaClass.simpleName
         null
     }
 }

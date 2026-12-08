@@ -1,6 +1,6 @@
 # T-156 – Issue #112: saved playlists vanish on Fire TV (key of the saved list is missing or changed)
 
-Status: **analysed, plan waiting for approval (CLAUDE.md sections 5 and 6: secrets handling, storage). No code changed.**
+Status: **approved by the maintainer: step 1 (diagnostics) and option B. Implemented, not built, not device tested.**
 
 ## Report
 Fire TV only (Google TV is fine). The playlist (Xtream login) "disappears after a while". Latest log from a 1.5.2 device: "The saved playlist list could not be decrypted" right at start.
@@ -38,3 +38,23 @@ None run for code (no code changed). Planned: `SecretsLogicTest` for step 1 (pur
 ## Test steps for the maintainer (after step 1)
 1. Update over an existing install: playlists still load.
 2. Fire TV: use for some days, restart several times. When a playlist disappears, send the diagnostics report (new line shows alias, key and exception class).
+
+## Implemented (approved: step 1 and option B)
+| File | Change |
+|---|---|
+| `SecretsLogic.kt` | `stateLine(...)`: pure diagnostics text (yes/no and class name only) |
+| `Secrets.kt` | remembers alias seen, key readable, key error class, decrypt error class; `stateLine()` |
+| `SavedListHintLogic.kt` | new, pure: encode, decode, line of host names (max 10, 100 characters each) |
+| `PlaylistStore.kt` | `persist()` writes `lists_hint` (host names from `hostOf`, no login) when the list is not empty; an empty list never clears it while the saved list is unreadable. `ensureOnce()` reads it into `unreadableHosts` and adds the `Secrets.stateLine()` line to the diagnostics |
+| `HomeScreen.kt` | under the existing notice: "Saved playlists:" and the host names |
+| `DictEn1.kt` | English row "Saved playlists:" (other languages fall back to English; translation later) |
+
+New preference key `lists_hint` (plain text, host names only) in the existing `ipvio` preferences. Nothing existing is renamed or removed. It is created at the next save of the list, so a box that is already broken has no hint until a playlist is saved again.
+
+## Checks
+- JVM tests `SecretsLogicTest` and `SavedListHintLogicTest`: 10 of 10 passed (compiled and run here with the Kotlin compiler from Gradle). 
+- Not run: Gradle build, Android Lint, device test.
+- Not changed: the encrypted list, the key handling, backup keys.
+
+## Still open
+Hosts are known only after the next save with this version, so a list that is already broken shows no hosts (the reporter must add it again once). The hint does not restore the login.

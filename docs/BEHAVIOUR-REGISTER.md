@@ -1150,3 +1150,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-146 Unreadable saved playlists: the empty home screen names the saved playlists (T-156, #112)
+
+- Expected: when the saved playlist list cannot be decrypted (Keystore key lost), the empty home screen shows "The saved login data could not be read. Please add the playlist again." and below it "Saved playlists:" with the host names of the playlists that were saved (no user name, password or path). Settings > Diagnostics has the line "Key store: alias ..., key readable ..." (yes/no and an exception class name only). With a readable list nothing changes. Playlists, logins and the encrypted list are not changed.
+- Marker: `lists_hint` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `SavedListHintLogic.line(PlaylistStore.unreadableHosts)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `Secrets.stateLine()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**): 1. Normal install with two playlists: they load; after a restart still there; no "Saved playlists:" line. 2. Update over an existing install: the same. 3. Broken state (needs a debug build or a device where the key is lost): empty home screen shows the notice and the host names; adding the playlist again works and the hosts line goes away after the next start. 4. Diagnostics shows the "Key store:" line.
+- Status: not device tested. Code only; no build here.
+
