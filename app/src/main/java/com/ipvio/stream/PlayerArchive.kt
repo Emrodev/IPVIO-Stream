@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Archive in the player, built like the channel list: on the left the channels with archive, in the middle the days of the chosen channel,
@@ -75,11 +78,36 @@ fun BoxScope.ArchivePanel(
     var selDay by remember(ch?.id) { mutableStateOf<String?>(null) }
     val day = selDay?.takeIf { it in days } ?: (playingStart?.takeIf { ch?.id == current?.id }?.let { dayLabel(it) }?.takeIf { it in days }) ?: days.firstOrNull()
     val dayProgs = remember(progs, day) { progs.orEmpty().filter { dayLabel(it.start) == day }.sortedBy { it.start } }
+    // Focus target of the shows column: running archive show, otherwise the newest of the day
+    val progTarget = dayProgs.indexOfFirst { it.start == playingStart }.takeIf { it >= 0 } ?: dayProgs.lastIndex.coerceAtLeast(0)
+    // Keyed by channel and day: a new day starts at its own target, not at the scroll position of the previous day
+    val progState = remember(ch?.id, day) { LazyListState(ArchiveFocusLogic.firstVisibleFor(progTarget)) }
     fun dayName(d: String) = when (d) { today -> Lang.tr("Heute") + "  ·  " + d; yesterday -> Lang.tr("Gestern") + "  ·  " + d; else -> d }
 
     val chSel = remember { FocusRequester() }
     val daySel = remember { FocusRequester() }
     val progFirst = remember { FocusRequester() }
+    val daysState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var pendingDayFocus by remember { mutableStateOf(false) }
+    // A focus request fails when the row is not composed (lazy list scrolled away) or the days are still loading.
+    // Scroll the target into view and retry a few frames instead of silently dropping the key.
+    fun focusRow(req: FocusRequester, state: LazyListState?, index: Int) {
+        scope.launch {
+            if (state != null) runCatching { state.scrollToItem(ArchiveFocusLogic.firstVisibleFor(index, 1)) }
+            repeat(ArchiveFocusLogic.FOCUS_ATTEMPTS) {
+                delay(32)
+                if (runCatching { req.requestFocus() }.getOrDefault(false)) return@launch
+            }
+        }
+    }
+    fun focusDays() {
+        if (ArchiveFocusLogic.mustWaitForDays(progs != null)) pendingDayFocus = true
+        else focusRow(daySel, daysState, ArchiveFocusLogic.selectedIndex(days, day))
+    }
+    LaunchedEffect(progs) {
+        if (pendingDayFocus && progs != null) { pendingDayFocus = false; focusDays() }
+    }
     // On opening: jump to the running archive show or to the newest show of today (only once)
     var autoDone by remember { mutableStateOf(false) }
     LaunchedEffect(dayProgs) {
@@ -130,12 +158,12 @@ fun BoxScope.ArchivePanel(
                                     if (e.type != KeyEventType.KeyDown) false
                                     else when (e.key) {
                                         Key.DirectionLeft -> { onClose(); true }
-                                        Key.DirectionRight -> { runCatching { daySel.requestFocus() }; true }
+                                        Key.DirectionRight -> { focusDays(); true }
                                         else -> false
                                     }
                                 },
                             onFocus = { if (selCh?.id != c.id) { selCh = c; autoDone = true } },
-                            onClick = { runCatching { daySel.requestFocus() } }
+                            onClick = { focusDays() }
                         ) {
                             Box(Modifier.size(34.dp).clip(RoundedCornerShape(DS.RadiusXs)).background(DS.Overlay1), contentAlignment = Alignment.Center) {
                                 if (c.logo != null) AsyncImage(c.logo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
@@ -152,7 +180,7 @@ fun BoxScope.ArchivePanel(
             ArchiveColumn("Tag", Modifier.width(210.dp)) {
                 if (progs == null) Text("lädt …", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(12.dp))
                 else if (days.isEmpty()) Text("Keine vergangenen Sendungen im Programm.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(12.dp).focusRequester(daySel).focusable())
-                else LazyColumn(contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                else LazyColumn(state = daysState, contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     itemsIndexed(days) { _, d ->
                         val sel = d == day
                         ArchiveRow(
@@ -161,12 +189,12 @@ fun BoxScope.ArchivePanel(
                                 if (e.type != KeyEventType.KeyDown) false
                                 else when (e.key) {
                                     Key.DirectionLeft -> { runCatching { chSel.requestFocus() }; true }
-                                    Key.DirectionRight -> { runCatching { progFirst.requestFocus() }; true }
+                                    Key.DirectionRight -> { focusRow(progFirst, progState, progTarget); true }
                                     else -> false
                                 }
                             },
                             onFocus = { selDay = d },
-                            onClick = { runCatching { progFirst.requestFocus() } }
+                            onClick = { focusRow(progFirst, progState, progTarget) }
                         ) {
                             Text(raw = true, text = dayName(d), color = Color.White, fontSize = 15.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                         }
@@ -177,10 +205,9 @@ fun BoxScope.ArchivePanel(
             ArchiveColumn("Sendungen", Modifier.weight(1f)) {
                 if (dayProgs.isEmpty()) Text(if (progs == null) "lädt …" else "", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(12.dp))
                 else {
-                    // Focus on opening: running archive show, otherwise the newest of the day
-                    val target = dayProgs.indexOfFirst { it.start == playingStart }.takeIf { it >= 0 } ?: dayProgs.lastIndex
+                    val target = progTarget
                     LazyColumn(
-                        state = rememberLazyListState(maxOf(target - 3, 0)),
+                        state = progState,
                         contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         itemsIndexed(dayProgs) { i, e ->
@@ -188,7 +215,7 @@ fun BoxScope.ArchivePanel(
                             ArchiveRow(
                                 playing,
                                 (if (i == target) Modifier.focusRequester(progFirst) else Modifier).onPreviewKeyEvent { ev ->
-                                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { runCatching { daySel.requestFocus() }; true } else false
+                                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { focusDays(); true } else false
                                 },
                                 onFocus = {},
                                 onClick = { if (ch != null) onPlay(ch, e) }
