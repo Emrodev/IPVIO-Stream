@@ -1,3 +1,17 @@
+## HANDOFF 2026-12-08 (3) - T-151 genre detection speed (planning)
+
+**Branch:** `claude/charming-heisenberg-ras80y`. Committed and pushed: `docs/tasks/T-151-genre-detection-speed.md` (commit "Add task T-151 genre detection speed"). No code changed. No PR opened.
+
+**Current task:** T-151 `genre-detection-speed`, status `planned`. Needs maintainer approval before implementation (storage format of `_slim.idx` and `meta3/` is protected, and CalmLogic pauses are visible to users).
+
+**Analysis already done (do not repeat):** the genre detection is `object Classifier` in `Store.kt` (lines 762–852), TMDB matching in `Meta.kt` (`MetaRepo`: `basic` 325, `search` 355, `fillCountry` 412, index 102–175, per-title files 278–323). Cost drivers: movies need two TMDB requests (search in phase "Metadaten", detail in phase "Länder"); fixed pauses 150 ms (400 ms weak devices) per batch of 12 (4 weak); a full rewrite of `_slim.idx` every 2,400 titles; one file per title; `Classifier.version` steps every 96 titles. The TMDB key is only needed for these lookups; the code waits for the playlist load on purpose (T-093), so starting during download is out of scope for now.
+
+**Done in this step:** task file created with ID from the highest existing ID (T-150, so T-151). Sections: Goal, Changes (candidate files, TBD), Not changed, Acceptance criteria (9), Risks, Documentation, Test results (all "not run"), Status.
+
+**Next step:** on a real device, measure duration per phase and TMDB request count for a large playlist (before change). Record the numbers under Test results in T-151. Then the maintainer decides on the plan (Länder phase first, then pauses and index writes). Plan before code.
+
+**Rules to keep:** `CLAUDE.md` §5 (storage formats protected), §6 (approval items), §17 (tests for every change, pure logic in `*Logic.kt`). Build and tests cannot run here; report only what CI or the maintainer shows.
+
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
 Update 2026-12-07 (release 1.5.6 prepared on `claude/gracious-goldberg-l3yqsi`): #235 and #236 merged into `dev`; version 1.5.6 (code 22), CHANGELOG section, `docs/release-notes/v1.5.6.md`. Fixed DictAudio/DictNlAudio/DictPlAudio registration (Lang.kt), B-106 entry. Open by maintainer decision: about 609 translation gaps (English/German text in other languages) reported by pre-release-check; translation comes later. Not device tested. Next: PR into `dev`, then `dev` to `main` merge commit.
