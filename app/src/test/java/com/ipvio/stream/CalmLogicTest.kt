@@ -34,11 +34,11 @@ class CalmLogicTest {
         assertTrue(CalmLogic.genrePauseMs(light = true) > CalmLogic.genrePauseMs(light = false))
     }
 
-    @Test fun versionStepStaysAboutEvery96Titles() {
-        assertEquals(8, CalmLogic.batchesPerStep(12))   // as before
-        assertEquals(24, CalmLogic.batchesPerStep(4))
+    @Test fun versionStepStaysAboutEvery288Titles() {
+        assertEquals(24, CalmLogic.batchesPerStep(12))
+        assertEquals(72, CalmLogic.batchesPerStep(4))
         assertEquals(1, CalmLogic.batchesPerStep(500))
-        assertEquals(96, CalmLogic.batchesPerStep(0))
+        assertEquals(288, CalmLogic.batchesPerStep(0))
     }
 
     @Test fun homeWaitsLongerThanTheBackgroundPause() {

@@ -471,6 +471,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             if (g != null && state.genre == null && g in genres) state.genre = g
         }
     }
+    // The countries of the titles are fetched in the background only once a list is opened
+    LaunchedEffect(Unit) { Classifier.requestCountries(ctx) }
     val countries = facets?.countries.orEmpty()
     val years = facets?.years.orEmpty()
     val browseKind = remember(req) { req.items.firstOrNull()?.kind }

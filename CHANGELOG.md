@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Genre detection (T-151): smoother while it runs. Countries are now fetched only after Movies or Series was opened (the country filter is their only use) and no longer read or rewrite a stored file per title; the screens are refreshed about a third as often. Not compiled or device tested
+
 ## 1.5.6 (versionCode 22)
 
 - Series detail (B-135): season tabs show the episode count and progress; one "Gesehen" choice; playback options behind one button; episode rows show the season; a short count line above the episodes. Not compiled or device tested

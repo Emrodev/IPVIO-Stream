@@ -24,8 +24,8 @@ object CalmLogic {
     /** A start job waits at most this long for a calm moment, then it runs anyway. */
     const val START_WAIT_MAX_MS = 60_000L
 
-    /** Titles between two version steps of the genre detection (before: 8 batches of 12 = 96). */
-    const val TITLES_PER_STEP = 96
+    /** Titles between two version steps of the genre detection (before: 8 batches of 12 = 96; fewer steps = fewer rebuilds of the screens). */
+    const val TITLES_PER_STEP = 288
 
     fun isCalm(nowMs: Long, lastKeyMs: Long, quietMs: Long): Boolean = lastKeyMs <= 0L || nowMs - lastKeyMs >= quietMs
 

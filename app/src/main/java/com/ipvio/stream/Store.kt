@@ -797,8 +797,62 @@ object Classifier {
         }
     }
 
+    /** Titles of the last run (for the country pass). */
+    @Volatile private var lastItems: List<Item>? = null
+    /** True once a list (Movies, Series) was opened: only then the countries are fetched. */
+    @Volatile private var wantCountries = false
+
+    /**
+     * The country filter of the lists is the only user of the countries. They need one extra TMDB request per movie, so the
+     * background pass runs only after a list was opened, not at every start. Called by the list screens; cheap if there is nothing to do.
+     */
+    fun requestCountries(ctx: Context) {
+        wantCountries = true
+        val items = lastItems ?: return
+        if (running) return   // the running pass starts the countries at its end
+        val app = ctx.applicationContext
+        val old = job
+        job = scope.launch {
+            old?.join()
+            if (!MetaRepo.enabled()) return@launch
+            running = true
+            try {
+                MetaRepo.loadIndex(app)
+                countryPass(app, items)
+            } finally {
+                running = false
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { MetaRepo.saveIndex(app) }
+            }
+        }
+    }
+
+    private suspend fun countryPass(ctx: Context, items: List<Item>) {
+        phase = "Länder"
+        val need = items.filter { MetaRepo.cached(it)?.countries?.isEmpty() == true }
+        if (need.isEmpty()) return
+        total = need.size
+        progress = 0
+        val light = DevicePerf.profile.reduceVisuals || DevicePerf.profile.genreDelayMs >= DevicePerfLogic.GENRE_DELAY_LIGHT_MS
+        val batch = CalmLogic.genreBatch(light)
+        val step = CalmLogic.batchesPerStep(batch)
+        var n = 0
+        for (chunk in need.chunked(batch)) {
+            if (lowMemory()) { MetaRepo.trim(); if (lowMemory()) { version++; return } }
+            coroutineScope { chunk.map { async { MetaRepo.fillCountry(ctx, it) } }.awaitAll() }
+            progress += chunk.size
+            n++
+            if (n % step == 0) version++
+            kotlinx.coroutines.delay(CalmLogic.genrePauseMs(light))
+            while (AppNav.playing) kotlinx.coroutines.delay(2000)
+            Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)   // T-096
+            if (n % (400 * 12 / batch) == 0) MetaRepo.saveIndex(ctx)
+        }
+        version++
+    }
+
     private suspend fun run(ctx: Context, items: List<Item>) {
         if (!MetaRepo.enabled() || !supported(items.size)) return
+        lastItems = items
         running = true
         try {
             // Load stored results in one go (instead of one file per title): only really new titles are queried
@@ -827,23 +881,8 @@ object Classifier {
                 if (n % (200 * 12 / batch) == 0) MetaRepo.saveIndex(ctx)
             }
             if (todo.isNotEmpty()) { version++; MetaRepo.saveIndex(ctx) }
-            phase = "Länder"
-            val need = items.filter { MetaRepo.cached(it)?.countries?.isEmpty() == true }
-            total = need.size
-            progress = 0
-            n = 0
-            for (chunk in need.chunked(batch)) {
-                if (lowMemory()) { MetaRepo.trim(); if (lowMemory()) { version++; return } }
-                coroutineScope { chunk.map { async { MetaRepo.fillCountry(ctx, it) } }.awaitAll() }
-                progress += chunk.size
-                n++
-                if (n % step == 0) version++
-                kotlinx.coroutines.delay(CalmLogic.genrePauseMs(light))
-                while (AppNav.playing) kotlinx.coroutines.delay(2000)
-                Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)   // T-096
-                if (n % (100 * 12 / batch) == 0) MetaRepo.saveIndex(ctx)
-            }
-            if (need.isNotEmpty()) version++
+            // Countries only matter for the country filter of the lists: they are fetched once a list was opened (see requestCountries)
+            if (wantCountries) countryPass(ctx, items)
         } finally {
             running = false
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { MetaRepo.saveIndex(ctx) }

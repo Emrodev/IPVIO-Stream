@@ -80,7 +80,12 @@ object MetaRepo {
 
     private fun slimOf(m: Meta) = m.copy(overview = null, trailerKey = null, imdbId = null)
     private fun memGet(k: String): Meta? = synchronized(mem) { mem[k] }
-    private fun memPut(k: String, m: Meta) { synchronized(mem) { mem[k] = m }; slim[k] = slimOf(m); slimTs[k] = System.currentTimeMillis(); dirty = true }
+    private fun memPut(k: String, m: Meta) {
+        // Countries found by [fillCountry] live in the slim index only: a reload of the stored file must not wipe them
+        val kept = if (m.countries.isEmpty()) slim[k]?.countries?.takeIf { it.isNotEmpty() } else null
+        val full = if (kept != null) m.copy(countries = kept) else m
+        synchronized(mem) { mem[k] = full }; slim[k] = slimOf(full); slimTs[k] = System.currentTimeMillis(); dirty = true
+    }
     /** Time at which the slim entry came from TMDB (for the 30-day refresh) */
     private val slimTs = ConcurrentHashMap<String, Long>()
     private val missTs = ConcurrentHashMap<String, Long>()
@@ -409,25 +414,26 @@ object MetaRepo {
         }
     }
 
+    /**
+     * Fills the country of a title that has none yet (movies: the TMDB search result carries none, series get theirs from the search).
+     * Works on the slim index only: no stored file is read or rewritten (13,000 titles meant 26,000 file operations before). The
+     * country is kept in the index; [memPut] does not lose it when the stored file is loaded later.
+     */
     suspend fun fillCountry(ctx: Context, i: Item) {
         val k = key(i)
-        val m = memGet(k) ?: load(ctx, k) ?: return   // take the full entry, never the slim one (otherwise the description would be lost on the device)
-        if (m.tmdbId <= 0) return
-        if (m.countries.isNotEmpty()) {
-            // Country is already on the device but missing in the slim cache: add it there (otherwise the title would come up again at every start)
-            if (slim[k]?.countries.isNullOrEmpty()) { slim[k] = slimOf(m); dirty = true }
-            return
-        }
-        val type = if (m.isTv) "tv" else "movie"
-        val body = get("https://api.themoviedb.org/3/$type/${m.tmdbId}?api_key=${Config.TMDB_KEY}") ?: return
+        val s = slim[k] ?: return
+        if (s.tmdbId <= 0 || s.countries.isNotEmpty()) return
+        val type = if (s.isTv) "tv" else "movie"
+        val body = get("https://api.themoviedb.org/3/$type/${s.tmdbId}?api_key=${Config.TMDB_KEY}") ?: return
         try {
             val o = JSONObject(body)
             val list = ArrayList<String>()
-            if (m.isTv) o.optJSONArray("origin_country")?.let { a -> for (x in 0 until a.length()) list.add(a.getString(x)) }
+            if (s.isTv) o.optJSONArray("origin_country")?.let { a -> for (x in 0 until a.length()) list.add(a.getString(x)) }
             else o.optJSONArray("production_countries")?.let { a -> for (x in 0 until a.length()) list.add(a.getJSONObject(x).getString("iso_3166_1")) }
-            val nm = m.copy(countries = if (list.isEmpty()) listOf("--") else list)
-            memPut(k, nm)
-            save(ctx, k, nm)
+            val c = if (list.isEmpty()) listOf("--") else list
+            slim[k] = s.copy(countries = c)
+            synchronized(mem) { mem[k]?.let { mem[k] = it.copy(countries = c) } }
+            dirty = true
         } catch (e: Exception) {
         }
     }
