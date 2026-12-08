@@ -57,15 +57,25 @@ TBD. Candidate files, to be confirmed in the plan step:
 - `docs/BEHAVIOUR-REGISTER.md` entries for the genre detection, if behaviour changes.
 - `CHANGELOG.md` under `## Unreleased`, only for user-visible changes.
 
+## Done so far (8 Dec 2026)
+
+- Countries are fetched only after Movies or Series was opened (`Classifier.requestCountries`, called from `BrowseScreen.kt`), and `MetaRepo.fillCountry` works on the slim index only (no stored file read or rewritten per title).
+- `MetaRepo.memPut` keeps countries found that way when a stored file is loaded later.
+- Screens refresh about every 288 titles instead of every 96 (`CalmLogic.TITLES_PER_STEP`).
+- Commit `600d99b`. No stored format changed.
+
+## Still open (future work, no decision yet)
+
+- Store the TMDB data in an own SQLite file (`meta.db`, key = `Item.mk`) instead of `meta3/` files plus `_slim.idx` in memory. Not inside `pl_<key>.db` (it is rebuilt at every playlist reload). Needs a plan, a migration and approval (protected storage, CLAUDE.md sections 5 and 6).
+- Raise or replace the 60,000 titles limit (`Classifier.MAX_TITLES`), for example by device profile. Needs approval (visible effect, memory on weak devices).
+- Optional question after saving a TMDB key on a large playlist: detect now, later or manually.
+- ID clash: another branch uses T-151 for the phone remote D-pad plan. One of them must be renumbered before both are merged.
+
 ## Test results
 
-- Behaviour check (`.claude/scripts/behaviour-check.sh`): not run
-- JVM unit tests (`CalmLogicTest`, `DevicePerfLogicTest`, `StartupLogicTest`, `MatchLogicTest`): not run
-- Device measurement before change: not run
-- Device measurement after change: not run
+- Maintainer, own device (about 100,000 titles): the first genre run made the app stutter while it ran; afterwards everything was smooth. Accepted for a one-time background job. Countries after opening a list: not checked yet.
+- Behaviour check: 311 markers, 0 missing. JVM tests (`CalmLogicTest` adapted): not run. Not built here.
 
 ## Status
 
-planned
-
-Needs maintainer approval before implementation.
+partly done; the rest stays open as a future task. No register entry yet for the on-demand countries (to add).
