@@ -1142,3 +1142,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `loadUiTexts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): 1. Settings: switch the app language to English; search "trailer": the labels read in English, the page name too. 2. Switch to Turkish or Arabic: the same search shows the translated labels. 3. German: unchanged.
 - Status: not device tested. The translations were written by the assistant and need a native speaker's review (queue D3). Remaining German in the app is outside this change.
+
+### B-145 Live TV: HLS channels without IDR frames start playing (T-152)
+
+- Expected: a live HLS channel whose segments contain no IDR frame (open GOP, typical for relayed broadcast channels) shows a picture and sound within a few seconds, like any other channel. Archive playback (catch-up) of such a channel also starts. Streams with IDR frames start as before.
+- Marker: `DefaultHlsExtractorFactory(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES, true)` in `app/src/main/java/com/ipvio/stream/NonIdrHlsMediaSourceFactory.kt`
+- Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
+- Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
