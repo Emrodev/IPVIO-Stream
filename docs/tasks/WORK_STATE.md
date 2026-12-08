@@ -1,3 +1,13 @@
+## HANDOFF 2026-12-08 (3) - T-151 mute score alerts per game and team (#130)
+
+**State:** branch `claude/brave-gauss-k1f0kp` from `main` (70ff690). Implemented: `SportAlertMuteLogic.kt` (pure logic), mute maps and setters in `SportAlerts.kt`, pills on the game page in `SportMatch.kt`, muted list in `SportSettings.kt`. Test `SportAlertMuteLogicTest.kt`. Docs: B-144 in `docs/BEHAVIOUR-REGISTER.md`, `docs/tasks/T-151-...md`, CHANGELOG line under Unreleased.
+
+**Checks:** `behaviour-check.sh`: 314 markers, 0 missing. `english-check.sh`: only UI and key strings flagged (German UI keys, existing convention). `protected-check.sh`: no protected identifier changed. NOT run: Kotlin compile, Gradle, unit test, device test (no Kotlin compiler or Android SDK here).
+
+**Open:** new UI labels need dictionary rows (translation queue). Maintainer: build, run `SportAlertMuteLogicTest`, device test steps in B-144. T-057 stays as it was. Next issue: #250 (Sonnet, medium) per the maintainer; not verified here.
+
+---
+
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
 Update 2026-12-07 (release 1.5.6 prepared on `claude/gracious-goldberg-l3yqsi`): #235 and #236 merged into `dev`; version 1.5.6 (code 22), CHANGELOG section, `docs/release-notes/v1.5.6.md`. Fixed DictAudio/DictNlAudio/DictPlAudio registration (Lang.kt), B-106 entry. Open by maintainer decision: about 609 translation gaps (English/German text in other languages) reported by pre-release-check; translation comes later. Not device tested. Next: PR into `dev`, then `dev` to `main` merge commit.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sports alerts can be switched off per game and per team: the game page has a switch for the game and one for each favourite team in it; Settings > Sports Hub lists the muted items under "Stummgeschaltet" (German key) and turns them back on (issue #130, T-151). Not device tested yet
+
 ## 1.5.6 (versionCode 22)
 
 - Series detail (B-135): season tabs show the episode count and progress; one "Gesehen" choice; playback options behind one button; episode rows show the season; a short count line above the episodes. Not compiled or device tested
