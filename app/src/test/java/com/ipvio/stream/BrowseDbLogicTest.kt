@@ -9,7 +9,7 @@ import kotlin.random.Random
 
 /**
  * T-108e: the Browse list from the database numbers ([BrowseDbLogic.select]) gives exactly the old path's list
- * (`firstPerKey` for movies, `LangMergeLogic.merge`, then the sort of `BrowseScreen`), for a whole kind and for every
+ * (`firstPerKey` for movies, and for series in the whole-kind list (T-161), `LangMergeLogic.merge`, then the sort of `BrowseScreen`), for a whole kind and for every
  * category, in all four database orders, on generated lists with duplicates, language versions, title ties and dates.
  */
 class BrowseDbLogicTest {
@@ -86,12 +86,15 @@ class BrowseDbLogicTest {
         val db = Db(items)
         val prefLids = pref.mapNotNull { db.mp.langs[it] }.toIntArray()
         for (kind in listOf(Kind.MOVIE, Kind.SERIES)) {
-            val base = items.filter { it.kind == kind }.let { l -> if (kind == Kind.MOVIE) PlaylistLogic.firstPerKey(l) { it.mk + "|" + it.lang } else l }
-            val scopes: List<Pair<String?, List<Item>>> = listOf<Pair<String?, List<Item>>>(null to base) + base.groupBy { it.group }.map { it.key to it.value }
+            val raw = items.filter { it.kind == kind }
+            val base = PlaylistLogic.firstPerKey(raw) { it.mk + "|" + it.lang }
+            // T-161: series categories keep every entry (T-067), the whole-kind series list has one per title and language
+            val inCats = if (kind == Kind.MOVIE) base else raw
+            val scopes: List<Pair<String?, List<Item>>> = listOf<Pair<String?, List<Item>>>(null to base) + inCats.groupBy { it.group }.map { it.key to it.value }
             for ((cat, list) in scopes) {
                 val merged = LangMergeLogic.merge(list, { it.mk }, { it.lang }, pref)
                 for (o in BrowseDbLogic.Order.values()) {
-                    val got = BrowseDbLogic.select(db.rowsOf(kind, cat), kind == Kind.MOVIE, prefLids, o, db.datedBelow(kind))
+                    val got = BrowseDbLogic.select(db.rowsOf(kind, cat), kind == Kind.MOVIE || cat == null, prefLids, o, db.datedBelow(kind))
                     assertEquals("$kind $cat $o", oldSort(merged, o).map { it.id }, got.map { items[it - 1].id })
                 }
             }
@@ -110,11 +113,13 @@ class BrowseDbLogicTest {
             val pref = listOf("EN")
             val prefLids = pref.mapNotNull { db.mp.langs[it] }.toIntArray()
             for (kind in listOf(Kind.MOVIE, Kind.SERIES)) {
-                val base = shownItems.filter { it.kind == kind }.let { l -> if (kind == Kind.MOVIE) PlaylistLogic.firstPerKey(l) { it.mk + "|" + it.lang } else l }
-                for ((cat, list) in listOf<Pair<String?, List<Item>>>(null to base) + base.groupBy { it.group }.map { it.key to it.value }) {
+                val raw = shownItems.filter { it.kind == kind }
+                val base = PlaylistLogic.firstPerKey(raw) { it.mk + "|" + it.lang }
+                val inCats = if (kind == Kind.MOVIE) base else raw
+                for ((cat, list) in listOf<Pair<String?, List<Item>>>(null to base) + inCats.groupBy { it.group }.map { it.key to it.value }) {
                     val merged = LangMergeLogic.merge(list, { it.mk }, { it.lang }, pref)
                     val rows = BrowseDbLogic.withoutLids(db.rowsOf(kind, cat), hideLids)
-                    val got = BrowseDbLogic.select(rows, kind == Kind.MOVIE, prefLids, BrowseDbLogic.Order.PROVIDER, db.datedBelow(kind))
+                    val got = BrowseDbLogic.select(rows, kind == Kind.MOVIE || cat == null, prefLids, BrowseDbLogic.Order.PROVIDER, db.datedBelow(kind))
                     assertEquals("$seed $kind $cat", merged.map { it.id }, got.map { all[it - 1].id })
                 }
             }

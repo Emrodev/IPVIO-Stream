@@ -11,16 +11,16 @@ package com.ipvio.stream
  */
 object HomeDbLogic {
     /**
-     * The movies or series Home rows work on (`rm` / `rs` of `buildHome`): movies keep the first entry per title and language
-     * ([PlaylistLogic.firstPerKey]), private categories are left out ([private]), one card per title across languages
+     * The movies or series Home rows work on (`rm` / `rs` of `buildHome`): the first entry per title and language
+     * ([PlaylistLogic.firstPerKey]; T-161: series too), private categories are left out ([private]), one card per title across languages
      * ([LangMergeLogic.merge] with [pref]), and with [noAdult] no adult titles. [list] = entries already filtered as the
      * in-memory list (shown languages, parental control, broken titles, ignored categories), in playlist order.
      */
     fun rows(
-        list: List<Item>, movies: Boolean, private: (List<Item>) -> List<Item>, pref: List<String>,
+        list: List<Item>, private: (List<Item>) -> List<Item>, pref: List<String>,
         noAdult: Boolean, isAdult: (Item) -> Boolean
     ): List<Item> {
-        val a = if (movies) PlaylistLogic.firstPerKey(list) { it.mk + "|" + it.lang } else list
+        val a = PlaylistLogic.firstPerKey(list) { it.mk + "|" + it.lang }
         val b = LangMergeLogic.merge(private(a), { it.mk }, { it.lang }, pref)
         return if (noAdult) b.filterNot(isAdult) else b
     }

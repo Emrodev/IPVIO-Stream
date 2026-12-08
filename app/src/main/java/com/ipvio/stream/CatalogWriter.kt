@@ -298,7 +298,7 @@ class CatalogWriter private constructor(
                 }
                 val datedBelow = (CatalogLogic.rankBase(kind, movies) + counts.dated(code)).toInt()
                 for (o in BrowseDbLogic.Order.values()) {
-                    val ids = BrowseDbLogic.select(r, kind == Kind.MOVIE, prefLids, o, datedBelow)
+                    val ids = BrowseDbLogic.select(r, true, prefLids, o, datedBelow)   // whole-kind lists (T-161: series too)
                     var part = 0
                     var from = 0
                     while (from < ids.size || part == 0) {

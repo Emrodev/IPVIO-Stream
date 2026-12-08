@@ -492,7 +492,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: in the database mode Movies and Series > Categories show for each category the number of cards it opens with (one entry per title and language for movies, one card per title across languages, shown languages), counted in the background a few seconds after the start; until then the number of entries of the shown languages. Opening the page never waits for the count. The preview shows the same cards as the category list. In the memory mode nothing changes.
 - Marker: `val shown = DbCats.shown(ctx, cat, kind)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `CatCounts.prefetch(c)   // T-108 (E16): card counts of the categories page in the background (database mode only)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
-- Marker: `fun cardCounts(r: Rows, grp: IntArray, movies: Boolean, prefLids: IntArray): Map<Int, Int>? {` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
+- Marker: `fun cardCounts(r: Rows, grp: IntArray, dropDup: Boolean, prefLids: IntArray): Map<Int, Int>? {` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", step 13.
 - Status: not device tested.
 
@@ -1150,3 +1150,16 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-154 Movie and series titles without language prefixes; the same series in one language is one card (T-161)
+
+- Expected: movies and series named "DE - Title", "BE - Title", "DE ┃ Title", "DE • Title", "EXYU | Title", "[DE] Title" or "Title | DE" show as "Title" on cards, the detail page, search, Continue watching and the player. The same movie that differed only in the prefix form ("DE - Inception", "NL - Inception") is one card (B-038). A series listed in several categories of one language is one card in rows, "All series", genres, Top lists and search, and still appears in each of its categories (T-067); the detail page offers the other entries under "Source", named by their category. Titles that only look like a prefix keep it ("IT - Welcome to Derry" in an English category, "The Office - UK"). Live channel names and category names are unchanged. Ids do not change: favorites, "My list", history, Continue watching and episode progress stay.
+- Marker: `return TitlePrefixLogic.strip(t, lang)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
+- Marker: `SeriesAcc(TitleText.title(cleaned, kd.lang), ` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `val seriesAll = PlaylistLogic.firstPerKey(series0) { it.mk + "|" + it.lang }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (!seen.add(l)) dup[rowid] = true` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
+- Marker: `ids = BrowseDbLogic.select(rows, db.kind == Kind.MOVIE || grp == null, prefLids, order, datedBelow)` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Marker: `val seriesP = mergeGroups(providerGroups(series0))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `DropdownPill("Quelle", names[0], names, 0) { if (it > 0) onOpenItem(versions[it]) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps: see `docs/tasks/T-161-title-prefixes-and-duplicates.md`, section 7.
+- Status: **not device tested**. JVM tests `TitlePrefixLogicTest`, `LangMergeLogicTest`, `BrowseDbLogicTest`, `HomeDbLogicTest` (without the Trakt test) ran here.

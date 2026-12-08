@@ -5,7 +5,8 @@
   (b) Remove language prefixes such as "DE |", "NL |", "BE |" from the shown titles. The request says "NE"; most likely
   "NL" is meant (to be confirmed, question Q1).
 - **Branch:** `claude/titles-duplicates-prefixes` (from `origin/dev`).
-- **Status:** PLAN, waiting for approval. Nothing is implemented.
+- **Status:** T-161a and T-161b implemented (maintainer: "decide yourself and implement it right away", 8 Dec 2026).
+  T-161c not done (see section 9). Not compiled with Gradle, not device tested.
 - **Why a plan first:** visible change for every existing user; touches the playlist parser (protected, CLAUDE.md section 5)
   and the database cache format (section 6).
 - **ID check:** `dev`, every `claude/*` and `test/*` branch and the open pull requests were searched. T-149 to T-158 are
@@ -123,9 +124,9 @@ Result: language versions that differed only in the prefix form merge through th
 
 | File | Change | Reason |
 |---|---|---|
-| `HomeScreen.kt` (`buildHome`) | `firstPerKey(series0) { mk + "|" + lang }` for rows, "All series", genres, Top lists, "Popular"; provider categories are de-duplicated **inside each category only**, so a series stays in every category it is listed in | Cause 2 |
+| `HomeScreen.kt` (`buildHome`) | `firstPerKey(series0) { mk + "|" + lang }` for rows, "All series", genres, Top lists, "Popular"; provider categories keep every entry (as before, T-067), so a series stays in every category it is listed in | Cause 2 |
 | `SearchScreen.kt` | same for series hits | Cause 2 |
-| `HomeDbLogic.kt`, `BrowseDbLogic.kt` (`MergePass`), `CatalogWriter.kt` | `dup` flag also for series (database mode); covered by the schema bump of T-161a | Same result in database mode |
+| `HomeDbLogic.kt`, `BrowseDbLogic.kt` (`MergePass`, `select`, `cardCounts`), `BrowseDb.kt`, `Catalog.kt`, `CatalogWriter.kt` | `dup` flag also for series (database mode); `select` and `cardCounts` take `dropDup`: movies always, series only in the whole-kind list; covered by the schema bump of T-161a | Same result in database mode |
 | `LangVersions.kt` or `LangMergeLogic.kt` | index of same-language series with the same `mk` | So the hidden series stay reachable |
 | `DetailScreen.kt` | series detail: when other series with the same title and language exist, the existing "Source" choice lists them with their category name; picking one opens that series | Nothing becomes unreachable |
 | Tests: `LangMergeLogicTest` (extended), new series dedupe test | two series "Dark" (DE, two categories) → one card in "All", both in their categories; ids unchanged | Section 17 |
@@ -150,8 +151,8 @@ Recommendation: do it only after T-161a and T-161b are tested on a device, and o
 1. Movies and series titled "DE - X", "NL - X", "BE - X", "DE ┃ X", "|DE| X", "[DE] X", "EXYU | X" (codes from the
    confirmed list) show as "X" on cards, the detail page, search, Continue watching and the player title.
 2. "DE - X" and "NL - X" are one card (T-099); the detail page still offers the other language.
-3. A series listed in two categories of the same language is one card in rows, "All series" and search, still appears in
-   each of its categories, and the other one is reachable through "Source" on the detail page (T-161b).
+3. A series listed in two categories of the same language is one card in rows, "All series", genres, Top lists and search,
+   still appears in each of its categories, and the other one is reachable through "Source" on the detail page (T-161b).
 4. Titles that only look like a prefix stay: "IT - Welcome to Derry" in an English category, "Us", "De Lift", "BE" alone.
 5. Ids do not change: favorites, "My list", history, Continue watching, episode progress, downloads and saved source or
    track choices of existing users keep working (JVM test for series ids, device steps below).
@@ -175,7 +176,7 @@ Recommendation: do it only after T-161a and T-161b are tested on a device, and o
   (first character is a letter, separator within the first 7 characters) so large lists do not slow down. To be measured
   with `ParseSpeedLogicTest`.
 
-## 6. Documentation to update with the implementation
+## 6. Documentation updated with the implementation
 
 `CHANGELOG.md` (Unreleased), `docs/BEHAVIOUR-REGISTER.md` (B-154, notes in B-038), `docs/FEATURES.md` (titles),
 `docs/TESTING.md` (new tests), `docs/tasks/WORK_STATE.md`, this file.
@@ -186,8 +187,9 @@ Recommendation: do it only after T-161a and T-161b are tested on a device, and o
 2. Install the build. A playlist with movies named "DE - …", "NL - …" (or the provider's own prefix form).
    Movies: the titles show without the prefix; a movie that exists in DE and NL is one card in the app language.
 3. Open that movie: "Source" lists the other language; both play.
-4. Series listed in two categories of the same language (e.g. "DE | Netflix" and "DE | New"): one card in "All series"
-   and the rows; both categories still list it; the detail page offers the other one under "Source".
+4. Series listed in two categories of the same language (e.g. "DE | Netflix" and "DE | New"): one card in "All series",
+   the rows and search; both categories still list it; the playback options button of the detail page offers the other one under
+   "Source" (named by its category); picking it opens that series.
 5. Step 1 items: the favorite, the "My list" movie and the series progress are still there and resume at the same place.
 6. Search "inception": one hit.
 7. Live TV: channel names look as before (unless Q2).
@@ -195,12 +197,45 @@ Recommendation: do it only after T-161a and T-161b are tested on a device, and o
    the same.
 9. A title like "IT - Welcome to Derry" in an English category keeps its full title.
 
-## 8. Test results
+## 8. Test results (8 Dec 2026, in this environment)
 
-None yet (plan only). JVM tests and a syntax check will run during implementation; Gradle build and device tests are the
-maintainer's (CLAUDE.md section 3).
+- JVM tests, run with the Kotlin compiler bundled in Gradle 8.14.3 and JUnit 4.13.2 on the pure-Kotlin files they need:
+  147 tests passed, 0 failed. New: `TitlePrefixLogicTest` (7). Extended: `LangMergeLogicTest` (+2). Adapted to the new
+  signatures and the series rule: `BrowseDbLogicTest`, `HomeDbLogicTest`. Unchanged and passing: `PlaylistLogicTest`,
+  `SeriesSplitTest`, `SeasonMergeParseTest`, `LangTagLogicTest`, `ParseFastLogicTest`, `CatalogLogicTest`,
+  `CatalogReviewFixesTest`, `CatalogScreensLogicTest`, `CatalogReadLogicTest`, `IndianLangTagTest`, `LangScriptTest`,
+  `MovieSourcesLogicTest`, `PlaylistCacheTest`, `PlaylistCacheAddedTest`, `CatalogAllLangsTest`.
+- **Not run here:** `HomeDbLogicTest.traktPlanWithHitsEqualsPlanOnTheList` (needs `org.json`, which is only on the Android
+  classpath; the rest of `HomeDbLogicTest` ran from a copy without that test), `HebrewLanguageTest` (dictionaries, not
+  touched) and every other test of the project. CI runs the full suite.
+- Speed: `TitleText.title` with the new step on 300,000 titles took 72 to 162 ms on this machine's JVM (about 0.25 µs per
+  title). Not measured on a TV device.
+- Syntax check of the changed Android files (`HomeScreen`, `SearchScreen`, `DetailScreen`, `LangVersions`, `HomeDb`,
+  `BrowseDb`, `Catalog`, `CatalogWriter`): no syntax errors. No type check (no Android SDK).
+- `behaviour-check.sh`: 320 markers, 0 missing. `protected-check.sh origin/dev`: no change in protected identifiers.
+  `english-check.sh origin/dev`: no German word. `ui-check.sh`: no entry over the baseline (same result as on `dev`).
+- Not compiled with Gradle, not device tested.
 
-## 9. Questions for the maintainer
+## 9. Decisions (taken by the assistant on the maintainer's instruction, 8 Dec 2026)
+
+| Question | Decision | Reason |
+|---|---|---|
+| Q1 prefix list | Every code of `LangTagLogic.CODES` plus BE; "NE" read as NL (NE is no language code; "NE \| " was already removed by the generic rule) | Language detection unchanged; BE only as a title prefix |
+| Q2 scope | Movie and series titles only. Live channel and category names unchanged | Channel names feed EPG, Sports Hub matching and search; category names are keys and folders (T-139) |
+| Q3 tag at the end | " \| XX" removed for every known code; " - XX" only in the item's own language; US, USA, UK, GB never at the end | They tell shows apart ("The Office - UK") |
+| Q4 year | T-161c not done | Two different titles (remake without year) would share a card; first see whether duplicates remain after a and b |
+| Q5 sample | None available; the rules cover all forms found in the code | |
+| Q6 series | One card in the whole lists, "Source" choice on the detail page (category names, existing "Quelle" label, no new text); categories keep every entry | T-067 made each series appear in its category; that stays |
+
+Changes against the plan: series categories are not de-duplicated at all (the plan said "inside each category only"),
+so the memory and the database mode give the same lists and T-067 stays as it was. `BrowseDbLogic.select` and
+`cardCounts` take `dropDup` instead of `movies`; `HomeDbLogic.rows` lost its `movies` parameter.
+
+Known limit: when the first entry of a series or movie is in a private category, its other entries are dropped by the
+"one per title and language" step before the private filter, so the title is missing from "All" (the same as for movies
+before this task).
+
+## 10. Questions for the maintainer (answered in section 9)
 
 - **Q1 – Prefix list.** Which codes should be removed? Proposal: every code in `LangTagLogic.CODES` (list in 1.4) plus
   **BE** (only as a title prefix, not for language detection). "NE" is no language code: is "NL" meant? Any other

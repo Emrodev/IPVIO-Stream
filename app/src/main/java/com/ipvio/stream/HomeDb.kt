@@ -77,7 +77,7 @@ internal object HomeDb {
         val pref = LangVersions.pref()
         val priv: (List<Item>) -> List<Item> = { PrivateCats.filter(it) }
         val adult: (Item) -> Boolean = { ParentalLogic.isAdult(it.group, it.title) }
-        fun rows(l: List<Item>, kind: Kind) = HomeDbLogic.rows(l.filter { it.kind == kind }, kind == Kind.MOVIE, priv, pref, noAdult, adult)
+        fun rows(l: List<Item>, kind: Kind) = HomeDbLogic.rows(l.filter { it.kind == kind }, priv, pref, noAdult, adult)
         // Top lists: only titles with metadata can be in them; their whole groups are read
         val keys = MetaRepo.knownKeys()
         val withMeta = cat.byMks(keys).filter(shown)

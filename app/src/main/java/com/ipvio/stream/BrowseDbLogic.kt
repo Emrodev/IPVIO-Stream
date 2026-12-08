@@ -8,7 +8,8 @@ package com.ipvio.stream
  * 1. **Id read** ([idsSql]): one query per opened list and per sort, only small numbers from the covering index
  *    `item_kgo` (row number, title group, newest rank, merge group, language, duplicate flag). No title text is read.
  * 2. **Selection** ([select]): the same steps the old path does on the in-memory list, on these numbers:
- *    movies keep the first entry per title and language in playlist order (`PlaylistLogic.firstPerKey`, flag `dup`),
+ *    movies keep the first entry per title and language in playlist order (`PlaylistLogic.firstPerKey`, flag `dup`; T-161:
+ *    series too in the whole-kind lists, not inside a category),
  *    then one card per title across languages (T-099, `LangMergeLogic.merge`), then the sort.
  * 3. **Pages** of [PAGE] cards are read by row number when the focus comes near them ([pagesFor]) and kept in a small cache
  *    ([evict]); the cards are the same [Item]s as on the old path (episodes included, so series cards show their seasons).
@@ -78,7 +79,8 @@ object BrowseDbLogic {
 
     /**
      * The row numbers of the list in display order.
-     * - [movies]: drop later entries of the same title and language (`dup`), as the old path does for movies only.
+     * - [dropDup]: drop later entries of the same title and language (`dup`), as the old path does for movies, and since
+     *   T-161 for series in the whole-kind lists ("All series"); a series category keeps every entry (T-067).
      * - One card per title across languages: for a title with versions in several languages the first language of
      *   [prefLids] that has a version, otherwise the language of the version first in playlist order (lowest row number);
      *   every entry in that language stays, the other languages are dropped (`LangMergeLogic.merge`).
@@ -87,9 +89,9 @@ object BrowseDbLogic {
      *   title has a date (a row is dated when its newest rank is below [datedBelow]), otherwise reverse playlist order
      *   (`RecentSortLogic.newestFirst`).
      */
-    fun select(r: Rows, movies: Boolean, prefLids: IntArray, order: Order, datedBelow: Int): IntArray {
+    fun select(r: Rows, dropDup: Boolean, prefLids: IntArray, order: Order, datedBelow: Int): IntArray {
         val n = r.size
-        val keep = BooleanArray(n) { !(movies && r.dup[it]) }
+        val keep = BooleanArray(n) { !(dropDup && r.dup[it]) }
         // merge groups: number of the lowest row, its language, more than one language, best preferred language
         var maxMk = 0
         for (i in 0 until n) if (r.mkid[i] > maxMk) maxMk = r.mkid[i]
@@ -143,11 +145,11 @@ object BrowseDbLogic {
 
     /**
      * E16: the number of cards each category shows, the same as `select(rows of the category).size` (old path: the
-     * category's list after "one entry per title and language" for movies and "one card per title across languages"):
+     * category's list after "one entry per title and language" for movies ([dropDup]) and "one card per title across languages"):
      * [grp] = category of each row of [r]. Rows of hidden languages must already be left out ([withoutLids]). Null when the
      * numbers do not fit the packed sort key (more than 524,287 categories or 4,194,303 rows or merge groups).
      */
-    fun cardCounts(r: Rows, grp: IntArray, movies: Boolean, prefLids: IntArray): Map<Int, Int>? {
+    fun cardCounts(r: Rows, grp: IntArray, dropDup: Boolean, prefLids: IntArray): Map<Int, Int>? {
         val n = r.size
         if (n == 0) return emptyMap()
         val keys = LongArray(n)
@@ -168,7 +170,7 @@ object BrowseDbLogic {
             val mk = ((gm and ((1L shl 22) - 1))).toInt()
             for (k in a until b) {
                 val i = (keys[k] and ((1L shl 22) - 1)).toInt()
-                if (movies && r.dup[i]) continue
+                if (dropDup && r.dup[i]) continue
                 val l = r.lid[i]
                 if (kept == 0) firstLid = l else if (l != firstLid) multi = true
                 kept++
@@ -181,12 +183,12 @@ object BrowseDbLogic {
                     var chosen = if (pref != Int.MAX_VALUE) prefLids[pref] else 0
                     if (chosen == 0) for (k in a until b) {
                         val i = (keys[k] and ((1L shl 22) - 1)).toInt()
-                        if (!(movies && r.dup[i]) && r.rowid[i] == minRow) chosen = r.lid[i]
+                        if (!(dropDup && r.dup[i]) && r.rowid[i] == minRow) chosen = r.lid[i]
                     }
                     var c = 0
                     for (k in a until b) {
                         val i = (keys[k] and ((1L shl 22) - 1)).toInt()
-                        if (!(movies && r.dup[i]) && r.lid[i] == chosen) c++
+                        if (!(dropDup && r.dup[i]) && r.lid[i] == chosen) c++
                     }
                     c
                 } else kept
@@ -247,7 +249,8 @@ object BrowseDbLogic {
     /**
      * Writer pass for `mkid`, `lid` and `dup`, fed with the movies and series ordered by kind, `merge_key`, row number
      * ([MERGE_PASS_SQL]). Same `merge_key` and kind = same merge group (`Item.mk`); a movie whose language already
-     * appeared earlier in its group is a duplicate (`PlaylistLogic.firstPerKey` with `mk + "|" + lang`).
+     * appeared earlier in its group is a duplicate (`PlaylistLogic.firstPerKey` with `mk + "|" + lang`), and since T-161 a
+     * series too: the whole-kind series lists use the flag, series categories do not ([select] with `dropDup`).
      * Language numbers start at 1 in the order first seen ([langs]).
      */
     class MergePass(rows: Int) {
@@ -265,7 +268,7 @@ object BrowseDbLogic {
             if (kind != lastKind || mergeKey != lastKey) { groups++; lastKind = kind; lastKey = mergeKey; seen.clear() }
             mkid[rowid] = groups
             lid[rowid] = l
-            if (!seen.add(l) && kind == CatalogLogic.kindCode(Kind.MOVIE)) dup[rowid] = true
+            if (!seen.add(l)) dup[rowid] = true
         }
     }
 

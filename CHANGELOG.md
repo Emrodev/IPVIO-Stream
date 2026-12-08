@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Movies and series (T-161, B-154): language prefixes are removed from the shown titles also when the provider writes them with a dash ("DE - Title", "BE - Title"), with other bar or dot characters ("DE ┃ Title", "DE • Title"), with a four-letter code ("EXYU | Title") or at the end ("Title | DE"). Before, such a title kept its prefix, and the same movie in two languages showed as two cards. A series listed in several categories of one language is now one card in "All series", the rows and search, like movies, and still appears in each of its categories; the detail page lists the other entries under "Source". Live channel names and category names are unchanged; favorites, history and progress keep working (ids unchanged). The playlist database is rebuilt once after the update. Not compiled, not device tested
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 
 ## 1.5.6 (versionCode 22)

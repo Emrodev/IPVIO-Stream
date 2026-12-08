@@ -64,6 +64,39 @@ object LangMergeLogic {
         return out
     }
 
+    /**
+     * T-161: entries that share key and language with at least one other entry: key + "|" + language → all of them in list
+     * order. The lists show the first one ([PlaylistLogic.firstPerKey]); the detail page offers the others. Groups of one
+     * entry are not stored (memory).
+     */
+    fun <T> twins(list: List<T>, key: (T) -> String, lang: (T) -> String): Map<String, List<T>> {
+        val first = HashMap<String, Any>(list.size)
+        for (x in list) {
+            val k = key(x) + "|" + lang(x)
+            when (val cur = first[k]) {
+                null -> first[k] = x as Any
+                is ArrayList<*> -> @Suppress("UNCHECKED_CAST") (cur as ArrayList<T>).add(x)
+                else -> @Suppress("UNCHECKED_CAST") first.put(k, arrayListOf(cur as T, x))
+            }
+        }
+        val out = HashMap<String, List<T>>()
+        for ((k, v) in first) if (v is ArrayList<*>) @Suppress("UNCHECKED_CAST") out.put(k, v as List<T>)
+        return out
+    }
+
+    /**
+     * T-161: names for the "Source" choice of a series from the category names of its entries; a name used more than once
+     * gets its position (" · 2"), so every choice can be told apart. An empty category name becomes the position alone.
+     */
+    fun sourceLabels(groups: List<String>): List<String> = groups.mapIndexed { n, g ->
+        val name = g.trim()
+        when {
+            name.isEmpty() -> "${n + 1}"
+            groups.count { it.trim() == name } > 1 -> "$name · ${n + 1}"
+            else -> name
+        }
+    }
+
     /** Preferred languages for the shown version: the app language. */
     fun pref(appLang: String): List<String> = listOf(appLang)
 }

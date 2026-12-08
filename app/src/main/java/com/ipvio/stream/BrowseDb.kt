@@ -127,7 +127,8 @@ internal object BrowseDb {
                 val pref = LangVersions.pref().mapNotNull { cat.langIds[it] }
                 val prefLids = (listOfNotNull(langId) + pref).toIntArray()
                 val datedBelow = (CatalogLogic.rankBase(db.kind, cat.count(Kind.MOVIE)) + cat.counts.dated(db.kind)).toInt()
-                ids = BrowseDbLogic.select(rows, db.kind == Kind.MOVIE, prefLids, order, datedBelow)
+                // T-161: movies always, series only in the whole-kind list (a series category keeps every entry, T-067)
+                ids = BrowseDbLogic.select(rows, db.kind == Kind.MOVIE || grp == null, prefLids, order, datedBelow)
                 if (dbMode && langId != null) ids = BrowseDbLogic.onlyLang(rows, ids, langId)
             }
             // E14: filters and TMDB sorts in one pass over the cards (database mode only)
