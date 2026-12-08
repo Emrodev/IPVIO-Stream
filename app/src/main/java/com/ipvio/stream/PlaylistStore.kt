@@ -524,25 +524,80 @@ object PlaylistStore {
         val p = prefs(c)
         // Prefers the encrypted version; the old plain-text version is adopted and replaced on first start.
         val enc = p.getString("lists_enc", null)
-        val dec = if (enc != null) Secrets.decrypt(enc) else null
+        // T-158: a key that fails for a moment gets two more tries before the list counts as unreadable
+        val dec = if (enc != null) decryptAtStart(enc) else null
         // #112: the saved list exists but cannot be decrypted (e.g. the key was lost). It is kept, see persist()
-        if (enc != null && dec == null) { unreadable = true; Diag.report("The saved playlist list could not be decrypted") }
-        val json = dec ?: p.getString("lists", "[]")
-        try {
-            val a = JSONArray(json)
-            for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                lists.add(PL(o.getString("name"), o.getString("url")))
-            }
-        } catch (e: Exception) {
-        }
+        if (enc != null && dec == null) { unreadable = true; startToken = enc; Diag.report("The saved playlist list could not be decrypted") }
+        val (saved, skipped) = parseLists(dec ?: p.getString("lists", "[]") ?: "[]")
+        lists.addAll(saved)
+        // T-158: one damaged entry no longer drops the entries after it
+        if (skipped > 0) Diag.report("Saved playlist list: $skipped entries could not be read")
         val old = p.getString("url", null)
         if (lists.isEmpty() && old != null) lists.add(PL(hostOf(old), old))
+        // T-158: kept lists that can be read again add their missing playlists (each kept list once)
+        val kept = PlaylistKeepLogic.decode(p.getString(KEPT_LISTS, null))
+        val (stillKept, recovered) = recoverKept(kept)
         active = p.getInt("active", 0).coerceIn(0, maxOf(lists.size - 1, 0))
         multi = MultiLogic.decodeKeys(p.getString("multi", null))
         initHealth(c)
         syncFailover(c)
-        if (enc == null && lists.isNotEmpty()) persist(c)   // taking over the old plaintext list (after "active" is set)
+        if (recovered) persist(c, stillKept)
+        else if (enc == null && lists.isNotEmpty()) persist(c)   // taking over the old plaintext list (after "active" is set)
+    }
+
+    /**
+     * #112 / T-158: preference with the saved lists that could not be read (one token per line, see [PlaylistKeepLogic]).
+     * The name is the one T-027 used for its single copy, so a copy kept by an older version is read too.
+     */
+    private const val KEPT_LISTS = "lists_enc_unreadable"
+
+    /** T-158: the saved list that could not be read at start. It is kept before the first save overwrites it. */
+    @Volatile private var startToken: String? = null
+
+    private fun decryptAtStart(token: String): String? {
+        Secrets.decrypt(token)?.let { return it }
+        for (wait in PlaylistKeepLogic.START_RETRY_WAITS_MS) {
+            try { Thread.sleep(wait) } catch (e: InterruptedException) { return null }
+            Secrets.decrypt(token)?.let { return it }
+        }
+        return null
+    }
+
+    /** Saved list JSON to entries; returns the entries and the number of entries that could not be read. */
+    private fun parseLists(json: String): Pair<List<PL>, Int> {
+        val a = try { JSONArray(json) } catch (e: Exception) { return Pair(emptyList(), 1) }
+        val out = ArrayList<PL>(a.length())
+        var skipped = 0
+        for (i in 0 until a.length()) {
+            try {
+                val o = a.getJSONObject(i)
+                out.add(PL(o.getString("name"), o.getString("url")))
+            } catch (e: Exception) { skipped++ }
+        }
+        return Pair(out, skipped)
+    }
+
+    /**
+     * T-158: tries the kept lists again. A list that can be read adds its playlists that are not in [lists] yet and is
+     * no longer kept (so a playlist deleted later does not come back; damaged entries in it cannot be read anyway).
+     * Returns the tokens that stay kept and whether any list was read.
+     */
+    private fun recoverKept(kept: List<String>): Pair<List<String>, Boolean> {
+        if (kept.isEmpty()) return Pair(kept, false)
+        val still = ArrayList<String>()
+        var read = 0
+        var added = 0
+        for (t in kept) {
+            val dec = Secrets.decrypt(t)
+            if (dec == null) { still.add(t); continue }
+            val miss = PlaylistKeepLogic.missing(lists.toList(), parseLists(dec).first) { it.url }
+            lists.addAll(miss)
+            added += miss.size
+            read++
+        }
+        if (read == 0) return Pair(kept, false)
+        Diag.note(PlaylistKeepLogic.recoveredLine(read, added, still.size))
+        return Pair(still, true)
     }
 
     /** Delete leftovers of aborted downloads older than two days (a raw file can be over 200 MB). */
@@ -555,16 +610,28 @@ object PlaylistStore {
         }
     }
 
-    private fun persist(c: Context) {
+    /** [keptNow]: the kept lists after a recovery in [ensureOnce]; null = read them from the preferences. */
+    private fun persist(c: Context, keptNow: List<String>? = null) {
+        val p = prefs(c)
+        // #112 / T-158: never replace a saved list that could not be read without keeping it. The list that failed at
+        // start is kept even when the key works again now (before, that case overwrote it for good).
+        val prev = p.getString("lists_enc", null)
+        var kept = keptNow ?: PlaylistKeepLogic.decode(p.getString(KEPT_LISTS, null))
+        val prevReadable = prev != null && prev != startToken && Secrets.decrypt(prev) != null
+        if (PlaylistKeepLogic.mustKeep(prev, startToken, prevReadable)) kept = PlaylistKeepLogic.add(kept, prev!!)
+        // T-158: while the start read failed, every save first tries the kept lists again (the key may work by now)
+        if (unreadable && keptNow == null) {
+            val (still, recovered) = recoverKept(kept)
+            if (recovered) { kept = still; if (startToken !in still) unreadable = false }
+        }
         val a = JSONArray()
         for (l in lists) a.put(JSONObject().put("name", l.name).put("url", l.url))
-        val e = prefs(c).edit().putInt("active", active).putString("multi", MultiLogic.encodeKeys(multi)).remove("url")
+        val e = p.edit().putInt("active", active).putString("multi", MultiLogic.encodeKeys(multi)).remove("url")
         val token = Secrets.encrypt(a.toString())
-        // #112: never replace an unreadable saved list without keeping it (the link and login may still be recoverable)
-        val prev = prefs(c).getString("lists_enc", null)
-        if (prev != null && Secrets.decrypt(prev) == null && !prefs(c).contains("lists_enc_unreadable")) e.putString("lists_enc_unreadable", prev)
         if (token != null) e.putString("lists_enc", token).remove("lists")
         else e.putString("lists", a.toString()).remove("lists_enc")
+        val keptValue = PlaylistKeepLogic.encode(kept)
+        if (keptValue != null) e.putString(KEPT_LISTS, keptValue) else e.remove(KEPT_LISTS)
         e.apply()
     }
 
