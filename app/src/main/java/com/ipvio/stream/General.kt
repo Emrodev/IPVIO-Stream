@@ -24,6 +24,8 @@ object General {
     /** Resume the last watched movie / series at start at the remembered position. */
     var resumeVod by mutableStateOf(false)
     var confirmExit by mutableStateOf(true)
+    /** T-160c: action per colour key, press and hold (8 slots, see [ColourKeyLogic]); stored as "colour_keys". */
+    var colourKeys by mutableStateOf(ColourKeyLogic.DEFAULTS)
     /** #95: keep the screen awake while the app is open, not only during playback (default off = as before). */
     var keepAwakeBrowse by mutableStateOf(false)
     /** Detail page: the trailer starts behind the header after 2 s, like Prime Video (default on). */
@@ -132,6 +134,7 @@ object General {
         resumeLive = p.getBoolean("resume_live", false)
         resumeVod = p.getBoolean("resume_vod", false)
         confirmExit = p.getBoolean("confirm_exit", true)
+        colourKeys = ColourKeyLogic.parse(p.getString("colour_keys", null))
         keepAwakeBrowse = p.getBoolean("keep_awake_browse", false)
         trailerPreview = p.getBoolean("trailer_preview", true)
         // T-103: on unless switched off (before: off unless switched on). A stored choice stays; "Weak device" has no
@@ -181,6 +184,10 @@ object General {
     }
 
     fun setAutoStart(c: Context, v: Boolean) { autoStart = v; prefs(c).edit().putBoolean("auto_start", v).apply() }
+    fun setColourKey(c: Context, slot: Int, a: ColourKeyLogic.Action) {
+        colourKeys = ColourKeyLogic.with(colourKeys, slot, a)
+        prefs(c).edit().putString("colour_keys", ColourKeyLogic.write(colourKeys)).apply()
+    }
     fun setStartTab(c: Context, v: Int) { startTab = v.coerceIn(0, 4); prefs(c).edit().putInt("start_tab", startTab).apply() }
     fun setResumeLive(c: Context, v: Boolean) { resumeLive = v; prefs(c).edit().putBoolean("resume_live", v).apply() }
     fun setResumeVod(c: Context, v: Boolean) { resumeVod = v; prefs(c).edit().putBoolean("resume_vod", v).apply() }

@@ -1,3 +1,7 @@
+## UPDATE 2026-12-08 (3) - T-160 phone remote (issue #245) implemented
+
+Branch `claude/issue-245-phone-remote-tabs` (from `dev`). Plan approved by the maintainer, then implemented in one go: three tabs and new look of `/r` (B-150), D-pad and key route `key` (B-151), browsing with posters `browse`/`info` (B-152), colour keys on press and hold with Settings > General > "Color keys" (B-153). Details, file list and checks: `docs/tasks/T-160-phone-remote-tabs-dpad-colour-keys.md`. Not compiled, JVM tests not run, not device tested; the page was rendered in Chromium with test data. Next free IDs: T-161 (T-159 is PR #256), B-154. Next: CI build and the device tests of B-150 to B-153; then a PR into `dev` when the maintainer asks.
+
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
 ## UPDATE 2026-12-08 – open pull requests reviewed

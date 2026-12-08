@@ -1150,3 +1150,41 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-150 Phone remote page: three tabs and a new look (T-160a)
+
+- Expected: the phone page (`/r`) has a bottom bar with three tabs: "Remote", "Search" and "Setup". It opens on Search on the first visit and keeps the chosen tab while the page stays open. Search has the search field and the buttons Movies, Series, Live TV, Sport and TV guide, as before. Setup shows the former gear page (Playlists, the three category pages, Import list, Favorite teams, Parental control, App language) plus a link "Stalker portal and more" to the import page. The gear button in the header is gone. The player strip (-30 s, -10 s, +10 s, +30 s, Stop) and the "now playing" line moved into the Remote tab. Look: dark navy, white for the chosen tab and pressed keys, green only for small signals and the one main button; light with the phone's light theme. No emoji. The routes (`/r`) and every existing api name and parameter are unchanged.
+- Marker: `<nav id="nav">` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `val TABS = listOf("r" to "Fernbedienung", "s" to "Suche", "u" to "Einrichtung")` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `function settings(){head(L.set,null);` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): 1. Scan the QR code of the phone remote: the page opens on Search. 2. Search a title and start it: it plays on the TV. 3. Open Setup: every former settings page works; the "Stalker portal and more" row opens the import page. 4. Open Remote: -10 s, +30 s and Stop act on the running player. 5. Switch the phone to the light theme: all three tabs are readable. 6. Reload the page: the last tab is shown again.
+- Status: not device tested. Rendered in a desktop browser with test data (dark and light, 390 px wide); no build here.
+
+### B-151 Phone remote: D-pad, Back, Play/Pause, channel keys, Mute and area buttons (T-160b)
+
+- Expected: in the Remote tab the round D-pad moves the focus on the TV like the real remote; OK selects; holding an arrow repeats (first repeat after 450 ms, then every 160 ms). Back goes back one step, Play/Pause, CH+ and CH- act like the same keys of the remote, Mute switches the sound off and on, VOL+ and VOL- change the volume. The buttons Live TV, TV guide, Movies and Series open that area (TV guide = last channel with the guide, as in the menu). The keys reach only IPVIO Stream and only while it is in front; otherwise the phone shows "The app is not open on the TV.". Wrong or missing access code: nothing happens (as for every phone call). More than about 12 keys per second are dropped.
+- Marker: `"key" -> key(q)` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `RemoteNav.attach(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `fun inject(a: Activity, code: Int, repeat: Int = 0): Boolean` in `app/src/main/java/com/ipvio/stream/RemoteNav.kt`
+- Test steps (**not device tested**, Fire TV and a Google TV with Android 14 or newer): 1. Home: Right, Down, OK on the phone: the focus moves and the title opens; Back closes it. 2. Hold Down in a long list: it scrolls. 3. Settings: open a page with the D-pad and leave it with Back. 4. Live channel: CH+ and CH- switch the channel, Play/Pause pauses, Mute mutes. 5. Live TV, TV guide, Movies, Series open the area, also from the player. 6. Home key on the TV, then any key on the phone: nothing happens, the phone shows the note. 7. Repeat 1 and 3 on Android 16 if available (Back with predictive back).
+- Status: not device tested. Unverified: whether every screen reacts to injected keys like to the real remote; Back on Android 16 and newer.
+
+### B-152 Phone remote: browse movies and series with posters, rating and description (T-160d)
+
+- Expected: in Search, Movies and Series without a search text show a "Continue watching" row with posters and progress, the categories as chips with their counts and a poster grid of the chosen category with year and rating; "Load more" adds the next titles. Search results of movies and series show the same cards. Tapping a card opens a sheet with backdrop, poster, title, year, rating, runtime, genres and description, and a main button: "Play on TV" (or "Continue watching" with the progress) for movies; "Continue watching" with season and episode plus "Episodes" for started series, "Episodes" for the others. Private and ignored categories, adult titles (with the adult filter on) and hidden languages do not appear. Works in the memory and the database mode. Live channels show their logo in the list.
+- Marker: `"browse" -> {` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `fun info(c: Context, id: String): String?` in `app/src/main/java/com/ipvio/stream/RemoteBrowse.kt`
+- Marker: `private const val IMG_REMOTE = "data: http: https:"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `function browseView(){` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): 1. Search > Movies with an empty field: categories and posters appear; scroll down and tap "Load more". 2. Tap a poster: the sheet shows the description (with a TMDB key or an Xtream provider); "Play on TV" starts it. 3. Series: tap one, "Episodes", start an episode. 4. Search "matrix": the results show posters. 5. Turn on the adult filter: adult categories are gone from the chips. 6. Without a TMDB key and with an M3U list: the cards show the playlist picture or the title, the sheet says "No description available.".
+- Status: not device tested. Without a TMDB key and without provider info only the playlist picture and no description are shown.
+
+### B-153 Color keys: shortcuts on press and hold, on the remote and on the phone (T-160c)
+
+- Expected: Settings > General > "Color keys" sets one action for each of the red, green, yellow and blue keys on press and one on hold (longer than 0.6 s). Defaults: red = Last channel / hold Continue watching, green = Favorites / My list, yellow = Search / Sports, blue = TV guide / Mute. Other actions: History, Live TV, Movies, Series, Start page, Phone remote, Surprise me (a random movie of the list, with the same filters), None. The same action runs from a TV remote with colour keys and from the colour keys in the phone's Remote tab, which show the press action and "Hold: …" under each key. Last channel zaps back in the player on a live channel (like the 0 key) and starts the last watched channel elsewhere. Press and hold never both run. A key whose both actions are "None" is passed on as before. The choice is stored as one new key `colour_keys` in `ipvio_general` and travels with the backup.
+- Marker: `val colour = RemoteNav.colourOf(event.keyCode)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `private fun ColourKeysSection(ctx: Context)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `colourKeys = ColourKeyLogic.parse(p.getString("colour_keys", null))` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `"ckeys" -> RemoteLogic.colourKeys(General.colourKeys.map { it.id })` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Test steps (**not device tested**): 1. Settings > General > Color keys: set red hold = Surprise me; restart the app: the choice is still there. 2. Phone Remote tab: the labels under the keys match. 3. Phone: red tap on a live channel switches back to the previous channel; red hold opens a random movie. 4. Remote with colour keys (Android TV / Google TV): same as 3. 5. Set blue press and hold to None: blue does nothing. 6. Backup, change a key, restore: the stored choice comes back.
+- Status: not device tested. Unverified: which remotes send the colour key codes (most Fire TV remotes have no colour keys).

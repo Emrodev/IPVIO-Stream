@@ -52,11 +52,62 @@ class RemoteLogicTest {
     @Test fun page_has_settings_and_sport_calls_issues_17_to_21() {
         for (li in listOf(0, 1, 9)) {
             val p = RemoteLogic.page(li)
-            for (a in listOf("'pls'", "'vcats'", "'vmove'", "'vhide'", "'adultset'", "'setlang'", "'sport'", "'steams'", "'stfav'", "'spin'", "'swatch'", "id=\"gear\"", "data-k=\"sp\""))
+            for (a in listOf("'pls'", "'vcats'", "'vmove'", "'vhide'", "'adultset'", "'setlang'", "'sport'", "'steams'", "'stfav'", "'spin'", "'swatch'", "data-p=\"u\"", "data-k=\"sp\""))
                 assertTrue("$li $a", p.contains(a))
             // Issue 17: the list import is no longer a row under the Live TV categories
             assertFalse(p.contains("list.appendChild(row(L.imp,null,null,importList))"))
         }
+    }
+
+    // T-160: three tabs, remote keys, browsing and colour keys
+
+    @Test fun page_has_three_tabs_and_keeps_the_existing_parts() {
+        assertEquals(listOf("r", "s", "u"), RemoteLogic.TABS.map { it.first })
+        assertEquals("s", RemoteLogic.DEFAULT_TAB)
+        for (li in listOf(0, 1, 9)) {
+            val p = RemoteLogic.page(li)
+            for (a in listOf("<nav id=\"nav\">", "data-p=\"r\"", "data-p=\"s\"", "data-p=\"u\"", "id=\"tabs\"", "id=\"btns\"", "function settings()",
+                "@media (prefers-color-scheme: light)", "'key'", "'browse'", "'info'", "'ckeys'", "data-key=\"up\"", "data-key=\"ok\"",
+                "data-key=\"back\"", "data-key=\"playpause\"", "data-key=\"chup\"", "data-key=\"mute\"", "data-key=\"red\"", "data-key=\"blue\"",
+                "data-key=\"live\"", "data-key=\"guide\"", "data-c=\"skip\"", "data-c=\"stop\"", "data-c=\"vol\""))
+                assertTrue("$li $a", p.contains(a))
+            // The gear moved into the Setup tab; no emoji or text arrows as icons
+            assertFalse(p.contains("id=\"gear\""))
+            for (g in listOf("&#9881;", "\u2605", "\u2606", "'< '")) assertFalse("$li $g", p.contains(g))
+        }
+        assertTrue(RemoteLogic.page(0).contains(">Einrichtung<"))
+        assertTrue(RemoteLogic.page(1).contains(">Setup<"))
+        assertTrue(RemoteLogic.page(1).contains(">Remote<"))
+    }
+
+    @Test fun item_json_adds_poster_and_rating_only_when_known() {
+        assertEquals("{\"id\":\"x\",\"t\":\"T\",\"y\":0,\"q\":\"\",\"g\":\"\"}", RemoteLogic.item("x", "T", null, null, ""))
+        assertEquals("{\"id\":\"x\",\"t\":\"T\",\"y\":2020,\"q\":\"\",\"g\":\"G\",\"p\":\"https://i/p.jpg\",\"r\":7.3}",
+            RemoteLogic.item("x", "T", 2020, null, "G", "https://i/p.jpg", 7.25))
+        // Rating 0 or missing and a blank poster are left out
+        assertEquals(RemoteLogic.item("x", "T", null, null, ""), RemoteLogic.item("x", "T", null, null, "", " ", 0.0))
+        assertEquals("8.0", RemoteLogic.oneDecimal(8.0))
+    }
+
+    @Test fun resume_json_adds_the_poster_as_img() {
+        assertEquals("{\"id\":\"a\",\"t\":\"A\",\"k\":\"m\",\"s\":0,\"e\":0,\"p\":50}", RemoteLogic.resume("a", "A", "m", 0, 0, 50))
+        assertEquals("{\"id\":\"a\",\"t\":\"A\",\"k\":\"m\",\"s\":0,\"e\":0,\"p\":50,\"img\":\"u\"}", RemoteLogic.resume("a", "A", "m", 0, 0, 50, "u"))
+    }
+
+    @Test fun browse_page_category_and_info_json() {
+        assertEquals("{\"g\":\"Action \\\"HD\\\"\",\"n\":12}", RemoteLogic.cat("Action \"HD\"", 12))
+        assertEquals("{\"i\":[1,2],\"n\":\"48\"}", RemoteLogic.page(listOf("1", "2"), "48"))
+        assertEquals("{\"i\":[],\"n\":null}", RemoteLogic.page(emptyList(), null))
+        val j = RemoteLogic.info("id1", "Film", "m", 2024, null, "b", "Text\nmore", 8.24, listOf("A", "B", "C", "D", "E"), 120, 150, 0, 0)
+        assertEquals("{\"id\":\"id1\",\"t\":\"Film\",\"k\":\"m\",\"y\":2024,\"p\":\"\",\"b\":\"b\",\"o\":\"Text\\nmore\",\"r\":8.2," +
+            "\"gn\":[\"A\",\"B\",\"C\",\"D\"],\"rt\":120,\"pc\":100,\"s\":0,\"e\":0}", j)
+        assertTrue(RemoteLogic.info("i", "S", "s", 0, null, null, null, null, emptyList(), -5, 0, 2, 3).contains("\"r\":0,\"gn\":[],\"rt\":0,\"pc\":0,\"s\":2,\"e\":3}"))
+    }
+
+    @Test fun colour_keys_json_lists_press_and_hold_per_colour() {
+        assertEquals("{\"red\":[\"last\",\"cont\"],\"green\":[\"favs\",\"mylist\"],\"yellow\":[\"search\",\"sport\"],\"blue\":[\"guide\",\"mute\"]}",
+            RemoteLogic.colourKeys(ColourKeyLogic.DEFAULTS.map { it.id }))
+        assertTrue(RemoteLogic.colourKeys(emptyList()).contains("\"red\":[\"none\",\"none\"]"))
     }
 
     @Test fun game_json() {

@@ -1,6 +1,6 @@
 # T-160 – Phone remote: three tabs, D-pad and colour key shortcuts (issue #245)
 
-Status: **PLAN, second version with the maintainer's answers, waiting for approval to implement.** Nothing is implemented.
+Status: **IMPLEMENTED (8 Dec 2026), not compiled, not device tested.** Approved by the maintainer on 8 Dec 2026 ("all in one go").
 CLAUDE.md sections 5 and 6 apply: phone-remote routes are protected, phone-to-TV control is security-relevant, and a new
 stored setting (step c) changes the storage format.
 
@@ -176,8 +176,9 @@ playlist's poster and no description are shown; the description needs network on
   (the player already does "0 = last channel"; `PlayerScreen.kt` is not changed). Outside the player it starts the last
   watched live channel from `History`.
 - **In the player:** colour keys work everywhere, including the player, because `MainActivity.dispatchKeyEvent` runs
-  first. Exception: while the number entry or a player panel is open, the press goes on to the player as before (nothing
-  handles colour keys there today, verified).
+  first. Nothing handled colour keys before (verified), so nothing is taken away. A key whose press and hold are both
+  "None" is passed on unchanged. (The plan's exception for open player panels was dropped: the activity cannot see the
+  player's panel state without a change to `PlayerScreen.kt`.)
 - **Hold:** a press of at least 600 ms (TV: `repeatCount > 0` or `isLongPress`; phone: touch held 600 ms, sends `hold=1`).
   A short press fires on key up only when no hold fired, so the two never both run.
 
@@ -284,10 +285,46 @@ line for the layout idea from `lennylxx/webos-iptv-player`, `docs/tasks/WORK_STA
 13. Repeat steps 6 to 8 on a Google TV device with Android 14 or newer (Back check).
 14. Make a backup, change a colour key, restore the backup: the stored choice comes back.
 
+## Implementation (8 Dec 2026)
+
+| File | Change |
+|---|---|
+| `RemoteLogic.kt` | New page: tabs, design tokens as CSS custom properties, line icons (`ICONS`), Remote tab, browsing, detail sheet; new JSON builders `cat`, `page`, `info`, `colourKeys`; `item` and `resume` with optional poster and rating |
+| `RemoteKeyLogic.kt` (new) | Key whitelist, repeat clamp, area actions, token-bucket limiter |
+| `ColourKeyLogic.kt` (new) | Actions, defaults, stored string, menu area per action, press/hold tracker |
+| `RemoteNav.kt` (new) | Front activity, key injection with Back fallback, action runner, mute |
+| `RemoteBrowse.kt` (new) | Filters, poster and rating, categories, pages (memory and database mode), detail with an 8 s timeout, "Surprise me" |
+| `RemoteHub.kt` | Api names `key`, `ckeys`, `browse`, `info`; poster and rating in the item JSON |
+| `PhoneImport.kt` | Per-reply CSP image source; `/r` allows `http:` and `https:` images |
+| `MainActivity.kt` | Colour keys in `dispatchKeyEvent`; `RemoteNav.attach/detach` in `onResume/onPause`; runs `RemoteNav.request` in the App composable |
+| `General.kt` | `colourKeys` and `setColourKey` (key `colour_keys` in `ipvio_general`) |
+| `SettingsHub.kt` | Section "Farbtasten" ("Color keys") in General with 8 choice rows |
+| `DictT160.kt` (new), `Lang.kt` | 25 new texts in all 15 languages |
+| Tests | `RemoteLogicTest` (updated: no gear button; new page, JSON tests), `RemoteKeyLogicTest`, `ColourKeyLogicTest` (new) |
+| Docs | `BEHAVIOUR-REGISTER.md` B-150 to B-153, `CHANGELOG.md`, `FEATURES.md`, `SECURITY.md` item 17 |
+
+Design: the visual world is the one in `docs/DESIGN.md` (Impeccable does not find that file by itself, a known setup gap,
+so it was used as the brief). Fonts: the page cannot load web fonts (CSP `default-src 'none'`, local network only), so it
+names Inter and Manrope and falls back to the phone's system font.
+
 ## Test results
 
-None. Plan only. `behaviour-check.sh` and `english-check` run on the plan commits (see the commit reports).
+Run here (8 Dec 2026):
+
+- `node --check` on the page script (Kotlin templates replaced): passes.
+- Page rendered in Chromium (Playwright, 390 x 844, dark and light) against a mock server with test data: Search with
+  Continue watching, category chips and poster grid; Remote tab; Setup; detail sheet. No script errors.
+- Key behaviour in that render: a tap sends one `key` call; holding Down sends the first repeat after 450 ms and then
+  every 160 ms (`r=1..4` in one second); a short red tap sends `k=red`; a red hold sends only `k=red&hold=1`.
+- `behaviour-check.sh`: 327 markers, 0 missing. `protected-check.sh origin/dev`: no change in protected identifiers.
+  `ui-check.sh`: no entry over the baseline. `english-check.sh origin/dev`: only German translation keys in code
+  (`ColourKeyLogic.Action.de`, `RemoteLogic.TABS`), which are the dictionary keys. `pre-release-check.py` section 2:
+  all 25 new texts have a translation in every language.
+
+Not run: Gradle build, JVM tests (`RemoteLogicTest`, `RemoteKeyLogicTest`, `ColourKeyLogicTest`), device tests. A Kotlin
+compiler could not be run in this environment.
 
 ## Status
 
-PLAN (second version, with the maintainer's answers). Waiting for approval to implement T-160a, b, d and c in this order.
+IMPLEMENTED on `claude/issue-245-phone-remote-tabs`. Waits for the CI build, the JVM tests and the device tests in
+B-150 to B-153.

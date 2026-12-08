@@ -669,6 +669,7 @@ private fun GeneralPage(ctx: Context) {
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
+    ColourKeysSection(ctx)
     // Phone/tablet: landscape (the UI is built for the TV)
     if (MobilePrefs.isMobile(ctx)) {
         val act = generateSequence<Context>(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
@@ -678,6 +679,23 @@ private fun GeneralPage(ctx: Context) {
     }
     DnsSection(ctx)
     VpnSection(ctx)
+}
+
+/** T-160c: action of each colour key on press and on hold (TV remotes with colour keys and the phone remote). */
+@Composable
+private fun ColourKeysSection(ctx: Context) {
+    SectionTitle("Farbtasten")
+    Hint("Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Halten heißt: länger als eine halbe Sekunde drücken. Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.")
+    val names = ColourKeyLogic.CHOICES.map { it.de }
+    val labels = listOf(
+        "Rote Taste drücken", "Rote Taste halten", "Grüne Taste drücken", "Grüne Taste halten",
+        "Gelbe Taste drücken", "Gelbe Taste halten", "Blaue Taste drücken", "Blaue Taste halten"
+    )
+    val acts = General.colourKeys
+    for (slot in 0 until ColourKeyLogic.SLOTS) {
+        val sel = ColourKeyLogic.CHOICES.indexOf(acts[slot]).coerceAtLeast(0)
+        SelectRow(labels[slot], names[sel], names, sel) { General.setColourKey(ctx, slot, ColourKeyLogic.CHOICES[it]) }
+    }
 }
 
 internal fun canStartFromBoot(ctx: Context): Boolean =

@@ -87,7 +87,8 @@ object RemoteHub {
         return r
     }
 
-    private fun itemJson(i: Item) = RemoteLogic.item(i.id, i.title, i.year, qualityOf(i), i.group)
+    // T-160d: with poster and rating where the TV knows them (no network per title)
+    private fun itemJson(i: Item) = RemoteLogic.item(i.id, i.title, i.year, qualityOf(i), i.group, RemoteBrowse.poster(i), RemoteBrowse.rating(i))
 
     /** Live channel for the phone: like [itemJson] plus favorite flag and the running show (from the loaded XMLTV, no network). */
     private fun liveJson(i: Item): String {
@@ -140,7 +141,7 @@ object RemoteHub {
                     var s = e.season; var n = e.ep
                     if (it.kind == Kind.SERIES && s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { p -> s = p.first; n = p.second }
                     val pct = if (e.dur > 0) (e.pos * 100 / e.dur).toInt() else 0
-                    RemoteLogic.resume(it.id, it.title, if (it.kind == Kind.SERIES) "s" else "m", s, n, pct)
+                    RemoteLogic.resume(it.id, it.title, if (it.kind == Kind.SERIES) "s" else "m", s, n, pct, RemoteBrowse.poster(it))
                 }.take(LIMIT))
             }
             "cats" -> {
@@ -211,6 +212,21 @@ object RemoteHub {
                 "{\"ok\":true}"
             }
             "ctl" -> control(q["c"].orEmpty(), q["v"].orEmpty())
+            // T-160b: a key of the phone's remote tab (D-pad, Play/Pause, channel, mute, colour and area keys)
+            "key" -> key(q)
+            // T-160c: actions of the colour keys, for the labels on the phone
+            "ckeys" -> RemoteLogic.colourKeys(General.colourKeys.map { it.id })
+            // T-160d: browse movies and series: without "g" the categories, with "g" one page ("o" = cursor)
+            "browse" -> {
+                val c = appCtx ?: return null
+                val kind = RemoteBrowse.kindOf(q["k"]) ?: return null
+                val g = q["g"]
+                if (g == null) RemoteBrowse.categories(c, kind) else RemoteBrowse.page(c, kind, g, q["o"].orEmpty(), ::itemJson)
+            }
+            "info" -> {
+                val c = appCtx ?: return null
+                RemoteBrowse.info(c, q["id"] ?: return null)
+            }
             // Settings and Sports Hub on the phone (issues 17, 18, 20, 21)
             "pls", "plmain", "plren", "pldel", "vcats", "vhide", "vfav", "vmove", "adult", "adultset", "langs", "setlang",
             "sport", "sleagues", "steams", "stfav", "spin", "swatch" -> {
@@ -226,6 +242,28 @@ object RemoteHub {
                 }
             }
             else -> null
+        }
+    }
+
+    private val keyLimit = RemoteKeyLogic.Limiter()
+
+    /**
+     * T-160b: one key from the phone. Only known names; at most about 12 per second. Arrows, OK, Back, Play/Pause and the
+     * channel keys go into the app window like the real remote; the other keys run an action ([RemoteNav.run]).
+     * Nothing happens while the app is not in front (answer "bg").
+     */
+    private fun key(q: Map<String, String>): String? {
+        val k = RemoteKeyLogic.parse(q["k"]) ?: return null
+        if (!keyLimit.allow()) return "{\"ok\":false,\"rate\":true}"
+        val bg = "{\"idle\":true,\"bg\":true}"
+        return onMain(bg) {
+            val a = RemoteNav.current() ?: return@onMain bg
+            when {
+                k.injected -> RemoteNav.press(a, k, RemoteKeyLogic.repeat(q["r"]))
+                k.colour >= 0 -> RemoteNav.run(a, General.colourKeys[ColourKeyLogic.slot(k.colour, q["hold"] == "1")])
+                else -> RemoteKeyLogic.areaAction(k)?.let { RemoteNav.run(a, it) }
+            }
+            "{\"ok\":true}"
         }
     }
 
