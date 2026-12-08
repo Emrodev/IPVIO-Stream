@@ -1,3 +1,7 @@
+## UPDATE 2026-12-08 (5) - issue #209 analysed (branch `claude/issue-209-black-screen-ion-oom`)
+
+T-157 (`docs/tasks/T-157-issue-209-black-screen-after-background.md`): analysis and plan only, no code change. Hypothesis: the paused full player keeps its decoder in the background (`PlayerScreen.kt` observer only pauses). Waiting for approval (player core, CLAUDE.md sections 5 and 6) and for the reporter's answers. Next free task ID: T-158.
+
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
 ## UPDATE 2026-12-08 – open pull requests reviewed
