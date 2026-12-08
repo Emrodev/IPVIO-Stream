@@ -132,6 +132,15 @@ object LangTagLogic {
     /** Abbreviations that are also English words ("IT – Welcome to Derry", "Us - …"): valid only with | : or brackets. */
     private val WORDLIKE = setOf("IT", "US", "AT", "UK", "DE", "ES")
 
+    /** T-161: is [code] (upper case) a known language abbreviation? Used by [TitlePrefixLogic]. */
+    fun isCode(code: String): Boolean = code in CODES
+
+    /** T-161: language of a known abbreviation (upper case), or null. */
+    fun langOfCode(code: String): String? = CODES[code]
+
+    /** T-161: abbreviation that is also an English word ([WORDLIKE]). */
+    fun isWordLike(code: String): Boolean = code in WORDLIKE
+
     private val DASH_TAG = Regex("""^\s*([A-Za-z]{2,4})\s*[-–]\s+""")
 
     /** Removes a language tag with a dash at the start ("EN - Title" → "Title") so title and TMDB search are clean. */

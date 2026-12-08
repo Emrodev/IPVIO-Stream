@@ -12,7 +12,8 @@ import java.io.ByteArrayOutputStream
  */
 object CatalogLogic {
     /** Raised whenever the schema or the meaning of a column changes; an older file is then rebuilt (it is a cache). */
-    const val SCHEMA_VERSION = 4
+    // T-161 (5): titles without language prefixes and series duplicate flags; older files are rebuilt once
+    const val SCHEMA_VERSION = 5
 
     /** Titles per write transaction. */
     const val BATCH = 5_000
