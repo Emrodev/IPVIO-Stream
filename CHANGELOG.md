@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TV shows (T-159, B-149): new sort "Last modified" puts series with new episodes first (Xtream `last_modified`; get.php lists matched by name); offered for TV shows only. The text is drafted in all 15 languages and not reviewed by native speakers
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 
 ## 1.5.6 (versionCode 22)
