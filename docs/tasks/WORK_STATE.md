@@ -1167,3 +1167,7 @@ The full list with test steps is in `docs/tasks/WORK_STATE-history.md`, section 
 
 ## T-109 update (tiles, default on)
 - Done: step 2 as tiles sorted by entries, folder tiles (OK opens, OK held toggles), `choose_content` default on for fresh installs. Texts updated in `DictT109.kt`. Not device tested; CI build pending.
+
+## UPDATE - issue #241, task T-161 (branch `claude/issue-241` from `dev`)
+
+Option A implemented: `DetailScreen.kt` sets `FocusScrollMode.off` for the embedded detail too. CHANGELOG line, B-139 updated, `docs/tasks/T-161-issue-241-embedded-detail-jitter.md`. Checks: behaviour-check 359 markers, 0 missing; protected-check no change; ui-check no new deviation. Not compiled, not device tested. Next: maintainer device test of B-139 steps; issue stays open until the maintainer confirms.

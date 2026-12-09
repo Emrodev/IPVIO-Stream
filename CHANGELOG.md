@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Series detail in the category list (B-139, T-161, issue #241): a series opened from Categories > Series no longer moves the picture while the cursor moves through the header, the seasons and the episodes; the category list above now moves only as far as needed, and it no longer centres the focused row while that detail is open. Not device tested yet
 - Archive (T-154, B-154, issue #231): in the player's Archive panel the Day column can be reached and used with the D-pad on Fire TV, also while the programme is loading; the show list starts at the right show after a day change. Not compiled or device tested.
 - Sports alerts can be switched off per game and per team: the game page has a switch for the game and one for each favourite team in it; Settings > Sports Hub lists the muted items under "Stummgeschaltet" (German key) and turns them back on (issue #130, T-151). Not device tested yet
 - Phone remote (T-160a, B-150, issue #245): the phone page has three tabs, "Remote", "Search" and "Setup", and a new look that matches the app (navy, white for the chosen tab and pressed keys, green only for small signals, line icons instead of symbols, light theme with the phone). The former gear page is the Setup tab, with an extra link to the import page for Stalker portals. The player strip moved into the Remote tab. Routes and existing api names are unchanged. Not compiled or device tested

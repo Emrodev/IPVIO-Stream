@@ -1108,8 +1108,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Expected: a series or movie opened from a category list (embedded detail) no longer jitters when focus moves through the page. The detail page does not scroll itself to the top when the header gets focus, and does not scroll itself to the episodes area when the episodes area gets focus; the list above does the scrolling. The normal series and movie screens are unchanged.
 - Marker: `if (heroFocused && !embedded) repeat(4)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `if (it.hasFocus && !embedded) scope.launch { listState.animateScrollToItem(EP_PANE) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Test steps (**not device tested**, Fire TV): 1. Categories > Series > open a series with several seasons. Move Up and Down through the header, season list and episodes: no jitter. 2. Series tab > open the same series: unchanged.
-- Status: not device tested. Code only; the jitter was seen on the emulator only as movement between frames, not confirmed on a device.
+- Marker: `FocusScrollMode.off = true` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt` (T-161: also for the embedded detail, so the list above is not re-centred on every focus step; the normal series and movie screens were already like this)
+- Test steps (**not device tested**, Fire TV): 1. Categories > Series > open a series with several seasons. Move Up and Down through the header, season list and episodes: no jitter and no jump of the list above. 2. Categories > Movies > open a film: no jump. 3. Series tab > open the same series: unchanged. 4. Leave the detail with Back: the category list scrolls normally again, rows are centred as before.
+- Status: not device tested. Code only (T-161, issue #241). The first fix (the detail page's own scrolls) did not stop the jitter after 1.5.6; the centring rule of the list was the remaining cause (read in the code, unverified on a device).
 
 ### B-140 Settings search also finds single settings and shows the page they are on
 

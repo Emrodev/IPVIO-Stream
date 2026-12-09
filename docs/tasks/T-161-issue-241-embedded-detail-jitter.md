@@ -1,6 +1,6 @@
 # T-161: Series detail inside the category list jitters (issue #241)
 
-**Status:** plan only, not implemented. Waiting for the maintainer's decision (CLAUDE.md sections 6 and 14).
+**Status:** implemented with option A (maintainer approved). Not compiled, not device tested.
 **Issue:** #241, "Series detail inside the category list jumps while moving the cursor (back after 1.5.6)".
 **Behaviour entry:** B-139 (`docs/BEHAVIOUR-REGISTER.md`), status not device tested. No new ID is needed when the fix is decided.
 
@@ -59,6 +59,13 @@ In Categories > Series, a series with several seasons opened inside the category
 
 - `docs/BEHAVIOUR-REGISTER.md`: update B-139 (marker, test result); CHANGELOG line under Unreleased.
 
+## Implementation
+
+- Option A: `DetailScreen.kt` sets `FocusScrollMode.off = true` for the embedded detail too (was: full pages only). Reset in `onDispose` as before.
+- No new logic, so no JVM test. Covered by the device steps in B-139.
+- CHANGELOG line under Unreleased; B-139 updated (marker, test steps, status).
+
 ## Test results
 
-- Checks run in this session: read of the code on `origin/dev` (6ca454d) and of tag `v1.5.6`. No build, no Gradle, no JVM test, no device test (no Android SDK here).
+- Checks run: read of the diff; `grep` for `FocusScrollMode.off` (only `DetailScreen.kt` sets it, `MainActivity.kt` reads it).
+- Not run: Gradle, JVM tests, device tests (no Android SDK or device here).
