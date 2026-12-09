@@ -1215,3 +1215,15 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV, playlist in the database mode; settings > Diagnostics shows "Database mode"): 1. Find a series with at least 3 episodes through the search (not through Continue watching). Play episode 1 for about a minute, press Back: Home and the Series page show the series in Continue watching with the progress bar. 2. Play episode 1 to the end (or seek to the last minute and let it end), with "Next episode automatically" off, then press Back: the series is still in Continue watching and reads "Up next" with episode 2. 3. Same with auto-next on: episode 2 starts, press Back within 20 seconds: the series stays, "Up next" shows episode 2. 4. Restart the app: the entry is still there. 5. Finish the last episode of a short series: the entry is removed. 6. A playlist in the memory mode behaves as in step 2.
 - Status: not device tested.
 
+### B-149 TV shows: sort "Last modified" puts series with new episodes first (T-159)
+
+- Expected: TV shows > Sort offers "Last modified" as the last choice; Movies do not offer it. With it, series whose provider `last_modified` date is newest come first; series without a date follow in the "recently added" order. Works for Xtream API playlists and for get.php lists (matched by name to the provider's series list), and in database mode. The other sort choices keep their positions and their stored values.
+- Marker: `internal const val SORT_LAST_MODIFIED = SeriesModLogic.SORT_INDEX` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `SORT_LAST_MODIFIED -> BrowseDb.Pass(all, { SeriesMod.of(it).toDouble() }, true)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `SORTS.indices.filter { it != SORT_LAST_MODIFIED || browseKind == Kind.SERIES }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `BrowseDbLogic.passBase(sort).takeIf { dbMode }` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Marker: `SeriesMod.save(c, key(u), acct.base, api.seriesMod)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `SeriesMod.fetchByName(c, key(u), XtreamApi(client, uaFor(c, u)), acct)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `const val SORT_INDEX = 9` in `app/src/main/java/com/ipvio/stream/SeriesModLogic.kt`
+- Test steps: 1. Xtream API playlist: TV shows > Sort > "Last modified". Series with recently added episodes are at the top. 2. Movies > Sort: "Last modified" is not offered. 3. Switch back to another sort, leave and come back: the stored sort is the one picked (no shift). 4. Home and Search sorts unchanged. 5. A get.php (M3U from an Xtream panel) playlist: after the list has loaded, the same sort shows dated series first. 6. Switch the app language to English and to one other language: the label is translated. 7. If database mode is on: repeat step 1.
+- Status: step 5 (get.php list from an Xtream panel) device tested by the contributor on Android TV (1.5.5 build). The other steps are not device tested, and nothing is device tested on 1.5.6.
