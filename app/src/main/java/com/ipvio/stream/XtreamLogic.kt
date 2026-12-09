@@ -38,6 +38,27 @@ object XtreamLogic {
 
     private fun qEnc(s: String) = URLEncoder.encode(s, "UTF-8")
 
+    private val GET_PARTS = Regex("""^https?://[^?#]+?/((?:get|player_api)\.php)\?(.*)$""", RegexOption.IGNORE_CASE)
+
+    /**
+     * T-170 (issue #227): the address [url] of an Xtream playlist with a new server, user name and password. The script
+     * (get.php or player_api.php) and every other parameter (type, output ...) stay as they were. Null when [url] is not an
+     * Xtream address or the new values are empty or not a valid server address.
+     */
+    fun withLogin(url: String, host: String, user: String, pass: String): String? {
+        val m = GET_PARTS.find(url.trim()) ?: return null
+        val fresh = PlaylistLogic.xtreamUrl(host, user, pass) ?: return null
+        val newBase = fresh.substringBefore("/get.php?")
+        val q = m.groupValues[2].split('&').joinToString("&") { p ->
+            when (p.substringBefore('=').lowercase()) {
+                "username" -> "username=" + qEnc(user.trim())
+                "password" -> "password=" + qEnc(pass.trim())
+                else -> p
+            }
+        }
+        return newBase + "/" + m.groupValues[1] + "?" + q
+    }
+
     /** Part of a path: as usual with providers unchanged, only special characters are encoded. */
     fun pathPart(s: String): String = if (SAFE.matches(s)) s else URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 

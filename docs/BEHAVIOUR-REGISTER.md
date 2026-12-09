@@ -41,7 +41,9 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `backToCategory()` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `GuideWrapLogic.wrapTarget(catFocusIdx, names.size` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `onFocus = { catFocusIdx = i }, onRight` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
-- Test steps: Live TV, category "Sport", Down, Left. Expect "Sport". Wrap: on the first category press Up, expect the last one; on the last press Down, expect the first. Not device tested.
+- Expected (wrap on special rows, issue #242): the wrap also works when the first row is the playlist chooser (several playlists) and when the last row is the hidden-categories row. Fixed in `LiveTab.kt` (`edgeMod`); not device tested yet.
+- Marker: `val edgeMod = (if (i == 0) Modifier.focusRequester(firstCat) else Modifier)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps: Live TV, category "Sport", Down, Left. Expect "Sport". Wrap: on the first category press Up, expect the last one; on the last press Down, expect the first. Not device tested. With several playlists: on the playlist chooser row press Up, expect the last row; with hidden categories: on the "Hidden" row (English label) press Down, expect the first row. Wrap in the channel list still works.
 
 ### B-004 Search: picking a recent search keeps the focus in the search screen
 
@@ -804,7 +806,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Also (T-140, maintainer decision): the "Check for updates" card of the first start is gone, so nothing covers the QR code or the phone code on step 1. All buttons of the TV screen have one size and the phone card starts at the same height as the left column. Test step: first start without a playlist: no card appears over the phone code; Settings still has "Check for updates automatically".
 - Also (T-140, maintainer request): step 2 keeps the phone card on the right and shows all fields in one column; the eye inside the password field toggles the password (focusable, white round fill); "Advanced" turns into "Simple" while the expert fields are open; Stalker serial number and device IDs sit behind "Advanced". On a device without a file picker, "Restore backup from another device" and "File from device" open a window with the QR code and address of the phone page; the phone main page then links to "Upload backup" (`/restore`, a page that only restores, with the code from the TV; no download of a backup on this screen).
 - Marker: `"GET /restore" -> if (restore != null)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
-- Marker: `private fun EyeToggle(` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `internal fun EyeToggle(` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. Step 2, Xtream: the eye at the right end of the password field shows and hides the password; Right from the field reaches the eye. 2. "Advanced" opens fields and the button reads "Simple"; "Simple" closes them. 3. Stalker: serial number and device IDs only under "Advanced". 4. Step 1, "Restore backup from another device": a window with a QR code; scan it, the phone page shows "Upload backup"; choose a backup JSON, enter the code from the TV: the app restarts with the data. 5. The same with "File from device" (M3U mode): upload a playlist file from the phone. 6. Without Wi-Fi the error text about the missing connection shows instead of the window.
 - Also (T-140, maintainer pick "D" of the button drafts): on the TV Add playlist screen all buttons are `ListButton` rows (dark row, label left, arrow right, minimum height 52 dp). The main action ("Enter manually" in step 1, "Add" in step 2) is filled with the accent colour; focused, it keeps its fill and gets a white ring. All other buttons turn white with dark text when focused. Step 2: "Add" stands alone full width, "Advanced" / "Simple" and "Back" sit side by side below it, "Choose languages" below that when offered.
 - Marker: `fun ListButton(` in `app/src/main/java/com/ipvio/stream/Ui.kt`
@@ -1108,8 +1110,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Expected: a series or movie opened from a category list (embedded detail) no longer jitters when focus moves through the page. The detail page does not scroll itself to the top when the header gets focus, and does not scroll itself to the episodes area when the episodes area gets focus; the list above does the scrolling. The normal series and movie screens are unchanged.
 - Marker: `if (heroFocused && !embedded) repeat(4)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `if (it.hasFocus && !embedded) scope.launch { listState.animateScrollToItem(EP_PANE) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Test steps (**not device tested**, Fire TV): 1. Categories > Series > open a series with several seasons. Move Up and Down through the header, season list and episodes: no jitter. 2. Series tab > open the same series: unchanged.
-- Status: not device tested. Code only; the jitter was seen on the emulator only as movement between frames, not confirmed on a device.
+- Marker: `FocusScrollMode.off = true` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt` (T-161: also for the embedded detail, so the list above is not re-centred on every focus step; the normal series and movie screens were already like this)
+- Test steps (**not device tested**, Fire TV): 1. Categories > Series > open a series with several seasons. Move Up and Down through the header, season list and episodes: no jitter and no jump of the list above. 2. Categories > Movies > open a film: no jump. 3. Series tab > open the same series: unchanged. 4. Leave the detail with Back: the category list scrolls normally again, rows are centred as before.
+- Status: not device tested. Code only (T-161, issue #241). The first fix (the detail page's own scrolls) did not stop the jitter after 1.5.6; the centring rule of the list was the remaining cause (read in the code, unverified on a device).
 
 ### B-140 Settings search also finds single settings and shows the page they are on
 
@@ -1149,7 +1152,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun isMuted(g: SportData.Game) = SportAlertMuteLogic.isMuted(` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Marker: `if (!enabled || isMuted(g)) continue` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Marker: `"Stummgeschaltet"` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
-- Marker: `fun loadT151Texts()` in `app/src/main/java/com/ipvio/stream/DictT151.kt`
+- Marker: `DictT153, DictT151)` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): 1. With a favourite team playing, open its game in the Sports Hub: press "Hinweise zu diesem Spiel: Aus"; the goal and start alerts for that game do not appear. 2. Press it again: the alerts come back. 3. Mute a favourite team from its game page: its games give no alerts; another favourite's game still does. 4. Settings > Sports Hub, alerts section: the muted game and team are listed under "Stummgeschaltet"; switch one on: it disappears from the list and its alerts return. 5. Restart the app: the muted items are still muted. 6. Turn "Hinweise bei Spielen deiner Teams" off and on: the muted items stay muted.
 - Status: not device tested. Logic covered by `SportAlertMuteLogicTest` (not run here, no Kotlin compiler in this environment). The new texts are translated into all 15 app languages in `DictT151.kt` (T-151); the translations still need a native speaker's review (queue D3).
 
@@ -1312,6 +1315,94 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun genres(i: Item): List<String>` in `app/src/main/java/com/ipvio/stream/RemoteBrowse.kt`
 - Test steps (**not device tested**): 1. Search "the" in Movies. 2. Sort "Top rated", rating "7+", year "2010-2019", a category: the list shrinks accordingly. 3. Genre, Country and Language choices appear and narrow the list like the same filters on the TV. 4. "Reset filters": the full list returns. 5. Live TV: sort and category only.
 
+### B-163 A failed start refresh does not count as the day's refresh (T-172, issue #233)
+
+- Expected: when the planned refresh at the app start cannot download the playlist (no network, server down) and only the stored list is shown, the day is not marked as refreshed. The next start (or the hourly background job) tries again. A successful download marks the refresh as before.
+- Marker: `StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): 1. Refresh plan daily at 04:00. Network off, start the app after 04:00: the stored list shows. 2. Close the app, network on, start again: the list is refreshed at this start. 3. Start once more right after: no download.
+### B-164 Live TV: long press on OK jumps to the last watched channel (T-173, issue #239)
+
+- Expected: while a live channel plays with nothing open (no controls, menu, channel list, guide or typed number), holding OK for the system's long-press time and releasing it switches to the last watched channel. Holding OK again switches back (toggle). A short press on OK opens the controls as before. With no previous channel nothing happens. Not in Boomer mode, not for movies, series or archive playback.
+- Marker: `LongOkLogic.jumpOnRelease(okArmed, okLong)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `fun jumpOnRelease(` in `app/src/main/java/com/ipvio/stream/LongOkLogic.kt`
+- Test steps (**not device tested**, Fire TV and Google TV remote): 1. Watch channel X, then channel Y. Hold OK on Y, release: X plays. Hold OK again: Y plays. 2. Short press OK: the controls open as before. 3. First channel after the start (no previous): holding OK does nothing. 4. Channel list, menu or guide open: holding OK does nothing new. 5. Movie: holding OK does not change anything. 6. Check that the controls do not stay open after the jump and that no button of the controls fires on release.
+### B-165 M3U: a title with commas stays whole (T-175, issue #255)
+
+- Expected: in an M3U list the title of a movie or a live channel is the text after the first comma outside quoted attributes, so "Twilight, chapitre 2 : Tentation" is no longer cut to "chapitre 2 : Tentation". Commas inside `tvg-name="..."` or `group-title="..."` do not start the title. Ids of movies and channels (from the address) are unchanged. Kind, season, episode and the series key of TV shows still come from the old name, so their Resume and My list data stay; the title of TV shows is not changed.
+- Marker: `M3uNameLogic.displayTitle(info, name)` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `fun titleOf(` in `app/src/main/java/com/ipvio/stream/M3uNameLogic.kt`
+- Test steps (**not device tested**): 1. Load an M3U list with an entry `#EXTINF:-1 tvg-id="x" group-title="Films",Twilight, chapitre 2 : Tentation`: the movie shows the whole title. 2. A channel with a comma in the name shows it whole. 3. Favourites, history and resume points of existing movies and channels are still there. 4. Lists without commas in titles look the same. 5. A list from an Xtream login is unchanged.
+- Status: not device tested. Not compiled with Gradle.
+
+### B-166 Playlists survive a box restart when the keystore is late (T-175, issue #255)
+
+- Expected: when the saved playlist list cannot be decrypted right after a start (keystore not ready), the app tries again about every 5 seconds for about a minute and on every return to the app. As soon as a copy can be read, its playlists are merged back (an address that is in the list already is not added twice). Every copy that could not be read is kept (new key `lists_enc_stash`; `lists_enc_unreadable` is still read) and removed only after it was read. A damaged entry in the stored list is skipped, the entries after it stay. Adding or removing a playlist is written to storage at once.
+- Marker: `PlaylistListLogic.parse(json).forEach { lists.add(PL(it.name, it.url)) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun retryUnreadable(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistStore.retryUnreadable(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**, needs a box where the keystore is slow after boot): 1. Several playlists saved. Restart the box, start the app at once: the playlists are there, at the latest after about a minute or after leaving and returning to the app. 2. If the list is empty at first, add a playlist, then wait/return: the older playlists come back and the new one stays. 3. Normal start (keystore ready): nothing changes, no duplicates. 4. Delete a playlist, restart the box: it stays deleted. 5. Settings > Diagnostics shows a line "Playlists were read from an earlier stored copy" after a recovery.
+- Status: not device tested. Not compiled with Gradle.
+
+### B-167 Updates are optional: no update window during playback, no required updates (T-175, issue #255)
+
+- Expected: the start dialog "Update available" does not open while a channel, movie or episode is open in the player; it appears after the player is closed (unless "Later" was chosen). "Later" is always offered: the `mandatory` and `minSupportedCode` fields of update.json are still read but not honoured (`UpdateLogic.HONOUR_REQUIRED = false`), so no update is required. The bell entry, "Check for updates now" in Settings > About, SHA-256 and signer checks are unchanged.
+- Marker: `UpdateLogic.promptVisible(true, AppUpdate.promptDismissed, AppUpdate.playbackActive)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
+- Marker: `AppUpdate.playbackActive = playing != null` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `const val HONOUR_REQUIRED = false` in `app/src/main/java/com/ipvio/stream/Round17Logic.kt`
+- Test steps (**not device tested**): 1. Start the app on an older version with a newer release available, open a channel within 15 seconds: no window appears while it plays. 2. Close the player: the window appears with "Later". 3. "Later": the window stays away until the next start. 4. An update.json with `mandatory: true`: the window still has "Later". 5. Settings > About > check for updates > download and install works as before.
+### B-168 Search keyboard: Arabic letters when the app language is Arabic (T-176, issue #243)
+
+- Expected: with the app language Arabic, the app's own search keyboard starts with an Arabic letter layer (three rows of 11, mirrored by the right-to-left layout so the first letter of a row is at the right). The layer key (bottom row) steps Arabic > Latin > special letters > Arabic and shows the name of the next layer: "ع", "abc" or "äöü". With every other app language the keyboard is as before: QWERTY first, the layer key switches between letters and special letters. Digits, symbols, space, phone input, voice and "Clear all" are unchanged. The TV guide and channel searches use the same keyboard and get the layer too. Hamza forms of alef (أ إ آ) are not on the keyboard because the search folds them to alef.
+- Marker: `KeyboardLayersLogic.initial(Lang.code())` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val ARABIC_ROWS = listOf(` in `app/src/main/java/com/ipvio/stream/KeyboardLayersLogic.kt`
+- Test steps (**not device tested**): 1. App language Arabic: Search shows Arabic letters. Typing letters finds Arabic titles. 2. Layer key: Arabic > "abc" layer (QWERTY) > "äöü" layer > Arabic. 3. Typing ا finds titles with أ, إ or آ. 4. D-pad: Left and Right follow the visual order of a mirrored row; Right at the end of a row still reaches the results. 5. Another app language (for example English): the keyboard looks and works as before. 6. TV guide search and channel search keyboards.
+### B-169 Home header: reload button for the active playlist (T-171, issue #232)
+
+- Expected: the home header has a round reload icon as the first icon of the glass group (before the bell and the profile circle). OK on it reloads the active playlist like "Reload active playlist" in the settings (live channels, guide data, movies and series) and shows the toast "Reload active playlist". The loading overlay shows the progress. Pressing it while a load runs, or without a saved playlist, does nothing. Leaving the home screen does not cancel the reload. Focus order of the bell and the profile is unchanged (the new button comes before them).
+- Marker: `ReloadButton()   // T-171 (#232)` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `fun reloadActiveAsync(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home: the reload icon sits left of the bell inside the same capsule. 2. Focus it with the D-pad (white circle), press OK: the toast shows and the playlist reloads with progress. 3. Press it again during the load: nothing starts twice. 4. Open Live TV after the reload: the channels and the guide are current. 5. Start a reload and leave the home screen: the load continues. 6. The bell and profile still open and keep their focus order.
+- Status: not device tested. Not compiled with Gradle.
+### B-170 Changing the login of an Xtream playlist keeps favourites, history and resume points (T-170, issue #227)
+
+- Expected: when the address of an Xtream playlist (get.php address with user name and password) is changed in Settings > Playlists > Edit (new server, user name or password), movies and live channels keep their ids, so favourites, history, watched marks, resume points and per-channel settings stay. The new list is downloaded as before; if the new address does not load, nothing changes (B-021). A series keeps its key as before. Several changes in a row keep the ids of the first login. Playlists whose login was never changed are not touched. The alias is kept in the new additive key `id_alias_enc` of the `ipvio` preferences, encrypted like the playlist list.
+- Marker: `val id = IdAlias.idOf(e.url)` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `IdAliasLogic.extend(aliasBefore, oldAcct, newAcct)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**, Xtream get.php playlist with favourites): 1. Add a few movies and channels to favourites, play a movie halfway. 2. Settings > Playlists > Edit: change the password (or the user name, or the server) and apply. 3. After the reload: the favourites, the history and the resume point are still there. 4. Change the login again and then back to the first one: still there. 5. An address that does not load: message, nothing changes. 6. A playlist that was never edited behaves as before.
+- Status: not device tested. Not compiled with Gradle. Limits: only Xtream get.php addresses (other M3U and Stalker playlists are not rewritten); the stream addresses in the list must use the same server as the get.php address; ids of playlists whose login was changed before this change are already lost; the alias is not part of the backup.
+
+### B-171 Playlist edit: an Xtream login has separate fields for server, user name and password (T-170, issue #227)
+
+- Expected: Settings > Playlists > Edit of an Xtream playlist (get.php address) shows the fields "Server (e.g. http://server.tld:8080)", "Username" and "Password" (with an eye to show it) instead of one address field. "Apply" builds the address from them: the script (get.php or player_api.php) and the other parameters (type, output) stay. Only one field can be changed. Empty fields or an invalid server show the usual "address invalid" message. If none of the three was touched the address stays byte for byte and nothing is reloaded. A changed login behaves as in B-170 (favourites, history and resume stay) and as in B-021 (the new login is checked first). M3U links, Stalker portals and the phone edit page (`/b`) are unchanged.
+- Marker: `XtreamLogic.withLogin(url, xHost, xUser, xPass)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `fun withLogin(` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
+- Test steps (**not device tested**): 1. Edit an Xtream playlist: three fields with the current server, user name and password. 2. Change only the password, Apply: the list reloads, favourites and resume stay. 3. Change only the server. 4. Clear the user name, Apply: the address-invalid message, nothing changes. 5. Open Edit and Apply without touching the fields: no reload. 6. Edit an M3U link playlist: still one address field.
+- Status: not device tested. Not compiled with Gradle.
+
+### B-174 Phone page: change the login of an Xtream playlist (T-170, issue #227)
+
+- Expected: on the phone page (`/r`) under Setup > Playlists, each Xtream playlist has a "Change login" button next to "Rename". It opens three fields: server and user name (filled with the current values) and a password field that is empty. An empty field keeps the stored value, so the password stays unchanged when the field is left empty. The password is never sent to the phone. "Save" applies the change on the TV like the TV edit dialog (B-171): the new login is checked first, favourites, history and resume stay (B-170). Nothing is reloaded when nothing changed. M3U and Stalker playlists have no such button. The phone edit page `/edit` and the routes `/r` and `/b/CODE` are unchanged; only the new API name `plcred` was added.
+- Marker: `"plcred" ->` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Marker: `fun newAddress(` in `app/src/main/java/com/ipvio/stream/PhoneLoginLogic.kt`
+- Test steps (**not device tested**): 1. Open the phone page, Setup > Playlists: an Xtream playlist shows "Change login". 2. Open it, change only the password, Save: the TV reloads, favourites and resume stay. 3. Change only the user name, then only the server. 4. Save with a server without a valid address: an error toast, nothing changes. 5. M3U playlist: no button. 6. Save without a change: no reload.
+- Status: not device tested. Not compiled with Gradle.
+
+### B-172 Xtream playlist: login from a JSON file (T-169, issue #226)
+
+- Expected: in Settings > Playlists > Edit of an Xtream playlist the field "Login file address (JSON, optional)" takes the address of a file such as `{"type":"xtream","xtream_server":"http://example.com","xtream_user":"user","xtream_pass":"pass"}`. At the app start (when a refresh is due) and at every refresh the file is read first. If its login differs from the playlist's, the playlist's address is changed like in B-021 and B-170: the new login is checked first, favourites, history and resume stay, the stored list stays when the file or the new login does not work, and the message "The login file could not be read. The playlist stays unchanged." appears. Only `https://` is read; `http://` only inside the home network and only after "Allow unencrypted in the home network" is on; other addresses show "The address must start with https://. http:// works only in the home network and with your permission." The file is limited to 4096 bytes, only the four fields are used, nothing of it is logged. Playlists without the setting are not touched; the setting moves with the playlist when its address changes and is removed with it.
+- Marker: `RemoteConfig.sync(c, url)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun mayRead(` in `app/src/main/java/com/ipvio/stream/RemoteConfigLogic.kt`
+- Marker: `RemoteConfig.move(c, old, u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**): 1. Put the JSON on an https address, enter it in Edit of an Xtream playlist, Apply: nothing changes while the login in the file is the same. 2. Change the password in the file, then reload or restart after the planned refresh time: the new login is used and favourites and resume stay. 3. Make the file unreachable or invalid: the playlist stays, the message appears. 4. Enter `http://192.168.x.x/conf.json`: refused with the message until "Allow unencrypted in the home network" is on; then it works. 5. Enter `http://example.com/conf.json` with the switch on: still refused. 6. A file with extra keys or over 4096 bytes: extra keys ignored, large file refused. 7. Clear the field and Apply: the setting is gone.
+- Status: not device tested. Not compiled with Gradle. Limits: the file is read before foreground refreshes and loads (start, manual reload, scheduled refresh in the app); the background job of the system does not read it. Only Xtream playlists. Not part of the backup.
+### B-173 TV guide in the player: OK shows a muted preview first, a second OK opens the channel (T-168, issue #221)
+
+- Expected: with Settings > Live TV > "Preview in the TV guide" on (default off), OK on a channel in the TV guide of the player shows that channel in the small window at the top right (where the running picture is), muted and at most 720p; the guide stays open and the running channel keeps playing. OK on another channel switches the preview. A second OK on the previewed channel opens it full screen as before; the preview is stopped first (one connection at a time before the full player opens its own). OK on the channel that plays now, OK on a show (reminder, archive) and everything else behave as before. With the switch off, or on a weak device ("Weak device" profile), OK opens the channel at once as before. Closing the guide ends the preview. "Reset all" switches it off again. The setting is stored in `ipvio_livetv` (key `guide_preview`).
+- Marker: `GuidePreviewLogic.onOk(previewOn, previewItem?.id, ch.id, curId)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `fun setGuidePreview(` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Marker: `startDelayMs: Long = BillboardLogic.LIVE_PREVIEW_DELAY_MS` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Test steps (**not device tested**, a normal TV box and a weak one with 2 GB): 1. Settings > Live TV: the switch is off. 2. Off: in the TV guide OK on a channel opens it full screen as before. 3. Turn it on. Open the guide (Right in the player), OK on another channel: a muted preview appears top right, the guide stays open, the running channel keeps its picture and sound. 4. OK on a third channel: the preview switches. 5. OK on the previewed channel: it opens full screen. 6. With a provider that allows one connection only: check that the running channel is not cut off when the preview starts (known risk). 7. Weak device profile: no preview, OK opens at once. 8. Back closes the guide and the preview.
+- Status: not device tested. Not compiled with Gradle. Limits: only the guide of the player (the channel list of Live TV follows later); the preview has no sound.
 ### B-162 Customize home: live preview with the real home screen (T-164)
 
 - Expected: Settings > Startseite anpassen has "Live-Vorschau starten". It shows the real home screen with a slim bar at the bottom (or top): all rows side by side in their order (left = top of the screen). OK picks a row up (accent fill), Left/Right moves it, OK drops it; the home screen behind follows and scrolls to the row. "Ausblenden"/"Einblenden" shows or hides the focused row, "Leiste nach oben/unten" moves the bar, "Fertig" returns to Settings > Startseite anpassen. Back drops a picked-up row first, then closes the bar.
@@ -1321,10 +1412,24 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: Settings > Startseite anpassen > "Live-Vorschau starten": the home screen shows with the bar. Focus a row chip: the home screen scrolls to it. Press OK on a chip, then Left/Right: the row moves on the home screen and the chip keeps the focus; OK drops it. Hide a row with "Ausblenden": it disappears behind; "Einblenden" brings it back. Back while a row is picked up: it is dropped, the bar stays; Back again closes the bar. "Fertig": the Settings page is shown. Rows without content (for example Continue watching with no history) show no change behind.
 - Status: not device tested.
 
-### B-165 Settings tab bar: one row, returns to the chosen tab (T-167)
+### B-176 Settings tab bar: one row, returns to the chosen tab (T-167)
 
 - Expected: all tabs of a settings page sit in one row that scrolls sideways; Left/Right reaches every tab (for example Source & Quality on the Player page). When the focus goes up from the page into the tab bar it lands on the tab that is open, not on the nearest one.
 - Marker: `focusProperties { onEnter =` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
 - Marker: `horizontalScroll(rememberScrollState())` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
 - Test steps: Settings > Player: all six tabs are in one row; Right from the first tab reaches the last one, the row scrolls. Open "Zusatzbild" (Extra picture), go down into its settings, press Up: the focus is on "Zusatzbild", not on the tab above the focused row. Same on Storage, Design and Color, Genres and Categories, Sports Hub. View page (tabs switch on focus) still switches when you move along the tabs.
+### B-177 Phone remote: colour key popup on a plain press (T-165)
+
+- Expected: on the Remote tab of the phone page a plain tap on an unassigned colour key opens the popup with "Jetzt zuweisen" at once (not only on hold). A tap on an assigned key sends it. The popup is not closed by the click that follows the tap.
+- Marker: `function fireCol(k,hold){if(!CK)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `Date.now()-shAt>400` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps: on the phone page, Remote tab, with a colour key that has no press action: tap it once, the popup "Jetzt zuweisen" stays open; tap "Jetzt zuweisen", the setup page opens on that slot. Reload the page and tap a colour key straight away: same result. Hold a key: the hold popup still appears after 0.6 s. Tap an assigned key: it fires on the TV.
+- Status: not device tested.
+
+### B-178 Phone remote tab: layout (T-166)
+
+- Expected: the Remote tab shows, top to bottom: the quick buttons (Live TV, TV guide, Movies, Series, Sports Hub, text only), the D-pad with VOL and CH, Back / Pause / Mute, the colour keys, then at the bottom the "now playing" card with the skip buttons (-30 s, -10 s, +10 s, +30 s) and Stop under it. The colour keys are round; each shows its press function and, under it, "Halten: <function>" (a dash when none is assigned). A key without a press function shows a "+".
+- Marker: `.ck i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `b.querySelector('small').textContent=L.hold+': '+(h||'–')` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps: open the phone page, Remote tab: the order is as above, nothing is cut off on a narrow phone. Assign a hold function to a colour key on the Color keys page: the key shows it under its name. Tap and hold a colour key, tap the skip buttons and Stop: they work as before.
 - Status: not device tested.

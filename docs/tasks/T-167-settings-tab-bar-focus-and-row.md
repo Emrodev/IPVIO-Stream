@@ -10,4 +10,4 @@ Status: **IMPLEMENTED (9 Dec 2026), not compiled, not device tested.**
 - Very long tab lists rely on the focus scrolling the row into view.
 
 ## Tests
-Compose focus behaviour, no pure logic: manual steps in B-165.
+Compose focus behaviour, no pure logic: manual steps in B-176.

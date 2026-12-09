@@ -92,10 +92,11 @@ fun DetailScreen(
     showActions: Boolean = true
 ) {
     val ctx = LocalContext.current
-    // Full detail page of a movie or series: no focus centring, the page does not jump while moving (see SmoothSpec)
+    // Detail page of a movie or series, also when embedded in the category list: no focus centring, the page does not
+    // jump while moving (see SmoothSpec). Embedded, the list above moves only as far as needed (issue #241, T-161)
     DisposableEffect(embedded) {
-        if (!embedded) FocusScrollMode.off = true
-        onDispose { if (!embedded) FocusScrollMode.off = false }
+        FocusScrollMode.off = true
+        onDispose { FocusScrollMode.off = false }
     }
     var tryNo by remember(item.id) { mutableIntStateOf(0) }
     // Cinema preview without buttons (info only) does not need the episodes
