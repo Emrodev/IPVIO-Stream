@@ -25,6 +25,23 @@ Analysis of every path that deletes or overwrites saved playlists, then S1 to S4
 ## UPDATE 2026-12-08 (3) - T-160 phone remote (issue #245) implemented
 
 Branch `claude/issue-245-phone-remote-tabs` (from `dev`). Plan approved by the maintainer, then implemented in one go: three tabs and new look of `/r` (B-150), D-pad and key route `key` (B-151), browsing with posters `browse`/`info` (B-152), colour keys on press and hold, empty at first, set on the phone (Setup > Color keys, with quick channel and category bindings) or in Settings > General > "Color keys" (B-153). Details, file list and checks: `docs/tasks/T-160-phone-remote-tabs-dpad-colour-keys.md`. Not compiled, JVM tests not run, not device tested; the page was rendered in Chromium with test data. Next free IDs: T-161 (T-159 is PR #256), B-154. Next: CI build and the device tests of B-150 to B-153; then a PR into `dev` when the maintainer asks.
+## UPDATE 2026-12-08 (4) - T-161 titles without language prefixes, duplicate cards
+
+Branch `claude/titles-duplicates-prefixes` (from `origin/dev`). Maintainer request without issue: movies and series show
+several cards with the same title; remove "DE |", "NL |", "BE |" from the titles. Plan committed first, then the
+maintainer said "decide yourself and implement it right away". Task file: `docs/tasks/T-161-title-prefixes-and-duplicates.md`
+(analysis, decisions in section 9, test results in section 8).
+
+- Done: T-161a (new `TitlePrefixLogic`, called from `TitleText.title` with the item's language; parser and cache read pass
+  the language; series keys and all ids unchanged; database `SCHEMA_VERSION` 5 so databases are rebuilt once) and T-161b
+  (series once per title and language in the whole lists and search, categories keep every entry; database `dup` flag for
+  series with `dropDup`; detail page "Source" choice lists the other series of the same title and language).
+- Not done: T-161c (title without year joins the one with year), live channel names, category names.
+- Checks: 147 JVM tests passed here (list in the task file; the Trakt part of `HomeDbLogicTest` and `HebrewLanguageTest` not
+  run); behaviour-check 320 markers, 0 missing; protected-check no change; english-check clean; ui-check as on `dev`.
+  Not compiled with Gradle, not device tested. New behaviour entry B-154; B-056 marker updated.
+- IDs: T-161 used. Next free: T-162, B-155 (B-151 to B-153 are on the PR #262 branch). Test row T40 in `docs/TESTING.md`.
+- Next: CI build; device test steps in section 7 of the task file; PR into `dev` when the maintainer asks.
 
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 

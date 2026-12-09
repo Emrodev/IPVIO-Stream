@@ -214,6 +214,12 @@ private fun DetailScreenFull(
         withContext(BgWork.io) { LangVersions.loadDb(ctx, item) }
         value = LangVersions.others(item)
     }
+    // T-161: the same series in the same language listed again (another category) is one card; the others are opened here
+    val seriesTwins by produceState(remember(item) { LangVersions.twins(item) }, item) {
+        if (item.kind != Kind.SERIES || PlaylistStore.dbKey == null) return@produceState
+        withContext(BgWork.io) { LangVersions.loadDb(ctx, item) }
+        value = LangVersions.twins(item)
+    }
 
     fun save() = VariantPref.set(ctx, item.id, prefQ, prefLang, prefLabel)
     val qCap = remember { PlaybackPrefs.cap(ctx) }
@@ -651,7 +657,7 @@ private fun DetailScreenFull(
                             }
                         }
                         // Serien-Detail (B-135): the playback options are one button, opened on demand
-                        if (!trailerVisible && (item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
+                        if (!trailerVisible && (item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty() || seriesTwins.isNotEmpty()))
                             DetailPill(if (showOptions) "Optionen ausblenden" else "Wiedergabe-Optionen") { showOptions = !showOptions }
                         if (showOptions && !trailerVisible && item.kind == Kind.MOVIE && movieAlts.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             // Choose the source explicitly (takes precedence over quality) or automatically to suit the device
@@ -698,6 +704,12 @@ private fun DetailScreenFull(
                             val versions = listOf(item) + seriesLangs
                             val names = versions.map { LangTagLogic.name(it.lang) }
                             DropdownPill("Sprache", names[0], names, 0) { if (it > 0) onOpenItem(versions[it]) }
+                        }
+                        // T-161: other provider entries of this series in the same language, named by their category
+                        if (showOptions && !trailerVisible && seriesTwins.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val versions = listOf(item) + seriesTwins
+                            val names = LangMergeLogic.sourceLabels(versions.map { it.group })
+                            DropdownPill("Quelle", names[0], names, 0) { if (it > 0) onOpenItem(versions[it]) }
                         }
                         credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
                             if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

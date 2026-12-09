@@ -143,9 +143,13 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     for (i in all) when (i.kind) { Kind.LIVE -> live.add(i); Kind.MOVIE -> movies0.add(i); Kind.SERIES -> series0.add(i) }
     // Show the same movie in several versions (HD, 4K, …) only once; the version is chosen on the detail page (source)
     val moviesAll = PlaylistLogic.firstPerKey(movies0) { it.mk + "|" + it.lang }
+    // T-161: the same for series in the whole lists ("All", rows, genres, Top lists): a series listed in several categories
+    // of one language is one card (the others are "Source" choices on its detail page, LangVersions.twins). Its provider
+    // categories keep every entry (T-067); every entry keeps its id
+    val seriesAll = PlaylistLogic.firstPerKey(series0) { it.mk + "|" + it.lang }
     // T-108 (E19): database mode: automatic genres only when the whole playlist would allow them ([dbTotal]), not the window
-    val genresOk = MetaRepo.enabled() && Classifier.supported(moviesAll.size + series0.size) &&
-        HomeDbLogic.genresAllowed(moviesAll.size + series0.size, dbTotal, Classifier.MAX_TITLES)
+    val genresOk = MetaRepo.enabled() && Classifier.supported(moviesAll.size + seriesAll.size) &&
+        HomeDbLogic.genresAllowed(moviesAll.size + seriesAll.size, dbTotal, Classifier.MAX_TITLES)
     val ipvio = ipvioWanted && genresOk
     // Provider categories keep everything; private categories (T-028) are left out of "All", genres, rows and Top lists
     // T-099: inside a category the same title in several languages is shown once (categories of one language stay as they are)
@@ -154,7 +158,7 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     // T-099: rows, genres, Top lists, "Popular" and "All": one card per title across languages (the app language first);
     // the other languages are on the detail page
     val movies = LangVersions.merge(PrivateCats.filter(moviesAll))
-    val series = LangVersions.merge(PrivateCats.filter(series0))
+    val series = LangVersions.merge(PrivateCats.filter(seriesAll))
     // Home rows never show adult titles if wanted; categories, "All movies" and Live TV keep them (whoever looks finds them there)
     val rm = if (noAdult) movies.filterNot { ParentalLogic.isAdult(it.group, it.title) } else movies
     val rs = if (noAdult) series.filterNot { ParentalLogic.isAdult(it.group, it.title) } else series

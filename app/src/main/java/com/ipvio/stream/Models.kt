@@ -727,8 +727,9 @@ object M3uParser {
                         key = SeriesKeyLogic.altKey(base, group, dist, first.group != group)
                     }
                     // T-108 (F28): the title is made only for a new series
+                    // T-161: the shown title loses the language prefixes; the key above stays as it was (series id)
                     val acc = series.getOrPut(part + key) {
-                        SeriesAcc(TitleText.title(cleaned), attr(e.info, "tvg-logo")?.ifBlank { null }, group, q, kd.lang, dist, ph, series.size)
+                        SeriesAcc(TitleText.title(cleaned, kd.lang), attr(e.info, "tvg-logo")?.ifBlank { null }, group, q, kd.lang, dist, ph, series.size)
                             .also { if (key != base) it.split = true }
                     }
                     if (acc.done) return@entries
@@ -740,7 +741,8 @@ object M3uParser {
                 }
                 Kind.MOVIE -> {
                     val year = YEAR.find(e.name)?.groupValues?.get(1)?.toIntOrNull()
-                    emit(Item(e.url.hashCode().toString(), Kind.MOVIE, TitleText.title(clean(e.name)), year, e.url,
+                    // T-161: language prefixes removed from the shown title (the id is the address hash)
+                    emit(Item(e.url.hashCode().toString(), Kind.MOVIE, TitleText.title(clean(e.name), kd.lang), year, e.url,
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q, lang = kd.lang,
                         added = attr(e.info, "added")?.toLongOrNull() ?: 0L,
                         tmdb = attr(e.info, "tmdb")?.toIntOrNull()?.takeIf { it > 0 } ?: 0))

@@ -52,4 +52,21 @@ class LangMergeLogicTest {
     @Test fun versionsOfAnEmptyListAreEmpty() {
         assertTrue(LangMergeLogic.versions(emptyList<V>(), { it.key }, { it.lang }).isEmpty())
     }
+
+    /** T-161: the same series in one language in two categories: one card, the other one is a "Source" choice. */
+    @Test fun sameTitleAndLanguageTwinsAreKeptInListOrder() {
+        val list = listOf(V("s_dark", "dark", "de"), V("s_x", "x", "de"), V("s_dark~g1", "dark", "de"), V("s_dark_nl", "dark", "nl"))
+        val t = LangMergeLogic.twins(list, { it.key }, { it.lang })
+        assertEquals(setOf("dark|de"), t.keys)
+        assertEquals(listOf("s_dark", "s_dark~g1"), t["dark|de"]!!.map { it.id })
+        // the lists show the first entry per title and language, then one card across languages
+        val once = PlaylistLogic.firstPerKey(list) { it.key + "|" + it.lang }
+        assertEquals(listOf("s_dark", "s_x", "s_dark_nl"), once.map { it.id })
+        assertEquals(listOf("s_dark", "s_x"), merge(once, listOf("de")).map { it.id })
+    }
+
+    @Test fun sourceLabelsCanBeToldApart() {
+        assertEquals(listOf("DE | Netflix", "DE | New"), LangMergeLogic.sourceLabels(listOf("DE | Netflix", "DE | New")))
+        assertEquals(listOf("A · 1", "A · 2", "3"), LangMergeLogic.sourceLabels(listOf("A", "A", "")))
+    }
 }

@@ -140,12 +140,15 @@ object TitleText {
 
     private fun cp(c: Int): String? = if (c in 32..0x10FFFF && c !in 0xD800..0xDFFF) String(Character.toChars(c)) else null
 
-    /** Title for movies and series: resolve HTML characters, remove the tag "|EN|" at the start. */
-    fun title(s: String): String {
+    /**
+     * Title for movies and series: resolve HTML characters, remove the tag "|EN|" at the start.
+     * T-161: then the other language prefixes and a language tag at the end ([TitlePrefixLogic], [lang] = the item's
+     * language). Display only: the series key is made before this step.
+     */
+    fun title(s: String, lang: String = LangTagLogic.UNKNOWN): String {
         val d = decode(s)
-        if (d.indexOf('|') < 0 && d.indexOf('[') < 0) return d
-        val m = LEAD.find(d) ?: return d
-        val rest = d.substring(m.range.last + 1).trim()
-        return if (rest.isEmpty()) d else rest
+        val t = if (d.indexOf('|') < 0 && d.indexOf('[') < 0) d
+        else LEAD.find(d)?.let { m -> d.substring(m.range.last + 1).trim().ifEmpty { null } } ?: d
+        return TitlePrefixLogic.strip(t, lang)
     }
 }

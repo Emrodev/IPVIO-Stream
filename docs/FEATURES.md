@@ -30,6 +30,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Recording | `Recorder.kt` | yes | unknown | |
 | Second stream (picture-in-picture or split) | `DualView.kt` | yes | unknown | |
 | Lazy series loading | `LazySeries.kt` | yes | unknown | |
+| Movie and series titles without language prefixes; one card per title and language (series: in the whole lists, categories keep every entry), other entries under "Source" | `TitlePrefixLogic.kt`, `PlaylistLogic.kt` (`TitleText.title`), `LangMergeLogic.kt`, `LangVersions.kt` | yes | no | T-161, B-154. Display only: ids unchanged. Live channel and category names keep their prefixes |
 | Live quality bundles | `LiveBundle.kt` | yes | unknown | |
 | Technical stream info on the detail page | `MediaProbe.kt`, `MediaProbeLogic.kt` | yes | no | T-033. See `docs/tasks/T-033-media-probe.md` |
 | Trailer playback | `TrailerDialog.kt`, `TrailerLogic.kt` | yes | no | T-032 |

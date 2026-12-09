@@ -162,7 +162,8 @@ object PlaylistCacheIO {
         }
         // Older caches: titles still with "&amp;" or "|EN|" – clean up while reading (fast, mostly unchanged)
         val rawTitle = str() ?: ""
-        val title = if (kind == Kind.LIVE) TitleText.decode(rawTitle) else TitleText.title(rawTitle)
+        // T-161: with the language, so the prefixes of older caches go too (no new cache format)
+        val title = if (kind == Kind.LIVE) TitleText.decode(rawTitle) else TitleText.title(rawTitle, lang ?: LangTagLogic.UNKNOWN)
         val y = readInt()
         val url = str() ?: ""
         val logo = str()

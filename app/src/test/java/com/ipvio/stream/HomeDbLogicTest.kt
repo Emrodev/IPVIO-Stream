@@ -36,12 +36,12 @@ class HomeDbLogicTest {
             val all = gen(seed, 600)
             for (noAdult in listOf(false, true)) for (pref in listOf(listOf("en"), listOf("tr", "de"), emptyList())) {
                 for (kind in listOf(Kind.MOVIE, Kind.SERIES)) {
-                    val whole = HomeDbLogic.rows(all.filter { it.kind == kind }, kind == Kind.MOVIE, priv, pref, noAdult, adult)
+                    val whole = HomeDbLogic.rows(all.filter { it.kind == kind }, priv, pref, noAdult, adult)
                     val rnd = Random(seed * 31)
                     val mks = all.map { it.mk }.distinct().filter { rnd.nextInt(3) == 0 }.toSet()
                     // the database reads every entry of these titles in playlist order
                     val part = all.filter { it.mk in mks }
-                    val got = HomeDbLogic.rows(part.filter { it.kind == kind }, kind == Kind.MOVIE, priv, pref, noAdult, adult)
+                    val got = HomeDbLogic.rows(part.filter { it.kind == kind }, priv, pref, noAdult, adult)
                     assertEquals("$seed $noAdult $pref $kind", whole.filter { it.mk in mks }.map { it.id }, got.map { it.id })
                 }
             }
@@ -52,13 +52,13 @@ class HomeDbLogicTest {
     fun trendOfPartEqualsWholeList() {
         val all = gen(4, 500)
         val trend = all.map { LibMatch.norm(it.title) }.distinct().take(15).toSet()
-        val m = HomeDbLogic.rows(all.filter { it.kind == Kind.MOVIE }, true, priv, listOf("en"), false, adult)
-        val s = HomeDbLogic.rows(all.filter { it.kind == Kind.SERIES }, false, priv, listOf("en"), false, adult)
+        val m = HomeDbLogic.rows(all.filter { it.kind == Kind.MOVIE }, priv, listOf("en"), false, adult)
+        val s = HomeDbLogic.rows(all.filter { it.kind == Kind.SERIES }, priv, listOf("en"), false, adult)
         val whole = HomeDbLogic.trendOf(m, s, trend)
         val mks = all.filter { LibMatch.norm(it.title) in trend }.map { it.mk }.toSet()
         val part = all.filter { it.mk in mks }
-        val pm = HomeDbLogic.rows(part.filter { it.kind == Kind.MOVIE }, true, priv, listOf("en"), false, adult)
-        val ps = HomeDbLogic.rows(part.filter { it.kind == Kind.SERIES }, false, priv, listOf("en"), false, adult)
+        val pm = HomeDbLogic.rows(part.filter { it.kind == Kind.MOVIE }, priv, listOf("en"), false, adult)
+        val ps = HomeDbLogic.rows(part.filter { it.kind == Kind.SERIES }, priv, listOf("en"), false, adult)
         assertEquals(whole.map { it.id }, HomeDbLogic.trendOf(pm, ps, trend).map { it.id })
         assertTrue(whole.isNotEmpty())
         assertTrue(HomeDbLogic.trendOf(m, s, emptySet()).isEmpty())

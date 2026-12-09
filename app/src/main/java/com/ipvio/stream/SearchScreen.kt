@@ -243,7 +243,8 @@ fun SearchScreen(
             idx.find(q).let { (m0, s0, l) ->
                 val m = db?.first ?: m0
                 val s = db?.second ?: s0
-                Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l)
+                Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }),
+                    LangVersions.merge(PlaylistLogic.firstPerKey(s) { it.mk + "|" + it.lang }), l)   // T-161: series once per title and language
             }
                 .also { SpeedLog.since("S4", "search", t0, it.first.size + it.second.size + it.third.size, "hits") }   // T-108b, no search text
         }
