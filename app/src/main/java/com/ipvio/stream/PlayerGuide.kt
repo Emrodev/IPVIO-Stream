@@ -179,6 +179,22 @@ fun Guide(
     // recomposes every visible row; while Down is held this happened on every step. Written only, read in the flow below.
     val rowFocus = remember { mutableStateOf<Pair<EpgEntry?, Item>?>(null) }
     val jumpScope = rememberCoroutineScope()
+    // T-168 (#221): "Jetzt" = now in the time, and back to the channel that plays: closes a preview, shows the category with
+    // that channel, scrolls to it and puts the focus on its row (the row is composed only after the scroll, so retry briefly)
+    fun backToNow() {
+        jumpNow()
+        if (previewItem != null) { LivePreviewHub.stopNow(); previewItem = null }
+        val target = GuideNowLogic.categoryFor(cats.map { c -> c.items.map { it.id } }, catIdx, curId)
+        jumpScope.launch {
+            if (target != catIdx) { catIdx = target; delay(60) }
+            val row = (cats.getOrNull(target)?.items ?: list).indexOfFirst { it.id == curId }.coerceAtLeast(0)
+            runCatching { ls.scrollToItem(maxOf(row - 1, 0)) }
+            repeat(20) {
+                if (runCatching { focus.requestFocus() }.isSuccess) return@launch
+                delay(30)
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { rowFocus.value }.collectLatest { p ->
             if (p == null) return@collectLatest
@@ -258,7 +274,7 @@ fun Guide(
                         Text(raw = true, text = hhmm(nowSec), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TNUM)
                     }
                     SmallPill("Suche", icon = AIcon.Edit, compact = true) { showSearch = true }
-                    SmallPill("Jetzt", icon = AIcon.Dot, compact = true) { jumpNow() }
+                    SmallPill("Jetzt", icon = AIcon.Dot, compact = true) { backToNow() }
                     Box {
                         SmallPill("", icon = AIcon.Gear, compact = true) { showSettings = true }
                         if (showSettings) {
