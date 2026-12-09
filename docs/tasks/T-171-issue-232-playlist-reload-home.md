@@ -1,6 +1,6 @@
 # T-171: Reload playlist from the home screen (issue #232)
 
-**Status:** plan only, not implemented: a new visible button on the home screen (CLAUDE.md section 6, UI strings in 15 languages).
+**Status:** option A approved by the maintainer and implemented (not compiled, not device tested). Earlier: plan only, because it is a new visible button on the home screen (CLAUDE.md section 6, UI strings in 15 languages).
 **Issue:** #232, "Feature request: Reload/update playlist from homescreen". Wish: a quick reload, especially of Live TV.
 **Behaviour entries:** none for a home reload button yet.
 
@@ -46,3 +46,12 @@ A button on the home screen starts the playlist reload at once (the same as the 
 ## Test results
 
 - Checks run: code read on `origin/dev` (a791ba3). No build, no JVM test, no device test.
+
+## Implementation (option A)
+
+- `Header.kt`: `ReloadButton` (round header button, `AIcon.Refresh`) as the first icon of the glass group.
+- `PlaylistStore.kt`: `reloadActiveAsync(c)`, runs `load` in the store's own scope (the screen's scope would cancel the load when the home screen is left); refuses while `loading` or the load lock is held.
+- `HomeReloadLogic.kt` (pure) + `HomeReloadLogicTest.kt` (3 tests, not run).
+- No new UI text: the toast reuses the existing key "Aktive Playlist neu laden" (English: "Reload active playlist"), already translated in all languages.
+- B-165, CHANGELOG. B-109 (glass group) still holds; its marker is unchanged.
+- Open: no accessibility label (the bell has none either). Whole playlist reload, as agreed (question 2). Phone and tablet header: the extra 48 dp icon was not checked on a narrow screen.

@@ -1280,3 +1280,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `function fOk(it)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Marker: `fun genres(i: Item): List<String>` in `app/src/main/java/com/ipvio/stream/RemoteBrowse.kt`
 - Test steps (**not device tested**): 1. Search "the" in Movies. 2. Sort "Top rated", rating "7+", year "2010-2019", a category: the list shrinks accordingly. 3. Genre, Country and Language choices appear and narrow the list like the same filters on the TV. 4. "Reset filters": the full list returns. 5. Live TV: sort and category only.
+
+### B-165 Home header: reload button for the active playlist (T-171, issue #232)
+
+- Expected: the home header has a round reload icon as the first icon of the glass group (before the bell and the profile circle). OK on it reloads the active playlist like "Reload active playlist" in the settings (live channels, guide data, movies and series) and shows the toast "Reload active playlist". The loading overlay shows the progress. Pressing it while a load runs, or without a saved playlist, does nothing. Leaving the home screen does not cancel the reload. Focus order of the bell and the profile is unchanged (the new button comes before them).
+- Marker: `ReloadButton()   // T-171 (#232)` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `fun reloadActiveAsync(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home: the reload icon sits left of the bell inside the same capsule. 2. Focus it with the D-pad (white circle), press OK: the toast shows and the playlist reloads with progress. 3. Press it again during the load: nothing starts twice. 4. Open Live TV after the reload: the channels and the guide are current. 5. Start a reload and leave the home screen: the load continues. 6. The bell and profile still open and keep their focus order.
+- Status: not device tested. Not compiled with Gradle.
