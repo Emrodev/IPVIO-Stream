@@ -43,6 +43,9 @@ maintainer said "decide yourself and implement it right away". Task file: `docs/
 - IDs: T-161 used. Next free: T-162, B-155 (B-151 to B-153 are on the PR #262 branch). Test row T40 in `docs/TESTING.md`.
 - Next: CI build; device test steps in section 7 of the task file; PR into `dev` when the maintainer asks.
 Analysis of every path that deletes or overwrites saved playlists, then S1 to S4 implemented (the maintainer left the decisions to the assistant): an unreadable saved list is kept (up to 5, key `lists_enc_unreadable`, one token per line) and its missing playlists come back once it can be read again; start read tried 3 times; per-entry parsing; `Secrets.key()` synchronized. Files: `PlaylistKeepLogic.kt` (new), `PlaylistStore.kt`, `Secrets.kt`, `PlaylistKeepLogicTest.kt` (new), B-148, CHANGELOG, TESTING. JVM tests 18/18 run here; not compiled with Gradle, not device tested. S5 added on 9 Dec 2026 after the maintainer's approval: the Add playlist screen shows the existing unreadable notice (`AddPlaylistScreen.kt`, B-148 extended). Open: T-156 (branch `claude/issue-112-playlist-vanishes`) must be rebased on T-158; no pull request yet. Next issue: #182 (Arabic).
+## UPDATE 2026-12-08 (3) - issue #194 analysed (branch `claude/issue-194-category-limit-memory`)
+
+T-155 (`docs/tasks/T-155-issue-194-language-filter-memory.md`): the "too large for memory" error after choosing EN or DE is already handled by the database mode (T-108, in 1.5.6). No code change. Open: slow filtering and low-memory closes on a 1 GB Fire TV Stick, no numbers yet; the reporter is asked to test 1.5.6 and send the Diagnostics report. behaviour-check: 313 markers, 0 missing. Not built, not device tested. Next free task ID: T-156 (T-153 and T-154 are on other branches). Next issue: #112 (hard, analysis first, data risk).
 
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
