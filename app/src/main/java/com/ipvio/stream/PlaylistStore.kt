@@ -288,6 +288,9 @@ object PlaylistStore {
      */
     var refreshError by mutableStateOf<String?>(null)
         private set
+
+    /** T-169 (#226): lets [RemoteConfig] report a login file that could not be used; the setter stays private. */
+    fun reportRefreshError(msg: String) { refreshError = msg }
     /** true while downloading or parsing (not during fast reading of the cache) – then show the loading screen. */
     var heavy by mutableStateOf(false)
         private set
