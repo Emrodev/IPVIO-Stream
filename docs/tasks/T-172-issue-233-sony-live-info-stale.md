@@ -19,7 +19,7 @@ After a restart the live event information (from the playlist or the guide) is c
 
 - Open question 2 of the issue is answered: yes. `PlaylistStore.loadInner` ends the failed-download branch with `usedCache` (value `true` when the stored list is on screen), and `MainActivity` (startup `LaunchedEffect`) then runs `if (ok && !skip) PlaylistRefresh.markFor(ctx, u)`. A failed start refresh therefore counts as done for the day.
 - A successful download already calls `markFor` inside `loadInner`, so the call in `MainActivity` only has an effect in the failure case. Memory stops (`ParseStop`) mark themselves on purpose and are not affected.
-- Size of option B: about 10 lines. A pure function `StartupLogic.shouldMarkRefreshed(loadReturned, skipped, refreshError)` returning `loadReturned && !skipped && refreshError == null`, used in `MainActivity` instead of `ok && !skip`, plus 3 tests in `StartupLogicTest`. It was drafted and checked against `behaviour-check.sh` (367 markers, 0 missing), but not pushed, because this bookkeeping needs approval first (see Status). Ready to apply on approval; reserved IDs for it: B-159.
+- Size of option B: about 10 lines. A pure function `StartupLogic.shouldMarkRefreshed(loadReturned, skipped, refreshError)` returning `loadReturned && !skipped && refreshError == null`, used in `MainActivity` instead of `ok && !skip`, plus 3 tests in `StartupLogicTest`. It was drafted and checked against `behaviour-check.sh` (367 markers, 0 missing), but not pushed, because this bookkeeping needs approval first (see Status). Ready to apply on approval; reserved IDs for it: B-162.
 
 ## Most likely reading (unverified)
 
@@ -56,4 +56,4 @@ Two things can combine: (1) the background worker does not run on that device (b
 
 ## Implementation
 
-Files: `StartupLogic.kt` (`shouldMarkRefreshed`), `MainActivity.kt`, `StartupLogicTest.kt` (3 tests, not run), B-159, CHANGELOG. Checks: `behaviour-check.sh`. Not run: Gradle, tests, device.
+Files: `StartupLogic.kt` (`shouldMarkRefreshed`), `MainActivity.kt`, `StartupLogicTest.kt` (3 tests, not run), B-162, CHANGELOG. Checks: `behaviour-check.sh`. Not run: Gradle, tests, device.

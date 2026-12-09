@@ -53,5 +53,5 @@ A button on the home screen starts the playlist reload at once (the same as the 
 - `PlaylistStore.kt`: `reloadActiveAsync(c)`, runs `load` in the store's own scope (the screen's scope would cancel the load when the home screen is left); refuses while `loading` or the load lock is held.
 - `HomeReloadLogic.kt` (pure) + `HomeReloadLogicTest.kt` (3 tests, not run).
 - No new UI text: the toast reuses the existing key "Aktive Playlist neu laden" (English: "Reload active playlist"), already translated in all languages.
-- B-165, CHANGELOG. B-109 (glass group) still holds; its marker is unchanged.
+- B-168, CHANGELOG. B-109 (glass group) still holds; its marker is unchanged.
 - Open: no accessibility label (the bell has none either). Whole playlist reload, as agreed (question 2). Phone and tablet header: the extra 48 dp icon was not checked on a narrow screen.

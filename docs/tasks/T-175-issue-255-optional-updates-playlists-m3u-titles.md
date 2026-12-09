@@ -37,7 +37,7 @@ Code read only (Models.kt, AppUpdate.kt). No build, no JVM test, no device test.
 - `Models.kt`: `Entry.title()`; used for the movie title and the live channel name. The movie year is read from the old name first, then from the full title. Kind detection, season/episode and the series key still use `Entry.name` (text after the last comma), so TV show keys, Resume and My list do not change.
 - Ids: movie and channel ids come from `e.url.hashCode()`, unchanged. `Item.mk` (kind|title|year) of a movie with a comma changes with its title; unverified what reads `mk` (checked: only the title text differs for these movies).
 - Not changed: titles of TV shows with commas stay cut (changing them would change the series key). A later task could add the whole title for display only.
-- B-161, CHANGELOG.
+- B-164, CHANGELOG.
 
 ## Topic 2 implementation (approved by the maintainer)
 
