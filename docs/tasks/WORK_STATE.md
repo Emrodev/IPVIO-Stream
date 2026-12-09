@@ -42,6 +42,7 @@ maintainer said "decide yourself and implement it right away". Task file: `docs/
   Not compiled with Gradle, not device tested. New behaviour entry B-154; B-056 marker updated.
 - IDs: T-161 used. Next free: T-162, B-155 (B-151 to B-153 are on the PR #262 branch). Test row T40 in `docs/TESTING.md`.
 - Next: CI build; device test steps in section 7 of the task file; PR into `dev` when the maintainer asks.
+Analysis of every path that deletes or overwrites saved playlists, then S1 to S4 implemented (the maintainer left the decisions to the assistant): an unreadable saved list is kept (up to 5, key `lists_enc_unreadable`, one token per line) and its missing playlists come back once it can be read again; start read tried 3 times; per-entry parsing; `Secrets.key()` synchronized. Files: `PlaylistKeepLogic.kt` (new), `PlaylistStore.kt`, `Secrets.kt`, `PlaylistKeepLogicTest.kt` (new), B-148, CHANGELOG, TESTING. JVM tests 18/18 run here; not compiled with Gradle, not device tested. S5 added on 9 Dec 2026 after the maintainer's approval: the Add playlist screen shows the existing unreadable notice (`AddPlaylistScreen.kt`, B-148 extended). Open: T-156 (branch `claude/issue-112-playlist-vanishes`) must be rebased on T-158; no pull request yet. Next issue: #182 (Arabic).
 
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 

@@ -141,6 +141,18 @@ Known limits:
 - `persist` is still not synchronized (as before); two saves at the same moment could both read the kept tokens. Low risk.
 - Case a (alias gone) and case c (key replaced by an old version): the kept token stays unreadable; only a backup with playlists or adding the playlist again helps.
 
+## S5 (approved by the maintainer on 9 Dec 2026)
+
+`AddPlaylistScreen.kt`: while `PlaylistStore.unreadable` is set, TV step 1, TV step 2 and the phone and tablet layout show the existing notice "The saved login data could not be read. Please add the playlist again." (constant `UNREADABLE_HINT`, the same German key as on the empty home screen, so all existing translations apply; no new text). Muted colour and hint size, like the other hints on that screen; placed just above the error line. The notice goes away once a kept list was read again (`unreadable` cleared in `persist`).
+
+Fire TV test steps for S5:
+1. On a test build, make the saved list unreadable (replace `lists_enc` with a broken token, or clear the app's Keystore key) and start the app.
+2. The app opens on Add playlist; step 1 shows the notice under "Continue without playlist", in grey hint text. Press "Enter manually": step 2 shows it above "Add".
+3. In English, the text reads "The saved login data could not be read. Please add the playlist again."; in another language, the existing translation.
+4. Normal start with a readable list: Add playlist (Settings > Playlists > add) shows no notice.
+
+Checks after S5: `behaviour-check.sh` 319 markers, 0 missing; `protected-check.sh origin/dev` no change; `ui-check.sh` 0 entries over baseline (no new colour or radius). `english-check.sh origin/dev`: 1 CODE finding, the constant `UNREADABLE_HINT`. It is the existing German translation key (CLAUDE.md section 5, same pattern as `BACKUP_HINT` in the same file), not new German text. Not compiled, not device tested.
+
 ## Checks run after the implementation
 
 - JVM: `PlaylistKeepLogicTest` 15/15 and `SecretsLogicTest` 3/3 passed, compiled here with the Kotlin compiler 2.0.21 from the local Gradle install and run with JUnit 4.13.2.
