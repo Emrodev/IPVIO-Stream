@@ -1321,3 +1321,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: Settings > Startseite anpassen > "Live-Vorschau starten": the home screen shows with the bar. Focus a row chip: the home screen scrolls to it. Press OK on a chip, then Left/Right: the row moves on the home screen and the chip keeps the focus; OK drops it. Hide a row with "Ausblenden": it disappears behind; "Einblenden" brings it back. Back while a row is picked up: it is dropped, the bar stays; Back again closes the bar. "Fertig": the Settings page is shown. Rows without content (for example Continue watching with no history) show no change behind.
 - Status: not device tested.
 
+### B-165 Settings tab bar: one row, returns to the chosen tab (T-167)
+
+- Expected: all tabs of a settings page sit in one row that scrolls sideways; Left/Right reaches every tab (for example Source & Quality on the Player page). When the focus goes up from the page into the tab bar it lands on the tab that is open, not on the nearest one.
+- Marker: `focusProperties { onEnter =` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Marker: `horizontalScroll(rememberScrollState())` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Test steps: Settings > Player: all six tabs are in one row; Right from the first tab reaches the last one, the row scrolls. Open "Zusatzbild" (Extra picture), go down into its settings, press Up: the focus is on "Zusatzbild", not on the tab above the focused row. Same on Storage, Design and Color, Genres and Categories, Sports Hub. View page (tabs switch on focus) still switches when you move along the tabs.
+- Status: not device tested.
