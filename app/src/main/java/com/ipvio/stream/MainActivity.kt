@@ -339,7 +339,8 @@ private fun AppContent() {
             // T-048b: the plan of this playlist (its own, otherwise the general one)
             val skip = !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), System.currentTimeMillis(), General.zone())
             val ok = PlaylistStore.load(ctx, u, false, skip, startup = true)
-            if (ok && !skip) PlaylistRefresh.markFor(ctx, u)
+            // T-172 (#233): a failed download with the stored list on screen must not count as today's refresh
+            if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)
             // Other playlists with their own plan that is due: in the background, after the first screens
             delay(StartupLogic.OTHER_PLAYLISTS_DELAY_MS)
             Calm.await()   // T-096

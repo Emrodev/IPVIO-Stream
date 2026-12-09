@@ -1,6 +1,6 @@
 # T-172: Live event info stays old after restart on Sony Android TV (issue #233)
 
-**Status:** analysed, plan only. The cause is not confirmed; it needs a device check and the Diagnostics log. A fix would touch the refresh bookkeeping (`PlaylistRefresh.markFor`), which needs the maintainer's approval (CLAUDE.md section 6).
+**Status:** option B approved by the maintainer and implemented (not compiled, not device tested). Earlier: analysed, plan only. The cause is not confirmed; it needs a device check and the Diagnostics log. A fix would touch the refresh bookkeeping (`PlaylistRefresh.markFor`), which needs the maintainer's approval (CLAUDE.md section 6).
 **Issue:** #233, "Live event info stays old after restart on Sony Android TV until the playlist is updated by hand".
 **Behaviour entries:** B entries for the refresh plan exist (search `refresh` in `docs/BEHAVIOUR-REGISTER.md`).
 
@@ -53,3 +53,7 @@ Two things can combine: (1) the background worker does not run on that device (b
 ## Test results
 
 - Checks run: code read on `origin/dev` (a791ba3). No build, no JVM test, no device test.
+
+## Implementation
+
+Files: `StartupLogic.kt` (`shouldMarkRefreshed`), `MainActivity.kt`, `StartupLogicTest.kt` (3 tests, not run), B-159, CHANGELOG. Checks: `behaviour-check.sh`. Not run: Gradle, tests, device.
