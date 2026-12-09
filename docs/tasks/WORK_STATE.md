@@ -1,3 +1,6 @@
+## UPDATE 2026-12-08 (4) – issue #231, task T-154
+
+Branch `claude/issue-231-archive-day-focus` (from `dev`), no PR. `PlayerArchive.kt` changed with the maintainer's approval. Cause read in the code (unverified on a Fire TV): Left/Right handlers always consumed the key; the Day column had no focus target while loading; the show list kept its scroll state across days. Fix: `moveFocus` (scroll to the row, retry, else let the normal focus search run), list states per day, loading text takes the focus. Files: `PlayerArchive.kt`, `ArchiveFocusLogic.kt`, `ArchiveFocusLogicTest.kt` (11 tests, not run), B-154, CHANGELOG, `docs/tasks/T-154-archive-day-column-focus.md`. Checks run: behaviour-check (315 markers, 0 missing), protected-check, english-check, ui-check (no new deviation). Not run: Gradle, tests, device. IDs: T-153/B-146 belong to PR #253; this branch takes T-154/B-154, next free T-155/B-148.
 ## HANDOFF 2026-12-08 (3) - T-151 mute score alerts per game and team (#130)
 
 **State:** branch `claude/brave-gauss-k1f0kp` from `main` (70ff690). Implemented: `SportAlertMuteLogic.kt` (pure logic), mute maps and setters in `SportAlerts.kt`, pills on the game page in `SportMatch.kt`, muted list in `SportSettings.kt`. Test `SportAlertMuteLogicTest.kt`. Docs: B-144 in `docs/BEHAVIOUR-REGISTER.md`, `docs/tasks/T-151-...md`, CHANGELOG line under Unreleased.
