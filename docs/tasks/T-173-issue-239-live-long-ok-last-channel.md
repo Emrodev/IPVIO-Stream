@@ -1,6 +1,6 @@
 # T-173: Long-press OK jumps to the last watched channel in Live TV (issue #239)
 
-**Status:** analysed, plan only. The change is in the player key handling (`PlayerScreen.kt`, protected, CLAUDE.md section 5) and changes a visible key behaviour (section 6). Needs approval.
+**Status:** option A approved by the maintainer and implemented (not compiled, not device tested). Earlier: analysed, plan only. The change is in the player key handling (`PlayerScreen.kt`, protected, CLAUDE.md section 5) and changes a visible key behaviour (section 6). Needs approval.
 **Issue:** #239, "Live TV: long-press OK to jump to the last watched channel".
 **Behaviour entries:** B entries for the player keys exist (search `OK` and `last channel` in `docs/BEHAVIOUR-REGISTER.md`); the key entries must be checked before any change.
 
@@ -41,3 +41,10 @@ While a Live TV channel plays, a long press on OK jumps to the last watched chan
 ## Test results
 
 - Checks run: code read on `origin/dev` (a791ba3). No build, no JVM test, no device test.
+
+## Implementation
+
+- `LongOkLogic.kt` (new, no Android imports): `armed`, `isLongPress`, `jumpOnRelease`. `LongOkLogicTest.kt`: 6 tests, not run.
+- `PlayerScreen.kt`: two state flags and a block at the start of the root `onKeyEvent`. OK key down with nothing open arms the press; the first repeat event is the long press and closes the controls that the key down opened; the jump (`lastChannel()`, which also toggles via `lastChId`) runs on release. Short press path is untouched.
+- Behaviour entry B-160, CHANGELOG.
+- Unverified on a device: whether the focused control button swallows the repeat or release events (the root handler might not see them), and whether the controls flash briefly before closing. Step 6 of B-160 checks this. Option C (configurable key) stays with #240.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV (T-173, B-160, issue #239): hold OK on a playing channel (nothing open) and release it to jump to the last watched channel; hold again to switch back. A short press on OK is unchanged. Nothing happens when there is no previous channel. Not device tested yet
 - Phone remote (B-156): the access code is asked in a dialog on the page before anything is sent. Before, the page sent several requests without a code at once; each counted as a wrong attempt, so the right code could run into the one-minute lock and the page stayed empty after typing it. Now the request repeats after the code is entered, a wrong code asks again, and a lock shows "Too many attempts. Wait one minute."
 - Phone remote (B-157): "Sports Hub" is a fifth button in the quick row of the Remote tab. "Stalker portal and more" in Setup keeps the bottom bar (Remote, Search, Setup) on its page. The Back button now also works outside the player (not device tested).
 - Phone search (B-158): filters above the results: sort (best match, A-Z, Z-A, newest, oldest, top rated), rating, year and category. Movies and Series also filter by genre, country and language (genre and country only for titles whose info the TV already has). Not device tested

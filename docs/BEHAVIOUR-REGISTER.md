@@ -1280,3 +1280,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `function fOk(it)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Marker: `fun genres(i: Item): List<String>` in `app/src/main/java/com/ipvio/stream/RemoteBrowse.kt`
 - Test steps (**not device tested**): 1. Search "the" in Movies. 2. Sort "Top rated", rating "7+", year "2010-2019", a category: the list shrinks accordingly. 3. Genre, Country and Language choices appear and narrow the list like the same filters on the TV. 4. "Reset filters": the full list returns. 5. Live TV: sort and category only.
+
+### B-160 Live TV: long press on OK jumps to the last watched channel (T-173, issue #239)
+
+- Expected: while a live channel plays with nothing open (no controls, menu, channel list, guide or typed number), holding OK for the system's long-press time and releasing it switches to the last watched channel. Holding OK again switches back (toggle). A short press on OK opens the controls as before. With no previous channel nothing happens. Not in Boomer mode, not for movies, series or archive playback.
+- Marker: `LongOkLogic.jumpOnRelease(okArmed, okLong)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `fun jumpOnRelease(` in `app/src/main/java/com/ipvio/stream/LongOkLogic.kt`
+- Test steps (**not device tested**, Fire TV and Google TV remote): 1. Watch channel X, then channel Y. Hold OK on Y, release: X plays. Hold OK again: Y plays. 2. Short press OK: the controls open as before. 3. First channel after the start (no previous): holding OK does nothing. 4. Channel list, menu or guide open: holding OK does nothing new. 5. Movie: holding OK does not change anything. 6. Check that the controls do not stay open after the jump and that no button of the controls fires on release.
+- Status: not device tested. Not compiled with Gradle.
