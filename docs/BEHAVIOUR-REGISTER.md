@@ -1311,4 +1311,28 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `LongOkLogic.jumpOnRelease(okArmed, okLong)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun jumpOnRelease(` in `app/src/main/java/com/ipvio/stream/LongOkLogic.kt`
 - Test steps (**not device tested**, Fire TV and Google TV remote): 1. Watch channel X, then channel Y. Hold OK on Y, release: X plays. Hold OK again: Y plays. 2. Short press OK: the controls open as before. 3. First channel after the start (no previous): holding OK does nothing. 4. Channel list, menu or guide open: holding OK does nothing new. 5. Movie: holding OK does not change anything. 6. Check that the controls do not stay open after the jump and that no button of the controls fires on release.
+### B-161 M3U: a title with commas stays whole (T-175, issue #255)
+
+- Expected: in an M3U list the title of a movie or a live channel is the text after the first comma outside quoted attributes, so "Twilight, chapitre 2 : Tentation" is no longer cut to "chapitre 2 : Tentation". Commas inside `tvg-name="..."` or `group-title="..."` do not start the title. Ids of movies and channels (from the address) are unchanged. Kind, season, episode and the series key of TV shows still come from the old name, so their Resume and My list data stay; the title of TV shows is not changed.
+- Marker: `M3uNameLogic.displayTitle(info, name)` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `fun titleOf(` in `app/src/main/java/com/ipvio/stream/M3uNameLogic.kt`
+- Test steps (**not device tested**): 1. Load an M3U list with an entry `#EXTINF:-1 tvg-id="x" group-title="Films",Twilight, chapitre 2 : Tentation`: the movie shows the whole title. 2. A channel with a comma in the name shows it whole. 3. Favourites, history and resume points of existing movies and channels are still there. 4. Lists without commas in titles look the same. 5. A list from an Xtream login is unchanged.
+- Status: not device tested. Not compiled with Gradle.
+
+### B-162 Playlists survive a box restart when the keystore is late (T-175, issue #255)
+
+- Expected: when the saved playlist list cannot be decrypted right after a start (keystore not ready), the app tries again about every 5 seconds for about a minute and on every return to the app. As soon as a copy can be read, its playlists are merged back (an address that is in the list already is not added twice). Every copy that could not be read is kept (new key `lists_enc_stash`; `lists_enc_unreadable` is still read) and removed only after it was read. A damaged entry in the stored list is skipped, the entries after it stay. Adding or removing a playlist is written to storage at once.
+- Marker: `PlaylistListLogic.parse(json).forEach { lists.add(PL(it.name, it.url)) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun retryUnreadable(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistStore.retryUnreadable(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**, needs a box where the keystore is slow after boot): 1. Several playlists saved. Restart the box, start the app at once: the playlists are there, at the latest after about a minute or after leaving and returning to the app. 2. If the list is empty at first, add a playlist, then wait/return: the older playlists come back and the new one stays. 3. Normal start (keystore ready): nothing changes, no duplicates. 4. Delete a playlist, restart the box: it stays deleted. 5. Settings > Diagnostics shows a line "Playlists were read from an earlier stored copy" after a recovery.
+- Status: not device tested. Not compiled with Gradle.
+
+### B-163 Updates are optional: no update window during playback, no required updates (T-175, issue #255)
+
+- Expected: the start dialog "Update available" does not open while a channel, movie or episode is open in the player; it appears after the player is closed (unless "Later" was chosen). "Later" is always offered: the `mandatory` and `minSupportedCode` fields of update.json are still read but not honoured (`UpdateLogic.HONOUR_REQUIRED = false`), so no update is required. The bell entry, "Check for updates now" in Settings > About, SHA-256 and signer checks are unchanged.
+- Marker: `UpdateLogic.promptVisible(true, AppUpdate.promptDismissed, AppUpdate.playbackActive)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
+- Marker: `AppUpdate.playbackActive = playing != null` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `const val HONOUR_REQUIRED = false` in `app/src/main/java/com/ipvio/stream/Round17Logic.kt`
+- Test steps (**not device tested**): 1. Start the app on an older version with a newer release available, open a channel within 15 seconds: no window appears while it plays. 2. Close the player: the window appears with "Later". 3. "Later": the window stays away until the next start. 4. An update.json with `mandatory: true`: the window still has "Later". 5. Settings > About > check for updates > download and install works as before.
 - Status: not device tested. Not compiled with Gradle.

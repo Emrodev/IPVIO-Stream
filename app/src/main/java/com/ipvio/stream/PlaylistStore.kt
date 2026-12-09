@@ -528,14 +528,8 @@ object PlaylistStore {
         // #112: the saved list exists but cannot be decrypted (e.g. the key was lost). It is kept, see persist()
         if (enc != null && dec == null) { unreadable = true; Diag.report("The saved playlist list could not be decrypted") }
         val json = dec ?: p.getString("lists", "[]")
-        try {
-            val a = JSONArray(json)
-            for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                lists.add(PL(o.getString("name"), o.getString("url")))
-            }
-        } catch (e: Exception) {
-        }
+        // T-175 (#255): a damaged entry is skipped, the entries after it are kept
+        PlaylistListLogic.parse(json).forEach { lists.add(PL(it.name, it.url)) }
         val old = p.getString("url", null)
         if (lists.isEmpty() && old != null) lists.add(PL(hostOf(old), old))
         active = p.getInt("active", 0).coerceIn(0, maxOf(lists.size - 1, 0))
@@ -543,6 +537,71 @@ object PlaylistStore {
         initHealth(c)
         syncFailover(c)
         if (enc == null && lists.isNotEmpty()) persist(c)   // taking over the old plaintext list (after "active" is set)
+        // T-175 (#255): right after a box start the keystore may not be ready yet: try again for about a minute
+        if (hasUnreadable(c)) retryUnreadable(c, delayFirst = true)
+    }
+
+    /** T-175 (#255): true when a stored list copy is still waiting to be read (current list, stash or the older single copy). */
+    private fun hasUnreadable(c: Context): Boolean {
+        val p = prefs(c)
+        return unreadable || p.contains("lists_enc_stash") || p.contains("lists_enc_unreadable")
+    }
+
+    @Volatile private var retrying = false
+
+    /**
+     * T-175 (#255): reads the stored list copies that could not be decrypted earlier and merges their playlists back. Runs at the
+     * start (about 12 tries, 5 s apart) and on every resume of the app. Nothing is removed unless its copy was read.
+     */
+    fun retryUnreadable(c: Context, delayFirst: Boolean = false) {
+        val app = c.applicationContext
+        if (retrying) return
+        retrying = true
+        switchScope.launch {
+            try {
+                var tries = 0
+                while (true) {
+                    if (delayFirst || tries > 0) delay(5_000)
+                    val done = withContext(Dispatchers.IO) { runCatching { recoverUnreadable(app) }.getOrDefault(false) }
+                    tries++
+                    if (done || !hasUnreadable(app) || !delayFirst || tries >= 12) break
+                }
+            } finally { retrying = false }
+        }
+    }
+
+    /** One pass of [retryUnreadable]. True when no unreadable copy is left. */
+    private fun recoverUnreadable(c: Context): Boolean {
+        ensure(c)
+        val p = prefs(c)
+        val tokens = ArrayList<String>()
+        PlaylistListLogic.stashTokens(p.getString("lists_enc_stash", null)).let { tokens.addAll(it) }
+        p.getString("lists_enc_unreadable", null)?.let { if (it !in tokens) tokens.add(it) }
+        val current = p.getString("lists_enc", null)
+        if (unreadable && current != null && current !in tokens) tokens.add(current)
+        var recovered = emptyList<PlaylistListLogic.Entry>()
+        val readTokens = ArrayList<String>()
+        for (t in tokens) {
+            val json = Secrets.decrypt(t) ?: continue
+            recovered = PlaylistListLogic.merge(recovered, PlaylistListLogic.parse(json))
+            readTokens.add(t)
+        }
+        if (readTokens.isEmpty()) { if (tokens.isEmpty()) unreadable = false; return tokens.isEmpty() }
+        synchronized(initLock) {
+            val merged = PlaylistListLogic.merge(lists.map { PlaylistListLogic.Entry(it.name, it.url) }, recovered)
+            for (i in lists.size until merged.size) lists.add(PL(merged[i].name, merged[i].url))
+            if (readTokens.size == tokens.size) unreadable = false   // every waiting copy was read
+            persist(c)
+            // Only copies that were read are dropped; the others stay for the next try
+            val e = prefs(c).edit()
+            var stash = p.getString("lists_enc_stash", null)
+            for (t in readTokens) stash = PlaylistListLogic.stashRemove(stash, t)
+            if (stash == null) e.remove("lists_enc_stash") else e.putString("lists_enc_stash", stash)
+            if (p.getString("lists_enc_unreadable", null) in readTokens) e.remove("lists_enc_unreadable")
+            e.commit()
+        }
+        Diag.note("Playlists were read from an earlier stored copy (${recovered.size} entries)")
+        return !hasUnreadable(c)
     }
 
     /** Delete leftovers of aborted downloads older than two days (a raw file can be over 200 MB). */
@@ -562,10 +621,14 @@ object PlaylistStore {
         val token = Secrets.encrypt(a.toString())
         // #112: never replace an unreadable saved list without keeping it (the link and login may still be recoverable)
         val prev = prefs(c).getString("lists_enc", null)
-        if (prev != null && Secrets.decrypt(prev) == null && !prefs(c).contains("lists_enc_unreadable")) e.putString("lists_enc_unreadable", prev)
+        if (prev != null && Secrets.decrypt(prev) == null) {
+            if (!prefs(c).contains("lists_enc_unreadable")) e.putString("lists_enc_unreadable", prev)
+            // T-175 (#255): every unreadable copy is kept (additive key), not only the first one
+            e.putString("lists_enc_stash", PlaylistListLogic.stashAdd(prefs(c).getString("lists_enc_stash", null), prev))
+        }
         if (token != null) e.putString("lists_enc", token).remove("lists")
         else e.putString("lists", a.toString()).remove("lists_enc")
-        e.apply()
+        e.commit()   // T-175 (#255): written at once, not later (a box that is switched off right after adding lost the list)
     }
 
     // ------------------------------------------------------------------ remembered load job

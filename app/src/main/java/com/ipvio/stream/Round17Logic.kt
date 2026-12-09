@@ -85,9 +85,19 @@ object UpdateLogic {
         return e == normalizeSha(actualHex)
     }
 
-    /** An update the user cannot postpone: flagged `mandatory`, or the installed version is below `minSupportedCode`. */
-    fun isRequired(installedCode: Long, minSupportedCode: Long, mandatory: Boolean): Boolean =
-        mandatory || (minSupportedCode > 0L && installedCode < minSupportedCode)
+    /**
+     * T-175 (#255, topic 1): updates are optional by default. `mandatory` and `minSupportedCode` in update.json are still read
+     * (the format is unchanged for older versions) but not honoured. Set this to true to make a release required again, for
+     * example to replace a broken one.
+     */
+    const val HONOUR_REQUIRED = false
+
+    /** An update the user cannot postpone: flagged `mandatory`, or the installed version is below `minSupportedCode`; only when [honour]. */
+    fun isRequired(installedCode: Long, minSupportedCode: Long, mandatory: Boolean, honour: Boolean = HONOUR_REQUIRED): Boolean =
+        honour && (mandatory || (minSupportedCode > 0L && installedCode < minSupportedCode))
+
+    /** The start dialog "Update available" is shown when an update is known, not postponed, and nothing is playing. */
+    fun promptVisible(available: Boolean, dismissed: Boolean, playing: Boolean): Boolean = available && !dismissed && !playing
 
     enum class VersionProblem { NOT_NEWER, CODE_MISMATCH }
 
