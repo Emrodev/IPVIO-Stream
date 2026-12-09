@@ -31,3 +31,11 @@
 2. Play "The King's Speech" (2010) and open "Search subtitles online" with your own SubDL and OpenSubtitles keys.
 3. Expect Brazilian Portuguese hits next to Portuguese ones.
 4. Set subtitle language to German: no Portuguese hits.
+
+## Addendum 9 Dec 2026: audio track language (approved)
+
+- Problem: with an empty subtitle setting and app language English, the search asked for English only. German subtitles were never requested, even for a German audio track.
+- Change: `SubSearchLogic.langs()` and `query()` take the language of the playing audio track (`audioLang`, default empty). Order: subtitle setting, app language, audio track, English. `PlayerScreen.selectedAudioLang()` reads the selected audio track with `TrackLogic.guess()`.
+- Files: `SubSearchLogic.kt`, `PlayerScreen.kt` (new helper and one call argument), `SubSearchAudioLangTest.kt` (new), `BEHAVIOUR-REGISTER.md` (B-147), `CHANGELOG.md`.
+- Risk: more languages per search means more API calls (quota **unverified**). Audio language is unknown for live channels and some streams; then the order is as before.
+- Checks: not compiled, no JVM tests run (no Gradle here). Test steps: see B-147.

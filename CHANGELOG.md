@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Online subtitles: the search also looks for the language of the audio track that is playing, after the subtitle and app language and before English (T-159, B-147). Before, a film with German audio and an English app found only English subtitles. Not device tested.
 - Online subtitles: when the subtitle or app language is Portuguese, the search now also finds Brazilian Portuguese subtitles from SubDL and OpenSubtitles, next to Portugal (issue #208, T-159, B-146). Not device tested.
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 

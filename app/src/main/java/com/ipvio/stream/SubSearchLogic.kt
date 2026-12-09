@@ -39,18 +39,21 @@ object SubSearchLogic {
     private val TAGS = Regex("""(?i)\[[^]]*]|\b(4k|uhd|fhd|hd|sd|1080p|720p|2160p|multi|sub|dubbed)\b""")
 
     /** Query from the player's title ("EN - Inception (2010)", "Show S01E02"). [uiLang] = app language as fallback. */
-    fun query(title: String, tmdbId: Int, season: Int, episode: Int, subLang: String, uiLang: String): Query {
+    fun query(title: String, tmdbId: Int, season: Int, episode: Int, subLang: String, uiLang: String, audioLang: String = ""): Query {
         val year = YEAR.find(title)?.value?.filter(Char::isDigit)?.toIntOrNull()
         var t = SE.replace(title, "")
         t = PREFIX.replace(t, "")
         t = YEAR.replace(t, " ")
         t = TAGS.replace(t, " ").replace(Regex("""[._]+"""), " ").replace(Regex("""\s+"""), " ").trim(' ', '-', '|', ':')
-        return Query(t, year, tmdbId, season, episode, langs(subLang, uiLang))
+        return Query(t, year, tmdbId, season, episode, langs(subLang, uiLang, audioLang))
     }
 
-    /** Wanted languages: subtitle setting, then app language, then English. ISO 639-1, lowercase, no duplicates. */
-    fun langs(subLang: String, uiLang: String): List<String> =
-        listOf(subLang, uiLang, "en").map { it.trim().lowercase().take(2) }.filter { it.length == 2 && it.all(Char::isLetter) }.distinct()
+    /**
+     * Wanted languages, best first: subtitle setting, app language, language of the playing audio track (if known),
+     * then English. ISO 639-1, lowercase, no duplicates.
+     */
+    fun langs(subLang: String, uiLang: String, audioLang: String = ""): List<String> =
+        listOf(subLang, uiLang, audioLang, "en").map { it.trim().lowercase().take(2) }.filter { it.length == 2 && it.all(Char::isLetter) }.distinct()
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
