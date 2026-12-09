@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Player (#209): when you leave the app while a video or channel is open and stay away for more than 8 seconds, the player now frees the video decoder. On TVs with 2 GB RAM the app could stay black after coming back (the system could not allocate the picture memory). After the return a movie or episode continues from the same position after a short buffering; a live channel reconnects. Coming back within 8 seconds changes nothing. Settings > Diagnostics notes both steps. Not built, not device tested; whether the player was the cause is not confirmed (T-157, B-147)
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 
 ## 1.5.6 (versionCode 22)

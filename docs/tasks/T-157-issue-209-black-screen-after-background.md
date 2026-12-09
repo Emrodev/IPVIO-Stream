@@ -1,6 +1,6 @@
 # T-157 – Issue #209: black screen after returning to the app on a 2 GB TV (ION out of memory)
 
-Status: **analysed, plan waiting for approval (CLAUDE.md sections 5 and 6: player core). No code changed.**
+Status: **plan approved by the maintainer (player core). Implemented, not built, not device tested.**
 
 ## Report
 App 1.5.4, TCL Smart TV Pro (Android 12, 2 GB RAM, Amlogic). After Home and a return a little later the whole window stays black; the process is alive, the activity is resumed and focused, nothing is drawn. Log at the return: `E/ion: ioctl c0184900 failed with code -1: Out of memory` (three times). While black: PSS about 220 MB (Java 62, native 51, GL 41), 630 MB available, about 120 MB CMA free. After a force stop CMA free was about 218 MB and the app drew again. Not reported: what the app was showing when Home was pressed.
@@ -33,3 +33,21 @@ Files: `PlayerScreen.kt` (observer only), a small pure `BackgroundReleaseLogic.k
 
 ## Tests and checks
 None run (no code changed). Gradle and device tests are not available here.
+
+## Implemented
+| File | Change |
+|---|---|
+| `BackgroundReleaseLogic.kt` | new, pure: delay (8 s), `shouldRelease`, `onResume` (NONE, PREPARE, RECONNECT_LIVE), diagnostics texts |
+| `PlayerScreen.kt` | lifecycle observer only: `ON_STOP` posts the release after the delay, `ON_START` cancels it; the release saves progress and calls `player.stop()` (playlist and position stay); `ON_RESUME` prepares again (live without archive: `LiveTimeshift.reconnect`, as the stall watchdog does); the pending callback is removed on dispose |
+| `BackgroundReleaseLogicTest.kt` | 7 tests |
+| `docs/BEHAVIOUR-REGISTER.md`, `CHANGELOG.md` | B-147, entry |
+
+Not changed: data source chain, load error policy, the watchdog (it only acts on BUFFERING with playWhenReady, which a paused player does not have), the home previews.
+
+## Checks
+- JVM tests `BackgroundReleaseLogicTest`: 7 of 7 passed (Kotlin compiler from Gradle).
+- Not run: Gradle build, Lint, device test. `PlayerScreen.kt` compile is therefore **unverified** (names checked by reading: `Handler`, `Looper`, `Diag.note`, `LiveTimeshift.reconnect`, `cur.archive`, `retries` all exist in the file or project).
+
+## Open
+- To be confirmed on a device: that `stop()` keeps the position for movies and that the black screen no longer appears on the 2 GB TV.
+- Not confirmed that the player was the holder (reporter questions above).
