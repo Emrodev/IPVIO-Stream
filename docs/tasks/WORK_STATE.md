@@ -1,3 +1,10 @@
+## HANDOFF 2026-12-09 - issue #208 (branch `claude/issue-208-subtitle-brpt`)
+
+- Done: SubDL `PT,BR_PT` and OpenSubtitles `pt-pt,pt-br` for Portuguese (approved). Task T-159, register B-146, CHANGELOG line, JVM test file `SubSearchPortugueseTest.kt`.
+- Checks: `behaviour-check.sh` run after the change (see below). Not run: Gradle, JVM tests, device. Live API parameter values **unverified**.
+- Not done: ranking by Brazil or locale (declined).
+- Next issue: #232 (playlist reload from start screen, medium, Sonnet, medium).
+
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
 ## UPDATE 2026-12-08 – open pull requests reviewed

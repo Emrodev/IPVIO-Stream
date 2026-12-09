@@ -54,13 +54,21 @@ object SubSearchLogic {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
+    /** OpenSubtitles codes: "pt" also asks for Brazilian Portuguese ("pt-br"), Portugal stays "pt-pt". */
+    fun osLanguages(langs: List<String>): String =
+        langs.flatMap { if (it == "pt") listOf("pt-pt", "pt-br") else listOf(it) }.distinct().joinToString(",")
+
+    /** SubDL codes: "pt" also asks for Brazilian Portuguese ("BR_PT"), Portugal stays "PT". */
+    fun sdLanguages(langs: List<String>): String =
+        langs.flatMap { if (it == "pt") listOf("PT", "BR_PT") else listOf(it.uppercase()) }.distinct().joinToString(",")
+
     /**
      * Search address of OpenSubtitles. The parameters must be sorted alphabetically and lowercase, otherwise the
      * service answers with a redirect (and drops the key).
      */
     fun osSearchUrl(q: Query): String {
         val p = sortedMapOf<String, String>()
-        p["languages"] = q.langs.joinToString(",")
+        p["languages"] = osLanguages(q.langs)
         if (q.tmdbId > 0) p[if (q.isEpisode) "parent_tmdb_id" else "tmdb_id"] = q.tmdbId.toString()
         else {
             p["query"] = words(q.title).joinToString(" ")
@@ -78,7 +86,7 @@ object SubSearchLogic {
         }
         sb.append("&type=").append(if (q.isEpisode) "tv" else "movie")
         if (q.isEpisode) sb.append("&season_number=").append(q.season).append("&episode_number=").append(q.episode)
-        sb.append("&languages=").append(enc(q.langs.joinToString(",") { it.uppercase() })).append("&subs_per_page=30")
+        sb.append("&languages=").append(enc(sdLanguages(q.langs))).append("&subs_per_page=30")
         return sb.toString()
     }
 

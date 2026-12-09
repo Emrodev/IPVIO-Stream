@@ -1150,3 +1150,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
+
+### B-146 Online subtitles: Portuguese also finds Brazilian Portuguese (T-159, issue #208)
+
+- Expected: with a Portuguese subtitle or app language, "Search subtitles online" also returns Brazilian Portuguese subtitles from SubDL (code `BR_PT`) and from OpenSubtitles (`pt-br`), next to Portugal (`PT` / `pt-pt`). Other languages search as before. Results from both Portuguese variants are listed as "Portuguese".
+- Marker: `fun sdLanguages(` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
+- Marker: `fun osLanguages(` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Settings > Audio & subtitles: set the subtitle language to Portuguese. 2. Play a film with a known Brazilian Portuguese subtitle, for example "The King's Speech" (2010), and open "Search subtitles online" (own SubDL and OpenSubtitles keys needed). 3. A Brazilian Portuguese hit is listed as "Portuguese". 4. Set the subtitle language to German: the search result list does not contain Portuguese hits.
+- Status: not device tested. Live API parameter values (`BR_PT`, `pt-br`) taken from the issue report, **unverified** against the live services.
+
