@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Translations (T-161): the texts of the own TV guide and of the sports alert mute are now translated into all app languages instead of showing English, and the alert mute texts are registered in one place.
 - Phone remote (T-166, B-164): Remote tab: the colour keys are round and show their hold function under the name; the "now playing" card moved to the bottom with the skip buttons and Stop under it. Quick buttons stay at the top. Not compiled or device tested
 - Home and phone (T-165, B-163): the live channel cards in the home rows are as large as the Recently watched card, so the time is no longer cut off. On the phone page a plain tap on an unassigned colour key opens the assign popup (before, it showed reliably only on hold). Not compiled or device tested
 - Customize home (T-164, B-162): "Live-Vorschau starten" shows the real home screen with a slim bar: all rows side by side, OK picks one up, Left/Right moves it, OK drops it, and the home screen follows every change. "Fertig" returns to the Settings page. One new text, not translated yet. Not compiled or device tested
