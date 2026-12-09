@@ -1149,7 +1149,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun isMuted(g: SportData.Game) = SportAlertMuteLogic.isMuted(` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Marker: `if (!enabled || isMuted(g)) continue` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Marker: `"Stummgeschaltet"` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
-- Marker: `fun loadT151Texts()` in `app/src/main/java/com/ipvio/stream/DictT151.kt`
+- Marker: `DictT153, DictT151)` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): 1. With a favourite team playing, open its game in the Sports Hub: press "Hinweise zu diesem Spiel: Aus"; the goal and start alerts for that game do not appear. 2. Press it again: the alerts come back. 3. Mute a favourite team from its game page: its games give no alerts; another favourite's game still does. 4. Settings > Sports Hub, alerts section: the muted game and team are listed under "Stummgeschaltet"; switch one on: it disappears from the list and its alerts return. 5. Restart the app: the muted items are still muted. 6. Turn "Hinweise bei Spielen deiner Teams" off and on: the muted items stay muted.
 - Status: not device tested. Logic covered by `SportAlertMuteLogicTest` (not run here, no Kotlin compiler in this environment). The new texts are translated into all 15 app languages in `DictT151.kt` (T-151); the translations still need a native speaker's review (queue D3).
 

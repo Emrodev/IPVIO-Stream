@@ -3,17 +3,6 @@ package com.ipvio.stream
 // T-151 (issue #130): texts of the per-game and per-team score alerts. Format as in DictUi: de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it.
 // Written by the assistant; not yet checked by native speakers (queue D3 / maintainer review).
 
-/** Registers the rows of T-151 and the columns for the other languages. Called once at app start (see Lang.kt). */
-fun loadT151Texts() {
-    I18nCore.load(DictT151)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT151Nl)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictT151Ar)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictT151Pl)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT151Zh)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT151Pt)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT151He)
-}
-
 val DictT151 = """
 Hinweise zu diesem Spiel: An¦Alerts for this game: on¦Bu maç için bildirimler: açık¦Obavijesti za ovu utakmicu: uključeno¦Obavijesti za ovu utakmicu: uključeno¦Obaveštenja za ovu utakmicu: uključeno¦Avisos de este partido: activados¦Alertes pour ce match : activées¦Avvisi per questa partita: attivi
 Hinweise zu diesem Spiel: Aus¦Alerts for this game: off¦Bu maç için bildirimler: kapalı¦Obavijesti za ovu utakmicu: isključeno¦Obavijesti za ovu utakmicu: isključeno¦Obaveštenja za ovu utakmicu: isključeno¦Avisos de este partido: desactivados¦Alertes pour ce match : désactivées¦Avvisi per questa partita: disattivati
