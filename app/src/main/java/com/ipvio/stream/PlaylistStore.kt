@@ -1919,8 +1919,9 @@ object PlaylistStore {
         langBytes = bytes
         shownHidden = hidden
         // Apply sublist filter before storing: only matching items enter primaryItems / rawChannels.
-        val filteredBySublist = if (sublistFilter?.enabled == true) {
-            val f = sublistFilter!!
+        val sub = sublistFilter   // read once (another thread can clear it between the check and the use)
+        val filteredBySublist = if (sub != null && sub.enabled) {
+            val f = sub
             sublistTotalCount = items.size
             val kept = items.filter { f.matches(it) }
             sublistMatchCount = kept.size
