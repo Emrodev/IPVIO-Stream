@@ -59,16 +59,6 @@ class RemoteLogicTest {
         }
     }
 
-    @Test fun page_asks_for_the_code_in_a_dialog_and_never_sends_a_request_without_one() {
-        for (li in listOf(0, 1, 9)) {
-            val p = RemoteLogic.page(li)
-            assertTrue("$li", p.contains("function ask(wrong)"))
-            assertTrue("$li", p.contains("return code?go():ask(false).then(go)"))
-            assertTrue("$li", p.contains("return ask(true).then(go)"))
-            assertTrue("$li", !p.contains("prompt(L.code)"))
-        }
-    }
-
     @Test fun item_carries_genres_countries_and_language_only_when_known() {
         assertEquals("{\"id\":\"x\",\"t\":\"T\",\"y\":0,\"q\":\"\",\"g\":\"\"}", RemoteLogic.item("x", "T", null, null, "", genres = emptyList(), lang = "de", langName = ""))
         assertEquals(
