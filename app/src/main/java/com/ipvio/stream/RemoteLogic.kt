@@ -481,9 +481,10 @@ function browseView(){var k=kind,me=++bseq;list.innerHTML='';
  if(bcats[k]){fill(bcats[k]);return}
  skel(grid,9);api('browse',{k:k}).then(function(cs){bcats[k]=cs;if(me==bseq&&kind==k)fill(cs)}).catch(function(e){if(e!==0&&me==bseq)msg(L.err)})}
 function btn(c,t,fn){var b=el('button',c,t);b.onclick=fn;return b}
-function openSheet(){sheet.hidden=false;document.body.style.overflow='hidden'}
+var shAt=0;
+function openSheet(){shAt=Date.now();sheet.hidden=false;document.body.style.overflow='hidden'}
 function closeSheet(){sheet.hidden=true;document.body.style.overflow='';shb.innerHTML=''}
-sheet.onclick=function(e){if(e.target===sheet)closeSheet()};document.getElementById('shx').onclick=closeSheet;
+sheet.onclick=function(e){if(e.target===sheet&&Date.now()-shAt>400)closeSheet()};document.getElementById('shx').onclick=closeSheet;
 document.addEventListener('keydown',function(e){if(e.key=='Escape'&&!sheet.hidden)closeSheet()});
 function detail(id){openSheet();shb.innerHTML='';shb.appendChild(el('div','msg',L.load));var me=++dseq;
  api('info',{id:id}).then(function(d){if(me!=dseq||sheet.hidden)return;shb.innerHTML='';var dh;
@@ -630,7 +631,7 @@ function ckLabels(){if(!CK)return;CKC.forEach(function(c){var b=document.querySe
  b.querySelector('b').textContent=p||L.unset;b.querySelector('small').textContent=h?L.hold+': '+h:'';b.classList.toggle('off',!p&&!h);
  b.setAttribute('aria-label',CKN[c]+': '+(p||L.unset)+(h?', '+L.hold+': '+h:''))})}
 function ckeys(){return api('ckeys').then(function(d){CK=d;ckLabels();return d}).catch(function(){})}
-function fireCol(k,hold){var a=CK&&CK[k],b=a&&a[hold?1:0];if(a&&(!b||b.v=='none')){unset(k,hold);return}send(k,hold?{hold:1}:null)}
+function fireCol(k,hold){if(!CK){ckeys().then(function(){if(CK)fireCol(k,hold);else send(k,hold?{hold:1}:null)});return}var a=CK[k],b=a&&a[hold?1:0];if(a&&(!b||b.v=='none')){unset(k,hold);return}send(k,hold?{hold:1}:null)}
 function unset(k,hold){openSheet();shb.innerHTML='';var w=el('div','pop');w.appendChild(el('h2',null,CKN[k]+' · '+(hold?L.hold:L.press)));w.appendChild(el('p',null,L.noFn));shb.appendChild(w);
  var a=el('div','da');a.appendChild(btn('pri',L.assign,function(){var s=ckSlot(k,hold);go('u');ckPick(s)}));a.appendChild(btn('sec2',L.close,closeSheet));shb.appendChild(a)}
 function ckSet(slot,v){api('ckset',{s:slot,v:v}).then(function(d){CK=d;ckLabels();toast(L.done);ckView()}).catch(fail)}

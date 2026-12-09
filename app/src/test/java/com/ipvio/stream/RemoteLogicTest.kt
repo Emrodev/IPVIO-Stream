@@ -157,6 +157,14 @@ class RemoteLogicTest {
         for (a in ColourKeyLogic.SIMPLE) assertTrue(a.id, p.contains("'" + a.id + "'"))
     }
 
+    @Test fun page_opens_the_assign_popup_on_a_plain_press_and_ignores_the_tap_that_opened_it() {
+        val p = RemoteLogic.page(1)
+        // a press before the bindings are loaded loads them first, then decides (assign popup or key)
+        assertTrue(p.contains("function fireCol(k,hold){if(!CK){ckeys().then("))
+        // the click that follows the tap must not close the popup it just opened
+        assertTrue(p.contains("Date.now()-shAt>400"))
+    }
+
     @Test fun game_json() {
         val j = RemoteLogic.game("Bundesliga|1", "Bundesliga", "", "Bayern \"FC\"", "Dortmund", "2", "1", 1, "67'", 1700000000L, true, false, true)
         assertEquals("{\"k\":\"Bundesliga|1\",\"lg\":\"Bundesliga\",\"ti\":\"\",\"h\":\"Bayern \\\"FC\\\"\",\"a\":\"Dortmund\",\"hs\":\"2\",\"as\":\"1\"," +

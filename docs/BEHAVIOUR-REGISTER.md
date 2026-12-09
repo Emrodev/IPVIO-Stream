@@ -1321,3 +1321,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: Settings > Startseite anpassen > "Live-Vorschau starten": the home screen shows with the bar. Focus a row chip: the home screen scrolls to it. Press OK on a chip, then Left/Right: the row moves on the home screen and the chip keeps the focus; OK drops it. Hide a row with "Ausblenden": it disappears behind; "Einblenden" brings it back. Back while a row is picked up: it is dropped, the bar stays; Back again closes the bar. "Fertig": the Settings page is shown. Rows without content (for example Continue watching with no history) show no change behind.
 - Status: not device tested.
 
+### B-163 Phone remote: colour key popup on a plain press (T-165)
+
+- Expected: on the Remote tab of the phone page a plain tap on an unassigned colour key opens the popup with "Jetzt zuweisen" at once (not only on hold). A tap on an assigned key sends it. The popup is not closed by the click that follows the tap.
+- Marker: `function fireCol(k,hold){if(!CK)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `Date.now()-shAt>400` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps: on the phone page, Remote tab, with a colour key that has no press action: tap it once, the popup "Jetzt zuweisen" stays open; tap "Jetzt zuweisen", the setup page opens on that slot. Reload the page and tap a colour key straight away: same result. Hold a key: the hold popup still appears after 0.6 s. Tap an assigned key: it fires on the TV.
+- Status: not device tested.
