@@ -155,7 +155,7 @@ object AppSettings {
             if (MenuLogic.EPG !in menuHidden) menuHidden.add(MenuLogic.EPG)
             p.edit().putInt("menu_ver", 2).putString("menu_hidden", menuHidden.joinToString(",")).apply()
         }
-        // One-time (T-169): the new Archive entry starts hidden, so the sidebar of existing installs stays as it is
+        // One-time (T-178): the new Archive entry starts hidden, so the sidebar of existing installs stays as it is
         if (p.getInt("menu_ver", 1) < 3) {
             if (MenuLogic.ARCHIVE !in menuHidden) menuHidden.add(MenuLogic.ARCHIVE)
             p.edit().putInt("menu_ver", 3).putString("menu_hidden", menuHidden.joinToString(",")).apply()

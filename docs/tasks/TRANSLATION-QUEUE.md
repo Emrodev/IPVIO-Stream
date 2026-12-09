@@ -632,3 +632,9 @@ Count: 614 unique texts (455 short labels, 159 long descriptions)
 ## T-164 (9 Dec 2026): new German key, not translated yet
 - OK: Reihe greifen. Links und Rechts verschieben sie. OK legt sie ab.
 
+## T-178 (9 Dec 2026): new German keys, not translated yet
+- Sender mit Archiv
+- Sendungen nachträglich ansehen
+- Kein Sender mit Archiv
+- Ob es ein Archiv gibt und wie weit es zurückreicht, bestimmt dein Anbieter. Wird für einen Sender ein Archiv gemeldet, erscheint er hier.
+- Tage

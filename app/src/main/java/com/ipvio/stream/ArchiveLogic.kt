@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * Pure rules of the Archive page (T-169, no Android imports): shows of one channel grouped by day, day names, durations.
+ * Pure rules of the Archive page (T-178, no Android imports): shows of one channel grouped by day, day names, durations.
  * The shows come from [CatchupLogic.archived] (past shows inside the archive window, newest first).
  */
 object ArchiveLogic {

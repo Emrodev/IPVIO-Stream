@@ -19,14 +19,14 @@ object MenuLogic {
     const val SPORT = 10
     /** T-052a: sidebar tab with the downloads (queue, delete). */
     const val DOWNLOADS = 11
-    /** T-169: Archive (catch-up): past shows of the channels that offer an archive. Hidden by default. */
+    /** T-178: Archive (catch-up): past shows of the channels that offer an archive. Hidden by default. */
     const val ARCHIVE = 12
     /** As in the draft: Home, Live TV, movies, series, EPG, favorites, "Meine Liste", (search), settings. */
     val DEFAULT_ORDER = listOf(0, 3, 1, 2, SPORT, EPG, FAVS, MYLIST, VERLAUF, SEARCH, DOWNLOADS, ARCHIVE, 5)
     /**
      * Search sits at the top in the header, not in the sidebar: hidden by default.
      * EPG (round 14, user's wish): also hidden – the TV guide is reachable via Live TV.
-     * Archive (T-169) is hidden at first as well, so that nothing changes for existing users.
+     * Archive (T-178) is hidden at first as well, so that nothing changes for existing users.
      * All three can be shown again under Settings > Menu.
      */
     const val DEFAULT_HIDDEN = "4,6,12"

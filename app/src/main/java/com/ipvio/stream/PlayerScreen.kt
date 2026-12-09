@@ -648,7 +648,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
     }
 
-    // T-169: the Archive page opened this channel for one show: play it from the archive (only if it is for this channel)
+    // T-178: the Archive page opened this channel for one show: play it from the archive (only if it is for this channel)
     LaunchedEffect(curItem?.id) {
         val want = AppNav.archiveShow
         val ch = curItem

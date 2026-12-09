@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Archive (T-178, B-175): a new sidebar entry "Archiv" (hidden at first, switch it on under Settings > Menu): the channels with a catch-up archive, a row of days and the past shows of the day with a description; OK plays the show from the archive. Nothing changes for existing users until the entry is switched on. One list of new texts is not translated yet. Not compiled or device tested
 - Translations (T-161): the texts of the own TV guide and of the sports alert mute are now translated into all app languages instead of showing English, and the alert mute texts are registered in one place.
 - Phone remote (T-166, B-164): Remote tab: the colour keys are round and show their hold function under the name; the "now playing" card moved to the bottom with the skip buttons and Stop under it. Quick buttons stay at the top. Not compiled or device tested
 - Home and phone (T-165, B-163): the live channel cards in the home rows are as large as the Recently watched card, so the time is no longer cut off. On the phone page a plain tap on an unassigned colour key opens the assign popup (before, it showed reliably only on hold). Not compiled or device tested

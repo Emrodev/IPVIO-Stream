@@ -50,7 +50,7 @@ private object ArchiveMemory {
 }
 
 /**
- * Archive page (T-169): past shows of the channels that offer catch-up. Left the channels with their archive length, right a row of
+ * Archive page (T-178): past shows of the channels that offer catch-up. Left the channels with their archive length, right a row of
  * days and the shows of the chosen day; OK plays the show from the archive in the player ([onPlay] gets the channel, the show and
  * the channel list for zapping). Data and rules come from [Catchup], [EpgFull.archive] and [ArchiveLogic]; nothing is stored.
  */
