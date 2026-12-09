@@ -1431,3 +1431,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `b.querySelector('small').textContent=L.hold+': '+(h||'–')` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Test steps: open the phone page, Remote tab: the order is as above, nothing is cut off on a narrow phone. Assign a hold function to a colour key on the Color keys page: the key shows it under its name. Tap and hold a colour key, tap the skip buttons and Stop: they work as before.
 - Status: not device tested.
+
+### B-175 Archive page in the sidebar (T-178)
+
+- Expected: the sidebar has an entry "Archiv" (hidden at first, also for existing installs; Settings > Menu shows it). The page lists the channels that offer a catch-up archive (with how many days), a row of days (Today, Yesterday, dates; newest first) and the past shows of the chosen day. The channel on the left follows the focus after a short pause; Right or OK goes to the shows; Up from the shows reaches the days. The description of the focused show is at the bottom. OK on a show opens the player on that channel and plays the show from the archive (the player's archive controls and "Next/Previous show" work as before). Without any archive channel an explanation is shown. Nothing is stored; the stored menu order and hidden list only gain the id 12 (hidden).
+- Marker: `fun ArchivePage(` in `app/src/main/java/com/ipvio/stream/ArchivePage.kt`
+- Marker: `tab == MenuLogic.ARCHIVE -> ArchivePage(live)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `AppNav.archiveShow = null; playArchive(ch, want.second)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (p.getInt("menu_ver", 1) < 3)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: 1. Update from an older version: the sidebar looks as before (no Archive). 2. Settings > Menu > show "Archiv": it appears before Settings. 3. Open it on a playlist with archive channels: channels, days and shows are listed; move through the channels (the right side follows), through the days with Left/Right on the day row, through the shows; the description changes. 4. OK on a show: the player opens on the channel and plays that show; Back returns to the Archive page. 5. A playlist without archive: the explanation is shown. 6. "TV guide" in the player still shows the archive hint as before. 7. Hide "Archiv" again: the sidebar is as before.
+- Status: not device tested. Unverified: a short live picture may show before the archive show starts.
