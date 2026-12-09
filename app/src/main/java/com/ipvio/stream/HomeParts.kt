@@ -557,7 +557,7 @@ fun PosterTile(item: Item, modifier: Modifier, reorder: List<Item>? = null, onCl
     val rowF = LocalRowFocus.current
     val dimA by animateFloatAsState(if (rowF && !f) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
     val img: String? = when {
-        item.kind == Kind.LIVE -> item.logo
+        item.kind == Kind.LIVE -> Xmltv.logoFor(item)
         m?.poster != null -> cardPoster(m.poster)
         st.done -> item.logo
         else -> null
