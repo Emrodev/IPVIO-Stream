@@ -24,7 +24,7 @@ One simple editor for the home screen rows (also used by Boomer mode), without t
 - Removing the edit mode on the real home screen is a removal of a feature (CLAUDE.md section 6): approved by the maintainer.
 
 ## Test steps (maintainer)
-See register entry B-157.
+See register entry B-160.
 
 ## Tests
 No pure logic was added (the move and visibility logic is `BlockLayout` in `HomeLayout.kt`, which needs a Context); the manual steps above stand in (CLAUDE.md section 17).

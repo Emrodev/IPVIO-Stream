@@ -17,4 +17,4 @@ Status: **IMPLEMENTED (9 Dec 2026), not compiled, not device tested.** Approved 
 - Card grid width next to the preview panel on small screens.
 
 ## Tests
-No pure logic added; manual steps in register entry B-158 (CLAUDE.md section 17).
+No pure logic added; manual steps in register entry B-161 (CLAUDE.md section 17).

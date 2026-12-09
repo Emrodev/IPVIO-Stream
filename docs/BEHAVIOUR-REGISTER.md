@@ -1250,14 +1250,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: 1. Play a live channel, open the TV guide. Move Down and Up through ten channels: the time window and the now line stay put. 2. Find a show that started before the window (a film or a match): its block reaches the left edge and its title is readable. 3. Move onto that running show: the window stays at the current time. 4. On a channel name press Right: the running show gets the focus. 5. On the first show in the window press Left: the channel name gets the focus. On a later show Left goes to the show before it. 6. Pick a channel without guide data: the panel shows its name and "No guide data available". 7. Back closes the guide as before (channel, then category, then close). 8. Catch-up: past shows are still reachable with the seek keys (one day back).
 - Status: device tested by the contributor on two Android TV devices (1.5.5 and 1.5.6 builds), Dec 2026. Not tested on Fire TV, a phone or a tablet.
 
-### B-156 Settings overview: all groups on one screen as a grid (T-161)
+### B-159 Settings overview: all groups on one screen as a grid (T-161)
 
 - Expected: the Settings overview shows the five groups as five columns (heading, up to 4 tiles) and below it About and Reset all on the left and Donate alone at the bottom right, without scrolling. Left/Right moves between groups, Up/Down inside a group; the first tile is top left.
 - Marker: `SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: Settings: everything visible at once, no scrolling; move across all tiles; open a page and press Back: the same tile has the focus.
 - Status: not device tested.
 
-### B-157 Home layout editor: pick up, move, drop, live miniature (T-162)
+### B-160 Home layout editor: pick up, move, drop, live miniature (T-162)
 
 - Expected: Settings > Startseite anpassen (and Boomer Mode > what the screen shows) lists one row per block. OK picks a row up, Up/Down moves it, OK or Back drops it; the pill at the right shows/hides it; the miniature on the right follows at once. The big slideshow stays on top. The home screen has no edit bars; its "Startseite anpassen" button opens this Settings page. Order and visibility are stored as before (`order`, `hidden`).
 - Marker: `internal fun BlockRow(` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
@@ -1267,7 +1267,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: Settings > Startseite anpassen: focus a row, press OK (accent fill), Up/Down a few times: the row moves and keeps the focus, the miniature changes; OK drops it. Pick up a row and press Back: it is dropped, the page stays. Right on a row reaches the pill; OK hides it, the miniature loses the row. Leave and open the home screen: the order matches. At the end of the home screen the button "Startseite anpassen" opens this page; Back returns to the overview. Boomer Mode: same editor. Reset restores the default order.
 - Status: not device tested.
 
-### B-158 Settings: tab bar, Menu editor, colour cards, no search field (T-163)
+### B-161 Settings: tab bar, Menu editor, colour cards, no search field (T-163)
 
 - Expected: every settings page with sections (Design and Color, Player, Storage, Genres and Categories, Sports Hub, View) shows its sections as a tab bar: text tabs on a hairline, the chosen one bold with an underline, the focused one a white pill. On the View page highlighting a tab switches the page at once; on the other pages OK chooses it. Settings > Menu uses the same editor as "Customize home": OK picks an entry up, Up/Down moves it, OK or Back drops it, a pill shows or hides it; Start and Settings are marked "Immer sichtbar" and cannot be hidden. The miniature on the right shows the sidebar in its position (left, right, top), with or without text. Design and Color shows designs, colours and backgrounds as cards with a small app preview, 3 per row; focusing a card still drives the preview panel. The settings overview has no search field.
 - Marker: `internal fun SettingsTabBar(` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
@@ -1277,3 +1277,25 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: Settings: no search field. Design and Color: tabs look like the bar, Left/Right moves across them, OK opens one; theme cards: focus shows the preview, OK chooses (check mark). View: Left/Right across the tabs switches the page. Menu: pick up an entry, move it, drop it; hide one (the miniature loses it); Start and Settings show "Immer sichtbar"; change Settings > View > Sidebar position and check the miniature. "Standard-Reihenfolge wiederherstellen" restores the default.
 - Status: not device tested.
 
+### B-156 Phone page: access code dialog (no request without a code)
+
+- Expected: opening `/r` without `?code=` shows a dialog "Code from the TV:" with a 4-digit field before any request goes out. After the right code the page loads on its own. A wrong code shows "Wrong code. Enter the 4 digits shown on the TV." and asks again. Scanning the QR code (code in the address) shows no dialog. After 5 wrong tries the page says "Too many attempts. Wait one minute." The server rules are unchanged.
+- Marker: `function ask(wrong)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `return code?go():ask(false).then(go)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): 1. Open the shown address without the code in a desktop browser: the dialog appears once. 2. Wrong code: message, dialog stays; right code: the page loads. 3. Reload in the same tab: no dialog. 4. Scan the QR code: no dialog.
+
+### B-157 Phone remote: Sports Hub button, bottom bar on the Stalker page, Back outside the player
+
+- Expected: the quick row of the Remote tab has "Sports Hub" (opens Sports Hub on the TV like the Sports action of a color key). "Stalker portal and more" (Setup) opens the classic page with the same bottom bar; a tap on a tab returns to the phone page on that tab. The Back button of the Remote tab goes back on every TV screen (lists, settings, details), closes dialogs and leaves the player as before.
+- Marker: `Key.SPORT -> ColourKeyLogic.Action.SPORTS` in `app/src/main/java/com/ipvio/stream/RemoteKeyLogic.kt`
+- Marker: `fun withNav(li: Int, html: String): String` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `a.window.superDispatchKeyEvent(down)` in `app/src/main/java/com/ipvio/stream/RemoteNav.kt`
+- Test steps (**not device tested**): 1. Remote tab > Sports Hub: the TV opens Sports Hub. 2. Setup > "Stalker portal and more": the bar stays; tap "Remote": back on the phone page. 3. On the TV open Movies, then a category, then a detail page; press Back on the phone each time: one step back. 4. In the player: Back leaves the player as before. 5. On the home screen Back behaves like Back on the TV remote.
+
+### B-158 Phone search: filters
+
+- Expected: above the results (Movies, Series, Live TV) there are sort, rating, year and category choices. A chosen filter is highlighted and "Reset filters" clears all. Filters stay while you change the search text. Movies and Series also offer Genre, Country and Language, built from the titles found (genre and country only for titles whose info the TV already has, like the filters on the TV). Live TV offers sort and category only.
+- Marker: `function fBar(a)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `function fOk(it)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `fun genres(i: Item): List<String>` in `app/src/main/java/com/ipvio/stream/RemoteBrowse.kt`
+- Test steps (**not device tested**): 1. Search "the" in Movies. 2. Sort "Top rated", rating "7+", year "2010-2019", a category: the list shrinks accordingly. 3. Genre, Country and Language choices appear and narrow the list like the same filters on the TV. 4. "Reset filters": the full list returns. 5. Live TV: sort and category only.

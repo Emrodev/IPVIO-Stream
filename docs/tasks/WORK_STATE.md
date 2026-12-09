@@ -1,20 +1,24 @@
 ## UPDATE 2026-12-09 (3) - T-163 settings tab bar, Menu editor, colour cards, search removed
 
-- Done: `SettingsTabBar` for all tabbed settings pages and the View page; `MenuEditor.kt` (Menu uses the pick-up editor + sidebar miniature); `ThemeCard.kt` (colour cards on Design and Color); search field and `SETTING_HITS` removed (B-140 removed, B-126 shortened); register B-158, CHANGELOG, translation queue (2 keys), task file.
+- Done: `SettingsTabBar` for all tabbed settings pages and the View page; `MenuEditor.kt` (Menu uses the pick-up editor + sidebar miniature); `ThemeCard.kt` (colour cards on Design and Color); search field and `SETTING_HITS` removed (B-140 removed, B-126 shortened); register B-161, CHANGELOG, translation queue (2 keys), task file.
 - Checks run: `behaviour-check.sh` (365 markers, 0 missing), `ui-check.sh` (0 over baseline). Not run: Gradle, JUnit, device; no Kotlin compiler here.
-- Open: device test of B-157 and B-158; picture cards on the View page (not built); T-161, T-162, T-163 are uncommitted (commit/push was denied by the permission check).
+- Open: device test of B-160 and B-161; picture cards on the View page (not built); T-161, T-162, T-163 are uncommitted (commit/push was denied by the permission check).
 
 ## UPDATE 2026-12-09 (2) - T-162 home layout editor with live preview
 
-- Done: editor in `HomeLayout.kt` (pick up / move / drop, pill for visibility, live miniature), edit bars on the home screen removed, home button opens Settings, Boomer intro text; task file, register B-157, CHANGELOG, translation queue (3 new keys).
+- Done: editor in `HomeLayout.kt` (pick up / move / drop, pill for visibility, live miniature), edit bars on the home screen removed, home button opens Settings, Boomer intro text; task file, register B-160, CHANGELOG, translation queue (3 new keys).
 - Checks run: `behaviour-check.sh` (0 missing), `ui-check.sh` (0 over baseline). Not run: Gradle, JUnit, device. No Kotlin compiler here, so syntax is unchecked.
-- Open: device test (B-157), translations of the 3 keys, `DictJ` entry "Direkt auf der Startseite bearbeiten" is now unused. T-161 and T-162 are uncommitted (commit was denied by the permission check).
+- Open: device test (B-160), translations of the 3 keys, `DictJ` entry "Direkt auf der Startseite bearbeiten" is now unused. T-161 and T-162 are uncommitted (commit was denied by the permission check).
 
 ## UPDATE 2026-12-09 - T-161 settings overview grid
 
-- Done: overview is a 5-column grid (one column per group) plus a footer row; `SettingsCard(compact)`; test `SettingsGroupsTest`; register entry B-156; CHANGELOG line.
+- Done: overview is a 5-column grid (one column per group) plus a footer row; `SettingsCard(compact)`; test `SettingsGroupsTest`; register entry B-159; CHANGELOG line.
 - Checks run: `behaviour-check.sh` (359 markers, 0 missing), `ui-check.sh` (no new entries). Not run: Gradle build, JUnit, device.
 - Open: device check of title truncation and height (see `docs/tasks/T-161-settings-overview-grid.md`). Layout plan L1 (group spacing), L2 (`dpx`/`spx` in rows) and L3 (tabs on General) from the critique are not done. Nothing committed.
+
+## UPDATE 2026-12-09 - phone page fixes (branch claude/brave-albattani-fepkzo, on top of dev)
+
+Done, not device tested, not built: access code dialog (B-156), Sports Hub quick button, bottom bar on the Stalker page, Back via the view tree with dispatcher fallback (B-157), search filters sort/rating/year/category (B-158). Open: genre, country and language filters on the phone (items do not carry them; needs RemoteHub item fields); colour key popup on tap already exists in dev (T-160c), ask the maintainer to retest. Next: PR into `dev` after the maintainer's device test.
 
 ## UPDATE 2026-12-08 (4) – issue #231, task T-154
 
