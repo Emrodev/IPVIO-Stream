@@ -1142,3 +1142,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `loadUiTexts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): 1. Settings: switch the app language to English; search "trailer": the labels read in English, the page name too. 2. Switch to Turkish or Arabic: the same search shows the translated labels. 3. German: unchanged.
 - Status: not device tested. The translations were written by the assistant and need a native speaker's review (queue D3). Remaining German in the app is outside this change.
+
+### B-144 Phone page: access code dialog (no request without a code)
+
+- Expected: opening the phone page at `/r` without `?code=` shows a dialog "Code from the TV:" with a 4-digit field before any request goes out. After the right code the page loads on its own. A wrong code shows "Wrong code. Enter the 4 digits shown on the TV." and asks again. Scanning the QR code (code in the address) shows no dialog. After 5 wrong tries the page says "Too many attempts. Wait one minute." The server rules (4 digits, lock after 5 wrong tries) are unchanged.
+- Marker: `function ask(wrong)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `return code?go():ask(false).then(go)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): 1. On the TV open "Phone search". On a desktop browser open the shown address without the code: the dialog appears once. 2. Enter a wrong code: message, dialog stays; enter the right code: the page loads. 3. Reload the page in the same tab: no dialog (code kept for the tab). 4. Scan the QR code with the phone: no dialog.
+- Status: not device tested.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Phone page: the access code is now asked in a dialog on the page before anything is sent. Before, the page sent several requests without a code at once; each counted as a wrong attempt, so the right code could run into the one-minute lock, and after typing it the page stayed empty. Now the request is repeated after the code is entered, a wrong code asks again, and a lock shows "Too many attempts. Wait one minute." (B-144). Not device tested yet
+
 ## 1.5.6 (versionCode 22)
 
 - Series detail (B-135): season tabs show the episode count and progress; one "Gesehen" choice; playback options behind one button; episode rows show the season; a short count line above the episodes. Not compiled or device tested

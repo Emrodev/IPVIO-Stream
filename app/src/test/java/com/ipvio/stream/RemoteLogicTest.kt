@@ -49,6 +49,16 @@ class RemoteLogicTest {
         }
     }
 
+    @Test fun page_asks_for_the_code_in_a_dialog_and_never_sends_a_request_without_one() {
+        for (li in listOf(0, 1, 9)) {
+            val p = RemoteLogic.page(li)
+            assertTrue("$li", p.contains("function ask(wrong)"))
+            assertTrue("$li", p.contains("return code?go():ask(false).then(go)"))
+            assertTrue("$li", p.contains("return ask(true).then(go)"))
+            assertTrue("$li", !p.contains("prompt(L.code)"))
+        }
+    }
+
     @Test fun page_has_settings_and_sport_calls_issues_17_to_21() {
         for (li in listOf(0, 1, 9)) {
             val p = RemoteLogic.page(li)

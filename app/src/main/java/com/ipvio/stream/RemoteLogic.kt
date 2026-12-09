@@ -112,6 +112,9 @@ main{padding:6px 14px}
 #toast.on{opacity:1}
 .top{display:flex;gap:8px}.top #q{flex:1}
 #gear{border:0;border-radius:14px;background:#16203a;color:#fff;font-size:22px;width:52px}
+#cd{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+.cb{background:#121b31;border-radius:16px;padding:20px;width:100%;max-width:340px;text-align:center}
+.cb b{display:block;font-size:18px;margin-bottom:8px}.cb small{display:block;color:#ffc857;min-height:18px}.cb .fld{text-align:center;font-size:28px;letter-spacing:8px}.cb .sb{width:100%;margin-top:6px;padding:12px}
 .card{background:#121b31;border-radius:12px;padding:12px 14px;margin:8px 0}
 .card b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .card small{color:#8ea0c4}
@@ -128,7 +131,7 @@ main{padding:6px 14px}
 body,header{background:#f4f6fb;color:#0b1220}
 #q,.fld,.bar select,#gear,.back,.sub button,#tabs button,.sb,#btns button{background:#e3e8f2;color:#0b1220;border-color:#c5cee0}
 #tabs button.on,.sub button.on,.sb.on,#btns button.go{background:#2ee59d;color:#06121f}
-.row,.card{background:#fff;color:#0b1220}
+.row,.card,.cb{background:#fff;color:#0b1220}
 .row small,.card small,.msg,.sec{color:#5a6a8a}
 #ctl{background:#fff;border-top-color:#d5dcea}
 #now{color:#3a4a6b}
@@ -144,7 +147,7 @@ body,header{background:#f4f6fb;color:#0b1220}
 <button data-c="vol" data-v="-1">${h(t("Leiser", "Vol -"))}</button><button data-c="vol" data-v="1">${h(t("Lauter", "Vol +"))}</button></div></div>
 <div id="toast"></div>
 <script>
-var L={code:'${js(t("Code vom Fernseher:", "Code from the TV:"))}',none:'${js(t("Nichts gefunden.", "Nothing found."))}',hint:'${js(t("Tippe einen Titel ein.", "Type a title."))}',
+var L={code:'${js(t("Code vom Fernseher:", "Code from the TV:"))}',codeBad:'${js(t("Falscher Code. Gib die 4 Ziffern vom Fernseher ein.", "Wrong code. Enter the 4 digits shown on the TV."))}',lock:'${js(t("Zu viele Fehlversuche. Warte eine Minute.", "Too many attempts. Wait one minute."))}',none:'${js(t("Nichts gefunden.", "Nothing found."))}',hint:'${js(t("Tippe einen Titel ein.", "Type a title."))}',
 cats:'${js(t("Kategorien", "Categories"))}',favs:'${js(t("Meine Favoriten", "My favorites"))}',manage:'${js(t("Kategorien ein-/ausblenden", "Show / hide categories"))}',manageHint:'${js(t("Tippen blendet eine Kategorie am Fernseher ein oder aus.", "Tap to show or hide a category on the TV."))}',hidden:'${js(t("ausgeblendet", "hidden"))}',shown:'${js(t("sichtbar", "visible"))}',mylists:'${js(t("Meine Senderlisten", "My channel lists"))}',imp:'${js(t("Liste importieren (Letterboxd, MyAnimeList, Trakt)", "Import list (Letterboxd, MyAnimeList, Trakt)"))}',impDone:'${js(t("Liste wurde an den Fernseher gesendet", "List sent to the TV"))}',back:'${js(t("Zurück", "Back"))}',season:'${js(t("Staffel", "Season"))}',ep:'${js(t("Folge", "Episode"))}',
 ok:'${js(t("Läuft auf dem Fernseher.", "Playing on the TV."))}',err:'${js(t("Fehler. Ist der Fernseher noch an?", "Error. Is the TV still on?"))}',
 load:'${js(t("Lädt …", "Loading …"))}',
@@ -169,9 +172,21 @@ var code='';try{code=new URLSearchParams(location.search).get('code')||sessionSt
 var kind='m',data={m:[],s:[],l:[]},cat=null,tm=null,seq=0;
 var qEl=document.getElementById('q'),list=document.getElementById('list'),toastEl=document.getElementById('toast');
 function toast(s){toastEl.textContent=s;toastEl.className='on';clearTimeout(toast.t);toast.t=setTimeout(function(){toastEl.className=''},2200)}
-function api(p,o){var u='/api/'+p+'?code='+encodeURIComponent(code);for(var k in o||{})u+='&'+k+'='+encodeURIComponent(o[k]);
- return fetch(u).then(function(r){if(r.status==403||r.status==429){var c=r.status==403?prompt(L.code):null;if(c){code=c;try{sessionStorage.setItem('ipvio_code',c)}catch(e){}}throw 0}
-  if(!r.ok)throw 1;return r.json()})}
+var askP=null,askMsg=null;
+function ask(wrong){if(askP){if(wrong&&askMsg)askMsg.textContent=L.codeBad;return askP}
+ askP=new Promise(function(res){var o=document.createElement('div');o.id='cd';
+  var b=el('div','cb');b.appendChild(el('b',null,L.code));askMsg=el('small',null,wrong?L.codeBad:'');b.appendChild(askMsg);
+  var i=document.createElement('input');i.className='fld';i.type='text';i.inputMode='numeric';i.maxLength=4;i.autocomplete='off';i.setAttribute('pattern','[0-9]*');b.appendChild(i);
+  var ok=el('button','sb on','OK');
+  function go(){var v=i.value.replace(/[^0-9]/g,'');if(v.length<4){askMsg.textContent=L.codeBad;return}
+   code=v;try{sessionStorage.setItem('ipvio_code',v)}catch(e){}document.body.removeChild(o);askP=null;askMsg=null;res()}
+  ok.onclick=go;i.onkeydown=function(e){if(e.key=='Enter')go()};b.appendChild(ok);o.appendChild(b);document.body.appendChild(o);i.focus()});
+ return askP}
+function api(p,o){function go(){var u='/api/'+p+'?code='+encodeURIComponent(code);for(var k in o||{})u+='&'+k+'='+encodeURIComponent(o[k]);
+  return fetch(u).then(function(r){if(r.status==403){code='';try{sessionStorage.removeItem('ipvio_code')}catch(e){}return ask(true).then(go)}
+   if(r.status==429){toast(L.lock);throw 0}
+   if(!r.ok)throw 1;return r.json()})}
+ return code?go():ask(false).then(go)}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function msg(s){list.innerHTML='';list.appendChild(el('div','msg',s))}
 function row(title,sub,badge,fn){var b=el('button','row'),m=el('div','m');m.appendChild(el('b',null,title));if(sub)m.appendChild(el('small',null,sub));b.appendChild(m);
@@ -313,7 +328,7 @@ Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(
 Array.prototype.forEach.call(document.querySelectorAll('#btns button'),function(b){b.onclick=function(){
  api('ctl',{c:b.getAttribute('data-c'),v:b.getAttribute('data-v')||''}).then(function(d){if(d&&d.idle)toast(L.idle)}).catch(function(e){if(e!==0)toast(L.err)})}});
 function clock(s){s=Math.max(0,s|0);var h=(s/3600)|0,m=((s%3600)/60)|0,r=s%60;return(h?h+':'+(m<10?'0':''):'')+m+':'+(r<10?'0':'')+r}
-function poll(){api('state').then(function(d){var n=document.getElementById('now');
+function poll(){if(askP)return;api('state').then(function(d){var n=document.getElementById('now');
  n.textContent=d.a?(d.t?d.t+'  ':'')+(d.live?'LIVE':clock(d.pos)+(d.dur>0?' / '+clock(d.dur):''))+(d.pl?'':'  ||'):L.idle}).catch(function(){})}
 setInterval(poll,3000);poll();show();
 </script></body></html>"""
