@@ -1168,3 +1168,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV, playlist in the database mode; settings > Diagnostics shows "Database mode"): 1. Find a series with at least 3 episodes through the search (not through Continue watching). Play episode 1 for about a minute, press Back: Home and the Series page show the series in Continue watching with the progress bar. 2. Play episode 1 to the end (or seek to the last minute and let it end), with "Next episode automatically" off, then press Back: the series is still in Continue watching and reads "Up next" with episode 2. 3. Same with auto-next on: episode 2 starts, press Back within 20 seconds: the series stays, "Up next" shows episode 2. 4. Restart the app: the entry is still there. 5. Finish the last episode of a short series: the entry is removed. 6. A playlist in the memory mode behaves as in step 2.
 - Status: not device tested.
 
+
+### B-146 Archive popup: D-pad moves between channels, days and shows (T-154)
+
+- Expected: in the player's Archive popup, Right from the channel column moves focus to the selected day (also when the days are still loading, then as soon as they appear). Up/Down in the Day column selects another day. Right goes to the shows, Left goes back. Left in the channel column closes the popup.
+- Marker: `fun focusDays()` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `object ArchiveFocusLogic` in `app/src/main/java/com/ipvio/stream/ArchiveFocusLogic.kt`
+- Test steps: see `docs/tasks/T-154-archive-dpad-focus.md`.
+- Status: **not device tested**.
