@@ -1259,3 +1259,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `DropdownPill("Quelle", names[0], names, 0) { if (it > 0) onOpenItem(versions[it]) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps: see `docs/tasks/T-161-title-prefixes-and-duplicates.md`, section 7.
 - Status: **not device tested**. JVM tests `TitlePrefixLogicTest`, `LangMergeLogicTest`, `BrowseDbLogicTest`, `HomeDbLogicTest` (without the Trakt test) ran here.
+
+### B-147 Player: the decoder is released after 8 seconds in the background (T-157, #209)
+
+- Expected: pressing Home while the full player is open pauses it as before. If the app stays in the background for 8 seconds, the player is stopped (decoder and buffers released; playlist and position stay). Coming back within 8 seconds changes nothing. Coming back later: a movie or episode continues from the same position after a short buffering (it plays again only if it was playing); a live channel reconnects at the live edge; archive playback prepares again. Settings > Diagnostics notes both steps. The home, browse and settings screens are not touched.
+- Marker: `BackgroundReleaseLogic.shouldRelease(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `BackgroundReleaseLogic.onResume(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, ideally a 2 GB TV): 1. Play a movie, press Home, return after 2 s: it continues at once. 2. Play a movie, press Home, wait 30 s, return: it continues at the same position after a short buffering; paused stays paused. 3. Same with a live channel: picture returns at the live edge. 4. Same with an archive (catch-up) programme. 5. Leave for several minutes several times in a row: the app always draws again. 6. Diagnostics shows "Player: decoder released ..." and "Player: back from the background ...".
+- Status: not device tested. Code only; no build here.
+

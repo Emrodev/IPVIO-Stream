@@ -46,6 +46,9 @@ Analysis of every path that deletes or overwrites saved playlists, then S1 to S4
 ## UPDATE 2026-12-08 (3) - issue #194 analysed (branch `claude/issue-194-category-limit-memory`)
 
 T-155 (`docs/tasks/T-155-issue-194-language-filter-memory.md`): the "too large for memory" error after choosing EN or DE is already handled by the database mode (T-108, in 1.5.6). No code change. Open: slow filtering and low-memory closes on a 1 GB Fire TV Stick, no numbers yet; the reporter is asked to test 1.5.6 and send the Diagnostics report. behaviour-check: 313 markers, 0 missing. Not built, not device tested. Next free task ID: T-156 (T-153 and T-154 are on other branches). Next issue: #112 (hard, analysis first, data risk).
+## UPDATE 2026-12-08 (5) - issue #209 analysed (branch `claude/issue-209-black-screen-ion-oom`)
+
+T-157 (`docs/tasks/T-157-issue-209-black-screen-after-background.md`): plan approved and implemented (decoder released after 8 s in the background, `BackgroundReleaseLogic.kt`, observer in `PlayerScreen.kt`, B-147, CHANGELOG). JVM tests 7/7; not built, not device tested. Reporter's answers still open. Next free task ID: T-158.
 
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
