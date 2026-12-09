@@ -766,6 +766,7 @@ object PlaylistStore {
         if (i !in lists.indices) return
         deleteFiles(c, lists[i].url)
         PlaylistRefresh.clear(c, lists[i].url)
+        RemoteConfig.set(c, lists[i].url, null)   // T-169 (#226)
         prefs(c).edit().remove(backupKey(lists[i].url)).apply()
         if (adding == lists[i].url) adding = null
         extras.remove(lists[i].url)
@@ -2198,6 +2199,7 @@ object PlaylistStore {
         if (backups.isNotEmpty()) setBackups(c, u, backups)
         SublistStore.saveFor(c, key(u), subs)
         SublistStore.setActive(c, key(u), subActive)
+        RemoteConfig.move(c, old, u)   // T-169 (#226): the login file setting moves with the playlist
         // List entry, then the files and remembered entries of the old address
         lists[i] = PL(lists[i].name, u)
         multi = (multi - key(old)) + (if (shown) setOf(key(u)) else emptySet())
@@ -2572,6 +2574,8 @@ object PlaylistStore {
         c: Context, url: String, save: Boolean, skipNetworkWhenCached: Boolean = false,
         ask: Boolean = true, resumed: Boolean = false, startup: Boolean = false
     ): Boolean {
+        // T-169 (#226): a login file set for this playlist is read first; a changed login is applied (and loaded) by the address change
+        if (!save && !skipNetworkWhenCached && !loadLock.isLocked && RemoteConfig.sync(c, url)) return rawChannels.isNotEmpty()
         if (!loadLock.tryLock()) return rawChannels.isNotEmpty()
         try {
             return loadInner(c, url, save, skipNetworkWhenCached, ask, resumed, startup)
