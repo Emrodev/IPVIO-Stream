@@ -12,7 +12,9 @@ A stored Xtream playlist can change host, user, password or backup servers witho
 
 - The playlist is stored under the key `key(url)` of its address (`PlaylistStore`). The address contains the login (`XtreamLogic`, `…/get.php?username=…&password=…`).
 - Favourites and resume data are keyed by item id. Movie ids come from `e.url.hashCode()` (`Models.kt`, movie branch), so an address change can change the ids of movies. Series keys come from the cleaned title (`SeriesKeyLogic`), not the address.
-- There is no edit of the address in the app: the playlist is added again (`AddPlaylistScreen.kt`, the Xtream fields user, password, server, backup servers). The phone edit (T-082, `PhoneEditLogic.kt`) edits names and settings, not the login.
+- **Correction (later session, code read):** an address edit exists. Settings > Playlists > Edit ("Edit playlist") has the field "Playlist address" (Xtream: the get.php address with user and password), and "Apply" runs `PlaylistStore.replaceAddress` (T-082, B-021, `PlaylistEditDialog.kt`). It checks the new address first, moves mode, refresh plan, backup servers, shown state, user-agent option and sublists to the new key, then deletes the old files and starts the new list. Backup servers are editable in the same dialog.
+- **What is still open:** (1) `replaceAddress` does not move favourites, resume positions, "my list" or watched marks. Their keys are item ids, and movie ids derive from `e.url.hashCode()`, so a changed user or password changes the id (unverified on a device, see the next bullet). (2) The Xtream login is one address field, not separate host, user and password fields. (3) The cache is rebuilt (the new list is downloaded), which the issue accepts as long as user data stays.
+- The original text of this plan said: "There is no edit of the address in the app: the playlist is added again (`AddPlaylistScreen.kt`, the Xtream fields user, password, server, backup servers). The phone edit (T-082, `PhoneEditLogic.kt`) edits names and settings, not the login.
 - Backup servers exist (`HostFailover`, `AddPlaylistScreen.kt:295`).
 
 ## Affected files (if approved)
