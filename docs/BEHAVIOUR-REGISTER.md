@@ -1000,9 +1000,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-126 Settings overview: balanced rows, a search field, and the reset tile in danger style (impeccable critique, F1, F2, F4)
 
-- Expected: the groups are balanced: "Aussehen", "Wiedergabe", "Inhalte" and "System" have four tiles each, "Konto" three. "Boomer Mode" is under "Wiedergabe". "Über IPVIO Stream" moved to the footer with "Alles zurücksetzen" and "Spende". A search field "Suche" above the groups filters the tiles by title and subtitle and shows the matches in one list without headings; "Keine Treffer" shows when nothing matches. "Alles zurücksetzen" has a red outline at rest, as the confirm buttons do. Every tile still opens its page.
-- Marker: `// Search in the overview (polish of the hub critique, F1)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings overview: four tiles per row in the first groups, the footer with About, Reset all (red outline) and Donate. 2. Type "Trakt" in the search: only Import & Trakt appears. 3. Type something that matches nothing: "Keine Treffer" appears. 4. Clear the search: the groups come back. 5. Reset all still asks for confirmation. 6. Boomer Mode opens from the Wiedergabe group.
+- Expected: the groups are balanced: "Aussehen", "Wiedergabe", "Inhalte" and "System" have four tiles each, "Konto" three. "Boomer Mode" is under "Wiedergabe". "Über IPVIO Stream" moved to the footer with "Alles zurücksetzen" and "Spende". (The search field that was part of this entry was removed in T-163 on the maintainer's request.) "Alles zurücksetzen" has a red outline at rest, as the confirm buttons do. Every tile still opens its page.
+- Marker: `SettingsGroups.FOOTER.forEach { idx ->` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings overview: four tiles per row in the first groups, the footer with About, Reset all (red outline) and Donate. 2. Reset all still asks for confirmation. 3. Boomer Mode opens from the Wiedergabe group.
 - Status: not device tested. Code only; no build here.
 
 ### B-127 Categories screen (movies and series): page title 38 sp, the source switch is called "Quelle" (impeccable critique and polish)
@@ -1110,14 +1110,6 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `if (it.hasFocus && !embedded) scope.launch { listState.animateScrollToItem(EP_PANE) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. Categories > Series > open a series with several seasons. Move Up and Down through the header, season list and episodes: no jitter. 2. Series tab > open the same series: unchanged.
 - Status: not device tested. Code only; the jitter was seen on the emulator only as movement between frames, not confirmed on a device.
-
-### B-140 Settings search also finds single settings and shows the page they are on
-
-- Expected: in Settings, the search field matches the tile names and, in addition, single settings by name and search words (for example "Untertitel", "Trailer", "Zeitzone", "PIN"). Each hit is a row "setting · page"; a click opens that page. "Keine Treffer" only when nothing matches.
-- Marker: `val itemHits = SETTING_HITS.filter` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `private val SETTING_HITS = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
-- Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
 
 ### B-141 TV banner and launcher icon: centred loading-screen mark and wordmark
 
@@ -1257,3 +1249,31 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun leftGoesToChannel(showStart: Long, winStart: Long)` in `app/src/main/java/com/ipvio/stream/GuideWindowLogic.kt`
 - Test steps: 1. Play a live channel, open the TV guide. Move Down and Up through ten channels: the time window and the now line stay put. 2. Find a show that started before the window (a film or a match): its block reaches the left edge and its title is readable. 3. Move onto that running show: the window stays at the current time. 4. On a channel name press Right: the running show gets the focus. 5. On the first show in the window press Left: the channel name gets the focus. On a later show Left goes to the show before it. 6. Pick a channel without guide data: the panel shows its name and "No guide data available". 7. Back closes the guide as before (channel, then category, then close). 8. Catch-up: past shows are still reachable with the seek keys (one day back).
 - Status: device tested by the contributor on two Android TV devices (1.5.5 and 1.5.6 builds), Dec 2026. Not tested on Fire TV, a phone or a tablet.
+
+### B-156 Settings overview: all groups on one screen as a grid (T-161)
+
+- Expected: the Settings overview shows the five groups as five columns (heading, up to 4 tiles) and below it About and Reset all on the left and Donate alone at the bottom right, without scrolling. Left/Right moves between groups, Up/Down inside a group; the first tile is top left.
+- Marker: `SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: Settings: everything visible at once, no scrolling; move across all tiles; open a page and press Back: the same tile has the focus.
+- Status: not device tested.
+
+### B-157 Home layout editor: pick up, move, drop, live miniature (T-162)
+
+- Expected: Settings > Startseite anpassen (and Boomer Mode > what the screen shows) lists one row per block. OK picks a row up, Up/Down moves it, OK or Back drops it; the pill at the right shows/hides it; the miniature on the right follows at once. The big slideshow stays on top. The home screen has no edit bars; its "Startseite anpassen" button opens this Settings page. Order and visibility are stored as before (`order`, `hidden`).
+- Marker: `internal fun BlockRow(` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
+- Marker: `private fun BlockPreview(` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
+- Marker: `BackHandler(enabled = grabbed != null) { grabbed = null }` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
+- Marker: `SettingsNav.openPage = SettingsNav.HOME; onTab(MenuLogic.SETTINGS)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps: Settings > Startseite anpassen: focus a row, press OK (accent fill), Up/Down a few times: the row moves and keeps the focus, the miniature changes; OK drops it. Pick up a row and press Back: it is dropped, the page stays. Right on a row reaches the pill; OK hides it, the miniature loses the row. Leave and open the home screen: the order matches. At the end of the home screen the button "Startseite anpassen" opens this page; Back returns to the overview. Boomer Mode: same editor. Reset restores the default order.
+- Status: not device tested.
+
+### B-158 Settings: tab bar, Menu editor, colour cards, no search field (T-163)
+
+- Expected: every settings page with sections (Design and Color, Player, Storage, Genres and Categories, Sports Hub, View) shows its sections as a tab bar: text tabs on a hairline, the chosen one bold with an underline, the focused one a white pill. On the View page highlighting a tab switches the page at once; on the other pages OK chooses it. Settings > Menu uses the same editor as "Customize home": OK picks an entry up, Up/Down moves it, OK or Back drops it, a pill shows or hides it; Start and Settings are marked "Immer sichtbar" and cannot be hidden. The miniature on the right shows the sidebar in its position (left, right, top), with or without text. Design and Color shows designs, colours and backgrounds as cards with a small app preview, 3 per row; focusing a card still drives the preview panel. The settings overview has no search field.
+- Marker: `internal fun SettingsTabBar(` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Marker: `internal fun MenuEditorPage(` in `app/src/main/java/com/ipvio/stream/MenuEditor.kt`
+- Marker: `internal fun ThemeCard(` in `app/src/main/java/com/ipvio/stream/ThemeCard.kt`
+- Marker: `ThemeCard(d.name, ` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: Settings: no search field. Design and Color: tabs look like the bar, Left/Right moves across them, OK opens one; theme cards: focus shows the preview, OK chooses (check mark). View: Left/Right across the tabs switches the page. Menu: pick up an entry, move it, drop it; hide one (the miniature loses it); Start and Settings show "Immer sichtbar"; change Settings > View > Sidebar position and check the miniature. "Standard-Reihenfolge wiederherstellen" restores the default.
+- Status: not device tested.
+
