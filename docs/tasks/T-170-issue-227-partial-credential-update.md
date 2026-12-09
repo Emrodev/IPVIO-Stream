@@ -1,6 +1,6 @@
 # T-170: Partial update of playlist credentials without re-adding (issue #227)
 
-**Status:** analysed, plan only. Not implemented: changing the address of a stored playlist changes its storage key, and favourites, resume positions and the cache are keyed by it (CLAUDE.md sections 5 and 6: storage format, user data).
+**Status:** ids checked and implemented as an id alias (approved by the maintainer; not compiled, not device tested). Earlier: analysed, plan only. Not implemented: changing the address of a stored playlist changes its storage key, and favourites, resume positions and the cache are keyed by it (CLAUDE.md sections 5 and 6: storage format, user data).
 **Issue:** #227, "Feature request: partial update of playlist credentials without re-adding the playlist".
 **Behaviour entries:** none yet; a new entry is needed with the decision.
 
@@ -62,3 +62,15 @@ A stored Xtream playlist can change host, user, password or backup servers witho
 ## Test results
 
 - Checks run: code read on `origin/dev` (a791ba3). No build, no JVM test, no device test (no Android SDK or device here).
+
+## ID check and implementation (later session)
+
+**Checked (code read):** the id of a movie and of a live channel is `e.url.hashCode()` (`Models.kt`, movie and live branches). The Xtream API download builds the same kind of text with `XtreamLogic.liveUrl/movieUrl` (`base/live/user/pass/id.ts`), so the id contains server, user name and password. A change of any of them changes every movie and channel id. Series use a key from the cleaned title and are not affected. So favourites, history and resume points of movies and channels were lost on an address change (`replaceAddress` moved only mode, refresh plan, backup servers, sublists).
+
+**Decision (option compared with a data migration):** a migration would have to rewrite about 40 preference stores with different formats (`Backup.NAMES`), each a risk for user data. Instead an id alias keeps the ids: `IdAliasLogic.stable` rewrites the stream address back to the login the ids were first made from before the hash is taken; playlists without an alias are untouched and no stored data is rewritten.
+
+**Files:** `IdAliasLogic.kt` (pure), `IdAlias.kt` (holder, key `id_alias_enc` in the `ipvio` preferences, encrypted with `Secrets`, plain fallback like the list), `Models.kt` (two lines: ids via `IdAlias.idOf`), `PlaylistStore.kt` (`IdAlias.load` at start; `replaceAddress` sets the alias before the new list is parsed, takes it back when the new address fails, saves it on success; refuses while stored aliases cannot be read yet), `IdAliasLogicTest.kt` (9 tests, not run), B-166, CHANGELOG.
+
+**Not done:** separate fields for host, user name and password in the edit window (the address field stays; a UI change with new texts in 15 languages, not part of this step). Non-Xtream M3U and Stalker playlists. Ids lost by earlier address changes. Backup of the alias.
+
+**Risks:** the stream addresses in the list must start with the get.php host (true for the Xtream API path; a provider that lists streams on another host keeps the old behaviour). The alias holds logins: encrypted like the playlist list; with no keystore it is plain text, as the list is. A late keystore after a box start: the alias is read again every 2 s while it cannot be read, so ids made in that window could differ (unverified; same cause as #255 topic 2).
