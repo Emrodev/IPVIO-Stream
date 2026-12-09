@@ -330,7 +330,6 @@ Count: 614 unique texts (455 short labels, 159 long descriptions)
 - Live-Ergebnisse sind am Fernseher ausgeschaltet (Sports Hub).
 - Live-TV-Kategorien
 - Live-TV-Player: weniger Knöpfe, Zurückspulen bei Sendern mit Archiv und eine eigene Knopf-Auswahl
-- Live-Vorschau starten
 - Logo
 - Logos und Bilder zeigen
 - Lädt {0} %

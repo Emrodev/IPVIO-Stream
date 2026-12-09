@@ -1,3 +1,7 @@
+## UPDATE 2026-12-09 (6) - T-168 live preview removed, picked-up row stays in view
+
+- Done: `HomeLive.kt` and its hook removed (maintainer request), B-162 removed from the register; `BlockRow` scrolls the page with a picked-up row. Branch `claude/remove-home-live-follow`. Not run: Gradle, JUnit, device.
+
 ## UPDATE 2026-12-09 (5) - T-164 Customize home live preview
 
 - Done: `HomeLive.kt` (bar with the real home screen behind), entry button on the page, MainActivity hook, register B-162, CHANGELOG, translation queue (1 key), task file. Branch `claude/settings-editors-tabs-grid` (PR 270).

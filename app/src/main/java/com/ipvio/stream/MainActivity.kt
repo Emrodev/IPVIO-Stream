@@ -768,12 +768,6 @@ private fun AppContent() {
             SettingsNav.openPage = 2
             goTab(MenuLogic.SETTINGS)
         }
-        // T-164: live preview of Customize home: bar at the bottom, the real home screen stays visible
-        if (HomeLive.active) HomeLivePanel(goTab = { goTab(it) }) {
-            HomeLive.active = false
-            SettingsNav.openPage = SettingsNav.HOME
-            goTab(MenuLogic.SETTINGS)
-        }
         // Genre detection in the background: unobtrusive at the top right, never in the player
         if (p == null && !adding) MetaBadge(Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 22.dp))
         remindNow?.let { r ->
