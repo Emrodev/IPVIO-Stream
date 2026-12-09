@@ -348,7 +348,7 @@ cats:'${js(t("Kategorien", "Categories"))}',favs:'${js(t("Meine Favoriten", "My 
 ok:'${js(t("Läuft auf dem Fernseher.", "Playing on the TV."))}',err:'${js(t("Fehler. Ist der Fernseher noch an?", "Error. Is the TV still on?"))}',
 load:'${js(t("Lädt …", "Loading …"))}',
 set:'${js(t("Einstellungen", "Settings"))}',pls:'${js(t("Playlists", "Playlists"))}',main:'${js(t("Hauptliste", "Main list"))}',mkMain:'${js(t("Zur Hauptliste machen", "Make main list"))}',
-ren:'${js(t("Umbenennen", "Rename"))}',del:'${js(t("Löschen", "Delete"))}',delQ:'${js(t("Diese Playlist wirklich löschen?", "Really delete this playlist?"))}',newName:'${js(t("Neuer Name:", "New name:"))}',
+ren:'${js(t("Umbenennen", "Rename"))}',chLogin:'${js(t("Zugangsdaten ändern", "Change login"))}',keepPw:'${js(t("Passwort (leer = unverändert)", "Password (empty = keep)"))}',saveLogin:'${js(t("Speichern", "Save"))}',del:'${js(t("Löschen", "Delete"))}',delQ:'${js(t("Diese Playlist wirklich löschen?", "Really delete this playlist?"))}',newName:'${js(t("Neuer Name:", "New name:"))}',
 add:'${js(t("Playlist hinzufügen", "Add playlist"))}',m3u:'${js(t("M3U-Link", "M3U link"))}',xt:'${js(t("oder Xtream-Login", "or Xtream login"))}',srv:'${js(t("Server (z. B. http://server.tld:8080)", "Server (e.g. http://server.tld:8080)"))}',
 usr:'${js(t("Benutzername", "Username"))}',pw:'${js(t("Passwort", "Password"))}',send:'${js(t("An den Fernseher senden", "Send to TV"))}',sent:'${js(t("Gesendet. Der Fernseher lädt die Playlist.", "Sent. The TV is loading the playlist."))}',
 cLive:'${js(t("Live-TV-Kategorien", "Live TV categories"))}',cMov:'${js(t("Film-Kategorien", "Movie categories"))}',cSer:'${js(t("Serien-Kategorien", "Series categories"))}',genres:'${js(t("Genres", "Genres"))}',
@@ -526,6 +526,11 @@ function plView(){msg(L.load);api('pls').then(function(a){head(L.pls,settings);
  a.forEach(function(p){var c=card(p.n,p.h,p.a?L.main:null),acts=el('div','acts');
   if(!p.a)acts.appendChild(sb(L.mkMain,function(){api('plmain',{i:p.i}).then(function(){toast(L.done);setTimeout(plView,800)}).catch(fail)}));
   acts.appendChild(sb(L.ren,function(){var n=prompt(L.newName,p.n);if(n&&n.trim())api('plren',{i:p.i,n:n.trim()}).then(function(){setTimeout(plView,300)}).catch(fail)}));
+  if(p.x)acts.appendChild(sb(L.chLogin,function(){if(c.querySelector('.lgf'))return;var g=el('div','lgf'),hs=el('input','fld');hs.value=p.s;hs.placeholder=L.srv;hs.autocapitalize='off';
+   var us=el('input','fld');us.value=p.u;us.placeholder=L.usr;us.autocapitalize='off';var pw=el('input','fld');pw.type='password';pw.placeholder=L.keepPw;pw.autocapitalize='off';pw.autocomplete='off';
+   g.appendChild(hs);g.appendChild(us);g.appendChild(pw);var ga=el('div','acts');
+   ga.appendChild(sb(L.saveLogin,function(){api('plcred',{i:p.i,s:hs.value.trim(),u:us.value.trim(),p:pw.value}).then(function(){toast(L.done);setTimeout(plView,1500)}).catch(fail)},true));
+   g.appendChild(ga);c.appendChild(g)}));
   acts.appendChild(sb(L.del,function(){if(confirm(L.delQ+'\n'+p.n))api('pldel',{i:p.i}).then(function(){toast(L.done);setTimeout(plView,800)}).catch(fail)}));
   c.appendChild(acts);list.appendChild(c)});
  list.appendChild(el('div','sec',L.add));

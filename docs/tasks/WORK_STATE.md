@@ -1201,3 +1201,25 @@ The full list with test steps is in `docs/tasks/WORK_STATE-history.md`, section 
 
 ## T-109 update (tiles, default on)
 - Done: step 2 as tiles sorted by entries, folder tiles (OK opens, OK held toggles), `choose_content` default on for fresh installs. Texts updated in `DictT109.kt`. Not device tested; CI build pending.
+
+## HANDOFF 2026-12-09 - issue batch (issues from the list, one session per issue)
+
+Rules kept: no push to `dev` or `main`, no PR, no comments or closing on GitHub. Each issue on `claude/issue-N` from `origin/dev`.
+
+| Issue | Outcome | Branch / commit | Task / entry |
+|---|---|---|---|
+| #241 | fixed (option A), not device tested | `claude/issue-241` 0cbf3bf | T-161, B-139 updated |
+| #242 | existing fix `734e174`, check only, to device test | `claude/issue-242` | not re-implemented |
+| #185 | analysis, waiting for a sample VOD line | `claude/issue-185` | T-162 |
+| #190 | plan only (approval needed) | `claude/issue-190` | T-163 |
+| #210 | implemented, not compiled, translations missing | `claude/issue-210` 59bb9a8 / 7eed389 | T-164, B-156 |
+| #211 | already on dev (ar-SA requested), no change | none | none |
+| #216 | fixed, not compiled | `claude/issue-216` c75ee24 | T-165, B-157 |
+| #217 | analysis, needs diagnostics log | `claude/issue-217` | T-166 |
+| #219 | analysis, decision needed (A/B/C) | `claude/issue-219` | T-167 |
+| #221 | plan, decided: option B, default off, no code before player plan approval | `claude/issue-221` | T-168 |
+
+Next IDs: T-169, B-158. Still open from the list: #226, #227, #232, #233, #239, #243, #246, #248, #255 (in this order). #241 and #242 wait for the maintainer's device test. Overlap check before the big test branch: `CHANGELOG.md` and `docs/BEHAVIOUR-REGISTER.md` are touched by every issue branch (conflicts expected there, not in code).
+## UPDATE - issue #241, task T-161 (branch `claude/issue-241` from `dev`)
+
+Option A implemented: `DetailScreen.kt` sets `FocusScrollMode.off` for the embedded detail too. CHANGELOG line, B-139 updated, `docs/tasks/T-161-issue-241-embedded-detail-jitter.md`. Checks: behaviour-check 359 markers, 0 missing; protected-check no change; ui-check no new deviation. Not compiled, not device tested. Next: maintainer device test of B-139 steps; issue stays open until the maintainer confirms.

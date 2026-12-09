@@ -133,6 +133,10 @@ fun Guide(
     var viewMin by remember { mutableIntStateOf(150) }
     var winStart by remember { mutableLongStateOf(base) }
     var infoE by remember { mutableStateOf<EpgEntry?>(null) }
+    // T-168 (#221): channel shown in the preview window (setting "Vorschau im TV-Guide"; never on a weak device)
+    LiveSettings.init(ctx)
+    val previewOn = LiveSettings.guidePreview && !DevicePerf.reduceVisuals
+    var previewItem by remember { mutableStateOf<Item?>(null) }
     // Starts on the playing channel, so the panel shows it at once instead of the help text
     var infoItem by remember { mutableStateOf(list.firstOrNull { it.id == curId }) }
     var inBlock by remember { mutableStateOf(false) }
@@ -211,6 +215,14 @@ fun Guide(
         onPick = { ch -> showSearch = false; val p = onPickIn; if (p != null) p(ch, all) else onPick(ch) },
         onClose = { showSearch = false; GuideBack.mutedUntil = System.currentTimeMillis() + 400 }
     )
+    // T-168 (#221): the preview sits behind the dark layer below, in its hole (where the running picture is), muted, no sound track
+    previewItem?.takeIf { previewOn }?.let { pv ->
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 24.dp).size(width = 400.dp, height = 225.dp).clip(RoundedCornerShape(DS.RadiusM)).background(Color.Black)) {
+                LivePreview(pv, active = true, modifier = Modifier.fillMaxSize(), startDelayMs = 0L)
+            }
+        }
+    }
     // Top: header + selected show on the left, the running picture on the right (PlayerScreen shrinks it to 400 × 225 dp, top right).
     // Below: categories and program grid across the full width – so several hours are visible at once.
     Column(
@@ -373,7 +385,13 @@ fun Guide(
                                 // Left from the channel column: to the categories (before: close)
                                 onClose = { if (!runCatching { catReq.requestFocus() }.isSuccess) onClose() },
                                 onArchive = { e -> onArchive(ch, e) },
-                                onPick = { val p = onPickIn; if (p != null) p(ch, shown) else onPick(ch) }
+                                onPick = {
+                                    if (GuidePreviewLogic.onOk(previewOn, previewItem?.id, ch.id, curId) == GuidePreviewLogic.Action.PREVIEW) previewItem = ch
+                                    else {
+                                        LivePreviewHub.stopNow(); previewItem = null   // one connection at a time before the full player opens its own
+                                        val p = onPickIn; if (p != null) p(ch, shown) else onPick(ch)
+                                    }
+                                }
                             )
                         }
                     }
