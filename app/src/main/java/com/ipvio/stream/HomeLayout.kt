@@ -54,7 +54,7 @@ open class BlockLayout(private val prefName: String, val blocks: List<LayoutBloc
     private fun prefs(c: Context) = Profiles.sp(c, prefName)
 
     fun block(id: String): LayoutBlock? = blocks.firstOrNull { it.id == id }
-    fun shown(id: String): Boolean = id !in hidden
+    open fun shown(id: String): Boolean = id !in hidden
 
     /** Remove unknown entries, append missing ones (new blocks) at the end, the fixed block always first. */
     private fun normalize(l: List<String>): List<String> {
@@ -76,7 +76,7 @@ open class BlockLayout(private val prefName: String, val blocks: List<LayoutBloc
         prefs(c).edit().putString("order", order.joinToString(",")).putString("hidden", hidden.joinToString(",")).apply()
     }
 
-    fun setShown(c: Context, id: String, on: Boolean) { hidden = if (on) hidden - id else hidden + id; save(c) }
+    open fun setShown(c: Context, id: String, on: Boolean) { hidden = if (on) hidden - id else hidden + id; save(c) }
 
     fun move(c: Context, id: String, delta: Int) {
         val i = order.indexOf(id)
@@ -88,7 +88,10 @@ open class BlockLayout(private val prefName: String, val blocks: List<LayoutBloc
         order = l; save(c)
     }
 
-    fun reset(c: Context) { order = blocks.map { it.id }; hidden = defaultHidden; save(c) }
+    open fun reset(c: Context) { order = blocks.map { it.id }; hidden = defaultHidden; save(c) }
+
+    /** The blocks in the order the screen really shows them (the live miniature uses this). */
+    open fun displayOrder(): List<String> = order
 }
 
 private val HOME_BLOCKS = listOf(
@@ -111,7 +114,17 @@ private val HOME_BLOCKS = listOf(
 )
 
 /** Home screen: new blocks are hidden by default so it looks as before until someone switches them on. */
-object HomeLayout : BlockLayout("ipvio_homelayout", HOME_BLOCKS, setOf("favch", "hist"))
+object HomeLayout : BlockLayout("ipvio_homelayout", HOME_BLOCKS, setOf("favch", "hist")) {
+    /**
+     * T-163: the tile row exists on the classic home. On the new home it is an own switch (default off), so that the new home looks
+     * as before until someone switches the tiles on; the layout's own "hidden" list keeps serving the classic home.
+     */
+    private fun newHomeTiles(id: String) = id == "tiles" && !General.homeClassic
+    override fun shown(id: String): Boolean = if (newHomeTiles(id)) General.homeTiles else super.shown(id)
+    override fun setShown(c: Context, id: String, on: Boolean) { if (newHomeTiles(id)) General.setHomeTiles(c, on) else super.setShown(c, id, on) }
+    override fun reset(c: Context) { General.setHomeTiles(c, false); super.reset(c) }
+    override fun displayOrder(): List<String> = BillboardLogic.homeOrder(order, General.homeClassic, General.homeTiles)
+}
 
 private val BOOMER_BLOCKS = listOf(
     LayoutBlock("clock", "Große Uhr", "Uhrzeit und Datum, gut lesbar"),
@@ -211,7 +224,7 @@ internal fun BlockRow(
 @Composable
 private fun BlockPreview(layout: BlockLayout, activeId: String?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(DS.RadiusCard)
-    val shown = layout.order.filter { layout.shown(it) }
+    val shown = layout.displayOrder().filter { layout.shown(it) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(
             Modifier.fillMaxWidth().clip(shape).background(DS.Overlay1).border(DS.Line, DS.Hairline, shape).padding(10.dp),

@@ -80,6 +80,70 @@ private val CATS = listOf(
     Cat(AIcon.HeartFilled, "Spende", "Unterstütze IPVIO Stream")
 )
 
+/** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. */
+private class SettingHit(val label: String, val page: Int, val words: String = "")
+
+private val SETTING_HITS = listOf(
+    SettingHit("Startseite (Starttab, Autostart)", 0, "start tab beim start"),
+    SettingHit("Letzten Sender beim Start abspielen", 0, "autostart live sender"),
+    SettingHit("Letzten Film oder Serie beim Start fortsetzen", 0, "weiterschauen resume"),
+    SettingHit("Filme und Serien direkt zu den Kategorien", 0, "kategorien menü"),
+    SettingHit("Tastatur des Geräts in der Suche", 0, "suche tastatur keyboard"),
+    SettingHit("Beenden bestätigen", 0, "zurück beenden exit"),
+    SettingHit("Bildschirm beim Stöbern wach halten", 0, "bildschirmschoner ruhezustand"),
+    SettingHit("Geräteleistung", 0, "performance schwaches gerät"),
+    SettingHit("Trailer automatisch abspielen", 0, "trailer detail"),
+    SettingHit("Trailer auf der Startseite", 0, "trailer startseite"),
+    SettingHit("Auf dem Handy im Querformat", 0, "handy querformat landscape"),
+    SettingHit("Sprache der App", 1, "language deutsch englisch"),
+    SettingHit("Zeitformat", 1, "uhr 24 stunden 12"),
+    SettingHit("Zeitzone", 1, "uhr zone region"),
+    SettingHit("Kartengröße", 2, "karten poster grid ansicht"),
+    SettingHit("Bilder bei Filmen und Serien (Cover oder Szenenbild)", 2, "cover szenenbild ansicht"),
+    SettingHit("Vorschau beim Markieren", 2, "preview vorschau"),
+    SettingHit("Seitenleiste (links, rechts, oben)", 2, "sidebar menü"),
+    SettingHit("Schriftgröße der ganzen App", 2, "text schrift font"),
+    SettingHit("Farbthema", 3, "theme farbe color design"),
+    SettingHit("Eigene Farben", 3, "farbe color"),
+    SettingHit("Animationen", 3, "bewegung motion"),
+    SettingHit("Bildschirmrand einstellen (Kalibrierung)", 3, "kalibrieren overscan rand"),
+    SettingHit("Uhr anzeigen", 3, "uhr clock"),
+    SettingHit("Reihenfolge des Menüs", 4, "menü reihenfolge sidebar"),
+    SettingHit("Sprung links und rechts (Spulen)", 5, "player spulen seek"),
+    SettingHit("Standard-Bildformat", 5, "player format aspect"),
+    SettingHit("Steuerleiste ausblenden", 5, "player controls"),
+    SettingHit("Stream-Info am Start", 5, "player info technik"),
+    SettingHit("Intro überspringen", 5, "serie intro"),
+    SettingHit("Nächste Folge automatisch", 5, "serie autoplay folge"),
+    SettingHit("Uhrzeit im Bild (Player)", 5, "player clock"),
+    SettingHit("Puffer bei langsamem Internet", 5, "buffer netz"),
+    SettingHit("Bildrate anpassen", 5, "fps framerate"),
+    SettingHit("Untertitel-Stil", 6, "untertitel subtitles cc"),
+    SettingHit("Ton und Sprachen der Spur", 6, "audio ton sprache"),
+    SettingHit("Automatische Genres", 7, "genre kategorien"),
+    SettingHit("TV-Programm (EPG)", 8, "live guide programm epg"),
+    SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie"),
+    SettingHit("Senderzeilen", 8, "live sender zeilen"),
+    SettingHit("Playlists verwalten", 9, "playlist liste"),
+    SettingHit("Staffeln zusammenfassen", 9, "serien staffel"),
+    SettingHit("Playlists automatisch aktualisieren", 9, "refresh update aktualisieren"),
+    SettingHit("Sprachen der Inhalte", 9, "sprache inhalte filter"),
+    SettingHit("Profile", 10, "profil konto"),
+    SettingHit("Beim Start fragen: Wer schaut?", 10, "profil start"),
+    SettingHit("TMDB-Schlüssel", 11, "api key tmdb schlüssel"),
+    SettingHit("OMDb (IMDb, Rotten Tomatoes)", 11, "imdb rotten api"),
+    SettingHit("PIN", 12, "pin passwort jugendschutz"),
+    SettingHit("Inhalte ab 18", 12, "adult erwachsene jugendschutz"),
+    SettingHit("Cache und Speicher", 13, "cache speicher storage"),
+    SettingHit("Sicherung erstellen", 13, "backup sicherung"),
+    SettingHit("Diagnose und Bericht", 14, "log bericht fehler status"),
+    SettingHit("Import von Letterboxd, Trakt, MyAnimeList", 15, "import trakt letterboxd"),
+    SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
+    SettingHit("Sports Hub", 18, "sport liga"),
+    SettingHit("Update-Prüfung", 19, "update version"),
+    SettingHit("Alles zurücksetzen", 20, "reset standard")
+)
+
 /** Open a settings page directly (e.g. profile circle at the top with only one profile: page "Profiles"). */
 object SettingsNav {
     const val PROFILES = 10
@@ -120,6 +184,8 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     val ctx = LocalContext.current
     var page by remember { mutableIntStateOf(-1) }
     var last by remember { mutableIntStateOf(0) }
+    // Search in the overview: filters the tiles by title and subtitle and finds single settings (B-140)
+    var query by remember { mutableStateOf("") }
     LaunchedEffect(SettingsNav.openPage) {
         val p = SettingsNav.openPage
         if (p >= 0) { SettingsNav.openPage = -1; last = p; page = p }
@@ -145,26 +211,48 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 Text("Einstellungen", color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold)
                 Text("Alles rund um Aussehen, Wiedergabe und Konto", color = Tok.TextLow, fontSize = spx(16))
             }
-            // T-161: settings in five groups, one column per group, then the footer row (no search field since T-163)
-            // T-161: one screen, no scrolling. One column per group (heading on top, up to 4 tiles below), then the footer row.
-            // Left/Right moves between groups, Up/Down inside a group (focus search by position).
-            Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-                SettingsGroups.GROUPS.forEach { (heading, indices) ->
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
-                        SectionTitle(heading)
-                        indices.forEach { idx ->
-                            SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; page = idx }
+            // Search for settings (B-140). The header search pill is hidden on this tab (T-163), so there is one search here.
+            Field(query, { query = it }, "Suche", Modifier.fillMaxWidth())
+            val q = query.trim()
+            if (q.isNotEmpty()) {
+                // A search lists the matching tiles in one block, without the group headings
+                val hits = CATS.indices.filter { CATS[it].title.contains(q, ignoreCase = true) || CATS[it].sub.contains(q, ignoreCase = true) }
+                // Single settings: where they are ("label · page"), a click opens the page (B-140)
+                val itemHits = SETTING_HITS.filter { it.label.contains(q, ignoreCase = true) || it.words.contains(q, ignoreCase = true) }
+                itemHits.forEach { h ->
+                    // both parts are translated on their own (the joined text is no dictionary key)
+                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; page = h.page }
+                }
+                if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
+                hits.chunked(5).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                        row.forEach { idx ->
+                            SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                        }
+                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            } else {
+                // T-161: one screen, no scrolling. One column per group (heading on top, up to 4 tiles below), then the footer row.
+                // Left/Right moves between groups, Up/Down inside a group (focus search by position).
+                Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                    SettingsGroups.GROUPS.forEach { (heading, indices) ->
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
+                            SectionTitle(heading)
+                            indices.forEach { idx ->
+                                SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; page = idx }
+                            }
                         }
                     }
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-                SettingsGroups.FOOTER.forEach { idx ->
-                    SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                    SettingsGroups.FOOTER.forEach { idx ->
+                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                    }
+                    // empty columns in between, so Donate stands alone at the right edge, under "System"
+                    repeat(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { Spacer(Modifier.weight(1f)) }
+                    SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; page = SettingsGroups.DONATE }
                 }
-                // empty columns in between, so Donate stands alone at the right edge, under "System"
-                repeat(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { Spacer(Modifier.weight(1f)) }
-                SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; page = SettingsGroups.DONATE }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {

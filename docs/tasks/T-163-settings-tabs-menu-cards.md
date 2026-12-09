@@ -6,7 +6,10 @@ Status: **IMPLEMENTED (9 Dec 2026), not compiled, not device tested.** Approved 
 - `SettingsTabs.kt`: new `SettingsTabBar` (text tabs, hairline, underline, white pill on focus). `SettingsTabs` uses it for Player, Storage, Design, Genres and Categories, Sports Hub; `ViewSettings.kt` uses it with select-on-focus.
 - `MenuEditor.kt`: Settings > Menu uses `BlockRow` (shared with `HomeLayout.kt`) and a sidebar miniature; Start and Settings cannot be hidden; stored data (`menu_order`, `menu_hidden`) unchanged.
 - `ThemeCard.kt` and `SettingsHub.kt`: designs, colours and backgrounds as cards, 3 per row.
-- `SettingsHub.kt`: the search field and the single-settings index (`SETTING_HITS`) are removed (feature removal, requested by the maintainer; register entry B-140 removed, B-126 shortened).
+- `Header.kt`, `HomeScreen.kt`: the header search pill is hidden on the Settings tab. The search for settings (title, subtitle, single settings) stays; it was removed by mistake first and is restored (B-126, B-140 back in the register).
+- `ViewLive.kt`: the View live bar uses the tab bar, segmented choices and a white "Fertig" pill.
+- `General.kt`, `BillboardLogic.kt`, `HomeLayout.kt`: new setting `home_tiles` (default off) so the tile row can be switched on for the new home; `BillboardLogicTest` covers the order.
+- `SettingsTabs.kt`: tabs no longer stretch to the full width (they stacked); the underline is drawn behind the text.
 
 ## Not done
 - The View page keeps its choice chips: picture cards for "Cover / Szenenbild" and similar need artwork per choice. Proposed, not built.
