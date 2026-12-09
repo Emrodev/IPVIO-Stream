@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Phone remote (B-156): the access code is asked in a dialog on the page before anything is sent. Before, the page sent several requests without a code at once; each counted as a wrong attempt, so the right code could run into the one-minute lock and the page stayed empty after typing it. Now the request repeats after the code is entered, a wrong code asks again, and a lock shows "Too many attempts. Wait one minute."
+- Phone remote (B-157): "Sports Hub" is a fifth button in the quick row of the Remote tab. "Stalker portal and more" in Setup keeps the bottom bar (Remote, Search, Setup) on its page. The Back button now also works outside the player (not device tested).
+- Phone search (B-158): filters above the results: sort (best match, A-Z, Z-A, newest, oldest, top rated), rating, year and category. Genre, country and language are not on the phone yet. Not device tested
 - Archive (T-154, B-154, issue #231): in the player's Archive panel the Day column can be reached and used with the D-pad on Fire TV, also while the programme is loading; the show list starts at the right show after a day change. Not compiled or device tested.
 - Sports alerts can be switched off per game and per team: the game page has a switch for the game and one for each favourite team in it; Settings > Sports Hub lists the muted items under "Stummgeschaltet" (German key) and turns them back on (issue #130, T-151). Not device tested yet
 - Phone remote (T-160a, B-150, issue #245): the phone page has three tabs, "Remote", "Search" and "Setup", and a new look that matches the app (navy, white for the chosen tab and pressed keys, green only for small signals, line icons instead of symbols, light theme with the phone). The former gear page is the Setup tab, with an extra link to the import page for Stalker portals. The player strip moved into the Remote tab. Routes and existing api names are unchanged. Not compiled or device tested

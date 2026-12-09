@@ -1257,3 +1257,25 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun leftGoesToChannel(showStart: Long, winStart: Long)` in `app/src/main/java/com/ipvio/stream/GuideWindowLogic.kt`
 - Test steps: 1. Play a live channel, open the TV guide. Move Down and Up through ten channels: the time window and the now line stay put. 2. Find a show that started before the window (a film or a match): its block reaches the left edge and its title is readable. 3. Move onto that running show: the window stays at the current time. 4. On a channel name press Right: the running show gets the focus. 5. On the first show in the window press Left: the channel name gets the focus. On a later show Left goes to the show before it. 6. Pick a channel without guide data: the panel shows its name and "No guide data available". 7. Back closes the guide as before (channel, then category, then close). 8. Catch-up: past shows are still reachable with the seek keys (one day back).
 - Status: device tested by the contributor on two Android TV devices (1.5.5 and 1.5.6 builds), Dec 2026. Not tested on Fire TV, a phone or a tablet.
+
+### B-156 Phone page: access code dialog (no request without a code)
+
+- Expected: opening `/r` without `?code=` shows a dialog "Code from the TV:" with a 4-digit field before any request goes out. After the right code the page loads on its own. A wrong code shows "Wrong code. Enter the 4 digits shown on the TV." and asks again. Scanning the QR code (code in the address) shows no dialog. After 5 wrong tries the page says "Too many attempts. Wait one minute." The server rules are unchanged.
+- Marker: `function ask(wrong)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `return code?go():ask(false).then(go)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): 1. Open the shown address without the code in a desktop browser: the dialog appears once. 2. Wrong code: message, dialog stays; right code: the page loads. 3. Reload in the same tab: no dialog. 4. Scan the QR code: no dialog.
+
+### B-157 Phone remote: Sports Hub button, bottom bar on the Stalker page, Back outside the player
+
+- Expected: the quick row of the Remote tab has "Sports Hub" (opens Sports Hub on the TV like the Sports action of a color key). "Stalker portal and more" (Setup) opens the classic page with the same bottom bar; a tap on a tab returns to the phone page on that tab. The Back button of the Remote tab goes back on every TV screen (lists, settings, details), closes dialogs and leaves the player as before.
+- Marker: `Key.SPORT -> ColourKeyLogic.Action.SPORTS` in `app/src/main/java/com/ipvio/stream/RemoteKeyLogic.kt`
+- Marker: `fun withNav(li: Int, html: String): String` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `a.window.superDispatchKeyEvent(down)` in `app/src/main/java/com/ipvio/stream/RemoteNav.kt`
+- Test steps (**not device tested**): 1. Remote tab > Sports Hub: the TV opens Sports Hub. 2. Setup > "Stalker portal and more": the bar stays; tap "Remote": back on the phone page. 3. On the TV open Movies, then a category, then a detail page; press Back on the phone each time: one step back. 4. In the player: Back leaves the player as before. 5. On the home screen Back behaves like Back on the TV remote.
+
+### B-158 Phone search: filters
+
+- Expected: above the results (Movies, Series, Live TV) there are sort, rating, year and category choices. A chosen filter is highlighted and "Reset filters" clears all. Filters stay while you change the search text. Genre, country and language are not offered on the phone (the results do not carry them yet).
+- Marker: `function fBar(a)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `function fOk(it)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): 1. Search "the" in Movies. 2. Sort "Top rated", rating "7+", year "2010-2019", a category: the list shrinks accordingly. 3. "Reset filters": the full list returns. 4. Live TV: sort and category only.
