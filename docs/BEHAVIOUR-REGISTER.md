@@ -1153,11 +1153,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-148 Playlists: a saved list that cannot be read is kept and comes back when the key works again (#112, T-158)
 
-- Expected: if the saved playlist list cannot be decrypted at start, the app tries twice more (about half a second) before it starts without it. Adding a playlist again, restoring a backup or importing from the phone never destroys the old list: it is kept (up to 5 old lists). As soon as a kept list can be read again (at a later start, or at the next save in the same session), its playlists that are missing are added back, each kept list once. A playlist deleted afterwards does not come back. One damaged entry in the saved list no longer hides the entries after it.
+- Expected: if the saved playlist list cannot be decrypted at start, the app tries twice more (about half a second) before it starts without it. Adding a playlist again, restoring a backup or importing from the phone never destroys the old list: it is kept (up to 5 old lists). As soon as a kept list can be read again (at a later start, or at the next save in the same session), its playlists that are missing are added back, each kept list once. A playlist deleted afterwards does not come back. One damaged entry in the saved list no longer hides the entries after it. While the saved list cannot be read, the Add playlist screen (where the app opens in that case) shows "The saved login data could not be read. Please add the playlist again." on TV step 1, TV step 2 and the phone and tablet layout.
 - Marker: `PlaylistKeepLogic.mustKeep(prev, startToken, prevReadable)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `val (stillKept, recovered) = recoverKept(kept)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `private const val KEPT_LISTS = "lists_enc_unreadable"` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `fun mustKeep(prev: String?, startToken: String?, prevReadableNow: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistKeepLogic.kt`
 - Marker: `@Synchronized` in `app/src/main/java/com/ipvio/stream/Secrets.kt`
+- Marker: `if (PlaylistStore.unreadable) Text(UNREADABLE_HINT` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Test steps: see `docs/tasks/T-158-issue-112-playlist-delete-analysis.md` (manual test steps).
 - Status: **not device tested**. JVM tests `PlaylistKeepLogicTest` run here.

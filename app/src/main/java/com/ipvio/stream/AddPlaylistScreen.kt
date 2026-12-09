@@ -229,6 +229,8 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                         // Settings then offer "Playlist hinzufügen" to leave it.
                         if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); onDone() }
                         else ListButton("Weiter ohne Playlist", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
+                        // T-158: the app opens here when the saved list could not be read; say why (same text as the empty home screen)
+                        if (PlaylistStore.unreadable) Text(UNREADABLE_HINT, color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                         PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
                         // Many new users ask which link to enter: say clearly that the app brings no content of its own
                         Column(
@@ -296,6 +298,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                                 Text(BACKUP_HINT, color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                             }
                         }
+                        if (PlaylistStore.unreadable) Text(UNREADABLE_HINT, color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                         PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
                         // The main action stands alone and in the accent colour; the others sit below it, side by side
                         ListButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", Modifier.fillMaxWidth(), primary = true, center = true) { startLoad(false) }
@@ -396,6 +399,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 }
                 Text(BACKUP_HINT, color = Muted, fontSize = 15.sp)
             }
+            if (PlaylistStore.unreadable) Text(UNREADABLE_HINT, color = Muted, fontSize = 15.sp, lineHeight = 18.sp)
             PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = 15.sp, lineHeight = 18.sp) }
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), compact = true) { nativeUa = !nativeUa }
@@ -628,6 +632,9 @@ private fun Step(n: Int, text: String) {
 }
 
 /** Explanation under the backup fields (Add playlist and Settings > Playlists). */
+/** T-158 (#112): the saved playlist list could not be read at start. Same key as on the empty home screen, so its translations apply. */
+internal const val UNREADABLE_HINT = "Die gespeicherten Zugangsdaten konnten nicht gelesen werden. Bitte füge die Playlist erneut hinzu."
+
 internal const val BACKUP_HINT = "Fällt der Server aus, wechselt die App von selbst zu einem Backup-Server. Anbieter nennen sie oft als weitere Server- oder DNS-Adressen; Benutzername und Passwort bleiben gleich."
 internal const val BACKUP_INVALID = "Backup-Server ungültig: Adresse wie http://server.tld:8080 eingeben."
 
