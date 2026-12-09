@@ -12,4 +12,4 @@ Status: **IMPLEMENTED (9 Dec 2026), not compiled, not device tested.** Part 3 (c
 - No route, api name or storage change.
 
 ## Tests
-`RemoteLogicTest.page_opens_the_assign_popup_on_a_plain_press_and_ignores_the_tap_that_opened_it`; manual steps in B-163. Not run (no Gradle).
+`RemoteLogicTest.page_opens_the_assign_popup_on_a_plain_press_and_ignores_the_tap_that_opened_it`; manual steps in B-177. Not run (no Gradle).
