@@ -648,6 +648,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
     }
 
+    // T-178: the Archive page opened this channel for one show: play it from the archive (only if it is for this channel)
+    LaunchedEffect(curItem?.id) {
+        val want = AppNav.archiveShow
+        val ch = curItem
+        if (want != null && ch != null && want.first == ch.id) { AppNav.archiveShow = null; playArchive(ch, want.second) }
+    }
+
     /** From the archive back to the live picture of the same channel. */
     fun backToLive() {
         val ch = curItem ?: return

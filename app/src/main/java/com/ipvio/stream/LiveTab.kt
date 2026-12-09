@@ -795,7 +795,7 @@ private fun RowScope.ChannelLineContent(item: Item, epg: List<EpgEntry>, variant
 
 /** Logo of a channel row. Own composable with plain String parameters, so a focus change of the row skips it (no new image request). */
 @Composable
-private fun ChannelLogo(logo: String?, title: String, size: Dp) {
+internal fun ChannelLogo(logo: String?, title: String, size: Dp) {
     Box(Modifier.size(size).clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay2), contentAlignment = Alignment.Center) {
         if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
         else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)

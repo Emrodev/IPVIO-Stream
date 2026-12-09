@@ -1401,6 +1401,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `GuidePreviewLogic.onOk(previewOn, previewItem?.id, ch.id, curId)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `fun setGuidePreview(` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
 - Marker: `startDelayMs: Long = BillboardLogic.LIVE_PREVIEW_DELAY_MS` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Marker: `LiveSettings.setGuidePreview(ctx, on)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Also in the gear popup of the TV guide: a row "Preview in the TV guide" with the pill "On" / "Off" switches the same setting; switching it off closes a running preview. On a weak device (Settings > General > "Device performance" set to "Weak device", or "Automatic" on a small box) the preview never starts; the switch row and the Live TV setting then show the hint "Off as long as ... \"Weak device\" is chosen".
+- "Now" in the TV guide moves the time to now and also leads back to the channel that plays: a running preview closes, the category with that channel is shown, the list scrolls to it and the focus is on its row.
+- Marker: `GuideNowLogic.categoryFor(` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Test steps (**not device tested**, a normal TV box and a weak one with 2 GB): 1. Settings > Live TV: the switch is off. 2. Off: in the TV guide OK on a channel opens it full screen as before. 3. Turn it on. Open the guide (Right in the player), OK on another channel: a muted preview appears top right, the guide stays open, the running channel keeps its picture and sound. 4. OK on a third channel: the preview switches. 5. OK on the previewed channel: it opens full screen. 6. With a provider that allows one connection only: check that the running channel is not cut off when the preview starts (known risk). 7. Weak device profile: no preview, OK opens at once. 8. Back closes the guide and the preview.
 - Status: not device tested. Not compiled with Gradle. Limits: only the guide of the player (the channel list of Live TV follows later); the preview has no sound.
 ### B-162 Customize home: live preview with the real home screen (T-164)
@@ -1412,13 +1416,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: Settings > Startseite anpassen > "Live-Vorschau starten": the home screen shows with the bar. Focus a row chip: the home screen scrolls to it. Press OK on a chip, then Left/Right: the row moves on the home screen and the chip keeps the focus; OK drops it. Hide a row with "Ausblenden": it disappears behind; "Einblenden" brings it back. Back while a row is picked up: it is dropped, the bar stays; Back again closes the bar. "Fertig": the Settings page is shown. Rows without content (for example Continue watching with no history) show no change behind.
 - Status: not device tested.
 
-### B-176 Settings tab bar: one row, returns to the chosen tab (T-167)
+### B-180 Settings tab bar: one row, returns to the chosen tab (T-167)
 
 - Expected: all tabs of a settings page sit in one row that scrolls sideways; Left/Right reaches every tab (for example Source & Quality on the Player page). When the focus goes up from the page into the tab bar it lands on the tab that is open, not on the nearest one.
 - Marker: `focusProperties { onEnter =` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
 - Marker: `horizontalScroll(rememberScrollState())` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
 - Test steps: Settings > Player: all six tabs are in one row; Right from the first tab reaches the last one, the row scrolls. Open "Zusatzbild" (Extra picture), go down into its settings, press Up: the focus is on "Zusatzbild", not on the tab above the focused row. Same on Storage, Design and Color, Genres and Categories, Sports Hub. View page (tabs switch on focus) still switches when you move along the tabs.
 ### B-177 Phone remote: colour key popup on a plain press (T-165)
+### B-175 Phone remote: colour key popup on a plain press (T-165)
 
 - Expected: on the Remote tab of the phone page a plain tap on an unassigned colour key opens the popup with "Jetzt zuweisen" at once (not only on hold). A tap on an assigned key sends it. The popup is not closed by the click that follows the tap.
 - Marker: `function fireCol(k,hold){if(!CK)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
@@ -1427,9 +1432,20 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Status: not device tested.
 
 ### B-178 Phone remote tab: layout (T-166)
+### B-176 Phone remote tab: layout (T-166)
 
 - Expected: the Remote tab shows, top to bottom: the quick buttons (Live TV, TV guide, Movies, Series, Sports Hub, text only), the D-pad with VOL and CH, Back / Pause / Mute, the colour keys, then at the bottom the "now playing" card with the skip buttons (-30 s, -10 s, +10 s, +30 s) and Stop under it. The colour keys are round; each shows its press function and, under it, "Halten: <function>" (a dash when none is assigned). A key without a press function shows a "+".
 - Marker: `.ck i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Marker: `b.querySelector('small').textContent=L.hold+': '+(h||'–')` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Test steps: open the phone page, Remote tab: the order is as above, nothing is cut off on a narrow phone. Assign a hold function to a colour key on the Color keys page: the key shows it under its name. Tap and hold a colour key, tap the skip buttons and Stop: they work as before.
 - Status: not device tested.
+
+### B-175 Archive page in the sidebar (T-178)
+
+- Expected: the sidebar has an entry "Archiv" (hidden at first, also for existing installs; Settings > Menu shows it). The page lists the channels that offer a catch-up archive (with how many days), a row of days (Today, Yesterday, dates; newest first) and the past shows of the chosen day. The channel on the left follows the focus after a short pause; Right or OK goes to the shows; Up from the shows reaches the days. The description of the focused show is at the bottom. OK on a show opens the player on that channel and plays the show from the archive (the player's archive controls and "Next/Previous show" work as before). Without any archive channel an explanation is shown. Nothing is stored; the stored menu order and hidden list only gain the id 12 (hidden).
+- Marker: `fun ArchivePage(` in `app/src/main/java/com/ipvio/stream/ArchivePage.kt`
+- Marker: `tab == MenuLogic.ARCHIVE -> ArchivePage(live)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `AppNav.archiveShow = null; playArchive(ch, want.second)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (p.getInt("menu_ver", 1) < 3)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: 1. Update from an older version: the sidebar looks as before (no Archive). 2. Settings > Menu > show "Archiv": it appears before Settings. 3. Open it on a playlist with archive channels: channels, days and shows are listed; move through the channels (the right side follows), through the days with Left/Right on the day row, through the shows; the description changes. 4. OK on a show: the player opens on the channel and plays that show; Back returns to the Archive page. 5. A playlist without archive: the explanation is shown. 6. "TV guide" in the player still shows the archive hint as before. 7. Hide "Archiv" again: the sidebar is as before.
+- Status: not device tested. Unverified: a short live picture may show before the archive show starts.
