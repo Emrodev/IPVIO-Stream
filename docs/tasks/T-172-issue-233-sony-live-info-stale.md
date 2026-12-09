@@ -15,6 +15,12 @@ After a restart the live event information (from the playlist or the guide) is c
 - The guide (`Epg.kt`, `EpgCacheLogic`): a stored guide younger than 12 h with the same channel signature is used without download; the worker does not download the guide.
 - Open point from the issue: `PlaylistStore.loadInner` returns true when the stored list is shown, also if the download failed. Then `PlaylistRefresh.markFor` marks the day as refreshed although the new data did not arrive. This was not verified yet (code path around `loadInner`, `usedCache`, `ok`).
 
+## Verified in a later session (code read, still no device)
+
+- Open question 2 of the issue is answered: yes. `PlaylistStore.loadInner` ends the failed-download branch with `usedCache` (value `true` when the stored list is on screen), and `MainActivity` (startup `LaunchedEffect`) then runs `if (ok && !skip) PlaylistRefresh.markFor(ctx, u)`. A failed start refresh therefore counts as done for the day.
+- A successful download already calls `markFor` inside `loadInner`, so the call in `MainActivity` only has an effect in the failure case. Memory stops (`ParseStop`) mark themselves on purpose and are not affected.
+- Size of option B: about 10 lines. A pure function `StartupLogic.shouldMarkRefreshed(loadReturned, skipped, refreshError)` returning `loadReturned && !skipped && refreshError == null`, used in `MainActivity` instead of `ok && !skip`, plus 3 tests in `StartupLogicTest`. It was drafted and checked against `behaviour-check.sh` (367 markers, 0 missing), but not pushed, because this bookkeeping needs approval first (see Status). Ready to apply on approval; reserved IDs for it: B-159.
+
 ## Most likely reading (unverified)
 
 Two things can combine: (1) the background worker does not run on that device (battery restrictions), and (2) a failed startup refresh still marks the day as done, so the next start skips the download until the next day. Both are consistent with "only after a manual update".
