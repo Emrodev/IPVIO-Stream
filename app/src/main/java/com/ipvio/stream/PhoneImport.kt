@@ -437,7 +437,7 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         val li = PhoneImportLogic.langIndex(h.lang)
         val feats = PhoneImportLogic.Features(saveUpload != null, backup != null, crash != null, onEpg != null, onList != null, onKeys != null, onVpn != null, restore != null)
         val r: Reply = when (h.method + " " + h.path) {
-            "GET /" -> html(200, PhoneImportLogic.page(li, feats))
+            "GET /" -> html(200, PhoneImportLogic.page(li, feats).let { if (api != null) RemoteLogic.withNav(li, it) else it })
             "POST /send" -> {
                 val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
                 when (val c = codeOk(f["code"])) {

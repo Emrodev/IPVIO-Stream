@@ -49,6 +49,43 @@ class RemoteLogicTest {
         }
     }
 
+    @Test fun page_asks_for_the_code_in_a_dialog_and_never_sends_a_request_without_one() {
+        for (li in listOf(0, 1, 9)) {
+            val p = RemoteLogic.page(li)
+            assertTrue("$li", p.contains("function ask(wrong)"))
+            assertTrue("$li", p.contains("return code?go():ask(false).then(go)"))
+            assertTrue("$li", p.contains("return ask(true).then(go)"))
+            assertTrue("$li", !p.contains("prompt(L.code)"))
+        }
+    }
+
+    @Test fun item_carries_genres_countries_and_language_only_when_known() {
+        assertEquals("{\"id\":\"x\",\"t\":\"T\",\"y\":0,\"q\":\"\",\"g\":\"\"}", RemoteLogic.item("x", "T", null, null, "", genres = emptyList(), lang = "de", langName = ""))
+        assertEquals(
+            "{\"id\":\"x\",\"t\":\"T\",\"y\":0,\"q\":\"\",\"g\":\"\",\"ge\":[\"Drama\",\"Action\"],\"co\":[\"US\"],\"lg\":\"de\",\"ln\":\"German\"}",
+            RemoteLogic.item("x", "T", null, null, "", genres = listOf("Drama", "Action"), countries = listOf("US"), lang = "de", langName = "German")
+        )
+    }
+
+    @Test fun page_has_the_sports_hub_button_and_search_filters() {
+        for (li in listOf(0, 1, 9)) {
+            val p = RemoteLogic.page(li)
+            assertTrue("$li", p.contains("data-key=\"sport\""))
+            assertTrue("$li", p.contains("function fBar(a)"))
+            assertTrue("$li", p.contains("function fOk(it)"))
+            assertTrue("$li", p.contains("F.ge&&") && p.contains("F.co&&") && p.contains("F.lg&&"))
+        }
+    }
+
+    @Test fun classic_page_gets_the_bottom_bar_of_the_phone_page() {
+        val html = RemoteLogic.withNav(1, "<html><head><style>b{}</style></head><body>x</body></html>")
+        assertTrue(html.contains("<nav id=\"nav\">"))
+        assertTrue(html.contains("data-p=\"r\""))
+        assertTrue(html.contains("data-p=\"u\" aria-current=\"page\""))
+        assertTrue(html.indexOf("<nav") < html.indexOf("</body>"))
+        assertTrue(html.contains("Setup"))
+    }
+
     @Test fun page_has_settings_and_sport_calls_issues_17_to_21() {
         for (li in listOf(0, 1, 9)) {
             val p = RemoteLogic.page(li)
