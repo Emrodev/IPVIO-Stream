@@ -40,7 +40,13 @@ In the TV guide, OK on a channel plays it in a small preview window and the guid
 - Focus handling in the guide (the guide has complex key handling, `PlayerGuide.kt`).
 - Visible change for all Live TV users; setting default must be off.
 
-## Open questions for the maintainer
+## Decision (taken by the assistant on the maintainer's request "entscheide du")
+
+- Option B: a second light preview player in the TV guide, only for the guide first. The Live TV channel list follows in a later task.
+- Default off. Off also when the device is set to "Weak device" (`DevicePerf`), so the 2 GB boxes of #209 are not affected.
+- No code before the maintainer approves the player plan (CLAUDE.md section 5 and 6). The next step is that plan.
+
+## Open questions for the maintainer (answers to the decision above)
 
 1. Approve option A (one decoder, needs a player plan), B (second player, off on weak devices) or C (menu action only)?
 2. Should the setting be off by default? Proposal: yes.
