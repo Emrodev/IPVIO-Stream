@@ -102,12 +102,12 @@ object XtreamLogic {
     }
 
     /** A series from get_series (only what is needed for the episode list). */
-    data class Series(val id: String, val name: String, val cover: String?, val group: String)
+    data class Series(val id: String, val name: String, val cover: String?, val group: String, val lastMod: Long = 0L)
 
     fun seriesOf(f: Map<String, String>, cats: Map<String, String>): Series? {
         val id = idOf(f, "series_id") ?: return null
         val n = name(f["name"]).ifEmpty { return null }
-        return Series(id, n, attr(f["cover"]).takeIf { it.startsWith("http") }, group(f, cats))
+        return Series(id, n, attr(f["cover"]).takeIf { it.startsWith("http") }, group(f, cats), SeriesModLogic.parse(f["last_modified"]))
     }
 
     /** Ending of the placeholder address of a series whose episodes are only loaded on opening. */

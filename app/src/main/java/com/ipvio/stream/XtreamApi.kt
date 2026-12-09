@@ -276,12 +276,27 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         return n
     }
 
+    /** Name and "last_modified" of every series (for lists loaded via get.php, see [SeriesMod.fetchByName]). */
+    fun seriesLastModified(a: XtreamLogic.Acct): List<Pair<String, Long>> {
+        val out = ArrayList<Pair<String, Long>>()
+        stream(XtreamLogic.api(a, "get_series")) { f ->
+            val t = SeriesModLogic.parse(f["last_modified"])
+            val n = f["name"]
+            if (t > 0 && !n.isNullOrBlank()) out.add(n to t)
+        }
+        return out
+    }
+
+    /** "last_modified" per series ID from the last [writeSeries] (for the sort order "Zuletzt geändert", see [SeriesMod]). */
+    @Volatile var seriesMod: List<Pair<String, Long>> = emptyList()
+
     /** Series (one placeholder per series, the episodes come on opening via LazySeries) into [w]; returns their number. */
     private fun writeSeries(a: XtreamLogic.Acct, w: Writer, cut: Set<String>? = null): Int {
         val serCats = categories(a, "get_series_categories")
         val series = ArrayList<XtreamLogic.Series>()
         val listed = streamKind(a, "get_series", serCats, cut) { f -> XtreamLogic.seriesOf(f, serCats)?.let { series.add(it) } }
         if (series.isEmpty() && (serCats.isNotEmpty() || !listed) && (cut == null || serCats.keys.any { it !in dropIds(serCats, cut) })) throw incomplete("Der Anbieter hat die Serienliste nicht geliefert. Die bisherige Liste bleibt erhalten – bitte später erneut versuchen.")
+        seriesMod = series.map { it.id to it.lastMod }
         for (s in series) { w.write(XtreamLogic.lazyEntry(a, s)); w.write("\n") }
         return series.size
     }
