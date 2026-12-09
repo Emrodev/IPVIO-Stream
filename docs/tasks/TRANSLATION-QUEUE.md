@@ -619,3 +619,13 @@ Count: 614 unique texts (455 short labels, 159 long descriptions)
 - „Was ist neu“ erscheint auch nach einer Test-Version
 - 日本語
 - 한국어
+
+## T-162 (9 Dec 2026): new German keys, not translated yet
+- OK: Reihe greifen und ablegen. Hoch und Runter verschieben sie. Rechts wählt „Gezeigt“ oder „Versteckt“.
+- Schalte Reihen und Widgets der Startseite ein oder aus und lege ihre Reihenfolge fest. Die Änderung gilt sofort.
+- Schalte Reihen ein oder aus und lege ihre Reihenfolge fest. Reihen ohne Inhalt bleiben automatisch versteckt.
+
+## T-163 (9 Dec 2026): new German keys, not translated yet
+- OK: Eintrag greifen und ablegen. Hoch und Runter verschieben ihn. Rechts wählt „Gezeigt“ oder „Versteckt“.
+- Immer sichtbar
+
