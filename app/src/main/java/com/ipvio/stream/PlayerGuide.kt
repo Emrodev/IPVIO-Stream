@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -132,7 +133,8 @@ fun Guide(
     var viewMin by remember { mutableIntStateOf(150) }
     var winStart by remember { mutableLongStateOf(base) }
     var infoE by remember { mutableStateOf<EpgEntry?>(null) }
-    var infoItem by remember { mutableStateOf<Item?>(null) }
+    // Starts on the playing channel, so the panel shows it at once instead of the help text
+    var infoItem by remember { mutableStateOf(list.firstOrNull { it.id == curId }) }
     var inBlock by remember { mutableStateOf(false) }
     var inCats by remember { mutableStateOf(false) }
     var rowReq by remember { mutableStateOf<FocusRequester?>(null) }
@@ -161,8 +163,7 @@ fun Guide(
     }
 
     fun shiftFor(e: EpgEntry) {
-        val center = e.start + minOf(e.end - e.start, viewMin * 60L) / 2
-        winStart = (center - viewMin * 30L).coerceIn(minStart, base + maxSpan - viewMin * 60L)
+        winStart = GuideWindowLogic.startForShow(e.start, e.end, nowSec, viewMin, minStart, base + maxSpan - viewMin * 60L)
     }
 
     fun jumpNow() {
@@ -174,14 +175,15 @@ fun Guide(
     // recomposes every visible row; while Down is held this happened on every step. Written only, read in the flow below.
     val rowFocus = remember { mutableStateOf<Pair<EpgEntry?, Item>?>(null) }
     val jumpScope = rememberCoroutineScope()
-    val shiftLatest by androidx.compose.runtime.rememberUpdatedState<(EpgEntry) -> Unit> { e -> shiftFor(e) }
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { rowFocus.value }.collectLatest { p ->
             if (p == null) return@collectLatest
             delay(120)
             while (LiveHold.active()) delay(80)
             infoE = p.first; infoItem = p.second
-            p.first?.let { shiftLatest(it) }
+            // Up/Down through the channels: keep the window at "now" instead of centring each channel's show
+            // (different show times made the grid and the now line jump with every step)
+            winStart = GuideWindowLogic.nowAnchor(nowSec, minStart, base + maxSpan - viewMin * 60L)
         }
     }
 
@@ -460,13 +462,27 @@ private fun GuideHint(key: String?, text: String, vararg keys: AIcon) {
  * what OK does (watch / from the archive / remind) and the next shows of the channel.
  */
 @Composable
-private fun GuideDetailPanel(e: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier) {
+private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier) {
     val shape = RoundedCornerShape(DS.RadiusL)
+    // Channel focused but no show picked (its program was not loaded yet at focus time): show what runs now,
+    // or the channel name with "no guide data" instead of the general help text
+    val loaded by produceState(if (sel == null && ch != null) EpgFull.peek(ch) else null, ch, sel == null) {
+        // Reset for the new channel first: the state keeps the previous channel's list when the keys change
+        value = if (sel == null && ch != null) EpgFull.peek(ch) else null
+        if (sel == null && ch != null && value == null) value = EpgFull.get(ch)
+    }
+    val e: EpgEntry? = sel ?: loaded?.let { Epg.current(it) }
     Row(
         modifier.clip(shape).background(Color(0x0FFFFFFF)).border(1.dp, DS.Overlay1, shape).padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (ch != null && e == null) {
+                Text(raw = true, text = ch.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (loaded == null) "lädt …" else "Kein Programm verfügbar", color = PT.T2, fontSize = 14.sp)
+                Text("Zurück: zum Sender, dann zur Kategorie, dann schließen.", color = Muted, fontSize = 13.sp)
+                return@Column
+            }
             if (e == null || ch == null) {
                 Text("TV-Guide", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Text("Wähle eine Sendung mit den Pfeiltasten, OK schaltet auf den Sender.", color = PT.T2, fontSize = 14.sp)
@@ -573,14 +589,22 @@ private fun GuideRow(
                     }
                 }
                 .onPreviewKeyEvent { ev ->
-                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onClose(); true } else false
+                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onClose(); true }
+                    // Right: to the running show (or the next one). The search by position skipped a show that began
+                    // before the window, because its block starts under the channel column.
+                    else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) {
+                        val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }
+                        val r = target?.let { blockReqs[it.start] }
+                        r != null && runCatching { r.requestFocus() }.isSuccess
+                    } else false
                 }
                 .clickable(onClick = onPick)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(Modifier.size(38.dp).clip(RoundedCornerShape(DS.RadiusXs)).background(DS.Overlay2), contentAlignment = Alignment.Center) {
-                if (ch.logo != null) AsyncImage(ch.logo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
+                val glogo = Xmltv.logoFor(ch)   // T-153: guide logo as fallback
+                if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
             }
             Text(
                 ch.title, color = Color.White, fontSize = 14.sp,
@@ -608,7 +632,8 @@ private fun GuideRow(
                     val req = blockReqs.getOrPut(e.start) { FocusRequester() }
                     val blockShape = RoundedCornerShape(DS.RadiusS)
                     Box(
-                        Modifier.offset(x = x.dp).zIndex(if (bf) 2f else 0f).width(dw.dp).fillMaxHeight().clip(blockShape)
+                        // Unbounded: a long show keeps its real width (before, it was cut to the width of the grid area)
+                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = x.dp).zIndex(if (bf) 2f else 0f).width(dw.dp).fillMaxHeight().clip(blockShape)
                             .then(
                                 // All fields opaque (round 14): the selected show becomes wider and lies over its neighbors –
                                 // semi-transparent, the texts of short shows would overlap
@@ -636,7 +661,9 @@ private fun GuideRow(
                                 if (ev.type == KeyEventType.KeyDown && (ev.key == Key.DirectionRight || ev.key == Key.DirectionLeft)) {
                                     val i = entries.indexOfFirst { it.start == e.start }
                                     val ni = i + (if (ev.key == Key.DirectionRight) 1 else -1)
-                                    if (ni < 0) { runCatching { cellReq.requestFocus() } }
+                                    if (ni < 0 || (ev.key == Key.DirectionLeft && GuideWindowLogic.leftGoesToChannel(e.start, winStart()))) {
+                                        runCatching { cellReq.requestFocus() }
+                                    }
                                     else if (ni <= entries.lastIndex) {
                                         val target = entries[ni]
                                         onShift(target)
@@ -672,7 +699,8 @@ private fun GuideRow(
                         if (reminded) AppIcon(AIcon.Bell, if (bf) Color.White else Accent2, Modifier.align(Alignment.TopEnd), 13.dp)
                         if (inArchive && dw >= 30f) AppIcon(AIcon.Catchup, if (bf) Color.White else Accent2, Modifier.align(Alignment.TopEnd), 13.dp)
                         // Design: title on top, time below
-                        if (dw >= 44f) Column {
+                        // Show that started before the window: title and time move along to the visible start (placement only)
+                        if (dw >= 44f) Column(Modifier.offset { IntOffset((GuideWindowLogic.labelShiftMin(winStart(), e.start, e.end) * dpm).dp.roundToPx(), 0) }) {
                             if (dw >= 72f) Text(
                                 e.title, color = if (past && !inArchive && !bf) Color(0xFF9AA0B2) else Color.White,
                                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true

@@ -669,6 +669,7 @@ private fun GeneralPage(ctx: Context) {
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
+    ColourKeysSection(ctx)
     // Phone/tablet: landscape (the UI is built for the TV)
     if (MobilePrefs.isMobile(ctx)) {
         val act = generateSequence<Context>(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
@@ -678,6 +679,37 @@ private fun GeneralPage(ctx: Context) {
     }
     DnsSection(ctx)
     VpnSection(ctx)
+}
+
+/** T-160c: binding of each colour key on press and on hold (TV remotes with colour keys and the phone remote). */
+@Composable
+private fun ColourKeysSection(ctx: Context) {
+    SectionTitle("Farbtasten")
+    Hint("Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.")
+    val simple = ColourKeyLogic.SIMPLE
+    val labels = listOf(
+        "Rote Taste drücken", "Rote Taste halten", "Grüne Taste drücken", "Grüne Taste halten",
+        "Gelbe Taste drücken", "Gelbe Taste halten", "Blaue Taste drücken", "Blaue Taste halten"
+    )
+    val binds = General.colourKeys
+    for (slot in 0 until ColourKeyLogic.SLOTS) {
+        val b = binds[slot]
+        // A channel or a category (set on the phone) stays the first choice, so picking it again keeps it
+        val keep = b.action.needsArg
+        val names = (if (keep) listOf(colourLabel(b)) else emptyList()) + simple.map { it.de }
+        val sel = if (keep) 0 else simple.indexOf(b.action).coerceAtLeast(0)
+        SelectRow(labels[slot], names[sel], names, sel) { i ->
+            if (!(keep && i == 0)) General.setColourKey(ctx, slot, ColourKeyLogic.Binding(simple[if (keep) i - 1 else i]))
+        }
+    }
+}
+
+/** Text of a colour key binding in Settings: the channel's title or the category name for those, else the action. */
+private fun colourLabel(b: ColourKeyLogic.Binding): String = when (b.action) {
+    ColourKeyLogic.Action.CHANNEL -> PlaylistStore.channels.firstOrNull { it.id == b.arg }?.title ?: b.action.de
+    ColourKeyLogic.Action.CATEGORIES -> if (b.arg == "s") "Serien-Kategorien" else "Film-Kategorien"
+    ColourKeyLogic.Action.CATEGORY -> ColourKeyLogic.category(b)?.second ?: b.action.de
+    else -> b.action.de
 }
 
 internal fun canStartFromBoot(ctx: Context): Boolean =
@@ -1512,6 +1544,7 @@ private fun LanguageFilterSection(ctx: Context) {
 @Composable
 private fun LivePage(ctx: Context) {
     var url by remember { mutableStateOf(Xmltv.customUrl(ctx)) }
+    remember { Xmltv.loadSettings(ctx) }   // T-153
     val all = PlaylistStore.channels
     val chCount = Xmltv.channelCount
     val counts by produceState(0 to 0, all, chCount) {
@@ -1537,6 +1570,14 @@ private fun LivePage(ctx: Context) {
         // T-093: a reload by hand always downloads the guide again (the stored copy is skipped)
         PillButton("Neu laden") { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
     }
+    // T-153: own guide as fallback or first, guide logos, own choice per channel
+    Hint("Mehrere eigene XMLTV-Adressen: mit Leerzeichen trennen.")
+    ToggleRow("Eigenen TV-Guide zuerst verwenden", "Aus: das Programm des Anbieters zuerst, dein TV-Guide füllt nur die Lücken. An: dein TV-Guide zuerst.", Xmltv.ownFirst) {
+        Xmltv.setOwnFirst(ctx, it)
+        Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
+    }
+    ToggleRow("Logos aus dem TV-Guide bevorzugen", "Aus: Logos aus dem TV-Guide nur für Sender ohne eigenes Logo. An: immer das Logo aus dem TV-Guide, wenn es eines gibt.", Xmltv.preferGuideLogos) { Xmltv.setPreferGuideLogos(ctx, it) }
+    Hint("Falsches oder fehlendes Programm? Auf dem Sender OK gedrückt halten > „TV-Guide wählen …“ und den passenden Sender aus dem TV-Guide auswählen, auch wenn der Name anders ist.")
     Spacer(Modifier.height(4.dp))
     Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = 17.sp)
     Hint("Sender als Favorit: auf dem Sender OK gedrückt halten > „Zu Favoriten“. Kategorie als Favorit: auf der Kategorie OK gedrückt halten.")
@@ -1693,6 +1734,9 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     var pinStep by remember { mutableIntStateOf(1) }
     var firstPin by remember { mutableStateOf<String?>(null) }
     var pinMsg by remember { mutableStateOf<String?>(null) }
+    // "Switch" to a profile with a PIN asks for that PIN first
+    var enterFor by remember { mutableIntStateOf(-1) }
+    var enterMsg by remember { mutableStateOf<String?>(null) }
     Profiles.list.toList().forEach { p ->
         val isActive = p.id == Profiles.active
         // Layout: the name on its own line, the actions underneath (scrolls sideways when they do not fit, e.g. on a phone)
@@ -1710,7 +1754,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
                 if (Parental.hasPinFor(ctx, p.id)) AppIcon(AIcon.Lock, Accent2, size = 22.dp)
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!isActive) SmallPill("Wechseln") { Profiles.switchTo(ctx, p.id) }
+                if (!isActive) SmallPill("Wechseln") { if (Parental.hasPinFor(ctx, p.id)) { enterFor = p.id; enterMsg = null } else Profiles.switchTo(ctx, p.id) }
                 SmallPill("Umbenennen") { editing = p.id; name = p.name }
                 SmallPill(if (Parental.hasPinFor(ctx, p.id)) "PIN ändern" else "PIN hinzufügen") {
                     pinFor = p.id; pinStep = if (Parental.hasPinFor(ctx, p.id)) 0 else 1; firstPin = null; pinMsg = null
@@ -1747,6 +1791,19 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
             },
             { pinFor = -1; pinMsg = null }
         )
+    }
+    // PIN of the profile to switch to (a locked active profile was already unlocked when this page opened)
+    if (enterFor >= 0) {
+        val enterName = Profiles.list.firstOrNull { it.id == enterFor }?.let { Profiles.displayName(it) } ?: ""
+        androidx.compose.runtime.key(enterFor) {
+            PinPad(Lang.tr("Aktuelle PIN für „{0}“").replace("{0}", enterName), Lang.tr("4 Ziffern. Ein Profil mit PIN öffnest du nur mit dieser PIN."), enterMsg,
+                { p ->
+                    if (Parental.verifyFor(ctx, enterFor, p)) { val id = enterFor; enterFor = -1; enterMsg = null; Profiles.switchTo(ctx, id) }
+                    else enterMsg = Parental.pinError()
+                },
+                { enterFor = -1; enterMsg = null }
+            )
+        }
     }
     ToggleRow("Beim Start fragen: Wer schaut?", "Zeigt beim Öffnen der App die Profilauswahl, sobald es mehr als ein Profil gibt.", Profiles.askAtStart) { Profiles.setAsk(ctx, it) }
     Hint("Beim Wechseln startet die App kurz neu.")

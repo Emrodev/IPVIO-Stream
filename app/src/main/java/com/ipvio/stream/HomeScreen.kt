@@ -545,7 +545,7 @@ fun HomeScreen(
         pick(MenuLogic.MYLIST, watchList.filter { it.kind != Kind.LIVE }.ifEmpty { topS.drop(3) })
         HomeLookCache.tiles = HomeLookCache.Tiles(topM, topS, favVod.size, watchList.size, HashMap(out))
     }
-    val liveLogos = nowChannels.mapNotNull { it.logo }.take(3)
+    val liveLogos = nowChannels.mapNotNull { Xmltv.logoFor(it) }.take(3)
     // #109: after playback the list is rebuilt and briefly empty; show the last count while it loads instead of 0
     val lastLive = remember { IntArray(1) }
     if (live.isNotEmpty()) lastLive[0] = live.size
@@ -1335,7 +1335,9 @@ private fun BillboardLayer(fade: () -> Float, calm: () -> Float, item: State<Ite
     // Trailer only while the picture is fully there (not while it fades in or out)
     val full by remember { derivedStateOf { fade() > 0.95f } }
     // T-104: the muted live preview only while the picture is fully there and the home screen is not hidden under a page
-    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full && !Billboard.trailerStopped, liveOn = full && !hidden, calmFade = calm, cinema = !General.homeClassic)
+    // no trailer either while this screen is kept hidden under a detail or person page (it played on, with sound,
+    // under the page; the home trailer is on by default)
+    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden, calmFade = calm, cinema = !General.homeClassic)
     bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade() * (1f - calm()); translationY = (1f - fade()) * 20.dp.toPx() }) }
 }
 

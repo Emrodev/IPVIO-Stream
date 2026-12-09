@@ -164,11 +164,14 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             .setWakeMode(C.WAKE_MODE_NETWORK)
             // "tap://" = live buffer on the device (rewind, recording), everything else as before
             .setMediaSourceFactory(
-                // MKV files without a Cues index stay seekable (#10, see CuelessMkvExtractor)
-                DefaultMediaSourceFactory(ctx, CuelessMkvExtractor.Factory())
-                    .setDataSourceFactory(TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http)))))
+                // T-152: HLS whose live channels have no IDR frames (open GOP) only starts with non-IDR keyframes allowed
+                NonIdrHlsMediaSourceFactory(
+                    TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http)))),
+                    // MKV files without a Cues index stay seekable (#10, see CuelessMkvExtractor)
+                    { dsf -> DefaultMediaSourceFactory(ctx, CuelessMkvExtractor.Factory()).setDataSourceFactory(dsf) },
                     // Short network hiccups are retried inside the player (several times) instead of ending in an error
-                    .setLoadErrorHandlingPolicy(IptvLoadErrorPolicy())
+                    IptvLoadErrorPolicy()
+                )
             )
             .build()
             .also {
@@ -849,18 +852,34 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val lifecycle = remember(ctx) { findActivity(ctx)?.lifecycle }
     DisposableEffect(lifecycle) {
         var resumeAfter = false
+        // T-157 (#209): after a while in the background the decoder is released (stop keeps playlist and position)
+        var stopped = false
+        var released = false
+        val relH = Handler(Looper.getMainLooper())
+        val releaseRun = Runnable {
+            if (BackgroundReleaseLogic.shouldRelease(stopped, released, player.mediaItemCount)) {
+                runCatching { saveProgress(); player.stop(); released = true; Diag.note(BackgroundReleaseLogic.releasedNote()) }
+            }
+        }
         val obs = LifecycleEventObserver { _, ev ->
             when (ev) {
-                Lifecycle.Event.ON_START -> foreground = true
-                Lifecycle.Event.ON_STOP -> foreground = false
+                Lifecycle.Event.ON_START -> { foreground = true; stopped = false; relH.removeCallbacks(releaseRun) }
+                Lifecycle.Event.ON_STOP -> { foreground = false; stopped = true; relH.postDelayed(releaseRun, BackgroundReleaseLogic.DELAY_MS) }
                 Lifecycle.Event.ON_PAUSE -> {
                     resumeAfter = player.playWhenReady
                     player.pause()
                     saveProgress()
                 }
                 Lifecycle.Event.ON_RESUME -> {
+                    // T-157: the decoder was released in the background: prepare again (live: like after a network error)
+                    val back = BackgroundReleaseLogic.onResume(released, cur.live, cur.archive != null)
+                    if (back != BackgroundReleaseLogic.Resume.NONE) {
+                        released = false; retries = 0
+                        Diag.note(BackgroundReleaseLogic.resumeNote(back))
+                        if (back == BackgroundReleaseLogic.Resume.RECONNECT_LIVE) LiveTimeshift.reconnect(player) else player.prepare()
+                    }
                     // Return from standby/other app: if the player hangs after an error, reconnect
-                    if (player.playerError != null && resumeAfter) { retries = 0; player.prepare() }
+                    else if (player.playerError != null && resumeAfter) { retries = 0; player.prepare() }
                     if (resumeAfter) {
                         resumeAfter = false
                         if (cur.live) player.seekToDefaultPosition()
@@ -872,7 +891,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             }
         }
         lifecycle?.addObserver(obs)
-        onDispose { lifecycle?.removeObserver(obs) }
+        onDispose { lifecycle?.removeObserver(obs); relH.removeCallbacks(releaseRun) }
     }
 
     // Network is back (Wi-Fi drop, router restart): if the player hangs in an error, reconnect immediately
