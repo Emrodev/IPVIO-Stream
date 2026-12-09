@@ -379,7 +379,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-045 Home: first view with the Live TV row under the big picture, calm trailer (T-107)
 
 - Expected: in "Big preview" the Home start page shows the big picture (title of the big preview, meta line, description, buttons) with the Live TV row directly below; there are no quick tiles (Classic keeps them). The home trailer fills the screen, centred. Classic is unchanged. While the home trailer is on the screen and no key is pressed for 3 s, rows, info and sidebar fade out; "Watch now" and "Stop trailer" stay (Left/Right choose, OK activates); any other key brings everything back.
-- Marker: `for (blockId in BillboardLogic.homeOrder(HomeLayout.order, General.homeClassic)) {` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `for (blockId in BillboardLogic.homeOrder(HomeLayout.order, General.homeClassic, General.homeTiles)) {` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `if (bbTab) CalmButtons(calmA,` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `var trailerStopped by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
@@ -1002,9 +1002,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-126 Settings overview: balanced rows, a search field, and the reset tile in danger style (impeccable critique, F1, F2, F4)
 
-- Expected: the groups are balanced: "Aussehen", "Wiedergabe", "Inhalte" and "System" have four tiles each, "Konto" three. "Boomer Mode" is under "Wiedergabe". "Über IPVIO Stream" moved to the footer with "Alles zurücksetzen" and "Spende". (The search field that was part of this entry was removed in T-163 on the maintainer's request.) "Alles zurücksetzen" has a red outline at rest, as the confirm buttons do. Every tile still opens its page.
-- Marker: `SettingsGroups.FOOTER.forEach { idx ->` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings overview: four tiles per row in the first groups, the footer with About, Reset all (red outline) and Donate. 2. Reset all still asks for confirmation. 3. Boomer Mode opens from the Wiedergabe group.
+- Expected: the groups are balanced: "Aussehen", "Wiedergabe", "Inhalte" and "System" have four tiles each, "Konto" three. "Boomer Mode" is under "Wiedergabe". "Über IPVIO Stream" moved to the footer with "Alles zurücksetzen" and "Spende". A search field "Suche" above the groups filters the tiles by title and subtitle and shows the matches in one list without headings; "Keine Treffer" shows when nothing matches. (T-163: the header search pill at the top left is hidden on the Settings tab; this search stays.) "Alles zurücksetzen" has a red outline at rest, as the confirm buttons do. Every tile still opens its page.
+- Marker: `// Search in the overview: filters the tiles by title and subtitle and finds single settings (B-140)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings overview: four tiles per row in the first groups, the footer with About, Reset all (red outline) and Donate. 2. Type "Trakt" in the search: only Import & Trakt appears. 3. Type something that matches nothing: "Keine Treffer" appears. 4. Clear the search: the groups come back. 5. Reset all still asks for confirmation. 6. Boomer Mode opens from the Wiedergabe group.
 - Status: not device tested. Code only; no build here.
 
 ### B-127 Categories screen (movies and series): page title 38 sp, the source switch is called "Quelle" (impeccable critique and polish)
@@ -1113,6 +1113,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `FocusScrollMode.off = true` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt` (T-161: also for the embedded detail, so the list above is not re-centred on every focus step; the normal series and movie screens were already like this)
 - Test steps (**not device tested**, Fire TV): 1. Categories > Series > open a series with several seasons. Move Up and Down through the header, season list and episodes: no jitter and no jump of the list above. 2. Categories > Movies > open a film: no jump. 3. Series tab > open the same series: unchanged. 4. Leave the detail with Back: the category list scrolls normally again, rows are centred as before.
 - Status: not device tested. Code only (T-161, issue #241). The first fix (the detail page's own scrolls) did not stop the jitter after 1.5.6; the centring rule of the list was the remaining cause (read in the code, unverified on a device).
+
+### B-140 Settings search also finds single settings and shows the page they are on
+
+- Expected: in Settings, the search field matches the tile names and, in addition, single settings by name and search words (for example "Untertitel", "Trailer", "Zeitzone", "PIN"). Each hit is a row "setting · page"; a click opens that page. "Keine Treffer" only when nothing matches.
+- Marker: `val itemHits = SETTING_HITS.filter` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private val SETTING_HITS = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
+- Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
 
 ### B-141 TV banner and launcher icon: centred loading-screen mark and wordmark
 
@@ -1272,12 +1280,16 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-161 Settings: tab bar, Menu editor, colour cards, no search field (T-163)
 
-- Expected: every settings page with sections (Design and Color, Player, Storage, Genres and Categories, Sports Hub, View) shows its sections as a tab bar: text tabs on a hairline, the chosen one bold with an underline, the focused one a white pill. On the View page highlighting a tab switches the page at once; on the other pages OK chooses it. Settings > Menu uses the same editor as "Customize home": OK picks an entry up, Up/Down moves it, OK or Back drops it, a pill shows or hides it; Start and Settings are marked "Immer sichtbar" and cannot be hidden. The miniature on the right shows the sidebar in its position (left, right, top), with or without text. Design and Color shows designs, colours and backgrounds as cards with a small app preview, 3 per row; focusing a card still drives the preview panel. The settings overview has no search field.
+- Expected: every settings page with sections (Design and Color, Player, Storage, Genres and Categories, Sports Hub, View) shows its sections as a tab bar: text tabs on a hairline, the chosen one bold with an underline, the focused one a white pill. On the View page highlighting a tab switches the page at once; on the other pages OK chooses it. Settings > Menu uses the same editor as "Customize home": OK picks an entry up, Up/Down moves it, OK or Back drops it, a pill shows or hides it; Start and Settings are marked "Immer sichtbar" and cannot be hidden. The miniature on the right shows the sidebar in its position (left, right, top), with or without text. Design and Color shows designs, colours and backgrounds as cards with a small app preview, 3 per row; focusing a card still drives the preview panel. The Settings tab has no header search pill at the top left (it has its own search for settings, B-126, B-140). The tabs of the View live bar are the same tab bar; its choices are segmented controls and "Fertig" is a white pill. On the new home screen the tile row "Kacheln" can be switched on in Customize home (default off); on the classic home it works as before.
 - Marker: `internal fun SettingsTabBar(` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
 - Marker: `internal fun MenuEditorPage(` in `app/src/main/java/com/ipvio/stream/MenuEditor.kt`
 - Marker: `internal fun ThemeCard(` in `app/src/main/java/com/ipvio/stream/ThemeCard.kt`
 - Marker: `ThemeCard(d.name, ` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Test steps: Settings: no search field. Design and Color: tabs look like the bar, Left/Right moves across them, OK opens one; theme cards: focus shows the preview, OK chooses (check mark). View: Left/Right across the tabs switches the page. Menu: pick up an entry, move it, drop it; hide one (the miniature loses it); Start and Settings show "Immer sichtbar"; change Settings > View > Sidebar position and check the miniature. "Standard-Reihenfolge wiederherstellen" restores the default.
+- Test steps: Settings: the search for settings is under the title, no search pill at the top left. Design and Color: tabs look like the bar, Left/Right moves across them, OK opens one; theme cards: focus shows the preview, OK chooses (check mark). View: Left/Right across the tabs switches the page. Menu: pick up an entry, move it, drop it; hide one (the miniature loses it); Start and Settings show "Immer sichtbar"; change Settings > View > Sidebar position and check the miniature. "Standard-Reihenfolge wiederherstellen" restores the default.
+- Marker: `showSearch = tab != MenuLogic.SETTINGS` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `override fun shown(id: String): Boolean = if (newHomeTiles(id)) General.homeTiles else super.shown(id)` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
+- Marker: `private fun LSegment(` in `app/src/main/java/com/ipvio/stream/ViewLive.kt`
+- Test steps (added): Customize home on the new home: "Kacheln" shows as hidden; switch it on: the tile row appears on the home screen at the chosen place; off: it is gone; on the classic home the tiles work as before. View > Start live preview: tabs side by side, choices as one segmented control, "Fertig" as a white pill.
 - Status: not device tested.
 
 ### B-156 Phone page: access code dialog (no request without a code)
@@ -1391,3 +1403,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `startDelayMs: Long = BillboardLogic.LIVE_PREVIEW_DELAY_MS` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
 - Test steps (**not device tested**, a normal TV box and a weak one with 2 GB): 1. Settings > Live TV: the switch is off. 2. Off: in the TV guide OK on a channel opens it full screen as before. 3. Turn it on. Open the guide (Right in the player), OK on another channel: a muted preview appears top right, the guide stays open, the running channel keeps its picture and sound. 4. OK on a third channel: the preview switches. 5. OK on the previewed channel: it opens full screen. 6. With a provider that allows one connection only: check that the running channel is not cut off when the preview starts (known risk). 7. Weak device profile: no preview, OK opens at once. 8. Back closes the guide and the preview.
 - Status: not device tested. Not compiled with Gradle. Limits: only the guide of the player (the channel list of Live TV follows later); the preview has no sound.
+### B-162 Customize home: live preview with the real home screen (T-164)
+
+- Expected: Settings > Startseite anpassen has "Live-Vorschau starten". It shows the real home screen with a slim bar at the bottom (or top): all rows side by side in their order (left = top of the screen). OK picks a row up (accent fill), Left/Right moves it, OK drops it; the home screen behind follows and scrolls to the row. "Ausblenden"/"Einblenden" shows or hides the focused row, "Leiste nach oben/unten" moves the bar, "Fertig" returns to Settings > Startseite anpassen. Back drops a picked-up row first, then closes the bar.
+- Marker: `fun HomeLivePanel(` in `app/src/main/java/com/ipvio/stream/HomeLive.kt`
+- Marker: `if (HomeLive.active) HomeLivePanel(` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `HomeLive.active = true` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
+- Test steps: Settings > Startseite anpassen > "Live-Vorschau starten": the home screen shows with the bar. Focus a row chip: the home screen scrolls to it. Press OK on a chip, then Left/Right: the row moves on the home screen and the chip keeps the focus; OK drops it. Hide a row with "Ausblenden": it disappears behind; "Einblenden" brings it back. Back while a row is picked up: it is dropped, the bar stays; Back again closes the bar. "Fertig": the Settings page is shown. Rows without content (for example Continue watching with no history) show no change behind.
+- Status: not device tested.
+

@@ -629,3 +629,6 @@ Count: 614 unique texts (455 short labels, 159 long descriptions)
 - OK: Eintrag greifen und ablegen. Hoch und Runter verschieben ihn. Rechts wählt „Gezeigt“ oder „Versteckt“.
 - Immer sichtbar
 
+## T-164 (9 Dec 2026): new German key, not translated yet
+- OK: Reihe greifen. Links und Rechts verschieben sie. OK legt sie ab.
+

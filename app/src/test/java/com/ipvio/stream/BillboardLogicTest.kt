@@ -74,6 +74,12 @@ class BillboardLogicTest {
         assertEquals(order, BillboardLogic.homeOrder(order, classic = true))
     }
 
+    @Test fun homeOrderKeepsTheOrderWhenTilesAreSwitchedOn() {
+        val order = listOf("hero", "tiles", "resume", "chnow", "newm")
+        assertEquals(order, BillboardLogic.homeOrder(order, classic = false, tilesOn = true))
+        assertEquals(listOf("hero", "chnow", "resume", "newm"), BillboardLogic.homeOrder(order, classic = false, tilesOn = false))
+    }
+
     @Test fun homeOrderDropsTilesAlsoWithoutLiveRow() {
         assertEquals(listOf("hero", "chnow"), BillboardLogic.homeOrder(listOf("hero", "chnow", "tiles"), false))
         assertEquals(listOf("hero", "newm"), BillboardLogic.homeOrder(listOf("hero", "tiles", "newm"), false))

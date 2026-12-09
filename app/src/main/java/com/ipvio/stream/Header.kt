@@ -73,7 +73,9 @@ fun HeaderBar(
     /** Area for the playlist selection: 1 movies, 2 series, otherwise the general switch. */
     areaTab: Int = -1,
     /** Left on the search pill (the first element): into the sidebar. true = handled. */
-    onLeftEdge: () -> Boolean = { false }
+    onLeftEdge: () -> Boolean = { false },
+    /** The search pill; false on the Settings tab, which has its own search for settings (T-163). */
+    showSearch: Boolean = true
 ) {
     Row(
         modifier.fillMaxWidth().padding(start = dpx(38), end = dpx(36), top = dpx(14)).height(dpx(52)),
@@ -82,7 +84,7 @@ fun HeaderBar(
         // Left group with weight: a weighted child is measured after the fixed ones, so playlist, clock, bell and profile
         // keep their size. Before, a long playlist name squeezed the profile circle until it was almost invisible.
         Row(Modifier.weight(1f).clipToBounds(), verticalAlignment = Alignment.CenterVertically) {
-            SearchPill(if (tabs.isEmpty()) 467 else 330, onSearch, onLeftEdge)
+            if (showSearch) SearchPill(if (tabs.isEmpty()) 467 else 330, onSearch, onLeftEdge)
             if (tabs.isNotEmpty()) {
                 Spacer(Modifier.width(dpx(22)))
                 Row(horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically) {

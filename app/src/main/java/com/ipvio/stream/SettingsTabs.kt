@@ -17,9 +17,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -57,15 +59,14 @@ internal fun SettingsTabBar(names: List<String>, selected: Int, selectOnFocus: B
 @Composable
 private fun SettingsTab(label: String, selected: Boolean, selectOnFocus: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    Column(
-        Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(if (f) DS.FocusFill else Color.Transparent)
+    // The underline is drawn behind the text: a child with fillMaxWidth inside a wrapping Column would stretch every tab to the
+    // full width and the tabs would stack instead of sitting side by side.
+    val line = if (selected && !f) Color.White else Color.Transparent
+    Text(label, color = if (f) DS.FocusInk else if (selected) Color.White else Muted, fontSize = 18.sp,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(if (f) DS.FocusFill else Color.Transparent)
             .onFocusChanged { f = it.isFocused; if (f && selectOnFocus) onClick() }
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(label, color = if (f) DS.FocusInk else if (selected) Color.White else Muted, fontSize = 18.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp).background(if (selected && !f) Color.White else Color.Transparent))
-    }
+            .drawBehind { drawRect(line, topLeft = Offset(0f, size.height - 3.dp.toPx()), size = Size(size.width, 3.dp.toPx())) }
+            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 13.dp))
 }

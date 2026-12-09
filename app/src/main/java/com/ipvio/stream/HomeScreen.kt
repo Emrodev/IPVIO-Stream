@@ -520,7 +520,8 @@ fun HomeScreen(
             // Round 20: the View button is gone (now in Settings > View), only bell and profile at the top right
             showView = false,
             // Without a big picture (no title images yet): the first tab is the target from the sidebar
-            firstIsContent = isVod && ready.isEmpty()
+            firstIsContent = isVod && ready.isEmpty(),
+            showSearch = tab != MenuLogic.SETTINGS
         )
     }
     // Tiles with real images from the own library (round 15): scene image of a top title per area,
@@ -883,7 +884,7 @@ fun HomeScreen(
                             if (ready.isNotEmpty() && HomeLayout.shown("hero")) item(key = "hero") { Hero(ready.toList(), heroH, true, onOpen, onPlayNow, header, { heroScroll(states[0]) }) { scope.launch { states[0].animateScrollToItem(0) } } }
                             else item(key = "top") { header(Modifier) }
                             val wl = wlVod
-                            for (blockId in BillboardLogic.homeOrder(HomeLayout.order, General.homeClassic)) {
+                            for (blockId in BillboardLogic.homeOrder(HomeLayout.order, General.homeClassic, General.homeTiles)) {
                                 if (blockId == "hero") continue
                                 if (!HomeLayout.shown(blockId)) continue
                                 when (blockId) {

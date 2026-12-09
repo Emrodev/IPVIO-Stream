@@ -1,3 +1,15 @@
+## UPDATE 2026-12-09 (5) - T-164 Customize home live preview
+
+- Done: `HomeLive.kt` (bar with the real home screen behind), entry button on the page, MainActivity hook, register B-162, CHANGELOG, translation queue (1 key), task file. Branch `claude/settings-editors-tabs-grid` (PR 270).
+- Checks run: see the last report; not run: Gradle, JUnit, device.
+- Open: device test B-162; genre rows ("sg", "mg") cannot be scrolled to.
+
+## UPDATE 2026-12-09 (4) - fixes after maintainer feedback (branch `claude/settings-editors-tabs-grid`, PR 270)
+
+- Done: search for settings restored (it was removed by mistake; the header search pill at the top left of the Settings tab is hidden instead); tab bar tabs now side by side (they stacked: fillMaxWidth inside a wrapping Column); new setting `home_tiles` so the tile row can be switched on for the new home; View live bar restyled (tab bar, segmented choices, white "Fertig"); `BillboardLogicTest` case added.
+- Checks run: `behaviour-check.sh` (378 markers, 0 missing), `ui-check.sh` (0 over baseline). Not run: Gradle, JUnit, device.
+- Open: device test (B-126, B-140, B-160, B-161); a real-screen live preview for Customize home (only the miniature exists); picture cards on the View page; translation of 2 keys.
+
 ## UPDATE 2026-12-09 (3) - T-163 settings tab bar, Menu editor, colour cards, search removed
 
 - Done: `SettingsTabBar` for all tabbed settings pages and the View page; `MenuEditor.kt` (Menu uses the pick-up editor + sidebar miniature); `ThemeCard.kt` (colour cards on Design and Color); search field and `SETTING_HITS` removed (B-140 removed, B-126 shortened); register B-161, CHANGELOG, translation queue (2 keys), task file.
