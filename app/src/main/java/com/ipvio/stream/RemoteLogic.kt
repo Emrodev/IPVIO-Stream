@@ -25,9 +25,16 @@ object RemoteLogic {
      * A title for the list on the phone: id, title, year, quality, category; T-160d adds the poster address "p" and the
      * rating "r" (one decimal) when known. Without them the text is exactly as before.
      */
-    fun item(id: String, title: String, year: Int?, quality: String?, group: String, poster: String? = null, rating: Double? = null): String =
+    fun item(id: String, title: String, year: Int?, quality: String?, group: String, poster: String? = null, rating: Double? = null,
+             genres: List<String> = emptyList(), countries: List<String> = emptyList(), lang: String = "", langName: String = ""): String =
         "{\"id\":" + q(id) + ",\"t\":" + q(title) + ",\"y\":" + (year ?: 0) + ",\"q\":" + q(quality.orEmpty()) + ",\"g\":" + q(group) +
-            extra(poster, rating) + "}"
+            extra(poster, rating) + facets(genres, countries, lang, langName) + "}"
+
+    /** Optional filter fields for the phone: genres "ge", country codes "co", language code "lg" and its name "ln". */
+    private fun facets(genres: List<String>, countries: List<String>, lang: String, langName: String): String =
+        (if (genres.isNotEmpty()) ",\"ge\":" + arr(genres.map { q(it) }) else "") +
+            (if (countries.isNotEmpty()) ",\"co\":" + arr(countries.map { q(it) }) else "") +
+            (if (lang.isNotBlank() && langName.isNotBlank()) ",\"lg\":" + q(lang) + ",\"ln\":" + q(langName) else "")
 
     /** Optional poster ("p") and rating ("r") fields. */
     private fun extra(poster: String?, rating: Double?): String =
@@ -336,7 +343,7 @@ padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;t
 <div id="sheet" hidden role="dialog" aria-modal="true"><div class="sh"><button class="x" id="shx" aria-label="${h(t("Schließen", "Close"))}">${svg("close")}</button><div id="shb"></div></div></div>
 <div id="toast" role="status"></div>
 <script>
-var L={code:'${js(t("Code vom Fernseher:", "Code from the TV:"))}',fSort:'${js(t("Sortieren", "Sort"))}',fRel:'${js(t("Beste Treffer", "Best match"))}',fNew:'${js(t("Neueste zuerst", "Newest first"))}',fOld:'${js(t("Älteste zuerst", "Oldest first"))}',fBest:'${js(t("Beste Bewertung", "Top rated"))}',fRate:'${js(t("Bewertung", "Rating"))}',fYear:'${js(t("Jahr", "Year"))}',fCat:'${js(t("Kategorie", "Category"))}',fReset:'${js(t("Filter zurücksetzen", "Reset filters"))}',codeBad:'${js(t("Falscher Code. Gib die 4 Ziffern vom Fernseher ein.", "Wrong code. Enter the 4 digits shown on the TV."))}',lock:'${js(t("Zu viele Fehlversuche. Warte eine Minute.", "Too many attempts. Wait one minute."))}',none:'${js(t("Nichts gefunden.", "Nothing found."))}',hint:'${js(t("Tippe einen Titel ein.", "Type a title."))}',
+var L={code:'${js(t("Code vom Fernseher:", "Code from the TV:"))}',fSort:'${js(t("Sortieren", "Sort"))}',fRel:'${js(t("Beste Treffer", "Best match"))}',fNew:'${js(t("Neueste zuerst", "Newest first"))}',fOld:'${js(t("Älteste zuerst", "Oldest first"))}',fBest:'${js(t("Beste Bewertung", "Top rated"))}',fRate:'${js(t("Bewertung", "Rating"))}',fYear:'${js(t("Jahr", "Year"))}',fCat:'${js(t("Kategorie", "Category"))}',fGenre:'${js(t("Genre", "Genre"))}',fCountry:'${js(t("Land", "Country"))}',fLang:'${js(t("Sprache", "Language"))}',fReset:'${js(t("Filter zurücksetzen", "Reset filters"))}',codeBad:'${js(t("Falscher Code. Gib die 4 Ziffern vom Fernseher ein.", "Wrong code. Enter the 4 digits shown on the TV."))}',lock:'${js(t("Zu viele Fehlversuche. Warte eine Minute.", "Too many attempts. Wait one minute."))}',none:'${js(t("Nichts gefunden.", "Nothing found."))}',hint:'${js(t("Tippe einen Titel ein.", "Type a title."))}',
 cats:'${js(t("Kategorien", "Categories"))}',favs:'${js(t("Meine Favoriten", "My favorites"))}',manage:'${js(t("Kategorien ein-/ausblenden", "Show / hide categories"))}',manageHint:'${js(t("Tippen blendet eine Kategorie am Fernseher ein oder aus.", "Tap to show or hide a category on the TV."))}',hidden:'${js(t("ausgeblendet", "hidden"))}',shown:'${js(t("sichtbar", "visible"))}',mylists:'${js(t("Meine Senderlisten", "My channel lists"))}',imp:'${js(t("Liste importieren (Letterboxd, MyAnimeList, Trakt)", "Import list (Letterboxd, MyAnimeList, Trakt)"))}',impDone:'${js(t("Liste wurde an den Fernseher gesendet", "List sent to the TV"))}',back:'${js(t("Zurück", "Back"))}',season:'${js(t("Staffel", "Season"))}',ep:'${js(t("Folge", "Episode"))}',
 ok:'${js(t("Läuft auf dem Fernseher.", "Playing on the TV."))}',err:'${js(t("Fehler. Ist der Fernseher noch an?", "Error. Is the TV still on?"))}',
 load:'${js(t("Lädt …", "Loading …"))}',
@@ -408,11 +415,13 @@ function meta(y,r){var m=el('small');if(y)m.appendChild(document.createTextNode(
  if(r&&r!='0'){if(y)m.appendChild(document.createTextNode(' · '));m.appendChild(ic('star'));m.appendChild(document.createTextNode(r))}return m}
 function pcard(it,k){var b=el('button','pc');b.appendChild(poster(it.p,it.t));b.appendChild(el('b',null,it.t));b.appendChild(meta(it.y,it.r));b.onclick=function(){detail(it.id)};return b}
 function skel(box,n){for(var i=0;i<n;i++){var b=el('div','pc sk');b.appendChild(el('div','ph'));b.appendChild(el('b',null,' '));box.appendChild(b)}}
-var F={s:'',r:0,y:'',g:''};
+var F={s:'',r:0,y:'',g:'',ge:'',co:'',lg:''};
 function fsel(label,opts,val,fn){var s=el('select');s.setAttribute('aria-label',label);if(String(val)!=String(opts[0][0]))s.className='on';
  opts.forEach(function(o){var e=el('option',null,o[1]);e.value=o[0];if(String(o[0])==String(val))e.selected=true;s.appendChild(e)});s.onchange=function(){fn(s.value)};return s}
+function cname(c){try{return new Intl.DisplayNames([document.documentElement.lang||'en'],{type:'region'}).of(c)||c}catch(e){return c}}
 function fOk(it){if(F.r&&!(it.r>=F.r))return false;
  if(F.y){var p=F.y.split('-'),y=it.y||0;if(!y||y<+p[0]||y>+p[1])return false}
+ if(F.ge&&(it.ge||[]).indexOf(F.ge)<0)return false;if(F.co&&(it.co||[]).indexOf(F.co)<0)return false;if(F.lg&&it.lg!=F.lg)return false;
  return !F.g||it.g==F.g}
 function fSort(a){var b=a.slice(),t=function(x,y){return x.t.localeCompare(y.t)};
  if(F.s=='az')b.sort(t);else if(F.s=='za')b.sort(function(x,y){return t(y,x)});
@@ -425,8 +434,13 @@ function fBar(a){var bar=el('div','fb'),live=kind=='l',cnt={};a.forEach(function
  if(!live){
   bar.appendChild(fsel(L.fRate,[[0,L.fRate],[5,'5+'],[6,'6+'],[7,'7+'],[8,'8+']],F.r,function(v){F.r=+v;again()}));
   bar.appendChild(fsel(L.fYear,[['',L.fYear],['2020-3000','2020+'],['2010-2019','2010–2019'],['2000-2009','2000–2009'],['1990-1999','1990–1999'],['1-1989','≤ 1989']],F.y,function(v){F.y=v;again()}))}
+ if(!live){var ge={},co={},lg={};a.forEach(function(it){(it.ge||[]).forEach(function(x){ge[x]=1});(it.co||[]).forEach(function(x){co[x]=1});if(it.lg)lg[it.lg]=it.ln});
+  var gk=Object.keys(ge).sort(),ck=Object.keys(co).map(function(c){return [c,cname(c)]}).sort(function(x,y){return x[1].localeCompare(y[1])}),lk=Object.keys(lg).sort(function(x,y){return lg[x].localeCompare(lg[y])});
+  if(gk.length)bar.appendChild(fsel(L.fGenre,[['',L.fGenre]].concat(gk.map(function(g){return [g,g]})),F.ge,function(v){F.ge=v;again()}));
+  if(ck.length)bar.appendChild(fsel(L.fCountry,[['',L.fCountry]].concat(ck),F.co,function(v){F.co=v;again()}));
+  if(lk.length>1)bar.appendChild(fsel(L.fLang,[['',L.fLang]].concat(lk.map(function(x){return [x,lg[x]]})),F.lg,function(v){F.lg=v;again()}))}
  if(gs.length>1)bar.appendChild(fsel(L.fCat,[['',L.fCat]].concat(gs.map(function(g){return [g,g+' ('+cnt[g]+')']})),F.g,function(v){F.g=v;again()}));
- if(F.s||F.r||F.y||F.g){var x=el('button','fx',L.fReset);x.onclick=function(){F={s:'',r:0,y:'',g:''};again()};bar.appendChild(x)}
+ if(F.s||F.r||F.y||F.g||F.ge||F.co||F.lg){var x=el('button','fx',L.fReset);x.onclick=function(){F={s:'',r:0,y:'',g:'',ge:'',co:'',lg:''};again()};bar.appendChild(x)}
  return bar}
 function items(a){list.innerHTML='';if(!a.length){msg(L.none);return}
  list.appendChild(fBar(a));var b=fSort(a.filter(fOk));if(!b.length){list.appendChild(el('div','msg',L.none));return}

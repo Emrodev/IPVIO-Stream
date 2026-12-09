@@ -88,7 +88,8 @@ object RemoteHub {
     }
 
     // T-160d: with poster and rating where the TV knows them (no network per title)
-    private fun itemJson(i: Item) = RemoteLogic.item(i.id, i.title, i.year, qualityOf(i), i.group, RemoteBrowse.poster(i), RemoteBrowse.rating(i))
+    private fun itemJson(i: Item) = RemoteLogic.item(i.id, i.title, i.year, qualityOf(i), i.group, RemoteBrowse.poster(i), RemoteBrowse.rating(i),
+        RemoteBrowse.genres(i), RemoteBrowse.countries(i), i.lang, RemoteBrowse.langName(i))
 
     /** Live channel for the phone: like [itemJson] plus favorite flag and the running show (from the loaded XMLTV, no network). */
     private fun liveJson(i: Item): String {

@@ -32,6 +32,17 @@ internal object RemoteBrowse {
         (if (i.kind == Kind.LIVE) null else runCatching { MetaRepo.cached(i)?.poster }.getOrNull())?.takeIf { it.isNotBlank() }
             ?: i.logo?.takeIf { it.isNotBlank() }
 
+    /** Genres of a title from the cached metadata, as the Genre filter on the TV lists them (none for live channels or without metadata). */
+    fun genres(i: Item): List<String> =
+        if (i.kind == Kind.LIVE) emptyList() else runCatching { MetaRepo.cached(i)?.let { Genres.categoriesOf(it) } }.getOrNull().orEmpty().toList()
+
+    /** Country codes of a title from the cached metadata, as the Country filter on the TV. */
+    fun countries(i: Item): List<String> =
+        if (i.kind == Kind.LIVE) emptyList() else runCatching { MetaRepo.cached(i)?.countries }.getOrNull().orEmpty().filter { it.isNotBlank() && it != "--" }
+
+    /** Name of the language tag of a title ("" when unknown), as the Language filter on the TV. */
+    fun langName(i: Item): String = if (i.kind == Kind.LIVE || i.lang.isBlank() || i.lang == LangTagLogic.UNKNOWN) "" else LangTagLogic.name(i.lang)
+
     fun rating(i: Item): Double? = if (i.kind == Kind.LIVE) null else runCatching { MetaRepo.cached(i)?.score() }.getOrNull()
 
     /** A random movie for "Surprise me" (colour key), from the titles in memory, with the same filters. */

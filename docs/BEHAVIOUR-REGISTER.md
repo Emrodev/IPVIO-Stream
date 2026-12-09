@@ -1275,7 +1275,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-158 Phone search: filters
 
-- Expected: above the results (Movies, Series, Live TV) there are sort, rating, year and category choices. A chosen filter is highlighted and "Reset filters" clears all. Filters stay while you change the search text. Genre, country and language are not offered on the phone (the results do not carry them yet).
+- Expected: above the results (Movies, Series, Live TV) there are sort, rating, year and category choices. A chosen filter is highlighted and "Reset filters" clears all. Filters stay while you change the search text. Movies and Series also offer Genre, Country and Language, built from the titles found (genre and country only for titles whose info the TV already has, like the filters on the TV). Live TV offers sort and category only.
 - Marker: `function fBar(a)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Marker: `function fOk(it)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
-- Test steps (**not device tested**): 1. Search "the" in Movies. 2. Sort "Top rated", rating "7+", year "2010-2019", a category: the list shrinks accordingly. 3. "Reset filters": the full list returns. 4. Live TV: sort and category only.
+- Marker: `fun genres(i: Item): List<String>` in `app/src/main/java/com/ipvio/stream/RemoteBrowse.kt`
+- Test steps (**not device tested**): 1. Search "the" in Movies. 2. Sort "Top rated", rating "7+", year "2010-2019", a category: the list shrinks accordingly. 3. Genre, Country and Language choices appear and narrow the list like the same filters on the TV. 4. "Reset filters": the full list returns. 5. Live TV: sort and category only.

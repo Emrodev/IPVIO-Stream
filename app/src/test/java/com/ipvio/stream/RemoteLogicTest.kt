@@ -69,12 +69,21 @@ class RemoteLogicTest {
         }
     }
 
+    @Test fun item_carries_genres_countries_and_language_only_when_known() {
+        assertEquals("{\"id\":\"x\",\"t\":\"T\",\"y\":0,\"q\":\"\",\"g\":\"\"}", RemoteLogic.item("x", "T", null, null, "", genres = emptyList(), lang = "de", langName = ""))
+        assertEquals(
+            "{\"id\":\"x\",\"t\":\"T\",\"y\":0,\"q\":\"\",\"g\":\"\",\"ge\":[\"Drama\",\"Action\"],\"co\":[\"US\"],\"lg\":\"de\",\"ln\":\"German\"}",
+            RemoteLogic.item("x", "T", null, null, "", genres = listOf("Drama", "Action"), countries = listOf("US"), lang = "de", langName = "German")
+        )
+    }
+
     @Test fun page_has_the_sports_hub_button_and_search_filters() {
         for (li in listOf(0, 1, 9)) {
             val p = RemoteLogic.page(li)
             assertTrue("$li", p.contains("data-key=\"sport\""))
             assertTrue("$li", p.contains("function fBar(a)"))
             assertTrue("$li", p.contains("function fOk(it)"))
+            assertTrue("$li", p.contains("F.ge&&") && p.contains("F.co&&") && p.contains("F.lg&&"))
         }
     }
 
