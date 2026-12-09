@@ -138,6 +138,7 @@ class MainActivity : ComponentActivity() {
         RemoteNav.attach(this)   // T-160: the phone remote's keys go into this window only while it is in front
         // After standby or app switch set the window flag again in case the system dropped it
         ScreenAwake.apply()
+        PlaylistStore.retryUnreadable(this)   // T-175 (#255): a stored list copy that could not be read at the start
     }
 
     override fun onPause() {

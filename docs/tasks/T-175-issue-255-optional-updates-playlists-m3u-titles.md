@@ -1,6 +1,6 @@
 # T-175: Optional updates, playlists lost after a box restart, M3U titles cut at a comma (issue #255)
 
-**Status:** topic 3 (M3U comma) approved as its own task and implemented (not compiled, not device tested). Topics 1 and 2: plan only, still open. The issue bundles three topics. All three touch protected areas or need a product decision (CLAUDE.md sections 5 and 6): the update flow (removal of features), the stored playlist list (user data, keystore), the M3U parser (IPTV core). Split into three tasks, one per topic, as the reporter offers.
+**Status:** topic 3 (M3U comma) approved as its own task and implemented (not compiled, not device tested). Topic 2 (playlist loss after restart) approved and implemented as well (not compiled, not device tested). Topic 1 (updates): plan only, still open. The issue bundles three topics. All three touch protected areas or need a product decision (CLAUDE.md sections 5 and 6): the update flow (removal of features), the stored playlist list (user data, keystore), the M3U parser (IPTV core). Split into three tasks, one per topic, as the reporter offers.
 **Issue:** #255 by an outside contributor, with a branch on a fork (not read or merged here; not trusted until reviewed).
 **Behaviour entries:** B entries for the update flow, the playlist list and M3U parsing must be checked before any change.
 
@@ -38,3 +38,12 @@ Code read only (Models.kt, AppUpdate.kt). No build, no JVM test, no device test.
 - Ids: movie and channel ids come from `e.url.hashCode()`, unchanged. `Item.mk` (kind|title|year) of a movie with a comma changes with its title; unverified what reads `mk` (checked: only the title text differs for these movies).
 - Not changed: titles of TV shows with commas stay cut (changing them would change the series key). A later task could add the whole title for display only.
 - B-161, CHANGELOG.
+
+## Topic 2 implementation (approved by the maintainer)
+
+- Verified in the code first: `ensureOnce` read `lists_enc`; if `Secrets.decrypt` failed, `unreadable = true` and the list started empty; `persist()` kept only the first unreadable copy in `lists_enc_unreadable`, which nothing read back; one damaged entry stopped the whole parse (`getJSONObject` in a single try block). All as the issue describes.
+- `PlaylistListLogic.kt` (new, org.json only): `parse` (skips damaged entries), `merge` (by address), stash helpers, `toJson`. `PlaylistListLogicTest.kt`: 8 tests, not run.
+- `PlaylistStore.kt`: tolerant parse in `ensureOnce`; `persist()` also appends every unreadable copy to the new key `lists_enc_stash` (additive; `lists_enc_unreadable` kept and read) and writes with `commit()`; `retryUnreadable` (start: 12 tries, 5 s apart, started from `ensureOnce`; resume: one pass) and `recoverUnreadable` (decrypts waiting copies, merges, persists, removes only the copies that were read).
+- `MainActivity.kt`: `onResume` calls `retryUnreadable`.
+- Not changed: no key renamed, `Secrets.kt` untouched, plain-text fallback unchanged.
+- Risks: `commit()` writes on the calling thread (a few small preference values). Merge appends recovered playlists at the end; `active` index is unchanged. A playlist the user deleted while a copy was unreadable can come back from that copy. Unverified on a box with a late keystore.

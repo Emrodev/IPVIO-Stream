@@ -1288,3 +1288,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun titleOf(` in `app/src/main/java/com/ipvio/stream/M3uNameLogic.kt`
 - Test steps (**not device tested**): 1. Load an M3U list with an entry `#EXTINF:-1 tvg-id="x" group-title="Films",Twilight, chapitre 2 : Tentation`: the movie shows the whole title. 2. A channel with a comma in the name shows it whole. 3. Favourites, history and resume points of existing movies and channels are still there. 4. Lists without commas in titles look the same. 5. A list from an Xtream login is unchanged.
 - Status: not device tested. Not compiled with Gradle.
+
+### B-162 Playlists survive a box restart when the keystore is late (T-175, issue #255)
+
+- Expected: when the saved playlist list cannot be decrypted right after a start (keystore not ready), the app tries again about every 5 seconds for about a minute and on every return to the app. As soon as a copy can be read, its playlists are merged back (an address that is in the list already is not added twice). Every copy that could not be read is kept (new key `lists_enc_stash`; `lists_enc_unreadable` is still read) and removed only after it was read. A damaged entry in the stored list is skipped, the entries after it stay. Adding or removing a playlist is written to storage at once.
+- Marker: `PlaylistListLogic.parse(json).forEach { lists.add(PL(it.name, it.url)) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun retryUnreadable(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistStore.retryUnreadable(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**, needs a box where the keystore is slow after boot): 1. Several playlists saved. Restart the box, start the app at once: the playlists are there, at the latest after about a minute or after leaving and returning to the app. 2. If the list is empty at first, add a playlist, then wait/return: the older playlists come back and the new one stays. 3. Normal start (keystore ready): nothing changes, no duplicates. 4. Delete a playlist, restart the box: it stays deleted. 5. Settings > Diagnostics shows a line "Playlists were read from an earlier stored copy" after a recovery.
+- Status: not device tested. Not compiled with Gradle.
