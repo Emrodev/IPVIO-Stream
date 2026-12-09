@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Archive (T-154, B-154, issue #231): in the player's Archive panel the Day column can be reached and used with the D-pad on Fire TV, also while the programme is loading; the show list starts at the right show after a day change. Not compiled or device tested.
 - Sports alerts can be switched off per game and per team: the game page has a switch for the game and one for each favourite team in it; Settings > Sports Hub lists the muted items under "Stummgeschaltet" (German key) and turns them back on (issue #130, T-151). Not device tested yet
 - Phone remote (T-160a, B-150, issue #245): the phone page has three tabs, "Remote", "Search" and "Setup", and a new look that matches the app (navy, white for the chosen tab and pressed keys, green only for small signals, line icons instead of symbols, light theme with the phone). The former gear page is the Setup tab, with an extra link to the import page for Stalker portals. The player strip moved into the Remote tab. Routes and existing api names are unchanged. Not compiled or device tested
 - Phone remote (T-160b, B-151): round D-pad with OK, Back, Play/Pause, VOL and CH columns, Mute and the area buttons Live TV, TV guide, Movies and Series. The keys go into the app window like the real remote, only while IPVIO Stream is in front; held arrows repeat; at most about 12 keys per second. New api name `key`. Not compiled or device tested
@@ -12,6 +13,8 @@
 - Series (T-153, B-146, issue #250): a series opened from a search result, a Top list or a category in the database mode no longer disappears from Continue watching when an episode is watched to the end; the next episode is offered instead, and the next-episode card and auto-next work for it. Not compiled or device tested.
 
 - TV shows (T-159, B-149): new sort "Last modified" puts series with new episodes first (Xtream `last_modified`; get.php lists matched by name); offered for TV shows only. The text is drafted in all 15 languages and not reviewed by native speakers
+
+- TV guide (T-151, B-148): the time window stays at the current half hour while moving Up/Down; a show that started before the window keeps its width and shows its title; a running show keeps the window at the current time; Right from a channel goes to the running show, Left from the first show back to the channel; the info panel names the channel (and "No guide data available") when there is no guide data. Device tested on Android TV by the contributor
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 
 ## 1.5.6 (versionCode 22)
