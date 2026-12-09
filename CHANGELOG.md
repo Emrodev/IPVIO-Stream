@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
+- Sports alerts can be switched off per game and per team: the game page has a switch for the game and one for each favourite team in it; Settings > Sports Hub lists the muted items under "Stummgeschaltet" (German key) and turns them back on (issue #130, T-151). Not device tested yet
 
 ## 1.5.6 (versionCode 22)
 
