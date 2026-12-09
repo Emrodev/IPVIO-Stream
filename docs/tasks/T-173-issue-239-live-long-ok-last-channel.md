@@ -46,5 +46,5 @@ While a Live TV channel plays, a long press on OK jumps to the last watched chan
 
 - `LongOkLogic.kt` (new, no Android imports): `armed`, `isLongPress`, `jumpOnRelease`. `LongOkLogicTest.kt`: 6 tests, not run.
 - `PlayerScreen.kt`: two state flags and a block at the start of the root `onKeyEvent`. OK key down with nothing open arms the press; the first repeat event is the long press and closes the controls that the key down opened; the jump (`lastChannel()`, which also toggles via `lastChId`) runs on release. Short press path is untouched.
-- Behaviour entry B-163, CHANGELOG.
-- Unverified on a device: whether the focused control button swallows the repeat or release events (the root handler might not see them), and whether the controls flash briefly before closing. Step 6 of B-163 checks this. Option C (configurable key) stays with #240.
+- Behaviour entry B-164, CHANGELOG.
+- Unverified on a device: whether the focused control button swallows the repeat or release events (the root handler might not see them), and whether the controls flash briefly before closing. Step 6 of B-164 checks this. Option C (configurable key) stays with #240.

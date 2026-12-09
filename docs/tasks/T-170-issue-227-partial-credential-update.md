@@ -69,7 +69,7 @@ A stored Xtream playlist can change host, user, password or backup servers witho
 
 **Decision (option compared with a data migration):** a migration would have to rewrite about 40 preference stores with different formats (`Backup.NAMES`), each a risk for user data. Instead an id alias keeps the ids: `IdAliasLogic.stable` rewrites the stream address back to the login the ids were first made from before the hash is taken; playlists without an alias are untouched and no stored data is rewritten.
 
-**Files:** `IdAliasLogic.kt` (pure), `IdAlias.kt` (holder, key `id_alias_enc` in the `ipvio` preferences, encrypted with `Secrets`, plain fallback like the list), `Models.kt` (two lines: ids via `IdAlias.idOf`), `PlaylistStore.kt` (`IdAlias.load` at start; `replaceAddress` sets the alias before the new list is parsed, takes it back when the new address fails, saves it on success; refuses while stored aliases cannot be read yet), `IdAliasLogicTest.kt` (9 tests, not run), B-169, CHANGELOG.
+**Files:** `IdAliasLogic.kt` (pure), `IdAlias.kt` (holder, key `id_alias_enc` in the `ipvio` preferences, encrypted with `Secrets`, plain fallback like the list), `Models.kt` (two lines: ids via `IdAlias.idOf`), `PlaylistStore.kt` (`IdAlias.load` at start; `replaceAddress` sets the alias before the new list is parsed, takes it back when the new address fails, saves it on success; refuses while stored aliases cannot be read yet), `IdAliasLogicTest.kt` (9 tests, not run), B-170, CHANGELOG.
 
 **Not done:** separate fields for host, user name and password in the edit window (the address field stays; a UI change with new texts in 15 languages, not part of this step). Non-Xtream M3U and Stalker playlists. Ids lost by earlier address changes. Backup of the alias.
 
@@ -80,4 +80,4 @@ A stored Xtream playlist can change host, user, password or backup servers witho
 - `PlaylistEditDialog.kt`: for an Xtream get.php address three fields (server, user name, password with eye) replace the address field; Apply builds the address with `XtreamLogic.withLogin`; unchanged fields keep the address byte for byte (no spurious reload). `AddPlaylistScreen.kt`: `EyeToggle` made `internal` (no other change).
 - `XtreamLogic.withLogin` (pure): keeps the script and the other parameters and their order; uses `PlaylistLogic.xtreamUrl` to check the server. `XtreamWithLoginTest.kt`: 6 tests, not run.
 - No new UI text: "Server (z. B. http://server.tld:8080)", "Benutzername" and "Passwort" are the keys of the add screen, already in all languages.
-- B-170, CHANGELOG. Not changed: the phone edit page (`PhoneEditLogic`, `/b`); it still edits the address as one field. Open: layout of three fields in the 760 dp window on phone and tablet (unverified).
+- B-171, CHANGELOG. Not changed: the phone edit page (`PhoneEditLogic`, `/b`); it still edits the address as one field. Open: layout of three fields in the 760 dp window on phone and tablet (unverified).
