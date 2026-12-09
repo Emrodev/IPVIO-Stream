@@ -54,6 +54,12 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
     var name by remember(url) { mutableStateOf(orig.name) }
     // T-082: the main server (address, Xtream login) can be changed; the settings move to the new address
     var address by remember(url) { mutableStateOf(url) }
+    // T-170 (#227): an Xtream login is edited in three fields (server, user name, password); the address is built from them
+    val acct = remember(url) { XtreamLogic.fromUrl(url) }
+    var xHost by remember(url) { mutableStateOf(acct?.base.orEmpty()) }
+    var xUser by remember(url) { mutableStateOf(acct?.user.orEmpty()) }
+    var xPass by remember(url) { mutableStateOf(acct?.pass.orEmpty()) }
+    var xShowPass by remember(url) { mutableStateOf(false) }
     var addressErr by remember { mutableStateOf<String?>(null) }
     // T-083: a Stalker portal is edited with its own fields; the stored address is built from them
     val stalker = remember(url) { StalkerLogic.parse(url) }
@@ -85,7 +91,11 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first))
-                if (stalker == null) Field(address, { address = it; addressErr = null }, "Adresse der Playlist")
+                if (stalker == null && acct != null) {
+                    Field(xHost, { xHost = it; addressErr = null }, "Server (z. B. http://server.tld:8080)")
+                    Field(xUser, { xUser = it; addressErr = null }, "Benutzername")
+                    Field(xPass, { xPass = it; addressErr = null }, "Passwort", password = !xShowPass, trailing = { EyeToggle(xShowPass) { xShowPass = !xShowPass } })
+                } else if (stalker == null) Field(address, { address = it; addressErr = null }, "Adresse der Playlist")
                 else {
                     Field(portal, { portal = it; addressErr = null }, "Portal-Adresse (z. B. http://portal.tld:8080/c/)")
                     Field(mac, { mac = it; addressErr = null }, "MAC-Adresse")
@@ -132,6 +142,8 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     val ch = PlaylistManageLogic.changes(orig, now)
                     if (ch.backups && !backupsValid(backups)) { backupErr = BACKUP_INVALID; return@PillButton }
                     val newAddress = if (stalker != null) StalkerLogic.source(portal, mac, sn, id1, id2, stalker.model)?.encode()
+                        else if (acct != null && xHost.trim().trimEnd('/') == acct.base && xUser == acct.user && xPass == acct.pass) PlaylistLogic.normalizeUrl(url)   // login not touched: the address stays byte for byte
+                        else if (acct != null) XtreamLogic.withLogin(url, xHost, xUser, xPass)?.let { PlaylistLogic.normalizeUrl(it) }
                         else PlaylistLogic.normalizeUrl(address)
                     if (newAddress == null) { addressErr = if (stalker != null) STALKER_INVALID else PhoneEditLogic.ADDRESS_INVALID; return@PillButton }
                     val addressChanged = newAddress != PlaylistLogic.normalizeUrl(url)
