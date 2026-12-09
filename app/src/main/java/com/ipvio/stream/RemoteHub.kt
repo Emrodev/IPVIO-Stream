@@ -239,7 +239,7 @@ object RemoteHub {
                 RemoteBrowse.info(c, q["id"] ?: return null)
             }
             // Settings and Sports Hub on the phone (issues 17, 18, 20, 21)
-            "pls", "plmain", "plren", "pldel", "vcats", "vhide", "vfav", "vmove", "adult", "adultset", "langs", "setlang",
+            "pls", "plmain", "plren", "plcred", "pldel", "vcats", "vhide", "vfav", "vmove", "adult", "adultset", "langs", "setlang",
             "sport", "sleagues", "steams", "stfav", "spin", "swatch" -> {
                 val c = appCtx ?: return null
                 RemoteMore.handle(name, q, c, { f -> main.post { f() } }, { f -> onMain(false, f) })
