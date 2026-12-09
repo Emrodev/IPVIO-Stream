@@ -521,6 +521,7 @@ object PlaylistStore {
 
     private fun ensureOnce(c: Context) {
         cleanupStale(c)
+        IdAlias.load(c)   // T-170 (#227)
         val p = prefs(c)
         // Prefers the encrypted version; the old plain-text version is adopted and replaced on first start.
         val enc = p.getString("lists_enc", null)
@@ -841,6 +842,7 @@ object PlaylistStore {
         if (i !in lists.indices) return
         deleteFiles(c, lists[i].url)
         PlaylistRefresh.clear(c, lists[i].url)
+        RemoteConfig.set(c, lists[i].url, null)   // T-169 (#226)
         prefs(c).edit().remove(backupKey(lists[i].url)).apply()
         if (adding == lists[i].url) adding = null
         extras.remove(lists[i].url)
@@ -2244,8 +2246,19 @@ object PlaylistStore {
         if (PlaylistLogic.normalizeUrl(old) == u) return null
         if (lists.any { PlaylistLogic.normalizeUrl(it.url) == u }) return "Diese Adresse ist schon als Playlist gespeichert."
         if (loadLock.isLocked) return "Gerade wird eine Playlist geladen. Bitte gleich erneut versuchen."
+        // T-170 (#227): the ids of movies and channels stay the same (favourites, history, resume): the alias is set before the new
+        // list is parsed and taken back when the new address does not load
+        if (IdAlias.isWaiting()) return "Gerade wird eine Playlist geladen. Bitte gleich erneut versuchen."   // aliases not readable yet: do not overwrite them
+        val oldAcct = XtreamLogic.fromUrl(old)
+        val newAcct = XtreamLogic.fromUrl(u)
+        val aliasBefore = IdAlias.list()
+        if (oldAcct != null && newAcct != null) IdAlias.setMemory(IdAliasLogic.extend(aliasBefore, oldAcct, newAcct))
         // Check the new address: downloads and caches its list (nothing else changes if this fails)
-        if (!refreshCacheOnly(c, u, db = i == active)) return "Die neue Adresse konnte nicht geladen werden. Die Playlist bleibt unverändert."
+        if (!refreshCacheOnly(c, u, db = i == active)) {
+            IdAlias.setMemory(aliasBefore)
+            return "Die neue Adresse konnte nicht geladen werden. Die Playlist bleibt unverändert."
+        }
+        if (oldAcct != null && newAcct != null) IdAlias.save(c)
         // Settings of the old address, read before anything is removed
         val mode = PlaylistMode.get(c, old)
         val refresh = PlaylistRefresh.get(c, old)
@@ -2262,6 +2275,7 @@ object PlaylistStore {
         if (backups.isNotEmpty()) setBackups(c, u, backups)
         SublistStore.saveFor(c, key(u), subs)
         SublistStore.setActive(c, key(u), subActive)
+        RemoteConfig.move(c, old, u)   // T-169 (#226): the login file setting moves with the playlist
         // List entry, then the files and remembered entries of the old address
         lists[i] = PL(lists[i].name, u)
         multi = (multi - key(old)) + (if (shown) setOf(key(u)) else emptySet())
@@ -2636,6 +2650,8 @@ object PlaylistStore {
         c: Context, url: String, save: Boolean, skipNetworkWhenCached: Boolean = false,
         ask: Boolean = true, resumed: Boolean = false, startup: Boolean = false
     ): Boolean {
+        // T-169 (#226): a login file set for this playlist is read first; a changed login is applied (and loaded) by the address change
+        if (!save && !skipNetworkWhenCached && !loadLock.isLocked && RemoteConfig.sync(c, url)) return rawChannels.isNotEmpty()
         if (!loadLock.tryLock()) return rawChannels.isNotEmpty()
         try {
             return loadInner(c, url, save, skipNetworkWhenCached, ask, resumed, startup)
