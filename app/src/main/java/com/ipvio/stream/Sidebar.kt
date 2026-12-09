@@ -139,6 +139,12 @@ fun MenuIcon(id: Int, color: Color, modifier: Modifier = Modifier) {
                 }
                 drawPath(p, color, style = sw)
             }
+            12 -> { // Archive: clock with a counter-clockwise arc
+                drawArc(color, 60f, 280f, false, topLeft = Offset(.14f * s, .14f * s), size = Size(.72f * s, .72f * s), style = sw)
+                line(.5f, .5f, .5f, .3f)
+                line(.5f, .5f, .64f, .58f)
+                line(.18f, .3f, .24f, .5f); line(.18f, .3f, .38f, .34f)
+            }
             else -> {
                 for (y in listOf(.26f, .5f, .74f)) line(.12f, y, .88f, y)
             }

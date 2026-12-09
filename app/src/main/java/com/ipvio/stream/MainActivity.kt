@@ -300,7 +300,8 @@ private fun AppContent() {
     val states = listOf(
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
-        rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState()
+        rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
+        rememberLazyListState(), rememberLazyListState()
     )
 
     // W-004: "What's new" once after an update to a new version
