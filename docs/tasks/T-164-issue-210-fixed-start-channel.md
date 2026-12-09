@@ -1,6 +1,6 @@
 # T-164: Fixed start channel for Live TV (issue #210)
 
-**Status:** analysed, plan only. Not implemented: a new feature with a new setting, a new picker and new texts in 15 languages (CLAUDE.md sections 6, 7 and 4). Needs approval of the plan.
+**Status:** implemented with option A and the recommended answers (maintainer: "du entscheidest"). Not compiled, not device tested. Texts not translated yet.
 **Issue:** #210, "Suggestion for standardizing the initial display in Live Channels". The maintainer replied in the issue: "Will implement this. Just be a little patient".
 **Behaviour entries:** B-related entries for the start setting exist for "Letzten Sender beim Start abspielen" (search `resume_live` in `docs/BEHAVIOUR-REGISTER.md`). A new entry is needed when the feature is decided.
 
@@ -61,6 +61,27 @@ Live TV can start on one chosen channel at every app start, instead of the last 
 
 - `docs/BEHAVIOUR-REGISTER.md`, `CHANGELOG.md`, `docs/release-notes/` if released, `docs/FEATURES.md`, translations (`docs/tasks/TRANSLATION-QUEUE.md`).
 
+## Decisions taken (maintainer: "du entscheidest")
+
+1. Option A: a "Start channel" row in Settings > Start page with a list of the live channels (the existing `SelectRow` popup).
+2. Backup: the key `start_channel` sits in `ipvio_general`, which is already in `Backup.kt`. No backup list change.
+3. Priority: the fixed channel wins when it exists; otherwise the `resume_live` rule.
+4. Programme guide start (`MainActivity.kt` guide entry) unchanged.
+
+## Implementation
+
+- `StartChannelLogic.kt` (new, pure), `StartChannelLogicTest.kt` (new, 6 tests).
+- `General.kt`: `startChannelId`, key `start_channel`, `setStartChannel`.
+- `MainActivity.kt`: startup branch uses the fixed channel first.
+- `SettingsHub.kt`: row with the German key "Startkanal" (English label in docs: "Start channel") and a hint.
+- Behaviour entry B-156, CHANGELOG line under Unreleased.
+
+## Open
+
+- The new German keys ("Startkanal", "Keiner", the hint) have no rows in the `Dict*.kt` files yet. Other languages show the German text until translated (translation queue).
+- The English label "Start channel" is not in the dictionary yet.
+
 ## Test results
 
-- Checks run: code read on `origin/dev` (6ca454d). No build, no JVM test, no device test (no Android SDK or device here).
+- Checks run: `behaviour-check.sh` (361 markers, 0 missing), `protected-check.sh HEAD` (no change), `english-check.sh` (flags only the German UI keys, as in existing code; CHANGELOG and register text use English labels).
+- Not run: Gradle, JVM tests (`StartChannelLogicTest`), compile, device test. No Android SDK here.
