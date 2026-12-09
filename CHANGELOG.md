@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Playlists (T-170, B-167, issue #227): editing an Xtream playlist (Settings > Playlists > Edit) has separate fields "Server", "Username" and "Password" instead of one long address, so a single value can be changed. Other parameters of the address stay. M3U links and Stalker portals are unchanged. No new texts. Not device tested yet
+- Playlists (T-170, B-166, issue #227): when the server, user name or password of an Xtream playlist is changed in Settings > Playlists > Edit, favourites, history, watched marks and resume points of movies and channels are kept (before, they got new ids and were lost). New additive key `id_alias_enc` (encrypted); no key renamed. Works for Xtream get.php addresses only; logins changed before this version are not recovered. Not device tested yet
 - Phone remote (B-156): the access code is asked in a dialog on the page before anything is sent. Before, the page sent several requests without a code at once; each counted as a wrong attempt, so the right code could run into the one-minute lock and the page stayed empty after typing it. Now the request repeats after the code is entered, a wrong code asks again, and a lock shows "Too many attempts. Wait one minute."
 - Phone remote (B-157): "Sports Hub" is a fifth button in the quick row of the Remote tab. "Stalker portal and more" in Setup keeps the bottom bar (Remote, Search, Setup) on its page. The Back button now also works outside the player (not device tested).
 - Phone search (B-158): filters above the results: sort (best match, A-Z, Z-A, newest, oldest, top rated), rating, year and category. Movies and Series also filter by genre, country and language (genre and country only for titles whose info the TV already has). Not device tested

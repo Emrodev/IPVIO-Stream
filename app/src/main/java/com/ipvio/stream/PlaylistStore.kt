@@ -521,6 +521,7 @@ object PlaylistStore {
 
     private fun ensureOnce(c: Context) {
         cleanupStale(c)
+        IdAlias.load(c)   // T-170 (#227)
         val p = prefs(c)
         // Prefers the encrypted version; the old plain-text version is adopted and replaced on first start.
         val enc = p.getString("lists_enc", null)
@@ -2168,8 +2169,19 @@ object PlaylistStore {
         if (PlaylistLogic.normalizeUrl(old) == u) return null
         if (lists.any { PlaylistLogic.normalizeUrl(it.url) == u }) return "Diese Adresse ist schon als Playlist gespeichert."
         if (loadLock.isLocked) return "Gerade wird eine Playlist geladen. Bitte gleich erneut versuchen."
+        // T-170 (#227): the ids of movies and channels stay the same (favourites, history, resume): the alias is set before the new
+        // list is parsed and taken back when the new address does not load
+        if (IdAlias.isWaiting()) return "Gerade wird eine Playlist geladen. Bitte gleich erneut versuchen."   // aliases not readable yet: do not overwrite them
+        val oldAcct = XtreamLogic.fromUrl(old)
+        val newAcct = XtreamLogic.fromUrl(u)
+        val aliasBefore = IdAlias.list()
+        if (oldAcct != null && newAcct != null) IdAlias.setMemory(IdAliasLogic.extend(aliasBefore, oldAcct, newAcct))
         // Check the new address: downloads and caches its list (nothing else changes if this fails)
-        if (!refreshCacheOnly(c, u, db = i == active)) return "Die neue Adresse konnte nicht geladen werden. Die Playlist bleibt unverändert."
+        if (!refreshCacheOnly(c, u, db = i == active)) {
+            IdAlias.setMemory(aliasBefore)
+            return "Die neue Adresse konnte nicht geladen werden. Die Playlist bleibt unverändert."
+        }
+        if (oldAcct != null && newAcct != null) IdAlias.save(c)
         // Settings of the old address, read before anything is removed
         val mode = PlaylistMode.get(c, old)
         val refresh = PlaylistRefresh.get(c, old)
