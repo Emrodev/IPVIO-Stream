@@ -59,6 +59,13 @@ object Lang {
         I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT160Zh)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT160Pt)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT160He)
+        // T-153 (own TV guide) columns for the other languages; T-151 columns are loaded by loadT151Texts()
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT153Nl)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictT153Ar)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictT153Pl)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT153Zh)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT153Pt)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT153He)
         // 1.5.3: real translations of the texts added after 1.5.2 (the T-082 to T-084 rows only repeated the English text)
         for ((code, block) in listOf("tr" to DictRel153Tr, "bs" to DictRel153Bs, "hr" to DictRel153Hr, "sr" to DictRel153Sr, "es" to DictRel153Es, "fr" to DictRel153Fr,
             "it" to DictRel153It, "nl" to DictRel153Nl, "ar" to DictRel153Ar, "pl" to DictRel153Pl, "zh" to DictRel153Zh, "pt" to DictRel153Pt))
