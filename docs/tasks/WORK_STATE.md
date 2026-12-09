@@ -1,3 +1,12 @@
+## HANDOFF 2026-12-08 (3) - T-151 mute score alerts per game and team (#130)
+
+**State:** branch `claude/brave-gauss-k1f0kp` from `main` (70ff690). Implemented: `SportAlertMuteLogic.kt` (pure logic), mute maps and setters in `SportAlerts.kt`, pills on the game page in `SportMatch.kt`, muted list in `SportSettings.kt`. Test `SportAlertMuteLogicTest.kt`. Docs: B-144 in `docs/BEHAVIOUR-REGISTER.md`, `docs/tasks/T-151-...md`, CHANGELOG line under Unreleased.
+
+**Checks:** `behaviour-check.sh`: 314 markers, 0 missing. `english-check.sh`: only UI and key strings flagged (German UI keys, existing convention). `protected-check.sh`: no protected identifier changed. NOT run: Kotlin compile, Gradle, unit test, device test (no Kotlin compiler or Android SDK here).
+
+**Open:** translations of the 4 new texts are in `DictT151.kt` for all 15 languages; native speaker review open (queue D3). `DictT151Test` added. Maintainer: build, run `SportAlertMuteLogicTest`, device test steps in B-144. T-057 stays as it was. Next issue: #250 (Sonnet, medium) per the maintainer; not verified here.
+
+---
 ## UPDATE 2026-12-08 (3) - T-160 phone remote (issue #245) implemented
 
 Branch `claude/issue-245-phone-remote-tabs` (from `dev`). Plan approved by the maintainer, then implemented in one go: three tabs and new look of `/r` (B-150), D-pad and key route `key` (B-151), browsing with posters `browse`/`info` (B-152), colour keys on press and hold, empty at first, set on the phone (Setup > Color keys, with quick channel and category bindings) or in Settings > General > "Color keys" (B-153). Details, file list and checks: `docs/tasks/T-160-phone-remote-tabs-dpad-colour-keys.md`. Not compiled, JVM tests not run, not device tested; the page was rendered in Chromium with test data. Next free IDs: T-161 (T-159 is PR #256), B-154. Next: CI build and the device tests of B-150 to B-153; then a PR into `dev` when the maintainer asks.
