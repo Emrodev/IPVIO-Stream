@@ -21,6 +21,9 @@ object Secrets {
     private const val ALIAS = "ipvio_secrets_v1"
     private const val PREFIX = "v1:"
 
+    // T-158: one caller at a time, so two threads can never both create a key for a missing alias (the second key
+    // would replace the first, and what was encrypted with the first could not be read again)
+    @Synchronized
     private fun key(): SecretKey? = try {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val existing = ks.getKey(ALIAS, null) as? SecretKey

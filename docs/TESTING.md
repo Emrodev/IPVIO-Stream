@@ -110,6 +110,7 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | Alarms and reminders after reboot | `BootReceiver`, `ReminderReceiver` | `AndroidManifest.xml:39-71` |
 | App update install | signature check and installer | `AppUpdate.kt` |
 | Devices without Android Keystore | plaintext fallback in `Secrets` | `Secrets.kt:14-15` |
+| Saved playlist list unreadable at start, then readable again (T-158) | needs a Keystore key that fails and recovers; only the decision logic has JVM tests (`PlaylistKeepLogicTest`) | `PlaylistStore.kt` (`ensureOnce`, `persist`, `recoverKept`), `PlaylistKeepLogic.kt` |
 | TLS fallback with real providers | hostname mismatch case | `TlsFallback.kt:47-65` |
 | Low-memory devices (1 GB) | memory use, `largeHeap` | `Mem.kt` |
 

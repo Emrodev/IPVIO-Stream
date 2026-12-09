@@ -13,6 +13,9 @@ Branch `claude/issue-250-hidden-tv-show` (from `dev`), no PR. Cause found in the
 ## UPDATE 2026-12-08 (3) - issue #231 (archive D-pad focus)
 
 Branch `claude/issue-231-archive-dpad-focus` from `dev`: task T-154, behaviour B-146. Fix in `PlayerArchive.kt` plus `ArchiveFocusLogic.kt` and its test. behaviour-check passed (markers), unit tests not run (no Gradle), not device tested. No PR created. Next free: T-155, B-147. Next issue: #194.
+## UPDATE 2026-12-08 – T-158 issue #112 (branch `claude/issue-112-playlist-delete`)
+
+Analysis of every path that deletes or overwrites saved playlists, then S1 to S4 implemented (the maintainer left the decisions to the assistant): an unreadable saved list is kept (up to 5, key `lists_enc_unreadable`, one token per line) and its missing playlists come back once it can be read again; start read tried 3 times; per-entry parsing; `Secrets.key()` synchronized. Files: `PlaylistKeepLogic.kt` (new), `PlaylistStore.kt`, `Secrets.kt`, `PlaylistKeepLogicTest.kt` (new), B-148, CHANGELOG, TESTING. JVM tests 18/18 run here; not compiled with Gradle, not device tested. Open: T-156 (branch `claude/issue-112-playlist-vanishes`) must be rebased on T-158; S5 (notice on Add playlist) not done; no pull request yet. Next issue: #182 (Arabic).
 
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
