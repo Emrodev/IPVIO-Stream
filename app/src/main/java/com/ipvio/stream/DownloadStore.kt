@@ -126,7 +126,9 @@ object DownloadStore {
         val from = folder(app)
         val to = File(base, DownloadLogic.folderName(Profiles.scopedName("downloads", Profiles.active)))
         if (to.absolutePath == from.absolutePath) return@withContext null
-        val files = from.listFiles()?.filter { it.isFile } ?: emptyList()
+        // the cache keeps the downloaded media in sub-folders (0 to 9) next to its index files. Before, only the files
+        // at the top were copied and deleted: the moved downloads had no media, and the media stayed on the old place.
+        val files = DownloadMoveLogic.filesOf(from)
         val size = files.sumOf { it.length() }
         if (!DownloadMoveLogic.hasRoom(size, base.usableSpace)) return@withContext DownloadMoveLogic.MSG_ROOM
         val copies = mutableListOf<File>()
@@ -135,18 +137,13 @@ object DownloadStore {
             app.stopService(Intent(app, VodDownloadService::class.java))
             release()
             to.mkdirs()
-            for (f in files) {
-                val t = File(to, f.name)
-                copies.add(t)
-                f.copyTo(t, overwrite = true)
-                if (t.length() != f.length()) throw java.io.IOException("copy size differs")
-            }
+            DownloadMoveLogic.copyTree(from, to, files, copies)
         } catch (e: Exception) {
             copies.forEach { runCatching { it.delete() } }
             return@withContext DownloadMoveLogic.MSG_FAILED
         }
         prefs(app).edit().putString(baseKey(), base.absolutePath).commit()
-        files.forEach { runCatching { it.delete() } }
+        runCatching { from.deleteRecursively() }
         null
     }
 
