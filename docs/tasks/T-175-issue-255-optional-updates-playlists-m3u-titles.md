@@ -1,6 +1,6 @@
 # T-175: Optional updates, playlists lost after a box restart, M3U titles cut at a comma (issue #255)
 
-**Status:** analysed, plan only. The issue bundles three topics. All three touch protected areas or need a product decision (CLAUDE.md sections 5 and 6): the update flow (removal of features), the stored playlist list (user data, keystore), the M3U parser (IPTV core). Split into three tasks, one per topic, as the reporter offers.
+**Status:** topic 3 (M3U comma) approved as its own task and implemented (not compiled, not device tested). Topics 1 and 2: plan only, still open. The issue bundles three topics. All three touch protected areas or need a product decision (CLAUDE.md sections 5 and 6): the update flow (removal of features), the stored playlist list (user data, keystore), the M3U parser (IPTV core). Split into three tasks, one per topic, as the reporter offers.
 **Issue:** #255 by an outside contributor, with a branch on a fork (not read or merged here; not trusted until reviewed).
 **Behaviour entries:** B entries for the update flow, the playlist list and M3U parsing must be checked before any change.
 
@@ -30,3 +30,11 @@
 ## Test results
 
 Code read only (Models.kt, AppUpdate.kt). No build, no JVM test, no device test. The fork branch was not fetched.
+
+## Topic 3 implementation (approved by the maintainer)
+
+- `M3uNameLogic.kt` (new, no Android imports): `titleOf` (text after the first comma outside double quotes), `displayTitle` (falls back to the old name). `M3uNameLogicTest.kt`: 6 tests, not run.
+- `Models.kt`: `Entry.title()`; used for the movie title and the live channel name. The movie year is read from the old name first, then from the full title. Kind detection, season/episode and the series key still use `Entry.name` (text after the last comma), so TV show keys, Resume and My list do not change.
+- Ids: movie and channel ids come from `e.url.hashCode()`, unchanged. `Item.mk` (kind|title|year) of a movie with a comma changes with its title; unverified what reads `mk` (checked: only the title text differs for these movies).
+- Not changed: titles of TV shows with commas stay cut (changing them would change the series key). A later task could add the whole title for display only.
+- B-161, CHANGELOG.

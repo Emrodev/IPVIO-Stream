@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- M3U lists (T-175, B-161, issue #255): a movie or channel title that contains a comma is no longer cut at the last comma ("Twilight, chapitre 2 : Tentation" stays whole). Ids of movies and channels do not change. Titles of TV shows are unchanged. Not device tested yet
 - Phone remote (B-156): the access code is asked in a dialog on the page before anything is sent. Before, the page sent several requests without a code at once; each counted as a wrong attempt, so the right code could run into the one-minute lock and the page stayed empty after typing it. Now the request repeats after the code is entered, a wrong code asks again, and a lock shows "Too many attempts. Wait one minute."
 - Phone remote (B-157): "Sports Hub" is a fifth button in the quick row of the Remote tab. "Stalker portal and more" in Setup keeps the bottom bar (Remote, Search, Setup) on its page. The Back button now also works outside the player (not device tested).
 - Phone search (B-158): filters above the results: sort (best match, A-Z, Z-A, newest, oldest, top rated), rating, year and category. Movies and Series also filter by genre, country and language (genre and country only for titles whose info the TV already has). Not device tested

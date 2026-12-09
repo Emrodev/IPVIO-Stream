@@ -459,7 +459,10 @@ object M3uParser {
         }
 
     /** An entry of the list: the #EXTINF line is only split further on demand (logo, tvg-id). */
-    private class Entry(val info: String, val name: String, val group: String, val url: String)
+    private class Entry(val info: String, val name: String, val group: String, val url: String) {
+        /** T-175 (#255): display title of movies and channels (whole text after the first unquoted comma); kind, season and series key still use [name]. */
+        fun title(): String = M3uNameLogic.displayTitle(info, name)   // a function, not a stored value: no extra field per entry of a large list
+    }
 
     /** Counts titles and amount of data per language; series count once per language (not every episode). */
     private class Stats {
@@ -739,15 +742,15 @@ object M3uParser {
                     acc.add(season, num, pool.of(EpisodeTable.prefixOf(e.url)), e.url, label, q, vl)
                 }
                 Kind.MOVIE -> {
-                    val year = YEAR.find(e.name)?.groupValues?.get(1)?.toIntOrNull()
-                    emit(Item(e.url.hashCode().toString(), Kind.MOVIE, TitleText.title(clean(e.name)), year, e.url,
+                    val year = (YEAR.find(e.name) ?: YEAR.find(e.title()))?.groupValues?.get(1)?.toIntOrNull()
+                    emit(Item(e.url.hashCode().toString(), Kind.MOVIE, TitleText.title(clean(e.title())), year, e.url,
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q, lang = kd.lang,
                         added = attr(e.info, "added")?.toLongOrNull() ?: 0L,
                         tmdb = attr(e.info, "tmdb")?.toIntOrNull()?.takeIf { it > 0 } ?: 0))
                 }
                 Kind.LIVE -> {
                     val id = e.url.hashCode().toString()
-                    emit(Item(id, Kind.LIVE, TitleText.decode(e.name), null, e.url,
+                    emit(Item(id, Kind.LIVE, TitleText.decode(e.title()), null, e.url,
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q,
                         tvgId = attr(e.info, "tvg-id")?.ifBlank { null }, lang = kd.lang))
                     CatchupLogic.fromInfo(e.info, e.url, headCu)?.let { catchup[id] = it }
