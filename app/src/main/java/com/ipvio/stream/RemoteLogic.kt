@@ -285,15 +285,15 @@ border-radius:var(--rp) var(--rp) 0 0;padding-bottom:calc(16px + env(safe-area-i
 h3{font-size:15px;font-weight:700;color:var(--soft);margin:24px 2px 10px}
 .ck{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .ck button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none}
-.ck i{display:block;width:100%;height:38px;border-radius:999px;transition:transform .12s}
+.ck i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;transition:transform .12s;font-style:normal;font-size:26px;font-weight:300;color:var(--tx)}
 .ck .red i{background:var(--kr)}.ck .green i{background:var(--kg)}.ck .yellow i{background:var(--ky)}.ck .blue i{background:var(--kb)}
 .ck .dn{background:none!important;color:inherit!important}.ck .dn i{transform:scale(.94);outline:2px solid var(--tx);outline-offset:2px}
-.ck .off b{color:var(--mute);font-weight:500}.ck .off i{opacity:.32}
+.ck .off b{color:var(--mute);font-weight:500}.ck .off i{opacity:.32}.now{margin:22px 0 8px}
 .ckh{display:flex;align-items:center;gap:10px;margin:24px 2px 2px}.ckh b{font-size:17px;font-weight:700}
 .sw{display:block;width:30px;height:14px;border-radius:999px}.sw.red{background:var(--kr)}.sw.green{background:var(--kg)}.sw.yellow{background:var(--ky)}.sw.blue{background:var(--kb)}
 .pop{padding:28px 64px 0 20px}.pop h2{font:700 20px/1.25 Manrope,Inter,system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 8px}.pop p{margin:0;color:var(--soft);line-height:1.5;max-width:60ch}
 .ck b{font-size:13px;font-weight:600;line-height:1.2;text-align:center;min-height:2.4em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.ck small{font-size:11.5px;line-height:1.2;color:var(--mute);text-align:center;min-height:1.2em}
+.ck small{font-size:12px;line-height:1.25;color:var(--soft);text-align:center;min-height:1.25em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #btns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 #btns button{min-width:0;height:44px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;display:grid;place-items:center}
 #btns button:active,.qn button:active,.col button:active{background:var(--s3)}
@@ -326,7 +326,6 @@ padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;t
 <div id="tabs"><button data-k="m" class="on">${h(t("Filme", "Movies"))}</button><button data-k="s">${h(t("Serien", "Series"))}</button><button data-k="l">Live TV</button><button data-k="sp">Sport</button><button data-k="p">${h(t("TV-Programm", "TV guide"))}</button></div></header>
 <main id="list"></main>
 <section id="pr" hidden>
-<div id="nowc" class="now"><span class="dot"></span><div class="m"><b id="nowt"></b><small id="nows"></small><div class="pbar" id="nowb" hidden><i id="nowp"></i></div></div></div>
 <div class="qn"><button data-key="live">Live TV</button><button data-key="guide">${h(t("TV-Programm", "TV guide"))}</button><button data-key="movies">${h(t("Filme", "Movies"))}</button><button data-key="series">${h(t("Serien", "Series"))}</button><button data-key="sport">Sports Hub</button></div>
 <div class="pad">
 <div class="col"><button data-c="vol" data-v="1" aria-label="${h(t("Lauter", "Vol +"))}">${svg("plus")}</button><span>VOL</span><button data-c="vol" data-v="-1" aria-label="${h(t("Leiser", "Vol -"))}">${svg("minus")}</button></div>
@@ -336,7 +335,7 @@ padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;t
 <div class="trio"><button class="rb" data-key="back" aria-label="${h(t("Zurück", "Back"))}">${svg("back")}</button><button class="rb" data-key="playpause" aria-label="${h(t("Pause / Weiter", "Pause / Play"))}">${svg("playpause")}</button><button class="rb" data-key="mute" aria-label="${h(t("Ton aus", "Mute"))}">${svg("mute")}</button></div>
 <h3>${h(t("Farbtasten", "Color keys"))}</h3>
 <div class="ck"><button class="red" data-key="red"><i></i><b></b><small></small></button><button class="green" data-key="green"><i></i><b></b><small></small></button><button class="yellow" data-key="yellow"><i></i><b></b><small></small></button><button class="blue" data-key="blue"><i></i><b></b><small></small></button></div>
-<h3>${h(t("Wiedergabe", "Playback"))}</h3>
+<div id="nowc" class="now"><span class="dot"></span><div class="m"><b id="nowt"></b><small id="nows"></small><div class="pbar" id="nowb" hidden><i id="nowp"></i></div></div></div>
 <div id="btns"><button data-c="skip" data-v="-30">-30 s</button><button data-c="skip" data-v="-10">-10 s</button><button data-c="skip" data-v="10">+10 s</button><button data-c="skip" data-v="30">+30 s</button><button data-c="stop" aria-label="${h(t("Stopp", "Stop"))}">${svg("stop")}</button></div>
 </section>
 <nav id="nav">${TABS.joinToString("") { (id, de) -> "<button data-p=\"" + id + "\"><span class=\"ib\">" + svg(when (id) { "r" -> "remote"; "s" -> "search"; else -> "setup" }) + "</span>" + h(t(de, TAB_EN[id].orEmpty())) + "</button>" }}</nav>
@@ -628,7 +627,7 @@ var CK=null,CKC=['red','green','yellow','blue'],CKN={red:L.cRed,green:L.cGreen,y
 function ckLabel(b){if(!b||b.v=='none')return '';var id=b.v.split(':')[0];if(id=='ch'||id=='cat')return b.n||'';if(id=='cats')return b.v=='cats:s'?L.cSer:L.cMov;return ACT[id]||''}
 function ckSlot(c,hold){return CKC.indexOf(c)*2+(hold?1:0)}
 function ckLabels(){if(!CK)return;CKC.forEach(function(c){var b=document.querySelector('.ck .'+c),a=CK[c];if(!b||!a)return;var p=ckLabel(a[0]),h=ckLabel(a[1]);
- b.querySelector('b').textContent=p||L.unset;b.querySelector('small').textContent=h?L.hold+': '+h:'';b.classList.toggle('off',!p&&!h);
+ b.querySelector('b').textContent=p||L.unset;b.querySelector('small').textContent=L.hold+': '+(h||'–');b.querySelector('i').textContent=p?'':'+';b.classList.toggle('off',!p&&!h);
  b.setAttribute('aria-label',CKN[c]+': '+(p||L.unset)+(h?', '+L.hold+': '+h:''))})}
 function ckeys(){return api('ckeys').then(function(d){CK=d;ckLabels();return d}).catch(function(){})}
 function fireCol(k,hold){if(!CK){ckeys().then(function(){if(CK)fireCol(k,hold);else send(k,hold?{hold:1}:null)});return}var a=CK[k],b=a&&a[hold?1:0];if(a&&(!b||b.v=='none')){unset(k,hold);return}send(k,hold?{hold:1}:null)}

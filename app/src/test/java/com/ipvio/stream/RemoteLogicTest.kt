@@ -165,6 +165,14 @@ class RemoteLogicTest {
         assertTrue(p.contains("Date.now()-shAt>400"))
     }
 
+    @Test fun page_shows_the_hold_function_under_every_colour_key() {
+        val p = RemoteLogic.page(1)
+        assertTrue(p.contains("L.hold+': '+(h||'–')"))
+        // the now-playing card comes after the colour keys, directly before the skip buttons
+        assertTrue(p.indexOf("class=\"ck\"") < p.indexOf("id=\"nowc\""))
+        assertTrue(p.indexOf("id=\"nowc\"") < p.indexOf("id=\"btns\""))
+    }
+
     @Test fun game_json() {
         val j = RemoteLogic.game("Bundesliga|1", "Bundesliga", "", "Bayern \"FC\"", "Dortmund", "2", "1", 1, "67'", 1700000000L, true, false, true)
         assertEquals("{\"k\":\"Bundesliga|1\",\"lg\":\"Bundesliga\",\"ti\":\"\",\"h\":\"Bayern \\\"FC\\\"\",\"a\":\"Dortmund\",\"hs\":\"2\",\"as\":\"1\"," +

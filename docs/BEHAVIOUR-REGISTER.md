@@ -1328,3 +1328,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `Date.now()-shAt>400` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Test steps: on the phone page, Remote tab, with a colour key that has no press action: tap it once, the popup "Jetzt zuweisen" stays open; tap "Jetzt zuweisen", the setup page opens on that slot. Reload the page and tap a colour key straight away: same result. Hold a key: the hold popup still appears after 0.6 s. Tap an assigned key: it fires on the TV.
 - Status: not device tested.
+
+### B-164 Phone remote tab: layout (T-166)
+
+- Expected: the Remote tab shows, top to bottom: the quick buttons (Live TV, TV guide, Movies, Series, Sports Hub, text only), the D-pad with VOL and CH, Back / Pause / Mute, the colour keys, then at the bottom the "now playing" card with the skip buttons (-30 s, -10 s, +10 s, +30 s) and Stop under it. The colour keys are round; each shows its press function and, under it, "Halten: <function>" (a dash when none is assigned). A key without a press function shows a "+".
+- Marker: `.ck i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `b.querySelector('small').textContent=L.hold+': '+(h||'–')` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps: open the phone page, Remote tab: the order is as above, nothing is cut off on a narrow phone. Assign a hold function to a colour key on the Color keys page: the key shows it under its name. Tap and hold a colour key, tap the skip buttons and Stop: they work as before.
+- Status: not device tested.
