@@ -77,6 +77,22 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         // T-096: background work waits while the viewer presses keys
         if (event.action == android.view.KeyEvent.ACTION_DOWN) Calm.onKey()
+        // T-160c: colour keys run the shortcut chosen in Settings (press and hold); keys without an action pass on as before
+        val colour = RemoteNav.colourOf(event.keyCode)
+        if (colour >= 0) {
+            val acts = General.colourKeys
+            val press = acts[ColourKeyLogic.slot(colour, false)]
+            val hold = acts[ColourKeyLogic.slot(colour, true)]
+            if (!press.empty || !hold.empty) {
+                val fire = when (event.action) {
+                    android.view.KeyEvent.ACTION_DOWN -> RemoteNav.tracker.down(colour, event.repeatCount, event.eventTime)
+                    android.view.KeyEvent.ACTION_UP -> RemoteNav.tracker.up(colour, event.eventTime)
+                    else -> null
+                }
+                if (fire != null) RemoteNav.run(this, if (fire) hold else press)
+                return true
+            }
+        }
         val ok = event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == android.view.KeyEvent.KEYCODE_ENTER
         if (ok && SportAlerts.current?.game != null && SportAlerts.jumpTarget(SportAlerts.current) != null) {
             if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) SportAlerts.jump()
@@ -119,8 +135,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        RemoteNav.attach(this)   // T-160: the phone remote's keys go into this window only while it is in front
         // After standby or app switch set the window flag again in case the system dropped it
         ScreenAwake.apply()
+    }
+
+    override fun onPause() {
+        RemoteNav.detach(this)
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -487,6 +509,65 @@ private fun AppContent() {
                     start(it, it.title + " S" + ep.season + "E" + ep.num, pickVariant(ep, null, null, null, PlaybackPrefs.cap(ctx)).url, we?.pos ?: 0L)
                 }
             }
+        }
+    }
+    // T-160: area or shortcut from the phone remote or a colour key (RemoteNav.run)
+    LaunchedEffect(RemoteNav.request, all) {
+        val b = RemoteNav.request ?: return@LaunchedEffect
+        val a = b.action
+        if (all.isEmpty()) return@LaunchedEffect
+        RemoteNav.request = null
+        RemoteUi.show = false
+        General.startupHandled = true
+        fun leave() { playing = null; top = null; trail.clear(); browse = null; cats = null; adding = false }
+        when (a) {
+            ColourKeyLogic.Action.LAST_CHANNEL -> {
+                // Outside the player (or on a movie): the last watched live channel; the one playing now is skipped
+                val now = playing?.itemId
+                val ch = History.ids.asSequence().filter { it != now }.firstNotNullOfOrNull { id -> liveAll.firstOrNull { it.id == id } }
+                if (ch != null) { leave(); ZapContext.list = emptyList(); ZapContext.key = null; start(ch, ch.title, ch.url) }
+            }
+            ColourKeyLogic.Action.CONTINUE -> {
+                // Newest entry of Continue watching, started like a title sent from the phone (same resume position)
+                val byId = all.associateBy { it.id }
+                val e = WatchStore.entries.firstOrNull { byId[it.itemId]?.let { i -> i.kind != Kind.LIVE } == true }
+                if (e != null) {
+                    var s = e.season; var n = e.ep
+                    if (byId[e.itemId]?.kind == Kind.SERIES && s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { p -> s = p.first; n = p.second }
+                    leave(); RemoteHub.playReq = RemoteHub.Play(e.itemId, s, n)
+                }
+            }
+            ColourKeyLogic.Action.GUIDE -> { leave(); openEpg() }
+            ColourKeyLogic.Action.SURPRISE -> {
+                val pick = RemoteBrowse.surprise(all)
+                if (pick != null) { leave(); open(pick) }
+            }
+            // Quick key for one channel
+            ColourKeyLogic.Action.CHANNEL -> {
+                val ch = liveAll.firstOrNull { it.id == b.arg }
+                if (ch != null) { leave(); ZapContext.list = emptyList(); ZapContext.key = null; start(ch, ch.title, ch.url) }
+            }
+            // Categories page of movies or series (the area opens it as soon as its data is ready, as with W-002)
+            ColourKeyLogic.Action.CATEGORIES -> {
+                val t = ColourKeyLogic.tabOfKind(b.arg)
+                leave(); goTab(t); AppNav.pendingVodCats = t
+            }
+            // One category: Live TV selects it in the category column; movies and series open it like a pick on the categories page
+            ColourKeyLogic.Action.CATEGORY -> {
+                val (k, name) = ColourKeyLogic.category(b) ?: return@LaunchedEffect
+                val t = ColourKeyLogic.tabOfKind(k)
+                if (k == "l") { leave(); goTab(t); AppNav.liveSel = name }
+                else {
+                    val kind = if (k == "s") Kind.SERIES else Kind.MOVIE
+                    val list = all.filter { it.kind == kind && it.group == name && RemoteBrowse.visible(it) }
+                        .ifEmpty { if (PlaylistStore.dbKey != null) listOf(CatPlaceholder.of(kind, name)) else emptyList() }
+                    if (list.isNotEmpty()) {
+                        leave(); goTab(t); AppNav.pendingVodCats = -1
+                        browse = BrowseState(BrowseReq(name, list, 0, null, category = name, db = BrowseDbReq(kind, name)))
+                    }
+                }
+            }
+            else -> ColourKeyLogic.tabOf(a)?.let { t -> leave(); goTab(t) }
         }
     }
     // "Stop" on the phone: close the player
