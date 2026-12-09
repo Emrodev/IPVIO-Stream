@@ -1,6 +1,9 @@
 # T-174: Manual EPG source per channel (issue #246)
 
 **Status:** plan only. The EPG core is a protected area (CLAUDE.md section 5: EPG) and a new per-channel setting changes visible behaviour (section 6).
+
+**Update (later session, checked on origin/dev):** the request is already implemented on `dev` by PR #247 (task T-153, behaviour entry **B-155**). Hold OK on a channel > "Choose TV guide …" ties the channel to any guide channel of the loaded guides ("Automatic" = as before, "No TV guide" = none). A manual choice wins over tvg-id and name matching and survives a restart and a backup (`EpgOverrideLogic.resolve`, `EpgPicker`). Own XMLTV addresses are merged with the playlist's guide. B-155 is **not device tested**. Nothing is left to plan unless the maintainer wants more than the picker offers (for example a search field in the picker, unverified). Recommended: ask the reporter to test with the next build and then close the issue (the maintainer's call).
+
 **Issue:** #246, "[Feature Request] Manual EPG source assignment per channel (similar to TiviMate)".
 
 ## Goal
