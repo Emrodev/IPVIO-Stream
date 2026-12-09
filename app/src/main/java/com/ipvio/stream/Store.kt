@@ -37,7 +37,7 @@ object SubStyle {
     val EDGES = listOf("Kein", "Schatten", "Kontur")
 }
 
-val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads")
+val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads", "Archiv")
 
 object AppSettings {
     var ipvioFilter by mutableStateOf(false)
@@ -154,6 +154,11 @@ object AppSettings {
         if (p.getInt("menu_ver", 1) < 2) {
             if (MenuLogic.EPG !in menuHidden) menuHidden.add(MenuLogic.EPG)
             p.edit().putInt("menu_ver", 2).putString("menu_hidden", menuHidden.joinToString(",")).apply()
+        }
+        // One-time (T-169): the new Archive entry starts hidden, so the sidebar of existing installs stays as it is
+        if (p.getInt("menu_ver", 1) < 3) {
+            if (MenuLogic.ARCHIVE !in menuHidden) menuHidden.add(MenuLogic.ARCHIVE)
+            p.edit().putInt("menu_ver", 3).putString("menu_hidden", menuHidden.joinToString(",")).apply()
         }
         searchHistory.clear()
         searchHistory.addAll((p.getString("search_hist", "") ?: "").split("\n").filter { it.isNotBlank() })
