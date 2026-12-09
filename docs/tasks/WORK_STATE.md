@@ -1208,3 +1208,6 @@ Rules kept: no push to `dev` or `main`, no PR, no comments or closing on GitHub.
 | #221 | plan, decided: option B, default off, no code before player plan approval | `claude/issue-221` | T-168 |
 
 Next IDs: T-169, B-158. Still open from the list: #226, #227, #232, #233, #239, #243, #246, #248, #255 (in this order). #241 and #242 wait for the maintainer's device test. Overlap check before the big test branch: `CHANGELOG.md` and `docs/BEHAVIOUR-REGISTER.md` are touched by every issue branch (conflicts expected there, not in code).
+## UPDATE - issue #241, task T-161 (branch `claude/issue-241` from `dev`)
+
+Option A implemented: `DetailScreen.kt` sets `FocusScrollMode.off` for the embedded detail too. CHANGELOG line, B-139 updated, `docs/tasks/T-161-issue-241-embedded-detail-jitter.md`. Checks: behaviour-check 359 markers, 0 missing; protected-check no change; ui-check no new deviation. Not compiled, not device tested. Next: maintainer device test of B-139 steps; issue stays open until the maintainer confirms.
