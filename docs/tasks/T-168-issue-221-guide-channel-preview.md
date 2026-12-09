@@ -1,6 +1,6 @@
 # T-168: Interactive channel preview in the TV guide (issue #221)
 
-**Status:** analysed, plan only. Not implemented: a large player change (second live player inside the guide), a new setting and new texts (CLAUDE.md sections 5, 6 and 4). Needs the maintainer's approval and a choice of option.
+**Status:** option B (guide first) approved by the maintainer and implemented (not compiled, not device tested). Earlier: analysed, plan only. Not implemented: a large player change (second live player inside the guide), a new setting and new texts (CLAUDE.md sections 5, 6 and 4). Needs the maintainer's approval and a choice of option.
 **Issue:** #221, "Feature request: interactive channel preview in the TV guide (OK to preview, OK again for full screen)".
 **Behaviour entries:** B entries for the guide exist (search `Guide` in `docs/BEHAVIOUR-REGISTER.md`); a new entry is needed for the preview.
 
@@ -67,3 +67,13 @@ In the TV guide, OK on a channel plays it in a small preview window and the guid
 ## Test results
 
 - Checks run: code read on `origin/dev` (a791ba3). No build, no JVM test, no device test (no Android SDK or device here).
+
+## Implementation (option B, the guide first)
+
+- Found while implementing: `LivePreview.kt` (T-104) already is a light, muted second player (no audio track, 720p cap, small buffer, off on weak devices through `DevicePerf.reduceVisuals`, released on dispose, `LivePreviewHub.stopNow()` before the full player). It is reused: no new player code. `PlayerScreen.kt` is not changed.
+- `PlayerGuide.kt`: the preview window is drawn behind the guide's dark layer, in its hole (where the running picture shows). `onPick` of a channel row asks `GuidePreviewLogic.onOk`; PREVIEW sets the channel, OPEN stops the preview and opens as before.
+- `LivePreview.kt`: new parameter `startDelayMs` (default unchanged, 0 in the guide).
+- `LiveTimeshift.kt` (`LiveSettings`): `guidePreview`, key `guide_preview` in `ipvio_livetv` (additive, default off). `SettingsHub.kt`: switch next to the genre switch. `SettingsReset.kt`: reset to off.
+- `GuidePreviewLogic.kt` + `GuidePreviewLogicTest.kt` (5 tests, not run); `DictT168.kt` + `Lang.kt` (2 texts, 14 languages) + `DictT168Test.kt`.
+- Not done: the Live TV channel list (open question 3: a later task); sound in the preview (the running channel keeps its sound; unmuting the preview would need a change of the running player's volume).
+- Risks found: a second connection. Many providers allow one connection per login (that is why `LivePreviewHub.stopNow()` exists). With such a login the preview or the running channel can be cut off. The setting text says it needs a second connection. Memory: one extra decoder while the preview shows (off on weak devices, off by default).

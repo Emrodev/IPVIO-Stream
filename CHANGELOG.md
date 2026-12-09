@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TV guide (T-168, B-169, issue #221): new switch Settings > Live TV > "Preview in the TV guide" (off by default, off on weak devices). With it, OK on a channel in the TV guide of the player shows the channel in a muted preview window and keeps the guide open; a second OK opens it full screen. The preview needs a second connection of your provider, which a login with one connection may not allow. Only the TV guide for now, not the channel list. Two new texts in all languages (not reviewed by native speakers). Not device tested yet
 - Phone remote (B-156): the access code is asked in a dialog on the page before anything is sent. Before, the page sent several requests without a code at once; each counted as a wrong attempt, so the right code could run into the one-minute lock and the page stayed empty after typing it. Now the request repeats after the code is entered, a wrong code asks again, and a lock shows "Too many attempts. Wait one minute."
 - Phone remote (B-157): "Sports Hub" is a fifth button in the quick row of the Remote tab. "Stalker portal and more" in Setup keeps the bottom bar (Remote, Search, Setup) on its page. The Back button now also works outside the player (not device tested).
 - Phone search (B-158): filters above the results: sort (best match, A-Z, Z-A, newest, oldest, top rated), rating, year and category. Movies and Series also filter by genre, country and language (genre and country only for titles whose info the TV already has). Not device tested
