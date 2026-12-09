@@ -34,6 +34,7 @@ class RemoteKeyLogicTest {
         assertEquals(ColourKeyLogic.Action.MOVIES, RemoteKeyLogic.areaAction(RemoteKeyLogic.Key.MOVIES))
         assertEquals(ColourKeyLogic.Action.SERIES, RemoteKeyLogic.areaAction(RemoteKeyLogic.Key.SERIES))
         assertEquals(ColourKeyLogic.Action.MUTE, RemoteKeyLogic.areaAction(RemoteKeyLogic.Key.MUTE))
+        assertEquals(ColourKeyLogic.Action.SPORTS, RemoteKeyLogic.areaAction(RemoteKeyLogic.Key.SPORT))
         assertNull(RemoteKeyLogic.areaAction(RemoteKeyLogic.Key.UP))
         assertNull(RemoteKeyLogic.areaAction(RemoteKeyLogic.Key.RED))
     }

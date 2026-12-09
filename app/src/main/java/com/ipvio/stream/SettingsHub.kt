@@ -168,8 +168,10 @@ internal object SettingsGroups {
         "Konto" to listOf(10, 11, 12),                  // Profile, API-Schlüssel, Jugendschutz
         "System" to listOf(0, 1, 13, 14)                // Allgemein, Sprache & Region, Speicher, Diagnose
     )
-    /** Set apart below the groups, without a heading: About, Reset all and Donate. */
-    val FOOTER: List<Int> = listOf(19, 20, 21)
+    /** Set apart below the groups, without a heading: About and Reset all (bottom left). */
+    val FOOTER: List<Int> = listOf(19, 20)
+    /** Donate: apart from every other tile, bottom right of the overview, always visible (T-161). */
+    const val DONATE = 21
     /** "Reset all": the only tile with the danger outline at rest. */
     const val RESET = 20
     /** The tile that gets the focus when the overview opens (top left). */
@@ -182,7 +184,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     val ctx = LocalContext.current
     var page by remember { mutableIntStateOf(-1) }
     var last by remember { mutableIntStateOf(0) }
-    // Search in the overview (polish of the hub critique, F1): filters the tiles by title and subtitle
+    // Search in the overview: filters the tiles by title and subtitle and finds single settings (B-140)
     var query by remember { mutableStateOf("") }
     LaunchedEffect(SettingsNav.openPage) {
         val p = SettingsNav.openPage
@@ -209,16 +211,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 Text("Einstellungen", color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold)
                 Text("Alles rund um Aussehen, Wiedergabe und Konto", color = Tok.TextLow, fontSize = spx(16))
             }
-            // B-125: settings in five groups, each with a heading; 4 tiles per row (T-050b), then the footer with Reset all and Donate
-            @Composable
-            fun tileRows(indices: List<Int>) = indices.chunked(4).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-                    row.forEach { idx ->
-                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET) { last = idx; page = idx }
-                    }
-                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
+            // Search for settings (B-140). The header search pill is hidden on this tab (T-163), so there is one search here.
             Field(query, { query = it }, "Suche", Modifier.fillMaxWidth())
             val q = query.trim()
             if (q.isNotEmpty()) {
@@ -231,14 +224,35 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                     ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; page = h.page }
                 }
                 if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
-                tileRows(hits)
-            } else {
-                SettingsGroups.GROUPS.forEach { (heading, indices) ->
-                    SectionTitle(heading)
-                    tileRows(indices)
+                hits.chunked(5).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                        row.forEach { idx ->
+                            SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                        }
+                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
-                Spacer(Modifier.height(dpx(10)))
-                tileRows(SettingsGroups.FOOTER)
+            } else {
+                // T-161: one screen, no scrolling. One column per group (heading on top, up to 4 tiles below), then the footer row.
+                // Left/Right moves between groups, Up/Down inside a group (focus search by position).
+                Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                    SettingsGroups.GROUPS.forEach { (heading, indices) ->
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
+                            SectionTitle(heading)
+                            indices.forEach { idx ->
+                                SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; page = idx }
+                            }
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                    SettingsGroups.FOOTER.forEach { idx ->
+                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                    }
+                    // empty columns in between, so Donate stands alone at the right edge, under "System"
+                    repeat(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { Spacer(Modifier.weight(1f)) }
+                    SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; page = SettingsGroups.DONATE }
+                }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
@@ -308,7 +322,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
  * Focus is the white tile with dark ink, as on all other tiles (DESIGN.md 3).
  */
 @Composable
-private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean = false, onClick: () -> Unit) {
+private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "sc")
     val shape = RoundedCornerShape(DS.RadiusCard)
@@ -321,18 +335,18 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
-            .padding(horizontal = dpx(20)),
+            .padding(horizontal = dpx(if (compact) 14 else 20)),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dpx(16))
+        horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 12 else 16))
     ) {
-        Box(Modifier.size(dpx(48)).clip(CircleShape).background(if (f) DS.FocusInk.copy(alpha = .10f) else DS.Overlay2), contentAlignment = Alignment.Center) {
-            AppIcon(cat.icon, if (f) DS.FocusInk else if (danger) DS.Error else Accent1, size = dpx(28))
+        Box(Modifier.size(dpx(if (compact) 42 else 48)).clip(CircleShape).background(if (f) DS.FocusInk.copy(alpha = .10f) else DS.Overlay2), contentAlignment = Alignment.Center) {
+            AppIcon(cat.icon, if (f) DS.FocusInk else if (danger) DS.Error else Accent1, size = dpx(if (compact) 24 else 28))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(3))) {
-            Text(cat.title, color = ink, fontSize = spx(20), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(cat.sub, color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Tok.TextMid, fontSize = spx(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        AppIcon(AIcon.Right, ink, size = dpx(18))
+        if (!compact) AppIcon(AIcon.Right, ink, size = dpx(18))   // the grid is narrow: the tile itself shows it opens
     }
 }
 
@@ -844,22 +858,7 @@ private fun StoragePage(ctx: Context) {
 }
 
 @Composable
-private fun MenuPage(ctx: Context) {
-    Hint("Verschiebe Einträge mit den Pfeil-Knöpfen oder blende sie aus. Start und Einstellungen bleiben immer sichtbar.")
-    AppSettings.menuOrder.forEach { id ->
-        // key(id): the row (and the focus on its arrow) moves together with the entry, so the cursor follows it
-        androidx.compose.runtime.key(id) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(MENU_LABELS[id], color = if (id in AppSettings.menuHidden) Muted else Color.White,
-                    fontSize = 18.sp, modifier = Modifier.width(190.dp))
-                SmallPill("", icon = AIcon.Up) { AppSettings.moveMenu(ctx, id, -1) }
-                SmallPill("", icon = AIcon.Down) { AppSettings.moveMenu(ctx, id, 1) }
-                if (id != 0 && id != 5) { val hidden = id in AppSettings.menuHidden; SmallPill(if (hidden) "versteckt" else "sichtbar", icon = if (hidden) AIcon.EyeOff else AIcon.Eye) { AppSettings.toggleMenu(ctx, id) } }
-            }
-        }
-    }
-    PillButton("Standard-Reihenfolge wiederherstellen") { AppSettings.setMenuDefault(ctx) }
-}
+private fun MenuPage(ctx: Context) = MenuEditorPage(ctx)
 
 @Composable
 private fun PlayerPage(ctx: Context) {
@@ -974,27 +973,29 @@ private fun DesignPage(ctx: Context) {
             row.forEach { d ->
                 val a = Look.ACCENTS[d.accent.coerceIn(0, Look.ACCENTS.lastIndex)]
                 val on = Look.accentIdx == d.accent && Look.bgIdx == d.bg
-                ChoiceChip(d.name, on, listOf(col(a.fill), col(a.highlight)),
+                ThemeCard(d.name, col(Look.BGS[d.bg.coerceIn(0, Look.BGS.lastIndex)].bg), col(a.fill), col(a.highlight), on, Modifier.weight(1f),
                     onFocus = { hover(it, Lang.tr(d.name)) { DesignPreview.accent = d.accent; DesignPreview.bg = d.bg } }) { save(accent = d.accent, bg = d.bg) }
             }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
     Hint("Ein Klick stellt Farbe und Hintergrund passend ein. Darunter kannst du alles weiter von Hand ändern.")
     SectionTitle("Farbthema")
     val ids = Look.ACCENTS.indices.toList() + Look.CUSTOM
-    ids.chunked(2).forEach { row ->
+    ids.chunked(3).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { i ->
                 if (i == Look.CUSTOM) {
                     val c2 = if (Look.custom2 >= 0) Look.custom2 else Look.autoHighRgb()
-                    ChoiceChip("Eigene Farben", Look.accentIdx == i, listOf(col(Look.custom), col(c2)),
+                    ThemeCard("Eigene Farben", col(Look.BGS[Look.bgIdx.coerceIn(0, Look.BGS.lastIndex)].bg), col(Look.custom), col(c2), Look.accentIdx == i, Modifier.weight(1f),
                         onFocus = { hover(it, Lang.tr("Eigene Farben")) { DesignPreview.accent = i } }) { save(accent = i) }
                 } else {
                     val p = Look.ACCENTS[i]
-                    ChoiceChip(p.name, Look.accentIdx == i, listOf(col(p.fill), col(p.highlight)),
+                    ThemeCard(p.name, col(Look.BGS[Look.bgIdx.coerceIn(0, Look.BGS.lastIndex)].bg), col(p.fill), col(p.highlight), Look.accentIdx == i, Modifier.weight(1f),
                         onFocus = { hover(it, Lang.tr(p.name)) { DesignPreview.accent = i } }) { save(accent = i) }
                 }
             }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 
@@ -1033,13 +1034,15 @@ private fun DesignPage(ctx: Context) {
 
     }
     if (tab == 1) {
-    Look.BGS.indices.chunked(2).forEach { row ->
+    Look.BGS.indices.chunked(3).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { i ->
                 val b = Look.BGS[i]
-                ChoiceChip(b.name, Look.bgIdx == i, listOf(Color(0xFF000000.toInt() or b.surf2)),
+                val a = Look.ACCENTS[Look.accentIdx.coerceIn(0, Look.ACCENTS.lastIndex)]
+                ThemeCard(b.name, Color(0xFF000000.toInt() or b.bg), col(a.fill), col(a.highlight), Look.bgIdx == i, Modifier.weight(1f),
                     onFocus = { hover(it, Lang.tr(b.name)) { DesignPreview.bg = i } }) { save(bg = i) }
             }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 
@@ -1555,6 +1558,7 @@ private fun LivePage(ctx: Context) {
     SectionTitle("TV-Programm (EPG)")
     Text("Programm bei $xtream von ${counts.first} Sendern möglich", color = Muted, fontSize = 15.sp)
     Text("XMLTV: ${Xmltv.status}", color = Accent2, fontSize = 15.sp)
+    ToggleRow("Vorschau im TV-Guide", "OK auf einem Sender im TV-Guide zeigt ihn erst in einem kleinen Fenster ohne Ton, der Guide bleibt offen. Ein zweites OK öffnet den Sender im Vollbild. Braucht eine zweite Verbindung deines Anbieters und ist auf schwachen Geräten aus. Standard: aus.", LiveSettings.guidePreview) { LiveSettings.setGuidePreview(ctx, it) }
     ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
     ToggleRow("Sender-Qualitäten bündeln", "Derselbe Sender in 8K, 4K, FHD, HD und SD erscheint als eine Zeile. OK startet die beste Qualität, die anderen wählst du im Menü des Senders (OK gedrückt halten).", General.bundleLive) { General.setBundleLive(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")

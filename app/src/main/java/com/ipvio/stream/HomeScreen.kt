@@ -520,7 +520,8 @@ fun HomeScreen(
             // Round 20: the View button is gone (now in Settings > View), only bell and profile at the top right
             showView = false,
             // Without a big picture (no title images yet): the first tab is the target from the sidebar
-            firstIsContent = isVod && ready.isEmpty()
+            firstIsContent = isVod && ready.isEmpty(),
+            showSearch = tab != MenuLogic.SETTINGS
         )
     }
     // Tiles with real images from the own library (round 15): scene image of a top title per area,
@@ -880,20 +881,11 @@ fun HomeScreen(
                     when (tab) {
                         0 -> {
                             // Order and selection of the blocks: Settings > Customize home (HomeLayout)
-                            if (HomeEdit.active) item(key = "editTop") {
-                                Row(Modifier.padding(start = RowPadX + dpx(2), top = dpx(12)), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    PillButton("Fertig", light = true, icon = AIcon.Check) { HomeEdit.active = false }
-                                    Text("Bearbeiten: Über jeder Reihe kannst du sie verschieben oder ausblenden.", color = Muted, fontSize = 15.sp)
-                                }
-                            }
-                            if (HomeEdit.active) item(key = "ebhero") { HomeEditBar(ctx, "hero") }
                             if (ready.isNotEmpty() && HomeLayout.shown("hero")) item(key = "hero") { Hero(ready.toList(), heroH, true, onOpen, onPlayNow, header, { heroScroll(states[0]) }) { scope.launch { states[0].animateScrollToItem(0) } } }
                             else item(key = "top") { header(Modifier) }
                             val wl = wlVod
-                            for (blockId in BillboardLogic.homeOrder(HomeLayout.order, General.homeClassic)) {
+                            for (blockId in BillboardLogic.homeOrder(HomeLayout.order, General.homeClassic, General.homeTiles)) {
                                 if (blockId == "hero") continue
-                                val editing = HomeEdit.active
-                                if (editing) item(key = "eb$blockId") { HomeEditBar(ctx, blockId) }
                                 if (!HomeLayout.shown(blockId)) continue
                                 when (blockId) {
                                     "tiles" -> { item(key = "tiles") { QuickTiles(tiles) } }
@@ -936,7 +928,7 @@ fun HomeScreen(
                             // Build own home screen: entry at the end of the page
                             item(key = "editHome") {
                                 Row(Modifier.padding(start = RowPadX + dpx(2), top = dpx(24))) {
-                                    SmallPill("Startseite anpassen", icon = AIcon.Sliders) { HomeEdit.active = true; scope.launch { states[0].animateScrollToItem(0) } }
+                                    SmallPill("Startseite anpassen", icon = AIcon.Sliders) { SettingsNav.openPage = SettingsNav.HOME; onTab(MenuLogic.SETTINGS) }
                                 }
                             }
                             if (movies.isEmpty() && series.isEmpty()) {

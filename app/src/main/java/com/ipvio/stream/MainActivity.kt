@@ -138,6 +138,7 @@ class MainActivity : ComponentActivity() {
         RemoteNav.attach(this)   // T-160: the phone remote's keys go into this window only while it is in front
         // After standby or app switch set the window flag again in case the system dropped it
         ScreenAwake.apply()
+        PlaylistStore.retryUnreadable(this)   // T-175 (#255): a stored list copy that could not be read at the start
     }
 
     override fun onPause() {
@@ -291,6 +292,7 @@ private fun AppContent() {
     LaunchedEffect(browse) { browse?.let { StalkerMore.attach(ctx, it) } ?: StalkerMore.detach() }
     var cats by remember { mutableStateOf<CatReq?>(null) }
     var playing by remember { mutableStateOf<PlayReq?>(null) }
+    LaunchedEffect(playing != null) { AppUpdate.playbackActive = playing != null }   // T-175 (#255): no update window during playback
     var tab by remember { mutableStateOf(SettingsLogic.resolveStartTab(General.startTab, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList())) }
     // W-002: the start page is the movie or series area: open its categories as well
     LaunchedEffect(Unit) { if (General.vodCats && (tab == 1 || tab == 2)) AppNav.pendingVodCats = tab }
@@ -339,7 +341,8 @@ private fun AppContent() {
             // T-048b: the plan of this playlist (its own, otherwise the general one)
             val skip = !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), System.currentTimeMillis(), General.zone())
             val ok = PlaylistStore.load(ctx, u, false, skip, startup = true)
-            if (ok && !skip) PlaylistRefresh.markFor(ctx, u)
+            // T-172 (#233): a failed download with the stored list on screen must not count as today's refresh
+            if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)
             // Other playlists with their own plan that is due: in the background, after the first screens
             delay(StartupLogic.OTHER_PLAYLISTS_DELAY_MS)
             Calm.await()   // T-096
@@ -766,6 +769,12 @@ private fun AppContent() {
         if (ViewLive.active) ViewLivePanel(ctx, goTab = { goTab(it) }, closeCats = { cats = null; browse = null }) {
             ViewLive.active = false
             SettingsNav.openPage = 2
+            goTab(MenuLogic.SETTINGS)
+        }
+        // T-164: live preview of Customize home: bar at the bottom, the real home screen stays visible
+        if (HomeLive.active) HomeLivePanel(goTab = { goTab(it) }) {
+            HomeLive.active = false
+            SettingsNav.openPage = SettingsNav.HOME
             goTab(MenuLogic.SETTINGS)
         }
         // Genre detection in the background: unobtrusive at the top right, never in the player

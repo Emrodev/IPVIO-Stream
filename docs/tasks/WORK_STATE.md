@@ -1,6 +1,39 @@
 ## UPDATE 2026-12-09 - T-161 translations done (see `docs/tasks/HANDOFF-TRANSLATION.md`)
 
 T-153 texts translated into 13 languages, T-151 registration moved to `Lang.kt`, `DictT153Test` added. pre-release-check section 2 has no ERROR. Not compiled, tests not run, not device tested. Native review of ar, he, zh open. Details: `docs/tasks/T-161-translations-t151-t153.md`.
+## UPDATE 2026-12-09 (5) - T-164 Customize home live preview
+
+- Done: `HomeLive.kt` (bar with the real home screen behind), entry button on the page, MainActivity hook, register B-162, CHANGELOG, translation queue (1 key), task file. Branch `claude/settings-editors-tabs-grid` (PR 270).
+- Checks run: see the last report; not run: Gradle, JUnit, device.
+- Open: device test B-162; genre rows ("sg", "mg") cannot be scrolled to.
+
+## UPDATE 2026-12-09 (4) - fixes after maintainer feedback (branch `claude/settings-editors-tabs-grid`, PR 270)
+
+- Done: search for settings restored (it was removed by mistake; the header search pill at the top left of the Settings tab is hidden instead); tab bar tabs now side by side (they stacked: fillMaxWidth inside a wrapping Column); new setting `home_tiles` so the tile row can be switched on for the new home; View live bar restyled (tab bar, segmented choices, white "Fertig"); `BillboardLogicTest` case added.
+- Checks run: `behaviour-check.sh` (378 markers, 0 missing), `ui-check.sh` (0 over baseline). Not run: Gradle, JUnit, device.
+- Open: device test (B-126, B-140, B-160, B-161); a real-screen live preview for Customize home (only the miniature exists); picture cards on the View page; translation of 2 keys.
+
+## UPDATE 2026-12-09 (3) - T-163 settings tab bar, Menu editor, colour cards, search removed
+
+- Done: `SettingsTabBar` for all tabbed settings pages and the View page; `MenuEditor.kt` (Menu uses the pick-up editor + sidebar miniature); `ThemeCard.kt` (colour cards on Design and Color); search field and `SETTING_HITS` removed (B-140 removed, B-126 shortened); register B-161, CHANGELOG, translation queue (2 keys), task file.
+- Checks run: `behaviour-check.sh` (365 markers, 0 missing), `ui-check.sh` (0 over baseline). Not run: Gradle, JUnit, device; no Kotlin compiler here.
+- Open: device test of B-160 and B-161; picture cards on the View page (not built); T-161, T-162, T-163 are uncommitted (commit/push was denied by the permission check).
+
+## UPDATE 2026-12-09 (2) - T-162 home layout editor with live preview
+
+- Done: editor in `HomeLayout.kt` (pick up / move / drop, pill for visibility, live miniature), edit bars on the home screen removed, home button opens Settings, Boomer intro text; task file, register B-160, CHANGELOG, translation queue (3 new keys).
+- Checks run: `behaviour-check.sh` (0 missing), `ui-check.sh` (0 over baseline). Not run: Gradle, JUnit, device. No Kotlin compiler here, so syntax is unchecked.
+- Open: device test (B-160), translations of the 3 keys, `DictJ` entry "Direkt auf der Startseite bearbeiten" is now unused. T-161 and T-162 are uncommitted (commit was denied by the permission check).
+
+## UPDATE 2026-12-09 - T-161 settings overview grid
+
+- Done: overview is a 5-column grid (one column per group) plus a footer row; `SettingsCard(compact)`; test `SettingsGroupsTest`; register entry B-159; CHANGELOG line.
+- Checks run: `behaviour-check.sh` (359 markers, 0 missing), `ui-check.sh` (no new entries). Not run: Gradle build, JUnit, device.
+- Open: device check of title truncation and height (see `docs/tasks/T-161-settings-overview-grid.md`). Layout plan L1 (group spacing), L2 (`dpx`/`spx` in rows) and L3 (tabs on General) from the critique are not done. Nothing committed.
+
+## UPDATE 2026-12-09 - phone page fixes (branch claude/brave-albattani-fepkzo, on top of dev)
+
+Done, not device tested, not built: access code dialog (B-156), Sports Hub quick button, bottom bar on the Stalker page, Back via the view tree with dispatcher fallback (B-157), search filters sort/rating/year/category (B-158). Open: genre, country and language filters on the phone (items do not carry them; needs RemoteHub item fields); colour key popup on tap already exists in dev (T-160c), ask the maintainer to retest. Next: PR into `dev` after the maintainer's device test.
 
 ## UPDATE 2026-12-08 (4) – issue #231, task T-154
 
@@ -1171,3 +1204,25 @@ The full list with test steps is in `docs/tasks/WORK_STATE-history.md`, section 
 
 ## T-109 update (tiles, default on)
 - Done: step 2 as tiles sorted by entries, folder tiles (OK opens, OK held toggles), `choose_content` default on for fresh installs. Texts updated in `DictT109.kt`. Not device tested; CI build pending.
+
+## HANDOFF 2026-12-09 - issue batch (issues from the list, one session per issue)
+
+Rules kept: no push to `dev` or `main`, no PR, no comments or closing on GitHub. Each issue on `claude/issue-N` from `origin/dev`.
+
+| Issue | Outcome | Branch / commit | Task / entry |
+|---|---|---|---|
+| #241 | fixed (option A), not device tested | `claude/issue-241` 0cbf3bf | T-161, B-139 updated |
+| #242 | existing fix `734e174`, check only, to device test | `claude/issue-242` | not re-implemented |
+| #185 | analysis, waiting for a sample VOD line | `claude/issue-185` | T-162 |
+| #190 | plan only (approval needed) | `claude/issue-190` | T-163 |
+| #210 | implemented, not compiled, translations missing | `claude/issue-210` 59bb9a8 / 7eed389 | T-164, B-156 |
+| #211 | already on dev (ar-SA requested), no change | none | none |
+| #216 | fixed, not compiled | `claude/issue-216` c75ee24 | T-165, B-157 |
+| #217 | analysis, needs diagnostics log | `claude/issue-217` | T-166 |
+| #219 | analysis, decision needed (A/B/C) | `claude/issue-219` | T-167 |
+| #221 | plan, decided: option B, default off, no code before player plan approval | `claude/issue-221` | T-168 |
+
+Next IDs: T-169, B-158. Still open from the list: #226, #227, #232, #233, #239, #243, #246, #248, #255 (in this order). #241 and #242 wait for the maintainer's device test. Overlap check before the big test branch: `CHANGELOG.md` and `docs/BEHAVIOUR-REGISTER.md` are touched by every issue branch (conflicts expected there, not in code).
+## UPDATE - issue #241, task T-161 (branch `claude/issue-241` from `dev`)
+
+Option A implemented: `DetailScreen.kt` sets `FocusScrollMode.off` for the embedded detail too. CHANGELOG line, B-139 updated, `docs/tasks/T-161-issue-241-embedded-detail-jitter.md`. Checks: behaviour-check 359 markers, 0 missing; protected-check no change; ui-check no new deviation. Not compiled, not device tested. Next: maintainer device test of B-139 steps; issue stays open until the maintainer confirms.

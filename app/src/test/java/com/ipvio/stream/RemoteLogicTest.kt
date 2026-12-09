@@ -49,6 +49,43 @@ class RemoteLogicTest {
         }
     }
 
+    @Test fun page_asks_for_the_code_in_a_dialog_and_never_sends_a_request_without_one() {
+        for (li in listOf(0, 1, 9)) {
+            val p = RemoteLogic.page(li)
+            assertTrue("$li", p.contains("function ask(wrong)"))
+            assertTrue("$li", p.contains("return code?go():ask(false).then(go)"))
+            assertTrue("$li", p.contains("return ask(true).then(go)"))
+            assertTrue("$li", !p.contains("prompt(L.code)"))
+        }
+    }
+
+    @Test fun item_carries_genres_countries_and_language_only_when_known() {
+        assertEquals("{\"id\":\"x\",\"t\":\"T\",\"y\":0,\"q\":\"\",\"g\":\"\"}", RemoteLogic.item("x", "T", null, null, "", genres = emptyList(), lang = "de", langName = ""))
+        assertEquals(
+            "{\"id\":\"x\",\"t\":\"T\",\"y\":0,\"q\":\"\",\"g\":\"\",\"ge\":[\"Drama\",\"Action\"],\"co\":[\"US\"],\"lg\":\"de\",\"ln\":\"German\"}",
+            RemoteLogic.item("x", "T", null, null, "", genres = listOf("Drama", "Action"), countries = listOf("US"), lang = "de", langName = "German")
+        )
+    }
+
+    @Test fun page_has_the_sports_hub_button_and_search_filters() {
+        for (li in listOf(0, 1, 9)) {
+            val p = RemoteLogic.page(li)
+            assertTrue("$li", p.contains("data-key=\"sport\""))
+            assertTrue("$li", p.contains("function fBar(a)"))
+            assertTrue("$li", p.contains("function fOk(it)"))
+            assertTrue("$li", p.contains("F.ge&&") && p.contains("F.co&&") && p.contains("F.lg&&"))
+        }
+    }
+
+    @Test fun classic_page_gets_the_bottom_bar_of_the_phone_page() {
+        val html = RemoteLogic.withNav(1, "<html><head><style>b{}</style></head><body>x</body></html>")
+        assertTrue(html.contains("<nav id=\"nav\">"))
+        assertTrue(html.contains("data-p=\"r\""))
+        assertTrue(html.contains("data-p=\"u\" aria-current=\"page\""))
+        assertTrue(html.indexOf("<nav") < html.indexOf("</body>"))
+        assertTrue(html.contains("Setup"))
+    }
+
     @Test fun page_has_settings_and_sport_calls_issues_17_to_21() {
         for (li in listOf(0, 1, 9)) {
             val p = RemoteLogic.page(li)
@@ -118,6 +155,22 @@ class RemoteLogicTest {
         // "Search" is no colour key action any more; every simple action is offered
         assertTrue(ColourKeyLogic.Action.of("search") == null)
         for (a in ColourKeyLogic.SIMPLE) assertTrue(a.id, p.contains("'" + a.id + "'"))
+    }
+
+    @Test fun page_opens_the_assign_popup_on_a_plain_press_and_ignores_the_tap_that_opened_it() {
+        val p = RemoteLogic.page(1)
+        // a press before the bindings are loaded loads them first, then decides (assign popup or key)
+        assertTrue(p.contains("function fireCol(k,hold){if(!CK){ckeys().then("))
+        // the click that follows the tap must not close the popup it just opened
+        assertTrue(p.contains("Date.now()-shAt>400"))
+    }
+
+    @Test fun page_shows_the_hold_function_under_every_colour_key() {
+        val p = RemoteLogic.page(1)
+        assertTrue(p.contains("L.hold+': '+(h||'–')"))
+        // the now-playing card comes after the colour keys, directly before the skip buttons
+        assertTrue(p.indexOf("class=\"ck\"") < p.indexOf("id=\"nowc\""))
+        assertTrue(p.indexOf("id=\"nowc\"") < p.indexOf("id=\"btns\""))
     }
 
     @Test fun game_json() {

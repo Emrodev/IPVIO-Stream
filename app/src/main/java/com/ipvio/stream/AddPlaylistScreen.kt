@@ -504,7 +504,7 @@ private enum class PhoneHelp { BACKUP, PLAYLIST }
 
 /** Eye inside the password field (DESIGN.md 4.1): shows or hides the password. Focus is a white round fill. */
 @Composable
-private fun EyeToggle(shown: Boolean, onClick: () -> Unit) {
+internal fun EyeToggle(shown: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     Box(
         Modifier.size(40.dp).clip(CircleShape).background(if (f) DS.FocusFill else Color.Transparent)

@@ -88,10 +88,23 @@ class UpdateLogicTest {
     }
 
     @Test fun pflicht_update() {
-        assertTrue(UpdateLogic.isRequired(4, 0, true))
-        assertTrue(UpdateLogic.isRequired(2, 3, false))
-        assertFalse(UpdateLogic.isRequired(3, 3, false))
-        assertFalse(UpdateLogic.isRequired(2, 0, false))
+        assertTrue(UpdateLogic.isRequired(4, 0, true, honour = true))
+        assertTrue(UpdateLogic.isRequired(2, 3, false, honour = true))
+        assertFalse(UpdateLogic.isRequired(3, 3, false, honour = true))
+        assertFalse(UpdateLogic.isRequired(2, 0, false, honour = true))
+    }
+
+    @Test fun updatesAreOptionalByDefault() {
+        assertFalse(UpdateLogic.HONOUR_REQUIRED)
+        assertFalse(UpdateLogic.isRequired(4, 0, true))
+        assertFalse(UpdateLogic.isRequired(2, 3, false))
+    }
+
+    @Test fun updateWindowWaitsForPlayback() {
+        assertTrue(UpdateLogic.promptVisible(available = true, dismissed = false, playing = false))
+        assertFalse(UpdateLogic.promptVisible(available = true, dismissed = false, playing = true))
+        assertFalse(UpdateLogic.promptVisible(available = true, dismissed = true, playing = false))
+        assertFalse(UpdateLogic.promptVisible(available = false, dismissed = false, playing = false))
     }
 
     @Test fun apk_version() {

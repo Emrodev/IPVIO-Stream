@@ -54,6 +54,8 @@ object AppUpdate {
 
     /** "Später" tapped in the start dialog: stays hidden until the app is started again. */
     var promptDismissed by mutableStateOf(false)
+    /** T-175 (#255): true while a channel, movie or episode is open in the player; the start dialog waits until it is closed. */
+    var playbackActive by mutableStateOf(false)
 
     private fun prefs(c: Context) = c.getSharedPreferences("ipvio_upd", Context.MODE_PRIVATE)
     fun url(c: Context) = prefs(c).getString("url", "").orEmpty().ifBlank { DEFAULT_URL }
