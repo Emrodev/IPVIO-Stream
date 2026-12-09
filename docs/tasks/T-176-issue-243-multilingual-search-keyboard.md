@@ -1,4 +1,4 @@
-# T-174: More keyboard languages in the search keyboard (issue #243)
+# T-176: More keyboard languages in the search keyboard (issue #243)
 
 **Status:** analysed, plan only. A new keyboard layout is visible to existing users and adds UI texts (CLAUDE.md section 6). Waiting for approval and the layout decision below.
 **Issue:** #243, "Multilingual Keyboard Support for TV Box Search". The reporter's screenshot suggests Arabic (the issue itself does not say which languages; the screenshot was not read here).
@@ -24,7 +24,7 @@ Users of non-Latin languages can type with the app keyboard, or are pointed to t
 
 ## Affected files (for A or C)
 
-- `SearchScreen.kt` (`SearchKeyboard`, `KB_*`), a new `SearchKeyboardLogic.kt` (layers), a test in `app/src/test/java/com/ipvio/stream/`, `DictT174.kt` + `Lang.kt` registration for the layer-switch label, `docs/BEHAVIOUR-REGISTER.md`, `CHANGELOG.md`.
+- `SearchScreen.kt` (`SearchKeyboard`, `KB_*`), a new `SearchKeyboardLogic.kt` (layers), a test in `app/src/test/java/com/ipvio/stream/`, `DictT176.kt` + `Lang.kt` registration for the layer-switch label, `docs/BEHAVIOUR-REGISTER.md`, `CHANGELOG.md`.
 - Not touched: stored search history, search index files, the TV guide and channel keyboards (separate task if wanted).
 
 ## Risks
