@@ -20,4 +20,4 @@ Past shows (catch-up) without first opening a channel in the player: channels wi
 - Channels without programme data show "Kein Programm bekannt".
 
 ## Tests
-`ArchiveLogicTest`, `CoreLogicTest`; manual steps in B-175. Gradle not run.
+`ArchiveLogicTest`, `CoreLogicTest`; manual steps in B-179. Gradle not run.

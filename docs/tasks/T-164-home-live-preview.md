@@ -1,5 +1,7 @@
 # T-164 – Customize home: live preview with the real home screen
 
+> **Removed again in T-168 (9 Dec 2026).** The live preview did not work well.
+
 Status: **IMPLEMENTED (9 Dec 2026), not compiled, not device tested.** Requested by the maintainer after PR 270 (T-162 has only the miniature).
 
 ## Change

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -175,6 +176,7 @@ internal fun BlockLayoutPage(ctx: Context, layout: BlockLayout, intro: String) {
 }
 
 /** One row of the editor. The row itself is the grab handle; the pill at the right shows and switches visibility. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun BlockRow(
     number: Int, title: String, on: Boolean, grabbed: Boolean, mobile: Boolean, canGrab: Boolean, canHide: Boolean, note: String?,
@@ -182,12 +184,15 @@ internal fun BlockRow(
 ) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)
+    // T-168: a picked-up row stays in view while it moves: the page scrolls with it (after the new position is laid out)
+    val follow = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(number, grabbed) { if (grabbed) { androidx.compose.runtime.withFrameNanos { }; follow.bringIntoView() } }
     // Picked up = accent fill; plain focus = white fill (DESIGN.md 3)
     val bg = if (grabbed) Accent1 else if (f) DS.FocusFill else if (on) DS.Overlay1 else Color.Transparent
     val ink = if (grabbed || f) DS.FocusInk else if (on) Color.White else Muted
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            Modifier.weight(1f).height(46.dp).clip(shape).background(bg)
+            Modifier.weight(1f).height(46.dp).bringIntoViewRequester(follow).clip(shape).background(bg)
                 .border(DS.Line, if (grabbed) Accent1 else if (f) DS.FocusFill else DS.Hairline, shape)
                 .onFocusChanged { f = it.isFocused; onFocus(it.isFocused) }
                 // While a row is picked up, Up and Down move it and nothing else (the page does not scroll to another control)
@@ -257,9 +262,6 @@ private fun BlockPreview(layout: BlockLayout, activeId: String?, modifier: Modif
 /** Settings page „Startseite anpassen“. */
 @Composable
 internal fun HomeLayoutPage(ctx: Context) {
-    // T-164: the real home screen with a bar at the bottom (as in Settings > View)
-    PillButton("Live-Vorschau starten", light = true, icon = AIcon.Play) { HomeLive.active = true }
-    Hint("Zeigt die echte App mit deinen Titeln; die Einstellungen erscheinen in einer schmalen Leiste unten. Ein Klick auf eine Auswahl wirkt sofort.")
     BlockLayoutPage(
         ctx, HomeLayout,
         "Schalte Reihen und Widgets der Startseite ein oder aus und lege ihre Reihenfolge fest. Die Änderung gilt sofort."
