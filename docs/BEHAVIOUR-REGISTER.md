@@ -1401,6 +1401,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `GuidePreviewLogic.onOk(previewOn, previewItem?.id, ch.id, curId)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `fun setGuidePreview(` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
 - Marker: `startDelayMs: Long = BillboardLogic.LIVE_PREVIEW_DELAY_MS` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Marker: `LiveSettings.setGuidePreview(ctx, on)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Also in the gear popup of the TV guide: a row "Preview in the TV guide" with the pill "On" / "Off" switches the same setting; switching it off closes a running preview.
 - Test steps (**not device tested**, a normal TV box and a weak one with 2 GB): 1. Settings > Live TV: the switch is off. 2. Off: in the TV guide OK on a channel opens it full screen as before. 3. Turn it on. Open the guide (Right in the player), OK on another channel: a muted preview appears top right, the guide stays open, the running channel keeps its picture and sound. 4. OK on a third channel: the preview switches. 5. OK on the previewed channel: it opens full screen. 6. With a provider that allows one connection only: check that the running channel is not cut off when the preview starts (known risk). 7. Weak device profile: no preview, OK opens at once. 8. Back closes the guide and the preview.
 - Status: not device tested. Not compiled with Gradle. Limits: only the guide of the player (the channel list of Live TV follows later); the preview has no sound.
 ### B-162 Customize home: live preview with the real home screen (T-164)

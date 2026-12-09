@@ -285,6 +285,15 @@ fun Guide(
                                         Text("Vergangene Sendungen", color = Color.White, fontSize = 15.sp)
                                         SmallPill(if (GuidePrefs.hidePast) "Ausblenden" else "Abdunkeln", compact = true) { GuidePrefs.hidePast = !GuidePrefs.hidePast; GuidePrefs.save(ctx) }
                                     }
+                                    // T-168 (#221): the same switch as Settings > Live TV; turning it off closes a running preview
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                        Text("Vorschau im TV-Guide", color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                                        SmallPill(if (LiveSettings.guidePreview) "An" else "Aus", compact = true) {
+                                            val on = !LiveSettings.guidePreview
+                                            LiveSettings.setGuidePreview(ctx, on)
+                                            if (!on) { LivePreviewHub.stopNow(); previewItem = null }
+                                        }
+                                    }
                                     Text("Zurück: Sendung, Sender, Kategorie, dann schließen", color = Muted, fontSize = 13.sp)
                                     Text("Jetzt ${hhmm(nowSec)} · Zeitzone ${epgZone().id} (änderbar unter Einstellungen > Sprache & Region)", color = Muted, fontSize = 13.sp)
                                 }
