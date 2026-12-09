@@ -81,7 +81,7 @@ object RemoteConfig {
         val r = fetch(s)
         if (r !is RemoteConfigLogic.Result.Ok) {
             Diag.note("Login file could not be used (" + (r as RemoteConfigLogic.Result.Bad).reason + "); the stored playlist stays")
-            PlaylistStore.refreshError = MSG_UNREADABLE
+            PlaylistStore.reportRefreshError(MSG_UNREADABLE)
             return false
         }
         val newUrl = RemoteConfigLogic.changedAddress(playlistUrl, r.login) ?: return false
@@ -90,7 +90,7 @@ object RemoteConfig {
         val err = PlaylistStore.replaceAddress(c, i, newUrl)
         if (err != null) {
             Diag.note("Login from the file was not accepted; the stored playlist stays")
-            PlaylistStore.refreshError = MSG_UNREADABLE
+            PlaylistStore.reportRefreshError(MSG_UNREADABLE)
             return false
         }
         Diag.note("Login of the playlist was renewed from the login file")
