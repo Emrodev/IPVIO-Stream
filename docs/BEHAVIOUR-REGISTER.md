@@ -1275,7 +1275,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `private fun BlockPreview(` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
 - Marker: `BackHandler(enabled = grabbed != null) { grabbed = null }` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
 - Marker: `SettingsNav.openPage = SettingsNav.HOME; onTab(MenuLogic.SETTINGS)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Test steps: Settings > Startseite anpassen: focus a row, press OK (accent fill), Up/Down a few times: the row moves and keeps the focus, the miniature changes; OK drops it. Pick up a row and press Back: it is dropped, the page stays. Right on a row reaches the pill; OK hides it, the miniature loses the row. Leave and open the home screen: the order matches. At the end of the home screen the button "Startseite anpassen" opens this page; Back returns to the overview. Boomer Mode: same editor. Reset restores the default order.
+- Marker: `bringIntoViewRequester(follow)` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
+- Test steps: Settings > Startseite anpassen: focus a row, press OK (accent fill), Up/Down a few times (also past the visible edge of the screen): the row moves, keeps the focus and the page scrolls with it, so the row is always in view; the miniature changes; OK drops it. Pick up a row and press Back: it is dropped, the page stays. Right on a row reaches the pill; OK hides it, the miniature loses the row. Leave and open the home screen: the order matches. At the end of the home screen the button "Startseite anpassen" opens this page; Back returns to the overview. Boomer Mode: same editor. Reset restores the default order.
 - Status: not device tested.
 
 ### B-161 Settings: tab bar, Menu editor, colour cards, no search field (T-163)
@@ -1407,15 +1408,6 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `GuideNowLogic.categoryFor(` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Test steps (**not device tested**, a normal TV box and a weak one with 2 GB): 1. Settings > Live TV: the switch is off. 2. Off: in the TV guide OK on a channel opens it full screen as before. 3. Turn it on. Open the guide (Right in the player), OK on another channel: a muted preview appears top right, the guide stays open, the running channel keeps its picture and sound. 4. OK on a third channel: the preview switches. 5. OK on the previewed channel: it opens full screen. 6. With a provider that allows one connection only: check that the running channel is not cut off when the preview starts (known risk). 7. Weak device profile: no preview, OK opens at once. 8. Back closes the guide and the preview.
 - Status: not device tested. Not compiled with Gradle. Limits: only the guide of the player (the channel list of Live TV follows later); the preview has no sound.
-### B-162 Customize home: live preview with the real home screen (T-164)
-
-- Expected: Settings > Startseite anpassen has "Live-Vorschau starten". It shows the real home screen with a slim bar at the bottom (or top): all rows side by side in their order (left = top of the screen). OK picks a row up (accent fill), Left/Right moves it, OK drops it; the home screen behind follows and scrolls to the row. "Ausblenden"/"Einblenden" shows or hides the focused row, "Leiste nach oben/unten" moves the bar, "Fertig" returns to Settings > Startseite anpassen. Back drops a picked-up row first, then closes the bar.
-- Marker: `fun HomeLivePanel(` in `app/src/main/java/com/ipvio/stream/HomeLive.kt`
-- Marker: `if (HomeLive.active) HomeLivePanel(` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
-- Marker: `HomeLive.active = true` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
-- Test steps: Settings > Startseite anpassen > "Live-Vorschau starten": the home screen shows with the bar. Focus a row chip: the home screen scrolls to it. Press OK on a chip, then Left/Right: the row moves on the home screen and the chip keeps the focus; OK drops it. Hide a row with "Ausblenden": it disappears behind; "Einblenden" brings it back. Back while a row is picked up: it is dropped, the bar stays; Back again closes the bar. "Fertig": the Settings page is shown. Rows without content (for example Continue watching with no history) show no change behind.
-- Status: not device tested.
-
 ### B-180 Settings tab bar: one row, returns to the chosen tab (T-167)
 
 - Expected: all tabs of a settings page sit in one row that scrolls sideways; Left/Right reaches every tab (for example Source & Quality on the Player page). When the focus goes up from the page into the tab bar it lands on the tab that is open, not on the nearest one.
@@ -1423,6 +1415,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `horizontalScroll(rememberScrollState())` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
 - Test steps: Settings > Player: all six tabs are in one row; Right from the first tab reaches the last one, the row scrolls. Open "Zusatzbild" (Extra picture), go down into its settings, press Up: the focus is on "Zusatzbild", not on the tab above the focused row. Same on Storage, Design and Color, Genres and Categories, Sports Hub. View page (tabs switch on focus) still switches when you move along the tabs.
 ### B-177 Phone remote: colour key popup on a plain press (T-165)
+### B-163 Phone remote: colour key popup on a plain press (T-165)
 ### B-175 Phone remote: colour key popup on a plain press (T-165)
 
 - Expected: on the Remote tab of the phone page a plain tap on an unassigned colour key opens the popup with "Jetzt zuweisen" at once (not only on hold). A tap on an assigned key sends it. The popup is not closed by the click that follows the tap.
@@ -1440,7 +1433,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: open the phone page, Remote tab: the order is as above, nothing is cut off on a narrow phone. Assign a hold function to a colour key on the Color keys page: the key shows it under its name. Tap and hold a colour key, tap the skip buttons and Stop: they work as before.
 - Status: not device tested.
 
-### B-175 Archive page in the sidebar (T-178)
+### B-179 Archive page in the sidebar (T-178)
 
 - Expected: the sidebar has an entry "Archiv" (hidden at first, also for existing installs; Settings > Menu shows it). The page lists the channels that offer a catch-up archive (with how many days), a row of days (Today, Yesterday, dates; newest first) and the past shows of the chosen day. The channel on the left follows the focus after a short pause; Right or OK goes to the shows; Up from the shows reaches the days. The description of the focused show is at the bottom. OK on a show opens the player on that channel and plays the show from the archive (the player's archive controls and "Next/Previous show" work as before). Without any archive channel an explanation is shown. Nothing is stored; the stored menu order and hidden list only gain the id 12 (hidden).
 - Marker: `fun ArchivePage(` in `app/src/main/java/com/ipvio/stream/ArchivePage.kt`

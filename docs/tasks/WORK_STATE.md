@@ -1,3 +1,6 @@
+## UPDATE 2026-12-09 (6) - T-168 live preview removed, picked-up row stays in view
+
+- Done: `HomeLive.kt` and its hook removed (maintainer request), B-162 removed from the register; `BlockRow` scrolls the page with a picked-up row. Branch `claude/remove-home-live-follow`. Not run: Gradle, JUnit, device.
 ## UPDATE 2026-12-09 (7) - T-178 Archive page
 
 - Done: archive page, menu id 12 (hidden), player entry, tests, docs (register B-175, CHANGELOG, translation queue). Branch `claude/archive-page`. Not run: Gradle, JUnit, device.
