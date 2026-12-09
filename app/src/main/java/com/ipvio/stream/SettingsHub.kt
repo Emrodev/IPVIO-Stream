@@ -1544,6 +1544,7 @@ private fun LanguageFilterSection(ctx: Context) {
 @Composable
 private fun LivePage(ctx: Context) {
     var url by remember { mutableStateOf(Xmltv.customUrl(ctx)) }
+    remember { Xmltv.loadSettings(ctx) }   // T-153
     val all = PlaylistStore.channels
     val chCount = Xmltv.channelCount
     val counts by produceState(0 to 0, all, chCount) {
@@ -1569,6 +1570,14 @@ private fun LivePage(ctx: Context) {
         // T-093: a reload by hand always downloads the guide again (the stored copy is skipped)
         PillButton("Neu laden") { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
     }
+    // T-153: own guide as fallback or first, guide logos, own choice per channel
+    Hint("Mehrere eigene XMLTV-Adressen: mit Leerzeichen trennen.")
+    ToggleRow("Eigenen TV-Guide zuerst verwenden", "Aus: das Programm des Anbieters zuerst, dein TV-Guide füllt nur die Lücken. An: dein TV-Guide zuerst.", Xmltv.ownFirst) {
+        Xmltv.setOwnFirst(ctx, it)
+        Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
+    }
+    ToggleRow("Logos aus dem TV-Guide bevorzugen", "Aus: Logos aus dem TV-Guide nur für Sender ohne eigenes Logo. An: immer das Logo aus dem TV-Guide, wenn es eines gibt.", Xmltv.preferGuideLogos) { Xmltv.setPreferGuideLogos(ctx, it) }
+    Hint("Falsches oder fehlendes Programm? Auf dem Sender OK gedrückt halten > „TV-Guide wählen …“ und den passenden Sender aus dem TV-Guide auswählen, auch wenn der Name anders ist.")
     Spacer(Modifier.height(4.dp))
     Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = 17.sp)
     Hint("Sender als Favorit: auf dem Sender OK gedrückt halten > „Zu Favoriten“. Kategorie als Favorit: auf der Kategorie OK gedrückt halten.")

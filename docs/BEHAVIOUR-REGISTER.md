@@ -1152,6 +1152,17 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun loadT151Texts()` in `app/src/main/java/com/ipvio/stream/DictT151.kt`
 - Test steps (**not device tested**): 1. With a favourite team playing, open its game in the Sports Hub: press "Hinweise zu diesem Spiel: Aus"; the goal and start alerts for that game do not appear. 2. Press it again: the alerts come back. 3. Mute a favourite team from its game page: its games give no alerts; another favourite's game still does. 4. Settings > Sports Hub, alerts section: the muted game and team are listed under "Stummgeschaltet"; switch one on: it disappears from the list and its alerts return. 5. Restart the app: the muted items are still muted. 6. Turn "Hinweise bei Spielen deiner Teams" off and on: the muted items stay muted.
 - Status: not device tested. Logic covered by `SportAlertMuteLogicTest` (not run here, no Kotlin compiler in this environment). The new texts are translated into all 15 app languages in `DictT151.kt` (T-151); the translations still need a native speaker's review (queue D3).
+
+### B-144 Own TV guide: guide logos, fallback order and manual channel choice (T-153)
+
+- Expected: a live channel without a logo shows the logo of its TV guide channel (`<icon>`); with "Prefer logos from the TV guide" on, the guide logo replaces the playlist logo. The own XMLTV addresses fill the gaps of the playlist's guide, or come first with "Use my own TV guide first". Hold OK on a channel > "Choose TV guide …" ties the channel to any guide channel ("Automatic" = as before, "No TV guide" = no XMLTV program). A manual choice wins over tvg-id and name matching and survives a restart and a backup.
+- Marker: `EpgOverrideLogic.resolve(manual[i.id]` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `EpgPicker.open(item, variants)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `EpgPickerHost()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `ChannelLogo(Xmltv.logoFor(item)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**): 1. Settings > Live TV: enter an XMLTV address with channel icons, "Save & load": channels without a logo get the guide logo. 2. Hold OK on a channel > "Choose TV guide …", pick a differently named guide channel: after the reload the channel shows that program. 3. "No TV guide", then "Automatic". 4. Restart: the choice is kept.
+- Status: not device tested. Not compiled with Gradle.
+
 ### B-145 Live TV: HLS channels without IDR frames start playing (T-152)
 
 - Expected: a live HLS channel whose segments contain no IDR frame (open GOP, typical for relayed broadcast channels) shows a picture and sound within a few seconds, like any other channel. Archive playback (catch-up) of such a channel also starts. Streams with IDR frames start as before.
