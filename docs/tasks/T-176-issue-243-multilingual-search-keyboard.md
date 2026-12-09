@@ -1,6 +1,6 @@
 # T-176: More keyboard languages in the search keyboard (issue #243)
 
-**Status:** analysed, plan only. A new keyboard layout is visible to existing users and adds UI texts (CLAUDE.md section 6). Waiting for approval and the layout decision below.
+**Status:** option C (Arabic first) approved by the maintainer and implemented (not compiled, not device tested). Earlier: analysed, plan only. A new keyboard layout is visible to existing users and adds UI texts (CLAUDE.md section 6). Waiting for approval and the layout decision below.
 **Issue:** #243, "Multilingual Keyboard Support for TV Box Search". The reporter's screenshot suggests Arabic (the issue itself does not say which languages; the screenshot was not read here).
 **Behaviour entries:** none yet; one new entry with the decision.
 
@@ -47,3 +47,11 @@ Users of non-Latin languages can type with the app keyboard, or are pointed to t
 ## Test results
 
 Code read only. No build, no JVM test, no device test.
+
+## Implementation (option C)
+
+- `KeyboardLayersLogic.kt` (new, no Android imports): layers per language (`ar`: Arabic, Latin, special; others: Latin, special), next layer, key label, `ARABIC_ROWS` (3 x 11). `KeyboardLayersLogicTest.kt`: 5 tests, not run.
+- `SearchScreen.kt`: `SearchKeyboard` and `SketchKeyboard` use a layer state instead of the `special` flag; the layer key shows the next layer's name. For languages other than Arabic the behaviour is the same as before.
+- No new UI text: the key labels are "ع", "abc", "äöü" (letter names). So no `DictT176` and no translation work.
+- Checked in the code: `SearchIndex.norm` (NFD, marks removed) folds أ إ آ to ا and ؤ ئ to و ي, so those are not needed on the keyboard; ة, ى, ء stay separate letters. Search matching of Arabic titles itself is unverified on a device.
+- Open: the TV guide and channel searches share `SearchKeyboard` and get the layer too (open question 3 answered by the shared code). Other scripts (Hebrew, Cyrillic, Greek) are not added. Rows of 11 keys are narrower than the digit row (unverified how it looks on a TV).

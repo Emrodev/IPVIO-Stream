@@ -1280,3 +1280,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `function fOk(it)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Marker: `fun genres(i: Item): List<String>` in `app/src/main/java/com/ipvio/stream/RemoteBrowse.kt`
 - Test steps (**not device tested**): 1. Search "the" in Movies. 2. Sort "Top rated", rating "7+", year "2010-2019", a category: the list shrinks accordingly. 3. Genre, Country and Language choices appear and narrow the list like the same filters on the TV. 4. "Reset filters": the full list returns. 5. Live TV: sort and category only.
+
+### B-164 Search keyboard: Arabic letters when the app language is Arabic (T-176, issue #243)
+
+- Expected: with the app language Arabic, the app's own search keyboard starts with an Arabic letter layer (three rows of 11, mirrored by the right-to-left layout so the first letter of a row is at the right). The layer key (bottom row) steps Arabic > Latin > special letters > Arabic and shows the name of the next layer: "ع", "abc" or "äöü". With every other app language the keyboard is as before: QWERTY first, the layer key switches between letters and special letters. Digits, symbols, space, phone input, voice and "Clear all" are unchanged. The TV guide and channel searches use the same keyboard and get the layer too. Hamza forms of alef (أ إ آ) are not on the keyboard because the search folds them to alef.
+- Marker: `KeyboardLayersLogic.initial(Lang.code())` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val ARABIC_ROWS = listOf(` in `app/src/main/java/com/ipvio/stream/KeyboardLayersLogic.kt`
+- Test steps (**not device tested**): 1. App language Arabic: Search shows Arabic letters. Typing letters finds Arabic titles. 2. Layer key: Arabic > "abc" layer (QWERTY) > "äöü" layer > Arabic. 3. Typing ا finds titles with أ, إ or آ. 4. D-pad: Left and Right follow the visual order of a mirrored row; Right at the end of a row still reaches the results. 5. Another app language (for example English): the keyboard looks and works as before. 6. TV guide search and channel search keyboards.
+- Status: not device tested. Not compiled with Gradle.
