@@ -425,7 +425,7 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         }
     }
 
-    private class Reply(val status: Int, val body: ByteArray, val type: String = "text/html; charset=utf-8", val extra: String = "")
+    private class Reply(val status: Int, val body: ByteArray, val type: String = "text/html; charset=utf-8", val extra: String = "", val img: String = IMG_DEFAULT)
 
     private fun html(status: Int, s: String) = Reply(status, s.toByteArray(Charsets.UTF_8))
 
@@ -623,7 +623,8 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                     else -> html(c, PhoneImportLogic.message(li, "lock"))
                 }
             }
-            "GET /r" -> if (api != null) html(200, RemoteLogic.page(li)) else html(404, PhoneImportLogic.message(li, "bad"))
+            // T-160d: the remote page shows posters, which the phone loads straight from TMDB or the provider
+            "GET /r" -> if (api != null) Reply(200, RemoteLogic.page(li).toByteArray(Charsets.UTF_8), img = IMG_REMOTE) else html(404, PhoneImportLogic.message(li, "bad"))
             else -> {
                 val a = api
                 if (h.method == "GET" && a != null && h.path.startsWith("/api/")) {
@@ -643,13 +644,18 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         val out = s.getOutputStream()
         val reason = when (r.status) { 200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; 404 -> "Not Found"; 413 -> "Payload Too Large"; 429 -> "Too Many Requests"; else -> "Error" }
         out.write(("HTTP/1.1 ${r.status} $reason\r\nContent-Type: ${r.type}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n" +
-            "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; img-src data:; frame-ancestors 'none'\r\n" +
+            "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; img-src ${r.img}; frame-ancestors 'none'\r\n" +
             r.extra + "Content-Length: ${r.body.size}\r\nConnection: close\r\n\r\n").toByteArray())
         out.write(r.body)
         out.flush()
     }
 
     companion object {
+        /** Image sources of the pages (CSP img-src): embedded images only. */
+        private const val IMG_DEFAULT = "data:"
+        /** T-160d: the remote page also loads posters over the network (images only; scripts stay inline-only). */
+        private const val IMG_REMOTE = "data: http: https:"
+
         /** Largest uploadable playlist file. */
         const val MAX_UPLOAD = 400L * 1024 * 1024
 

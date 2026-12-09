@@ -145,6 +145,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     var hot by remember { mutableStateOf(sel) }
     LaunchedEffect(sel) { if (hot != sel) hot = sel }   // other places set [sel] directly (menus, new list, search)
     LaunchedEffect(hot) { if (hot != sel) { kotlinx.coroutines.delay(CAT_REST_MS); sel = hot } }
+    // T-160c: a colour key (remote or phone) opens one Live TV category; consumed once
+    LaunchedEffect(AppNav.liveSel) { AppNav.liveSel?.let { k -> AppNav.liveSel = null; hot = k; sel = k } }
     HiddenCats.init(ctx)
     CatOrder.init(ctx)
     // Channel name search ("SEARCH" entry): text is kept while the tab is open

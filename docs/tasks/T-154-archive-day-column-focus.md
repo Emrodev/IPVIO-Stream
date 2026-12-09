@@ -1,7 +1,7 @@
 # T-154 – Archive panel: the Day column cannot be reached with the D-pad (issue #231)
 
 Status: implemented, approved by the maintainer (player file), not compiled, not device tested.
-Numbering: T-153 and B-146 are used by PR #253 (not yet in `dev`). This task takes the next IDs.
+Numbering: T-153 and B-146 were used by #253 (now in `dev`). B-147 is taken in `dev` by T-157 (#209), so this task uses T-154 and B-154.
 
 ## Goal
 
@@ -37,4 +37,4 @@ Unchanged: playback, archive URLs, `Catchup`, EPG loading, stored data, routes.
 
 ## Device test steps
 
-See B-147 in `docs/BEHAVIOUR-REGISTER.md`.
+See B-154 in `docs/BEHAVIOUR-REGISTER.md`.
