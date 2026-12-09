@@ -294,6 +294,7 @@ fun Guide(
                                             if (!on) { LivePreviewHub.stopNow(); previewItem = null }
                                         }
                                     }
+                                    if (DevicePerf.reduceVisuals) Text("Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein).", color = Muted, fontSize = 13.sp)
                                     Text("Zurück: Sendung, Sender, Kategorie, dann schließen", color = Muted, fontSize = 13.sp)
                                     Text("Jetzt ${hhmm(nowSec)} · Zeitzone ${epgZone().id} (änderbar unter Einstellungen > Sprache & Region)", color = Muted, fontSize = 13.sp)
                                 }
