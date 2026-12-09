@@ -1119,6 +1119,15 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
 - Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
 
+### B-156 Live TV start channel: a fixed channel starts at every app start (issue #210, T-164)
+
+- Expected: Settings > Start page > "Start channel" lists "None" and all live channels. A picked channel starts at every app start, before the last watched channel ("Play last channel on start"). "None" keeps the old behaviour. A picked channel that is no longer in the playlist is ignored and the old rule applies.
+- Marker: `val fixed = if (playing == null) StartChannelLogic.pick(General.startChannelId, all) else null` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `fun setStartChannel(c: Context, id: String)` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `SelectRow("Startkanal"` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV): 1. Settings > Start page: pick "Channel X". Close the app (Back twice), start it again: Live TV plays Channel X. 2. Watch another channel, restart: Channel X still plays. 3. Pick "None": the last watched channel plays again. 4. Remove Channel X from the playlist, restart: no error, the last watched channel plays.
+- Status: not device tested. Code and JVM test (`StartChannelLogicTest`) written, not compiled or run here. Texts not translated yet.
+
 ### B-141 TV banner and launcher icon: centred loading-screen mark and wordmark
 
 - Expected: the TV banner shows the mark and the "IPVIO" wordmark (the same images as the loading screen) as one group, centred, about 80 % of the width. The launcher foreground shows the mark alone, centred. The old images are in the working tree backup only; the loading screen images are unchanged.

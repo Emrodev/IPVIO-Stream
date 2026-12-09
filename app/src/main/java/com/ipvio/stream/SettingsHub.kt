@@ -650,6 +650,13 @@ private fun GeneralPage(ctx: Context) {
     SelectRow("Startseite", tabs[shown], tabs, shown) { General.setStartTab(ctx, it) }
     Hint("Diese Seite öffnet sich beim Start der App. Versteckte Menüpunkte sind nicht wählbar.")
     ToggleRow("Letzten Sender beim Start abspielen", "Wenn du zuletzt Live TV gesehen hast, läuft dieser Sender direkt nach dem Start.", General.resumeLive) { General.setResumeLive(ctx, it) }
+    // #210 / T-164: a fixed live channel that Live TV starts with (wins over the last watched channel)
+    val startChans = remember { PlaylistStore.channels }
+    SelectRow("Startkanal", StartChannelLogic.pick(General.startChannelId, startChans)?.title ?: "Keiner",
+        listOf("Keiner") + startChans.map { it.title }, StartChannelLogic.optionIndex(General.startChannelId, startChans), active = General.startChannelId.isNotEmpty()) { i ->
+        General.setStartChannel(ctx, if (i == 0) "" else startChans[i - 1].id)
+    }
+    Hint("Ein fester Sender, mit dem Live TV bei jedem Start der App beginnt. Ist er nicht mehr in der Playlist, gilt „Letzten Sender beim Start abspielen“.")
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
 
