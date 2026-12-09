@@ -11,7 +11,7 @@ object RemoteKeyLogic {
         UP("up"), DOWN("down"), LEFT("left"), RIGHT("right"), OK("ok"), BACK("back"),
         PLAY_PAUSE("playpause"), CH_UP("chup"), CH_DOWN("chdown"), MUTE("mute"),
         RED("red"), GREEN("green"), YELLOW("yellow"), BLUE("blue"),
-        LIVE("live"), GUIDE("guide"), MOVIES("movies"), SERIES("series");
+        LIVE("live"), GUIDE("guide"), MOVIES("movies"), SERIES("series"), SPORT("sport");
 
         /** Passed to the window as a key event (not an app action). */
         val injected: Boolean get() = this in INJECTED
@@ -36,6 +36,7 @@ object RemoteKeyLogic {
         Key.GUIDE -> ColourKeyLogic.Action.GUIDE
         Key.MOVIES -> ColourKeyLogic.Action.MOVIES
         Key.SERIES -> ColourKeyLogic.Action.SERIES
+        Key.SPORT -> ColourKeyLogic.Action.SPORTS
         Key.MUTE -> ColourKeyLogic.Action.MUTE
         else -> null
     }

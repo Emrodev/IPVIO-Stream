@@ -72,9 +72,17 @@ object RemoteNav {
         val src = if (dpad) InputDevice.SOURCE_DPAD else InputDevice.SOURCE_KEYBOARD
         val down = KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, repeat, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, src)
         val up = KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, src)
+        if (code == KeyEvent.KEYCODE_BACK) {
+            // Back goes to the views only (the player and dialogs consume it there). The activity itself always reports a
+            // Back key down as handled (it starts tracking), so the old result could not tell whether any screen used it,
+            // and screens that only use a back handler never saw the key. What nobody consumed goes to the back dispatcher.
+            val d = runCatching { a.window.superDispatchKeyEvent(down) }.getOrDefault(false)
+            val u = runCatching { a.window.superDispatchKeyEvent(up) }.getOrDefault(false)
+            if (!d && !u) runCatching { (a as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() }
+            return true
+        }
         val d = runCatching { a.dispatchKeyEvent(down) }.getOrDefault(false)
         val u = runCatching { a.dispatchKeyEvent(up) }.getOrDefault(false)
-        if (code == KeyEvent.KEYCODE_BACK && !d && !u) runCatching { (a as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() }
         return d || u
     }
 
