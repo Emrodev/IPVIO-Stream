@@ -1297,3 +1297,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `PlaylistStore.retryUnreadable(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**, needs a box where the keystore is slow after boot): 1. Several playlists saved. Restart the box, start the app at once: the playlists are there, at the latest after about a minute or after leaving and returning to the app. 2. If the list is empty at first, add a playlist, then wait/return: the older playlists come back and the new one stays. 3. Normal start (keystore ready): nothing changes, no duplicates. 4. Delete a playlist, restart the box: it stays deleted. 5. Settings > Diagnostics shows a line "Playlists were read from an earlier stored copy" after a recovery.
 - Status: not device tested. Not compiled with Gradle.
+
+### B-163 Updates are optional: no update window during playback, no required updates (T-175, issue #255)
+
+- Expected: the start dialog "Update available" does not open while a channel, movie or episode is open in the player; it appears after the player is closed (unless "Later" was chosen). "Later" is always offered: the `mandatory` and `minSupportedCode` fields of update.json are still read but not honoured (`UpdateLogic.HONOUR_REQUIRED = false`), so no update is required. The bell entry, "Check for updates now" in Settings > About, SHA-256 and signer checks are unchanged.
+- Marker: `UpdateLogic.promptVisible(true, AppUpdate.promptDismissed, AppUpdate.playbackActive)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
+- Marker: `AppUpdate.playbackActive = playing != null` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `const val HONOUR_REQUIRED = false` in `app/src/main/java/com/ipvio/stream/Round17Logic.kt`
+- Test steps (**not device tested**): 1. Start the app on an older version with a newer release available, open a channel within 15 seconds: no window appears while it plays. 2. Close the player: the window appears with "Later". 3. "Later": the window stays away until the next start. 4. An update.json with `mandatory: true`: the window still has "Later". 5. Settings > About > check for updates > download and install works as before.
+- Status: not device tested. Not compiled with Gradle.

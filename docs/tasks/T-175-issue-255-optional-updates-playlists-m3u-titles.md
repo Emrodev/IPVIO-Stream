@@ -1,6 +1,6 @@
 # T-175: Optional updates, playlists lost after a box restart, M3U titles cut at a comma (issue #255)
 
-**Status:** topic 3 (M3U comma) approved as its own task and implemented (not compiled, not device tested). Topic 2 (playlist loss after restart) approved and implemented as well (not compiled, not device tested). Topic 1 (updates): plan only, still open. The issue bundles three topics. All three touch protected areas or need a product decision (CLAUDE.md sections 5 and 6): the update flow (removal of features), the stored playlist list (user data, keystore), the M3U parser (IPTV core). Split into three tasks, one per topic, as the reporter offers.
+**Status:** topic 3 (M3U comma) approved as its own task and implemented (not compiled, not device tested). Topic 2 (playlist loss after restart) approved and implemented as well (not compiled, not device tested). Topic 1 (updates): the soft option is approved and implemented (not compiled, not device tested). The issue bundles three topics. All three touch protected areas or need a product decision (CLAUDE.md sections 5 and 6): the update flow (removal of features), the stored playlist list (user data, keystore), the M3U parser (IPTV core). Split into three tasks, one per topic, as the reporter offers.
 **Issue:** #255 by an outside contributor, with a branch on a fork (not read or merged here; not trusted until reviewed).
 **Behaviour entries:** B entries for the update flow, the playlist list and M3U parsing must be checked before any change.
 
@@ -47,3 +47,11 @@ Code read only (Models.kt, AppUpdate.kt). No build, no JVM test, no device test.
 - `MainActivity.kt`: `onResume` calls `retryUnreadable`.
 - Not changed: no key renamed, `Secrets.kt` untouched, plain-text fallback unchanged.
 - Risks: `commit()` writes on the calling thread (a few small preference values). Merge appends recovered playlists at the end; `active` index is unchanged. A playlist the user deleted while a copy was unreadable can come back from that copy. Unverified on a box with a late keystore.
+
+## Topic 1 implementation (soft option, approved by the maintainer)
+
+- `Round17Logic.kt` (`UpdateLogic`): `HONOUR_REQUIRED = false`; `isRequired(..., honour = HONOUR_REQUIRED)` returns false by default; `promptVisible(available, dismissed, playing)`.
+- `AppUpdate.kt`: `playbackActive`. `MainActivity.kt`: sets it from `playing != null`. `UpdatePrompt.kt`: the dialog uses `promptVisible`.
+- `UpdateLogicTest.kt`: the required-update test passes `honour = true`; two new tests (optional by default, window waits for playback). Not run.
+- Not changed: `update.json` format, `AppUpdate.kt` parsing, the bell entry, manual check, SHA-256 and signer checks, no file deleted. The full removal proposed in the issue is not done.
+- Risk: a broken release can no longer force an update; the maintainer flips `HONOUR_REQUIRED` in a new release (older installs would then not honour it either, as they run the old code). The dialog appears right after the player is closed.
