@@ -41,7 +41,9 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `backToCategory()` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `GuideWrapLogic.wrapTarget(catFocusIdx, names.size` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `onFocus = { catFocusIdx = i }, onRight` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
-- Test steps: Live TV, category "Sport", Down, Left. Expect "Sport". Wrap: on the first category press Up, expect the last one; on the last press Down, expect the first. Not device tested.
+- Expected (wrap on special rows, issue #242): the wrap also works when the first row is the playlist chooser (several playlists) and when the last row is the hidden-categories row. Fixed in `LiveTab.kt` (`edgeMod`); not device tested yet.
+- Marker: `val edgeMod = (if (i == 0) Modifier.focusRequester(firstCat) else Modifier)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps: Live TV, category "Sport", Down, Left. Expect "Sport". Wrap: on the first category press Up, expect the last one; on the last press Down, expect the first. Not device tested. With several playlists: on the playlist chooser row press Up, expect the last row; with hidden categories: on the "Hidden" row (English label) press Down, expect the first row. Wrap in the channel list still works.
 
 ### B-004 Search: picking a recent search keeps the focus in the search screen
 
