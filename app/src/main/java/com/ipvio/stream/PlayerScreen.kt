@@ -537,6 +537,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         return true
     }
 
+    /** Language of the audio track that is playing now (ISO 639-1), "" if unknown. Used by the online subtitle search. */
+    fun selectedAudioLang(): String {
+        val g = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected } ?: return ""
+        val i = (0 until g.length).firstOrNull { g.isTrackSelected(it) } ?: return ""
+        return TrackLogic.guess(g.getTrackFormat(i).language, g.getTrackFormat(i).label).orEmpty()
+    }
+
     /** "Only for a foreign audio track": subtitles on when the audio is in a language that is not set. */
     fun autoSubs() {
         if (manualTracks || cur.live || AppSettings.subMode != TrackLogic.SUB_FOREIGN) return
@@ -1719,7 +1726,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 )
 
                 Panel.SUBSEARCH -> SubSearchPanel(
-                    SubSearchLogic.query(cur.title, cur.tmdbId, cur.season, cur.episode, AppSettings.subLangEffective(), Lang.code()),
+                    SubSearchLogic.query(cur.title, cur.tmdbId, cur.season, cur.episode, AppSettings.subLangEffective(), Lang.code(), selectedAudioLang()),
                     subKey(), player, panelFocus, back, { closePanel() }
                 ) { s ->
                     notice = Lang.tr("Untertitel geladen") + ": " + s.label

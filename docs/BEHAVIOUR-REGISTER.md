@@ -1187,3 +1187,20 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `@Synchronized` in `app/src/main/java/com/ipvio/stream/Secrets.kt`
 - Test steps: see `docs/tasks/T-158-issue-112-playlist-delete-analysis.md` (manual test steps).
 - Status: **not device tested**. JVM tests `PlaylistKeepLogicTest` run here.
+
+### B-146 Online subtitles: Portuguese also finds Brazilian Portuguese (T-159, issue #208)
+
+- Expected: with a Portuguese subtitle or app language, "Search subtitles online" also returns Brazilian Portuguese subtitles from SubDL (code `BR_PT`) and from OpenSubtitles (`pt-br`), next to Portugal (`PT` / `pt-pt`). Other languages search as before. Results from both Portuguese variants are listed as "Portuguese".
+- Marker: `fun sdLanguages(` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
+- Marker: `fun osLanguages(` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Settings > Audio & subtitles: set the subtitle language to Portuguese. 2. Play a film with a known Brazilian Portuguese subtitle, for example "The King's Speech" (2010), and open "Search subtitles online" (own SubDL and OpenSubtitles keys needed). 3. A Brazilian Portuguese hit is listed as "Portuguese". 4. Set the subtitle language to German: the search result list does not contain Portuguese hits.
+- Status: not device tested. Live API parameter values (`BR_PT`, `pt-br`) taken from the issue report, **unverified** against the live services.
+
+### B-147 Online subtitles: the language of the playing audio track is searched too (T-159)
+
+- Expected: the search for online subtitles looks for the subtitle language setting, then the app language, then the language of the audio track that is playing (when known), then English. Example: app in English, film with German audio: German and English subtitles are listed, German after English. The first language in this order is ranked first.
+- Marker: `fun selectedAudioLang(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `audioLang: String = ""` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. App language English, subtitle language empty. 2. Play a film whose audio track is German. 3. Open "Search subtitles online": German hits are listed after English ones. 4. Switch to the English audio track and search again: no change of order for German hits beyond the list.
+- Status: not device tested.
+

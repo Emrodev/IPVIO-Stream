@@ -39,20 +39,31 @@ object SubSearchLogic {
     private val TAGS = Regex("""(?i)\[[^]]*]|\b(4k|uhd|fhd|hd|sd|1080p|720p|2160p|multi|sub|dubbed)\b""")
 
     /** Query from the player's title ("EN - Inception (2010)", "Show S01E02"). [uiLang] = app language as fallback. */
-    fun query(title: String, tmdbId: Int, season: Int, episode: Int, subLang: String, uiLang: String): Query {
+    fun query(title: String, tmdbId: Int, season: Int, episode: Int, subLang: String, uiLang: String, audioLang: String = ""): Query {
         val year = YEAR.find(title)?.value?.filter(Char::isDigit)?.toIntOrNull()
         var t = SE.replace(title, "")
         t = PREFIX.replace(t, "")
         t = YEAR.replace(t, " ")
         t = TAGS.replace(t, " ").replace(Regex("""[._]+"""), " ").replace(Regex("""\s+"""), " ").trim(' ', '-', '|', ':')
-        return Query(t, year, tmdbId, season, episode, langs(subLang, uiLang))
+        return Query(t, year, tmdbId, season, episode, langs(subLang, uiLang, audioLang))
     }
 
-    /** Wanted languages: subtitle setting, then app language, then English. ISO 639-1, lowercase, no duplicates. */
-    fun langs(subLang: String, uiLang: String): List<String> =
-        listOf(subLang, uiLang, "en").map { it.trim().lowercase().take(2) }.filter { it.length == 2 && it.all(Char::isLetter) }.distinct()
+    /**
+     * Wanted languages, best first: subtitle setting, app language, language of the playing audio track (if known),
+     * then English. ISO 639-1, lowercase, no duplicates.
+     */
+    fun langs(subLang: String, uiLang: String, audioLang: String = ""): List<String> =
+        listOf(subLang, uiLang, audioLang, "en").map { it.trim().lowercase().take(2) }.filter { it.length == 2 && it.all(Char::isLetter) }.distinct()
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    /** OpenSubtitles codes: "pt" also asks for Brazilian Portuguese ("pt-br"), Portugal stays "pt-pt". */
+    fun osLanguages(langs: List<String>): String =
+        langs.flatMap { if (it == "pt") listOf("pt-pt", "pt-br") else listOf(it) }.distinct().joinToString(",")
+
+    /** SubDL codes: "pt" also asks for Brazilian Portuguese ("BR_PT"), Portugal stays "PT". */
+    fun sdLanguages(langs: List<String>): String =
+        langs.flatMap { if (it == "pt") listOf("PT", "BR_PT") else listOf(it.uppercase()) }.distinct().joinToString(",")
 
     /**
      * Search address of OpenSubtitles. The parameters must be sorted alphabetically and lowercase, otherwise the
@@ -60,7 +71,7 @@ object SubSearchLogic {
      */
     fun osSearchUrl(q: Query): String {
         val p = sortedMapOf<String, String>()
-        p["languages"] = q.langs.joinToString(",")
+        p["languages"] = osLanguages(q.langs)
         if (q.tmdbId > 0) p[if (q.isEpisode) "parent_tmdb_id" else "tmdb_id"] = q.tmdbId.toString()
         else {
             p["query"] = words(q.title).joinToString(" ")
@@ -78,7 +89,7 @@ object SubSearchLogic {
         }
         sb.append("&type=").append(if (q.isEpisode) "tv" else "movie")
         if (q.isEpisode) sb.append("&season_number=").append(q.season).append("&episode_number=").append(q.episode)
-        sb.append("&languages=").append(enc(q.langs.joinToString(",") { it.uppercase() })).append("&subs_per_page=30")
+        sb.append("&languages=").append(enc(sdLanguages(q.langs))).append("&subs_per_page=30")
         return sb.toString()
     }
 

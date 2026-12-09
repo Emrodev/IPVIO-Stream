@@ -16,6 +16,12 @@ Branch `claude/issue-231-archive-dpad-focus` from `dev`: task T-154, behaviour B
 ## UPDATE 2026-12-08 – T-158 issue #112 (branch `claude/issue-112-playlist-delete`)
 
 Analysis of every path that deletes or overwrites saved playlists, then S1 to S4 implemented (the maintainer left the decisions to the assistant): an unreadable saved list is kept (up to 5, key `lists_enc_unreadable`, one token per line) and its missing playlists come back once it can be read again; start read tried 3 times; per-entry parsing; `Secrets.key()` synchronized. Files: `PlaylistKeepLogic.kt` (new), `PlaylistStore.kt`, `Secrets.kt`, `PlaylistKeepLogicTest.kt` (new), B-148, CHANGELOG, TESTING. JVM tests 18/18 run here; not compiled with Gradle, not device tested. Open: T-156 (branch `claude/issue-112-playlist-vanishes`) must be rebased on T-158; S5 (notice on Add playlist) not done; no pull request yet. Next issue: #182 (Arabic).
+## HANDOFF 2026-12-09 - issue #208 (branch `claude/issue-208-subtitle-brpt`)
+
+- Done: SubDL `PT,BR_PT` and OpenSubtitles `pt-pt,pt-br` for Portuguese (approved). Task T-159, register B-146, CHANGELOG line, JVM test file `SubSearchPortugueseTest.kt`.
+- Checks: `behaviour-check.sh` run after the change (see below). Not run: Gradle, JVM tests, device. Live API parameter values **unverified**.
+- Not done: ranking by Brazil or locale (declined).
+- Next issue: #232 (playlist reload from start screen, medium, Sonnet, medium).
 
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
