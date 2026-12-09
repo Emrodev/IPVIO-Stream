@@ -1,6 +1,9 @@
 ## UPDATE 2026-12-08 (5) - issue #209 analysed (branch `claude/issue-209-black-screen-ion-oom`)
 
 T-157 (`docs/tasks/T-157-issue-209-black-screen-after-background.md`): plan approved and implemented (decoder released after 8 s in the background, `BackgroundReleaseLogic.kt`, observer in `PlayerScreen.kt`, B-147, CHANGELOG). JVM tests 7/7; not built, not device tested. Reporter's answers still open. Next free task ID: T-158.
+## UPDATE 2026-12-08 (3) – issue #250, task T-153
+
+Branch `claude/issue-250-hidden-tv-show` (from `dev`), no PR. Cause found in the code (unverified on a device): in the database mode a series that is not in the in-memory window gets no episode list in the player, so a finished episode deletes the Continue watching entry instead of offering the next one. Fix: `MainActivity.kt` reads the series from `DbMatch.byId` when `SeriesLookupLogic.needsDatabaseLookup` says so. Files: `SeriesLookupLogic.kt`, `SeriesLookupLogicTest.kt` (7 tests, not run), `MainActivity.kt`, B-146, CHANGELOG, `docs/tasks/T-153-series-missing-after-episode.md`. Checks run: behaviour-check (315 markers, 0 missing), protected-check, english-check. Not run: Gradle, unit tests, device. Open: marking an episode watched by hand drops the entry without a next one (not changed). Next free: T-154, B-147. Next issue: #231 (Fire TV, Sonnet, medium).
 
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
