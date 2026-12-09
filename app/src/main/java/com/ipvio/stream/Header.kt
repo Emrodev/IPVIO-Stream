@@ -119,6 +119,7 @@ fun HeaderBar(
                 .padding(dpx(2)),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            ReloadButton()   // T-171 (#232)
             BellButton(onReminder, onNewEpisode)
             ProfileCircle(onProfile)
         }
@@ -329,6 +330,15 @@ private fun BellButton(onReminder: (Reminder) -> Unit, onNewEpisode: (String) ->
             }
         }
     }
+}
+
+/** T-171 (#232): reloads the active playlist (live channels, guide data, movies, series) from the home screen; the loading overlay shows the progress. */
+@Composable
+private fun ReloadButton() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    RoundHeaderButton(AIcon.Refresh, onClick = {
+        if (PlaylistStore.reloadActiveAsync(ctx)) AppToast.show(ctx, Lang.tr("Aktive Playlist neu laden"))
+    })
 }
 
 /** Clock next to the profile (setting "Show clock", default on). Follows the time zone and time format from the settings. */

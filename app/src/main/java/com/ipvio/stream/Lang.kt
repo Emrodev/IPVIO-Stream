@@ -38,6 +38,8 @@ object Lang {
         // UI loop texts (DictUi.kt): settings search, home block, live row, sidebar, player and settings names
         loadUiTexts()
         loadT151Texts()
+        loadT169Texts()
+        loadT168Texts()
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictAr1, DictAr2, DictAr3, DictAr4, DictAr5, DictAr6, DictEnAr, DictT051Ar, DictT055Ar, DictT070Ar, DictT071Ar, DictT078Ar, DictT079Ar, DictTrailerAr, DictT080Ar, DictT081Ar, DictT106Ar, DictT109Ar, DictLastModAr)
@@ -57,6 +59,13 @@ object Lang {
         I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT160Zh)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT160Pt)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT160He)
+        // T-153 (own TV guide) columns for the other languages; T-151 columns are loaded by loadT151Texts()
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT153Nl)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictT153Ar)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictT153Pl)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT153Zh)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT153Pt)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT153He)
         // 1.5.3: real translations of the texts added after 1.5.2 (the T-082 to T-084 rows only repeated the English text)
         for ((code, block) in listOf("tr" to DictRel153Tr, "bs" to DictRel153Bs, "hr" to DictRel153Hr, "sr" to DictRel153Sr, "es" to DictRel153Es, "fr" to DictRel153Fr,
             "it" to DictRel153It, "nl" to DictRel153Nl, "ar" to DictRel153Ar, "pl" to DictRel153Pl, "zh" to DictRel153Zh, "pt" to DictRel153Pt))

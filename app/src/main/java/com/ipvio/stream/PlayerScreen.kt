@@ -230,6 +230,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var buffered by remember { mutableLongStateOf(0L) }
     var speedIdx by remember { mutableIntStateOf(2) }
     var digitBuf by remember { mutableStateOf("") }
+    // T-173 (#239): long press on OK in Live TV = last channel (decision in LongOkLogic)
+    var okArmed by remember { mutableStateOf(false) }
+    var okLong by remember { mutableStateOf(false) }
     var lastChId by remember { mutableStateOf<String?>(null) }
     var behindSec by remember { mutableLongStateOf(0L) }
     var sleepIdx by remember { mutableIntStateOf(0) }
@@ -1118,6 +1121,24 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 } else false
             }
             .onKeyEvent { e ->
+                // T-173 (#239): OK held in Live TV (nothing open): at the long-press time the overlay that the key down opened
+                // is closed again, and the jump to the last channel runs when the key is released
+                if (e.key == Key.DirectionCenter || e.key == Key.Enter) {
+                    if (e.type == KeyEventType.KeyUp) {
+                        val jump = LongOkLogic.jumpOnRelease(okArmed, okLong)
+                        okArmed = false; okLong = false
+                        if (jump) { controls = false; lastChannel(); return@onKeyEvent true }
+                    } else if (e.type == KeyEventType.KeyDown) {
+                        val rc = e.nativeKeyEvent.repeatCount
+                        if (rc == 0) {
+                            okLong = false
+                            okArmed = LongOkLogic.armed(cur.live, cur.archive != null, controls, panel != Panel.NONE, showChannels, showGuide, digitBuf.isNotEmpty(), Boomer.enabled)
+                        } else if (okArmed && LongOkLogic.isLongPress(rc) && !okLong) {
+                            okLong = true; controls = false
+                        }
+                        if (rc > 0 && okArmed) return@onKeyEvent true
+                    }
+                }
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val k = e.key
                 if (e.nativeKeyEvent.repeatCount > 0) {

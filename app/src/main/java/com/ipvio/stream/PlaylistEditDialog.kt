@@ -54,6 +54,17 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
     var name by remember(url) { mutableStateOf(orig.name) }
     // T-082: the main server (address, Xtream login) can be changed; the settings move to the new address
     var address by remember(url) { mutableStateOf(url) }
+    // T-170 (#227): an Xtream login is edited in three fields (server, user name, password); the address is built from them
+    val acct = remember(url) { XtreamLogic.fromUrl(url) }
+    var xHost by remember(url) { mutableStateOf(acct?.base.orEmpty()) }
+    var xUser by remember(url) { mutableStateOf(acct?.user.orEmpty()) }
+    var xPass by remember(url) { mutableStateOf(acct?.pass.orEmpty()) }
+    var xShowPass by remember(url) { mutableStateOf(false) }
+    // T-169 (#226): optional address of a JSON file with the login (read before each refresh)
+    val rcOrig = remember(url) { RemoteConfig.get(ctx, url) }
+    var rcAddress by remember(url) { mutableStateOf(rcOrig?.address.orEmpty()) }
+    var rcHttp by remember(url) { mutableStateOf(rcOrig?.allowHttp ?: false) }
+    var rcErr by remember { mutableStateOf<String?>(null) }
     var addressErr by remember { mutableStateOf<String?>(null) }
     // T-083: a Stalker portal is edited with its own fields; the stored address is built from them
     val stalker = remember(url) { StalkerLogic.parse(url) }
@@ -85,7 +96,17 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first))
-                if (stalker == null) Field(address, { address = it; addressErr = null }, "Adresse der Playlist")
+                if (stalker == null && acct != null) {
+                    Field(xHost, { xHost = it; addressErr = null }, "Server (z. B. http://server.tld:8080)")
+                    Field(xUser, { xUser = it; addressErr = null }, "Benutzername")
+                    Field(xPass, { xPass = it; addressErr = null }, "Passwort", password = !xShowPass, trailing = { EyeToggle(xShowPass) { xShowPass = !xShowPass } })
+                    Field(rcAddress, { rcAddress = it; rcErr = null }, "Zugangsdaten-Adresse (JSON, optional)")
+                    if (rcAddress.isNotBlank()) Hint(RC_HINT)
+                    if (rcAddress.trim().startsWith("http://", true)) {
+                        SelectRow("Unverschlüsselt im Heimnetz erlauben", if (rcHttp) "An" else "Aus", listOf("An", "Aus"), if (rcHttp) 0 else 1) { rcHttp = it == 0 }
+                    }
+                    StatusLine(rcErr, color = DS.Error, fontSize = 15.sp)
+                } else if (stalker == null) Field(address, { address = it; addressErr = null }, "Adresse der Playlist")
                 else {
                     Field(portal, { portal = it; addressErr = null }, "Portal-Adresse (z. B. http://portal.tld:8080/c/)")
                     Field(mac, { mac = it; addressErr = null }, "MAC-Adresse")
@@ -131,7 +152,17 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     val now = PlaylistManageLogic.Draft(name, mode, shown, backups.toList(), refresh)
                     val ch = PlaylistManageLogic.changes(orig, now)
                     if (ch.backups && !backupsValid(backups)) { backupErr = BACKUP_INVALID; return@PillButton }
+                    // T-169 (#226): the login file address must be https, or http inside the home network after the permission
+                    val rcNow = rcAddress.trim()
+                    if (acct != null && rcNow.isNotEmpty() && !RemoteConfigLogic.mayRead(rcNow, rcHttp)) { rcErr = RC_ADDRESS_INVALID; return@PillButton }
+                    val rcChanged = acct != null && (rcNow != (rcOrig?.address ?: "") || (rcNow.isNotEmpty() && rcHttp != (rcOrig?.allowHttp ?: false)))
+                    if (rcChanged) {
+                        RemoteConfig.set(ctx, url, if (rcNow.isEmpty()) null else RemoteConfigLogic.Setting(rcNow, rcHttp && rcNow.startsWith("http://", true)))
+                        if (rcNow.isNotEmpty()) scope.launch { PlaylistStore.load(ctx, url, false) }
+                    }
                     val newAddress = if (stalker != null) StalkerLogic.source(portal, mac, sn, id1, id2, stalker.model)?.encode()
+                        else if (acct != null && xHost.trim().trimEnd('/') == acct.base && xUser == acct.user && xPass == acct.pass) PlaylistLogic.normalizeUrl(url)   // login not touched: the address stays byte for byte
+                        else if (acct != null) XtreamLogic.withLogin(url, xHost, xUser, xPass)?.let { PlaylistLogic.normalizeUrl(it) }
                         else PlaylistLogic.normalizeUrl(address)
                     if (newAddress == null) { addressErr = if (stalker != null) STALKER_INVALID else PhoneEditLogic.ADDRESS_INVALID; return@PillButton }
                     val addressChanged = newAddress != PlaylistLogic.normalizeUrl(url)
@@ -199,3 +230,7 @@ private fun RefreshEditor(ctx: Context, url: String, spec: PlaylistRefreshLogic.
         }
     }
 }
+
+/** T-169 (#226): texts (German keys, see DictT169). */
+private const val RC_HINT = "Die App liest Server, Benutzername und Passwort aus dieser Datei, beim Start und bei jeder Aktualisierung. Sie wird nur über https:// gelesen; im Heimnetz geht auch http://, wenn du es unten erlaubst."
+private const val RC_ADDRESS_INVALID = "Die Adresse muss mit https:// beginnen. http:// geht nur im Heimnetz und nach deiner Erlaubnis."
