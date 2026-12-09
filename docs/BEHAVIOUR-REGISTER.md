@@ -1151,6 +1151,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: see `docs/tasks/T-152-hls-non-idr-keyframes.md`.
 - Status: device tested (NVIDIA SHIELD Android 11, Android TV 14 emulator), 4 Dec 2026.
 
+### B-147 Player: the decoder is released after 8 seconds in the background (T-157, #209)
+
+- Expected: pressing Home while the full player is open pauses it as before. If the app stays in the background for 8 seconds, the player is stopped (decoder and buffers released; playlist and position stay). Coming back within 8 seconds changes nothing. Coming back later: a movie or episode continues from the same position after a short buffering (it plays again only if it was playing); a live channel reconnects at the live edge; archive playback prepares again. Settings > Diagnostics notes both steps. The home, browse and settings screens are not touched.
+- Marker: `BackgroundReleaseLogic.shouldRelease(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `BackgroundReleaseLogic.onResume(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, ideally a 2 GB TV): 1. Play a movie, press Home, return after 2 s: it continues at once. 2. Play a movie, press Home, wait 30 s, return: it continues at the same position after a short buffering; paused stays paused. 3. Same with a live channel: picture returns at the live edge. 4. Same with an archive (catch-up) programme. 5. Leave for several minutes several times in a row: the app always draws again. 6. Diagnostics shows "Player: decoder released ..." and "Player: back from the background ...".
+- Status: not device tested. Code only; no build here.
 ### B-146 Series: a finished episode is replaced by the next one in "Continue watching" (T-153, issue #250)
 
 - Expected: in "Continue watching" a series whose episode was watched to the end shows the next episode ("Up next" with its episode number) with no progress bar, also when the series was opened from a search result, a Top list or a category in the database mode. Opening the series and the episode list is unchanged. Finishing the last episode in the list removes the entry, as before.
