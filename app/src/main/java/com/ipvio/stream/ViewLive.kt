@@ -60,7 +60,7 @@ private val LIVE_TABS = listOf("Karten", "Seitenleiste", "Raster", "Startseite",
 
 /** Small choice chip: the chosen one is filled and has a check mark, the highlighted one is white. */
 @Composable
-private fun LChip(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun LChip(label: String, selected: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
     // T-114: glass with a 1 dp line at rest, white when focused (DESIGN.md 4.1)
@@ -112,7 +112,7 @@ private fun LSegment(label: String, selected: Boolean, onClick: () -> Unit) {
 
 /** "Done": the one primary action of the bar, a white pill (an action is not a chosen state, so no green check). */
 @Composable
-private fun LDone(onClick: () -> Unit) {
+internal fun LDone(onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     Row(
         Modifier.height(32.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (f) Accent1 else Color.White)

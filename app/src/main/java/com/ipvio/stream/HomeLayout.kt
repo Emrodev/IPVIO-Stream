@@ -257,6 +257,9 @@ private fun BlockPreview(layout: BlockLayout, activeId: String?, modifier: Modif
 /** Settings page „Startseite anpassen“. */
 @Composable
 internal fun HomeLayoutPage(ctx: Context) {
+    // T-164: the real home screen with a bar at the bottom (as in Settings > View)
+    PillButton("Live-Vorschau starten", light = true, icon = AIcon.Play) { HomeLive.active = true }
+    Hint("Zeigt die echte App mit deinen Titeln; die Einstellungen erscheinen in einer schmalen Leiste unten. Ein Klick auf eine Auswahl wirkt sofort.")
     BlockLayoutPage(
         ctx, HomeLayout,
         "Schalte Reihen und Widgets der Startseite ein oder aus und lege ihre Reihenfolge fest. Die Änderung gilt sofort."

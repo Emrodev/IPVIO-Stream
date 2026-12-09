@@ -1311,3 +1311,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `function fOk(it)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Marker: `fun genres(i: Item): List<String>` in `app/src/main/java/com/ipvio/stream/RemoteBrowse.kt`
 - Test steps (**not device tested**): 1. Search "the" in Movies. 2. Sort "Top rated", rating "7+", year "2010-2019", a category: the list shrinks accordingly. 3. Genre, Country and Language choices appear and narrow the list like the same filters on the TV. 4. "Reset filters": the full list returns. 5. Live TV: sort and category only.
+
+### B-162 Customize home: live preview with the real home screen (T-164)
+
+- Expected: Settings > Startseite anpassen has "Live-Vorschau starten". It shows the real home screen with a slim bar at the bottom (or top): all rows side by side in their order (left = top of the screen). OK picks a row up (accent fill), Left/Right moves it, OK drops it; the home screen behind follows and scrolls to the row. "Ausblenden"/"Einblenden" shows or hides the focused row, "Leiste nach oben/unten" moves the bar, "Fertig" returns to Settings > Startseite anpassen. Back drops a picked-up row first, then closes the bar.
+- Marker: `fun HomeLivePanel(` in `app/src/main/java/com/ipvio/stream/HomeLive.kt`
+- Marker: `if (HomeLive.active) HomeLivePanel(` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `HomeLive.active = true` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
+- Test steps: Settings > Startseite anpassen > "Live-Vorschau starten": the home screen shows with the bar. Focus a row chip: the home screen scrolls to it. Press OK on a chip, then Left/Right: the row moves on the home screen and the chip keeps the focus; OK drops it. Hide a row with "Ausblenden": it disappears behind; "Einblenden" brings it back. Back while a row is picked up: it is dropped, the bar stays; Back again closes the bar. "Fertig": the Settings page is shown. Rows without content (for example Continue watching with no history) show no change behind.
+- Status: not device tested.
+
