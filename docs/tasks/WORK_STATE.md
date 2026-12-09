@@ -1,3 +1,6 @@
+## UPDATE 2026-12-09 - T-161 translations done (see `docs/tasks/HANDOFF-TRANSLATION.md`)
+
+T-153 texts translated into 13 languages, T-151 registration moved to `Lang.kt`, `DictT153Test` added. pre-release-check section 2 has no ERROR. Not compiled, tests not run, not device tested. Native review of ar, he, zh open. Details: `docs/tasks/T-161-translations-t151-t153.md`.
 ## UPDATE 2026-12-09 (5) - T-164 Customize home live preview
 
 - Done: `HomeLive.kt` (bar with the real home screen behind), entry button on the page, MainActivity hook, register B-162, CHANGELOG, translation queue (1 key), task file. Branch `claude/settings-editors-tabs-grid` (PR 270).

@@ -1152,7 +1152,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun isMuted(g: SportData.Game) = SportAlertMuteLogic.isMuted(` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Marker: `if (!enabled || isMuted(g)) continue` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Marker: `"Stummgeschaltet"` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
-- Marker: `fun loadT151Texts()` in `app/src/main/java/com/ipvio/stream/DictT151.kt`
+- Marker: `DictT153, DictT151)` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): 1. With a favourite team playing, open its game in the Sports Hub: press "Hinweise zu diesem Spiel: Aus"; the goal and start alerts for that game do not appear. 2. Press it again: the alerts come back. 3. Mute a favourite team from its game page: its games give no alerts; another favourite's game still does. 4. Settings > Sports Hub, alerts section: the muted game and team are listed under "Stummgeschaltet"; switch one on: it disappears from the list and its alerts return. 5. Restart the app: the muted items are still muted. 6. Turn "Hinweise bei Spielen deiner Teams" off and on: the muted items stay muted.
 - Status: not device tested. Logic covered by `SportAlertMuteLogicTest` (not run here, no Kotlin compiler in this environment). The new texts are translated into all 15 app languages in `DictT151.kt` (T-151); the translations still need a native speaker's review (queue D3).
 
@@ -1416,3 +1416,18 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: Settings > Startseite anpassen > "Live-Vorschau starten": the home screen shows with the bar. Focus a row chip: the home screen scrolls to it. Press OK on a chip, then Left/Right: the row moves on the home screen and the chip keeps the focus; OK drops it. Hide a row with "Ausblenden": it disappears behind; "Einblenden" brings it back. Back while a row is picked up: it is dropped, the bar stays; Back again closes the bar. "Fertig": the Settings page is shown. Rows without content (for example Continue watching with no history) show no change behind.
 - Status: not device tested.
 
+### B-163 Phone remote: colour key popup on a plain press (T-165)
+
+- Expected: on the Remote tab of the phone page a plain tap on an unassigned colour key opens the popup with "Jetzt zuweisen" at once (not only on hold). A tap on an assigned key sends it. The popup is not closed by the click that follows the tap.
+- Marker: `function fireCol(k,hold){if(!CK)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `Date.now()-shAt>400` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps: on the phone page, Remote tab, with a colour key that has no press action: tap it once, the popup "Jetzt zuweisen" stays open; tap "Jetzt zuweisen", the setup page opens on that slot. Reload the page and tap a colour key straight away: same result. Hold a key: the hold popup still appears after 0.6 s. Tap an assigned key: it fires on the TV.
+- Status: not device tested.
+
+### B-164 Phone remote tab: layout (T-166)
+
+- Expected: the Remote tab shows, top to bottom: the quick buttons (Live TV, TV guide, Movies, Series, Sports Hub, text only), the D-pad with VOL and CH, Back / Pause / Mute, the colour keys, then at the bottom the "now playing" card with the skip buttons (-30 s, -10 s, +10 s, +30 s) and Stop under it. The colour keys are round; each shows its press function and, under it, "Halten: <function>" (a dash when none is assigned). A key without a press function shows a "+".
+- Marker: `.ck i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `b.querySelector('small').textContent=L.hold+': '+(h||'–')` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps: open the phone page, Remote tab: the order is as above, nothing is cut off on a narrow phone. Assign a hold function to a colour key on the Color keys page: the key shows it under its name. Tap and hold a colour key, tap the skip buttons and Stop: they work as before.
+- Status: not device tested.
