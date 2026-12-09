@@ -701,6 +701,19 @@ object PlaylistStore {
 
     fun savedUrl(c: Context): String? { ensure(c); return lists.getOrNull(active)?.url }
 
+    /**
+     * T-171 (#232): reload of the active playlist started by the button in the home header, like "Aktive Playlist neu laden"
+     * in the settings. Runs in the store's own scope, so leaving the home screen does not cancel it. False = nothing started
+     * (no playlist, or a load is running).
+     */
+    fun reloadActiveAsync(c: Context): Boolean {
+        val app = c.applicationContext
+        val u = savedUrl(app)
+        if (!HomeReloadLogic.canStart(u != null, loading || loadLock.isLocked)) return false
+        switchScope.launch { if (u != null && !loadLock.isLocked) load(app, u, false) }
+        return true
+    }
+
     /** Resolve the active sublist filter for [url] (null = load the full playlist). */
     fun activeSublist(c: Context, url: String): SublistFilter? {
         ensure(c)
