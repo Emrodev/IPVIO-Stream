@@ -7,8 +7,21 @@
 **Open:** translations of the 4 new texts are in `DictT151.kt` for all 15 languages; native speaker review open (queue D3). `DictT151Test` added. Maintainer: build, run `SportAlertMuteLogicTest`, device test steps in B-144. T-057 stays as it was. Next issue: #250 (Sonnet, medium) per the maintainer; not verified here.
 
 ---
+## UPDATE 2026-12-08 (3) - T-160 phone remote (issue #245) implemented
+
+Branch `claude/issue-245-phone-remote-tabs` (from `dev`). Plan approved by the maintainer, then implemented in one go: three tabs and new look of `/r` (B-150), D-pad and key route `key` (B-151), browsing with posters `browse`/`info` (B-152), colour keys on press and hold, empty at first, set on the phone (Setup > Color keys, with quick channel and category bindings) or in Settings > General > "Color keys" (B-153). Details, file list and checks: `docs/tasks/T-160-phone-remote-tabs-dpad-colour-keys.md`. Not compiled, JVM tests not run, not device tested; the page was rendered in Chromium with test data. Next free IDs: T-161 (T-159 is PR #256), B-154. Next: CI build and the device tests of B-150 to B-153; then a PR into `dev` when the maintainer asks.
+## UPDATE 2026-12-08 (5) - issue #209 analysed (branch `claude/issue-209-black-screen-ion-oom`)
+
+T-157 (`docs/tasks/T-157-issue-209-black-screen-after-background.md`): plan approved and implemented (decoder released after 8 s in the background, `BackgroundReleaseLogic.kt`, observer in `PlayerScreen.kt`, B-147, CHANGELOG). JVM tests 7/7; not built, not device tested. Reporter's answers still open. Next free task ID: T-158.
+## UPDATE 2026-12-08 (3) – issue #250, task T-153
+
+Branch `claude/issue-250-hidden-tv-show` (from `dev`), no PR. Cause found in the code (unverified on a device): in the database mode a series that is not in the in-memory window gets no episode list in the player, so a finished episode deletes the Continue watching entry instead of offering the next one. Fix: `MainActivity.kt` reads the series from `DbMatch.byId` when `SeriesLookupLogic.needsDatabaseLookup` says so. Files: `SeriesLookupLogic.kt`, `SeriesLookupLogicTest.kt` (7 tests, not run), `MainActivity.kt`, B-146, CHANGELOG, `docs/tasks/T-153-series-missing-after-episode.md`. Checks run: behaviour-check (315 markers, 0 missing), protected-check, english-check. Not run: Gradle, unit tests, device. Open: marking an episode watched by hand drops the entry without a next one (not changed). Next free: T-154, B-147. Next issue: #231 (Fire TV, Sonnet, medium).
 
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
+
+## UPDATE 2026-12-08 – open pull requests reviewed
+
+PR #234 (T-143) closed without merge (the case no longer shows up since the database mode). PR #228 (HLS without IDR frames, by rotemlevi) was taken over on branch `claude/gifted-goldberg-sssjy5`: the commit is cherry-picked onto `dev`, task T-109 renumbered to **T-152** and behaviour entry B-046 to **B-145** (both IDs were taken on `dev`). Code unchanged. Not built, not device tested after the merge. PR #244 and #247 both claim T-151 (and #247 B-144): one must renumber. Next free: T-153, B-146.
 
 Update 2026-12-07 (release 1.5.6 prepared on `claude/gracious-goldberg-l3yqsi`): #235 and #236 merged into `dev`; version 1.5.6 (code 22), CHANGELOG section, `docs/release-notes/v1.5.6.md`. Fixed DictAudio/DictNlAudio/DictPlAudio registration (Lang.kt), B-106 entry. Open by maintainer decision: about 609 translation gaps (English/German text in other languages) reported by pre-release-check; translation comes later. Not device tested. Next: PR into `dev`, then `dev` to `main` merge commit.
 

@@ -669,6 +669,7 @@ private fun GeneralPage(ctx: Context) {
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
+    ColourKeysSection(ctx)
     // Phone/tablet: landscape (the UI is built for the TV)
     if (MobilePrefs.isMobile(ctx)) {
         val act = generateSequence<Context>(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
@@ -678,6 +679,37 @@ private fun GeneralPage(ctx: Context) {
     }
     DnsSection(ctx)
     VpnSection(ctx)
+}
+
+/** T-160c: binding of each colour key on press and on hold (TV remotes with colour keys and the phone remote). */
+@Composable
+private fun ColourKeysSection(ctx: Context) {
+    SectionTitle("Farbtasten")
+    Hint("Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.")
+    val simple = ColourKeyLogic.SIMPLE
+    val labels = listOf(
+        "Rote Taste drücken", "Rote Taste halten", "Grüne Taste drücken", "Grüne Taste halten",
+        "Gelbe Taste drücken", "Gelbe Taste halten", "Blaue Taste drücken", "Blaue Taste halten"
+    )
+    val binds = General.colourKeys
+    for (slot in 0 until ColourKeyLogic.SLOTS) {
+        val b = binds[slot]
+        // A channel or a category (set on the phone) stays the first choice, so picking it again keeps it
+        val keep = b.action.needsArg
+        val names = (if (keep) listOf(colourLabel(b)) else emptyList()) + simple.map { it.de }
+        val sel = if (keep) 0 else simple.indexOf(b.action).coerceAtLeast(0)
+        SelectRow(labels[slot], names[sel], names, sel) { i ->
+            if (!(keep && i == 0)) General.setColourKey(ctx, slot, ColourKeyLogic.Binding(simple[if (keep) i - 1 else i]))
+        }
+    }
+}
+
+/** Text of a colour key binding in Settings: the channel's title or the category name for those, else the action. */
+private fun colourLabel(b: ColourKeyLogic.Binding): String = when (b.action) {
+    ColourKeyLogic.Action.CHANNEL -> PlaylistStore.channels.firstOrNull { it.id == b.arg }?.title ?: b.action.de
+    ColourKeyLogic.Action.CATEGORIES -> if (b.arg == "s") "Serien-Kategorien" else "Film-Kategorien"
+    ColourKeyLogic.Action.CATEGORY -> ColourKeyLogic.category(b)?.second ?: b.action.de
+    else -> b.action.de
 }
 
 internal fun canStartFromBoot(ctx: Context): Boolean =
