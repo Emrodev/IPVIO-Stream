@@ -141,7 +141,10 @@ fun Guide(
     var showSettings by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     // Categories on the left (as in the design): current list, all channels, favorites, own lists, provider groups
-    val cats = remember(list, all, Library.favs.size, ChannelLists.lists.size) { guideCategories(list, all) }
+    // #216 / T-165: provider groups in the category order of Live TV (CatOrder.version: recompute after a change there)
+    val cats = remember(list, all, Library.favs.size, ChannelLists.lists.size, CatOrder.version) {
+        guideCategories(list, all) { CatOrder.sorted(CatOrder.LIVE, it) }
+    }
     var catIdx by remember { mutableIntStateOf(0) }
     val shown = cats.getOrNull(catIdx)?.items ?: list
     val catReq = remember { FocusRequester() }
@@ -402,7 +405,7 @@ private val BlockLine = Color(0xFF2A2F3B)
 class GuideCat(val name: String, val items: List<Item>, val icon: AIcon?)
 
 /** Categories for the TV guide: current list (if different from all), all channels, favorites, own lists, groups. */
-fun guideCategories(list: List<Item>, all: List<Item>): List<GuideCat> {
+fun guideCategories(list: List<Item>, all: List<Item>, order: (List<String>) -> List<String> = { it }): List<GuideCat> {
     val out = ArrayList<GuideCat>()
     val allIds = all.size
     if (list.size != allIds && list.isNotEmpty()) out.add(GuideCat("Aktuelle Liste", list, AIcon.Play))
@@ -414,9 +417,7 @@ fun guideCategories(list: List<Item>, all: List<Item>): List<GuideCat> {
         val items = l.ids.mapNotNull { byId[it] }
         if (items.isNotEmpty()) out.add(GuideCat(l.name, items, AIcon.Lists))
     }
-    val groups = LinkedHashMap<String, ArrayList<Item>>()
-    for (it in all) groups.getOrPut(it.group) { ArrayList() }.add(it)
-    if (groups.size > 1) for ((g, l) in groups) out.add(GuideCat(g, l, null))
+    for ((g, l) in GuideGroupLogic.groups(all, order)) out.add(GuideCat(g, l, null))
     return out
 }
 
