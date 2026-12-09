@@ -672,10 +672,15 @@ private fun AppContent() {
                     if (p.live || p.archive != null) null else all.firstOrNull { it.id == p.itemId }?.let { LazySeries.full(it) }
                 }
                 // Series with a placeholder (e.g. Resume from the home screen): fetch episodes in the background, the player uses them right after
-                val seriesItem by produceState(seriesBase, seriesBase) {
+                val seriesItem by produceState(seriesBase, seriesBase, p.itemId) {
                     value = seriesBase
                     val b = seriesBase
-                    if (b != null && LazySeries.isStub(b)) LazySeries.load(ctx, b)?.let { value = it }
+                    if (b != null && LazySeries.isStub(b)) { LazySeries.load(ctx, b)?.let { value = it } }
+                    // T-153: database mode, series not in the in-memory window: read it (with episodes) from the database, so the
+                    // player can offer the next episode and "Continue watching" moves on instead of dropping the series
+                    else if (SeriesLookupLogic.needsDatabaseLookup(b != null, p.live, p.archive != null, p.season, p.episode)) {
+                        withContext(Dispatchers.IO) { DbMatch.byId(p.itemId) }?.takeIf { it.kind == Kind.SERIES && it.episodes.isNotEmpty() }?.let { value = it }
+                    }
                 }
                 // New start from outside (e.g. reminder "Switch") during playback: rebuild the player
                 key(p) {
