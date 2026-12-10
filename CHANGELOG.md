@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Phone remote (T-219, B-218): Setup has a new row "API keys" to paste the TMDB, OMDb, OpenSubtitles and SubDL keys from the phone; the code is filled in. Not device tested
+- Settings (T-218, B-217): the tab row on settings pages (e.g. "Design and color") jumps to the focused tab at once instead of sliding slowly behind the cursor. Not device tested
 - Colours (T-215, B-216): the colour theme "Slate" uses lighter colours, so its marks show on every background and its highlights are no longer almost white; text on Slate buttons is now dark. Users who chose "Slate" keep it. Not device tested
 - Home (T-217, B-215): while genres are being detected, the progress card at the top right no longer covers the reload, bell and profile buttons; they move left until it disappears. Not device tested
 - Series page (T-216, B-214): the hint "applies to all episodes" no longer appears alone; the row with quality, language and source shows only when one of them offers a choice. Not device tested

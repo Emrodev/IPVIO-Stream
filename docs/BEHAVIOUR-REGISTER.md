@@ -1747,3 +1747,19 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `AccentPreset("Schiefer", 0x7C8BA1, 0xB8C2D0)` in `app/src/main/java/com/ipvio/stream/Look.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Choose "Slate": the preview and the app use the lighter grey-blue; a filled button (e.g. "Watch now" at rest where it is filled) has dark text. 2. Active menu entry, settings icons and progress lines are clearly visible on "Deep blue", "OLED black" and "Icebox". 3. Highlighted texts (e.g. the kicker, the year in the meta line) are grey-blue and not mistaken for the white focus. 4. An install that had "Slate" before the update still has "Slate" after it.
 - Status: not device tested. `AccentMarkTest` 7/7 run with kotlinc 2.0.21; the preset checks in `CoreLogicTest` run in CI.
+
+### B-217 Settings tab bar jumps to the focused tab at once (T-218)
+
+- Expected: on settings pages with tabs side by side (e.g. "Design and color", "Player", "View"), moving Left/Right to a tab that is outside the visible part of the row scrolls the row at once, so the focused tab is always fully visible; there is no slow sliding behind the cursor. The page content below keeps its usual scrolling. Everything else of B-180 stays (one row, back to the chosen tab).
+- Marker: `CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec)` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Settings > "Design and color": press Right through all tabs to "Font": the row moves with each step at once and "Font" is fully visible. 2. Press Left back to "Style": same. 3. "Player" and "View" pages: same. 4. Down into the page and back up: the chosen tab gets the focus (B-180).
+- Status: not device tested. No JVM test (focus scrolling of a Composable); uses the existing `InstantSpec` of the add-playlist screen.
+
+### B-218 Phone remote: API keys under Setup (T-219)
+
+- Expected: on the phone remote page, the Setup tab has a row "API keys". It opens the page for the TMDB, OMDb, OpenSubtitles and SubDL keys with the 4-digit code already filled in (from the remote page). "Send to TV" stores the keys on the TV; empty fields keep the stored key, keys the phone did not send stay as they are. The keys are never shown on the phone. Settings > API keys > "Enter on phone" works as before.
+- Marker: `s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys) } } }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `var ky=row(L.keys,null,null,function(){location.href='/keys'})` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `fun mergeKeys(stored: Map<String, String>, got: Map<String, String>)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps (**not device tested**, TV and phone in the same Wi-Fi): 1. Open the phone remote (QR on the TV), enter the code. 2. Setup > "API keys": the page opens, the code field is filled. 3. Paste a TMDB key only, "Send to TV": the phone shows the success message; on the TV, Settings > API keys shows the new TMDB key, OMDb and the subtitle keys are unchanged. 4. Posters and descriptions load (after a restart, as the hint says). 5. Wrong code: the phone shows "Wrong code", nothing changes.
+- Status: not device tested. JVM tests: `RemoteLogicTest` 20/20 run with kotlinc 2.0.21; the new `PhoneImportTest` cases need Android classes in their compile path and run in CI.
