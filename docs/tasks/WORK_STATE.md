@@ -1,3 +1,11 @@
+## UPDATE - T-210 playlist end date with reminder (branch `claude/playlist-expiry-reminder`, from `dev`)
+
+- Done: end date per playlist in the playlist window (+1 week/month/year, no date), daily notification 7 days, 1 day, day of end, once after it ended. Files: `PlaylistExpiryLogic.kt`, `PlaylistExpiry.kt`, `PlaylistEditDialog.kt`, `PlaylistStore.kt`, `MainActivity.kt`, `PlaylistExpiryLogicTest.kt`, B-204, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-210-playlist-expiry-reminder.md`.
+- Checks run: JVM `PlaylistExpiryLogicTest` 9/9 passed (Kotlin compiler from `/opt/gradle-8.14.3/lib`, JUnit 4.13.2, no Gradle). `behaviour-check.sh`: 472 markers, 1 missing (`DictT153, DictT151)` in `Lang.kt`, already missing on `dev` before this change). `english-check.sh`: no code or comment finding. `ui-check.sh`: no new entry.
+- Not run: Android compile of the Android files (no SDK), device tests of B-204.
+- Open: translations of the 15 new texts; device steps B-204; the decisions taken without the maintainer's answer: reminder 7/1/0 days, Xtream date as a button only, date travels with transfer and sync.
+- Next: maintainer builds in Android Studio, runs `PlaylistExpiryLogicTest` and the B-204 steps.
+
 ## HANDOFF - T-208 end time on the picture
 
 Branch `claude/awesome-curie-fy6z4q`. Implemented: own end-time overlay (switch, corner, opacity, size, background), clock and end time can stack in one corner. Task file `docs/tasks/T-208-end-time-on-picture.md`, register B-201, CHANGELOG entry under Unreleased. Not compiled (no Gradle here), not device tested. Open: translations of the new German labels (TRANSLATION-QUEUE), device test steps 1–10. Next: maintainer builds in Android Studio, runs the JVM test `ClockLayoutLogicTest` and the device steps, then the decision on the translations.

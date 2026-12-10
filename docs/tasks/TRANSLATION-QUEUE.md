@@ -637,3 +637,21 @@ Count: 614 unique texts (455 short labels, 159 long descriptions)
 - Kein Sender mit Archiv
 - Ob es ein Archiv gibt und wie weit es zurückreicht, bestimmt dein Anbieter. Wird für einen Sender ein Archiv gemeldet, erscheint er hier.
 - Tage
+
+## T-210 playlist end date (new, not translated yet)
+
+- Ablaufdatum
+- Kein Ablaufdatum gesetzt
+- Abgelaufen am {0}
+- Läuft am {0} ab (noch {1} Tage)
+- +1 Woche
+- +1 Monat
+- +1 Jahr
+- Kein Datum
+- Datum vom Anbieter übernehmen ({0})
+- Erinnerung 7 Tage, 1 Tag und am Tag vor dem Ablauf, als Benachrichtigung. Nach „Übernehmen“ gilt das Datum.
+- Playlist-Ablauf
+- Abgelaufen
+- Läuft heute ab
+- Läuft morgen ab
+- Läuft in {0} Tagen ab
