@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI (T-184, issue #68): the release workflow attests the build provenance of `IPVIO-Stream.apk` (`actions/attest-build-provenance` v4.2.2, pinned to its commit SHA; the release job gets `id-token: write` and `attestations: write`). The README has a new section "Verify the APK" with the SHA-256 digest of the signing certificate and the `apksigner` and `gh attestation verify` commands. `build.yml` uses the same pinned commit SHAs as `release.yml` instead of floating tags. No signing, certificate or publish step changed; no change in the app. Not run on GitHub Actions yet
 - Detail page (T-181, B-182, issue #284): the button for the playback options now shows "Playback options" and "Hide options" in English, and its translation in the other languages, instead of the German text.
 - Subtitles (T-182, B-183, issue #208): the SubDL search also asks for Brazilian Portuguese when Portuguese is wanted, so Brazilian subtitles are found. OpenSubtitles is unchanged (its Brazilian code is unverified). Not compiled or device tested
 - Settings (T-167, B-180): the tabs of every settings page are one row that scrolls sideways, so all tabs (for example Source & Quality on the Player page) are reached with Left/Right. Going up from the page into the tab bar returns to the tab that is open. Not compiled or device tested
