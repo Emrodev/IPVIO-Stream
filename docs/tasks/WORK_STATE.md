@@ -1,3 +1,8 @@
+## UPDATE 2026-12-10 - T-222 player optimisation: plan
+
+- Task file `docs/tasks/T-222-player-optimisation.md` (analysis, findings F1 to F9, phases 1 to 3, settings, decisions D1 to D10). Branch `claude/player-optimisation` from `dev`. Approved in advance by the maintainer (scheduled run).
+- Next: phase 1 (retry guard, live chip scope, progress tick, preview buffers), then phase 2 (settings). Next free: T-223, B-220, TESTING T49.
+
 ## UPDATE 2026-12-10 - T-218 to T-220 (settings tabs, phone API keys, banner shade)
 
 - Done: T-218 settings tab row scrolls at once (B-217); T-219 API keys on the phone remote under Setup (B-218, SECURITY item 18); T-220 reading shade behind the banner text (B-219, DESIGN.md 4.6). Branch `claude/laughing-cori-nz4cc2` from `dev` after PR #303.
