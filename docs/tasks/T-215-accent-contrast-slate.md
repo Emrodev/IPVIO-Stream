@@ -29,11 +29,19 @@ SharedPreferences names and keys (`look_accent` values and preset order stay), s
 `docs/DESIGN.md` 2.1 (mark colour rule), `CHANGELOG.md` line under Unreleased, `docs/TESTING.md` (new test), `docs/design/issue-300-themes-plan.md` (F5 resolved).
 
 ## Test results
-- JVM tests: not run.
-- Gradle build / CI: not run.
-- ui-check, behaviour-check: not run.
-- Device test (TV, Fire TV): not run.
+- JVM tests: `AccentMarkTest` 6/6 passed with kotlinc 2.0.21 (no Gradle). The loop over all presets and backgrounds in `CoreLogicTest` needs `Look` (Compose) and runs in CI.
+- Gradle build / CI: runs on PR #303.
+- ui-check: 0 over baseline. behaviour-check: no new missing marker.
+- Device test (TV, Fire TV): not run; steps in register B-213.
+
+## Implementation (10 Dec 2026, maintainer: "start T-215")
+- Measured first: colour 1 is below 3:1 for "Purple" on 9 of 10 backgrounds, "Slate" on all 10, and for most presets on "Vampire" and "Icebox". Only IPVIO green passes everywhere.
+- `ThemeMath.markRgb` and `MARK_MIN` (pure), `Look.accentMark`, token `AccentMark` (`Ui.kt`).
+- Marks moved to `AccentMark` in 18 screen files: `Sidebar.kt` (active and remote ink, tint), `SettingsHub.kt` (tile icons, notice stripe), `Header.kt` (popup selection tint, border, check), `HomeParts.kt` (TMDB star and value, star, "NOW" badge, progress lines), `HomeScreen.kt` (banner progress), `Billboard.kt` and `LiveNow.kt` (progress), `LiveTab.kt` (icons, selected category tint), `AddPlaylistScreen.kt` (stripes, step circle, choice dot), `ArchivePage.kt` (stripe), `HomeLayout.kt` and `MenuEditor.kt` (outline, dot), `ViewLive.kt`, `SportTab.kt`, `ContentChoiceScreen.kt`, `LoadingOverlay.kt`, `DetailScreen.kt` (selected borders and tints, loading lines), `MetaBadge.kt` (progress), `TopTab.kt` (underline).
+- Kept on colour 1: fills behind text or a check (primary hero button, chips, checked boxes, grabbed editor row), gradients and team colours, the style cards. Not touched: `PlayerControls.kt`, `PlayerGuide.kt`, `PlayerArchive.kt` (player and EPG are protected).
+- Optional part not done: the "Slate" preset values stay (#475569 / #E2E8F0); with the rule, its marks already use colour 2. Changing the preset is a separate decision.
+- Docs: `docs/DESIGN.md` 2.1 and 8, register B-213, TESTING T44, CHANGELOG, plan (F5 resolved).
+- Register B-077 (language list): its marker line now reads `lerp(Surf, AccentMark, 0.18f)`; the behaviour is unchanged.
 
 ## Status
-Needs maintainer approval before implementation.
-planned
+Approved by the maintainer (10 Dec 2026) and implemented. Not device tested.

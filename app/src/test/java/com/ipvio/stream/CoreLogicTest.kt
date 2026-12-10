@@ -69,6 +69,16 @@ http://h/x
         }
     }
 
+    @Test fun accentMark_everyPresetOnEveryBackground_reachesThreeToOne() {
+        // T-215: icons, lines and selected borders in the accent stay visible for every colour theme and background
+        for (p in Look.ACCENTS) for (bg in Look.BGS) {
+            val m = ThemeMath.markRgb(p.fill, p.highlight, bg.bg)
+            assertTrue(p.name + " / " + bg.name, ThemeMath.contrast(m, bg.bg) >= ThemeMath.MARK_MIN)
+        }
+        // the default theme keeps colour 1 on every background, so its look does not change
+        for (bg in Look.BGS) assertEquals(Look.BRAND_GREEN, ThemeMath.markRgb(Look.ACCENTS[0].fill, Look.ACCENTS[0].highlight, bg.bg))
+    }
+
     @Test fun farben_eigeneFarbeIstFuerJedenFarbtonLesbar() {
         for (bg in Look.BGS) for (h in 0 until 360) {
             val (fill, hi) = ThemeMath.accentFromHue(h, bg.bg)

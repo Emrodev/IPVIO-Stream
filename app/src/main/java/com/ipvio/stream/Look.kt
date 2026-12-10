@@ -126,6 +126,8 @@ object Look {
     val surf2: Color get() = c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].surf2)
     val accent1: Color get() = c(fillRgb())
     val accent2: Color get() = c(highRgb())
+    /** T-215: accent marks on the page (icons, lines, stripes, selected borders): colour 1, or colour 2 where colour 1 is too dark. */
+    val accentMark: Color get() = c(ThemeMath.markRgb(fillRgb(), highRgb(), bgRgb()))
     /** Text on color-1 surfaces (white or navy, whichever is readable). */
     val onAccent: Color get() = c(ThemeMath.onAccent(fillRgb()))
 

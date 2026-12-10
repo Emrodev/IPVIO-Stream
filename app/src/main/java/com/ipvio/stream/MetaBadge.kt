@@ -39,7 +39,7 @@ fun MetaBadge(modifier: Modifier = Modifier) {
         val done = Classifier.progress.coerceIn(0, total)
         val frac by animateFloatAsState(done.toFloat() / total, tween(500), label = "meta")
         val nf = NumberFormat.getIntegerInstance()
-        val a1 = Accent1
+        val a1 = AccentMark   // T-215: progress mark on a dark surface
         val shape = RoundedCornerShape(DS.RadiusM)
         Row(
             Modifier.width(MetaBadgeWidth).clip(shape)

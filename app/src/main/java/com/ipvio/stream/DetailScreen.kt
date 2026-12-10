@@ -920,11 +920,11 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
 private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, modifier: Modifier, onRight: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)
-    val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) Accent1.copy(alpha = 0.18f) else DS.Overlay1, focusTween(), label = "seasonBg")
+    val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = 0.18f) else DS.Overlay1, focusTween(), label = "seasonBg")
     val ink = if (f) DS.FocusInk else if (selected) Tok.TextHi else Tok.TextMid
     Column(
         modifier.fillMaxWidth().clip(shape).background(bgC)
-            .border(DS.Line, if (f) DS.FocusFill else if (selected) Accent1 else DS.GlassLine, shape)
+            .border(DS.Line, if (f) DS.FocusFill else if (selected) AccentMark else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .onPreviewKeyEvent { ev ->
                 if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false

@@ -34,6 +34,7 @@ The tokens live in `object DS` in `Ui.kt` and in `Look.kt`. New UI code uses the
 | Surfaces | White overlays `DS.Overlay1`–`Overlay4`, `DS.Hairline` | same |
 
 - Status colours are the same in every colour theme.
+- Accent marks (T-215): icons, progress lines, stripes, dots and selected borders in the accent, and their faint tints, use `AccentMark`: colour 1 where it reaches 3:1 against the page background, otherwise colour 2 (`ThemeMath.markRgb`). Fills behind text (buttons, checked boxes) stay colour 1 with `OnAccent` text. The IPVIO green always reaches 3:1, so the default look does not change.
 - Existing users keep the background they picked. Only the default for new installs changes (stored choice is user data, CLAUDE.md section 5).
 
 ### 2.2 Type
@@ -303,7 +304,9 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 
 **IMDb rating as text (T-214, not device tested):** `ScoreRow` (`HomeParts.kt`, banner meta line, poster info, expanded card) and the episode rows (`DetailScreen.kt`) show "IMDb 7.4" as text; `DS.ImdbYellow` is removed. The TMDB fallback in episode rows stays a badge. Register B-212.
 
-Follow-up tasks from the styles critique still open: T-215 (accent contrast), T-216 (detail page hints), T-217 (genre card over the header buttons).
+**Accent marks (T-215, not device tested):** `AccentMark` (`Ui.kt`, `Look.accentMark`, `ThemeMath.markRgb`) for marks in 18 screen files (sidebar, settings tiles, header popup, quick menu editor, live list, playlist steps and notices, loading lines, progress lines, season and choice borders, sports, archive). Not changed: protected player and guide files (`PlayerControls.kt`, `PlayerGuide.kt`, `PlayerArchive.kt`) and fills. Register B-213.
+
+Follow-up tasks from the styles critique still open: T-216 (detail page hints), T-217 (genre card over the header buttons).
 
 **Open:** Manrope font, posters without title, active tab dot, toggle and select rows, settings screens, dialogs, toasts, empty and error states, status colours, default background, logo, player parts, and the screens changed by the playlist branches (after those are merged into `dev`).
 

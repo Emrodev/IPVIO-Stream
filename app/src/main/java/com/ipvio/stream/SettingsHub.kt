@@ -340,7 +340,7 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
         horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 12 else 16))
     ) {
         Box(Modifier.size(dpx(if (compact) 42 else 48)).clip(CircleShape).background(if (f) DS.FocusInk.copy(alpha = .10f) else DS.Overlay2), contentAlignment = Alignment.Center) {
-            AppIcon(cat.icon, if (f) DS.FocusInk else if (danger) DS.Error else Accent1, size = dpx(if (compact) 24 else 28))
+            AppIcon(cat.icon, if (f) DS.FocusInk else if (danger) DS.Error else AccentMark, size = dpx(if (compact) 24 else 28))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(3))) {
             Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1245,7 +1245,7 @@ private fun DiagPage(ctx: Context) {
     if (serving) {
         // C16: info notice = accent stripe on the left, no surface
         Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(dpx(4)).fillMaxHeight().clip(RoundedCornerShape(DS.RadiusBadge)).background(Accent1))
+            Box(Modifier.width(dpx(4)).fillMaxHeight().clip(RoundedCornerShape(DS.RadiusBadge)).background(AccentMark))
             Column(
                 Modifier.padding(start = dpx(18)),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

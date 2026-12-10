@@ -68,6 +68,11 @@ val Surf: Color get() = Look.surf
 val Surf2: Color get() = Look.surf2
 val Accent1: Color get() = Look.accent1
 val Accent2: Color get() = Look.accent2
+/**
+ * T-215: colour of accent marks on the page background or a dark surface (icons, progress lines, stripes, selected borders and
+ * their faint tints). Colour 1 where it reaches 3:1 against the background, otherwise colour 2. Fills behind text stay [Accent1].
+ */
+val AccentMark: Color get() = Look.accentMark
 /** Text color on Accent1 surfaces (dark for very light colors such as IPVIO green). */
 val OnAccent: Color get() = Look.onAccent
 /** Metadata gray (round 17 lighter: contrast ≥ 6:1 on all surfaces, readable even on glass over images). */

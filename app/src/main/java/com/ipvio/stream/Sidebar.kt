@@ -326,7 +326,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
 private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: Boolean = false) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)
-    val ink = if (f) DS.FocusInk else if (RemoteHub.active) Accent1 else SidebarInk
+    val ink = if (f) DS.FocusInk else if (RemoteHub.active) AccentMark else SidebarInk
     Row(
         (if (horizontal) modifier.height(dpx(48)) else modifier.fillMaxWidth().height(dpx(56))).clip(shape)
             .background(if (f) SolidColor(DS.FocusFill) else SolidColor(Color.Transparent))
@@ -350,12 +350,12 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
     val f = fRaw && !ViewLive.active
     val shape = RoundedCornerShape(DS.RadiusField)
     // Active: icon in the design color on a tinted surface. Focus: white surface, dark text (clearly "selected").
-    val ink = if (f) DS.FocusInk else if (active) Accent1 else SidebarInk
+    val ink = if (f) DS.FocusInk else if (active) AccentMark else SidebarInk
     Row(
         (if (horizontal) modifier.height(dpx(48)) else modifier.fillMaxWidth().height(dpx(56))).clip(shape)
             .background(
                 if (f) SolidColor(DS.FocusFill)
-                else if (active) SolidColor(Accent1.copy(alpha = .16f))
+                else if (active) SolidColor(AccentMark.copy(alpha = .16f))
                 else SolidColor(Color.Transparent)
             )
             .onFocusChanged { fRaw = it.isFocused }

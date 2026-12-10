@@ -238,7 +238,7 @@ private fun BlockPreview(layout: BlockLayout, activeId: String?, modifier: Modif
             if (shown.isEmpty()) Text("Nichts gezeigt", color = Muted, fontSize = 15.sp)
             shown.forEach { id ->
                 val on = id == activeId
-                val outline = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(if (on) 2.dp else 0.dp, if (on) Accent1 else Color.Transparent, RoundedCornerShape(DS.RadiusBadge)).padding(2.dp)
+                val outline = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(if (on) 2.dp else 0.dp, if (on) AccentMark else Color.Transparent, RoundedCornerShape(DS.RadiusBadge)).padding(2.dp)
                 Row(Modifier.fillMaxWidth().then(outline), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     when (id) {
                         "hero" -> Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Overlay3))

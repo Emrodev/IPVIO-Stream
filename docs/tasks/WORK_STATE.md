@@ -1,3 +1,9 @@
+## UPDATE 2026-12-10 - T-215 accent marks readable in every colour theme, PR #303
+
+- Done: `ThemeMath.markRgb`, `Look.accentMark`, `AccentMark`; marks in 18 screen files moved to it (player and guide files untouched); `AccentMarkTest`, preset loop in `CoreLogicTest`; DESIGN.md 2.1 and 8, register B-213, TESTING T44, CHANGELOG, task file, plan F5 resolved.
+- Checks: `AccentMarkTest` 6/6 (kotlinc 2.0.21); ui-check 0 over baseline; behaviour-check unchanged. Not run: Gradle (CoreLogicTest), device (B-213).
+- Next free: T-218, B-214, TESTING T45. Open: T-216, T-217 decisions; "Slate" preset values (optional).
+
 ## UPDATE 2026-12-10 - T-214 IMDb rating as text, PR #303
 
 - Done: `ScoreRow` (`HomeParts.kt`) and episode rows (`DetailScreen.kt`) show "IMDb x.x" as text; `DS.ImdbYellow` removed; DESIGN.md 4.2 and 8, register B-212, CHANGELOG, task file, plan F4 resolved.

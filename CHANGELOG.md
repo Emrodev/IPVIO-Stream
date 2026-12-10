@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Colours (T-215, B-213): accent marks (active menu entry, settings icons, progress lines, chosen borders, notice stripes) switch to the brighter second colour of the colour theme where the first one is too dark on the background, e.g. with "Slate", "Purple" or the backgrounds "Vampire" and "Icebox". The default IPVIO green is unchanged. Not device tested
 - Ratings (T-214, B-212): the IMDb rating shows as text ("IMDb 7.4") in the meta line on the home banner, on highlighted posters, in the expanded card and on episode rows, instead of a yellow box. Rotten Tomatoes and the TMDB star are unchanged. Not device tested
 - Home and detail pages (T-213, B-211): the small label above banner and detail titles ("MOVIE", "LIVE", quality) no longer has a coloured bar in front of it, in every style; the text and the position of the title are unchanged. Not device tested
 - Docs (T-212d, issue #300): `docs/DESIGN.md` describes the styles (section 2.6) and their status; `docs/FEATURES.md` lists them. No change in the app

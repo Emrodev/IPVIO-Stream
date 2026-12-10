@@ -205,7 +205,7 @@ private fun LiveBillboardInfo(c: Item) {
                 Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end), color = Tok.TextMid, fontSize = spx(17), maxLines = 1)
                 val frac = BillboardLogic.progress(System.currentTimeMillis() / 1000, nowE.start, nowE.end)
                 Box(Modifier.width(dpx(220)).height(DS.ProgressHeight)) {   // T-115: 3 dp line, no track
-                    Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(Accent1))
+                    Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(AccentMark))
                 }
             }
             nowE.desc.takeIf { it.isNotBlank() }?.let {

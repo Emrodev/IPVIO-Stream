@@ -1299,7 +1299,7 @@ private fun Hero(
                     Box(Modifier.fillMaxSize().graphicsLayer {
                         scaleX = if (runBar) prog.value.coerceIn(0.08f, 1f) else 1f
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-                    }.background(Accent1))
+                    }.background(AccentMark))
                 }
                 else Box(Modifier.width(dpx(7)).height(dpx(7)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = .45f)))
             }

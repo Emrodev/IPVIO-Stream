@@ -111,7 +111,7 @@ private fun ChannelRow(c: Item, selected: Boolean, modifier: Modifier, onFocus: 
     Row(
         modifier.fillMaxWidth().height(dpx(60)).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) DS.Overlay2 else Color.Transparent)
-            .drawBehind { if (selected && !f) drawRect(Accent1, Offset.Zero, Size(3.dp.toPx(), size.height)) }
+            .drawBehind { if (selected && !f) drawRect(AccentMark, Offset.Zero, Size(3.dp.toPx(), size.height)) }
             .onFocusChanged { f = it.isFocused; onFocus(it.isFocused) }
             // Right and OK go to the shows; Left is left to the sidebar
             .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && toShows() }

@@ -620,7 +620,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-077 Dialogs and language list with the new look (T-120)
 
 - Expected: update, what's new, phone edit, remote and slow-load windows have 22 dp corners and a thin line. In the language list the focused row is white with dark text; chosen languages keep the accent surface. Warnings are gold, errors red. Behaviour unchanged.
-- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, Accent1, 0.18f) else Surf, focusTween(), label = "langBg")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, AccentMark, 0.18f) else Surf, focusTween(), label = "langBg")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `.background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(32.dp)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
 - Test steps: see `docs/tasks/T-120-design-stage-b-dialogs.md`.
 
@@ -1715,3 +1715,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `em?.imdb?.let { Text(raw = true, text = "IMDb $it"` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV, needs ratings from TMDB/OMDb): 1. Home banner of a movie with an IMDb rating: "IMDb x.x" in the meta line after a divider, no yellow box; the line does not wrap with year, genre, runtime and Rotten Tomatoes. 2. Highlight a poster with "When highlighted: Info on the poster": IMDb as text. 3. Expanded card ("Wide scene image"): IMDb as text. 4. Series page: episode rows show "IMDb x.x" as text next to quality and runtime; focus an episode: the text gets brighter. 5. A title without IMDb rating: star with TMDB rating as before.
 - Status: not device tested. No JVM test (Composable layout only); CI compiles it.
+
+### B-213 Accent marks stay visible in every colour theme (T-215, finding F5 of the styles plan)
+
+- Expected: accent marks on the page (the active menu entry's icon and tint, settings tile icons, the check and border of the chosen item in header popups, the outline in the menu and home editors, icons in Live TV, the stripe of notices and the step numbers on the add-playlist screen, loading and progress lines, the selected season and choice borders, the sports selection border, the archive stripe, the top-tab underline) use colour 1 of the colour theme where it stands out at least 3:1 from the background, otherwise colour 2. With IPVIO green nothing changes. With "Slate", "Purple" and on the lighter backgrounds "Vampire" and "Icebox" most themes now show these marks in their brighter colour 2. Buttons and checked boxes filled with colour 1 stay as they are. Player controls and the TV guide are not changed.
+- Marker: `fun markRgb(fill: Int, high: Int, bg: Int): Int` in `app/src/main/java/com/ipvio/stream/ThemeMath.kt`
+- Marker: `val AccentMark: Color get() = Look.accentMark` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `val ink = if (f) DS.FocusInk else if (active) AccentMark else SidebarInk` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Default colours: sidebar, settings tiles and progress lines look as before. 2. Colour theme "Slate" (Design and color > Color theme): the active sidebar entry and the settings tile icons are clearly visible (light grey-blue instead of dark slate). 3. "Purple" on "Deep blue": the marks show in the light purple. 4. "Ocean" on "Icebox": the marks switch to the light blue. 5. Buttons ("Watch now" at rest when filled, checked boxes) keep colour 1. 6. "Custom colours" with a dark colour 1: marks use colour 2.
+- Status: not device tested. JVM test `AccentMarkTest` 6/6 run with kotlinc 2.0.21; the preset check in `CoreLogicTest` runs in CI (needs `Look`).
