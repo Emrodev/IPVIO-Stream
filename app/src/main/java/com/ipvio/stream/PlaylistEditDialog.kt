@@ -76,6 +76,11 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
     var mode by remember(url) { mutableStateOf(orig.mode) }
     var shown by remember(url) { mutableStateOf(orig.shown) }
     var refresh by remember(url) { mutableStateOf(orig.refresh) }
+    // T-210: end date, kept beside the draft above (own state, own "Apply" check)
+    val expiryOrig = remember(url) { PlaylistExpiry.get(ctx, url) }
+    var expiry by remember(url) { mutableStateOf(expiryOrig) }
+    // The provider's end date is only offered (never stored by itself); it is known once the playlist page has read it
+    val providerDay = remember(url) { if (xtream) XtreamExpiryLogic.Cache.get(url)?.untilSec?.let { it / 86_400L } else null }
     val backups = remember(url) { backupList(orig.backups) }
     var backupErr by remember { mutableStateOf<String?>(null) }
     val first = remember { FocusRequester() }
@@ -121,6 +126,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     SelectRow("Zusätzlich angezeigt", if (shown) "An" else "Aus", listOf("An", "Aus"), if (shown) 0 else 1) { shown = it == 0 }
                 }
                 RefreshEditor(ctx, url, refresh) { refresh = it }
+                ExpiryEditor(expiry, providerDay) { expiry = it }
                 if (xtream) {
                     XtreamLogic.fromUrl(url)?.base?.let { main ->
                         Text("Hauptserver: $main", color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -170,6 +176,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     if (ch.backups) PlaylistStore.setBackups(ctx, url, backups.toList())
                     if (ch.mode) PlaylistMode.set(ctx, url, mode)
                     if (ch.refresh) { PlaylistRefresh.set(ctx, url, refresh); Updater.apply(ctx) }
+                    if (expiry != expiryOrig) { PlaylistExpiry.set(ctx, url, expiry); PlaylistExpiry.apply(ctx) }   // T-210
                     if (ch.shown && !shown) PlaylistStore.setShown(ctx, index, false)
                     // Main list: the mode is applied while parsing the stored list again (no download); retried while a
                     // load runs, in a scope that outlives this window
@@ -190,6 +197,35 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             }
         }
     }
+}
+
+/**
+ * T-210: end date of a playlist (draft). Quick steps from the later of today and the set date, so an ended playlist
+ * is extended from today. No calendar picker: the app has no date picker without material3.
+ */
+@Composable
+private fun ExpiryEditor(day: Long?, providerDay: Long?, onChange: (Long?) -> Unit) {
+    val today = PlaylistExpiry.today()
+    val base = if (day == null || day < today) today else day
+    Text(Lang.tr("Ablaufdatum"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    val info = when {
+        day == null -> Lang.tr("Kein Ablaufdatum gesetzt")
+        day < today -> Lang.tr("Abgelaufen am {0}").replace("{0}", PlaylistExpiry.format(day))
+        else -> Lang.tr("Läuft am {0} ab (noch {1} Tage)").replace("{0}", PlaylistExpiry.format(day)).replace("{1}", (day - today).toString())
+    }
+    Text(info, color = Muted, fontSize = 15.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PillButton(Lang.tr("+1 Woche"), light = true) { onChange(PlaylistExpiryLogic.addDays(base, 7)) }
+        PillButton(Lang.tr("+1 Monat"), light = true) { onChange(PlaylistExpiryLogic.addMonths(base, 1)) }
+        PillButton(Lang.tr("+1 Jahr"), light = true) { onChange(PlaylistExpiryLogic.addMonths(base, 12)) }
+        if (day != null) PillButton(Lang.tr("Kein Datum"), light = false) { onChange(null) }
+    }
+    if (providerDay != null && providerDay != day && PlaylistExpiryLogic.valid(providerDay)) {
+        PillButton(Lang.tr("Datum vom Anbieter übernehmen ({0})").replace("{0}", PlaylistExpiry.format(providerDay)), modifier = Modifier.fillMaxWidth(), light = true) {
+            onChange(providerDay)
+        }
+    }
+    Hint(Lang.tr("Erinnerung 7 Tage, 1 Tag und am Tag vor dem Ablauf, als Benachrichtigung. Nach „Übernehmen“ gilt das Datum."))
 }
 
 /** T-083: shown when a Stalker portal or MAC address is not valid (German key, see DictT082). */
