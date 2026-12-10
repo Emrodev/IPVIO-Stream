@@ -304,7 +304,7 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 
 **IMDb rating as text (T-214, not device tested):** `ScoreRow` (`HomeParts.kt`, banner meta line, poster info, expanded card) and the episode rows (`DetailScreen.kt`) show "IMDb 7.4" as text; `DS.ImdbYellow` is removed. The TMDB fallback in episode rows stays a badge. Register B-212.
 
-**Accent marks (T-215, not device tested):** `AccentMark` (`Ui.kt`, `Look.accentMark`, `ThemeMath.markRgb`) for marks in 18 screen files (sidebar, settings tiles, header popup, quick menu editor, live list, playlist steps and notices, loading lines, progress lines, season and choice borders, sports, archive). Not changed: protected player and guide files (`PlayerControls.kt`, `PlayerGuide.kt`, `PlayerArchive.kt`) and fills. Register B-213.
+**Accent marks (T-215, not device tested):** `AccentMark` (`Ui.kt`, `Look.accentMark`, `ThemeMath.markRgb`) for marks in 18 screen files (sidebar, settings tiles, header popup, quick menu editor, live list, playlist steps and notices, loading lines, progress lines, season and choice borders, sports, archive). Not changed: protected player and guide files (`PlayerControls.kt`, `PlayerGuide.kt`, `PlayerArchive.kt`) and fills. Register B-213. The "Slate" preset is lighter (#7C8BA1 / #B8C2D0, was #475569 / #E2E8F0), register B-216.
 
 **Detail page hints and genre card (T-216, T-217, not device tested):** the options row of a series page shows only with a choice (`DetailOptionsLogic`); the home header keeps room for the genre detection card (`HeaderRoomLogic`). Register B-214, B-215. All follow-up tasks of the styles critique (T-213 to T-217) are done.
 

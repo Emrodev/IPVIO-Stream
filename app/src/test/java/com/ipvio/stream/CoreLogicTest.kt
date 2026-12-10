@@ -75,6 +75,11 @@ http://h/x
             val m = ThemeMath.markRgb(p.fill, p.highlight, bg.bg)
             assertTrue(p.name + " / " + bg.name, ThemeMath.contrast(m, bg.bg) >= ThemeMath.MARK_MIN)
         }
+        // T-215: the new "Slate" values: colour 1 reaches 3:1 everywhere, colour 2 is clearly darker than the white focus
+        val slate = Look.ACCENTS[11]
+        assertEquals(0x7C8BA1, slate.fill)
+        for (bg in Look.BGS) assertTrue(bg.name, ThemeMath.contrast(slate.fill, bg.bg) >= ThemeMath.MARK_MIN)
+        assertTrue(ThemeMath.contrast(slate.highlight, 0xFFFFFF) >= 1.8)
         // the default theme keeps colour 1 on every background, so its look does not change
         for (bg in Look.BGS) assertEquals(Look.BRAND_GREEN, ThemeMath.markRgb(Look.ACCENTS[0].fill, Look.ACCENTS[0].highlight, bg.bg))
     }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Colours (T-215, B-216): the colour theme "Slate" uses lighter colours, so its marks show on every background and its highlights are no longer almost white; text on Slate buttons is now dark. Users who chose "Slate" keep it. Not device tested
 - Home (T-217, B-215): while genres are being detected, the progress card at the top right no longer covers the reload, bell and profile buttons; they move left until it disappears. Not device tested
 - Series page (T-216, B-214): the hint "applies to all episodes" no longer appears alone; the row with quality, language and source shows only when one of them offers a choice. Not device tested
 - Colours (T-215, B-213): accent marks (active menu entry, settings icons, progress lines, chosen borders, notice stripes) switch to the brighter second colour of the colour theme where the first one is too dark on the background, e.g. with "Slate", "Purple" or the backgrounds "Vampire" and "Icebox". The default IPVIO green is unchanged. Not device tested

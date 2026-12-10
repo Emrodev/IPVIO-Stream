@@ -14,9 +14,15 @@ class AccentMarkTest {
         assertEquals(0x4ADE80, ThemeMath.markRgb(0x4ADE80, 0x86EFAC, navy))
     }
 
-    @Test fun slateOnGraphite_usesColourTwo() {
-        // "Slate": colour 1 #475569 is 2.45:1 on Graphite, colour 2 #E2E8F0 is far above 3:1
+    @Test fun formerSlateOnGraphite_usesColourTwo() {
+        // the former "Slate" values (before T-215): colour 1 #475569 is 2.45:1 on Graphite, colour 2 #E2E8F0 is far above 3:1
         assertEquals(0xE2E8F0, ThemeMath.markRgb(0x475569, 0xE2E8F0, graphite))
+    }
+
+    @Test fun newSlateOnEveryBackground_keepsColourOne() {
+        // T-215: the new "Slate" colour 1 #7C8BA1 reaches 3:1 on all ten backgrounds of Look.BGS
+        for (bg in listOf(0x0B0F19, 0x07080C, 0x000000, 0x121316, 0x070B14, 0x282A36, 0x2E3440, 0x06161F, 0x0C1510, 0x1A110C))
+            assertEquals(0x7C8BA1, ThemeMath.markRgb(0x7C8BA1, 0xB8C2D0, bg))
     }
 
     @Test fun purpleOnDeepBlue_usesColourTwo() {

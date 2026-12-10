@@ -45,7 +45,9 @@ object Look {
         AccentPreset("Eisblau", 0x0E7490, 0x67E8F9),
         AccentPreset("Limette", 0x4D7C0F, 0xBEF264),
         AccentPreset("Purpur", 0x7E22CE, 0xE879F9),
-        AccentPreset("Schiefer", 0x475569, 0xE2E8F0)
+        // T-215: lighter than before (#475569 / #E2E8F0): colour 1 reaches 3:1 on every background (text on it turns dark),
+        // colour 2 is no longer almost white, so it is not mistaken for the white focus. Same position, so stored choices stay.
+        AccentPreset("Schiefer", 0x7C8BA1, 0xB8C2D0)
     )
     /** Color swatches for the custom color (2 rows of 10). */
     val SWATCHES = listOf(
