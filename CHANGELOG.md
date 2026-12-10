@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Issues #202, #203, #204 (T-194): documentation only. State, open questions and draft replies are in the task file; no change in the app
 - Series (T-193, B-188, issue #151): with "Combine seasons" on, the log (Settings > Diagnostics) has a line with how many provider series carried a season marker and were joined. 0 means the provider's names do not follow the supported pattern. The joining itself is unchanged. Not compiled or device tested
 - FAQ (T-192, issue #129): new entry for the Google Play Protect warning "harmful app blocked" seen on two Xiaomi TV boxes: check the file with the digest in the README, then use "Install anyway" if the window offers it. Documentation only, no change in the app
 - Playlists (T-191, B-166, issue #112): when the saved playlists still cannot be read after the retries at the start, Settings > Diagnostics > Log says so ("Saved playlists: still not readable after N tries"), so a report shows whether the secure key came late or stays missing. Nothing else changes. Not compiled or device tested
