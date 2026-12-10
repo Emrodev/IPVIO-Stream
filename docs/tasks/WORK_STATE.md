@@ -1,14 +1,21 @@
-## HANDOFF 2026-12-10 (2) - T-211 phase B (MDBList lists) implemented
+## HANDOFF 2026-12-10 (3) - T-211 MDBList, phases A and B merged into `dev`
 
-**Branch:** `feature/T-211-mdblist-phase-b` (from `feature/T-153-mdblist-phase-a`; PR #299 with phase A is merged into `dev`, `dev` merged in). PR into `dev` opened.
-**Done:** MDBList lists as categories "MDBList · <name>" in Movies and Series (up to 10, by address or ID, matched by title and year, refreshed once a day or by hand), settings rows, texts in all 16 languages (`DictMdbList.kt`, not reviewed by native speakers), B-208, `MdbListListsLogicTest` 14/14 with kotlinc (not Gradle). Decisions and details: `docs/tasks/T-211-mdblist-integration.md`, phase B sections.
-**Open:** Gradle build and device test (phase A and B); the paging field position is unverified; renamed from T-210 to T-211 by the maintainer (`dev` uses T-210 for the playlist end date task). Next free: T-212, B-209.
+**State:** both phases are in `dev`. Phase A (ratings on the detail screen): PR #299, merge commit `13a0e41`. Phase B (lists as categories in Movies and Series): PR #302, merge commit `b89db52`. CI (`build`, `test-change-warning`) was green on the merged heads (`567cc2e`, `2edee7a`). Both merged by the assistant on the maintainer's request; the review rule of `dev` was not met (no approving review), the merge went through on the maintainer's account. Branches `feature/T-153-mdblist-plan`, `feature/T-153-mdblist-phase-a` and `feature/T-210-mdblist-phase-b` are merged and can be deleted.
+**Task:** `docs/tasks/T-211-mdblist-integration.md` (plan, decisions, implementation and test steps of both phases). Renamed from T-153, then T-210, because `dev` uses both IDs for other tasks; the branch names keep the old IDs.
+**Done:**
+- Phase A: MDBList key on Settings > API keys, encrypted with `Secrets` in its own file `ipvio_mdblist` (not in `ipvio_keys`, backups, sync or the phone page; "Remove keys" also removes it). Detail screen line with Metacritic, Letterboxd, Trakt (never IMDb, Rotten Tomatoes or TMDB). Cache per title 7 days, 1 hour after a failure. B-206, B-207. `MdbListLogicTest` 25 tests.
+- Phase B: up to 10 public MDBList lists by address or ID, category "MDBList · <name>" with the playlist titles (title and year matching), refreshed once a day after the Trakt auto sync or by hand. List references device-wide in `ipvio_mdblist` (not in backups); matched IDs in `ipvio_importedlists` under new keys `MDBList|…`. B-208. `MdbListListsLogicTest` 14 tests.
+- Texts of both phases: `DictMdbList.kt`, 20 texts in all 16 languages, not reviewed by native speakers.
+**Checks run:** JVM tests 39/39 with kotlinc 2.0.21 (not Gradle; CI ran the unit tests and the debug build green). Syntax checks with kotlinc, `behaviour-check.sh`, `ui-check.sh`, `protected-check.sh`, `english-check.sh`, pre-release check section 2: no new finding. Not run: device test, Android Lint, a real MDBList API call (no key).
+**Open:**
+- Device test of B-206, B-207, B-208 (steps in the task file and in PRs #299 and #302), with a real MDBList key.
+- Unverified API details: the field names inside `ratings` (phase A reads `source` and `value`) and where the list paging cursor is (phase B reads `next_cursor` at the top level and in `pagination`).
+- MDBList terms of use for apps: not checked.
+- Decision: whether Backup restore and the profile code should also clear the MDBList key (today only "Remove keys" does).
+- Native speaker review of the `DictMdbList.kt` translations (ar, he, zh, uk first).
+- Found on `dev`, not caused by T-211: duplicate register entries B-109, B-163, B-204; missing B-155 marker `DictT153, DictT151)` in `Lang.kt`.
+**Next free:** T-212, B-209.
 
-## HANDOFF 2026-12-10 - T-211 phase A (MDBList ratings) implemented
-
-**Branch:** `feature/T-153-mdblist-phase-a` (from `feature/T-153-mdblist-plan`), pushed. PR #299 into `dev`, `dev` merged in.
-**Done:** MDBList key on Settings > API keys (own encrypted file `ipvio_mdblist`, not in backup, sync or phone page; "Remove keys" also removes it), extra ratings line on the detail screen (Metacritic, Letterboxd, Trakt; never IMDb or Rotten Tomatoes), cache 7 days / 1 hour after a failure, texts in all languages (`DictT153.kt`, not reviewed by native speakers), B-206 and B-207 (renumbered after merging `dev`), `MdbListLogicTest` 25/25 with kotlinc (not Gradle). Details and test steps: `docs/tasks/T-211-mdblist-integration.md`.
-**Open:** Gradle build and device test by the maintainer; the field names inside `ratings` are unverified (no key, no real call); MDBList terms of use unchecked; whether the MDBList key should also be cleared by other "clear all keys" paths (Backup restore, Profiles); phase B (lists) waits for approval. Task renamed from T-153 to T-211 by the maintainer (`dev` uses T-153 for two other tasks); the branch names still say T-153. Next free: T-211, B-208.
 ## UPDATE - T-210 playlist end date with reminder (branch `claude/playlist-expiry-reminder`, from `dev`)
 
 - Done: end date per playlist in the playlist window (+1 week/month/year, no date), daily notification 7 days, 1 day, day of end, once after it ended. Files: `PlaylistExpiryLogic.kt`, `PlaylistExpiry.kt`, `PlaylistEditDialog.kt`, `PlaylistStore.kt`, `MainActivity.kt`, `PlaylistExpiryLogicTest.kt`, B-204, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-210-playlist-end-date-reminder.md`.
