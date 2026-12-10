@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- App update (T-180, B-181, issue #204): the status after the download now tells the three cases apart (installer opened, permission "Install apps" missing, installer could not be opened at all, with a hint to install by hand), and the log records the permission check. The install itself is unchanged. Not device tested; the cause on the Mi Box is not confirmed.
 - Settings (T-167, B-180): the tabs of every settings page are one row that scrolls sideways, so all tabs (for example Source & Quality on the Player page) are reached with Left/Right. Going up from the page into the tab bar returns to the tab that is open. Not compiled or device tested
 - Translations (T-161): the texts of the own TV guide and of the sports alert mute are now translated into all app languages instead of showing English, and the alert mute texts are registered in one place.
 - Phone remote (T-166, B-178): Remote tab: the colour keys are round and show their hold function under the name; the "now playing" card moved to the bottom with the skip buttons and Stop under it. Quick buttons stay at the top. Not compiled or device tested

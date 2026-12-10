@@ -1,6 +1,6 @@
 # T-180 – Issue #204: in-app update does not complete on a Mi Box
 
-Status: **ANALYSED (10 Dec 2026), no code changed.** Cause not confirmed; needs data from the reporter (see "Data needed").
+Status: **PLAN A IMPLEMENTED (10 Dec 2026), not compiled, not device tested.** Cause not confirmed; needs data from the reporter (see "Data needed").
 
 ## Goal
 Find why the in-app update downloads the APK, shows an Android screen, and never installs on a Mi Box, and make the failure visible or fixable.
@@ -64,3 +64,10 @@ None. Gradle, JUnit and device not run (no Android SDK here). `behaviour-check.s
 2. Switch it on first: installer opens at once; "Install" completes; app restarts on the new version with playlists intact.
 3. Press Back on the installer: the app shows that the install was cancelled (B) or at least the status text is not "installed".
 4. Repeat on a Mi Box and a Fire TV.
+
+## Implemented (plan A, approved by the maintainer)
+- `Round17Logic.kt` (`UpdateLogic`): `InstallResult`, `installResult(...)`, `installStatus(...)`.
+- `AppUpdate.kt`: `install` returns `InstallResult`; `FileProvider` call moved inside the guarded block; log lines (tag `IPVIO-UPD`) with `canRequestPackageInstalls`, API level, result.
+- New text (launch failed) in `DictT180.kt` (15 languages, not native-reviewed), loaded in `Lang.kt`.
+- Tests: `UpdateLogicTest` (5 cases), `DictT180Test`. Register B-181, CHANGELOG.
+- Checks run: see the report. Not run: Gradle, JUnit, device.
