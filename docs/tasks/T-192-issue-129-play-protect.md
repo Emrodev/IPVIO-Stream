@@ -30,3 +30,6 @@ None: documentation only.
 
 ## Status
 analysed, FAQ added, no code change. #129 stays open (appeal and reporter answer pending).
+
+## Decision (10 Dec 2026)
+No appeal to Google for now: the maintainer decided there is nothing to do at the moment. The FAQ entry stays as the help for users. The key stays unchanged (a new key would stop updates for everyone). Revisit when a Play Protect report comes in again with more detail (for example a newer version, or whether "Install anyway" is offered), or when a key change is planned for another reason.
