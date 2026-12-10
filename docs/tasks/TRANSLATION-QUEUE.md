@@ -638,7 +638,7 @@ Count: 614 unique texts (455 short labels, 159 long descriptions)
 - Ob es ein Archiv gibt und wie weit es zurückreicht, bestimmt dein Anbieter. Wird für einen Sender ein Archiv gemeldet, erscheint er hier.
 - Tage
 
-## T-210 playlist end date (new, not translated yet)
+## T-210 playlist end date (translated into all app languages in `DictT210.kt`; native review open)
 
 - Ablaufdatum
 - Kein Ablaufdatum gesetzt

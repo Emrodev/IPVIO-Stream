@@ -7,6 +7,7 @@ The maintainer asks for an end date per playlist and a notification before it ru
 - Reminder steps: 7 days, 1 day and the day of the end; once after the end.
 - Xtream: the provider's end date (T-201) is offered as a button, never stored by itself.
 - Transfer and sync: the date travels with the playlist (additive JSON key `expiry`; older versions ignore it).
+- Texts: translated into all 16 app languages in `DictT210.kt` (registered in `Lang.kt` via `loadT210Texts()`), drafted by the assistant; "Apply" follows the label of each language's dictionary.
 - Input: quick steps ("+1 Week", "+1 Month", "+1 Year", "No date"). No calendar picker, because the app has no material3 date picker.
 
 ## Affected files
@@ -16,6 +17,7 @@ The maintainer asks for an end date per playlist and a notification before it ru
 - `PlaylistStore.kt`: remove, re-address (`replaceAddress`), `exportLists` / `importLists`.
 - `MainActivity.kt`: schedules the daily job at start.
 - Test `PlaylistExpiryLogicTest.kt` (9 tests).
+- `DictT210.kt` (new, translations) and `Lang.kt` (one call `loadT210Texts()`).
 - `docs/BEHAVIOUR-REGISTER.md` B-204, CHANGELOG, `docs/tasks/TRANSLATION-QUEUE.md`.
 
 ## Not changed
