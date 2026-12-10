@@ -5,21 +5,21 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-179 (issue #284): the playback options button of the detail page has an English label and a translation in every language. */
-class DictT179Test {
+/** T-181 (issue #284): the playback options button of the detail page has an English label and a translation in every language. */
+class DictT181Test {
     private fun rows(block: String) = block.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
-    private val columns = listOf(DictT179Nl, DictT179Ar, DictT179Pl, DictT179Zh, DictT179Pt, DictT179He)
+    private val columns = listOf(DictT181Nl, DictT181Ar, DictT181Pl, DictT181Zh, DictT181Pt, DictT181He)
 
     @Test
     fun theTwoDetailPillKeysHaveARow() {
-        val keys = rows(DictT179).map { it[0] }
+        val keys = rows(DictT181).map { it[0] }
         assertTrue("Wiedergabe-Optionen" in keys)
         assertTrue("Optionen ausblenden" in keys)
     }
 
     @Test
     fun englishLabelsAreEnglishAndNotGerman() {
-        val en = rows(DictT179).associate { it[0] to it[1] }
+        val en = rows(DictT181).associate { it[0] to it[1] }
         assertEquals("Playback options", en["Wiedergabe-Optionen"])
         assertEquals("Hide options", en["Optionen ausblenden"])
         en.forEach { (key, text) ->
@@ -30,7 +30,7 @@ class DictT179Test {
 
     @Test
     fun everyMainRowHasAllNineLanguages() {
-        rows(DictT179).forEach { r ->
+        rows(DictT181).forEach { r ->
             assertEquals("row: " + r[0], 9, r.size)
             assertTrue("empty text in row: " + r[0], r.all { it.isNotBlank() })
         }
@@ -38,7 +38,7 @@ class DictT179Test {
 
     @Test
     fun everyColumnBlockCoversEveryKeyOnce() {
-        val keys = rows(DictT179).map { it[0] }
+        val keys = rows(DictT181).map { it[0] }
         columns.forEach { block ->
             val r = rows(block)
             assertEquals(keys, r.map { it[0] })
