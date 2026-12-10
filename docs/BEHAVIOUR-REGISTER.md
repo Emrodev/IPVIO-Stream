@@ -1442,3 +1442,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `if (p.getInt("menu_ver", 1) < 3)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps: 1. Update from an older version: the sidebar looks as before (no Archive). 2. Settings > Menu > show "Archiv": it appears before Settings. 3. Open it on a playlist with archive channels: channels, days and shows are listed; move through the channels (the right side follows), through the days with Left/Right on the day row, through the shows; the description changes. 4. OK on a show: the player opens on the channel and plays that show; Back returns to the Archive page. 5. A playlist without archive: the explanation is shown. 6. "TV guide" in the player still shows the archive hint as before. 7. Hide "Archiv" again: the sidebar is as before.
 - Status: not device tested. Unverified: a short live picture may show before the archive show starts.
+
+### B-183 Online subtitle search: Portuguese also finds Brazilian subtitles on SubDL (T-182, issue #208)
+
+- Expected: when Portuguese is a wanted subtitle language (subtitle setting or app language), the SubDL request asks for both Portugal (`PT`) and Brazil (`BR_PT`). Brazilian results appear in the list as Portuguese. Other languages are requested as before.
+- Marker: `fun sdLanguages(langs: List<String>): String` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
+- Test steps: 1. Set the app language (or the subtitle language) to Portuguese and enter a SubDL key. 2. Play a film that has Brazilian subtitles on SubDL and open the online subtitle search. 3. Brazilian Portuguese results are listed. 4. Repeat with English: results as before.
+- Status: not device tested. Unverified: the OpenSubtitles search does not ask for `pt-br` (not changed).
