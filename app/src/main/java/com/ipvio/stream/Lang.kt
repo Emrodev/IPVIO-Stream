@@ -39,6 +39,7 @@ object Lang {
         loadUiTexts()
         loadT151Texts()
         loadT169Texts()
+        loadT181Texts()
         loadT168Texts()
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)
