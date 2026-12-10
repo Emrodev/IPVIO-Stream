@@ -1,3 +1,10 @@
+## UPDATE 2026-12-10 - T-211 issue #300 UI styles: plan, awaiting approval
+
+- Done: plan and design proposal `docs/design/issue-300-themes-plan.md` (impeccable critique, 4 styles, 3 options, recommendation), sketch `docs/design/issue-300-styles-sketch.jpg`, task file `docs/tasks/T-211-issue-300-ui-styles-plan.md`, CHANGELOG line. No app code changed. Branch `claude/laughing-cori-nz4cc2` (from `dev`), no PR.
+- Recommendation: styles as presets over existing settings, one new key `look_style` (missing = today's look), colour theme never changed; first IPVIO, Minimal, Modern dark.
+- Open: maintainer decisions D1 to D8 (plan section 7). `ui/redesign` no longer exists on the remote (D6). IDs: next free T-212; B-208 and B-209 reserved for this task (B-204 to B-207 are claimed by PRs #299 and #301).
+- Not run: Gradle, JUnit, device.
+
 ## HANDOFF - T-208 end time on the picture
 
 Branch `claude/awesome-curie-fy6z4q`. Implemented: own end-time overlay (switch, corner, opacity, size, background), clock and end time can stack in one corner. Task file `docs/tasks/T-208-end-time-on-picture.md`, register B-201, CHANGELOG entry under Unreleased. Not compiled (no Gradle here), not device tested. Open: translations of the new German labels (TRANSLATION-QUEUE), device test steps 1–10. Next: maintainer builds in Android Studio, runs the JVM test `ClockLayoutLogicTest` and the device steps, then the decision on the translations.
