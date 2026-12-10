@@ -3,6 +3,7 @@
 ## Unreleased
 
 - App update (T-180, B-185, issue #204): the status after the download now tells the three cases apart (installer opened, permission "Install apps" missing, installer could not be opened at all, with a hint to install by hand), and the log records the permission check. The install itself is unchanged. Not device tested; the cause on the Mi Box is not confirmed.
+- Detail page (T-181, B-182, issue #284): the button for the playback options now shows "Playback options" and "Hide options" in English, and its translation in the other languages, instead of the German text.
 - Subtitles (T-182, B-183, issue #208): the SubDL search also asks for Brazilian Portuguese when Portuguese is wanted, so Brazilian subtitles are found. OpenSubtitles is unchanged (its Brazilian code is unverified). Not compiled or device tested
 - Settings (T-167, B-180): the tabs of every settings page are one row that scrolls sideways, so all tabs (for example Source & Quality on the Player page) are reached with Left/Right. Going up from the page into the tab bar returns to the tab that is open. Not compiled or device tested
 - Translations (T-161): the texts of the own TV guide and of the sports alert mute are now translated into all app languages instead of showing English, and the alert mute texts are registered in one place.
