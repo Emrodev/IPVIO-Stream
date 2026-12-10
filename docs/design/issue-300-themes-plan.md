@@ -1,6 +1,6 @@
 # Issue #300 – Modern UI themes and customizable app styles: plan and design proposal (T-211)
 
-Status: **plan, awaiting approval.** No app code is changed by this document. Task file: `docs/tasks/T-211-issue-300-ui-styles-plan.md`.
+Status: **approved as recommended (maintainer, 10 Dec 2026); in implementation.** T-211a (model and storage) is done; see section 7 for the decisions. Task file: `docs/tasks/T-211-issue-300-ui-styles-plan.md`.
 
 Issue #300 asks for "several modern UI themes and styles the user can choose from", for example a clean minimalist style, a modern dark theme and a premium-looking interface for large screens, covering layout, colour scheme, menu style and home screen design.
 
@@ -189,7 +189,7 @@ Focus, motion, radius, type, components and the player are the same in every sty
 
 ## 5. Implementation steps (each its own subtask, after approval; device test between steps)
 
-Branch: see D6 (`ui/redesign` no longer exists on the remote; it was merged into `dev` through PR #235).
+Branch: pull requests into `dev` (decision D6; `ui/redesign` no longer exists on the remote, it was merged into `dev` through PR #235).
 
 | Step | Content | Files | Tests |
 |---|---|---|---|
@@ -213,7 +213,12 @@ Not touched: `PlayerScreen.kt`, playlist sources, EPG, `Backup.kt` (`NAMES` unch
 | Translations: 12 new texts in 15 languages | Same flow as earlier tasks (dictionary file, `TRANSLATION-QUEUE.md`, pre-release check) |
 | Users expect a style to change colours too | The tab says "Your colour theme stays"; the background does change |
 
-## 7. Decisions needed from the maintainer
+## 7. Decisions
+
+**Taken on 10 Dec 2026: "approved as recommended, PRs into dev".** So: D1 styles A IPVIO, B Minimal, C Modern dark (D Cinema not in the first version); D2 no key written for existing installs, IPVIO shows as selected; D3 a style covers layout, menu, home and background, never the colour theme; D4 a style also writes the device-wide home keys, and the change list says they apply to all profiles; D5 no snapshot, picking IPVIO restores the defaults; D6 pull requests into `dev`; D7 the English labels below, the German keys still to be given by the maintainer (needed for T-211b). D8 had no recommendation and stays open.
+
+The questions as asked:
+
 
 - **D1 – Which styles?** Recommended: A IPVIO, B Minimal, C Modern dark. D Cinema optional (close to A).
 - **D2 – Default for existing users.** Recommended: no key written; "IPVIO" shows as the selected style; nothing changes on update. (Alternative: none.)

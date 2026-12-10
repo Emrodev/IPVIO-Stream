@@ -99,6 +99,10 @@ object Look {
     /** T-070: the level in use: "Off" while "Device performance" is "Weak device", otherwise the choice. */
     val motion: Int get() = if (DevicePerf.reduceVisuals) 0 else motionChoice
     var uiScale by mutableIntStateOf(DEFAULT_SCALE)
+    /** T-211: chosen style (`look_style`, see [StyleLogic]); [StyleLogic.IPVIO] = today's look. */
+    var styleIdx by mutableIntStateOf(StyleLogic.IPVIO)
+    /** The active style with its treatments (quick tile tone, kicker bar). */
+    val style: StyleLogic.Style get() = StyleLogic.of(styleIdx)
 
     private fun bgRgb(): Int = BGS[bgIdx.coerceIn(0, BGS.lastIndex)].bg
 
@@ -137,7 +141,7 @@ object Look {
         return LookPalette(c(b.bg), c(b.surf), c(b.surf2), c(fill), c(high), c(ThemeMath.onAccent(fill)))
     }
 
-    fun reset() { accentIdx = DEFAULT_ACCENT; custom = BRAND_GREEN; custom2 = -1; bgIdx = DEFAULT_BG; motionChoice = 2; uiScale = DEFAULT_SCALE }
+    fun reset() { accentIdx = DEFAULT_ACCENT; custom = BRAND_GREEN; custom2 = -1; bgIdx = DEFAULT_BG; motionChoice = 2; uiScale = DEFAULT_SCALE; styleIdx = StyleLogic.IPVIO }
 }
 
 /** Focus enlargement, depending on the chosen animation level. */

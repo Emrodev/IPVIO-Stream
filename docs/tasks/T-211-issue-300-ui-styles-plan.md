@@ -1,6 +1,6 @@
 # T-211 – Selectable UI styles (issue #300): plan and design proposal
 
-Status: **plan, awaiting approval.** No app code changed.
+Status: **approved as recommended (10 Dec 2026), pull requests into `dev`. T-211a done (not compiled with Gradle, not device tested); T-211b, T-211c, T-211d open.**
 
 ## Goal
 Answer issue #300 ("Modern UI themes and customizable app styles": minimalist, modern dark, premium large-screen; layout, colour scheme, menu style, home screen) with the smallest change that keeps today's look for existing users.
@@ -12,7 +12,7 @@ Answer issue #300 ("Modern UI themes and customizable app styles": minimalist, m
 ## Summary of the recommendation
 Styles as **named presets over settings that already exist** (background, menu position and text, home "Big preview"/"Classic", banner, trailer, card picture, preview on highlight) plus two small style treatments (neutral quick tiles, kicker without bar). The colour theme is never changed by a style. One new key `look_style` in `ipvio_settings` (per profile); a missing key means today's look, so there is no migration. First version: IPVIO (default), Minimal, Modern dark; Cinema optional.
 
-## Affected files (implementation, after approval; not changed now)
+## Affected files (whole task; T-211a changed the first four and the test)
 `StyleLogic.kt` (new, pure), `Look.kt`, `Store.kt`, `SettingsResetLogic.kt`, `SettingsHub.kt`, `ThemeCard.kt`, `DesignPreview.kt`, `Ui.kt`, `HomeParts.kt`, `Billboard.kt`, one new dictionary file; test `StyleLogicTest.kt`; docs `DESIGN.md`, `SETTINGS.md`, `FEATURES.md`, `BEHAVIOUR-REGISTER.md` (B-208, B-209), `TESTING.md`, `CHANGELOG.md`.
 
 Not affected: player and IPTV core, `Backup.kt` `NAMES`, manifest, phone routes, existing preference keys and their meaning, existing dictionary keys.
@@ -20,9 +20,17 @@ Not affected: player and IPTV core, `Backup.kt` `NAMES`, manifest, phone routes,
 ## Subtasks
 T-211a model and storage, T-211b style tab, T-211c treatments, T-211d docs (details in the plan, section 5). Each needs a device test before the next one.
 
+## T-211a – model and storage (done)
+- New `StyleLogic.kt` (pure Kotlin): styles IPVIO (0), Minimal (1), Modern dark (2) with the values of the plan's table, treatments `neutralTiles` and `kickerBar`, `sanitize`, `changes` (the list shown before OK, in display order), `matches`, `touchesOtherProfiles`.
+- `Look.kt`: `styleIdx` state and `style` getter; `reset()` sets IPVIO. `Store.kt` (`AppSettings`): reads `look_style` in `init` (missing = IPVIO, nothing written) and `setStyle` stores it. `SettingsResetLogic.kt`: `look_style` in the Design reset group.
+- Test `StyleLogicTest.kt` (13 tests). Run here with kotlinc 2.0.21 and JUnit 4.13.2 (no Gradle): `StyleLogicTest`, `SettingsResetLogicTest`, `LookDefaultsLogicTest`, 21/21 passed. `Look.kt` and `Store.kt` use Android/Compose and were not compiled here.
+- No visible behaviour yet, so no register entry; B-208 (style tab) and B-209 (treatments) stay reserved for T-211b and T-211c.
+- Device test for T-211a: update over an existing install; the look must be unchanged everywhere (nothing reads the style yet). Settings > Design and color > Reset still works.
+
 ## Dependencies
-- Branch decision D6: `ui/redesign` no longer exists on the remote (merged into `dev` by PR #235).
-- IDs: T-210 and B-204 to B-207 are claimed by open pull requests #299 and #301; this task takes T-211 and reserves B-208, B-209.
+- Branch decision D6: pull requests into `dev` (`ui/redesign` no longer exists on the remote).
+- T-211b needs the German dictionary keys for "Style" and the style names (D7).
+- IDs: this task takes T-211 and reserves B-208, B-209 (B-204 to B-207 belong to T-210 work).
 
 ## Acceptance criteria (for the implementation)
 - An updated install looks exactly as before; no key is written until the user picks a style.
@@ -34,11 +42,12 @@ T-211a model and storage, T-211b style tab, T-211c treatments, T-211d docs (deta
 ## Risks
 See the plan, section 6 (overwriting hand-tuned settings, device-wide keys across profiles, menu on top, neutral tiles, translations).
 
-## Decisions needed
-D1 to D8 in the plan, section 7.
+## Decisions
+D1 to D7 taken as recommended (plan, section 7). D8 (separate tasks for findings outside #300) is open.
 
 ## Documentation needed
 Done for this step: plan, sketch, this file, CHANGELOG line, WORK_STATE entry. For the implementation: see "Affected files".
 
 ## Test results
-None. This step is documentation only. Not run: Gradle, JUnit, device (no Android SDK or device here). Checks run on the docs change: see WORK_STATE entry of 10 Dec 2026.
+- Plan step: documentation only.
+- T-211a: JVM tests 21/21 passed with kotlinc 2.0.21 and JUnit 4.13.2 (no Gradle). Not run: Gradle build, CI, device.

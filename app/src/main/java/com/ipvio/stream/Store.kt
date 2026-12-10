@@ -217,6 +217,14 @@ object AppSettings {
         Look.bgIdx = p.getInt("look_bg", Look.LEGACY_BG).coerceIn(0, Look.BGS.lastIndex)
         Look.motionChoice = p.getInt("look_motion", 2).coerceIn(0, 2)
         Look.uiScale = p.getInt("look_scale", Look.DEFAULT_SCALE).coerceIn(0, Look.SCALES.lastIndex)
+        // T-211: missing key = IPVIO (today's look); nothing is written until the user picks a style
+        Look.styleIdx = StyleLogic.sanitize(p.getInt(StyleLogic.KEY, StyleLogic.IPVIO))
+    }
+
+    /** T-211: stores the chosen style id only. Applying its settings is the caller's job (T-211b). */
+    fun setStyle(c: Context, style: Int) {
+        Look.styleIdx = StyleLogic.sanitize(style)
+        prefs(c).edit().putInt(StyleLogic.KEY, Look.styleIdx).apply()
     }
 
     /** Saves color theme, background, animation level and display size. */

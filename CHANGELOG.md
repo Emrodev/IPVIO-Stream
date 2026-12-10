@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal (T-211a, issue #300): style model and the stored style choice (`look_style`, a missing value means today's look); "Reset" on Design and color also resets it. Nothing on screen changes yet. Not compiled with Gradle or device tested
 - Styles (T-211, issue #300): plan and design proposal only. Proposes named styles (IPVIO, Minimal, Modern dark, optionally Cinema) built from settings the app already has, with a sketch and the decisions needed. No change in the app
 - Detail screen: optional extra ratings from MDBList (Metacritic, Letterboxd, Trakt) with your own free MDBList key (Settings > API keys > "MDBList (more ratings)"). IMDb and Rotten Tomatoes still come from OMDb and are not shown twice. The key is stored encrypted on the device only, is not part of backups or the phone page, and "Remove keys" also removes it. Without a key nothing changes (T-210 phase A, B-206, B-207). Not compiled or device tested
 - Playlists (T-210, B-204): each playlist can have an end date (Edit > "End date": +1 week, +1 month, +1 year, or no date). An Android notification reminds you 7 days, 1 day and on the day before it runs out, and once after it has ended. An Xtream provider's end date can be taken over with one button. The date moves with the playlist and goes along with a phone transfer and the sync backup. The texts are translated into all app languages (drafted by the assistant, native review open). Not compiled for Android or device tested; the reminder logic was tested as a unit test
