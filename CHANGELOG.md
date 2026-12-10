@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Subtitles (T-197, B-198, issue #208): the OpenSubtitles search also asks for Brazilian Portuguese when Portuguese is wanted; if that finds nothing or fails, it asks again the old way. Not compiled or device tested
 - Remote shortcuts (T-207, issue #240): plan and decisions only. The colour keys already have a binding system; the plan extends it (long OK, number keys, more actions). No change in the app
 - Recordings (T-206, B-197, issue #280): with Google Drive connected, a finished recording can be copied to your Drive folder "IPVIO Stream Sync": by hand ("Copy to Drive" on each recording) or by itself with the new switch "Copy recordings to Google Drive" (off by default, only on Wi-Fi or LAN). The recording always stays on the device; nothing is deleted automatically. Large recordings can fill your Drive. New texts are not translated yet. Not compiled or device tested
 - Google Drive (T-205, B-196, issue #279): new switch Settings > Storage > Google Drive > "Back up automatically every day" (off by default). Uploads the same backup as "Back up to Drive now" once a day in the background, only on Wi-Fi or LAN, and shows a failure under the switch. New texts are not translated yet. Not compiled or device tested

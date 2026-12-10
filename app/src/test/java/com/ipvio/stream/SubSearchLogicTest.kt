@@ -159,4 +159,16 @@ class SubSearchLogicTest {
     @Test fun keysKeepOnlySafeCharacters() {
         assertEquals("subdl_Ab-9", SubSearchLogic.cleanKey(" subdl_Ab-9/?&# "))
     }
+
+    @Test fun openSubtitlesAsksForBothPortugueseCodes_andFallsBackToPlain() {
+        val pt = movie.copy(langs = listOf("pt", "en"))
+        assertEquals("pt-br,pt-pt,en", SubSearchLogic.osLanguages(pt.langs))
+        assertEquals("pt,en", SubSearchLogic.osLanguages(pt.langs, regional = false))
+        assertTrue(SubSearchLogic.osSearchUrl(pt).contains("languages=pt-br%2Cpt-pt%2Cen"))
+        assertTrue(SubSearchLogic.osSearchUrl(pt, regional = false).contains("languages=pt%2Cen"))
+    }
+
+    @Test fun openSubtitlesUrlIsUnchangedWithoutPortuguese() {
+        assertEquals(SubSearchLogic.osSearchUrl(movie), SubSearchLogic.osSearchUrl(movie, regional = false))
+    }
 }

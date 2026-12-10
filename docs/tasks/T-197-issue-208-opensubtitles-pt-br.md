@@ -11,7 +11,10 @@
 
 So plain `pt` probably means Portugal Portuguese only, and `pt-br` is probably needed for Brazil. That is consistent with the issue, but not verified against the API.
 
-## Why no code change
+## Decision (10 Dec 2026): done with a safe fallback
+The maintainer asked for a decision. The test request cannot be made here (no key), so the change is built so that a wrong guess costs nothing: `pt` now asks OpenSubtitles for `pt-br,pt-pt`; if the answer is not 200 **or** has no hits, the app asks again with the plain codes (the old request) and uses that answer. Portuguese search is therefore never worse than before; the cost is one extra request when the regional codes find nothing. `SubSearchLogic.osLanguages` (pure) and tests in `SubSearchLogicTest`; register B-198. SubDL is untouched. The codes stay **unconfirmed** until someone runs one request with a key (the earlier next step); the fallback makes that check non-urgent.
+
+## Why no code change (earlier reasoning, before the fallback)
 If the API rejects a code it does not know, the whole search could fail for Portuguese users, a worse result than today. The change (`pt` → `pt-pt,pt-br`) is a one-line mapping like `sdLanguages`, but it needs one live request with the maintainer's key to confirm that both codes are accepted (`languages=pt-pt,pt-br`, then the hit `language` values).
 
 ## Next step (needs the maintainer)
@@ -21,4 +24,4 @@ Run one OpenSubtitles search with `languages=pt-pt,pt-br` (any film with Brazili
 `CHANGELOG.md` (one internal line), this file.
 
 ## Status
-analysed, no code change. #208 stays open until the reporter confirms the SubDL fix.
+implemented with fallback (OpenSubtitles), not compiled, not device tested. #208 stays open until the reporter confirms.

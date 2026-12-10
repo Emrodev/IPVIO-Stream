@@ -1571,3 +1571,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `suspend fun uploadFile(` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
 - Test steps (**not device tested**): 1. Connect Drive, switch the copy on, record a short show (a few minutes) to its end: the row shows a percent and then "In Drive"; the file is in the folder in Drive and plays there. 2. Switch it off, record again: no upload; "In Drive kopieren" copies it by hand. 3. Large file (over 1 GB): the upload runs in pieces without a crash; with the network off in the middle it starts again from the beginning at the next try. 4. "Löschen" removes only the local file. 5. The recording info file gets one more key `drive`; old recordings still list and play. 6. New texts are not translated yet.
 - Status: not device tested.
+
+### B-198 Subtitle search: OpenSubtitles also asks for Brazilian Portuguese (T-197, issue #208)
+
+- Expected: when Portuguese is a wanted language, the OpenSubtitles search asks for "pt-br" and "pt-pt" instead of "pt". If that request fails or finds nothing, the app asks again with the plain codes, so Portuguese search can never be worse than before. Results in Brazilian or Portugal Portuguese both count as Portuguese (they rank as "pt"). Other languages, SubDL (B-183) and the order of the parameters are unchanged.
+- Marker: `fun osLanguages(langs: List<String>, regional: Boolean = true): String` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
+- Marker: `// #208: the regional Portuguese codes are not confirmed` in `app/src/main/java/com/ipvio/stream/SubSearch.kt`
+- Test steps (**not device tested**, needs an OpenSubtitles key): 1. App language Portuguese: Player > Subtitles search for a film that has Brazilian subtitles on OpenSubtitles: Brazilian results appear. 2. A film with Portugal subtitles only: they still appear. 3. English or German app language: results as before.
+- Status: not device tested.
