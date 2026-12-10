@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Series (T-183, B-184, issue #250): marking the episode you were watching as watched by hand (episode menu, or "Watched" for a season) now moves "Continue watching" on to the next episode that is not watched yet, instead of removing the series. Marking the whole series watched still removes it. Not compiled or device tested
 - App update (T-180, B-185, issue #204): the status after the download now tells the three cases apart (installer opened, permission "Install apps" missing, installer could not be opened at all, with a hint to install by hand), and the log records the permission check. The install itself is unchanged. Not device tested; the cause on the Mi Box is not confirmed.
 - Detail page (T-181, B-182, issue #284): the button for the playback options now shows "Playback options" and "Hide options" in English, and its translation in the other languages, instead of the German text.
 - Subtitles (T-182, B-183, issue #208): the SubDL search also asks for Brazilian Portuguese when Portuguese is wanted, so Brazilian subtitles are found. OpenSubtitles is unchanged (its Brazilian code is unverified). Not compiled or device tested
