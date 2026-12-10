@@ -1,7 +1,7 @@
 # T-210 – MDBList integration (ratings and lists)
 
 Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is still waiting for approval.
-Task ID T-210 (renamed from T-153, which `dev` already uses for two other tasks; the branch names still say T-153). Behaviour IDs B-204 and B-205.
+Task ID T-210 (renamed from T-153, which `dev` already uses for two other tasks; the branch names still say T-153). Behaviour IDs B-206 and B-207.
 
 ## Goal
 
@@ -31,7 +31,7 @@ Out of scope for this task: MDBList sync endpoints (watchlist, history, collecti
 | `SettingsHub.kt` | Key entry and an on/off switch | Visible feature |
 | `Secrets.kt` (use only, no change to its code) | Store the key encrypted | Section 10 |
 | `Dict*.kt` | New UI texts in all languages (English column is the key source; German per section 4) | Section 4 and existing translation rules |
-| `docs/BEHAVIOUR-REGISTER.md` | New entries B-204 and up | Section 7a |
+| `docs/BEHAVIOUR-REGISTER.md` | New entries B-206 and up | Section 7a |
 | `CHANGELOG.md` | Line under Unreleased | Section 7 |
 | `docs/FEATURES.md`, `docs/IPTV.md` | Short description | Section 13 |
 
@@ -118,7 +118,7 @@ After approval: phase A, one step per commit, with the JVM test and the register
 | `SettingsHub.kt` | MDBList section on the API keys page; "Remove keys" also removes the MDBList key |
 | `DictMdbList.kt` (new), `Lang.kt` | New texts in all languages |
 | `MdbListLogicTest.kt` (new) | 25 JVM tests |
-| `docs/BEHAVIOUR-REGISTER.md` | B-204, B-205 (B-146 and B-147 were taken on `dev`) |
+| `docs/BEHAVIOUR-REGISTER.md` | B-206, B-207 (B-146, B-147, B-204 and B-205 were taken on `dev`) |
 | `CHANGELOG.md`, `docs/FEATURES.md`, `docs/TESTING.md` (T40) | Documentation |
 
 ### Test results

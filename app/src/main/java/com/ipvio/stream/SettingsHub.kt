@@ -1918,7 +1918,7 @@ private fun ApiKeysPage(ctx: Context) {
     Hint("Kostenlos unter subdl.com > Konto > API. Im Player unter „Audio & Untertitel“ > „Untertitel online suchen“ werden beide Dienste gefragt.")
     if (sdStatus.isNotBlank()) Text(sdStatus, color = if (sdStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
 
-    // T-210 (B-204): MDBList key; saving or removing it does not change the TMDB or OMDb keys
+    // T-210 (B-206): MDBList key; saving or removing it does not change the TMDB or OMDb keys
     SectionTitle("MDBList (weitere Wertungen)")
     Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true)
     Hint("Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.")

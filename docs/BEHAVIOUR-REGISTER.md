@@ -1122,6 +1122,21 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
 - Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
 
+### B-205 Categories: search button in the pill row (issue #225)
+
+- Expected: the Categories screen has a round search button with the search icon as the first item of its pill row. OK on it opens the same search as the header search of the other screens (tab 4). Left/Right and Up/Down reach it like the other pills. The icon has no text, so it is not translated.
+- Marker: `SearchIconPill { onGoTab(MenuLogic.SEARCH) }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Movies > Categories: the search button is the first item of the pill row. 2. Move to it with Left from the first pill and press OK: the search screen opens. 3. Back returns to the categories. 4. Same on Series and on Live TV categories (if shown there).
+- Status: not device tested. Compile and run not done here; no JVM test, because the change is only a button that calls an existing navigation function.
+
+### B-204 TV guide: provider categories in the Live TV order (issue #216, T-165)
+
+- Expected: in the TV guide the provider categories (the groups on the left) appear in the order set for Live TV (the category order, "Own order" or A–Z). Before, they were in playlist order. The other guide categories (current list, all channels, favourites, own lists) are unchanged. Hidden Live TV categories are still shown in the guide as before.
+- Marker: `for ((g, l) in GuideGroupLogic.groups(all, order)) out.add(GuideCat(g, l, null))` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `fun groups(all: List<Item>, order: (List<String>) -> List<String>)` in `app/src/main/java/com/ipvio/stream/GuideGroupLogic.kt`
+- Test steps (**not device tested**, Fire TV): 1. Live TV: move a category (for example to the top) in the category order. 2. Open the TV guide (OK on the guide or the sidebar tile): the same category is at the same place among the provider groups. 3. Set the order back to A–Z in Live TV: the guide follows.
+- Status: not device tested. JVM test `GuideGroupLogicTest` written, not compiled or run here.
+
 ### B-141 TV banner and launcher icon: centred loading-screen mark and wordmark
 
 - Expected: the TV banner shows the mark and the "IPVIO" wordmark (the same images as the loading screen) as one group, centred, about 80 % of the width. The launcher foreground shows the mark alone, centred. The old images are in the working tree backup only; the loading screen images are unchanged.
@@ -1623,7 +1638,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Settings > Language & region > App language: "Українська" is listed last; choose it. 2. The settings page, the main menu and the words "Filme", "Serien", "Favoriten" read in Ukrainian; a longer text without a row reads in English. 3. Open a movie: the description comes from TMDB in Ukrainian or English, not German. 4. Choose "Automatic (device)" on a device set to Ukrainian: the app starts in Ukrainian. 5. Switch back to German: nothing changed.
 - Status: not device tested. 2,361 of 2,383 app texts are translated (DictUk1.kt to DictUk7.kt); the rest are language names and short technical labels that stay as they are, and they show English. The Ukrainian text was drafted by the assistant and needs a native speaker's review.
 
-### B-204 Settings: MDBList key on the API keys page (T-210 phase A)
+### B-206 Settings: MDBList key on the API keys page (T-210 phase A)
 
 - Expected: Settings > API keys has a section "MDBList (more ratings)" with a masked key field, "Save MDBList key" and, when a key is stored, "Remove MDBList key". Saving stores the key encrypted in its own file `ipvio_mdblist` (never in `ipvio_keys`), checks it with one call and empties the field. Saving or removing it does not change the TMDB, OMDb or subtitle keys. "Remove keys" (the existing button) also removes the MDBList key. The key is not in the backup file, not in the sync and not on the phone key page. A device without a keystore stores nothing and shows "This device cannot store the key securely. It was not saved."
 - Marker: `private const val PREFS = "ipvio_mdblist"` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
@@ -1633,7 +1648,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: see `docs/tasks/T-210-mdblist-integration.md` (phase A, steps 1, 3, 6 and 8).
 - Status: not device tested.
 
-### B-205 Detail screen: extra MDBList ratings line (T-210 phase A)
+### B-207 Detail screen: extra MDBList ratings line (T-210 phase A)
 
 - Expected: with an MDBList key, the detail screen of a movie or series with an IMDb or TMDB ID shows one line below the meta line, e.g. "Metacritic 82 · Letterboxd 4.5 · Trakt 91%". IMDb, Rotten Tomatoes and TMDB values are never taken from MDBList (OMDb and TMDB show them). A second opening within 7 days uses the cache (no new call). Without a key, with a wrong key, without network, on an HTTP error or when the daily limit is reached, no line is shown, no error text, no spinner, and the rest of the screen is unchanged. The cinema preview without buttons and Live TV do not show the line.
 - Marker: `if (!trailerVisible && showActions && item.kind != Kind.LIVE) MdbListLine(meta)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
