@@ -285,7 +285,7 @@ private fun ClockText(modifier: Modifier = Modifier) {
 /** Corner of the picture as an alignment: 0 top right, 1 top left, 2 bottom right, 3 bottom left. */
 private fun cornerAlign(corner: Int): Alignment = when (corner) { 0 -> Alignment.TopEnd; 1 -> Alignment.TopStart; 2 -> Alignment.BottomEnd; else -> Alignment.BottomStart }
 
-/** Clock and end time on the picture (T-151). Each shows only when its own switch is on; the controls must be hidden. */
+/** Clock and end time on the picture (T-208). Each shows only when its own switch is on; the controls must be hidden. */
 @Composable
 fun BoxScope.POverlays(pos: () -> Long, dur: () -> Long, speed: () -> Float) {
     val clockOn = AppSettings.clockOn

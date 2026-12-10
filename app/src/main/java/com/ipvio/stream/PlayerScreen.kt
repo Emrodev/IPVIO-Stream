@@ -164,11 +164,14 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             .setWakeMode(C.WAKE_MODE_NETWORK)
             // "tap://" = live buffer on the device (rewind, recording), everything else as before
             .setMediaSourceFactory(
-                // MKV files without a Cues index stay seekable (#10, see CuelessMkvExtractor)
-                DefaultMediaSourceFactory(ctx, CuelessMkvExtractor.Factory())
-                    .setDataSourceFactory(TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http)))))
+                // T-152: HLS whose live channels have no IDR frames (open GOP) only starts with non-IDR keyframes allowed
+                NonIdrHlsMediaSourceFactory(
+                    TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http)))),
+                    // MKV files without a Cues index stay seekable (#10, see CuelessMkvExtractor)
+                    { dsf -> DefaultMediaSourceFactory(ctx, CuelessMkvExtractor.Factory()).setDataSourceFactory(dsf) },
                     // Short network hiccups are retried inside the player (several times) instead of ending in an error
-                    .setLoadErrorHandlingPolicy(IptvLoadErrorPolicy())
+                    IptvLoadErrorPolicy()
+                )
             )
             .build()
             .also {
@@ -227,6 +230,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var buffered by remember { mutableLongStateOf(0L) }
     var speedIdx by remember { mutableIntStateOf(2) }
     var digitBuf by remember { mutableStateOf("") }
+    // T-173 (#239): long press on OK in Live TV = last channel (decision in LongOkLogic)
+    var okArmed by remember { mutableStateOf(false) }
+    var okLong by remember { mutableStateOf(false) }
     var lastChId by remember { mutableStateOf<String?>(null) }
     var behindSec by remember { mutableLongStateOf(0L) }
     var sleepIdx by remember { mutableIntStateOf(0) }
@@ -234,6 +240,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var aspect by remember { mutableIntStateOf(General.defaultAspect) }
     // Display aspect ratio of the current video (width × pixel ratio / height), 0 = not known yet (issue 10)
     var videoAr by remember { mutableStateOf(0f) }
+    // Pixel size and pixel shape of the current video, for the aspect mode "Original size" (0 = not known yet)
+    var videoPx by remember { mutableStateOf(Triple(0, 0, 1f)) }
     var interact by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var flash by remember { mutableStateOf<Flash?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -642,6 +650,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
     }
 
+    // T-178: the Archive page opened this channel for one show: play it from the archive (only if it is for this channel)
+    LaunchedEffect(curItem?.id) {
+        val want = AppNav.archiveShow
+        val ch = curItem
+        if (want != null && ch != null && want.first == ch.id) { AppNav.archiveShow = null; playArchive(ch, want.second) }
+    }
+
     /** From the archive back to the live picture of the same channel. */
     fun backToLive() {
         val ch = curItem ?: return
@@ -659,6 +674,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 val nx = archNext
                 if (nx != null) playArchive(ch, nx) else backToLive()
             } else if (!cur.live && hasNext && AppSettings.autoNext && !nextDismissed) playEpisode(epList[epIdx + 1])
+            // #224: a movie or an episode that ended with nothing to play next: back to the page it was started from (as Back does)
+            else if (!cur.live) onBack()
         }
     })
 
@@ -818,7 +835,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 if (vf != null) showInfo(vf.width, vf.height)
             }
             override fun onVideoSizeChanged(videoSize: VideoSize) {
-                if (videoSize.width > 0 && videoSize.height > 0) videoAr = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    videoAr = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                    videoPx = Triple(videoSize.width, videoSize.height, videoSize.pixelWidthHeightRatio)
+                }
                 showInfo(videoSize.width, videoSize.height)
             }
         }
@@ -849,18 +869,34 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val lifecycle = remember(ctx) { findActivity(ctx)?.lifecycle }
     DisposableEffect(lifecycle) {
         var resumeAfter = false
+        // T-157 (#209): after a while in the background the decoder is released (stop keeps playlist and position)
+        var stopped = false
+        var released = false
+        val relH = Handler(Looper.getMainLooper())
+        val releaseRun = Runnable {
+            if (BackgroundReleaseLogic.shouldRelease(stopped, released, player.mediaItemCount)) {
+                runCatching { saveProgress(); player.stop(); released = true; Diag.note(BackgroundReleaseLogic.releasedNote()) }
+            }
+        }
         val obs = LifecycleEventObserver { _, ev ->
             when (ev) {
-                Lifecycle.Event.ON_START -> foreground = true
-                Lifecycle.Event.ON_STOP -> foreground = false
+                Lifecycle.Event.ON_START -> { foreground = true; stopped = false; relH.removeCallbacks(releaseRun) }
+                Lifecycle.Event.ON_STOP -> { foreground = false; stopped = true; relH.postDelayed(releaseRun, BackgroundReleaseLogic.DELAY_MS) }
                 Lifecycle.Event.ON_PAUSE -> {
                     resumeAfter = player.playWhenReady
                     player.pause()
                     saveProgress()
                 }
                 Lifecycle.Event.ON_RESUME -> {
+                    // T-157: the decoder was released in the background: prepare again (live: like after a network error)
+                    val back = BackgroundReleaseLogic.onResume(released, cur.live, cur.archive != null)
+                    if (back != BackgroundReleaseLogic.Resume.NONE) {
+                        released = false; retries = 0
+                        Diag.note(BackgroundReleaseLogic.resumeNote(back))
+                        if (back == BackgroundReleaseLogic.Resume.RECONNECT_LIVE) LiveTimeshift.reconnect(player) else player.prepare()
+                    }
                     // Return from standby/other app: if the player hangs after an error, reconnect
-                    if (player.playerError != null && resumeAfter) { retries = 0; player.prepare() }
+                    else if (player.playerError != null && resumeAfter) { retries = 0; player.prepare() }
                     if (resumeAfter) {
                         resumeAfter = false
                         if (cur.live) player.seekToDefaultPosition()
@@ -872,7 +908,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             }
         }
         lifecycle?.addObserver(obs)
-        onDispose { lifecycle?.removeObserver(obs) }
+        onDispose { lifecycle?.removeObserver(obs); relH.removeCallbacks(releaseRun) }
     }
 
     // Network is back (Wi-Fi drop, router restart): if the player hangs in an error, reconnect immediately
@@ -1099,6 +1135,24 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 } else false
             }
             .onKeyEvent { e ->
+                // T-173 (#239): OK held in Live TV (nothing open): at the long-press time the overlay that the key down opened
+                // is closed again, and the jump to the last channel runs when the key is released
+                if (e.key == Key.DirectionCenter || e.key == Key.Enter) {
+                    if (e.type == KeyEventType.KeyUp) {
+                        val jump = LongOkLogic.jumpOnRelease(okArmed, okLong)
+                        okArmed = false; okLong = false
+                        if (jump) { controls = false; lastChannel(); return@onKeyEvent true }
+                    } else if (e.type == KeyEventType.KeyDown) {
+                        val rc = e.nativeKeyEvent.repeatCount
+                        if (rc == 0) {
+                            okLong = false
+                            okArmed = LongOkLogic.armed(cur.live, cur.archive != null, controls, panel != Panel.NONE, showChannels, showGuide, digitBuf.isNotEmpty(), Boomer.enabled)
+                        } else if (okArmed && LongOkLogic.isLongPress(rc) && !okLong) {
+                            okLong = true; controls = false
+                        }
+                        if (rc > 0 && okArmed) return@onKeyEvent true
+                    }
+                }
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val k = e.key
                 if (e.nativeKeyEvent.repeatCount > 0) {
@@ -1204,6 +1258,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 }
             }
             5 -> Modifier.align(Alignment.Center).fillMaxHeight().aspectRatio(4f / 3f)
+            // #285: 16:9 area, and the picture at its own pixel size (never enlarged), both centered
+            6, 7 -> Modifier.fillMaxSize().layout { m, c ->
+                val (w, hh) = if (am == 6) AspectLogic.box169(c.maxWidth, c.maxHeight)
+                    else AspectLogic.original(videoPx.first, videoPx.second, videoPx.third, c.maxWidth, c.maxHeight)
+                val pl = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, hh))
+                layout(c.maxWidth, c.maxHeight) { pl.place((c.maxWidth - w) / 2, (c.maxHeight - hh) / 2) }
+            }
             // Issue 10: fit / crop / stretch are laid out here from the real video aspect ratio instead of relying on the resize
             // mode of the player view (which showed no difference); the view then only fills the area it gets
             in 0..2 -> if (videoAr > 0f) Modifier.fillMaxSize().layout { m, c ->
@@ -1231,7 +1292,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     v.tag = styleKey
                     v.resizeMode = if (sized) AspectRatioFrameLayout.RESIZE_MODE_FILL else when (am) {
                         1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        2, 5 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                        2, 5, 6, 7 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
                         else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
                     }
                     applyStyle(v)

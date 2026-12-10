@@ -37,7 +37,7 @@ object SubStyle {
     val EDGES = listOf("Kein", "Schatten", "Kontur")
 }
 
-val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads")
+val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads", "Archiv")
 
 object AppSettings {
     var ipvioFilter by mutableStateOf(false)
@@ -93,7 +93,7 @@ object AppSettings {
     var clockPos by mutableIntStateOf(0)
     var clockOpacity by mutableIntStateOf(70)
     var clockSize by mutableIntStateOf(1)
-    /** T-151: end time on the picture. Own switch, corner (same numbers as clockPos, default bottom right), opacity, size and background box. */
+    /** T-208: end time on the picture. Own switch, corner (same numbers as clockPos, default bottom right), opacity, size and background box. */
     var endOverlayOn by mutableStateOf(false)
     var endOverlayPos by mutableIntStateOf(2)
     var endOverlayOpacity by mutableIntStateOf(70)
@@ -167,6 +167,11 @@ object AppSettings {
         if (p.getInt("menu_ver", 1) < 2) {
             if (MenuLogic.EPG !in menuHidden) menuHidden.add(MenuLogic.EPG)
             p.edit().putInt("menu_ver", 2).putString("menu_hidden", menuHidden.joinToString(",")).apply()
+        }
+        // One-time (T-178): the new Archive entry starts hidden, so the sidebar of existing installs stays as it is
+        if (p.getInt("menu_ver", 1) < 3) {
+            if (MenuLogic.ARCHIVE !in menuHidden) menuHidden.add(MenuLogic.ARCHIVE)
+            p.edit().putInt("menu_ver", 3).putString("menu_hidden", menuHidden.joinToString(",")).apply()
         }
         searchHistory.clear()
         searchHistory.addAll((p.getString("search_hist", "") ?: "").split("\n").filter { it.isNotBlank() })
@@ -343,14 +348,14 @@ object AppSettings {
         prefs(c).edit().putBoolean("clock_on", on).putInt("clock_pos", clockPos).putInt("clock_opacity", clockOpacity).putInt("clock_size", clockSize).apply()
     }
 
-    /** T-151: end time on the picture (on/off, corner, opacity, size). */
+    /** T-208: end time on the picture (on/off, corner, opacity, size). */
     fun setEndOverlay(c: Context, on: Boolean, pos: Int, opacity: Int, size: Int) {
         endOverlayOn = on; endOverlayPos = pos.coerceIn(0, 3); endOverlayOpacity = opacity.coerceIn(20, 100); endOverlaySize = size.coerceIn(0, 2)
         prefs(c).edit().putBoolean("endov_on", on).putInt("endov_pos", endOverlayPos).putInt("endov_opacity", endOverlayOpacity)
             .putInt("endov_size", endOverlaySize).apply()
     }
 
-    /** T-151: background box of the end time. */
+    /** T-208: background box of the end time. */
     fun setEndOverlayBg(c: Context, on: Boolean, opacity: Int) {
         endOverlayBg = on; endOverlayBgOpacity = opacity.coerceIn(10, 100)
         prefs(c).edit().putBoolean("endov_bg", on).putInt("endov_bg_op", endOverlayBgOpacity).apply()
@@ -627,6 +632,16 @@ object WatchStore {
         if (!fin) entries.add(0, e)
         else if (next != null) entries.add(0, next.copy(pos = 0L, dur = 0L, next = true))
         while (entries.size > 30) entries.removeAt(entries.lastIndex)
+        persist(c)
+    }
+
+    /**
+     * T-183: after episodes were marked as watched by hand, the entry moves on to [next] (or is removed when there is none).
+     * Same result as a finished episode in the player.
+     */
+    fun advance(c: Context, itemId: String, next: Entry?) {
+        entries.removeAll { it.itemId == itemId }
+        if (next != null) entries.add(0, next.copy(pos = 0L, dur = 0L, next = true))
         persist(c)
     }
 

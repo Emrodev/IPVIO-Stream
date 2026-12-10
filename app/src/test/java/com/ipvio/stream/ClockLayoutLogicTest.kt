@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-151: clock and end time in the picture, placement only. */
+/** T-208: clock and end time in the picture, placement only. */
 class ClockLayoutLogicTest {
     @Test fun rightSide_isTopRightAndBottomRight() {
         assertTrue(ClockLayoutLogic.rightSide(0))

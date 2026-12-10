@@ -1,4 +1,4 @@
-# T-151 – End time on the picture (own settings, own corner)
+# T-208 – End time on the picture (own settings, own corner)
 
 ## Goal
 
@@ -15,7 +15,7 @@ Decisions from the maintainer: separate settings for the clock and the end time 
 - `SettingsHub.kt`: "Endzeit im Bild" toggle and its rows under the clock settings.
 - `SettingsResetLogic.kt`: the six new keys are reset with the player settings.
 - Test: `app/src/test/java/com/ipvio/stream/ClockLayoutLogicTest.kt`.
-- `docs/BEHAVIOUR-REGISTER.md` (B-144), `CHANGELOG.md`.
+- `docs/BEHAVIOUR-REGISTER.md` (B-201), `CHANGELOG.md`.
 
 ## Not changed
 

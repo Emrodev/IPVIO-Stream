@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * Placement of the clock and the end time on the player picture (T-151).
+ * Placement of the clock and the end time on the player picture (T-208).
  * Corners use the same numbers as the clock setting: 0 top right, 1 top left, 2 bottom right, 3 bottom left.
  * No Android imports, so it runs in JVM tests.
  */
