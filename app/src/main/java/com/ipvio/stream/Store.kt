@@ -221,10 +221,33 @@ object AppSettings {
         Look.styleIdx = StyleLogic.sanitize(p.getInt(StyleLogic.KEY, StyleLogic.IPVIO))
     }
 
-    /** T-211: stores the chosen style id only. Applying its settings is the caller's job (T-211b). */
+    /** T-211: stores the chosen style id only. [applyStyle] also writes the style's settings. */
     fun setStyle(c: Context, style: Int) {
         Look.styleIdx = StyleLogic.sanitize(style)
         prefs(c).edit().putInt(StyleLogic.KEY, Look.styleIdx).apply()
+    }
+
+    /** T-211b: the settings a style can change, as they are now (background, menu, home screen, cards). */
+    fun styleValues(): StyleLogic.Values = StyleLogic.Values(
+        bg = Look.bgIdx, menuPos = SidebarPrefs.pos, menuLabels = SidebarPrefs.labels, homeClassic = General.homeClassic,
+        heroSec = General.heroSec, trailerHome = General.trailerHome, cardArt = General.cardArt, previewStyle = General.previewStyle
+    )
+
+    /**
+     * T-211b: applies a style through the existing setters, so every value lands in its usual key, and stores the style id.
+     * The colour theme, animations, display size, card size and everything else stay as they are (plan decision D3).
+     */
+    fun applyStyle(c: Context, style: Int) {
+        val s = StyleLogic.of(style)
+        val v = s.values
+        setLook(c, Look.accentIdx, Look.custom, v.bg, Look.motionChoice, Look.uiScale, Look.custom2)
+        SidebarPrefs.set(c, pos = v.menuPos, labels = v.menuLabels)
+        General.setHomeClassic(c, v.homeClassic)
+        General.setHeroSec(c, v.heroSec)
+        General.setTrailerHome(c, v.trailerHome)
+        General.setCardView(c, General.cardSize, v.cardArt)
+        General.setPreviewStyle(c, v.previewStyle)
+        setStyle(c, s.id)
     }
 
     /** Saves color theme, background, animation level and display size. */

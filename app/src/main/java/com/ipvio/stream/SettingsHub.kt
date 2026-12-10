@@ -1000,8 +1000,36 @@ private fun DesignPage(ctx: Context) {
 
     // Space stays on the right for the preview
     Column(Modifier.padding(end = DesignPreview.WIDTH + 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    SettingsTabs(listOf("Farbthema", "Hintergrund", "Animationen", "Anzeigegröße", "Bildschirm anpassen", "Schriftart"), "design") { tab ->
+    SettingsTabs(listOf("Stil", "Farbthema", "Hintergrund", "Animationen", "Anzeigegröße", "Bildschirm anpassen", "Schriftart"), "design") { tab ->
     if (tab == 0) {
+    // T-211b (issue #300, docs/design/issue-300-themes-plan.md): a style sets background, menu, home screen and cards
+    // through the existing settings; the colour theme stays. Highlighting previews it and lists what changes, OK applies it.
+    val current = AppSettings.styleValues()
+    var marked by remember { mutableStateOf<Int?>(null) }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StyleLogic.STYLES.forEach { s ->
+            val name = STYLE_NAMES[s.id]
+            ThemeCard(name, col(Look.BGS[s.values.bg.coerceIn(0, Look.BGS.lastIndex)].bg), Accent1, Accent2, Look.styleIdx == s.id, Modifier.weight(1f),
+                onFocus = { on ->
+                    if (on) marked = s.id else if (marked == s.id) marked = null
+                    hover(on, Lang.tr(name)) { DesignPreview.bg = s.values.bg; DesignPreview.menuPos = s.values.menuPos }
+                }) {
+                AppSettings.applyStyle(ctx, s.id)
+                AppToast.show(ctx, Lang.tr("Stil „{0}“ übernommen").replace("{0}", Lang.tr(name)))
+            }
+        }
+    }
+    val shown = marked ?: Look.styleIdx
+    Text(STYLE_DESCRIPTIONS[StyleLogic.sanitize(shown)], color = Tok.TextMid, fontSize = DS.TextBody)
+    val changes = StyleLogic.changes(current, shown)
+    Text(raw = true,
+        text = if (changes.isEmpty()) Lang.tr("Dieser Stil ist eingestellt.")
+            else Lang.tr("Ändert: {0}").replace("{0}", changes.joinToString(" · ") { Lang.tr(styleSettingLabel(it)) }),
+        color = Muted, fontSize = DS.TextHint, lineHeight = 22.sp, modifier = Modifier.widthIn(max = 680.dp))
+    if (Profiles.list.size > 1 && changes.any { it.deviceWide }) Hint("Die Einstellungen der Startseite gelten für alle Profile.")
+    Hint("Ein Stil stellt Anordnung, Menü, Startseite und Hintergrund ein. Dein Farbthema bleibt. Danach kannst du alles einzeln ändern.")
+    }
+    if (tab == 1) {
     Look.DESIGNS.chunked(3).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { d ->
@@ -1067,7 +1095,7 @@ private fun DesignPage(ctx: Context) {
     }
 
     }
-    if (tab == 1) {
+    if (tab == 2) {
     Look.BGS.indices.chunked(3).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { i ->
@@ -1081,7 +1109,7 @@ private fun DesignPage(ctx: Context) {
     }
 
     }
-    if (tab == 2) {
+    if (tab == 3) {
     // Round 14: choice as fields (like the colors) – highlighting shows the effect in the preview, OK adopts it
     SectionTitle("Animationen")
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1092,7 +1120,7 @@ private fun DesignPage(ctx: Context) {
     // T-070: the choice is kept, but "Weak device" switches the animations off
     if (DevicePerf.reduceVisuals) Hint("Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein).")
     }
-    if (tab == 3) {
+    if (tab == 4) {
     Look.SCALES.indices.chunked(3).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { i ->
@@ -1108,14 +1136,14 @@ private fun DesignPage(ctx: Context) {
     Hint("Animationen „Aus“ schaltet die Vergrößerung beim Fokus ab, „Dezent“ macht sie schwächer. Das schont schwache Geräte.")
 
     }
-    if (tab == 4) {
+    if (tab == 5) {
     var calibrate by remember { mutableStateOf(false) }
     PillButton("Bildschirmrand einstellen", light = true, icon = AIcon.Sliders) { calibrate = true }
     Hint("Zeigt einen Rahmen mit vier Ecken am Fernseher: Stelle den Rand ein, bis alle vier Ecken sichtbar sind. Hilft, wenn dein Fernseher Menü oder Texte am Rand abschneidet.")
     if (calibrate) FitCalibration { calibrate = false }
     ToggleRow("Uhr anzeigen", null, General.showClock) { General.setShowClock(ctx, it) }
     }
-    if (tab == 5) {
+    if (tab == 6) {
     General.FONTS.indices.chunked(3).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { i ->
@@ -1170,6 +1198,26 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
         "Weiterschauen" to (ResumeLog.also { it.init(ctx) }.lines.take(12).joinToString("\n") { ResumeLog.display(it) }.ifBlank { "noch nichts gemerkt" }),
         "Letzter Absturz" to (CrashLog.last(ctx)?.let { it.first + "  (" + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.second)) + ")" } ?: "keiner")
     )
+}
+
+/** T-211b: German keys of the style names and descriptions, by style id (see [StyleLogic.STYLES]). */
+private val STYLE_NAMES = listOf("IPVIO", "Minimal", "Modern dunkel")
+private val STYLE_DESCRIPTIONS = listOf(
+    "Der Standard: große Vorschau, Menü links, Tiefblau.",
+    "Ruhig: klassische Startseite, stehendes Banner, ohne Trailer, Graphit.",
+    "Menü oben, Szenenbilder, breite Vorschau, OLED-Schwarz."
+)
+
+/** T-211b: German key of the label for one setting in the change list of a style. */
+private fun styleSettingLabel(s: StyleLogic.Setting): String = when (s) {
+    StyleLogic.Setting.BACKGROUND -> "Hintergrund"
+    StyleLogic.Setting.MENU_POSITION -> "Menü"
+    StyleLogic.Setting.MENU_LABELS -> "Immer mit Text"
+    StyleLogic.Setting.HOME -> "Startseite"
+    StyleLogic.Setting.BANNER -> "Banner wechselt"
+    StyleLogic.Setting.TRAILER -> "Trailer auf der Startseite"
+    StyleLogic.Setting.CARD_PICTURE -> "Kartenbild"
+    StyleLogic.Setting.PREVIEW -> "Beim Markieren"
 }
 
 @Composable

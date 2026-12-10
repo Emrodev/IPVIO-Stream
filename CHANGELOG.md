@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Styles (T-211b, B-208, issue #300): Settings > "Design and color" has a new first tab "Style" with "IPVIO" (today's look), "Minimal" and "Modern dark". A style sets background, menu, start page and card options in one step; your colour theme stays, and every setting can still be changed by hand. Highlighting a style shows a preview and what will change; nothing changes before OK. Installs that never pick a style look as before. Texts translated into all app languages (native review open). Not compiled with Gradle or device tested
 - Internal (T-211a, issue #300): style model and the stored style choice (`look_style`, a missing value means today's look); "Reset" on Design and color also resets it. Nothing on screen changes yet. Not compiled with Gradle or device tested
 - Styles (T-211, issue #300): plan and design proposal only. Proposes named styles (IPVIO, Minimal, Modern dark, optionally Cinema) built from settings the app already has, with a sketch and the decisions needed. No change in the app
 - Detail screen: optional extra ratings from MDBList (Metacritic, Letterboxd, Trakt) with your own free MDBList key (Settings > API keys > "MDBList (more ratings)"). IMDb and Rotten Tomatoes still come from OMDb and are not shown twice. The key is stored encrypted on the device only, is not part of backups or the phone page, and "Remove keys" also removes it. Without a key nothing changes (T-210 phase A, B-206, B-207). Not compiled or device tested

@@ -1,6 +1,6 @@
 # T-211 – Selectable UI styles (issue #300): plan and design proposal
 
-Status: **approved as recommended (10 Dec 2026), pull requests into `dev`. T-211a done (not compiled with Gradle, not device tested); T-211b, T-211c, T-211d open.**
+Status: **approved as recommended (10 Dec 2026), pull requests into `dev`. T-211a and T-211b done (not compiled with Gradle, not device tested); T-211c, T-211d open.**
 
 ## Goal
 Answer issue #300 ("Modern UI themes and customizable app styles": minimalist, modern dark, premium large-screen; layout, colour scheme, menu style, home screen) with the smallest change that keeps today's look for existing users.
@@ -27,9 +27,18 @@ T-211a model and storage, T-211b style tab, T-211c treatments, T-211d docs (deta
 - No visible behaviour yet, so no register entry; B-208 (style tab) and B-209 (treatments) stay reserved for T-211b and T-211c.
 - Device test for T-211a: update over an existing install; the look must be unchanged everywhere (nothing reads the style yet). Settings > Design and color > Reset still works.
 
+## T-211b – style tab (done)
+- `SettingsHub.kt` (`DesignPage`): new first tab "Style" (German key "Stil"); the other tabs move one position right. Three `ThemeCard`s (style background with the user's colour theme, check on the current style); highlighting sets the preview (background, menu position), shows the description and "Changes: …" from `StyleLogic.changes` (or "This style is set."), and, with more than one profile, that start page settings apply to all profiles. OK calls `AppSettings.applyStyle` and shows a toast. Name, description and change-list keys in `STYLE_NAMES`, `STYLE_DESCRIPTIONS`, `styleSettingLabel`.
+- `Store.kt` (`AppSettings`): `styleValues()` (current values) and `applyStyle()` (existing setters: `setLook` with the user's accent, `SidebarPrefs.set`, `General.setHomeClassic`, `setHeroSec`, `setTrailerHome`, `setCardView` with the user's card size, `setPreviewStyle`, then `setStyle`).
+- `DesignPreview.kt`: `menuPos` preview; the small screen now draws the menu left, right or at the top (current setting or highlighted style). Before, it always drew it on the left.
+- `DictT211.kt` (12 texts, 16 languages, written by the assistant, native review open), registered in `Lang.kt`; `TRANSLATION-QUEUE.md` section. Reused existing keys: "Hintergrund", "Menü", "Immer mit Text", "Startseite", "Banner wechselt", "Trailer auf der Startseite", "Beim Markieren".
+- German keys chosen by the assistant, because the style tab needs them (D7 asked the maintainer for them): "Stil", "Minimal", "Modern dunkel" and the rows in `DictT211.kt`. Changing a key before the release only means editing the row and the code line.
+- Register B-208; `SETTINGS.md`, `TESTING.md` T42, CHANGELOG.
+- Tests: `DictT211Test` (7). Run with kotlinc 2.0.21: `StyleLogicTest`, `SettingsResetLogicTest`, `LookDefaultsLogicTest`, `DictT211Test`, 28/28 passed; translations checked through `I18nCore.translate`. `SettingsHub.kt`, `Store.kt`, `DesignPreview.kt` and `Lang.kt` need Android/Compose and were not compiled here.
+- Device steps: B-208 in `docs/BEHAVIOUR-REGISTER.md`.
+
 ## Dependencies
 - Branch decision D6: pull requests into `dev` (`ui/redesign` no longer exists on the remote).
-- T-211b needs the German dictionary keys for "Style" and the style names (D7).
 - IDs: this task takes T-211 and reserves B-208, B-209 (B-204 to B-207 belong to T-210 work).
 
 ## Acceptance criteria (for the implementation)

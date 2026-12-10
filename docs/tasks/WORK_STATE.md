@@ -1,3 +1,9 @@
+## UPDATE 2026-12-10 - T-211b style tab (issue #300), PR #303
+
+- Done: first tab "Style" on Settings > Design and color (`SettingsHub.kt`), `AppSettings.styleValues/applyStyle` (`Store.kt`), menu position in the design preview (`DesignPreview.kt`), `DictT211.kt` (12 texts, 16 languages, native review open) registered in `Lang.kt`, `DictT211Test`, register B-208, SETTINGS.md, TESTING.md T42, TRANSLATION-QUEUE, CHANGELOG. German keys chosen by the assistant (see task file).
+- Checks: JVM tests 28/28 with kotlinc 2.0.21. Not run: Gradle, device (B-208 steps).
+- Next: T-211c treatments (neutral quick tiles, kicker bar; see T-212 first, which may drop the kicker part), register B-209.
+
 ## UPDATE 2026-12-10 - T-211a style model and storage (issue #300)
 
 - Maintainer: plan approved as recommended, pull requests into `dev`. Decisions recorded in `docs/design/issue-300-themes-plan.md` section 7.

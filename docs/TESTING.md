@@ -63,6 +63,7 @@ Automatic checks:
 | T16 | What "Device performance" switches, card image sizes, translations of its texts (T-070) | exists (`DevicePerfLogicTest`, `DictT070Test`) |
 | T40 | MDBList ratings (T-210 phase A): request and URL building, key cleaning, HTTP outcomes, parser, OMDb overlap filter, line text, cache file format and expiry (7 days, 1 hour after a failure) | exists (`MdbListLogicTest`); 25/25 run with kotlinc 2.0.21, not yet with Gradle |
 | T41 | Selectable styles (T-211a, issue #300): missing or unknown `look_style` falls back to IPVIO, values per style, change list in display order, device-wide flags, accent never part of a style, style key in the Design reset | exists (`StyleLogicTest`); 13/13 run with kotlinc 2.0.21, not yet with Gradle |
+| T42 | Style tab texts (T-211b): every new text in all 16 languages, same placeholders, English column without German letters, keys equal to the texts in `SettingsHub` | exists (`DictT211Test`); 7/7 run with kotlinc 2.0.21, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
