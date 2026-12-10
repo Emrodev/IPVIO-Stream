@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Google Drive (T-205, B-196, issue #279): new switch Settings > Storage > Google Drive > "Back up automatically every day" (off by default). Uploads the same backup as "Back up to Drive now" once a day in the background, only on Wi-Fi or LAN, and shows a failure under the switch. New texts are not translated yet. Not compiled or device tested
 - Player (T-204, B-195, issue #285): two more picture formats at the end of the list: "16:9" (a centred 16:9 area) and "Original size" (the picture at its own pixel size, never enlarged). Saved choices keep their meaning. New text is not translated yet. Not compiled or device tested
 - Player (T-203, B-194, issue #224): when a movie or an episode ends and nothing plays next, the player closes and the movie or series page shows (as with Back), instead of staying on the last frame. Progress is saved as before. With "next episode" on, the next one still starts. Not compiled or device tested
 - Issues #216 to #286 (T-202): documentation only. The task file lists the state of each open issue, which earlier branches already cover it, and the decisions that are needed. No change in the app

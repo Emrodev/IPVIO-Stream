@@ -1555,3 +1555,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `AspectLogic.original(videoPx.first` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): 1. Play a channel or film, open Picture format, pick "16:9": on a 16:9 TV it looks like Stretch; on a 21:9 or 16:10 screen the area keeps 16:9. 2. Pick "Original size" on an SD channel (720 x 576): the picture is small and centred, not scaled up. 3. On a 4K file: reduced to fit the screen. 4. The older formats and the saved default work as before. 5. New text "Originalgröße" is not translated yet.
 - Status: not device tested.
+
+### B-196 Google Drive: daily automatic backup (T-205, issue #279)
+
+- Expected: Settings > Storage > Google Drive (when connected) has the switch "Täglich automatisch sichern" (English "Back up automatically every day"), off by default. When on, the app uploads the same backup as "Back up to Drive now" once a day in the background, only on a connection that is not metered (Wi-Fi or LAN). Playlists and API keys are included only when a sync password is saved (as for the button). A failed upload because of the network is tried again twice; any other failure is shown under the switch ("Last automatic backup failed: …"). "Last backup from this device" shows the time of the last upload, manual or automatic. Disconnecting from Google or switching it off ends the automatic backup. Nothing is uploaded without the switch.
+- Marker: `class DriveBackupWorker` in `app/src/main/java/com/ipvio/stream/DriveAutoBackup.kt`
+- Marker: `DriveAutoBackup.apply(app)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): 1. Connect Google Drive, switch the automatic backup on: "Last backup from this device" is unchanged at once. 2. After about a day (or with the WorkManager test tools / `adb shell cmd jobscheduler run`), the time of the last backup moves and the file in the Drive folder is newer. 3. Switch off: no more uploads. 4. Cellular-only device: no upload. 5. Sign out and in again with an unreachable network: the failure shows under the switch. 6. New texts are not translated yet.
+- Status: not device tested.

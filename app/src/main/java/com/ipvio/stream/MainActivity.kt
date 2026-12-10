@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) General.startupHandled = false
         // WorkManager sets up its database on first use: off the main thread, so the first screen is not delayed
         val app = applicationContext
-        Thread({ runCatching { Updater.apply(app) } }, "updater-apply").start()
+        Thread({ runCatching { Updater.apply(app); DriveAutoBackup.apply(app) } }, "updater-apply").start()
         CrashLog.install(this)
         // T-070: image cache size and decoder count follow "Device performance" (Automatic: the detected memory, as before)
         DevicePerf.init(this)

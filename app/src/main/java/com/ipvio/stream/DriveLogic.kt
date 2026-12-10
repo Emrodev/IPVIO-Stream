@@ -7,6 +7,10 @@ import java.util.TimeZone
 
 /** Pure logic for the Google Drive sync (W-010): file names, Drive times, sign-in poll answers. No Android here. */
 object DriveLogic {
+    /** Issue #279: the automatic backup asks WorkManager to try again only after a network failure, at most three tries in all. */
+    const val AUTO_MAX_TRIES = 3
+    fun autoRetry(networkFailure: Boolean, attempt: Int): Boolean = networkFailure && attempt + 1 < AUTO_MAX_TRIES
+
     /** One file per device in the app's folder, so no device overwrites another one. */
     const val PREFIX = "ipvio_sync_"
     const val SUFFIX = ".json"

@@ -59,4 +59,11 @@ class DriveLogicTest {
         assertEquals(DriveLogic.Poll.EXPIRED, DriveLogic.pollAnswer("expired_token"))
         assertEquals(DriveLogic.Poll.FAILED, DriveLogic.pollAnswer("invalid_client"))
     }
+
+    @Test fun autoBackupRetriesOnlyAfterANetworkFailure_andNotMoreThanThreeTimes() {
+        assertEquals(true, DriveLogic.autoRetry(true, 0))
+        assertEquals(true, DriveLogic.autoRetry(true, 1))
+        assertEquals(false, DriveLogic.autoRetry(true, 2))
+        assertEquals(false, DriveLogic.autoRetry(false, 0))
+    }
 }

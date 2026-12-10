@@ -332,6 +332,13 @@ object DriveSync {
     }
 
     /** Forgets the sign-in and the remembered passphrase on this device (the files in Drive stay). */
+    /** #279: the daily automatic backup is on (off by default). Stored in the Drive settings file of this device only. */
+    fun autoBackup(c: Context): Boolean = prefs(c).getBoolean("auto", false)
+    fun setAutoBackup(c: Context, on: Boolean) { prefs(c).edit().putBoolean("auto", on).apply() }
+    /** Short result of the last automatic backup that failed ("" = none or it worked). */
+    fun autoError(c: Context): String = prefs(c).getString("auto_err", "") ?: ""
+    fun setAutoError(c: Context, s: String) { prefs(c).edit().putString("auto_err", s).apply() }
+
     fun disconnect(c: Context) {
         prefs(c).edit().remove("rt").remove("pp").apply()
         access = null
