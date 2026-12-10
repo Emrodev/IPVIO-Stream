@@ -77,7 +77,7 @@ object Lang {
         I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT180Zh)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT180Pt)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT180He)
-        // T-153 (MDBList ratings, DictMdbList.kt) columns for the other languages
+        // T-210 (MDBList ratings, DictMdbList.kt) columns for the other languages
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictMdbListNl)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictMdbListAr)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictMdbListPl)

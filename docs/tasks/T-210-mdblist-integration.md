@@ -1,7 +1,7 @@
-# T-153 – MDBList integration (ratings and lists)
+# T-210 – MDBList integration (ratings and lists)
 
 Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is still waiting for approval.
-Task ID T-153 and behaviour IDs B-204 and up are the next free numbers in `docs/tasks/WORK_STATE.md`; verify on `dev` before use (two open PRs already claimed T-151 and T-152).
+Task ID T-210 (renamed from T-153, which `dev` already uses for two other tasks; the branch names still say T-153). Behaviour IDs B-204 and B-205.
 
 ## Goal
 

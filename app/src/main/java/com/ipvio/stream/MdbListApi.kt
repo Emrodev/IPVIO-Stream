@@ -11,7 +11,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * T-153 phase A: extra ratings from MDBList (https://api.mdblist.com) for the detail screen. Logic in [MdbListLogic].
+ * T-210 phase A: extra ratings from MDBList (https://api.mdblist.com) for the detail screen. Logic in [MdbListLogic].
  *
  * The key is entered by the user (Settings > API keys) and stored encrypted with [Secrets] in its own file
  * "ipvio_mdblist". It is deliberately not in "ipvio_keys": that file travels in backups and syncs ([Backup]) and is

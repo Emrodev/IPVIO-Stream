@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Detail screen: optional extra ratings from MDBList (Metacritic, Letterboxd, Trakt) with your own free MDBList key (Settings > API keys > "MDBList (more ratings)"). IMDb and Rotten Tomatoes still come from OMDb and are not shown twice. The key is stored encrypted on the device only, is not part of backups or the phone page, and "Remove keys" also removes it. Without a key nothing changes (T-153 phase A, B-204, B-205). Not compiled or device tested
+- Detail screen: optional extra ratings from MDBList (Metacritic, Letterboxd, Trakt) with your own free MDBList key (Settings > API keys > "MDBList (more ratings)"). IMDb and Rotten Tomatoes still come from OMDb and are not shown twice. The key is stored encrypted on the device only, is not part of backups or the phone page, and "Remove keys" also removes it. Without a key nothing changes (T-210 phase A, B-204, B-205). Not compiled or device tested
 - App language Ukrainian (B-203): "Українська" is added as the last app language. Almost all app texts are translated (2,361 of 2,383); the few remaining texts show English. Not compiled or device tested
 - End time on the picture (T-208, B-201): "Endet um" can be shown in a corner while the controls are hidden, with its own switch, corner, opacity, size and background box (default bottom right). The clock keeps its own settings; both can be on together and stack in one column when they share a corner. Not compiled or device tested
 

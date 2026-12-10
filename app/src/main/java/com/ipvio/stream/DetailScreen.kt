@@ -504,7 +504,7 @@ private fun DetailScreenFull(
                         if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (!trailerVisible) HeroMetaLine(item, meta, dots = false)
-                        // T-153 (B-205): extra ratings from MDBList (only with a key; nothing on failure)
+                        // T-210 (B-205): extra ratings from MDBList (only with a key; nothing on failure)
                         if (!trailerVisible && showActions && item.kind != Kind.LIVE) MdbListLine(meta)
                         // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
                         if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
@@ -959,7 +959,7 @@ private fun advanceResume(ctx: Context, item: Item, rk: Long) {
 }
 
 /**
- * T-153 (B-205): one line with the MDBList ratings that OMDb does not show (Metacritic, Letterboxd, Trakt ...), below the
+ * T-210 (B-205): one line with the MDBList ratings that OMDb does not show (Metacritic, Letterboxd, Trakt ...), below the
  * meta line. Nothing is shown without a key, without an ID, while loading or when the call fails (no spinner, no error).
  */
 @Composable

@@ -1881,7 +1881,7 @@ private fun ApiKeysPage(ctx: Context) {
     var osStatus by remember { mutableStateOf("") }
     var sdStatus by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    // T-153: MDBList key, own file and own buttons (never part of "ipvio_keys", the phone page or the backup)
+    // T-210: MDBList key, own file and own buttons (never part of "ipvio_keys", the phone page or the backup)
     MdbListApi.init(ctx)
     var mdbKey by remember { mutableStateOf("") }
     var mdbStatus by remember { mutableStateOf("") }
@@ -1918,7 +1918,7 @@ private fun ApiKeysPage(ctx: Context) {
     Hint("Kostenlos unter subdl.com > Konto > API. Im Player unter „Audio & Untertitel“ > „Untertitel online suchen“ werden beide Dienste gefragt.")
     if (sdStatus.isNotBlank()) Text(sdStatus, color = if (sdStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
 
-    // T-153 (B-204): MDBList key; saving or removing it does not change the TMDB or OMDb keys
+    // T-210 (B-204): MDBList key; saving or removing it does not change the TMDB or OMDb keys
     SectionTitle("MDBList (weitere Wertungen)")
     Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true)
     Hint("Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.")
@@ -1958,7 +1958,7 @@ private fun ApiKeysPage(ctx: Context) {
         if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty() || MdbListApi.hasKey) ConfirmPill("Schlüssel entfernen") {
             tmdb = ""; omdb = ""; tmdbStatus = ""; omdbStatus = ""; Config.save(ctx, "", "")
             osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
-            // T-153: "remove keys" also removes the MDBList key
+            // T-210: "remove keys" also removes the MDBList key
             mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)
         }
     }
