@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TV guide (T-187, issues #103, #246): documentation only. The second guide per channel and the manual guide choice are already in the app (T-153); the task file records what is checked and what is still open. No change in the app
 - Stalker (T-186, B-184, issue #75): the phone pages (add a Stalker portal, edit a playlist) have the box model list, like the TV. A failed Stalker login now adds a line to Settings > Diagnostics > Log with the portal's short reason and the model (no address, no MAC). User agent and firmware values are still the same for every model. Not compiled or device tested
 - Stalker (T-185, issue #75): documentation only. The box model choice ("STB <model>" on the Stalker add screen) is already in the app; the task file lists what is still fixed to MAG250 (user agent, firmware values, signature, cookie timezone) and why it was not changed without reference values. No change in the app
 - CI (T-184, issue #68): the release workflow attests the build provenance of `IPVIO-Stream.apk` (`actions/attest-build-provenance` v4.2.2, pinned to its commit SHA; the release job gets `id-token: write` and `attestations: write`). The README has a new section "Verify the APK" with the SHA-256 digest of the signing certificate and the `apksigner` and `gh attestation verify` commands. `build.yml` uses the same pinned commit SHAs as `release.yml` instead of floating tags. No signing, certificate or publish step changed; no change in the app. Not run on GitHub Actions yet
