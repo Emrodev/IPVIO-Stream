@@ -185,7 +185,7 @@ in place and record it.
 Order: 3.1 → 3.2 → 3.3 → 3.4 (top-level moves first), then 3.5 and 3.6 (extractions). Behaviour register markers that
 point at moved code are updated in the same commit.
 
-### Phase 3 result (branch `claude/player-split`, stacked on pull request #311)
+### Phase 3 result (branch `claude/player-split`, pull request https://github.com/Emrodev/IPVIO-Stream/pull/312, stacked on #311)
 
 `PlayerScreen.kt`: 2,143 → 1,962 lines. One commit per step. Steps 3.2 to 3.5 can each be reverted on their own (a revert
 may need a small manual merge in the import block of `PlayerScreen.kt`). Step 3.5 uses `STEP_OPTIONS` from 3.1, so 3.1 can
