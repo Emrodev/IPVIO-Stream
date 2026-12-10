@@ -28,11 +28,11 @@ class XtreamExpiryLogicTest {
 
     @Test fun state_followsStatusAndDate() {
         val now = 1_700_000_000_000L
-        assertEquals(L.State.ACTIVE, L.state(L.Expiry(1_700_000_000L + 10 * 86_400, "Active"), now))
-        assertEquals(L.State.EXPIRED, L.state(L.Expiry(1_700_000_000L - 1, "Active"), now))
-        assertEquals(L.State.EXPIRED, L.state(L.Expiry(1_800_000_000L, "Expired"), now))
-        assertEquals(L.State.UNLIMITED, L.state(L.Expiry(null, "Active"), now))
-        assertEquals(L.State.UNKNOWN, L.state(L.Expiry(null, null), now))
+        assertEquals(XtreamExpiryLogic.State.ACTIVE, L.state(XtreamExpiryLogic.Expiry(1_700_000_000L + 10 * 86_400, "Active"), now))
+        assertEquals(XtreamExpiryLogic.State.EXPIRED, L.state(XtreamExpiryLogic.Expiry(1_700_000_000L - 1, "Active"), now))
+        assertEquals(XtreamExpiryLogic.State.EXPIRED, L.state(XtreamExpiryLogic.Expiry(1_800_000_000L, "Expired"), now))
+        assertEquals(XtreamExpiryLogic.State.UNLIMITED, L.state(XtreamExpiryLogic.Expiry(null, "Active"), now))
+        assertEquals(XtreamExpiryLogic.State.UNKNOWN, L.state(XtreamExpiryLogic.Expiry(null, null), now))
     }
 
     @Test fun daysLeft_roundsDownAndNeverGoesBelowZero() {
@@ -42,9 +42,9 @@ class XtreamExpiryLogicTest {
     }
 
     @Test fun cache_keepsAnAnswerForTenMinutes() {
-        val e = L.Expiry(1L, "Active")
-        L.Cache.put("k", e, 1_000L)
-        assertEquals(e, L.Cache.get("k", 1_000L + 599_000L))
-        assertNull(L.Cache.get("k", 1_000L + 601_000L))
+        val e = XtreamExpiryLogic.Expiry(1L, "Active")
+        XtreamExpiryLogic.Cache.put("k", e, 1_000L)
+        assertEquals(e, XtreamExpiryLogic.Cache.get("k", 1_000L + 599_000L))
+        assertNull(XtreamExpiryLogic.Cache.get("k", 1_000L + 601_000L))
     }
 }

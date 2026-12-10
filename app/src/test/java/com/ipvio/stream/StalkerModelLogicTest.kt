@@ -64,7 +64,7 @@ class StalkerModelLogicTest {
     @Test
     fun phoneForm_modelField_reachesTheStoredAddress() {
         val f = mapOf("portal" to "http://p.example", "mac" to "00:1A:79:AB:CD:EF", "model" to "MAG424")
-        assertEquals(true, PhoneImport.toInput(f)!!.url.endsWith("#stb=MAG424"))
-        assertEquals(false, PhoneImport.toInput(f + ("model" to "MAG250"))!!.url.contains("#stb="))
+        assertEquals(true, PhoneImportLogic.toInput(f)!!.url.endsWith("#stb=MAG424"))
+        assertEquals(false, PhoneImportLogic.toInput(f + ("model" to "MAG250"))!!.url.contains("#stb="))
     }
 }
