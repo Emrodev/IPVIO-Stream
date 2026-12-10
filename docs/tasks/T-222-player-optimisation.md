@@ -322,6 +322,14 @@ see no change. "Reset settings" for the player section also resets the three new
   movies (`note4kTrouble` only for non-live).
 - D13 Settings search entries for the new rows were not added (optional, `SETTING_HITS`); the rows are on the tabs named
   in the hints.
+- D14 (review follow-up) The live quality switch goes down only; the better quality comes back after a channel switch
+  (`triedUrls` is cleared on zap). Going back up automatically after a stable period was rejected for now: the switch
+  back interrupts the picture and can flip back and forth on a weak line. The hint of the setting now says so.
+- D15 (review follow-up) PiP and split on tier 0 use `setPrioritizeTimeOverSizeThresholds(true)`
+  (`PreviewBufferLogic.secondStreamTimeFirst`): 6 MB are about 2 s of a 25 Mbit/s stream, less than the 4 s minimum. At
+  most the minimum is buffered beyond the limit, still far less than before (no limit). The main player keeps "size first"
+  (`Mem.loadControl`): its 14 MB already hold several seconds, and its byte limit protects the main picture's memory.
+  Multi view tiles keep their old setup.
 - D10 Task ID T-222: the `/new-task` rule takes the highest ID in `docs/tasks/` and `WORK_STATE.md` (T-221, named as next
   free) plus one.
 

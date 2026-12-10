@@ -1,3 +1,9 @@
+## UPDATE 2026-12-10 - T-222 review follow-ups (PR #311)
+
+- Done on `claude/player-optimisation`: hint of "Live TV: other quality on stutter" says the better quality returns after a channel switch (15 languages, D14); PiP and split on tier 0 fill their 4-second minimum before the 6 MB limit (`PreviewBufferLogic.secondStreamTimeFirst`, D15); CHANGELOG says "built and unit-tested in CI". Register B-222 and B-226, `docs/PLAYER.md`, translation queue updated.
+- Checks: `PlayerTuningLogicTest` + `PlaybackTuningLogicTest` 16/16 and `DictT222Test` 7/7 with kotlinc 2.0.21; behaviour, protected, ui and english checks see the commit message. Not run: Gradle, device.
+- Next: CI on PR #311, device test (B-222 step 2 on the low-RAM box, B-226), then merge #311 before #312.
+
 ## HANDOFF 2026-12-10 - T-222 phase 3 (split `PlayerScreen.kt`) done, pull request into `dev`
 
 - Branch `claude/player-split` from `claude/player-optimisation`; pull request https://github.com/Emrodev/IPVIO-Stream/pull/312 into `dev`, stacked on #311 (merge #311 first).

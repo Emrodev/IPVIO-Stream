@@ -67,6 +67,9 @@ internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier
             val lc = DefaultLoadControl.Builder()
                 .setBufferDurationsMs(bp[0], bp[1], bp[2], bp[3])
                 .apply { if (bp[4] > 0) setTargetBufferBytes(bp[4]) }
+                // T-222: PiP/split on a low-RAM box always fills its minimum seconds first, so a high bitrate does not leave
+                // a cushion of 2 s under the byte limit; above the minimum the byte limit applies
+                .apply { if (PreviewBufferLogic.secondStreamTimeFirst(Mem.tier(ctx), small)) setPrioritizeTimeOverSizeThresholds(true) }
                 .build()
             ExoPlayer.Builder(ctx, SoftAudio.factory(ctx))
                 .setLoadControl(lc)

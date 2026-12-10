@@ -65,7 +65,7 @@ fun SourceSettingsSection(ctx: Context) {
     // T-222: live channels switch to another quality only when the viewer turns this on (off = reconnect, as before)
     if (PlaybackPrefs.autoFallback) ToggleRow(
         "Live TV: bei Ruckeln andere Qualität",
-        "Ruckelt ein Sender mehrmals und gibt es ihn in mehreren Qualitäten (z. B. Full HD und HD), wechselt der Player auf die nächste. Aus: der Player verbindet nur neu, wie bisher.",
+        "Ruckelt ein Sender mehrmals und gibt es ihn in mehreren Qualitäten (z. B. Full HD und HD), wechselt der Player auf die nächste. Die bessere Qualität kommt erst nach einem Senderwechsel zurück. Aus: der Player verbindet nur neu, wie bisher.",
         PlaybackPrefs.liveFallback
     ) { PlaybackPrefs.setLiveFallback(ctx, it) }
     ToggleRow(

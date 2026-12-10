@@ -105,4 +105,12 @@ class PlaybackTuningLogicTest {
     fun archiveShowsOfALiveChannelNeverSwitchAsLive() {
         assertFalse(PlaybackTuningLogic.mayFallback(autoFallback = true, liveFallback = true, live = true, archive = true))
     }
+
+    @Test
+    fun secondPictureFillsItsMinimumFirstOnlyForPipOnLowRam() {
+        assertTrue(PreviewBufferLogic.secondStreamTimeFirst(0, small = false))
+        assertFalse(PreviewBufferLogic.secondStreamTimeFirst(0, small = true))
+        assertFalse(PreviewBufferLogic.secondStreamTimeFirst(1, small = false))
+        assertFalse(PreviewBufferLogic.secondStreamTimeFirst(2, small = false))
+    }
 }
