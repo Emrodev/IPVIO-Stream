@@ -1500,3 +1500,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `SeasonMergeLogic.note(M3uParser.lastSeasonJoins)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps (**not device tested**): 1. Settings > Playlists > Series > "Combine seasons" on, reload an Xtream playlist: the log has the line with N > 0 when the provider splits seasons by name. 2. Switch it off and reload: no such line.
 - Status: not device tested.
+
+### B-189 Person page: titles that are not in the playlist take focus; smaller cards (T-196, issues #206 and #269)
+
+- Expected: on the person page, Filmography tab, every card can be reached with the D-pad, including the dimmed cards marked "Not in the playlist". A focused card of that kind gets the white frame and becomes brighter; OK does nothing (it is not playable). The cursor moves past them to the titles behind them and the grid scrolls on. The cards are smaller: four per row on a 960 dp wide TV screen (before three). Titles that are in the playlist open as before.
+- Marker: `private val FILMO_CARD_MIN = 100.dp` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
+- Marker: `.onFocusChanged { f = it.isFocused }` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
+- Test steps (**not device tested**, TV with D-pad): 1. Open a title, pick an actor with titles that are not in the playlist, Filmography tab. 2. Move down through the grid: the cursor stops on each dimmed card and goes on to the cards behind. 3. OK on a dimmed card: nothing happens. 4. OK on a playlist card: the title opens. 5. Compare the number of cards per row with the earlier build (4 instead of 3 at 960 dp). 6. Check the phone/tablet layout and a Fire TV stick.
+- Status: not device tested.

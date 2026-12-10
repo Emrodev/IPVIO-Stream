@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Person page (T-196, B-189, issues #206, #269): on the Filmography tab the cursor now stops on titles that are not in the playlist (marked "Not in the playlist") and can move past them to the titles behind; OK does nothing there. The cards are smaller: four per row on a 960 dp wide TV screen instead of three. Not compiled or device tested
 - TV guide (T-195, issue #205): documentation only. Several own XMLTV addresses are already in the app (T-153, not released yet); the task file has the draft reply. No change in the app
 - Issues #202, #203, #204 (T-194): documentation only. State, open questions and draft replies are in the task file; no change in the app
 - Series (T-193, B-188, issue #151): with "Combine seasons" on, the log (Settings > Diagnostics) has a line with how many provider series carried a season marker and were joined. 0 means the provider's names do not follow the supported pattern. The joining itself is unchanged. Not compiled or device tested
