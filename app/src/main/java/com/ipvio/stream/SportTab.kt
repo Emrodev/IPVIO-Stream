@@ -384,7 +384,7 @@ private fun HubSportRow(label: String, count: Int, selected: Boolean, modifier: 
     Row(
         modifier.fillMaxWidth().height(dpx(52)).clip(shape)
             .background(bgC)
-            .border(if (selected && !f) DS.Border else 0.dp, Accent1, shape)
+            .border(if (selected && !f) DS.Border else 0.dp, AccentMark, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)

@@ -620,7 +620,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-077 Dialogs and language list with the new look (T-120)
 
 - Expected: update, what's new, phone edit, remote and slow-load windows have 22 dp corners and a thin line. In the language list the focused row is white with dark text; chosen languages keep the accent surface. Warnings are gold, errors red. Behaviour unchanged.
-- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, Accent1, 0.18f) else Surf, focusTween(), label = "langBg")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, AccentMark, 0.18f) else Surf, focusTween(), label = "langBg")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `.background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(32.dp)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
 - Test steps: see `docs/tasks/T-120-design-stage-b-dialogs.md`.
 
@@ -1682,3 +1682,68 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: see `docs/tasks/T-211-mdblist-integration.md` (phase B test steps).
 - Status: not device tested. JVM tests `MdbListListsLogicTest` 14/14 run with kotlinc 2.0.21 (not Gradle).
 
+### B-209 Settings: style choice on Design and color (T-212b, issue #300)
+
+- Expected: Settings > "Design and color" opens on the new first tab "Style" with three cards: "IPVIO", "Minimal", "Modern dark". Each card shows the style's background with the user's own colour theme; the current style has a check ("IPVIO" on every install that never picked one). Highlighting a card shows the background and menu position in the preview panel, a one-line description and "Changes: …" with the settings that would change (or "This style is set."); nothing is written on highlight. OK applies the style through the existing settings and shows a toast. A style sets background, menu position, menu "Always with text", start page mode, "Banner changes", "Trailer on the home screen", card picture and "When highlighted"; it never changes the colour theme, animations, display size, fonts, card size, home rows or menu entries. With more than one profile, a line says that home screen settings apply to all profiles. The other tabs keep their content (one position further right).
+- Marker: `SettingsTabs(listOf("Stil", "Farbthema", "Hintergrund", "Animationen", "Anzeigegröße", "Bildschirm anpassen", "Schriftart"), "design")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `AppSettings.applyStyle(ctx, s.id)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `fun applyStyle(c: Context, style: Int)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `Look.styleIdx = StyleLogic.sanitize(p.getInt(StyleLogic.KEY, StyleLogic.IPVIO))` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `val menuPos = DesignPreview.menuPos ?: SidebarPrefs.pos` in `app/src/main/java/com/ipvio/stream/DesignPreview.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Update over an install with its own colour theme, menu on the right and "Classic" start page: every screen looks as before; Design and color opens on "Style" with "IPVIO" checked; the line under the cards lists what "IPVIO" would change. 2. Highlight "Minimal": the preview shows Graphite; the line lists the changes; press Back: nothing changed. 3. OK on "Minimal": toast, Graphite, Classic start page, still banner, no trailer; the colour theme is unchanged; "This style is set." 4. OK on "Modern dark": menu at the top (preview and app), OLED black, still-image cards, wide preview on highlight; Up from the content reaches the menu on Home, Live TV, Movies, Series and Settings. 5. With a second profile: the profile line appears; switch profile: its background and menu are its own, start page, banner, trailer and card settings follow the device-wide choice. 6. OK on "IPVIO": defaults return, the colour theme stays. 7. "Reset" on Design and color: the style goes back to "IPVIO" (the other settings of the style are reset by their own pages). 8. Other tabs (Color theme, Background, Animations, Display size, Fit screen, Font) work as before.
+- Status: not device tested. JVM tests `StyleLogicTest` and `DictT212Test` run with kotlinc 2.0.21 (not Gradle); the Compose code was not compiled here.
+
+### B-210 Home: neutral quick tiles in some styles (T-212c, issue #300)
+
+- Expected: with the style "Minimal" or "Modern dark" (Settings > "Design and color" > "Style"), the home quick tiles (Live TV, Movies, Series, Favorites, My list) use the theme surface fading into the background, with icon, motif and thin line in the colour theme's highlight colour, instead of their own orange, blue, violet, red and teal. Pictures and logos on the tiles stay. With "IPVIO" they look exactly as before. Focus (white frame, 1.04) is the same in every style.
+- Marker: `fun tileTone(hue: TileTone): TileTone = if (Look.style.neutralTiles) TileNeutral else hue` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `val tLive = DS.tileTone(DS.TileLive)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Style "IPVIO", "Classic" start page with the tile row shown (Customize home): tiles in their own colours, as before. 2. Pick "Minimal": tiles neutral, icons in the highlight colour of the colour theme. 3. Pick "Modern dark", switch "Tiles" on in Customize home: tiles neutral. 4. Change the colour theme (e.g. "Ocean"): neutral tiles follow its highlight colour. 5. Focus each tile: white frame, OK opens Live TV, Movies, Series, Favorites, My list.
+- Status: not device tested. The style flag is covered by `StyleLogicTest` (kotlinc 2.0.21, not Gradle); CI compiles the Compose code.
+
+### B-211 Kicker without accent bar (T-213, finding F3 of the styles plan)
+
+- Expected: the small label above banner and detail titles ("MOVIE", "SERIES", "LIVE", quality) shows only its text, in the colour theme's highlight colour, without the coloured bar in front of it. This holds in every style and on the home banner (Big preview and Classic), the live banner and the detail page. Text size, letter spacing and colour are unchanged, and the title below stays where it was (the label keeps the bar's height).
+- Marker: `Box(Modifier.heightIn(min = dpx(24)), contentAlignment = Alignment.CenterStart)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Home, "Big preview": the label above the banner title has no bar; the title is at the same height as before. 2. "Classic" start page: same. 3. Highlight a live channel on the home screen: "LIVE" label without bar. 4. Open a movie and a series: the "MOVIE" / "SERIES" label has no bar. 5. Repeat 1 with the style "Modern dark".
+- Status: not device tested. No JVM test (a pure layout change in a Composable); CI compiles it.
+
+### B-212 IMDb rating as text in the meta line (T-214, finding F4 of the styles plan)
+
+- Expected: wherever the IMDb rating shows, it is text "IMDb 7.4" in the meta line, without the yellow box: the home banner meta line (after a divider), the info on highlighted posters ("Info on the poster"), the expanded card and the episode rows of a series page. Value and "IMDb" prefix are unchanged; the Rotten Tomatoes tomato with percent is unchanged; titles without an IMDb rating still show the TMDB rating with a star (on episode rows as before as a small badge). On a focused episode row the rating text turns brighter like the title.
+- Marker: `Text(raw = true, text = "IMDb $it", color = Color.White, fontSize = spx(sp), fontWeight = FontWeight.Bold, maxLines = 1)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `em?.imdb?.let { Text(raw = true, text = "IMDb $it"` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, TV and Fire TV, needs ratings from TMDB/OMDb): 1. Home banner of a movie with an IMDb rating: "IMDb x.x" in the meta line after a divider, no yellow box; the line does not wrap with year, genre, runtime and Rotten Tomatoes. 2. Highlight a poster with "When highlighted: Info on the poster": IMDb as text. 3. Expanded card ("Wide scene image"): IMDb as text. 4. Series page: episode rows show "IMDb x.x" as text next to quality and runtime; focus an episode: the text gets brighter. 5. A title without IMDb rating: star with TMDB rating as before.
+- Status: not device tested. No JVM test (Composable layout only); CI compiles it.
+
+### B-213 Accent marks stay visible in every colour theme (T-215, finding F5 of the styles plan)
+
+- Expected: accent marks on the page (the active menu entry's icon and tint, settings tile icons, the check and border of the chosen item in header popups, the outline in the menu and home editors, icons in Live TV, the stripe of notices and the step numbers on the add-playlist screen, loading and progress lines, the selected season and choice borders, the sports selection border, the archive stripe, the top-tab underline) use colour 1 of the colour theme where it stands out at least 3:1 from the background, otherwise colour 2. With IPVIO green nothing changes. With "Slate", "Purple" and on the lighter backgrounds "Vampire" and "Icebox" most themes now show these marks in their brighter colour 2. Buttons and checked boxes filled with colour 1 stay as they are. Player controls and the TV guide are not changed.
+- Marker: `fun markRgb(fill: Int, high: Int, bg: Int): Int` in `app/src/main/java/com/ipvio/stream/ThemeMath.kt`
+- Marker: `val AccentMark: Color get() = Look.accentMark` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `val ink = if (f) DS.FocusInk else if (active) AccentMark else SidebarInk` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Default colours: sidebar, settings tiles and progress lines look as before. 2. Colour theme "Slate" (Design and color > Color theme): the active sidebar entry and the settings tile icons are clearly visible (see B-216 for the new "Slate" colours). 3. "Purple" on "Deep blue": the marks show in the light purple. 4. "Ocean" on "Icebox": the marks switch to the light blue. 5. Buttons ("Watch now" at rest when filled, checked boxes) keep colour 1. 6. "Custom colours" with a dark colour 1: marks use colour 2.
+- Status: not device tested. JVM test `AccentMarkTest` 6/6 run with kotlinc 2.0.21; the preset check in `CoreLogicTest` runs in CI (needs `Look`).
+
+### B-214 Series page: options row only with a choice (T-216, finding F9 of the styles plan)
+
+- Expected: on a series page the row with "Quality", "Language", "Source" and the hint "applies to all episodes" appears only when at least one of the three dropdowns has more than one choice. A series whose episodes have several versions but one quality, one language and one source shows no row and no lonely hint. With a choice the row looks and works as before.
+- Marker: `DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `multi && (qualityCount > 1 || langCount > 1 || sourceCount > 1)` in `app/src/main/java/com/ipvio/stream/DetailOptionsLogic.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. A series with episodes in two qualities: dropdowns and the hint show as before. 2. A series with several versions per episode that all have the same quality, language and source label: no row, no hint; Down from the action row reaches the seasons. 3. A series with one version per episode: no row (as before). 4. No detail page shows "Right = next season · Left = seasons" (finding F10; the text is no longer used in the code).
+- Status: not device tested. JVM test `DetailOptionsLogicTest` 3/3 run with kotlinc 2.0.21.
+
+### B-215 Home header keeps room for the genre detection card (T-217, finding F11 of the styles plan)
+
+- Expected: while genres or countries are detected in the background, the card at the top right ("Detecting genres", count and percent) no longer covers the header buttons: the header keeps room for the card, so reload, bell and profile move left and stay visible and reachable with the remote. When detection ends, the header returns to its normal layout. Movies and Series browse pages keep their own room as before.
+- Marker: `Spacer(Modifier.width(HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, dpx(36).value).dp))` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `(cardWidth + cardEnd + gap - headerEnd).coerceAtLeast(0f)` in `app/src/main/java/com/ipvio/stream/HeaderRoomLogic.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Add or reload a large playlist so genre detection runs (Settings > Genres & categories, automatic genres). 2. Home: the card is at the top right; the reload, bell and profile buttons sit left of it with a small gap and can be focused and opened. 3. When the card disappears, the buttons return to the right edge. 4. With the clock shown and with it hidden: no overlap. 5. Movies > "All movies": as before.
+- Status: not device tested. JVM test `HeaderRoomLogicTest` 3/3 run with kotlinc 2.0.21. The overlap was seen in a screenshot of 4 Dec; the current build was not checked on a device before the fix.
+
+### B-216 Colour theme "Slate" in lighter colours (T-215)
+
+- Expected: the colour theme "Slate" (Settings > "Design and color" > "Color theme") uses a lighter grey-blue for colour 1 (#7C8BA1, before #475569) and a softer colour 2 (#B8C2D0, before the almost white #E2E8F0). Buttons and chips filled with colour 1 show dark text instead of white. Accent marks (active menu entry, icons, progress lines) use colour 1 on every background. Highlighted text in colour 2 is clearly darker than the white focus. Users who had chosen "Slate" keep it (same position in the list) and see the new colours; no other theme changes.
+- Marker: `AccentPreset("Schiefer", 0x7C8BA1, 0xB8C2D0)` in `app/src/main/java/com/ipvio/stream/Look.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Choose "Slate": the preview and the app use the lighter grey-blue; a filled button (e.g. "Watch now" at rest where it is filled) has dark text. 2. Active menu entry, settings icons and progress lines are clearly visible on "Deep blue", "OLED black" and "Icebox". 3. Highlighted texts (e.g. the kicker, the year in the meta line) are grey-blue and not mistaken for the white focus. 4. An install that had "Slate" before the update still has "Slate" after it.
+- Status: not device tested. `AccentMarkTest` 7/7 run with kotlinc 2.0.21; the preset checks in `CoreLogicTest` run in CI.

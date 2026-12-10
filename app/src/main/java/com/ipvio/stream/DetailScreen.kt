@@ -677,7 +677,8 @@ private fun DetailScreenFull(
                             else "Diese Quelle war zuletzt nicht erreichbar.",
                             DS.Warning, 14.sp, iconSize = 16.dp, maxLines = 3
                         )
-                        if (showOptions && !trailerVisible && multi) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // T-216: only with at least one dropdown, so "applies to all episodes" never stands alone
+                        if (showOptions && !trailerVisible && DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (qualities.size > 1) {
                                 val qo = listOf("Automatisch (passend zum Gerät)") + qualities
                                 DropdownPill("Qualität", prefQ ?: "Automatisch", qo, qo.indexOf(prefQ).coerceAtLeast(0), active = prefQ != null) {
@@ -897,7 +898,8 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
                 Text(raw = true, text = "S${ep.season} · E${ep.num}  ${em?.name ?: ep.title}", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = spx(if (f) 26 else 24), fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 v.quality?.let { QualityBadge(it) }
-                em?.imdb?.let { Badge("IMDb $it", DS.ImdbYellow, Color.Black) }
+                // T-214 (DESIGN.md 4.2): IMDb rating as text, no yellow badge
+                em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
                 if (em?.imdb == null) em?.rating?.let { RatingBadge(it, DS.Overlay2) }
                 em?.runtime?.let { Badge("$it Min") }
                 // T-052a: download state of the episode
@@ -919,11 +921,11 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
 private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, modifier: Modifier, onRight: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)
-    val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) Accent1.copy(alpha = 0.18f) else DS.Overlay1, focusTween(), label = "seasonBg")
+    val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = 0.18f) else DS.Overlay1, focusTween(), label = "seasonBg")
     val ink = if (f) DS.FocusInk else if (selected) Tok.TextHi else Tok.TextMid
     Column(
         modifier.fillMaxWidth().clip(shape).background(bgC)
-            .border(DS.Line, if (f) DS.FocusFill else if (selected) Accent1 else DS.GlassLine, shape)
+            .border(DS.Line, if (f) DS.FocusFill else if (selected) AccentMark else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .onPreviewKeyEvent { ev ->
                 if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false

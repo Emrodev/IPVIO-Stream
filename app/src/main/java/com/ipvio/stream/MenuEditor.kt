@@ -77,10 +77,10 @@ private fun MenuPreview(activeId: Int?, modifier: Modifier = Modifier) {
     fun entry(id: Int) {
         val on = id == activeId
         Row(
-            Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(if (on) 2.dp else 0.dp, if (on) Accent1 else Color.Transparent, RoundedCornerShape(DS.RadiusBadge)).padding(2.dp),
+            Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(if (on) 2.dp else 0.dp, if (on) AccentMark else Color.Transparent, RoundedCornerShape(DS.RadiusBadge)).padding(2.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Box(Modifier.size(9.dp).clip(CircleShape).background(if (on) Accent1 else DS.Overlay3))
+            Box(Modifier.size(9.dp).clip(CircleShape).background(if (on) AccentMark else DS.Overlay3))
             if (labels && !top) Text(MENU_LABELS[id], color = if (on) Color.White else Muted, fontSize = 13.sp, maxLines = 1)
         }
     }

@@ -127,7 +127,7 @@ fun LiveNowPanel(ch: Item?, modifier: Modifier = Modifier, compact: Boolean = fa
                     Text(raw = true, text = hhmm(nowE.start), color = Muted, fontSize = spx(17))
                     // T-114 (DESIGN.md 4.2): 3 dp line, no track
                     Box(Modifier.weight(1f).height(DS.ProgressHeight)) {
-                        Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(Accent1))
+                        Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(AccentMark))
                     }
                     Text(raw = true, text = hhmm(nowE.end), color = Muted, fontSize = spx(17))
                 }

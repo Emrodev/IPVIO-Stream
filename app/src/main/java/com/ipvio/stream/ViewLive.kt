@@ -67,7 +67,7 @@ internal fun LChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.height(32.dp).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) Accent1 else DS.Overlay3)
-            .border(DS.Line, if (f) DS.FocusFill else if (selected) Accent1 else DS.GlassLine, shape)
+            .border(DS.Line, if (f) DS.FocusFill else if (selected) AccentMark else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),

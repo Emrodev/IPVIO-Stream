@@ -123,6 +123,11 @@ fun HeaderBar(
             BellButton(onReminder, onNewEpisode)
             ProfileCircle(onProfile)
         }
+        // T-217: while the genre detection card shows at the top right (MetaBadge), keep room for it, as BrowseScreen does,
+        // so the bell and profile buttons stay visible and reachable
+        if (Classifier.running && Classifier.total > 0) {
+            Spacer(Modifier.width(HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, dpx(36).value).dp))
+        }
     }
 }
 
@@ -278,14 +283,14 @@ private fun ChoiceChip(label: String, selected: Boolean, modifier: Modifier, onC
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
     Row(
         modifier.height(dpx(42)).clip(shape)
-            .background(if (f) DS.FocusFill else if (selected) Accent1.copy(alpha = .22f) else DS.Overlay1)
-            .border(1.dp, if (f) DS.FocusFill else if (selected) Accent1 else Color.Transparent, shape)
+            .background(if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = .22f) else DS.Overlay1)
+            .border(1.dp, if (f) DS.FocusFill else if (selected) AccentMark else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(16)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
     ) {
-        if (selected) AppIcon(AIcon.Check, if (f) DS.FocusInk else Accent1, size = dpx(16))
+        if (selected) AppIcon(AIcon.Check, if (f) DS.FocusInk else AccentMark, size = dpx(16))
         Text(label, color = if (f) DS.FocusInk else Color.White, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

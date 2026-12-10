@@ -655,3 +655,7 @@ Count: 614 unique texts (455 short labels, 159 long descriptions)
 - Läuft heute ab
 - Läuft morgen ab
 - Läuft in {0} Tagen ab
+
+## T-212b style tab (translated into all app languages in `DictT212.kt`; native review open)
+
+The 12 rows of `DictT212` in `app/src/main/java/com/ipvio/stream/DictT212.kt` (English: "Style", "Minimal", "Modern dark", the three style descriptions, "Changes: {0}", "This style is set.", "Home screen settings apply to all profiles.", the tab hint, "Style "{0}" applied", "Card picture"). The German keys are listed only in that file (CLAUDE.md section 4).

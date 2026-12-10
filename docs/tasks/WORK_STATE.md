@@ -1,3 +1,63 @@
+## HANDOFF 2026-12-10 - issue #300 styles and all follow-up tasks done, PR #303
+
+**Branch:** `claude/laughing-cori-nz4cc2`, PR #303 into `dev` (https://github.com/Emrodev/IPVIO-Stream/pull/303), `dev` merged in.
+**Done:** T-212 a to d (styles: model, style tab, neutral quick tiles, DESIGN.md 2.6), T-213 (kicker without bar), T-214 (IMDb as text), T-215 (`AccentMark`), T-216 (series options row only with a choice; F10 closed), T-217 (header keeps room for the genre card). Register B-209 to B-215, TESTING T42 to T46.
+**Checks:** JVM tests run here with kotlinc 2.0.21: style, reset, defaults, `DictT212`, `AccentMark`, `DetailOptionsLogic`, `HeaderRoomLogic` (40/40). CI on the PR builds and runs the unit tests (CI passed for T-212a, T-212b, T-212c and T-212d; later commits pending at handoff). Not run: device tests.
+**Also done:** "Slate" preset #7C8BA1 / #B8C2D0 (T-215 optional part, register B-216).
+**Open:** device tests B-209 to B-216 (maintainer); native review of `DictT212.kt`.
+**Next free:** T-218, B-217, TESTING T47.
+
+## UPDATE 2026-12-10 - T-215 accent marks readable in every colour theme, PR #303
+
+- Done: `ThemeMath.markRgb`, `Look.accentMark`, `AccentMark`; marks in 18 screen files moved to it (player and guide files untouched); `AccentMarkTest`, preset loop in `CoreLogicTest`; DESIGN.md 2.1 and 8, register B-213, TESTING T44, CHANGELOG, task file, plan F5 resolved.
+- Checks: `AccentMarkTest` 6/6 (kotlinc 2.0.21); ui-check 0 over baseline; behaviour-check unchanged. Not run: Gradle (CoreLogicTest), device (B-213).
+- Next free: T-218, B-214, TESTING T45. Open: T-216, T-217 decisions; "Slate" preset values (optional).
+
+## UPDATE 2026-12-10 - T-214 IMDb rating as text, PR #303
+
+- Done: `ScoreRow` (`HomeParts.kt`) and episode rows (`DetailScreen.kt`) show "IMDb x.x" as text; `DS.ImdbYellow` removed; DESIGN.md 4.2 and 8, register B-212, CHANGELOG, task file, plan F4 resolved.
+- Checks: ui-check 0 over baseline, behaviour-check unchanged, style JVM tests 28/28. Not run: Gradle, device (B-212).
+- Next free: T-218, B-213, TESTING T44. Open: T-215 to T-217 decisions.
+
+## UPDATE 2026-12-10 - T-213 kicker without accent bar, PR #303
+
+- Done: `Kicker` text only, keeps the bar's height (`Billboard.kt`); `kickerBar` removed from `StyleLogic`; DESIGN.md 4.3, 2.6, 8; register B-210 (tiles only) and B-211; CHANGELOG; task file.
+- Checks: JVM tests 28/28 (kotlinc 2.0.21), ui-check 0 over baseline, behaviour-check unchanged. Not run: Gradle, device (B-211).
+- Next free: T-218, B-212, TESTING T44. Open: T-214 to T-217 decisions.
+
+## UPDATE 2026-12-10 - T-212d styles docs (issue #300), PR #303
+
+- Done: `docs/DESIGN.md` 2.6 "Styles" and section 8 status, `docs/FEATURES.md` row, CHANGELOG, task file (T-212 a to d done). Next free: T-218, B-211, TESTING T44.
+- Open: device test of B-209 and B-210 (maintainer); decisions on T-213 to T-217; native review of `DictT212.kt`.
+
+## UPDATE 2026-12-10 - T-212c style treatments (issue #300), PR #303
+
+- Renumbered: `dev` took T-211, B-208 and TESTING T41 for MDBList, so the styles task is now T-212 (B-209 style tab, B-210 treatments, TESTING T42/T43, `DictT212`), the follow-up tasks are T-213 to T-217. Next free: **T-218, B-211, TESTING T44**.
+- Done: `DS.TileNeutral` and `DS.tileTone` (`Ui.kt`), quick tiles through it (`HomeScreen.kt`), `Kicker` bar only when the style keeps it (`Billboard.kt`); register B-210, CHANGELOG, task file.
+- Checks: JVM tests 28/28 (kotlinc 2.0.21); ui-check 0 over baseline. Not run: Gradle, device (B-209, B-210 steps).
+- Next: T-212d (DESIGN.md section on styles and section 8 status); decisions on T-213 to T-217.
+
+## UPDATE 2026-12-10 - T-212b style tab (issue #300), PR #303
+
+- Done: first tab "Style" on Settings > Design and color (`SettingsHub.kt`), `AppSettings.styleValues/applyStyle` (`Store.kt`), menu position in the design preview (`DesignPreview.kt`), `DictT212.kt` (12 texts, 16 languages, native review open) registered in `Lang.kt`, `DictT212Test`, register B-209, SETTINGS.md, TESTING.md T43, TRANSLATION-QUEUE, CHANGELOG. German keys chosen by the assistant (see task file).
+- Checks: JVM tests 28/28 with kotlinc 2.0.21. Not run: Gradle, device (B-209 steps).
+- Next: T-212c treatments (neutral quick tiles, kicker bar; see T-213 first, which may drop the kicker part), register B-210.
+
+## UPDATE 2026-12-10 - T-212a style model and storage (issue #300)
+
+- Maintainer: plan approved as recommended, pull requests into `dev`. Decisions recorded in `docs/design/issue-300-themes-plan.md` section 7.
+- Done: `StyleLogic.kt` (pure), `Look.kt` (`styleIdx`, `style`), `Store.kt` (`look_style` read in `init`, `setStyle`), `SettingsResetLogic.kt` (key in the Design reset), `StyleLogicTest.kt`, TESTING.md T42, CHANGELOG. Nothing on screen changes yet; no register entry.
+- Checks: JVM tests 21/21 passed with kotlinc 2.0.21 (`StyleLogicTest`, `SettingsResetLogicTest`, `LookDefaultsLogicTest`). Not run: Gradle, device.
+- Next: T-212b style tab (needs the German keys for "Style" and the style names, D7), register B-209.
+
+## UPDATE 2026-12-10 - T-212 issue #300 UI styles: plan, awaiting approval
+
+- Done: plan and design proposal `docs/design/issue-300-themes-plan.md` (impeccable critique, 4 styles, 3 options, recommendation), sketch `docs/design/issue-300-styles-sketch.jpg`, task file `docs/tasks/T-212-issue-300-ui-styles-plan.md`, CHANGELOG line. No app code changed. Branch `claude/laughing-cori-nz4cc2` (from `dev`), no PR.
+- Recommendation: styles as presets over existing settings, one new key `look_style` (missing = today's look), colour theme never changed; first IPVIO, Minimal, Modern dark.
+- Open: maintainer decisions D1 to D8 (plan section 7). `ui/redesign` no longer exists on the remote (D6). IDs: next free T-213; B-209 and B-210 reserved for this task (B-204 to B-208 are used by the T-210 and T-211 work on `dev`).
+- Not run: Gradle, JUnit, device.
+
+## HANDOFF 2026-12-10 (2) - T-211 phase B (MDBList lists) implemented
 ## HANDOFF 2026-12-10 (3) - T-211 MDBList, phases A and B merged into `dev`
 
 **State:** both phases are in `dev`. Phase A (ratings on the detail screen): PR #299, merge commit `13a0e41`. Phase B (lists as categories in Movies and Series): PR #302, merge commit `b89db52`. CI (`build`, `test-change-warning`) was green on the merged heads (`567cc2e`, `2edee7a`). Both merged by the assistant on the maintainer's request; the review rule of `dev` was not met (no approving review), the merge went through on the maintainer's account. Branches `feature/T-153-mdblist-plan`, `feature/T-153-mdblist-phase-a` and `feature/T-210-mdblist-phase-b` are merged and can be deleted.

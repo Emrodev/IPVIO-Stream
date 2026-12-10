@@ -52,6 +52,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Profiles (max. 5) | `Profiles.kt` | yes | unknown | |
 | Parental control | `Parental.kt`, `ParentalLogic.kt` | yes | unknown | 4-digit PIN, SHA-256 with salt, lock after 5 failed attempts for 60 s |
 | Boomer mode (simplified interface) | `Boomer.kt` | yes | unknown | |
+| Styles: IPVIO, Minimal, Modern dark (background, menu, start page and cards in one step; colour theme stays) | `StyleLogic.kt`, `SettingsHub.kt` (`DesignPage`), `Store.kt` (`AppSettings.applyStyle`) | yes | no | T-212, issue #300; `docs/DESIGN.md` 2.6 |
 | Demo mode ("Continue without playlist") | `DemoMode.kt` | yes | no | Memory only, nothing saved |
 | Live quality bundles, reminders, screen-edge calibration | `Live.kt`, `FitCalibration.kt` | yes | unknown | |
 
