@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Detail screen: optional extra ratings from MDBList (Metacritic, Letterboxd, Trakt) with your own free MDBList key (Settings > API keys > "MDBList (more ratings)"). IMDb and Rotten Tomatoes still come from OMDb and are not shown twice. The key is stored encrypted on the device only, is not part of backups or the phone page, and "Remove keys" also removes it. Without a key nothing changes (T-153 phase A, B-146, B-147). Not compiled or device tested
 - Live TV (HLS): channels whose stream has no IDR frames (common for broadcast channels relayed by IPTV providers) now start playing. Before, the picture never appeared, "Connection stalled – retrying" repeated and the channel finally showed "This channel no longer exists at the provider". The player now also accepts I-frames that are not IDR frames as a starting point. Other streams start as before (T-152, B-145). Device tested on NVIDIA SHIELD (Android 11) and an Android TV 14 emulator
 
 ## 1.5.6 (versionCode 22)

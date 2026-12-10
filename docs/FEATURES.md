@@ -74,6 +74,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | List import (Letterboxd, MAL, Trakt) | `ListImport.kt`, `ListImportUi.kt`, `ListImportApply.kt` | yes | unknown | |
 | Trakt sync | `ListImportApply.kt`, `HomeScreen.kt`, `SettingsHub.kt` | yes | no | T-030 and T-031. **Unverified** how far the sync goes |
 | TMDB / OMDb metadata | `Meta.kt`, `Config.kt` | yes | unknown | Only with the user's own keys. IMDb values come through OMDb |
+| MDBList ratings on the detail screen | `MdbListApi.kt`, `MdbListLogic.kt`, `DetailScreen.kt`, `SettingsHub.kt` | yes | no | T-153 phase A (B-146, B-147). Only with the user's own MDBList key (Settings > API keys), stored encrypted in its own file, not in backups or the phone page. Shows Metacritic, Letterboxd, Trakt (and Roger Ebert, MyAnimeList when returned); never IMDb or Rotten Tomatoes, which come from OMDb. Cached per title for 7 days, failures for 1 hour. Rating field names of the API **unverified** |
 
 ## Backup, sync and updates
 

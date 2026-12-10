@@ -1,3 +1,9 @@
+## HANDOFF 2026-12-10 - T-153 phase A (MDBList ratings) implemented
+
+**Branch:** `feature/T-153-mdblist-phase-a` (from `feature/T-153-mdblist-plan`), pushed. No pull request, not merged.
+**Done:** MDBList key on Settings > API keys (own encrypted file `ipvio_mdblist`, not in backup, sync or phone page; "Remove keys" also removes it), extra ratings line on the detail screen (Metacritic, Letterboxd, Trakt; never IMDb or Rotten Tomatoes), cache 7 days / 1 hour after a failure, texts in all languages (`DictT153.kt`, not reviewed by native speakers), B-146 and B-147, `MdbListLogicTest` 25/25 with kotlinc (not Gradle). Details and test steps: `docs/tasks/T-153-mdblist-integration.md`.
+**Open:** Gradle build and device test by the maintainer; the field names inside `ratings` are unverified (no key, no real call); MDBList terms of use unchecked; whether the MDBList key should also be cleared by other "clear all keys" paths (Backup restore, Profiles); phase B (lists) waits for approval. Next free IDs: T-154, B-148.
+
 ## HANDOFF 2026-12-08 (2) - translation errors of the pre-release check
 
 ## UPDATE 2026-12-08 – open pull requests reviewed

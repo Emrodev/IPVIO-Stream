@@ -61,6 +61,7 @@ Automatic checks:
 | T19 | Calm moment after the last key, longest waits, genre detection batch size and pause on weak devices, version step every 96 titles, fixed order of the start jobs (T-096) | exists (`CalmLogicTest`, `StartupLogicTest`) |
 | T24 | No new hard-coded colours or corner radii per file against a committed baseline (`.claude/scripts/ui-check.sh`, `docs/DESIGN.md` section 6, T-112) | exists as a script, run by hand and by the `/ui-system` skill; not in CI (CI change needs approval) |
 | T16 | What "Device performance" switches, card image sizes, translations of its texts (T-070) | exists (`DevicePerfLogicTest`, `DictT070Test`) |
+| T40 | MDBList ratings (T-153 phase A): request and URL building, key cleaning, HTTP outcomes, parser, OMDb overlap filter, line text, cache file format and expiry (7 days, 1 hour after a failure) | exists (`MdbListLogicTest`); 25/25 run with kotlinc 2.0.21, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

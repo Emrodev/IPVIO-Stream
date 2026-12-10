@@ -1,6 +1,6 @@
 # T-153 – MDBList integration (ratings and lists)
 
-Status: **planned, waiting for maintainer approval** (CLAUDE.md sections 6 and 7). No code changed yet.
+Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is still waiting for approval.
 Task ID T-153 and behaviour IDs B-146 and up are the next free numbers in `docs/tasks/WORK_STATE.md`; verify on `dev` before use (two open PRs already claimed T-151 and T-152).
 
 ## Goal
@@ -84,3 +84,50 @@ Not touched: `PlayerScreen.kt`, playlist sources, EPG, the backup format (`Backu
 ## Next step
 
 After approval: phase A, one step per commit, with the JVM test and the register entry. No commit or push before the maintainer agrees.
+
+## Phase A – implementation (2026-12-10)
+
+### Decisions applied
+
+1. **Key storage:** `MdbListApi` stores the key encrypted with `Secrets` in its own SharedPreferences file `ipvio_mdblist` (key `key`), never in `ipvio_keys`. No `BuildConfig` fallback; empty key = feature off. Without a keystore nothing is stored and the settings row says so. The file is not in `Backup.NAMES` (so not in backups, Drive sync or Wi-Fi transfer) and is not read by `PhoneImport` (the phone key page sends TMDB, OMDb and subtitle keys only). `Profiles.kt` is deliberately unchanged: the file is device-wide like `ipvio_keys` and `ipvio_trakt`, so it is not per profile and not deleted with a profile, and it is not in the start-up prewarm list because it is not read at start. No key from commit `719be17` was used.
+2. **Overlap with OMDb:** `MdbListLogic.SHOWN` lists Metacritic, Letterboxd, Trakt, Roger Ebert and MyAnimeList (English labels, brand names); `HIDDEN` drops `imdb`, `tomatoes`, `popcorn` (Rotten Tomatoes audience) and `tmdb` (the app shows TMDB itself). Unknown sources are ignored.
+3. **Entry:** section "MDBList (more ratings)" on Settings > API keys with a masked field and its own buttons "Save MDBList key" and "Remove MDBList key". They do not call `Config.save` or `Config.saveSubs`. The existing "Remove keys" button also removes the MDBList key. The main "Save and check" button does not touch the MDBList key.
+4. **Cache:** one file per title in `cacheDir/mdblist/`, name prefix `mdbl_` (e.g. `mdbl_imdb_movie_tt0111161.txt`), text format `v1`. Success is used for 7 days; an HTTP failure or unreadable answer is stored as a negative entry for 1 hour; a network exception stores nothing. Saving or removing the key empties the cache.
+5. **Failures:** every failure returns an empty list; the detail line is simply not drawn (no spinner, no error text). A 401/403 or 429 answer pauses all MDBList calls for 1 hour (in memory), so a wrong key or the daily limit does not use up more requests. The key never goes into logs; the `Diag` line has the HTTP status only.
+6. **Texts:** 7 new rows in `DictT153.kt` (translation key, English, Turkish, Bosnian, Croatian, Serbian, Spanish, French, Italian; columns for Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew), registered in `Lang.kt`. Drafted by the assistant, **not reviewed by native speakers** (all languages except English). Reused existing texts (English labels): "Please wait …", "Key valid", "Key invalid", "Error {#0}", "No connection to the server.", "Remove keys".
+
+### Request
+
+`GET https://api.mdblist.com/{imdb|tmdb}/{movie|show}/{id}/?apikey=KEY`; the IMDb ID is used first, the TMDB ID otherwise. The key is cleaned to letters and digits (max. 64). The settings check makes one call for `tt0111161` (counts against the daily quota).
+
+### Unverified (no MDBList key was available, no real call was made)
+
+- The fields of one object in `ratings`: the parser reads `source` (string) and `value` (number, 0 < value <= 100). The schema at `https://api.mdblist.com/schema/?format=json` (read 2026-12-10) types `ratings` as an array of plain objects without fields. If the real field names differ, the line stays empty (safe failure); the parser then needs a fix.
+- The scale of `value` per source (assumed: Metacritic 0-100, Letterboxd 0-5, Trakt 0-100 shown with "%", Roger Ebert 0-4, MyAnimeList 0-10).
+- The source names `rogerebert` and `myanimelist` (the schema lists only imdb, tmdb, mdblist, tomatoes, popcorn, metacritic, trakt, letterboxd).
+- Verified from the schema: provider and type values, `apikey` query parameter, 401 for a missing or wrong key, 404 when not found, 429 with `error` "Daily API limit exceeded!" or "API rate limit exceeded!" and a `Retry-After` header.
+- MDBList terms of use for apps: not checked.
+
+### Files
+
+| File | Change |
+|---|---|
+| `MdbListLogic.kt` (new) | Pure logic: request, URL, key cleaning, outcome, parser, overlap filter, line text, cache format and expiry |
+| `MdbListApi.kt` (new) | Key storage with `Secrets`, cache files, OkHttp call (`Net.base`), settings check |
+| `DetailScreen.kt` | `MdbListLine` below the meta line (only with buttons shown, not for Live TV) |
+| `SettingsHub.kt` | MDBList section on the API keys page; "Remove keys" also removes the MDBList key |
+| `DictT153.kt` (new), `Lang.kt` | New texts in all languages |
+| `MdbListLogicTest.kt` (new) | 25 JVM tests |
+| `docs/BEHAVIOUR-REGISTER.md` | B-146, B-147 |
+| `CHANGELOG.md`, `docs/FEATURES.md`, `docs/TESTING.md` (T40) | Documentation |
+
+### Test results
+
+- `MdbListLogicTest`: 25/25 passed with kotlinc 2.0.21, JUnit 4.13.2 and org.json 20250517 on the JVM (not Gradle).
+- Syntax check with kotlinc 2.0.21 of `DetailScreen.kt`, `SettingsHub.kt`, `Lang.kt` (before and after) plus the new files: all new messages are unresolved Android/Compose references or follow-ups of them; no syntax error.
+- `behaviour-check.sh`: 320 markers, 0 missing. `ui-check.sh`: 0 entries over baseline (same result as before the change). `protected-check.sh feature/T-153-mdblist-plan`: only the new pref name `ipvio_mdblist` added (reason: decision 1). `english-check.sh`: no German in comments or docs; the UI, MSG and CODE findings are German translation keys that are in the dictionaries.
+- Not run: Gradle build, `testDebugUnitTest`, Android Lint, device test.
+
+### Additional test step (phase A)
+
+8. Settings > API keys: enter TMDB and OMDb keys, then save and remove the MDBList key → the TMDB and OMDb fields and their stored keys are unchanged. Press "Remove keys" → all keys, MDBList included, are gone.
