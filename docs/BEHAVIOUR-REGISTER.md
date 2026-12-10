@@ -1605,3 +1605,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `// #208: the regional Portuguese codes are not confirmed` in `app/src/main/java/com/ipvio/stream/SubSearch.kt`
 - Test steps (**not device tested**, needs an OpenSubtitles key): 1. App language Portuguese: Player > Subtitles search for a film that has Brazilian subtitles on OpenSubtitles: Brazilian results appear. 2. A film with Portugal subtitles only: they still appear. 3. English or German app language: results as before.
 - Status: not device tested.
+
+### B-202 Sidebar: the open width fits the longest entry (issue #283)
+
+- Expected: the expanded sidebar (on focus, or always with text) is as wide as its longest entry needs, instead of a fixed width. The width is measured from the entry labels in bold, the widest case, so no label is cut. The menu entries that are hidden or reordered do not change the width. Content on the left, right or top keeps its margin for the bar.
+- Marker: `fun openWidthDp(longestLabelDp: Float, k: Float): Float` in `app/src/main/java/com/ipvio/stream/SidebarWidthLogic.kt`
+- Marker: `SidebarPrefs.updateOpenW(SidebarWidthLogic.openWidthDp(longestLabelDp, Design.k).dp)` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**): 1. Android TV, Home: press Left to open the sidebar; the bar is narrower than before but every label is complete (check "Einstellungen" and "Meine Liste"). 2. Settings > View > Sidebar > "Always with text": the content starts after the bar and no label is cut. 3. Change the language to Ukrainian (after PR #294): the labels are complete or cut only with "…" as before. 4. Move the bar to the right and to the top: it still shows and the focus still moves into the content. 5. Hide some entries: the bar width does not change.
+- Status: not device tested.

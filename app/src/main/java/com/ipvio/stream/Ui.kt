@@ -115,8 +115,8 @@ object DS {
     val SidebarW: Dp get() = if (SidebarPrefs.labels) SidebarOpenW else SidebarCollapsedW
     /** Collapsed sidebar (icons only). */
     val SidebarCollapsedW: Dp get() = dpx(92)
-    /** Width of the expanded sidebar. */
-    val SidebarOpenW: Dp get() = dpx(250)
+    /** Width of the expanded sidebar: fits the longest entry (issue #283, see [SidebarPrefs.openW]). */
+    val SidebarOpenW: Dp get() = SidebarPrefs.openW
 
     // Corners
     val RadiusXs = 8.dp
