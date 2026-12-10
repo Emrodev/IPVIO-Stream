@@ -62,6 +62,12 @@ fun SourceSettingsSection(ctx: Context) {
         "Ruckelt ein Titel mehrmals oder lässt er sich nicht abspielen, nimmt die App eine andere (kleinere) Quelle desselben Titels – an derselben Stelle.",
         PlaybackPrefs.autoFallback
     ) { PlaybackPrefs.setFallback(ctx, it) }
+    // T-222: live channels switch to another quality only when the viewer turns this on (off = reconnect, as before)
+    if (PlaybackPrefs.autoFallback) ToggleRow(
+        "Live TV: bei Ruckeln andere Qualität",
+        "Ruckelt ein Sender mehrmals und gibt es ihn in mehreren Qualitäten (z. B. Full HD und HD), wechselt der Player auf die nächste. Aus: der Player verbindet nur neu, wie bisher.",
+        PlaybackPrefs.liveFallback
+    ) { PlaybackPrefs.setLiveFallback(ctx, it) }
     ToggleRow(
         "Technische Infos auf der Detailseite",
         "Liest beim Öffnen eines Titels den Anfang der Datei und zeigt Auflösung, HDR, Tonspuren und Untertitel. Das belegt kurz eine Verbindung zum Anbieter – bei Zugängen mit nur einer Verbindung ausschalten, wenn gleichzeitig etwas anderes läuft.",

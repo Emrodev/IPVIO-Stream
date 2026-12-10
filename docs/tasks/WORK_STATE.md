@@ -1,3 +1,9 @@
+## UPDATE 2026-12-10 - T-222 phase 2 done
+
+- Done: settings "Automatic retries" (`retry_level`), "Live preview on the home screen" (`home_preview`), "Live TV: other quality on stutter" (`live_fallback`) in `ipvio_playback`; retry limits and live source switch in `PlayerScreen.kt`; `DictT222.kt` (10 texts, 15 languages, native review open); reset; register B-224 to B-226; TESTING T50; `docs/PLAYER.md` (new), SETTINGS.md, TRANSLATION-QUEUE, CHANGELOG.
+- Checks: 22 JVM tests with kotlinc 2.0.21; behaviour-check 533/0 missing; protected and ui checks without new findings; english-check lists the new German keys only. Not run: Gradle, device.
+- Next: pull request into `dev`, then phase 3 (split `PlayerScreen.kt`) in a new session. Next free: T-223, B-227, TESTING T51.
+
 ## UPDATE 2026-12-10 - T-222 phase 1 done
 
 - Done: F5 retry guard, F2 live chip scope, F1 progress tick, F3 preview buffers per RAM tier (`PlayerTuningLogic.kt`, `PlayerScreen.kt`, `LivePreview.kt`, `DualView.kt`); register B-220 to B-223; TESTING T49; CHANGELOG.

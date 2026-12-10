@@ -1,0 +1,89 @@
+# Player
+
+How playback works in the code (state of T-222, December 2026). Paths are under `app/src/main/java/com/ipvio/stream/`.
+`PlayerScreen.kt` and the playlist sources are protected areas (`CLAUDE.md` section 5).
+
+## Players
+
+| Player | File | Purpose |
+|---|---|---|
+| Main player | `PlayerScreen.kt` (`PlayerScreen`) | Movies, episodes, live channels, archive (catch-up) shows, recordings |
+| Home and guide preview | `LivePreview.kt` | Muted live preview (home big preview, TV guide preview); at most 720p and 4 Mbit/s, no audio track |
+| Second picture | `DualView.kt` (`SecondStream`) | Picture-in-picture, split screen, multi view tiles |
+
+## Data source chain (main player)
+
+`DefaultHttpDataSource` (redirects across http/https, 10 s connect, 15 s read) → `DefaultDataSource` →
+`HostFailover.DataSourceWrapper` (backup servers of a login) → `DownloadStore.playbackFactory` (finished downloads and
+cached segments are read from the device) → `TapAwareDataSource` (`tap://` addresses of the live buffer, `LiveTimeshift.kt`)
+→ `NonIdrHlsMediaSourceFactory` (HLS live channels without IDR frames) with `CuelessMkvExtractor` and the load error policy
+`IptvLoadErrorPolicy` (`PlayerNet.kt`: 6 retries inside Media3 with a growing pause up to 5 s, none for final HTTP 4xx and
+certificate mismatches).
+
+## Buffers
+
+- Main player: `Mem.loadControl` with the plan of the RAM tier (`Mem.bufferPlan`: tier 0 below about 1.5 GB, tier 1 below
+  3 GB, tier 2 above), scaled by the buffer mode (`BufferLogic`, Settings > Player > "Network and frame rate"). The
+  automatic mode raises the level after stutter and lowers it after 5 clean playbacks of 2 minutes. The byte limit grows
+  with the Java heap (12 %, at most 64 MB).
+- Preview and second picture: `PreviewBufferLogic` (`PlayerTuningLogic.kt`). Durations are fixed; on tier 0 the byte
+  limit is 4 MB (preview) and 6 MB (PiP or split), multi view tiles 4 MB everywhere. Tiers 1 and 2: preview 6 MB, PiP or
+  split without an own limit.
+
+## Errors, retries and stalls
+
+- Playback error (`onPlayerError`): an audio decoder error first switches the audio track. Otherwise the player retries the
+  same stream up to the limit of "Automatic retries" (`PlaybackTuningLogic.errorRetries`; normal: 3 for movies and episodes,
+  50 live). Live retries are quiet for the first two tries and start at once (`LiveRecoverLogic`). A retry is planned on the
+  handler and runs only if the same stream still plays (T-222). After the last retry: the link may be marked as broken
+  (`DeadLinks`), another source is tried (`switchSource`), or the error text shows.
+- Stuck buffering (5-second tick): buffering longer than 10 s (live) or 30 s (movies) reconnects; live without limit, movies
+  and episodes up to `PlaybackTuningLogic.watchdogTries` (normal 2).
+- Server-ended live stream: reconnect after 0.8 s (only for the same stream); at most 30 ends in a row, the count restarts
+  after a minute of clean playback.
+- Stutter (rebuffering in the middle of playback, `StallLogic`): too many raise the automatic buffer for the next start.
+  Movies and episodes switch to another source when "Switch source on trouble" is on; live channels switch to another
+  quality only when "Live TV: other quality on stutter" is on too (`PlaybackTuningLogic.mayFallback`), otherwise they keep
+  reconnecting.
+- Network back (`ConnectivityManager` callback) or return from the background after an error: prepare again.
+- Background: playback pauses; after 8 s in the background the decoder is released and prepared again on return (T-157).
+
+## Progress and resume
+
+`saveProgress()` stores the position in `WatchStore` (`ipvio_watch`, "Continue watching") and per episode in `EpProgress`
+(`ipvio_eprog`). It runs every 5 s while a movie or episode plays, on pause, in the background, before the next episode and
+when the player closes. The 5-second tick skips the save when stream, position and duration did not change
+(`ProgressSaveLogic`, T-222). Live and archive playback store no resume point.
+
+## Recomposition
+
+`pos`, `dur` and `buffered` are written every 500 ms for movies and episodes; they are read only through lambdas
+(`posNow`, `durNow`, `bufNow`) in the seek bar, the mini timeline, the overlays and the next-episode pill, and through
+`derivedStateOf` (`hasDur`, `activeSeg`, `showNextCard`). The distance to the live picture (`behindSec`, written every
+second for live) is read only inside `LiveChipSlot` (T-222).
+
+## Live
+
+`LiveTimeshift.kt`: optional live buffer on the device (rewind, recording); `reconnect` kicks the buffer's connection or
+prepares at the live edge. Still pictures for the home cards: first after 15 s, then every 2 minutes (`LiveStills.kt`).
+Several qualities of the same channel are found by base name (`LiveBundleLogic`) 0.8 s after a zap.
+
+## Playback settings
+
+| Setting | Code | Storage |
+|---|---|---|
+| Quality with several sources | `PlaybackPrefs.quality` | `ipvio_playback` / `quality` |
+| Switch source on trouble | `PlaybackPrefs.autoFallback` | `ipvio_playback` / `fallback` |
+| Live TV: other quality on stutter | `PlaybackPrefs.liveFallback` | `ipvio_playback` / `live_fallback` |
+| Automatic retries | `PlaybackPrefs.retryLevel` | `ipvio_playback` / `retry_level` |
+| Live preview on the home screen | `PlaybackPrefs.homePreview` | `ipvio_playback` / `home_preview` |
+| Technical info on the detail page | `PlaybackPrefs.probe` | `ipvio_playback` / `probe` |
+| Tunneled playback (Live TV) | `PlaybackPrefs.tunneling` | `ipvio_playback` / `tunneling` |
+| Buffer mode | `AppSettings.bufferMode` | `ipvio_general` / `buf_mode` |
+
+## Structure of `PlayerScreen.kt`
+
+About 2,140 lines: top-level helpers and small types, the `PlayerScreen` composable (player construction, about 90
+states, local functions, the listener and tick effect, lifecycle and network effects, the key handler, video, messages,
+control bar, channel list and guide, menus) and three small composables at the end. A split into smaller files as a pure
+move is planned as phase 3 of T-222 (`docs/tasks/T-222-player-optimisation.md`).

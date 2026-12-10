@@ -434,7 +434,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
     /** Switch to another (preferably smaller) source – after an error or on stutter. true = switched. */
     fun switchSource(reason: String, sameFirst: Boolean = false): Boolean {
-        if (cur.live || !PlaybackPrefs.autoFallback) return false
+        // T-222: live channels only with "Live TV: other quality on stutter" (PlaybackPrefs.liveFallback), never archive shows
+        if (!PlaybackTuningLogic.mayFallback(PlaybackPrefs.autoFallback, PlaybackPrefs.liveFallback, cur.live, cur.archive != null)) return false
         val alts = currentAlts()
         if (alts.size < 2) return false
         triedUrls.add(cur.url)
@@ -442,11 +443,12 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val tried = alts.indices.filter { alts[it].url in triedUrls }.toSet()
         val ni = QualityLogic.fallback(alts.map { it.quality }, curI, tried, sameFirst) ?: return false
         // 4K had to give way because of stutter/decoder: counts for the learned device limit (a dead link does not)
-        if (!sameFirst && QualityLogic.rank(alts[curI].quality) >= 4 && QualityLogic.rank(alts[ni].quality) < 4) PlaybackPrefs.note4kTrouble(ctx)
+        if (!cur.live && !sameFirst && QualityLogic.rank(alts[curI].quality) >= 4 && QualityLogic.rank(alts[ni].quality) < 4) PlaybackPrefs.note4kTrouble(ctx)
         val at = player.currentPosition.coerceAtLeast(0L)
         val t = alts[ni]
         stalls = emptyList()
-        cur = cur.copy(url = t.url, startMs = if (at > 0) at else cur.startMs, note = null)
+        // Live (T-222): the other quality starts at the live picture, as when it is chosen by hand in the quality menu
+        cur = cur.copy(url = t.url, startMs = if (cur.live) 0L else if (at > 0) at else cur.startMs, note = null)
         notice = reason + " – wechsle auf " + (t.quality ?: "andere Quelle")
         return true
     }
@@ -718,10 +720,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 val nowT = System.currentTimeMillis()
                 if (player.playbackState == Player.STATE_BUFFERING && player.playWhenReady && !pError) {
                     if (bufSince == 0L) bufSince = nowT
-                    else if (nowT - bufSince > LiveRecoverLogic.stallMs(cur.live) && (cur.live || wdTries < 2)) {
-                        // Live: reconnect without limit (like a receiver), movie/series: twice
+                    else if (nowT - bufSince > LiveRecoverLogic.stallMs(cur.live) && (cur.live || wdTries < PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel))) {
+                        // Live: reconnect without limit (like a receiver), movie/series: twice (T-222: from "Automatic retries")
                         wdTries++; bufSince = nowT
-                        msg = if (cur.live) "Verbindung hängt – neuer Versuch ($wdTries)" else "Verbindung hängt – neuer Versuch ($wdTries/2)"
+                        val wdMax = PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)
+                        msg = if (cur.live) "Verbindung hängt – neuer Versuch ($wdTries)" else "Verbindung hängt – neuer Versuch ($wdTries/$wdMax)"
                         if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else player.prepare()
                     }
                 } else {
@@ -772,12 +775,14 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 // and keep playing (picture and position stay). Never discard the whole source just because the audio fails.
                 if (decoder && audioFallback()) return
                 val liveNow = cur.live && cur.archive == null
-                if (retries < (if (liveNow) 50 else 3) && !isPermanentHttp(status) && !decoder) {
+                // T-222: limit from Settings > Player > "Automatic retries" (normal = 50 live, 3 otherwise, as before)
+                val maxTries = PlaybackTuningLogic.errorRetries(PlaybackPrefs.retryLevel, liveNow)
+                if (retries < maxTries && !isPermanentHttp(status) && !decoder) {
                     retries++
                     // T-093: live hiccups are first retried quietly and at once (only the loading circle shows); the message
                     // appears only when the break lasts. Falling behind the live window jumps back to the live picture at once.
                     if (LiveRecoverLogic.showMessage(liveNow, retries, e.errorCode))
-                        msg = if (liveNow) "Verbindung unterbrochen – neuer Versuch ($retries)" else "Verbindung unterbrochen – neuer Versuch ($retries/3)"
+                        msg = if (liveNow) "Verbindung unterbrochen – neuer Versuch ($retries)" else "Verbindung unterbrochen – neuer Versuch ($retries/$maxTries)"
                     // Live: keep trying with a growing pause (at most 10 s), and back to the live picture.
                     // T-222: only for the stream that failed; after a zap or a source change in the meantime it does nothing.
                     val forUrl = cur.url
@@ -813,7 +818,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         val before = AppSettings.bufferLearned
                         AppSettings.learnBuffer(ctx)
                         if (AppSettings.bufferLearned != before) notice = "Ruckelt – Puffer wird beim nächsten Start größer"
-                        if (!cur.live) switchSource("Ruckelt") else stalls = emptyList()
+                        // T-222: a live channel switches only when the viewer turned that on; otherwise it reconnects as before
+                        if (!cur.live) switchSource("Ruckelt") else if (!switchSource("Ruckelt")) stalls = emptyList()
                     }
                 }
                 if (state == Player.STATE_ENDED) {

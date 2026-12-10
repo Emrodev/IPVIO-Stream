@@ -209,7 +209,7 @@ see no change. "Reset settings" for the player section also resets the three new
 | `SettingsHub.kt`, `SettingsExtra.kt` | Setting rows |
 | `SettingsReset.kt` | Reset the new values with the player section |
 | `DictT222.kt` (new), `Lang.kt` | Translations, registration |
-| `app/src/test/.../PlayerTuningLogicTest.kt`, `DictT222Test.kt` (new) | JVM tests |
+| `app/src/test/.../PlayerTuningLogicTest.kt` (with `PlaybackTuningLogicTest`), `DictT222Test.kt` (new) | JVM tests |
 | `docs/BEHAVIOUR-REGISTER.md`, `docs/PLAYER.md` (new), `docs/SETTINGS.md`, `docs/TESTING.md`, `docs/tasks/TRANSLATION-QUEUE.md`, `CHANGELOG.md`, `docs/tasks/WORK_STATE.md` | Documentation |
 
 ## Not changed
@@ -260,13 +260,19 @@ see no change. "Reset settings" for the player section also resets the three new
 - D8 Buffer mode labels unchanged: they already describe the levels.
 - D9 Translation file follows `DictT208.kt` exactly (main block of 9 languages, six column blocks: 15 languages). Ukrainian
   falls back to English like the T-208 texts.
+- D11 Retry messages: the old keys end in "/3" and "/2" as fixed text, so "(1/6)" would not be translated. Two new keys with
+  `{#0}/{#1}` were added; with "Normal" the shown text is the same as before.
+- D12 A live quality switch starts at the live picture (`startMs = 0`) and does not count toward the learned 4K limit of
+  movies (`note4kTrouble` only for non-live).
+- D13 Settings search entries for the new rows were not added (optional, `SETTING_HITS`); the rows are on the tabs named
+  in the hints.
 - D10 Task ID T-222: the `/new-task` rule takes the highest ID in `docs/tasks/` and `WORK_STATE.md` (T-221, named as next
   free) plus one.
 
 ## Documentation
 
 `docs/PLAYER.md` (new, describes the playback path), `docs/SETTINGS.md`, `docs/BEHAVIOUR-REGISTER.md` (B-220 to B-226),
-`docs/TESTING.md` (T49, T50), `docs/tasks/TRANSLATION-QUEUE.md`, `CHANGELOG.md` (Unreleased), `docs/tasks/WORK_STATE.md`.
+`docs/TESTING.md` (T49, T50), `docs/PLAYER.md` created (it did not exist), `docs/tasks/TRANSLATION-QUEUE.md`, `CHANGELOG.md` (Unreleased), `docs/tasks/WORK_STATE.md`.
 
 ## Device test steps (maintainer)
 
@@ -301,9 +307,19 @@ Low-RAM box (1 GB, tier 0) and Fire TV stick:
 - Phase 1 scripts: `behaviour-check.sh` 523 markers, 0 missing; `protected-check.sh` nothing removed or renamed (it lists
   three preference names added on `dev` before this task, compared with `main`); `ui-check.sh` 0 entries over baseline (same
   as `dev`); `english-check.sh origin/dev` no German word in added lines.
+- Phase 2: `PlayerTuningLogicTest` 9/9, `PlaybackTuningLogicTest` 6/6, `DictT222Test` 7/7 passed with kotlinc 2.0.21 and
+  JUnit 4.13.2 (22 tests; `DictT222Test` compiled with a scratch stub of `I18nCore`, outside Gradle). A script check
+  confirmed that every key of `DictT222` appears verbatim in `SettingsHub.kt`, `SettingsExtra.kt` or `PlayerScreen.kt`.
+- Phase 2 scripts: `behaviour-check.sh` 533 markers, 0 missing; `protected-check.sh` nothing removed or renamed (same
+  three `dev` preference names listed against `main`); `ui-check.sh` 0 entries over baseline (2 below baseline, already on
+  `dev`; baseline not touched); `english-check.sh origin/dev` TEXT 0, COMMENT 0, MSG 0, UI 1, CODE 3, KEY 1: the five
+  findings are the new German UI texts and retry messages, which are translation keys with rows in `DictT222.kt` (the
+  script reports only; it cannot see that a `ToggleRow` or `msg` text is a key).
+- `/ui-system`: the rows use only `SelectRow`, `ToggleRow` and `Hint` from `SettingsHub.kt` (DESIGN.md sections 2 and 3:
+  tokens and focus come from these shared components); no new colour, radius or size.
 - Gradle build, Android Lint, unit tests in Gradle: not run (no Android SDK here).
 - Device tests: not run.
 
 ## Status
 
-Phase 1: done (B-220 to B-223; the live chip scope F2 got its own entry B-223). Phase 2: planned. Phase 3: planned (next session).
+Phase 1: done (B-220 to B-223; the live chip scope F2 got its own entry B-223). Phase 2: done (B-224 to B-226, TESTING T49 and T50, `DictT222`). Phase 3: planned (next session).

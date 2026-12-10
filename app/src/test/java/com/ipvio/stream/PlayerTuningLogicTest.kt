@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,5 +59,50 @@ class PlayerTuningLogicTest {
     fun secondPictureGetsAByteLimitOnLowRam() {
         assertArrayEquals(intArrayOf(4_000, 15_000, 1_000, 2_000, 6 * mb), PreviewBufferLogic.secondStream(0, false))
         assertArrayEquals(intArrayOf(3_000, 12_000, 1_000, 2_000, 4 * mb), PreviewBufferLogic.secondStream(0, true))
+    }
+}
+
+/** T-222: retry levels and the source switch rule of the playback settings. */
+class PlaybackTuningLogicTest {
+    @Test
+    fun normalLevelKeepsTheOldLimits() {
+        assertEquals(3, PlaybackTuningLogic.errorRetries(PlaybackTuningLogic.NORMAL, live = false))
+        assertEquals(50, PlaybackTuningLogic.errorRetries(PlaybackTuningLogic.NORMAL, live = true))
+        assertEquals(2, PlaybackTuningLogic.watchdogTries(PlaybackTuningLogic.NORMAL))
+    }
+
+    @Test
+    fun fewerAndMoreChangeTheLimits() {
+        assertEquals(1, PlaybackTuningLogic.errorRetries(PlaybackTuningLogic.FEWER, false))
+        assertEquals(20, PlaybackTuningLogic.errorRetries(PlaybackTuningLogic.FEWER, true))
+        assertEquals(1, PlaybackTuningLogic.watchdogTries(PlaybackTuningLogic.FEWER))
+        assertEquals(6, PlaybackTuningLogic.errorRetries(PlaybackTuningLogic.MORE, false))
+        assertEquals(100, PlaybackTuningLogic.errorRetries(PlaybackTuningLogic.MORE, true))
+        assertEquals(4, PlaybackTuningLogic.watchdogTries(PlaybackTuningLogic.MORE))
+    }
+
+    @Test
+    fun unknownStoredLevelCountsAsNormal() {
+        assertEquals(PlaybackTuningLogic.NORMAL, PlaybackTuningLogic.clamp(-1))
+        assertEquals(PlaybackTuningLogic.NORMAL, PlaybackTuningLogic.clamp(7))
+        assertEquals(3, PlaybackTuningLogic.errorRetries(9, false))
+    }
+
+    @Test
+    fun moviesSwitchSourceAsBefore() {
+        assertTrue(PlaybackTuningLogic.mayFallback(autoFallback = true, liveFallback = false, live = false, archive = false))
+        assertFalse(PlaybackTuningLogic.mayFallback(autoFallback = false, liveFallback = true, live = false, archive = false))
+    }
+
+    @Test
+    fun liveSwitchesOnlyWhenBothSwitchesAreOn() {
+        assertFalse(PlaybackTuningLogic.mayFallback(autoFallback = true, liveFallback = false, live = true, archive = false))
+        assertFalse(PlaybackTuningLogic.mayFallback(autoFallback = false, liveFallback = true, live = true, archive = false))
+        assertTrue(PlaybackTuningLogic.mayFallback(autoFallback = true, liveFallback = true, live = true, archive = false))
+    }
+
+    @Test
+    fun archiveShowsOfALiveChannelNeverSwitchAsLive() {
+        assertFalse(PlaybackTuningLogic.mayFallback(autoFallback = true, liveFallback = true, live = true, archive = true))
     }
 }

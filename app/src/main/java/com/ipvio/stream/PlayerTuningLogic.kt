@@ -29,3 +29,37 @@ object PreviewBufferLogic {
         if (small) intArrayOf(3_000, 12_000, 1_000, 2_000, 4 * MB)
         else intArrayOf(4_000, 15_000, 1_000, 2_000, if (tier <= 0) 6 * MB else -1)
 }
+
+/**
+ * T-222 (F6, F7): playback settings the viewer can tune. Level [NORMAL] keeps the limits the player always had, so an
+ * update changes nothing until the viewer picks another level.
+ */
+object PlaybackTuningLogic {
+    const val FEWER = 0
+    const val NORMAL = 1
+    const val MORE = 2
+
+    /** A stored value outside the known levels counts as [NORMAL]. */
+    fun clamp(stored: Int): Int = if (stored in FEWER..MORE) stored else NORMAL
+
+    /** Retries after a playback error before the source switch or the error text. Normal: 3 for movies and episodes, 50 live. */
+    fun errorRetries(level: Int, live: Boolean): Int = when (clamp(level)) {
+        FEWER -> if (live) 20 else 1
+        MORE -> if (live) 100 else 6
+        else -> if (live) 50 else 3
+    }
+
+    /** Reconnects of a movie or episode stuck in buffering (live reconnects without limit). Normal: 2. */
+    fun watchdogTries(level: Int): Int = when (clamp(level)) {
+        FEWER -> 1
+        MORE -> 4
+        else -> 2
+    }
+
+    /**
+     * Whether a source switch is allowed. Movies and episodes: when "Switch source on trouble" is on (as before). Live
+     * channels (not archive shows): only when the viewer also turned on "Live TV: other quality on stutter".
+     */
+    fun mayFallback(autoFallback: Boolean, liveFallback: Boolean, live: Boolean, archive: Boolean): Boolean =
+        autoFallback && (!live || (liveFallback && !archive))
+}
