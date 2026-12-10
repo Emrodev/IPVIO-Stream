@@ -1,28 +1,34 @@
-## UPDATE 2026-12-10 - T-211b style tab (issue #300), PR #303
+## UPDATE 2026-12-10 - T-212b style tab (issue #300), PR #303
 
-- Done: first tab "Style" on Settings > Design and color (`SettingsHub.kt`), `AppSettings.styleValues/applyStyle` (`Store.kt`), menu position in the design preview (`DesignPreview.kt`), `DictT211.kt` (12 texts, 16 languages, native review open) registered in `Lang.kt`, `DictT211Test`, register B-208, SETTINGS.md, TESTING.md T42, TRANSLATION-QUEUE, CHANGELOG. German keys chosen by the assistant (see task file).
-- Checks: JVM tests 28/28 with kotlinc 2.0.21. Not run: Gradle, device (B-208 steps).
-- Next: T-211c treatments (neutral quick tiles, kicker bar; see T-212 first, which may drop the kicker part), register B-209.
+- Done: first tab "Style" on Settings > Design and color (`SettingsHub.kt`), `AppSettings.styleValues/applyStyle` (`Store.kt`), menu position in the design preview (`DesignPreview.kt`), `DictT212.kt` (12 texts, 16 languages, native review open) registered in `Lang.kt`, `DictT212Test`, register B-209, SETTINGS.md, TESTING.md T43, TRANSLATION-QUEUE, CHANGELOG. German keys chosen by the assistant (see task file).
+- Checks: JVM tests 28/28 with kotlinc 2.0.21. Not run: Gradle, device (B-209 steps).
+- Next: T-212c treatments (neutral quick tiles, kicker bar; see T-213 first, which may drop the kicker part), register B-210.
 
-## UPDATE 2026-12-10 - T-211a style model and storage (issue #300)
+## UPDATE 2026-12-10 - T-212a style model and storage (issue #300)
 
 - Maintainer: plan approved as recommended, pull requests into `dev`. Decisions recorded in `docs/design/issue-300-themes-plan.md` section 7.
-- Done: `StyleLogic.kt` (pure), `Look.kt` (`styleIdx`, `style`), `Store.kt` (`look_style` read in `init`, `setStyle`), `SettingsResetLogic.kt` (key in the Design reset), `StyleLogicTest.kt`, TESTING.md T41, CHANGELOG. Nothing on screen changes yet; no register entry.
+- Done: `StyleLogic.kt` (pure), `Look.kt` (`styleIdx`, `style`), `Store.kt` (`look_style` read in `init`, `setStyle`), `SettingsResetLogic.kt` (key in the Design reset), `StyleLogicTest.kt`, TESTING.md T42, CHANGELOG. Nothing on screen changes yet; no register entry.
 - Checks: JVM tests 21/21 passed with kotlinc 2.0.21 (`StyleLogicTest`, `SettingsResetLogicTest`, `LookDefaultsLogicTest`). Not run: Gradle, device.
-- Next: T-211b style tab (needs the German keys for "Style" and the style names, D7), register B-208.
+- Next: T-212b style tab (needs the German keys for "Style" and the style names, D7), register B-209.
 
-## UPDATE 2026-12-10 - T-211 issue #300 UI styles: plan, awaiting approval
+## UPDATE 2026-12-10 - T-212 issue #300 UI styles: plan, awaiting approval
 
-- Done: plan and design proposal `docs/design/issue-300-themes-plan.md` (impeccable critique, 4 styles, 3 options, recommendation), sketch `docs/design/issue-300-styles-sketch.jpg`, task file `docs/tasks/T-211-issue-300-ui-styles-plan.md`, CHANGELOG line. No app code changed. Branch `claude/laughing-cori-nz4cc2` (from `dev`), no PR.
+- Done: plan and design proposal `docs/design/issue-300-themes-plan.md` (impeccable critique, 4 styles, 3 options, recommendation), sketch `docs/design/issue-300-styles-sketch.jpg`, task file `docs/tasks/T-212-issue-300-ui-styles-plan.md`, CHANGELOG line. No app code changed. Branch `claude/laughing-cori-nz4cc2` (from `dev`), no PR.
 - Recommendation: styles as presets over existing settings, one new key `look_style` (missing = today's look), colour theme never changed; first IPVIO, Minimal, Modern dark.
-- Open: maintainer decisions D1 to D8 (plan section 7). `ui/redesign` no longer exists on the remote (D6). IDs: next free T-212; B-208 and B-209 reserved for this task (B-204 to B-207 are claimed by PRs #299 and #301).
+- Open: maintainer decisions D1 to D8 (plan section 7). `ui/redesign` no longer exists on the remote (D6). IDs: next free T-213; B-209 and B-210 reserved for this task (B-204 to B-208 are used by the T-210 and T-211 work on `dev`).
 - Not run: Gradle, JUnit, device.
 
-## HANDOFF 2026-12-10 - T-210 phase A (MDBList ratings) implemented
+## HANDOFF 2026-12-10 (2) - T-211 phase B (MDBList lists) implemented
+
+**Branch:** `feature/T-211-mdblist-phase-b` (from `feature/T-153-mdblist-phase-a`; PR #299 with phase A is merged into `dev`, `dev` merged in). PR into `dev` opened.
+**Done:** MDBList lists as categories "MDBList · <name>" in Movies and Series (up to 10, by address or ID, matched by title and year, refreshed once a day or by hand), settings rows, texts in all 16 languages (`DictMdbList.kt`, not reviewed by native speakers), B-208, `MdbListListsLogicTest` 14/14 with kotlinc (not Gradle). Decisions and details: `docs/tasks/T-211-mdblist-integration.md`, phase B sections.
+**Open:** Gradle build and device test (phase A and B); the paging field position is unverified; renamed from T-210 to T-211 by the maintainer (`dev` uses T-210 for the playlist end date task). Next free: T-212, B-209.
+
+## HANDOFF 2026-12-10 - T-211 phase A (MDBList ratings) implemented
 
 **Branch:** `feature/T-153-mdblist-phase-a` (from `feature/T-153-mdblist-plan`), pushed. PR #299 into `dev`, `dev` merged in.
-**Done:** MDBList key on Settings > API keys (own encrypted file `ipvio_mdblist`, not in backup, sync or phone page; "Remove keys" also removes it), extra ratings line on the detail screen (Metacritic, Letterboxd, Trakt; never IMDb or Rotten Tomatoes), cache 7 days / 1 hour after a failure, texts in all languages (`DictT153.kt`, not reviewed by native speakers), B-206 and B-207 (renumbered after merging `dev`), `MdbListLogicTest` 25/25 with kotlinc (not Gradle). Details and test steps: `docs/tasks/T-210-mdblist-integration.md`.
-**Open:** Gradle build and device test by the maintainer; the field names inside `ratings` are unverified (no key, no real call); MDBList terms of use unchecked; whether the MDBList key should also be cleared by other "clear all keys" paths (Backup restore, Profiles); phase B (lists) waits for approval. Task renamed from T-153 to T-210 by the maintainer (`dev` uses T-153 for two other tasks); the branch names still say T-153. Next free: T-211, B-208.
+**Done:** MDBList key on Settings > API keys (own encrypted file `ipvio_mdblist`, not in backup, sync or phone page; "Remove keys" also removes it), extra ratings line on the detail screen (Metacritic, Letterboxd, Trakt; never IMDb or Rotten Tomatoes), cache 7 days / 1 hour after a failure, texts in all languages (`DictT153.kt`, not reviewed by native speakers), B-206 and B-207 (renumbered after merging `dev`), `MdbListLogicTest` 25/25 with kotlinc (not Gradle). Details and test steps: `docs/tasks/T-211-mdblist-integration.md`.
+**Open:** Gradle build and device test by the maintainer; the field names inside `ratings` are unverified (no key, no real call); MDBList terms of use unchecked; whether the MDBList key should also be cleared by other "clear all keys" paths (Backup restore, Profiles); phase B (lists) waits for approval. Task renamed from T-153 to T-211 by the maintainer (`dev` uses T-153 for two other tasks); the branch names still say T-153. Next free: T-211, B-208.
 ## UPDATE - T-210 playlist end date with reminder (branch `claude/playlist-expiry-reminder`, from `dev`)
 
 - Done: end date per playlist in the playlist window (+1 week/month/year, no date), daily notification 7 days, 1 day, day of end, once after it ended. Files: `PlaylistExpiryLogic.kt`, `PlaylistExpiry.kt`, `PlaylistEditDialog.kt`, `PlaylistStore.kt`, `MainActivity.kt`, `PlaylistExpiryLogicTest.kt`, B-204, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-210-playlist-end-date-reminder.md`.

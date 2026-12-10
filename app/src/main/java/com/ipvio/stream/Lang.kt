@@ -43,7 +43,7 @@ object Lang {
         loadT168Texts()
         loadT208Texts()
         loadT210Texts()
-        loadT211Texts()
+        loadT212Texts()
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictAr1, DictAr2, DictAr3, DictAr4, DictAr5, DictAr6, DictEnAr, DictT051Ar, DictT055Ar, DictT070Ar, DictT071Ar, DictT078Ar, DictT079Ar, DictTrailerAr, DictT080Ar, DictT081Ar, DictT106Ar, DictT109Ar, DictLastModAr)
@@ -79,7 +79,7 @@ object Lang {
         I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT180Zh)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT180Pt)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT180He)
-        // T-210 (MDBList ratings, DictMdbList.kt) columns for the other languages
+        // T-211 (MDBList ratings, DictMdbList.kt) columns for the other languages
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictMdbListNl)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictMdbListAr)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictMdbListPl)

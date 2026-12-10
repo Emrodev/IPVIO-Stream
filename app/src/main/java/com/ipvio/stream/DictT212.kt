@@ -1,22 +1,22 @@
 package com.ipvio.stream
 
-// T-211b: translations of the style tab (Settings > Design and color > Style). Format as in DictT210: de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it;
+// T-212b: translations of the style tab (Settings > Design and color > Style). Format as in DictT210: de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it;
 // the other languages in their own blocks (German key ¦ text). Background names follow the existing rows of "Tiefblau", "Graphit"
 // and "OLED-Schwarz". Written by the assistant; not yet checked by native speakers.
 
-/** Registers the rows of T-211 and the columns for the other languages. Called once at app start (see Lang.kt). */
-fun loadT211Texts() {
-    I18nCore.load(DictT211)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT211Nl)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictT211Ar)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictT211Pl)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT211Zh)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT211Pt)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT211He)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictT211Uk)
+/** Registers the rows of T-212 and the columns for the other languages. Called once at app start (see Lang.kt). */
+fun loadT212Texts() {
+    I18nCore.load(DictT212)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT212Nl)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictT212Ar)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictT212Pl)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT212Zh)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT212Pt)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT212He)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictT212Uk)
 }
 
-val DictT211 = """
+val DictT212 = """
 Stil¦Style¦Stil¦Stil¦Stil¦Stil¦Estilo¦Style¦Stile
 Minimal¦Minimal¦Minimal¦Minimalno¦Minimalno¦Minimalno¦Minimalista¦Minimaliste¦Minimal
 Modern dunkel¦Modern dark¦Modern koyu¦Moderno tamno¦Moderno tamno¦Moderno tamno¦Oscuro moderno¦Sombre moderne¦Scuro moderno
@@ -31,7 +31,7 @@ Stil „{0}“ übernommen¦Style "{0}" applied¦"{0}" stili uygulandı¦Stil �
 Kartenbild¦Card picture¦Kart görseli¦Slika kartice¦Slika kartice¦Slika kartice¦Imagen de la tarjeta¦Image de la carte¦Immagine della scheda
 """
 
-val DictT211Nl = """
+val DictT212Nl = """
 Stil¦Stijl
 Minimal¦Minimaal
 Modern dunkel¦Modern donker
@@ -46,7 +46,7 @@ Stil „{0}“ übernommen¦Stijl „{0}” toegepast
 Kartenbild¦Kaartafbeelding
 """
 
-val DictT211Ar = """
+val DictT212Ar = """
 Stil¦النمط
 Minimal¦بسيط
 Modern dunkel¦داكن عصري
@@ -61,7 +61,7 @@ Stil „{0}“ übernommen¦تم تطبيق النمط «{0}»
 Kartenbild¦صورة البطاقة
 """
 
-val DictT211Pl = """
+val DictT212Pl = """
 Stil¦Styl
 Minimal¦Minimalistyczny
 Modern dunkel¦Nowoczesny ciemny
@@ -76,7 +76,7 @@ Stil „{0}“ übernommen¦Zastosowano styl „{0}”
 Kartenbild¦Obraz karty
 """
 
-val DictT211Zh = """
+val DictT212Zh = """
 Stil¦风格
 Minimal¦极简
 Modern dunkel¦现代深色
@@ -91,7 +91,7 @@ Stil „{0}“ übernommen¦已应用风格“{0}”
 Kartenbild¦卡片图片
 """
 
-val DictT211Pt = """
+val DictT212Pt = """
 Stil¦Estilo
 Minimal¦Minimalista
 Modern dunkel¦Escuro moderno
@@ -106,7 +106,7 @@ Stil „{0}“ übernommen¦Estilo "{0}" aplicado
 Kartenbild¦Imagem do cartão
 """
 
-val DictT211He = """
+val DictT212He = """
 Stil¦סגנון
 Minimal¦מינימלי
 Modern dunkel¦כהה מודרני
@@ -121,7 +121,7 @@ Stil „{0}“ übernommen¦הסגנון "{0}" הוחל
 Kartenbild¦תמונת כרטיס
 """
 
-val DictT211Uk = """
+val DictT212Uk = """
 Stil¦Стиль
 Minimal¦Мінімалістичний
 Modern dunkel¦Сучасний темний

@@ -1,6 +1,6 @@
-# Issue #300 – Modern UI themes and customizable app styles: plan and design proposal (T-211)
+# Issue #300 – Modern UI themes and customizable app styles: plan and design proposal (T-212)
 
-Status: **approved as recommended (maintainer, 10 Dec 2026); in implementation.** T-211a (model and storage) and T-211b (style tab) are done; see section 7 for the decisions. Task file: `docs/tasks/T-211-issue-300-ui-styles-plan.md`.
+Status: **approved as recommended (maintainer, 10 Dec 2026); in implementation.** T-212a (model and storage) and T-212b (style tab) are done; see section 7 for the decisions. Task file: `docs/tasks/T-212-issue-300-ui-styles-plan.md`.
 
 Issue #300 asks for "several modern UI themes and styles the user can choose from", for example a clean minimalist style, a modern dark theme and a premium-looking interface for large screens, covering layout, colour scheme, menu style and home screen design.
 
@@ -193,10 +193,10 @@ Branch: pull requests into `dev` (decision D6; `ui/redesign` no longer exists on
 
 | Step | Content | Files | Tests |
 |---|---|---|---|
-| T-211a | Pure model: style table (values per setting), `changes(current, style)` (the list shown before OK), `matches(current)` | new `StyleLogic.kt` (no Android imports); `Look.kt` (`styleIdx` state); `Store.kt` (`AppSettings` load/save `look_style`); `SettingsResetLogic.kt` (key in the `DESIGN` set) | new `StyleLogicTest.kt`: missing key = IPVIO; each style's values; accent never in the change list; IPVIO on a default install lists no change; index out of range falls back to IPVIO |
-| T-211b | Style tab and apply | `SettingsHub.kt` (`DesignPage`: tab "Style" first), `ThemeCard.kt` (style card with menu position in the miniature), `DesignPreview.kt` (background preview on highlight), new dictionary file for the texts (all 15 languages, translation queue) | device steps 1 to 6 below |
-| T-211c | Treatments | `Ui.kt` (neutral tile token from existing tokens), `HomeParts.kt` (`QuickTileCard`), `Billboard.kt` (`Kicker`) | `StyleLogicTest` cases for the treatment flags; device steps 7 and 8 |
-| T-211d | Docs | `docs/DESIGN.md` (new section "Styles", section 8 status), `docs/SETTINGS.md`, `docs/FEATURES.md`, `docs/BEHAVIOUR-REGISTER.md` (B-208 style choice, B-209 treatments), `docs/TESTING.md`, `CHANGELOG.md` | `behaviour-check.sh`, `ui-check.sh`, `english-check.sh`, `protected-check.sh` |
+| T-212a | Pure model: style table (values per setting), `changes(current, style)` (the list shown before OK), `matches(current)` | new `StyleLogic.kt` (no Android imports); `Look.kt` (`styleIdx` state); `Store.kt` (`AppSettings` load/save `look_style`); `SettingsResetLogic.kt` (key in the `DESIGN` set) | new `StyleLogicTest.kt`: missing key = IPVIO; each style's values; accent never in the change list; IPVIO on a default install lists no change; index out of range falls back to IPVIO |
+| T-212b | Style tab and apply | `SettingsHub.kt` (`DesignPage`: tab "Style" first), `ThemeCard.kt` (style card with menu position in the miniature), `DesignPreview.kt` (background preview on highlight), new dictionary file for the texts (all 15 languages, translation queue) | device steps 1 to 6 below |
+| T-212c | Treatments | `Ui.kt` (neutral tile token from existing tokens), `HomeParts.kt` (`QuickTileCard`), `Billboard.kt` (`Kicker`) | `StyleLogicTest` cases for the treatment flags; device steps 7 and 8 |
+| T-212d | Docs | `docs/DESIGN.md` (new section "Styles", section 8 status), `docs/SETTINGS.md`, `docs/FEATURES.md`, `docs/BEHAVIOUR-REGISTER.md` (B-209 style choice, B-210 treatments), `docs/TESTING.md`, `CHANGELOG.md` | `behaviour-check.sh`, `ui-check.sh`, `english-check.sh`, `protected-check.sh` |
 
 Rough size: 300 to 400 lines of Kotlin, one test file, about 12 new texts (style names, one description per style, "Style", the change-list labels, "applies to all profiles"). No dependency, no new font, no Gradle change, no player or IPTV core file.
 
@@ -215,7 +215,7 @@ Not touched: `PlayerScreen.kt`, playlist sources, EPG, `Backup.kt` (`NAMES` unch
 
 ## 7. Decisions
 
-**Taken on 10 Dec 2026: "approved as recommended, PRs into dev".** So: D1 styles A IPVIO, B Minimal, C Modern dark (D Cinema not in the first version); D2 no key written for existing installs, IPVIO shows as selected; D3 a style covers layout, menu, home and background, never the colour theme; D4 a style also writes the device-wide home keys, and the change list says they apply to all profiles; D5 no snapshot, picking IPVIO restores the defaults; D6 pull requests into `dev`; D7 the English labels below, the German keys still to be given by the maintainer (needed for T-211b). D8 had no recommendation and stays open.
+**Taken on 10 Dec 2026: "approved as recommended, PRs into dev".** So: D1 styles A IPVIO, B Minimal, C Modern dark (D Cinema not in the first version); D2 no key written for existing installs, IPVIO shows as selected; D3 a style covers layout, menu, home and background, never the colour theme; D4 a style also writes the device-wide home keys, and the change list says they apply to all profiles; D5 no snapshot, picking IPVIO restores the defaults; D6 pull requests into `dev`; D7 the English labels below, the German keys still to be given by the maintainer (needed for T-212b). D8 had no recommendation and stays open.
 
 The questions as asked:
 

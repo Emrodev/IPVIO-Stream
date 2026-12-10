@@ -76,7 +76,8 @@ This file is the contract for what the app must keep doing. A feature is removed
 | List import (Letterboxd, MAL, Trakt) | `ListImport.kt`, `ListImportUi.kt`, `ListImportApply.kt` | yes | unknown | |
 | Trakt sync | `ListImportApply.kt`, `HomeScreen.kt`, `SettingsHub.kt` | yes | no | T-030 and T-031. **Unverified** how far the sync goes |
 | TMDB / OMDb metadata | `Meta.kt`, `Config.kt` | yes | unknown | Only with the user's own keys. IMDb values come through OMDb |
-| MDBList ratings on the detail screen | `MdbListApi.kt`, `MdbListLogic.kt`, `DetailScreen.kt`, `SettingsHub.kt` | yes | no | T-210 phase A (B-206, B-207). Only with the user's own MDBList key (Settings > API keys), stored encrypted in its own file, not in backups or the phone page. Shows Metacritic, Letterboxd, Trakt (and Roger Ebert, MyAnimeList when returned); never IMDb or Rotten Tomatoes, which come from OMDb. Cached per title for 7 days, failures for 1 hour. Rating field names of the API **unverified** |
+| MDBList ratings on the detail screen | `MdbListApi.kt`, `MdbListLogic.kt`, `DetailScreen.kt`, `SettingsHub.kt` | yes | no | T-211 phase A (B-206, B-207). Only with the user's own MDBList key (Settings > API keys), stored encrypted in its own file, not in backups or the phone page. Shows Metacritic, Letterboxd, Trakt (and Roger Ebert, MyAnimeList when returned); never IMDb or Rotten Tomatoes, which come from OMDb. Cached per title for 7 days, failures for 1 hour. Rating field names of the API **unverified** |
+| MDBList lists as categories in Movies and Series | `MdbListLists.kt`, `MdbListListsLogic.kt`, `ListImportApply.kt` (`ImportedLists`), `SettingsHub.kt` | yes | no | T-211 phase B (B-208). Up to 10 public lists by address or ID, only with the MDBList key; titles matched by title and year like the list import; refreshed once a day. List addresses device-wide and not backed up; matched title IDs in `ipvio_importedlists` (backed up) |
 
 ## Backup, sync and updates
 

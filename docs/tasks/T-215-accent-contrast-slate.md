@@ -1,4 +1,4 @@
-# T-214 – Readable accent marks for low-contrast colour themes such as "Slate" (finding F5 of the T-211 plan)
+# T-215 – Readable accent marks for low-contrast colour themes such as "Slate" (finding F5 of the T-212 plan)
 
 ## Goal
 With the colour theme "Slate" (`Look.ACCENTS` index 11, colour 1 `#475569`, colour 2 `#E2E8F0`) the active menu icon and the kicker bar use colour 1, which is 1.65:1 to 2.45:1 against the dark backgrounds (below the 3:1 needed for non-text marks). Colour 2 is 1.23:1 against white, so highlighted text looks like the white focus. Make accent marks readable for every colour theme and background, including "Custom colours". Source: `docs/design/issue-300-themes-plan.md`, section 2, F5.

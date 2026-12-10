@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-211a (issue #300, plan `docs/design/issue-300-themes-plan.md`): selectable styles.
+ * T-212a (issue #300, plan `docs/design/issue-300-themes-plan.md`): selectable styles.
  *
  * A style is a named bundle of settings that already exist (background, menu position and text, home screen mode, banner,
  * trailer on the home screen, card picture, preview on highlight) plus two style treatments (quick tile tone, kicker bar).

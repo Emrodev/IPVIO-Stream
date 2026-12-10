@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-211a: style model (issue #300). */
+/** T-212a: style model (issue #300). */
 class StyleLogicTest {
     @Test fun missingOrUnknownStoredValue_fallsBackToIpvio() {
         assertEquals(StyleLogic.IPVIO, StyleLogic.sanitize(StyleLogic.IPVIO))

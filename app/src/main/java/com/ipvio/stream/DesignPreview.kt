@@ -50,7 +50,7 @@ object DesignPreview {
     var scale by mutableStateOf<Int?>(null)
     var font by mutableStateOf<Int?>(null)
     var textScale by mutableStateOf<Int?>(null)
-    /** T-211b: menu position of a highlighted style (`SidebarPrefs.LEFT`, `RIGHT`, `TOP`); null = current setting. */
+    /** T-212b: menu position of a highlighted style (`SidebarPrefs.LEFT`, `RIGHT`, `TOP`); null = current setting. */
     var menuPos by mutableStateOf<Int?>(null)
     /** Name of the highlighted choice ("Ocean"), for the heading. */
     var label by mutableStateOf<String?>(null)
@@ -90,7 +90,7 @@ fun DesignPreviewPanel(modifier: Modifier) {
             Text(if (probe) "Vorschau" else "Aktuelles Design", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             DesignPreview.label?.takeIf { probe }?.let { Text(it, color = p.high, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
         }
-        // Small screen in the chosen design; the menu sits where the (highlighted) setting puts it (T-211b)
+        // Small screen in the chosen design; the menu sits where the (highlighted) setting puts it (T-212b)
         val screen = RoundedCornerShape(DS.RadiusCard)
         val menuPos = DesignPreview.menuPos ?: SidebarPrefs.pos
         val menuBg = lerp(p.bg, Color.Black, 0.25f)

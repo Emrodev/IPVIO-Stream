@@ -1,4 +1,4 @@
-# T-215 – Detail page: lone "applies to all episodes" hint, old season key hint (findings F9 and F10 of the T-211 plan)
+# T-216 – Detail page: lone "applies to all episodes" hint, old season key hint (findings F9 and F10 of the T-212 plan)
 
 ## Goal
 On a series detail page the line "applies to all episodes" can stand alone under the action row, with nothing it applies to. The old key hint "Right = next season · Left = seasons" was seen in the content area in the 4 Dec screenshot. Fix the first, and confirm that the second is gone. Source: `docs/design/issue-300-themes-plan.md`, section 2, F9 and F10.

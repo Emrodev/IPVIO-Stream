@@ -1,4 +1,4 @@
-# T-213 – IMDb rating inside the meta text instead of a yellow badge (finding F4 of the T-211 plan)
+# T-214 – IMDb rating inside the meta text instead of a yellow badge (finding F4 of the T-212 plan)
 
 ## Goal
 DESIGN.md 4.2 decided "Rating: inside the meta text, with a divider (no badge)". The code still draws a filled yellow IMDb badge (`DS.ImdbYellow`), the loudest block on the home banner and on the detail page after the picture. Bring the rating in line with DESIGN.md. Source: `docs/design/issue-300-themes-plan.md`, section 2, F4.

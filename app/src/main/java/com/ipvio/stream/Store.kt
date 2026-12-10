@@ -217,24 +217,24 @@ object AppSettings {
         Look.bgIdx = p.getInt("look_bg", Look.LEGACY_BG).coerceIn(0, Look.BGS.lastIndex)
         Look.motionChoice = p.getInt("look_motion", 2).coerceIn(0, 2)
         Look.uiScale = p.getInt("look_scale", Look.DEFAULT_SCALE).coerceIn(0, Look.SCALES.lastIndex)
-        // T-211: missing key = IPVIO (today's look); nothing is written until the user picks a style
+        // T-212: missing key = IPVIO (today's look); nothing is written until the user picks a style
         Look.styleIdx = StyleLogic.sanitize(p.getInt(StyleLogic.KEY, StyleLogic.IPVIO))
     }
 
-    /** T-211: stores the chosen style id only. [applyStyle] also writes the style's settings. */
+    /** T-212: stores the chosen style id only. [applyStyle] also writes the style's settings. */
     fun setStyle(c: Context, style: Int) {
         Look.styleIdx = StyleLogic.sanitize(style)
         prefs(c).edit().putInt(StyleLogic.KEY, Look.styleIdx).apply()
     }
 
-    /** T-211b: the settings a style can change, as they are now (background, menu, home screen, cards). */
+    /** T-212b: the settings a style can change, as they are now (background, menu, home screen, cards). */
     fun styleValues(): StyleLogic.Values = StyleLogic.Values(
         bg = Look.bgIdx, menuPos = SidebarPrefs.pos, menuLabels = SidebarPrefs.labels, homeClassic = General.homeClassic,
         heroSec = General.heroSec, trailerHome = General.trailerHome, cardArt = General.cardArt, previewStyle = General.previewStyle
     )
 
     /**
-     * T-211b: applies a style through the existing setters, so every value lands in its usual key, and stores the style id.
+     * T-212b: applies a style through the existing setters, so every value lands in its usual key, and stores the style id.
      * The colour theme, animations, display size, card size and everything else stay as they are (plan decision D3).
      */
     fun applyStyle(c: Context, style: Int) {

@@ -99,7 +99,7 @@ object Look {
     /** T-070: the level in use: "Off" while "Device performance" is "Weak device", otherwise the choice. */
     val motion: Int get() = if (DevicePerf.reduceVisuals) 0 else motionChoice
     var uiScale by mutableIntStateOf(DEFAULT_SCALE)
-    /** T-211: chosen style (`look_style`, see [StyleLogic]); [StyleLogic.IPVIO] = today's look. */
+    /** T-212: chosen style (`look_style`, see [StyleLogic]); [StyleLogic.IPVIO] = today's look. */
     var styleIdx by mutableIntStateOf(StyleLogic.IPVIO)
     /** The active style with its treatments (quick tile tone, kicker bar). */
     val style: StyleLogic.Style get() = StyleLogic.of(styleIdx)

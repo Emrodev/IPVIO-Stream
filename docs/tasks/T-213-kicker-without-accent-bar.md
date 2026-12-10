@@ -1,11 +1,11 @@
-# T-212 – Kicker without the accent bar (finding F3 of the T-211 plan)
+# T-213 – Kicker without the accent bar (finding F3 of the T-212 plan)
 
 ## Goal
 The small kicker label above a banner or detail title ("MOVIE", "SERIES", "LIVE", quality) shows an accent bar and accent text, which puts two accent marks on one small label. DESIGN.md 2.2 already removed the accent bar from section headers. Decide whether the kicker drops the bar everywhere, and implement that decision. Source: `docs/design/issue-300-themes-plan.md`, section 2, F3.
 
 ## Changes
 - `app/src/main/java/com/ipvio/stream/Billboard.kt` (`Kicker`, line 224): drop the 5 × 24 accent bar; text stays `Accent2`. Callers that change with it: `Billboard.kt:168` and `:197` (home banner and live banner), `HomeScreen.kt:1254` (classic home banner), `DetailScreen.kt:501` (detail page).
-- `app/src/main/java/com/ipvio/stream/StyleLogic.kt` and `StyleLogicTest.kt`: if the bar goes everywhere, the `kickerBar` treatment of T-211 is no longer needed; remove it there (or in T-211c) so there is one rule only.
+- `app/src/main/java/com/ipvio/stream/StyleLogic.kt` and `StyleLogicTest.kt`: if the bar goes everywhere, the `kickerBar` treatment of T-212 is no longer needed; remove it there (or in T-212c) so there is one rule only.
 - `docs/DESIGN.md`: one line in 4.3 (text blocks) for the kicker.
 
 ## Not changed
@@ -20,7 +20,7 @@ SharedPreferences names and keys, stored files, backup keys, manifest, phone rou
 
 ## Risks
 - Visible change for every user (small).
-- Overlaps T-211c: do this task first or fold it into T-211c, so the treatment is not built and then removed.
+- Overlaps T-212c: do this task first or fold it into T-212c, so the treatment is not built and then removed.
 
 ## Documentation
 `docs/DESIGN.md` (4.3, and section 8 status), `CHANGELOG.md` line under Unreleased, `docs/design/issue-300-themes-plan.md` (F3 resolved).

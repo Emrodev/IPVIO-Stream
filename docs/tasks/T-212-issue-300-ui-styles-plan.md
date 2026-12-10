@@ -1,6 +1,6 @@
-# T-211 – Selectable UI styles (issue #300): plan and design proposal
+# T-212 – Selectable UI styles (issue #300): plan and design proposal
 
-Status: **approved as recommended (10 Dec 2026), pull requests into `dev`. T-211a and T-211b done (not compiled with Gradle, not device tested); T-211c, T-211d open.**
+Status: **approved as recommended (10 Dec 2026), pull requests into `dev`. T-212a and T-212b done (not compiled with Gradle, not device tested); T-212c, T-212d open.**
 
 ## Goal
 Answer issue #300 ("Modern UI themes and customizable app styles": minimalist, modern dark, premium large-screen; layout, colour scheme, menu style, home screen) with the smallest change that keeps today's look for existing users.
@@ -12,34 +12,34 @@ Answer issue #300 ("Modern UI themes and customizable app styles": minimalist, m
 ## Summary of the recommendation
 Styles as **named presets over settings that already exist** (background, menu position and text, home "Big preview"/"Classic", banner, trailer, card picture, preview on highlight) plus two small style treatments (neutral quick tiles, kicker without bar). The colour theme is never changed by a style. One new key `look_style` in `ipvio_settings` (per profile); a missing key means today's look, so there is no migration. First version: IPVIO (default), Minimal, Modern dark; Cinema optional.
 
-## Affected files (whole task; T-211a changed the first four and the test)
-`StyleLogic.kt` (new, pure), `Look.kt`, `Store.kt`, `SettingsResetLogic.kt`, `SettingsHub.kt`, `ThemeCard.kt`, `DesignPreview.kt`, `Ui.kt`, `HomeParts.kt`, `Billboard.kt`, one new dictionary file; test `StyleLogicTest.kt`; docs `DESIGN.md`, `SETTINGS.md`, `FEATURES.md`, `BEHAVIOUR-REGISTER.md` (B-208, B-209), `TESTING.md`, `CHANGELOG.md`.
+## Affected files (whole task; T-212a changed the first four and the test)
+`StyleLogic.kt` (new, pure), `Look.kt`, `Store.kt`, `SettingsResetLogic.kt`, `SettingsHub.kt`, `ThemeCard.kt`, `DesignPreview.kt`, `Ui.kt`, `HomeParts.kt`, `Billboard.kt`, one new dictionary file; test `StyleLogicTest.kt`; docs `DESIGN.md`, `SETTINGS.md`, `FEATURES.md`, `BEHAVIOUR-REGISTER.md` (B-209, B-210), `TESTING.md`, `CHANGELOG.md`.
 
 Not affected: player and IPTV core, `Backup.kt` `NAMES`, manifest, phone routes, existing preference keys and their meaning, existing dictionary keys.
 
 ## Subtasks
-T-211a model and storage, T-211b style tab, T-211c treatments, T-211d docs (details in the plan, section 5). Each needs a device test before the next one.
+T-212a model and storage, T-212b style tab, T-212c treatments, T-212d docs (details in the plan, section 5). Each needs a device test before the next one.
 
-## T-211a – model and storage (done)
+## T-212a – model and storage (done)
 - New `StyleLogic.kt` (pure Kotlin): styles IPVIO (0), Minimal (1), Modern dark (2) with the values of the plan's table, treatments `neutralTiles` and `kickerBar`, `sanitize`, `changes` (the list shown before OK, in display order), `matches`, `touchesOtherProfiles`.
 - `Look.kt`: `styleIdx` state and `style` getter; `reset()` sets IPVIO. `Store.kt` (`AppSettings`): reads `look_style` in `init` (missing = IPVIO, nothing written) and `setStyle` stores it. `SettingsResetLogic.kt`: `look_style` in the Design reset group.
 - Test `StyleLogicTest.kt` (13 tests). Run here with kotlinc 2.0.21 and JUnit 4.13.2 (no Gradle): `StyleLogicTest`, `SettingsResetLogicTest`, `LookDefaultsLogicTest`, 21/21 passed. `Look.kt` and `Store.kt` use Android/Compose and were not compiled here.
-- No visible behaviour yet, so no register entry; B-208 (style tab) and B-209 (treatments) stay reserved for T-211b and T-211c.
-- Device test for T-211a: update over an existing install; the look must be unchanged everywhere (nothing reads the style yet). Settings > Design and color > Reset still works.
+- No visible behaviour yet, so no register entry; B-209 (style tab) and B-210 (treatments) stay reserved for T-212b and T-212c.
+- Device test for T-212a: update over an existing install; the look must be unchanged everywhere (nothing reads the style yet). Settings > Design and color > Reset still works.
 
-## T-211b – style tab (done)
+## T-212b – style tab (done)
 - `SettingsHub.kt` (`DesignPage`): new first tab "Style" (German key "Stil"); the other tabs move one position right. Three `ThemeCard`s (style background with the user's colour theme, check on the current style); highlighting sets the preview (background, menu position), shows the description and "Changes: …" from `StyleLogic.changes` (or "This style is set."), and, with more than one profile, that start page settings apply to all profiles. OK calls `AppSettings.applyStyle` and shows a toast. Name, description and change-list keys in `STYLE_NAMES`, `STYLE_DESCRIPTIONS`, `styleSettingLabel`.
 - `Store.kt` (`AppSettings`): `styleValues()` (current values) and `applyStyle()` (existing setters: `setLook` with the user's accent, `SidebarPrefs.set`, `General.setHomeClassic`, `setHeroSec`, `setTrailerHome`, `setCardView` with the user's card size, `setPreviewStyle`, then `setStyle`).
 - `DesignPreview.kt`: `menuPos` preview; the small screen now draws the menu left, right or at the top (current setting or highlighted style). Before, it always drew it on the left.
-- `DictT211.kt` (12 texts, 16 languages, written by the assistant, native review open), registered in `Lang.kt`; `TRANSLATION-QUEUE.md` section. Reused existing keys: "Hintergrund", "Menü", "Immer mit Text", "Startseite", "Banner wechselt", "Trailer auf der Startseite", "Beim Markieren".
-- German keys chosen by the assistant, because the style tab needs them (D7 asked the maintainer for them): "Stil", "Minimal", "Modern dunkel" and the rows in `DictT211.kt`. Changing a key before the release only means editing the row and the code line.
-- Register B-208; `SETTINGS.md`, `TESTING.md` T42, CHANGELOG.
-- Tests: `DictT211Test` (7). Run with kotlinc 2.0.21: `StyleLogicTest`, `SettingsResetLogicTest`, `LookDefaultsLogicTest`, `DictT211Test`, 28/28 passed; translations checked through `I18nCore.translate`. `SettingsHub.kt`, `Store.kt`, `DesignPreview.kt` and `Lang.kt` need Android/Compose and were not compiled here.
-- Device steps: B-208 in `docs/BEHAVIOUR-REGISTER.md`.
+- `DictT212.kt` (12 texts, 16 languages, written by the assistant, native review open), registered in `Lang.kt`; `TRANSLATION-QUEUE.md` section. Reused existing keys: "Hintergrund", "Menü", "Immer mit Text", "Startseite", "Banner wechselt", "Trailer auf der Startseite", "Beim Markieren".
+- German keys chosen by the assistant, because the style tab needs them (D7 asked the maintainer for them): "Stil", "Minimal", "Modern dunkel" and the rows in `DictT212.kt`. Changing a key before the release only means editing the row and the code line.
+- Register B-209; `SETTINGS.md`, `TESTING.md` T43, CHANGELOG.
+- Tests: `DictT212Test` (7). Run with kotlinc 2.0.21: `StyleLogicTest`, `SettingsResetLogicTest`, `LookDefaultsLogicTest`, `DictT212Test`, 28/28 passed; translations checked through `I18nCore.translate`. `SettingsHub.kt`, `Store.kt`, `DesignPreview.kt` and `Lang.kt` need Android/Compose and were not compiled here.
+- Device steps: B-209 in `docs/BEHAVIOUR-REGISTER.md`.
 
 ## Dependencies
 - Branch decision D6: pull requests into `dev` (`ui/redesign` no longer exists on the remote).
-- IDs: this task takes T-211 and reserves B-208, B-209 (B-204 to B-207 belong to T-210 work).
+- IDs: renumbered on 10 Dec 2026 after `dev` took T-211, B-208 and TESTING T41 for the MDBList work: this task was T-211 and is now T-212 (B-208 -> B-209, B-209 -> B-210, TESTING T41/T42 -> T42/T43, `DictT211` -> `DictT212`); the follow-up tasks T-212 to T-216 became T-213 to T-217. Next free after this branch: T-218, B-211.
 
 ## Acceptance criteria (for the implementation)
 - An updated install looks exactly as before; no key is written until the user picks a style.
@@ -59,4 +59,4 @@ Done for this step: plan, sketch, this file, CHANGELOG line, WORK_STATE entry. F
 
 ## Test results
 - Plan step: documentation only.
-- T-211a: JVM tests 21/21 passed with kotlinc 2.0.21 and JUnit 4.13.2 (no Gradle). Not run: Gradle build, CI, device.
+- T-212a: JVM tests 21/21 passed with kotlinc 2.0.21 and JUnit 4.13.2 (no Gradle). Not run: Gradle build, CI, device.

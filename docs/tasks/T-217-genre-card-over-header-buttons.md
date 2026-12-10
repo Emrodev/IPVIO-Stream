@@ -1,4 +1,4 @@
-# T-216 – "Detecting genres" card covers the header buttons on the home screen (finding F11 of the T-211 plan)
+# T-217 – "Detecting genres" card covers the header buttons on the home screen (finding F11 of the T-212 plan)
 
 ## Goal
 While genres are being detected, the progress card ("Detecting genres", count and percent) sits at the top right and, in the 4 Dec screenshot, covers the bell and profile buttons of the home header. Confirm on a device and, if it still happens, keep the header buttons visible and reachable. Source: `docs/design/issue-300-themes-plan.md`, section 2, F11.
