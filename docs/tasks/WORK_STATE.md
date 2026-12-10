@@ -1,3 +1,8 @@
+## UPDATE 2026-12-10 - T-212d styles docs (issue #300), PR #303
+
+- Done: `docs/DESIGN.md` 2.6 "Styles" and section 8 status, `docs/FEATURES.md` row, CHANGELOG, task file (T-212 a to d done). Next free: T-218, B-211, TESTING T44.
+- Open: device test of B-209 and B-210 (maintainer); decisions on T-213 to T-217; native review of `DictT212.kt`.
+
 ## UPDATE 2026-12-10 - T-212c style treatments (issue #300), PR #303
 
 - Renumbered: `dev` took T-211, B-208 and TESTING T41 for MDBList, so the styles task is now T-212 (B-209 style tab, B-210 treatments, TESTING T42/T43, `DictT212`), the follow-up tasks are T-213 to T-217. Next free: **T-218, B-211, TESTING T44**.

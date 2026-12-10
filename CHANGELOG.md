@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs (T-212d, issue #300): `docs/DESIGN.md` describes the styles (section 2.6) and their status; `docs/FEATURES.md` lists them. No change in the app
 - Styles (T-212c, B-210, issue #300): with "Minimal" and "Modern dark" the home quick tiles take the colours of your colour theme instead of their own five colours, and with "Minimal" the small label above banner and detail titles has no coloured bar. "IPVIO" looks as before. Not compiled with Gradle or device tested
 - Styles (T-212b, B-209, issue #300): Settings > "Design and color" has a new first tab "Style" with "IPVIO" (today's look), "Minimal" and "Modern dark". A style sets background, menu, start page and card options in one step; your colour theme stays, and every setting can still be changed by hand. Highlighting a style shows a preview and what will change; nothing changes before OK. Installs that never pick a style look as before. Texts translated into all app languages (native review open). Not compiled with Gradle or device tested
 - Internal (T-212a, issue #300): style model and the stored style choice (`look_style`, a missing value means today's look); "Reset" on Design and color also resets it. Nothing on screen changes yet. Not compiled with Gradle or device tested

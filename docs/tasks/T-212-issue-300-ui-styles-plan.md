@@ -1,6 +1,6 @@
 # T-212 – Selectable UI styles (issue #300): plan and design proposal
 
-Status: **approved as recommended (10 Dec 2026), pull requests into `dev`. T-212a, T-212b and T-212c done (not compiled with Gradle, not device tested); T-212d open.**
+Status: **approved as recommended (10 Dec 2026), pull requests into `dev`. T-212a to T-212d done. Not device tested; CI built T-212a and T-212b. Next: device test of B-209 and B-210 by the maintainer.**
 
 ## Goal
 Answer issue #300 ("Modern UI themes and customizable app styles": minimalist, modern dark, premium large-screen; layout, colour scheme, menu style, home screen) with the smallest change that keeps today's look for existing users.
@@ -44,6 +44,10 @@ T-212a model and storage, T-212b style tab, T-212c treatments, T-212d docs (deta
 - Icon colour: the plan said "accent icon"; colour 2 (highlight) is used instead of colour 1, because colour 1 of some themes is too dark on the background (finding F5, task T-215).
 - If T-213 (kicker without bar everywhere) is approved, the `kickerBar` flag and its branch go away again.
 - Register B-210, CHANGELOG. No new JVM test: the flags are tested in `StyleLogicTest`; the rest is Compose.
+
+## T-212d – docs (done)
+- `docs/DESIGN.md`: new section 2.6 "Styles" (table, rules, code anchors) and a status line in section 8; subsection rather than a new top-level section, so the section numbers other docs refer to stay.
+- `docs/FEATURES.md`: row for the styles. CHANGELOG line.
 
 ## Dependencies
 - Branch decision D6: pull requests into `dev` (`ui/redesign` no longer exists on the remote).

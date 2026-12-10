@@ -74,6 +74,25 @@ Today `DS` has 8, 12, 16, 20 and 24 dp, and the code also uses 2, 4, 5, 6, 10 an
 - Focus border on pictures: 4 dp white.
 - Icons: line icons, 2 dp stroke, round ends.
 
+### 2.6 Styles
+
+Decided with issue #300 (T-212, plan `docs/design/issue-300-themes-plan.md`). A style is a named set of **existing settings** plus two small treatments. It is not a second design system: focus, motion, radius, type, components, status colours and the player are the same in every style.
+
+| Style | Background | Menu | Start page | Banner changes | Trailer on the home screen | Card picture | When highlighted | Quick tiles | Kicker bar |
+|---|---|---|---|---|---|---|---|---|---|
+| IPVIO (default) | Deep blue | left, icons only | Big preview | every 9 s | on | Cover | Info on the poster | own hues (`DS.TileLive` … `DS.TileMyList`) | yes |
+| Minimal | Graphite | left, icons only | Classic | never | off | Cover | Info on the poster | neutral (`DS.TileNeutral`) | no |
+| Modern dark | OLED black | top | Big preview | every 9 s | on | Still image | Wide scene image | neutral (`DS.TileNeutral`) | yes |
+
+Rules:
+
+- A style never changes the colour theme (accent). The accent stays the user's choice in every style.
+- Picked on Settings > "Design and color" > "Style" (the first tab). Highlighting previews the background and menu position and lists what will change; OK applies it. Every setting can still be changed by hand afterwards.
+- Stored as `look_style` in `ipvio_settings` (per profile). A missing value means IPVIO, so an install that never picks a style keeps its look. Start page, banner, trailer and card settings live in `ipvio_general` and apply to all profiles; the style tab says so when there is more than one profile.
+- New styles are appended at the end of `StyleLogic.STYLES` (the stored value is the position). A new style or a new treatment needs an approved plan.
+- Treatments use existing tokens only: `DS.TileNeutral` is `Tok.Card` to `Look.bg` with the icon in `Look.accent2`; the kicker without bar keeps its text in `Accent2`.
+- In code: `StyleLogic.kt` (the table above), `AppSettings.applyStyle` / `styleValues` (`Store.kt`), `Look.style`, `DS.tileTone` (`Ui.kt`).
+
 ## 3. Focus and motion
 
 These rules apply to every focusable element.
@@ -276,6 +295,8 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 **Stage C, package 9 (T-130, leftovers, not device tested):** `Header.kt`, `Dropdown.kt`, `SportWatch.kt`, `UpdateCard.kt` on the tokens.
 
 **Stage C, package 10 (T-131, open points, not device tested):** simple mode channel numbers (position in the row), grey error code in `ErrorState` (sports). Not done: loading screen counters (playlist core, wait for the database branches), active tab dot (no active tab exists).
+
+**Styles (T-212a to T-212c, issue #300, not device tested):** section 2.6. Style tab first on Design and color (`SettingsHub.kt`), `StyleLogic.kt`, `AppSettings.applyStyle`, preview with the menu position (`DesignPreview.kt`), neutral quick tiles (`DS.TileNeutral`, `HomeScreen.kt`) and the kicker without bar for Minimal (`Billboard.kt`). Register B-209, B-210. Follow-up tasks from the critique: T-213 (kicker bar everywhere), T-214 (IMDb rating in the meta text), T-215 (accent contrast), T-216 (detail page hints), T-217 (genre card over the header buttons).
 
 **Open:** Manrope font, posters without title, active tab dot, toggle and select rows, settings screens, dialogs, toasts, empty and error states, status colours, default background, logo, player parts, and the screens changed by the playlist branches (after those are merged into `dev`).
 
