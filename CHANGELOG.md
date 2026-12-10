@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Remote shortcuts (T-207, issue #240): plan and decisions only. The colour keys already have a binding system; the plan extends it (long OK, number keys, more actions). No change in the app
 - Recordings (T-206, B-197, issue #280): with Google Drive connected, a finished recording can be copied to your Drive folder "IPVIO Stream Sync": by hand ("Copy to Drive" on each recording) or by itself with the new switch "Copy recordings to Google Drive" (off by default, only on Wi-Fi or LAN). The recording always stays on the device; nothing is deleted automatically. Large recordings can fill your Drive. New texts are not translated yet. Not compiled or device tested
 - Google Drive (T-205, B-196, issue #279): new switch Settings > Storage > Google Drive > "Back up automatically every day" (off by default). Uploads the same backup as "Back up to Drive now" once a day in the background, only on Wi-Fi or LAN, and shows a failure under the switch. New texts are not translated yet. Not compiled or device tested
 - Player (T-204, B-195, issue #285): two more picture formats at the end of the list: "16:9" (a centred 16:9 area) and "Original size" (the picture at its own pixel size, never enlarged). Saved choices keep their meaning. New text is not translated yet. Not compiled or device tested
