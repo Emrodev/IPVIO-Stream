@@ -1,3 +1,10 @@
+## UPDATE 2026-12-10 - T-218 to T-220 (settings tabs, phone API keys, banner shade)
+
+- Done: T-218 settings tab row scrolls at once (B-217); T-219 API keys on the phone remote under Setup (B-218, SECURITY item 18); T-220 reading shade behind the banner text (B-219, DESIGN.md 4.6). Branch `claude/laughing-cori-nz4cc2` from `dev` after PR #303.
+- Checks: `RemoteLogicTest` 20/20, `BillboardLogicTest` 21/21 (kotlinc 2.0.21); `PhoneImportTest` cases run in CI only. Not run: Gradle, device.
+- Open question from the maintainer: is the separate "Save MDBList key" button needed next to "Save and check" on Settings > API keys? (answered in chat, no change yet).
+- Next free: T-221, B-220, TESTING T49.
+
 ## HANDOFF 2026-12-10 - issue #300 styles and all follow-up tasks done, PR #303
 
 **Branch:** `claude/laughing-cori-nz4cc2`, PR #303 into `dev` (https://github.com/Emrodev/IPVIO-Stream/pull/303), `dev` merged in.

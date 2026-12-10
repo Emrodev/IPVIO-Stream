@@ -5,6 +5,12 @@ package com.ipvio.stream
  */
 object BillboardLogic {
     /**
+     * T-220: reading shade of the banner (position across the width, 0 = left edge, and the opacity of the theme background there).
+     * Darkest behind title, meta line and description at the left, gone before the right edge, so that part of the picture stays
+     * free. Text stayed hard to read on bright pictures with the fade from the bottom alone (maintainer, 10 Dec 2026).
+     */
+    val READ_SHADE: List<Pair<Float, Float>> = listOf(0f to 0.90f, 0.25f to 0.82f, 0.45f to 0.66f, 0.62f to 0.55f, 0.75f to 0.25f, 0.88f to 0f)
+    /**
      * Title size in design points by title length. Before: 84 / 66 / 54, which the maintainer found too big (1 Dec 2026).
      * The title stays on one line (long titles get smaller).
      */

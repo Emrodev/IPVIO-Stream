@@ -178,4 +178,11 @@ class RemoteLogicTest {
         assertEquals("{\"k\":\"Bundesliga|1\",\"lg\":\"Bundesliga\",\"ti\":\"\",\"h\":\"Bayern \\\"FC\\\"\",\"a\":\"Dortmund\",\"hs\":\"2\",\"as\":\"1\"," +
             "\"st\":1,\"d\":\"67'\",\"t\":1700000000,\"w\":true,\"f\":false,\"p\":true}", j)
     }
+
+    @Test fun setupTab_hasARowForTheApiKeys() {
+        // T-219: Setup on the phone remote links the /keys page
+        val p = RemoteLogic.page(1)
+        assertTrue(p.contains("keys:'API keys'"))
+        assertTrue(p.contains("location.href='/keys'"))
+    }
 }

@@ -153,6 +153,10 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
     fun toKeys(f: Map<String, String>): Map<String, String> =
         listOf("tmdb", "omdb", "os", "sd").associateWith { SubSearchLogic.cleanKey(f[it].orEmpty()) }.filterValues { it.isNotEmpty() }
 
+    /** T-219: the stored keys with the ones the phone sent on top; a key the phone did not send keeps its stored value. */
+    fun mergeKeys(stored: Map<String, String>, got: Map<String, String>): Map<String, String> =
+        stored + got.filterKeys { it in setOf("tmdb", "omdb", "os", "sd") }.filterValues { it.isNotEmpty() }
+
     /** API keys: one form with the four keys, protected by the code like every other page. */
     fun keysPage(li: Int): String {
         fun t(a: String, b: String) = tr(li, a, b)
@@ -166,7 +170,8 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <h2>OpenSubtitles</h2><input name="os" placeholder="${t("OpenSubtitles API-Schlüssel", "OpenSubtitles API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
 <h2>SubDL</h2><input name="sd" placeholder="${t("SubDL API-Schlüssel", "SubDL API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
 <button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>
-<p>${t("Die Schlüssel gehören nur dir. Gib sie nicht weiter.", "The keys are yours alone. Do not share them.")}</p></body></html>"""
+<p>${t("Die Schlüssel gehören nur dir. Gib sie nicht weiter.", "The keys are yours alone. Do not share them.")}</p>
+<script>try{var c=sessionStorage.getItem('ipvio_code');if(c)document.querySelector('input[name=code]').value=c}catch(e){}</script></body></html>"""
     }
 
     /** Transfer: download a backup (optionally with playlists) or restore a backup. */

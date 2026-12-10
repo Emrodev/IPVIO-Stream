@@ -56,6 +56,8 @@ object RemoteHub {
             }
         }
         s.onList = { name, bytes -> main.post { appCtx?.let { ListImportApply.run(it, name, bytes) } } }
+        // T-219: API keys from the phone remote (Setup > "API keys" opens /keys; the code is checked as on every page)
+        s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys) } } }
         // Trakt sign-in from the phone page (T-031): the TV keeps the verifier and exchanges the code
         s.traktStart = { TraktSignIn.start() }
         s.traktFinish = { code, state -> appCtx?.let { TraktSignIn.finish(it, code, state) } ?: TraktAuth.Outcome.REJECTED }

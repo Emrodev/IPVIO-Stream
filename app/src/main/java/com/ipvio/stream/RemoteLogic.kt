@@ -364,7 +364,7 @@ sOff:'${js(t("Live-Ergebnisse sind am Fernseher ausgeschaltet (Sports Hub).", "L
 league:'${js(t("Liga wählen", "Choose a league"))}',cont:'${js(t("Weiterschauen", "Continue watching"))}',idle:'${js(t("Es läuft nichts.", "Nothing is playing."))}',wait:'${js(t("Die Playlist wird noch geladen.", "The playlist is still loading."))}',
 progLive:'${js(t("Läuft jetzt", "Live now"))}',progUp:'${js(t("Demnächst", "Upcoming"))}',progHint:'${js(t("Tippe einen Sendungstitel ein, z. B. Formula 1.", "Type a programme title, e.g. Formula 1."))}',
 bg:'${js(t("Die App ist auf dem Fernseher nicht geöffnet.", "The app is not open on the TV."))}',rate:'${js(t("Zu viele Tastendrücke. Kurz warten.", "Too many key presses. Wait a moment."))}',more:'${js(t("Mehr laden", "Load more"))}',playTv:'${js(t("Auf dem Fernseher abspielen", "Play on TV"))}',
-epsBtn:'${js(t("Folgen", "Episodes"))}',noDesc:'${js(t("Keine Beschreibung vorhanden.", "No description available."))}',hold:'${js(t("Halten", "Hold"))}',stalker:'${js(t("Stalker-Portal und mehr", "Stalker portal and more"))}',paused:'${js(t("Pausiert", "Paused"))}',
+epsBtn:'${js(t("Folgen", "Episodes"))}',noDesc:'${js(t("Keine Beschreibung vorhanden.", "No description available."))}',hold:'${js(t("Halten", "Hold"))}',stalker:'${js(t("Stalker-Portal und mehr", "Stalker portal and more"))}',keys:'${js(t("API-Schlüssel", "API keys"))}',paused:'${js(t("Pausiert", "Paused"))}',
 unset:'${js(t("Nicht belegt", "Not set"))}',noFn:'${js(t("Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.", "This key has no function yet. You can assign one now."))}',
 assign:'${js(t("Jetzt zuweisen", "Assign now"))}',press:'${js(t("Drücken", "Press"))}',aChan:'${js(t("Ein Sender …", "A channel …"))}',aCat:'${js(t("Eine Kategorie …", "A category …"))}',
 ckeys:'${js(t("Farbtasten", "Color keys"))}',chcat:'${js(t("Sender und Kategorien", "Channels and categories"))}',
@@ -521,6 +521,7 @@ function fail(e){if(e!==0)toast(L.err)}
 function settings(){head(L.set,null);
  [[L.pls,plView],[L.ckeys,ckView],[L.cLive,function(){catView('live')}],[L.cMov,function(){catView('movie')}],[L.cSer,function(){catView('series')}],
   [L.imp,importList],[L.teams,function(){teamsView(false)}],[L.adult,adultView],[L.lang,langView]].forEach(function(x){var r=row(x[0],null,null,x[1]);r.appendChild(ic('right'));list.appendChild(r)});
+ var ky=row(L.keys,null,null,function(){location.href='/keys'});ky.appendChild(ic('out'));list.appendChild(ky);
  var st=row(L.stalker,null,null,function(){location.href='/'});st.appendChild(ic('out'));list.appendChild(st)}
 function plView(){msg(L.load);api('pls').then(function(a){head(L.pls,settings);
  a.forEach(function(p){var c=card(p.n,p.h,p.a?L.main:null),acts=el('div','acts');

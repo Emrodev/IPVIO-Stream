@@ -68,6 +68,8 @@ Automatic checks:
 | T44 | Accent marks (T-215): mark colour rule (colour 1 from 3:1, else the brighter one), every preset on every background at least 3:1, IPVIO green unchanged, new "Slate" values | exists (`AccentMarkTest` 7/7 run with kotlinc 2.0.21; the preset loop in `CoreLogicTest` needs `Look`, runs in CI) |
 | T45 | Series options row (T-216): no row without a choice, row with any dropdown choice | exists (`DetailOptionsLogicTest`); 3/3 run with kotlinc 2.0.21, not yet with Gradle |
 | T46 | Header room for the genre card (T-217): reserved width, gap between buttons and card for several header paddings, never negative | exists (`HeaderRoomLogicTest`); 3/3 run with kotlinc 2.0.21, not yet with Gradle |
+| T47 | API keys from the phone remote (T-219): stored keys kept unless sent, blank and unknown fields ignored, code prefilled on the keys page, Setup row on the remote page | exists (`PhoneImportTest`, CI only; `RemoteLogicTest` 20/20 run with kotlinc 2.0.21) |
+| T48 | Banner reading shade (T-220): darkest at the left, never darker to the right, gone before the right edge, covers the text zone | exists (`BillboardLogicTest`); 21/21 run with kotlinc 2.0.21, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
