@@ -486,6 +486,11 @@ object MetaRepo {
             val trailer: String? = chosen?.key
             var ov = o.str("overview")?.takeIf { it.isNotBlank() }
             if (ov == null && Lang.code() != "en") {
+                // #211: the text may exist for another region of the same language (ar-AE, ar-EG, pt-PT ...): ask the translations
+                ov = getNow("https://api.themoviedb.org/3/$type/${b.tmdbId}/translations?api_key=${Config.TMDB_KEY}")
+                    ?.let { TranslationPickLogic.overview(it, Lang.code(), Lang.tmdb().substringAfter('-', "")) }
+            }
+            if (ov == null && Lang.code() != "en") {
                 // TMDB has no text in this language: fetch the English text as a fallback (never keep the text of another language)
                 ov = getNow("https://api.themoviedb.org/3/$type/${b.tmdbId}?api_key=${Config.TMDB_KEY}&language=en-US")
                     ?.let { runCatching { JSONObject(it).str("overview") }.getOrNull() }?.takeIf { it.isNotBlank() }

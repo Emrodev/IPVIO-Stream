@@ -1516,3 +1516,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `StartChannelLogic.target(General.startChannel)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**): 1. Settings > General: "Play last channel at start" on. 2. Hold OK on channel A in Live TV > "Set as start channel"; Settings shows A. 3. Watch channel B, close the app, start it: A plays. 4. Watch a movie, close, start: A plays. 5. "Remove start channel": the app starts on the last channel again. 6. Switch "Play last channel at start" off: no autoplay. 7. New texts are not translated yet.
 - Status: not device tested.
+
+### B-191 Metadata: a description in another region of the app language is used before English (T-199, issue #211)
+
+- Expected: with a TMDB key and an app language other than English, when TMDB has no description for the exact language and region (for Arabic "ar-SA"), the app asks the title's translations and uses a description of any other region of the same language (for example ar-AE, ar-EG) before it falls back to English. Titles that have the exact text are unchanged; titles with no text in the language still show English. Applies to movies and series (not to single episodes).
+- Marker: `object TranslationPickLogic` in `app/src/main/java/com/ipvio/stream/TranslationPickLogic.kt`
+- Marker: `TranslationPickLogic.overview(it, Lang.code()` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Test steps (**not device tested**, needs a TMDB key): 1. App language Arabic, TMDB key set. 2. Open movies and series that showed an English description before: those with an Arabic text in any region now show it. 3. Switch the app to German and to English: unchanged. 4. Titles already opened before the update keep their stored text until their stored data is refreshed.
+- Status: not device tested.
