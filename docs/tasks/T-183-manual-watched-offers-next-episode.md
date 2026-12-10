@@ -1,4 +1,4 @@
-# T-179 – Marking an episode as watched by hand offers the next episode (issue #250, follow-up to T-153)
+# T-183 – Marking an episode as watched by hand offers the next episode (issue #250, follow-up to T-153)
 
 Status: implemented, not compiled, not device tested.
 
@@ -33,4 +33,4 @@ Unchanged: `PlayerScreen.kt`, stored keys and formats (`ipvio_watch`, `ipvio_epr
 
 ## Device test steps
 
-See B-181 in `docs/BEHAVIOUR-REGISTER.md`.
+See B-184 in `docs/BEHAVIOUR-REGISTER.md`.

@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-179 (issue #250): what "Continue watching" shows after the user marks episodes as watched by hand. No Android imports,
+ * T-183 (issue #250): what "Continue watching" shows after the user marks episodes as watched by hand. No Android imports,
  * covered by JVM tests.
  *
  * Before, marking the episode that was the resume point removed the series from "Continue watching". The player instead

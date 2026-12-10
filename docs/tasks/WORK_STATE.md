@@ -1,6 +1,6 @@
-## UPDATE 2026-12-10 - issue #250 follow-up, task T-179
+## UPDATE 2026-12-10 - issue #250 follow-up, task T-183
 
-Branch `claude/fix-250-series-continue-watching` (from `dev`), no PR. T-153 fixed the player path; this fixes marking the resume episode as watched by hand, which removed the entry. Files: `ManualWatchedLogic.kt`, `ManualWatchedLogicTest.kt` (7 tests, not run), `Store.kt` (`WatchStore.advance`), `DetailScreen.kt`, B-181, CHANGELOG, `docs/tasks/T-179-manual-watched-offers-next-episode.md`. Not run: Gradle, tests, device. Open: device test of B-146 and B-181.
+Branch `claude/fix-250-series-continue-watching` (from `dev`), no PR. T-153 fixed the player path; this fixes marking the resume episode as watched by hand, which removed the entry. Files: `ManualWatchedLogic.kt`, `ManualWatchedLogicTest.kt` (7 tests, not run), `Store.kt` (`WatchStore.advance`), `DetailScreen.kt`, B-184, CHANGELOG, `docs/tasks/T-183-manual-watched-offers-next-episode.md`. Not run: Gradle, tests, device. Open: device test of B-146 and B-184.
 ## UPDATE 2026-12-09 (6) - T-168 live preview removed, picked-up row stays in view
 
 - Done: `HomeLive.kt` and its hook removed (maintainer request), B-162 removed from the register; `BlockRow` scrolls the page with a picked-up row. Branch `claude/remove-home-live-follow`. Not run: Gradle, JUnit, device.

@@ -1235,7 +1235,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV, playlist in the database mode; settings > Diagnostics shows "Database mode"): 1. Find a series with at least 3 episodes through the search (not through Continue watching). Play episode 1 for about a minute, press Back: Home and the Series page show the series in Continue watching with the progress bar. 2. Play episode 1 to the end (or seek to the last minute and let it end), with "Next episode automatically" off, then press Back: the series is still in Continue watching and reads "Up next" with episode 2. 3. Same with auto-next on: episode 2 starts, press Back within 20 seconds: the series stays, "Up next" shows episode 2. 4. Restart the app: the entry is still there. 5. Finish the last episode of a short series: the entry is removed. 6. A playlist in the memory mode behaves as in step 2.
 - Status: not device tested.
 
-### B-181 Series: marking the resume episode as watched by hand offers the next one (T-179, issue #250)
+### B-184 Series: marking the resume episode as watched by hand offers the next one (T-183, issue #250)
 
 - Expected: when the episode that "Continue watching" points to is marked as watched by hand (episode menu, "Watched" for a season or for the whole series), the entry moves on to the next episode that is not watched yet ("Up next", no progress bar). If nothing unwatched follows, the entry is removed. Marking other episodes leaves the entry alone. A movie marked as watched is still removed.
 - Marker: `advanceResume(ctx, item, rk!!)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`

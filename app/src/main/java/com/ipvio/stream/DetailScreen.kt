@@ -940,7 +940,7 @@ private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, m
 }
 
 /**
- * T-179 (issue #250): the resume episode [rk] was marked as watched by hand. "Continue watching" moves on to the next episode
+ * T-183 (issue #250): the resume episode [rk] was marked as watched by hand. "Continue watching" moves on to the next episode
  * that is not watched yet (as when the player finishes an episode); without one, the entry is removed.
  */
 private fun advanceResume(ctx: Context, item: Item, rk: Long) {
