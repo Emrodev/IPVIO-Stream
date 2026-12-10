@@ -1122,6 +1122,21 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
 - Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
 
+### B-205 Categories: search button in the pill row (issue #225)
+
+- Expected: the Categories screen has a round search button with the search icon as the first item of its pill row. OK on it opens the same search as the header search of the other screens (tab 4). Left/Right and Up/Down reach it like the other pills. The icon has no text, so it is not translated.
+- Marker: `SearchIconPill { onGoTab(MenuLogic.SEARCH) }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Movies > Categories: the search button is the first item of the pill row. 2. Move to it with Left from the first pill and press OK: the search screen opens. 3. Back returns to the categories. 4. Same on Series and on Live TV categories (if shown there).
+- Status: not device tested. Compile and run not done here; no JVM test, because the change is only a button that calls an existing navigation function.
+
+### B-204 TV guide: provider categories in the Live TV order (issue #216, T-165)
+
+- Expected: in the TV guide the provider categories (the groups on the left) appear in the order set for Live TV (the category order, "Own order" or A–Z). Before, they were in playlist order. The other guide categories (current list, all channels, favourites, own lists) are unchanged. Hidden Live TV categories are still shown in the guide as before.
+- Marker: `for ((g, l) in GuideGroupLogic.groups(all, order)) out.add(GuideCat(g, l, null))` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `fun groups(all: List<Item>, order: (List<String>) -> List<String>)` in `app/src/main/java/com/ipvio/stream/GuideGroupLogic.kt`
+- Test steps (**not device tested**, Fire TV): 1. Live TV: move a category (for example to the top) in the category order. 2. Open the TV guide (OK on the guide or the sidebar tile): the same category is at the same place among the provider groups. 3. Set the order back to A–Z in Live TV: the guide follows.
+- Status: not device tested. JVM test `GuideGroupLogicTest` written, not compiled or run here.
+
 ### B-141 TV banner and launcher icon: centred loading-screen mark and wordmark
 
 - Expected: the TV banner shows the mark and the "IPVIO" wordmark (the same images as the loading screen) as one group, centred, about 80 % of the width. The launcher foreground shows the mark alone, centred. The old images are in the working tree backup only; the loading screen images are unchanged.
