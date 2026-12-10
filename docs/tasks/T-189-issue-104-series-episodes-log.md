@@ -8,6 +8,18 @@ The newest reports on #104 (3 Dec 2026, Strong8K-type provider, 1.5.4, database 
 - So "one season, one episode" with HTTP 405 means one of: (a) the placeholder itself was played (its address is the series ID, which a provider refuses), or (b) `get_series_info` returned exactly one parseable episode and its address is refused. Which one is **unverified**. `episodeEntry`/`episodeParts` accept an episode only with a numeric `id` and an `episode_num`; the default file type is mp4 when `container_extension` is missing (`episodeUrl`).
 - The log of the report has no "Opened Detail" error and no line about the episode request.
 
+## What the comments add (all 8 read, 21 Nov to 3 Dec 2026)
+- Provider type: Strong8K, playlist host of the "Business-cdn-8k" family, loaded "through the provider's API": 90,750 entries, 15,132 series, device memory "low" (heap 256 MB). A list this size very likely runs in the database mode (`PlaylistStore.dbKey`). Unverified: the report does not say it.
+- Same on every series, not one episode (so not an episode-specific container or codec; the original "one episode" wording of the issue body is outdated).
+- 405 first (26 Nov, 1.5.x), 551 on one more title (3 Dec). 405 = "method not allowed" of the provider for that address.
+- Timing in the log: "Opened Detail" takes 215 to 724 ms, then "Opened Player" within seconds, and no "episodes could not be loaded" page. So the episode list did not fail; the page showed one episode and playing it was refused. This fits case (a) of the hypotheses above: the stored placeholder address (`.../series/<user>/<pass>/<seriesId>.xtser`, a file ending no provider knows) was played, or the database mode returned the placeholder as a real episode (`LazySeries.load`, branch `fromDb`: it returns the database row without checking whether its only episode is still a placeholder). **Unverified**: nothing in the report shows the played address.
+- The reporter also sees "many series have no description, poster or episodes" (screenshot not readable here): consistent with series whose episodes were never loaded.
+- #84 (closed, same symptom, "series can't play") never got an answer to the three questions; likely the same cause.
+- The reporter asked for a log button: it exists (Settings > Diagnostics > copy report). That is how the report above arrived.
+
+## Option for a real fix (not done, needs your approval: IPTV core and player)
+Never hand a placeholder address (`.xtser`) to the player: where an episode is played (`Store.kt` around line 636 uses `LazySeries.full`, `MainActivity.kt` 676/682, `RemoteHub.kt` 195), a still-lazy item would load its episodes first or show "episodes could not be loaded" instead of an HTTP 405. And in `LazySeries.load` the `fromDb` branch could test the row with `XtreamLogic.isLazy` on the first episode URL only after it was resolved. This turns a confusing 405 into either working episodes or a clear message. Without the log line of this task it is a guess, so the line comes first.
+
 ## Changes
 - `XtreamLogic.kt`: `episodeNote` (count, seasons, file types) and `episodeFailNote`.
 - `XtreamApi.kt`: `walkEpisodes` keeps a short reason (`HTTP <code>`, "connection error", "not an object", "empty answer", "unreadable answer"); `episodeList` writes the diagnostics line with `Diag.note`.
