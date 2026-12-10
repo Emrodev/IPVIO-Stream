@@ -39,6 +39,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -179,6 +182,12 @@ object SidebarPrefs {
         Profiles.sp(c, "ipvio_side").edit().putInt("pos", this.pos).putBoolean("labels", labels).apply()
     }
 
+    /** Open width of the bar (issue #283), set by [Sidebar] from the longest entry. */
+    var openW: androidx.compose.ui.unit.Dp by mutableStateOf(dpx(250))
+        private set
+
+    fun updateOpenW(w: androidx.compose.ui.unit.Dp) { openW = w }
+
     fun align(): Alignment = when (pos) { RIGHT -> Alignment.CenterEnd; TOP -> Alignment.TopCenter; else -> Alignment.CenterStart }
 }
 
@@ -204,6 +213,17 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     val expanded = (focusIn && !ViewLive.active) || SidebarPrefs.labels
     val fm = LocalFocusManager.current
     val scope = rememberCoroutineScope()
+    // Issue #283: the open width follows the longest entry (bold, the widest case), measured with the entries' font size
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelStyle = TextStyle(fontSize = spx(19), fontWeight = FontWeight.Bold)
+    val longestLabelDp = remember(textMeasurer, density, Design.k) {
+        val px = (MENU_LABELS + "Handy-Suche").maxOf { textMeasurer.measure(it, labelStyle, maxLines = 1).size.width }
+        with(density) { px.toDp().value }
+    }
+    LaunchedEffect(longestLabelDp, Design.k) {
+        SidebarPrefs.updateOpenW(SidebarWidthLogic.openWidthDp(longestLabelDp, Design.k).dp)
+    }
     val ctx = LocalContext.current
     // T-052a: the Downloads entry is shown only when at least one download exists
     val visible = AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) }
