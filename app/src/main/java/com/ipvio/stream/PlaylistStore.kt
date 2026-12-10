@@ -673,6 +673,7 @@ object PlaylistStore {
         for (l in lists) {
             val o = JSONObject().put("name", l.name).put("url", l.url)
             backups(c, l.url).takeIf { it.isNotEmpty() }?.let { o.put("backups", JSONArray(it)) }
+            PlaylistExpiry.get(c, l.url)?.let { o.put("expiry", it) }   // T-210 (optional, older versions ignore it)
             a.put(o)
         }
         return a
@@ -688,6 +689,7 @@ object PlaylistStore {
             if (lists.none { it.url == u }) {
                 lists.add(PL(o.optString("name").ifBlank { hostOf(u) }, u))
                 o.optJSONArray("backups")?.let { b -> setBackups(c, u, (0 until b.length()).map { b.optString(it) }) }
+                if (o.has("expiry")) PlaylistExpiry.set(c, u, o.optLong("expiry"))   // T-210
             }
         }
         active = active.coerceIn(0, maxOf(lists.size - 1, 0))
@@ -849,6 +851,7 @@ object PlaylistStore {
         PlaylistRefresh.clear(c, lists[i].url)
         RemoteConfig.set(c, lists[i].url, null)   // T-169 (#226)
         prefs(c).edit().remove(backupKey(lists[i].url)).apply()
+        PlaylistExpiry.clear(c, lists[i].url)   // T-210
         if (adding == lists[i].url) adding = null
         extras.remove(lists[i].url)
         multi = multi - key(lists[i].url)
@@ -2284,6 +2287,7 @@ object PlaylistStore {
         SublistStore.saveFor(c, key(u), subs)
         SublistStore.setActive(c, key(u), subActive)
         RemoteConfig.move(c, old, u)   // T-169 (#226): the login file setting moves with the playlist
+        PlaylistExpiry.move(c, old, u)   // T-210: the end date moves with the playlist
         // List entry, then the files and remembered entries of the old address
         lists[i] = PL(lists[i].name, u)
         multi = (multi - key(old)) + (if (shown) setOf(key(u)) else emptySet())
