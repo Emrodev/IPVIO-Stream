@@ -15,7 +15,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -2023,15 +2022,6 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
 }
 
-/**
- * T-222: the live chip in its own recomposition scope. [behind] is read only here, so the change of the distance to the live
- * picture (about once a second on HLS channels) no longer recomposes the whole live control bar.
- */
-@Composable
-private fun LiveChipSlot(behind: () -> Long) {
-    PLiveChip(behindSec = behind())
-}
-
 /** Centered seek display: only direction and the time actually queued ("+0:30"), without a counter. */
 @Composable
 private fun ScrubCard(target: () -> Long, start: () -> Long, turbo: () -> Int, modifier: Modifier) {
@@ -2052,33 +2042,6 @@ private fun ScrubCard(target: () -> Long, start: () -> Long, turbo: () -> Int, m
             if (lv > 0) Text("Schnell " + "»".repeat(lv), color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
-}
-
-/** Timeline at the bottom while seeking and the big control bar is not open. */
-@Composable
-private fun BoxScope.MiniSeekDock(
-    visible: () -> Boolean, pos: () -> Long, dur: () -> Long, buffered: () -> Long, segs: () -> List<Seg>
-) {
-    if (!visible()) return
-    Box(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(200.dp)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, PT.ScrimBottom)))
-    )
-    PMiniSeek(
-        pos, dur, buffered, segs,
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = PT.MarginX, vertical = PT.MarginY)
-    )
-}
-
-/**
- * "Next episode" as the only pill in the style of "Skip intro". If automatic continuation is running,
- * it counts down in the last 10 seconds. OK starts the episode immediately.
- */
-@Composable
-private fun NextPill(remain: () -> Long, auto: Boolean, showOk: Boolean, onClick: () -> Unit) {
-    val r = remain()
-    val label = if (auto && r in 1..10_000L) Lang.tr("Nächste Folge") + " · " + ((r + 999) / 1000) + " s" else Lang.tr("Nächste Folge")
-    PSkipPill(label + (if (showOk) "  (OK)" else ""), onClick = onClick)
 }
 
 /**
