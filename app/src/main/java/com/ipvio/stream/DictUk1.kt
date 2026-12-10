@@ -28,5 +28,4 @@ Kategorien¦Категорії
 Abspielen¦Відтворити
 Pause¦Пауза
 Untertitel¦Субтитри
-Profil¦Профіль
 """
