@@ -40,6 +40,7 @@
 - Docs: README title image replaced with the current home screen; new screenshots of the phone remote search, automatic genres, the movie detail page, the person page and the cinema-mode category view.
 - Translations (T-223): about 700 texts that were still shown in German or in English in some languages now have a translation in Türkçe, Bosanski, Hrvatski, Srpski, Español, Français, Italiano, Nederlands, Arabic, Polski, Chinese, Português, Hebrew and Ukrainian. Drafts, native review open. Not device tested
 - Docs (T-221): README updated to the current app. MDBList is in the API keys table, with steps to get a key, the list settings and the privacy note; the app has 16 languages (new "Languages" section, was "10"); the phone key row names the four keys it covers; the Dict layout note and known limitations (Ukrainian, native review) are current. No change in the app
+- Subtitle languages (T-238, B-256): "Subtitle language" offers every language of the subtitle services (e.g. Finnish, Swedish), apart from the app language; a "Second subtitle language" and "Third subtitle language"; "Search only my subtitle languages" leaves out the app language and English. The app language does not change. New texts translated into all app languages (native review open). Not compiled with Gradle or device tested
 
 ## 1.5.7 (versionCode 23)
 
