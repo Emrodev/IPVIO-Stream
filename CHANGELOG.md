@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- App language Ukrainian (B-144): "Українська" is added as the last app language. The first 26 labels (main menu, settings, playback) are translated; the rest of the app shows English until more translations are added. Not compiled or device tested
+
 ## 1.5.6 (versionCode 22)
 
 - Series detail (B-135): season tabs show the episode count and progress; one "Gesehen" choice; playback options behind one button; episode rows show the season; a short count line above the episodes. Not compiled or device tested

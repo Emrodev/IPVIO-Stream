@@ -787,8 +787,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-101 App language Hebrew, right to left (T-142)
 
-- Expected: Settings > Language & region > App language lists "עברית" as the last entry. Choosing it shows the menus in Hebrew with the layout mirrored (sidebar on the right), like Arabic. Devices set to Hebrew (also reported as the legacy code "iw") get Hebrew with "Automatic (device)". The other languages keep their stored choice.
-- Marker: `"he")` in `app/src/main/java/com/ipvio/stream/I18nCore.kt`
+- Expected: Settings > Language & region > App language lists "עברית" before "Українська" (Ukrainian is the last entry). Choosing it shows the menus in Hebrew with the layout mirrored (sidebar on the right), like Arabic. Devices set to Hebrew (also reported as the legacy code "iw") get Hebrew with "Automatic (device)". The other languages keep their stored choice.
+- Marker: `"he", "uk")` in `app/src/main/java/com/ipvio/stream/I18nCore.kt`
 - Marker: `Lang.code() == "he"` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `I18nCore.CODES.indexOf("he"), DictHe1` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps: see `docs/tasks/T-142-hebrew-app-language.md`.
@@ -1142,3 +1142,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `loadUiTexts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): 1. Settings: switch the app language to English; search "trailer": the labels read in English, the page name too. 2. Switch to Turkish or Arabic: the same search shows the translated labels. 3. German: unchanged.
 - Status: not device tested. The translations were written by the assistant and need a native speaker's review (queue D3). Remaining German in the app is outside this change.
+
+### B-144 App language Ukrainian (uk), first translation batch
+
+- Expected: Settings > Language & region > App language lists "Українська" as the last entry. Choosing it shows the main menu, settings and playback labels listed in DictUk1.kt in Ukrainian (for example "Налаштування", "Зберегти", "Відтворити"). Every other text that has no Ukrainian row shows in English, never in German. Movie and series texts from TMDB are requested in "uk-UA". Devices set to Ukrainian get Ukrainian with "Automatic (device)". The other languages keep their stored choice.
+- Marker: `"uk")` in `app/src/main/java/com/ipvio/stream/I18nCore.kt`
+- Marker: `I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictUk1)` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Marker: `"uk" -> "uk-UA"` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Test steps (**not device tested**): 1. Settings > Language & region > App language: "Українська" is listed last; choose it. 2. The settings page, the main menu and the words "Filme", "Serien", "Favoriten" read in Ukrainian; a longer text without a row reads in English. 3. Open a movie: the description comes from TMDB in Ukrainian or English, not German. 4. Choose "Automatic (device)" on a device set to Ukrainian: the app starts in Ukrainian. 5. Switch back to German: nothing changed.
+- Status: not device tested. Only the first 26 labels are translated (DictUk1.kt); the rest of the app is English until more batches are added. The Ukrainian text was drafted by the assistant and needs a native speaker's review.
