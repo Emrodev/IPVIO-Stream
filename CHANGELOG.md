@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal (T-222 phase 3): `PlayerScreen.kt` split into smaller files as a pure move (`PlayerScreenTypes.kt`, `PlayerViewSetup.kt`, `PlayerOverlays.kt`, `PlayerStream.kt`, `PlayerSettingsPanels.kt`); no logic change and no visible effect. Not compiled with Gradle or device tested
 - Player settings (T-222 phase 2, B-224 to B-226): Settings > Player > "Network and frame rate" has "Automatic retries" (Fewer, Normal, More; Normal keeps today's limits) and "Live preview on the home screen" (on); "Source & quality" has "Live TV: other quality on stutter" (off): a live channel that keeps stuttering moves to another quality of the same channel. Retry messages show the chosen limit. New texts translated into 15 languages by the assistant (native review open). Defaults keep the old behaviour; existing settings and resume points are kept. Not compiled with Gradle or device tested
 - Player (T-222 phase 1, B-220 to B-223): a planned retry or live reconnect no longer hits the channel you just switched to; the resume point is no longer rewritten every 5 seconds while a title is paused; the muted home preview and the second picture keep smaller buffers on devices with little memory; the LIVE chip in the control bar updates without redrawing the whole bar. Not compiled with Gradle or device tested
 

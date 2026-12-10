@@ -1,3 +1,11 @@
+## HANDOFF 2026-12-10 - T-222 phase 3 (split `PlayerScreen.kt`) done, pull request into `dev`
+
+- Branch `claude/player-split` from `claude/player-optimisation`; pull request into `dev`, stacked on #311 (merge #311 first).
+- Done: 3.1 `PlayerScreenTypes.kt`, 3.2 `PlayerViewSetup.kt`, 3.3 `PlayerOverlays.kt` (without `ScrubCard`), 3.4 `PlayerStream.kt`, 3.5 `PlayerSettingsPanels.kt` (six panels). Left in place: `ScrubCard` (raw colours, ui-check), 3.6 SPEED/SLEEP/ASPECT (write local state). Details and per-step verification in `docs/tasks/T-222-player-optimisation.md` ("Phase 3 result").
+- Docs: PLAYER.md (file structure), ARCHITECTURE.md, TECH-DEBT.md (line numbers), REFACTORING-PROGRESS.md (U-4 e), CHANGELOG.
+- Checks: per step grep and normalised diff, kotlinc 2.0.21 diagnostics without the Android classpath compared with the base, string literals identical; behaviour-check 533/0 missing; protected-check no change; ui-check 0 over baseline; english-check only moved German UI keys. Not run: Gradle, unit tests in Gradle, device. The split was not compiled.
+- Next: maintainer builds in Android Studio, then the smoke test in the pull request. Next free: T-223, B-227, TESTING T51.
+
 ## UPDATE 2026-12-10 - T-222 phase 2 done
 
 - Done: settings "Automatic retries" (`retry_level`), "Live preview on the home screen" (`home_preview`), "Live TV: other quality on stutter" (`live_fallback`) in `ipvio_playback`; retry limits and live source switch in `PlayerScreen.kt`; `DictT222.kt` (10 texts, 15 languages, native review open); reset; register B-224 to B-226; TESTING T50; `docs/PLAYER.md` (new), SETTINGS.md, TRANSLATION-QUEUE, CHANGELOG.

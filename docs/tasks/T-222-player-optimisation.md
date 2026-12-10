@@ -185,6 +185,62 @@ in place and record it.
 Order: 3.1 → 3.2 → 3.3 → 3.4 (top-level moves first), then 3.5 and 3.6 (extractions). Behaviour register markers that
 point at moved code are updated in the same commit.
 
+### Phase 3 result (branch `claude/player-split`, stacked on pull request #311)
+
+`PlayerScreen.kt`: 2,143 → 1,962 lines. One commit per step. Steps 3.2 to 3.5 can each be reverted on their own (a revert
+may need a small manual merge in the import block of `PlayerScreen.kt`). Step 3.5 uses `STEP_OPTIONS` from 3.1, so 3.1 can
+only be reverted after 3.5.
+
+| Step | Commit | Result |
+| --- | --- | --- |
+| 3.1 | `eae8142` | Done. `PlayerScreenTypes.kt`: `digitOf`, `STALKER_NO_ADDRESS`, `SLEEP_MIN`, `Panel`, `Flash`, `MenuEntry`, `SPEEDS`, `ASPECTS`, `STEP_OPTIONS` (private → internal) |
+| 3.2 | `1c67660` | Done. `PlayerViewSetup.kt`: `applyStyle`, `findActivity` (private → internal); four imports no longer used in `PlayerScreen.kt` removed |
+| 3.3 | `f98373a` | Done in part. `PlayerOverlays.kt`: `LiveChipSlot`, `MiniSeekDock`, `NextPill` (private → internal); `BoxScope` import removed from `PlayerScreen.kt` |
+| 3.4 | `043e0cb` | Done. `PlayerStream.kt`: `openStream` (already internal); `MediaItem` import removed from `PlayerScreen.kt` |
+| 3.5 | `a6facb0` | Done. `PlayerSettingsPanels.kt`: the panels SUBSTYLE, CLOCK, ENDOV, SUBDELAY, AVDELAY, STEP as `BoxScope.SubStylePanel`, `ClockPanel`, `EndTimePanel`, `SubDelayPanel`, `AvDelayPanel`, `SeekStepPanel` with the parameters `ctx` (not for SUBDELAY, which does not read it), `back`, `leftBack`, `panelFocus`, `onClose` |
+| 3.6 | – | Not done (see below) |
+
+Left in `PlayerScreen.kt`:
+
+- `ScrubCard`: left in PlayerScreen.kt, reason: it has two raw colours (`Color(0x...)`); in a new file `ui-check.sh` reports
+  them as new (a new file's baseline is 0), and the baseline may only be lowered. Replacing them with tokens would be a
+  visible change, not a move.
+- SPEED, SLEEP, ASPECT panels (step 3.6): left in PlayerScreen.kt, reason: each one writes local state of `PlayerScreen`
+  (`speedIdx` and the player speed; `sleepIdx` and `sleepAt`; `aspect` and `flash`, reading `videoAr`). As composables they
+  would keep only the `PSimplePanel`/`PChoiceList` call (two or three lines) while their logic stays in `PlayerScreen.kt` as
+  callbacks, and the state reads would move to the caller. No gain for the risk.
+- `PlayReq` and everything listed as "stays" in the plan above (shared local state).
+
+Decisions:
+
+- `applyStyle` (3.2) has a namesake: the member `AppSettings.applyStyle(c: Context, style: Int)` in `Store.kt` (T-212). It is
+  a member of an object with another parameter list, and its only caller (`SettingsHub.kt`) calls it qualified, so the
+  top-level `internal fun applyStyle(v: PlayerView)` cannot be confused with it. Moved; recorded here because the plan asks
+  to check names.
+- The extracted panels read only Compose snapshot state besides their parameters (`AppSettings.sub*`, `clock*`,
+  `endOverlay*`, `seekStep`, `PlayerSync.subMs`, `avMs`, all `mutableStateOf`/`mutableIntStateOf`), so they redraw when a
+  value changes even when the Compose compiler (Kotlin 2.2.10, strong skipping) skips them on a recomposition of
+  `PlayerScreen`.
+- KDoc lines were added to the six new composables (one line each). No other text was added to code.
+- Behaviour register: no marker pointed at moved code (B-223 marks the call `if (cur.live) LiveChipSlot { behindSec }`,
+  which stays in `PlayerScreen.kt`), so no marker changed.
+
+Verification after each step (scripts in the session scratchpad, results below):
+
+| Check | 3.1 | 3.2 | 3.3 | 3.4 | 3.5 |
+| --- | --- | --- | --- | --- | --- |
+| Each moved declaration defined once in the package (grep) | 9/9 | 1/1 + `applyStyle` 2x (see decision) | 3/3 | 1/1 | 6/6 |
+| Moved text identical to the original, apart from `private` → `internal` (normalised diff against `efa0498`) | yes | yes | yes | yes | bodies identical after a 12-space shift; `PSimplePanel` arguments identical apart from `onClose`/`leftBack` |
+| No line lost or added (original `PlayerScreen.kt` = current one + new files, imports left out) | 0/0 | 0/0 | 0/0 | 0/0 | `PlayerScreen.kt` identical outside the six branches |
+| Uses of each moved name before = after, declaration not private (grep) | yes | yes | yes | yes (7 uses in 4 files) | one call per panel |
+| Imports: every imported name used in the new file is imported; removed imports have no use left (grep) | yes | yes | yes | yes | yes |
+| kotlinc 2.0.21, whole package without the Android classpath: diagnostics compared with `efa0498` (import lines left out) | identical | identical | identical | identical | differs only by unresolved Android/Compose types in the new signatures (`BoxScope`, `Context`, `FocusRequester`, `Composable`) and the new names at their calls (their `BoxScope` receiver cannot resolve without Compose); no local of `PlayerScreen` unresolved |
+
+After all steps: the sorted list of all string literals in `app/src/main` is identical to `efa0498` (14,687 literals; the
+check from `docs/REFACTORING-PROGRESS.md`); the sequence of `remember`, `LaunchedEffect`, `DisposableEffect`,
+`derivedStateOf`, `produceState` and `snapshotFlow` lines in `PlayerScreen.kt` is unchanged (178 lines), and the new files
+have none.
+
 ## Settings (phase 2)
 
 | Setting (English label) | German key | Storage | Values | Default | Where |
@@ -317,14 +373,18 @@ Low-RAM box (1 GB, tier 0) and Fire TV stick:
   script reports only; it cannot see that a `ToggleRow` or `msg` text is a key).
 - `/ui-system`: the rows use only `SelectRow`, `ToggleRow` and `Hint` from `SettingsHub.kt` (DESIGN.md sections 2 and 3:
   tokens and focus come from these shared components); no new colour, radius or size.
-- Gradle build, Android Lint, unit tests in Gradle: not run (no Android SDK here).
+- Phase 3: checks per step in "Phase 3 result". Scripts: `behaviour-check.sh` 533 markers, 0 missing; `protected-check.sh`
+  (against `origin/main` and `origin/dev`) no change in protected identifiers; `ui-check.sh` 0 entries over baseline (2 below,
+  already on `dev`); `english-check.sh efa0498` (phase 3 only) TEXT 0, COMMENT 0, UI 0, MSG 0, CODE 5, KEY 2: all seven are
+  German UI texts that moved unchanged (translation keys).
+- Gradle build, Android Lint, unit tests in Gradle: not run (no Android SDK here). The phase 3 split was not compiled.
 - Device tests: not run.
 
 ## Status
 
 Pull request for phases 1 and 2: https://github.com/Emrodev/IPVIO-Stream/pull/311.
 
-Phase 1: done (B-220 to B-223; the live chip scope F2 got its own entry B-223). Phase 2: done (B-224 to B-226, TESTING T49 and T50, `DictT222`). Phase 3: planned (next session).
+Phase 1: done (B-220 to B-223; the live chip scope F2 got its own entry B-223). Phase 2: done (B-224 to B-226, TESTING T49 and T50, `DictT222`). Phase 3: done in part (3.1 to 3.5; 3.6 and `ScrubCard` left in place, reasons in the phase 3 result), branch `claude/player-split`, pull request into `dev` stacked on #311.
 
 ## Phase 3 prompt
 
