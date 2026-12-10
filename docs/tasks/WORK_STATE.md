@@ -1,3 +1,8 @@
+## HANDOFF 2026-12-10 - T-210 phase A (MDBList ratings) implemented
+
+**Branch:** `feature/T-153-mdblist-phase-a` (from `feature/T-153-mdblist-plan`), pushed. PR #299 into `dev`, `dev` merged in.
+**Done:** MDBList key on Settings > API keys (own encrypted file `ipvio_mdblist`, not in backup, sync or phone page; "Remove keys" also removes it), extra ratings line on the detail screen (Metacritic, Letterboxd, Trakt; never IMDb or Rotten Tomatoes), cache 7 days / 1 hour after a failure, texts in all languages (`DictT153.kt`, not reviewed by native speakers), B-206 and B-207 (renumbered after merging `dev`), `MdbListLogicTest` 25/25 with kotlinc (not Gradle). Details and test steps: `docs/tasks/T-210-mdblist-integration.md`.
+**Open:** Gradle build and device test by the maintainer; the field names inside `ratings` are unverified (no key, no real call); MDBList terms of use unchecked; whether the MDBList key should also be cleared by other "clear all keys" paths (Backup restore, Profiles); phase B (lists) waits for approval. Task renamed from T-153 to T-210 by the maintainer (`dev` uses T-153 for two other tasks); the branch names still say T-153. Next free: T-211, B-208.
 ## UPDATE - T-210 playlist end date with reminder (branch `claude/playlist-expiry-reminder`, from `dev`)
 
 - Done: end date per playlist in the playlist window (+1 week/month/year, no date), daily notification 7 days, 1 day, day of end, once after it ended. Files: `PlaylistExpiryLogic.kt`, `PlaylistExpiry.kt`, `PlaylistEditDialog.kt`, `PlaylistStore.kt`, `MainActivity.kt`, `PlaylistExpiryLogicTest.kt`, B-204, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-210-playlist-end-date-reminder.md`.

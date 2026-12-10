@@ -1881,6 +1881,11 @@ private fun ApiKeysPage(ctx: Context) {
     var osStatus by remember { mutableStateOf("") }
     var sdStatus by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    // T-210: MDBList key, own file and own buttons (never part of "ipvio_keys", the phone page or the backup)
+    MdbListApi.init(ctx)
+    var mdbKey by remember { mutableStateOf("") }
+    var mdbStatus by remember { mutableStateOf("") }
+    var mdbBusy by remember { mutableStateOf(false) }
     // Phone entry first: the button must be visible without scrolling (its QR block appears right below it)
     ApiKeysPhoneEntry(ctx) { got ->
         // Keep the keys the phone did not send, store the rest; "Speichern und prüfen" then checks them as usual
@@ -1913,6 +1918,26 @@ private fun ApiKeysPage(ctx: Context) {
     Hint("Kostenlos unter subdl.com > Konto > API. Im Player unter „Audio & Untertitel“ > „Untertitel online suchen“ werden beide Dienste gefragt.")
     if (sdStatus.isNotBlank()) Text(sdStatus, color = if (sdStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
 
+    // T-210 (B-206): MDBList key; saving or removing it does not change the TMDB or OMDb keys
+    SectionTitle("MDBList (weitere Wertungen)")
+    Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true)
+    Hint("Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.")
+    if (MdbListApi.hasKey && mdbStatus.isBlank()) Text("Ein MDBList-Schlüssel ist gespeichert.", color = Accent2, fontSize = 16.sp)
+    if (mdbStatus.isNotBlank()) Text(mdbStatus, color = if (mdbStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Always shown (a button that disappears loses the TV focus); an empty field saves nothing
+        PillButton(if (mdbBusy) "Bitte warten …" else "MDBList-Schlüssel speichern", icon = AIcon.Check) {
+            val typed = MdbListLogic.cleanKey(mdbKey)
+            if (mdbBusy || typed.isEmpty()) return@PillButton
+            if (!MdbListApi.saveKey(ctx, typed)) { mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."; return@PillButton }
+            // The field is emptied after saving, so the key is not shown as plain text
+            mdbKey = ""
+            mdbBusy = true
+            scope.launch { mdbStatus = MdbListApi.check(typed) ?: "Schlüssel gültig"; mdbBusy = false }
+        }
+        if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
+    }
+
     Hint("Die Schlüssel bleiben nur auf diesem Gerät. Nach dem Eintragen die App einmal neu starten, damit alle Bereiche die Infos laden. Intro- und Abspann-Zeiten kommen von TheIntroDB und brauchen keinen Schlüssel.")
     // Buttons last: text below the last focusable element was cut off at the bottom of the page
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1930,9 +1955,11 @@ private fun ApiKeysPage(ctx: Context) {
                 busy = false
             }
         }
-        if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty()) ConfirmPill("Schlüssel entfernen") {
+        if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty() || MdbListApi.hasKey) ConfirmPill("Schlüssel entfernen") {
             tmdb = ""; omdb = ""; tmdbStatus = ""; omdbStatus = ""; Config.save(ctx, "", "")
             osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
+            // T-210: "remove keys" also removes the MDBList key
+            mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)
         }
     }
 }

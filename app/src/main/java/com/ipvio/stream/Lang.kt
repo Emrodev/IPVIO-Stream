@@ -34,7 +34,7 @@ object Lang {
 
     private fun register() {
         val t0 = android.os.SystemClock.elapsedRealtime()
-        I18nCore.load(DictW, DictA, DictB, DictC, DictD, DictE, DictF, DictG, DictH, DictI, DictJ, DictK, DictL, DictM, DictN, DictO, DictP, DictEn1, DictEn2, DictEn3, DictEn4, DictPm, DictT051, DictT055, DictSport, DictT031, DictAudio, DictPhone, DictT070, DictT071, DictT078, DictT079, DictTrailer, DictT080, DictT081, DictT082, DictT083, DictT084, DictRel153, DictT106, DictT109, DictT160, DictLastMod, DictT153, DictT180)
+        I18nCore.load(DictW, DictA, DictB, DictC, DictD, DictE, DictF, DictG, DictH, DictI, DictJ, DictK, DictL, DictM, DictN, DictO, DictP, DictEn1, DictEn2, DictEn3, DictEn4, DictPm, DictT051, DictT055, DictSport, DictT031, DictAudio, DictPhone, DictT070, DictT071, DictT078, DictT079, DictTrailer, DictT080, DictT081, DictT082, DictT083, DictT084, DictRel153, DictT106, DictT109, DictT160, DictLastMod, DictT153, DictT180, DictMdbList)
         // UI loop texts (DictUi.kt): settings search, home block, live row, sidebar, player and settings names
         loadUiTexts()
         loadT151Texts()
@@ -78,6 +78,14 @@ object Lang {
         I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT180Zh)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT180Pt)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT180He)
+        // T-210 (MDBList ratings, DictMdbList.kt) columns for the other languages
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictMdbListNl)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictMdbListAr)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictMdbListPl)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictMdbListZh)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictMdbListPt)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictMdbListHe)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictMdbListUk)
         // 1.5.3: real translations of the texts added after 1.5.2 (the T-082 to T-084 rows only repeated the English text)
         for ((code, block) in listOf("tr" to DictRel153Tr, "bs" to DictRel153Bs, "hr" to DictRel153Hr, "sr" to DictRel153Sr, "es" to DictRel153Es, "fr" to DictRel153Fr,
             "it" to DictRel153It, "nl" to DictRel153Nl, "ar" to DictRel153Ar, "pl" to DictRel153Pl, "zh" to DictRel153Zh, "pt" to DictRel153Pt))
