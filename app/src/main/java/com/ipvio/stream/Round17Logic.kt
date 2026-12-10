@@ -45,6 +45,26 @@ object UpdateLogic {
         if (apk.startsWith("http://") || apk.startsWith("https://")) apk
         else base.substringBeforeLast('/', base) + "/" + apk.trimStart('/')
 
+    /** T-180: how far the hand-over to the system installer got. */
+    enum class InstallResult { STARTED, NEEDS_PERMISSION, LAUNCH_FAILED }
+
+    /** T-180: status text (German key, translated by the caller) for an install attempt. */
+    fun installStatus(r: InstallResult): String = when (r) {
+        InstallResult.STARTED -> "Installation gestartet"
+        InstallResult.NEEDS_PERMISSION -> "Erlaube der App einmal „Apps installieren“ und tippe dann erneut."
+        InstallResult.LAUNCH_FAILED -> "Der Installer konnte nicht geöffnet werden. Installiere das Update von Hand (siehe FAQ auf GitHub)."
+    }
+
+    /**
+     * T-180: result of an install attempt. [settingsOpened] is whether the unknown-sources settings page could be opened when the
+     * permission is missing; if even that fails, the user cannot fix it there, so the text says to install by hand.
+     */
+    fun installResult(canInstall: Boolean, launched: Boolean, settingsOpened: Boolean): InstallResult = when {
+        !canInstall -> if (settingsOpened) InstallResult.NEEDS_PERMISSION else InstallResult.LAUNCH_FAILED
+        launched -> InstallResult.STARTED
+        else -> InstallResult.LAUNCH_FAILED
+    }
+
     // ---- T-015: update.json, hash, version and signer checks (pure, tested in UpdateLogicTest) ----
 
     /** Parsed `update.json`. [sha256] is lower-case hex or null when the file has none. */

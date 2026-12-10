@@ -1235,6 +1235,15 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV, playlist in the database mode; settings > Diagnostics shows "Database mode"): 1. Find a series with at least 3 episodes through the search (not through Continue watching). Play episode 1 for about a minute, press Back: Home and the Series page show the series in Continue watching with the progress bar. 2. Play episode 1 to the end (or seek to the last minute and let it end), with "Next episode automatically" off, then press Back: the series is still in Continue watching and reads "Up next" with episode 2. 3. Same with auto-next on: episode 2 starts, press Back within 20 seconds: the series stays, "Up next" shows episode 2. 4. Restart the app: the entry is still there. 5. Finish the last episode of a short series: the entry is removed. 6. A playlist in the memory mode behaves as in step 2.
 - Status: not device tested.
 
+### B-184 Series: marking the resume episode as watched by hand offers the next one (T-183, issue #250)
+
+- Expected: when the episode that "Continue watching" points to is marked as watched by hand (episode menu, "Watched" for a season or for the whole series), the entry moves on to the next episode that is not watched yet ("Up next", no progress bar). If nothing unwatched follows, the entry is removed. Marking other episodes leaves the entry alone. A movie marked as watched is still removed.
+- Marker: `advanceResume(ctx, item, rk!!)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `fun nextUnseen(` in `app/src/main/java/com/ipvio/stream/ManualWatchedLogic.kt`
+- Marker: `fun advance(c: Context, itemId: String, next: Entry?)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps (**not device tested**): 1. Play episode 2 of a series for a minute, press Back: it is in Continue watching. 2. Open the series, mark episode 2 watched (long OK or menu key on the row): Home shows "Up next" with episode 3. 3. Mark the whole season watched: the entry points to the first episode of the next season. 4. Mark the whole series watched: the entry is gone. 5. Mark an episode other than the resume one: the entry does not change. 6. Do the same with a second series.
+- Status: not device tested.
+
 ### B-149 TV shows: sort "Last modified" puts series with new episodes first (T-159)
 
 - Expected: TV shows > Sort offers "Last modified" as the last choice; Movies do not offer it. With it, series whose provider `last_modified` date is newest come first; series without a date follow in the "recently added" order. Works for Xtream API playlists and for get.php lists (matched by name to the provider's series list), and in database mode. The other sort choices keep their positions and their stored values.
@@ -1445,6 +1454,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: 1. Update from an older version: the sidebar looks as before (no Archive). 2. Settings > Menu > show "Archiv": it appears before Settings. 3. Open it on a playlist with archive channels: channels, days and shows are listed; move through the channels (the right side follows), through the days with Left/Right on the day row, through the shows; the description changes. 4. OK on a show: the player opens on the channel and plays that show; Back returns to the Archive page. 5. A playlist without archive: the explanation is shown. 6. "TV guide" in the player still shows the archive hint as before. 7. Hide "Archiv" again: the sidebar is as before.
 - Status: not device tested. Unverified: a short live picture may show before the archive show starts.
 
+### B-185 Update install: the status text says what happened (T-180, issue #204)
+
+- Expected: after the download, the status line of the update (start dialog, bell, Settings > About) shows "Installation started" only when the system installer was opened; "Allow the app "Install apps" once, then try again." when the permission is missing (the unknown-sources settings page opens); "The installer could not be opened. Install the update by hand (see the FAQ on GitHub)." when neither the installer nor the settings page could be opened. The log (tag IPVIO-UPD) records `canRequestPackageInstalls`, the API level and the result. Download, SHA-256, signer checks and the installer intent are unchanged.
+- Marker: `fun installResult(canInstall: Boolean, launched: Boolean, settingsOpened: Boolean)` in `app/src/main/java/com/ipvio/stream/Round17Logic.kt`
+- Marker: `else status(UpdateLogic.installStatus(install(c, f)))` in `app/src/main/java/com/ipvio/stream/AppUpdate.kt`
+- Test steps (**not device tested**): 1. "Install unknown apps" off for IPVIO Stream, start an update: the settings page opens and the status asks to allow "Install apps". 2. Switch it on, start again: the installer opens and the update installs; playlists stay. 3. Press Back on the installer: the app returns to the screen it started from. 4. On a Mi Box (issue #204): note which of the three texts appears and read the IPVIO-UPD log lines.
+
 ### B-182 Detail page: the playback options button is translated (T-181, issue #284)
 
 - Expected: on the movie and series detail page the button that opens the playback options reads "Playback options" in English, and "Hide options" while it is open. In the other app languages it shows the translation, never the German source text. The dropdowns inside (Source, Quality) were already translated.
@@ -1460,7 +1476,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: 1. Set the app language (or the subtitle language) to Portuguese and enter a SubDL key. 2. Play a film that has Brazilian subtitles on SubDL and open the online subtitle search. 3. Brazilian Portuguese results are listed. 4. Repeat with English: results as before.
 - Status: not device tested. Unverified: the OpenSubtitles search does not ask for `pt-br` (not changed).
 
-### B-184 Stalker: box model on the phone pages; the log names the reason of a failed login (T-186, issue #75)
+### B-186 Stalker: box model on the phone pages; the log names the reason of a failed login (T-186, issue #75)
 
 - Expected: the phone page "or Stalker portal" (add) has a box model list (default MAG250); the edit page of a Stalker playlist shows the list with the saved model selected. The chosen model is stored as `#stb=<model>` like on the TV (MAG250 is not written, so existing logins keep their key). Editing and saving without touching the list keeps the model.
 - Expected: when a Stalker login fails, Settings > Diagnostics > Log has a line "Stalker login failed (<reason>), model <model>"; when the portal answers but sends no channels, "Stalker no channels (<reason>), model <model>". The reason is a code such as "HTTP 403" or "Authorization failed", never an address or MAC.
@@ -1469,7 +1485,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Phone page from the TV QR code: the Stalker form has a model list; pick MAG424, send; the TV shows "STB MAG424" in the add screen or the playlist edit. 2. Settings > Playlists > Edit with phone, open a Stalker playlist: the list shows its model; save unchanged, open it again: same model. 3. Add a Stalker login with a wrong MAC: Settings > Diagnostics > Log shows "Stalker login failed (…), model …" and no address.
 - Status: not device tested.
 
-### B-185 Choose TV guide: the picker shows which guide address a channel comes from (T-188, issue #103)
+### B-187 Choose TV guide: the picker shows which guide address a channel comes from (T-188, issue #103)
 
 - Expected: when Settings > Live TV has several guide addresses, "Choose TV guide …" (channel menu) shows under each guide channel its ID and the host of the address it was read from ("id · epg.example.com"). With one address, or a guide list stored before the update, only the ID shows. Only the host is shown, never the path or a token. Choosing, "Automatic" and "No TV guide" work as before.
 - Marker: `fun mixesSources(all: List<GuideChannel>): Boolean` in `app/src/main/java/com/ipvio/stream/EpgOverrideLogic.kt`
@@ -1477,7 +1493,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Settings > Live TV: enter two guide addresses from different hosts, "Save & load". 2. Hold OK on a channel > "Choose TV guide …": rows show "id · host" with both hosts in the list. 3. Pick a channel of the second host: the channel shows its programme after the reload. 4. Keep one address only and reload the guide: rows show the ID only. 5. Update from the previous version without a reload: the picker still opens and lists channels (no host yet), after the next guide download the hosts appear.
 - Status: not device tested.
 
-### B-186 Xtream series: the log says how many episodes arrived, or why the request failed (T-189, issue #104)
+### B-188 Xtream series: the log says how many episodes arrived, or why the request failed (T-189, issue #104)
 
 - Expected: when a series is opened and its episodes are read from the provider, Settings > Diagnostics > Log has one line "Series episodes: N in M season(s), file type mkv, mp4", or "Series episodes failed (HTTP 405)" (other reasons: "connection error", "not an object", "empty answer", "unreadable answer"). No ID, name or address in the line. The episodes themselves and their playback are unchanged.
 - Marker: `fun episodeNote(urls: List<String>, seasons: Int): String` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
@@ -1485,7 +1501,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Open an Xtream series (API playlist): the log shows the episodes line with a plausible count. 2. Switch the network off and open another series that was not opened yet: "Series episodes failed (connection error)" and the page "episodes could not be loaded". 3. Playback of an episode works as before.
 - Status: not device tested.
 
-### B-187 Series: a placeholder is never shown or played as an episode (T-189, issue #104)
+### B-189 Series: a placeholder is never shown or played as an episode (T-189, issue #104)
 
 - Expected: a series whose episodes were not loaded is never shown as "one season, one episode" and never reaches the player with its placeholder address (`….xtser`, answered 405 by providers). Opening it either loads the real episodes, or shows "The episodes could not be loaded. Check connection or access." with "Try again" (also in the database mode). Starting playback with a placeholder address does nothing but a toast with that text and a log line. Series with loaded episodes, movies and channels play as before.
 - Marker: `fun hasPlaceholder(i: Item): Boolean` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
@@ -1493,7 +1509,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, ideally with the reporter's provider): 1. Open a series of an Xtream API playlist (large list, database mode): the real seasons and episodes show, an episode plays. 2. Network off, open a series not opened before: the page "The episodes could not be loaded" with "Try again"; network on, "Try again": episodes show. 3. Series Continue watching from the home screen and the phone remote episode list still work. 4. Movies, channels and an M3U series play as before.
 - Status: not device tested.
 
-### B-188 Combine seasons: the log says how many provider series were joined (T-193, issue #151)
+### B-190 Combine seasons: the log says how many provider series were joined (T-193, issue #151)
 
 - Expected: with "Combine seasons" on, every playlist load that reads series writes one line to Settings > Diagnostics > Log: "Combine seasons: N provider series with a season marker joined". N = 0 although the playlist has series: the provider's series names have no season marker at the end ("Show S02", "Show - Staffel 2", "Show (Season 2)"), so nothing can be joined. The joining itself is unchanged.
 - Marker: `fun note(joined: Int): String` in `app/src/main/java/com/ipvio/stream/SeasonMergeLogic.kt`
@@ -1501,7 +1517,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Settings > Playlists > Series > "Combine seasons" on, reload an Xtream playlist: the log has the line with N > 0 when the provider splits seasons by name. 2. Switch it off and reload: no such line.
 - Status: not device tested.
 
-### B-189 Person page: titles that are not in the playlist take focus; smaller cards (T-196, issues #206 and #269)
+### B-191 Person page: titles that are not in the playlist take focus; smaller cards (T-196, issues #206 and #269)
 
 - Expected: on the person page, Filmography tab, every card can be reached with the D-pad, including the dimmed cards marked "Not in the playlist". A focused card of that kind gets the white frame and becomes brighter; OK does nothing (it is not playable). The cursor moves past them to the titles behind them and the grid scrolls on. The cards are smaller: four per row on a 960 dp wide TV screen (before three). Titles that are in the playlist open as before.
 - Marker: `private val FILMO_CARD_MIN = 100.dp` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
@@ -1509,7 +1525,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, TV with D-pad): 1. Open a title, pick an actor with titles that are not in the playlist, Filmography tab. 2. Move down through the grid: the cursor stops on each dimmed card and goes on to the cards behind. 3. OK on a dimmed card: nothing happens. 4. OK on a playlist card: the title opens. 5. Compare the number of cards per row with the earlier build (4 instead of 3 at 960 dp). 6. Check the phone/tablet layout and a Fire TV stick.
 - Status: not device tested.
 
-### B-190 Live TV: a fixed start channel (T-198, issue #210)
+### B-192 Live TV: a fixed start channel (T-198, issue #210)
 
 - Expected: menu key (or hold OK) on a channel offers "Als Startsender festlegen" (English "Set as start channel"); on the chosen channel the entry reads "Startsender entfernen". Settings > General, under "Play last channel at start", shows the chosen channel with a button to remove it, or a hint how to choose one. With a start channel chosen, the app starts on that channel every time, also when a movie or series ran last and whatever "Play last channel at start" says (decision of 10 Dec 2026). Without a choice nothing changes (last channel as before, the movie/series resume setting as before). A chosen channel that is no longer in the list is ignored (the last channel is used).
 - Marker: `object StartChannelLogic` in `app/src/main/java/com/ipvio/stream/StartChannelLogic.kt`
@@ -1517,7 +1533,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Hold OK on channel A in Live TV > "Set as start channel"; Settings shows A. 3. Watch channel B, close the app, start it: A plays. 4. Watch a movie, close, start: A plays. 5. "Remove start channel": the app starts on the last channel again. 6. With "Play last channel at start" off, A still plays (the start channel does not depend on it). 7. New texts are not translated yet.
 - Status: not device tested.
 
-### B-191 Metadata: a description in another region of the app language is used before English (T-199, issue #211)
+### B-193 Metadata: a description in another region of the app language is used before English (T-199, issue #211)
 
 - Expected: with a TMDB key and an app language other than English, when TMDB has no description for the exact language and region (for Arabic "ar-SA"), the app asks the title's translations and uses a description of any other region of the same language (for example ar-AE, ar-EG) before it falls back to English. Titles that have the exact text are unchanged; titles with no text in the language still show English. Applies to movies and series (not to single episodes).
 - Marker: `object TranslationPickLogic` in `app/src/main/java/com/ipvio/stream/TranslationPickLogic.kt`
@@ -1525,7 +1541,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, needs a TMDB key): 1. App language Arabic, TMDB key set. 2. Open movies and series that showed an English description before: those with an Arabic text in any region now show it. 3. Switch the app to German and to English: unchanged. 4. Titles already opened before the update keep their stored text until their stored data is refreshed.
 - Status: not device tested.
 
-### B-192 Metadata: a year at the end of a series or movie name is tried as a second search (T-200, issue #218)
+### B-194 Metadata: a year at the end of a series or movie name is tried as a second search (T-200, issue #218)
 
 - Expected: a title such as "Tulsa King 2022" or "Tulsa King (2022)" that finds nothing at TMDB is searched again without the year (the year narrows a series search with `first_air_date_year`, a movie search with `year`). Titles that find something at the first try are unchanged, also titles that really end in a number ("Wonder Woman 1984", "Blade Runner 2049", "Apollo 13"). The match check (`sameTitle`) accepts the name without the year.
 - Marker: `fun trailingYear(title: String): Pair<String, Int>?` in `app/src/main/java/com/ipvio/stream/MatchLogic.kt`
@@ -1533,7 +1549,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, needs a TMDB key): 1. A playlist with a series named "Tulsa King 2022": before, no poster or description; now both. 2. A series without a year and a film that really ends in a number show as before.
 - Status: not device tested.
 
-### B-193 Playlists: subscription end of an Xtream login (T-201, issue #286)
+### B-195 Playlists: subscription end of an Xtream login (T-201, issue #286)
 
 - Expected: in Settings > Playlists, a playlist that is an Xtream login shows one more line under its name: "Abo bis <date> (noch <n> Tage)" (English "Subscription until <date> (<n> days left)"), "Abo abgelaufen (<date>)" in red when it has ended or the provider's status is expired, disabled or banned, or "Abo ohne Ablaufdatum" when the provider names no end date and the status is active. No line when the provider sends no user information or does not answer. M3U and Stalker playlists show nothing new. The page asks the provider once (a small request, as at login) and keeps the answer for 10 minutes in memory; nothing is stored.
 - Marker: `object XtreamExpiryLogic` in `app/src/main/java/com/ipvio/stream/XtreamExpiryLogic.kt`
@@ -1541,14 +1557,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Settings > Playlists with an Xtream login: the line shows the end date and the days left; compare with the provider's website. 2. An M3U playlist: no line. 3. Offline: no line, no error. 4. New texts are not translated yet.
 - Status: not device tested.
 
-### B-194 Player: a movie or episode that ends returns to its page (T-203, issue #224)
+### B-196 Player: a movie or episode that ends returns to its page (T-203, issue #224)
 
 - Expected: when a movie or an episode ends and no next episode is started automatically (a movie, the last episode, "next episode" off, or the next-episode card was dismissed), the player closes like the Back key does and the movie or series page (or the screen it was started from) shows. The progress is saved as for Back. With "next episode" on and another episode following, it plays on as before. Live TV and the live archive are unchanged (archive continues with the next show or returns to live).
 - Marker: `// #224: a movie or an episode that ended with nothing to play next` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): 1. Play a short movie to the end (seek to the last seconds): the movie page shows, no black frame. 2. The last episode of a series: the series page shows. 3. An episode with "Next episode automatically" on: the next one starts. 4. With it off: the series page shows after the episode. 5. Continue watching: the finished title is marked as watched as with Back. 6. A live channel and an archive show behave as before.
 - Status: not device tested.
 
-### B-195 Player: aspect modes "16:9" and "Original size" (T-204, issue #285)
+### B-197 Player: aspect modes "16:9" and "Original size" (T-204, issue #285)
 
 - Expected: the picture format list of the player (and the default format in Settings) has two more entries at the end: "16:9" (the largest 16:9 area, centred, bars where the screen is wider or taller; the picture is stretched into it) and "Original size" (the picture at its own pixel size, centred, never enlarged; a larger picture is reduced to fit). The earlier entries keep their positions, so a saved choice keeps its meaning. Before the video size is known, both fill the screen.
 - Marker: `fun box169(w: Int, h: Int): Pair<Int, Int>` in `app/src/main/java/com/ipvio/stream/AspectLogic.kt`
@@ -1556,7 +1572,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Play a channel or film, open Picture format, pick "16:9": on a 16:9 TV it looks like Stretch; on a 21:9 or 16:10 screen the area keeps 16:9. 2. Pick "Original size" on an SD channel (720 x 576): the picture is small and centred, not scaled up. 3. On a 4K file: reduced to fit the screen. 4. The older formats and the saved default work as before. 5. New text "Originalgröße" is not translated yet.
 - Status: not device tested.
 
-### B-196 Google Drive: daily automatic backup (T-205, issue #279)
+### B-198 Google Drive: daily automatic backup (T-205, issue #279)
 
 - Expected: Settings > Storage > Google Drive (when connected) has the switch "Täglich automatisch sichern" (English "Back up automatically every day"), off by default. When on, the app uploads the same backup as "Back up to Drive now" once a day in the background, only on a connection that is not metered (Wi-Fi or LAN). Playlists and API keys are included only when a sync password is saved (as for the button). A failed upload because of the network is tried again twice; any other failure is shown under the switch ("Last automatic backup failed: …"). "Last backup from this device" shows the time of the last upload, manual or automatic. Disconnecting from Google or switching it off ends the automatic backup. Nothing is uploaded without the switch.
 - Marker: `class DriveBackupWorker` in `app/src/main/java/com/ipvio/stream/DriveAutoBackup.kt`
@@ -1564,7 +1580,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Connect Google Drive, switch the automatic backup on: "Last backup from this device" is unchanged at once. 2. After about a day (or with the WorkManager test tools / `adb shell cmd jobscheduler run`), the time of the last backup moves and the file in the Drive folder is newer. 3. Switch off: no more uploads. 4. Cellular-only device: no upload. 5. Sign out and in again with an unreachable network: the failure shows under the switch. 6. New texts are not translated yet.
 - Status: not device tested.
 
-### B-197 Recordings: copy to Google Drive (T-206, issue #280)
+### B-199 Recordings: copy to Google Drive (T-206, issue #280)
 
 - Expected: with Google Drive connected, Settings > Live TV > Recordings has the switch "Aufnahmen in Google Drive kopieren" (English "Copy recordings to Google Drive"), off by default. When on, a finished recording (no error) is uploaded to the Drive folder "IPVIO Stream Sync" in the background, only on Wi-Fi or LAN. Each finished recording in the list also has "In Drive kopieren" (copy now). While it uploads the row shows the percent, afterwards "In Drive". The recording always stays on the device and is never deleted by this feature; "Löschen" deletes only the local file. A failed upload is tried again twice after a network failure, otherwise the reason shows under the switch. Without a Drive connection nothing about Drive shows.
 - Marker: `class DriveRecUploadWorker` in `app/src/main/java/com/ipvio/stream/DriveRecUpload.kt`
@@ -1572,7 +1588,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Connect Drive, switch the copy on, record a short show (a few minutes) to its end: the row shows a percent and then "In Drive"; the file is in the folder in Drive and plays there. 2. Switch it off, record again: no upload; "In Drive kopieren" copies it by hand. 3. Large file (over 1 GB): the upload runs in pieces without a crash; with the network off in the middle it starts again from the beginning at the next try. 4. "Löschen" removes only the local file. 5. The recording info file gets one more key `drive`; old recordings still list and play. 6. New texts are not translated yet.
 - Status: not device tested.
 
-### B-198 Subtitle search: OpenSubtitles also asks for Brazilian Portuguese (T-197, issue #208)
+### B-200 Subtitle search: OpenSubtitles also asks for Brazilian Portuguese (T-197, issue #208)
 
 - Expected: when Portuguese is a wanted language, the OpenSubtitles search asks for "pt-br" and "pt-pt" instead of "pt". If that request fails or finds nothing, the app asks again with the plain codes, so Portuguese search can never be worse than before. Results in Brazilian or Portugal Portuguese both count as Portuguese (they rank as "pt"). Other languages, SubDL (B-183) and the order of the parameters are unchanged.
 - Marker: `fun osLanguages(langs: List<String>, regional: Boolean = true): String` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`

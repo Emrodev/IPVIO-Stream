@@ -13,7 +13,7 @@ Issue #210: besides "start on the last channel", the user can choose one channel
 - `General.kt`: `startChannel` and `setStartChannel`; new key `start_channel` in the existing general settings file (additive; no key renamed; the file is part of the backup as before).
 - `MainActivity.kt`: the start block uses the chosen channel first (only with `resumeLive` on and nothing playing).
 - `LiveTab.kt` (`ChannelMenu`): the menu entry. `SettingsHub.kt`: the line with the chosen channel and its button.
-- Test `StartChannelLogicTest`; register B-190; CHANGELOG.
+- Test `StartChannelLogicTest`; register B-192; CHANGELOG.
 
 ## Not changed
 `resumeVod` and the last-channel logic, the sidebar start page, protected preference names. The chosen channel is stored by item id; a provider that changes ids loses the choice (the last channel is then used).
@@ -27,7 +27,7 @@ New German keys: "Als Startsender festlegen", "Startsender entfernen", "Startsen
 - Not compiled; the Compose parts (menu, settings) are device-only.
 
 ## Tests
-JVM: `StartChannelLogicTest` (3 tests), not run (no Gradle). Device steps in B-190.
+JVM: `StartChannelLogicTest` (3 tests), not run (no Gradle). Device steps in B-192.
 
 ## Status
 implemented, not compiled, not device tested.

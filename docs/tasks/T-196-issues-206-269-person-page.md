@@ -10,7 +10,7 @@
 ## Changes
 - `CastUi.kt`: `MissingCard` is focusable (`onFocusChanged` + `clickable { }`), shows the white focus frame (`DS.PictureFocusBorder`, `DS.FocusFill`, as `PosterCard`), scales like a focused card and is brighter while focused. OK does nothing.
 - `CastUi.kt`: grid cell minimum 100 dp instead of 150 dp (`FILMO_CARD_MIN`).
-- `docs/BEHAVIOUR-REGISTER.md` B-189, `CHANGELOG.md`.
+- `docs/BEHAVIOUR-REGISTER.md` B-191, `CHANGELOG.md`.
 
 ## Not changed
 - The cards of the Overview tab and other rows (`Modifier.width(150.dp)`), `PosterCard`, the focus request of the first card, the filter chips. Playlist titles open as before.
@@ -26,7 +26,7 @@
 - `clickable { }` makes the card a button for accessibility; it has no action.
 
 ## Tests
-No JVM test: Compose UI and focus (device-only behaviour, CLAUDE.md section 17). `ui-check.sh`: no new raw colours or radii. `behaviour-check.sh`: see report. Device test steps in B-189.
+No JVM test: Compose UI and focus (device-only behaviour, CLAUDE.md section 17). `ui-check.sh`: no new raw colours or radii. `behaviour-check.sh`: see report. Device test steps in B-191.
 
 ## Status
 implemented, not compiled, not device tested.

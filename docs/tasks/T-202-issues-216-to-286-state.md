@@ -6,8 +6,8 @@ Done in one pass at the maintainer's request ("go through everything alone, reca
 
 | Issue | State | Where | Note |
 |---|---|---|---|
-| #210 fixed start channel | **two implementations** | `claude/issue-210` (T-164, B-156) and this branch (T-198, B-190) | same file names (`StartChannelLogic.kt`, its test) clash on merge; take one |
-| #211 Arabic texts | an earlier session wrote "already on dev (ar-SA requested), no change"; this branch adds a region fallback (T-199, B-191) | this branch | the region fallback is a different, additional step |
+| #210 fixed start channel | **two implementations** | `claude/issue-210` (T-164, B-156) and this branch (T-198, B-192) | same file names (`StartChannelLogic.kt`, its test) clash on merge; take one |
+| #211 Arabic texts | an earlier session wrote "already on dev (ar-SA requested), no change"; this branch adds a region fallback (T-199, B-193) | this branch | the region fallback is a different, additional step |
 | #216 guide category order | fixed, not compiled | `claude/issue-216` c75ee24 (T-165, B-157) | nothing redone |
 | #217 playlist re-read at start | analysis, needs the diagnostics log | `claude/issue-217` (T-166) | candidate causes A (mode "every start" by design), B (stored list never used), C (database mode) |
 | #219 "Recently added" row | analysis, decision A/B/C needed | `claude/issue-219` (T-167) | |

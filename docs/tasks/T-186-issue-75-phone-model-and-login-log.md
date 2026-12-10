@@ -9,7 +9,7 @@ Two points from the comments on issue #75 (reporter, 3 Dec 2026): the model choi
 - `StalkerModelLogic.kt`: new `failNote(model, why, what)`.
 - `StalkerApi.kt`: `Diag.note(...)` before the two Stalker errors "login refused" and "no channels", with the portal's short reason and the model. No behaviour of the requests changes.
 - Tests: `StalkerModelLogicTest` (diagnostics line, option list, phone form to stored address).
-- `docs/BEHAVIOUR-REGISTER.md` B-184, `CHANGELOG.md`.
+- `docs/BEHAVIOUR-REGISTER.md` B-186, `CHANGELOG.md`.
 
 ## Not changed
 - Headers and profile values (`UA`, `ver`, `image_version`, `hw_version`, `api_signature`), timezone: still open, see T-185. Needs real values per model.
@@ -25,7 +25,7 @@ Two points from the comments on issue #75 (reporter, 3 Dec 2026): the model choi
 - Phone page texts: the add page uses its German/English helper `t(...)`; the new aria label has both.
 
 ## Documentation
-`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` B-184.
+`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` B-186.
 
 ## Test results
 - JVM tests: not run (no Gradle here). CI or the maintainer must run `StalkerModelLogicTest`.

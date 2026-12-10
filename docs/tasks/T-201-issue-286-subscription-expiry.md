@@ -11,7 +11,7 @@ The reporter wants, in the Playlist section for Xtream logins: the end date, the
 - `XtreamExpiryLogic.kt` (new, pure): `parse`, `state` (UNKNOWN, UNLIMITED, ACTIVE, EXPIRED), `daysLeft`, an in-memory `Cache` (10 minutes).
 - `XtreamApi.expiry(a)`: one small request, null on any error.
 - `SettingsHub.kt` (`PlaylistPage`): the extra line under the playlist name (red when expired).
-- Tests `XtreamExpiryLogicTest` (6), register B-193, CHANGELOG.
+- Tests `XtreamExpiryLogicTest` (6), register B-195, CHANGELOG.
 
 ## Not changed
 No stored data and no key. Not shown on the home screen or in the playlist edit window. The provider is asked once per 10 minutes at most per list while the page is open (the same kind of request the app already sends at every load).
@@ -25,7 +25,7 @@ No stored data and no key. Not shown on the home screen or in the playlist edit 
 - Compose in a loop (`produceState` per row): not compiled, device check needed.
 
 ## Tests
-JVM `XtreamExpiryLogicTest`: not run (no Gradle). Device steps in B-193.
+JVM `XtreamExpiryLogicTest`: not run (no Gradle). Device steps in B-195.
 
 ## Status
 implemented, not compiled, not device tested.

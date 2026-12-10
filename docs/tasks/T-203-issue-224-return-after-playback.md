@@ -8,7 +8,7 @@ Always, no new switch. Reason: staying on a frozen last frame has no use; the ne
 
 ## Change
 - `PlayerScreen.kt` (`onEnded`): after the archive and next-episode branches, a movie or episode (`!cur.live`) that ended with nothing to play next calls `onBack()` (the same exit the Back key uses). `endGuard` still prevents a second call. Protected player file: one added branch, no change to retry, buffering or live code.
-- Register B-194, CHANGELOG.
+- Register B-196, CHANGELOG.
 
 ## Not changed
 Live channels (they reconnect), archive playback (next show or back to live), the next-episode card and its timing, auto-skip of the outro.

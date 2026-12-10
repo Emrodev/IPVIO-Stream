@@ -15,7 +15,7 @@ Wish: choose Google Drive as the place where recordings are saved, with a backgr
 - `DriveRecUpload.kt` (new): the worker and a progress map for the list.
 - `Recorder.kt`: `RecFile.uploaded`, `markUploaded`, the automatic queueing when a recording ended without an error.
 - `LiveSettingsUi.kt`: the switch, the error line, the per-recording button and the state text.
-- Register B-197, CHANGELOG.
+- Register B-199, CHANGELOG.
 
 ## Not changed
 How recordings are made, played or deleted; the backup, the live sync and the other Drive files.

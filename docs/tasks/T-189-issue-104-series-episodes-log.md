@@ -24,13 +24,13 @@ Never hand a placeholder address (`.xtser`) to the player: where an episode is p
 - `XtreamLogic.kt`: `isPlaceholderUrl`, `hasPlaceholder` (first episode only, cheap).
 - `LazySeries.kt`: `isStub` also covers a placeholder the login cannot be read from; `load` returns null (page "episodes could not be loaded", with retry) instead of the placeholder, for the database branch and the plain branch; a diagnostics line says so.
 - `MainActivity.kt` `start`: a placeholder address is never started (toast with the existing text "Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen.", already translated; log line). `PlayerScreen.kt` is not touched.
-- Test: `Round21Test.placeholderIsNeverTreatedAsAnEpisode`. Register B-187.
+- Test: `Round21Test.placeholderIsNeverTreatedAsAnEpisode`. Register B-189.
 - Still unknown: why the placeholder was reached in the reporter's case. The log lines of this task will say.
 
 ## Changes
 - `XtreamLogic.kt`: `episodeNote` (count, seasons, file types) and `episodeFailNote`.
 - `XtreamApi.kt`: `walkEpisodes` keeps a short reason (`HTTP <code>`, "connection error", "not an object", "empty answer", "unreadable answer"); `episodeList` writes the diagnostics line with `Diag.note`.
-- `XtreamLogicTest`: two tests. `docs/BEHAVIOUR-REGISTER.md` B-186, `CHANGELOG.md`.
+- `XtreamLogicTest`: two tests. `docs/BEHAVIOUR-REGISTER.md` B-188, `CHANGELOG.md`.
 
 ## Not changed
 Playback core (`PlayerScreen.kt`), retry rules, headers, how episodes are read and built.

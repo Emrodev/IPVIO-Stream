@@ -5,7 +5,7 @@
 ### Part 2, aspect modes "16:9" and "Original size": implemented now
 Small, no new dependency, no stored format change: the names are one list (`General.ASPECT_NAMES`) and the saved value is the position, so the two new entries go at the end (as the reporter proposed) and keep saved choices valid.
 - `General.kt`: two names at the end. `AspectLogic.kt`: `box169`, `original` (pure). `PlayerScreen.kt`: the two modes in the layout `when` next to 4:3, the pixel size of the video from `onVideoSizeChanged`, resize mode FILL for the two (like 4:3). The player file is protected: the change is additive, no retry, buffering or live code touched.
-- Tests in `AspectLogicTest` (2), register B-195, CHANGELOG.
+- Tests in `AspectLogicTest` (2), register B-197, CHANGELOG.
 
 ### Part 1, "Continue watching" in Watch Next: accept the offered pull request, not done here
 Reasons for not building it in this pass: it adds the dependency `androidx.tvprovider`, manifest entries and a permission for the TV provider, and publishes titles to a device-wide row that everyone in the room sees (CLAUDE.md section 6: dependency and a visible effect on users). The reporter has offered a pull request and says the code reads the same data as the in-app row.

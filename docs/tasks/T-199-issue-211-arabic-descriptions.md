@@ -11,7 +11,7 @@ The reporter has Arabic as app language and a TMDB key; most movie and series de
 ## Change
 - `TranslationPickLogic.kt` (new, pure): `overview(json, lang, region)`: from TMDB's `translations` answer, the text of the exact region if it has one, otherwise the first text of any region of the language.
 - `Meta.kt` (`extended`): when the overview is empty and the app language is not English, one more request `…/{movie|tv}/{id}/translations`; the English fallback only follows if that gives nothing. One extra request per title, only in the case that showed English before.
-- Test `TranslationPickLogicTest` (4), register B-191, CHANGELOG.
+- Test `TranslationPickLogicTest` (4), register B-193, CHANGELOG.
 
 ## Not changed
 - The language of the first request, the cache keys, posters, trailers, episode descriptions (`Meta.kt` season fallback), titles and the genres.
@@ -23,7 +23,7 @@ The reporter has Arabic as app language and a TMDB key; most movie and series de
 - An additional request per title may count against the TMDB rate limit when many titles lack text.
 
 ## Tests
-JVM `TranslationPickLogicTest`: not run (no Gradle). Device steps in B-191.
+JVM `TranslationPickLogicTest`: not run (no Gradle). Device steps in B-193.
 
 ## Status
 implemented, not compiled, not device tested. #211 stays open until the reporter tries it.

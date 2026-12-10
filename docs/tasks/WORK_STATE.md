@@ -1,3 +1,12 @@
+## UPDATE 2026-12-10 - issue #250 follow-up, task T-183
+
+Branch `claude/fix-250-series-continue-watching` (from `dev`), no PR. T-153 fixed the player path; this fixes marking the resume episode as watched by hand, which removed the entry. Files: `ManualWatchedLogic.kt`, `ManualWatchedLogicTest.kt` (7 tests, not run), `Store.kt` (`WatchStore.advance`), `DetailScreen.kt`, B-184, CHANGELOG, `docs/tasks/T-183-manual-watched-offers-next-episode.md`. Not run: Gradle, tests, device. Open: device test of B-146 and B-184.
+## UPDATE 2026-12-10 - T-180 issue #204 analysed (Mi Box update does not complete)
+
+- Done: read-only analysis, task file `docs/tasks/T-180-issue-204-update-does-not-complete-mi-box.md`. No code changed, nothing committed, no PR, issue untouched.
+- Finding: install path is `ACTION_VIEW` via FileProvider, result never awaited; Back is a normal cancel; signing matches the published key. Likely the unknown-sources settings page is what the reporter sees (`canRequestPackageInstalls()` false); unverified.
+- Open: data from the reporter (version, Mi Box model, Android version, screen photo); maintainer decides plan A or B. Not run: Gradle, JUnit, device.
+
 ## UPDATE 2026-12-09 (6) - T-168 live preview removed, picked-up row stays in view
 
 - Done: `HomeLive.kt` and its hook removed (maintainer request), B-162 removed from the register; `BlockRow` scrolls the page with a picked-up row. Branch `claude/remove-home-live-follow`. Not run: Gradle, JUnit, device.
@@ -1236,4 +1245,4 @@ Option A implemented: `DetailScreen.kt` sets `FocusScrollMode.off` for the embed
 
 ## HANDOFF 2026-12-10 - issue pass on `claude/issue-68-release-provenance`
 
-Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, release blockers, reply drafts). Branch from `dev` at `470c8d6`, 33 commits, T-184 to T-207, B-184 to B-198. Not compiled, no tests run, no device test. No PR, no comment, nothing closed. Next step: Gradle build and tests, device tests of B-184 to B-198, translations, merge into `dev` (resolve CHANGELOG and register conflicts), then the replies to the reporters.
+Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, release blockers, reply drafts). Branch from `dev` at `470c8d6`, 33 commits, T-184 to T-207, B-186 to B-200. Not compiled, no tests run, no device test. No PR, no comment, nothing closed. Next step: Gradle build and tests, device tests of B-186 to B-200, translations, merge into `dev` (resolve CHANGELOG and register conflicts), then the replies to the reporters.

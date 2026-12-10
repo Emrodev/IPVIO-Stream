@@ -16,7 +16,7 @@ Read all comments, check the code, and make the next report decisive. One diagno
 
 ## Change
 - `M3uParser.lastSeasonJoins` (counted in the parser), `SeasonMergeLogic.note`, and one `Diag.note` after the parse in `PlaylistStore.kt` when the option is on: "Combine seasons: N provider series with a season marker joined". N = 0 means the pattern is the problem. The joining and all stored data are untouched.
-- Test: `SeasonMergeLogicTest.diagnosticsLine_namesTheCountOnly`. Register B-188, CHANGELOG.
+- Test: `SeasonMergeLogicTest.diagnosticsLine_namesTheCountOnly`. Register B-190, CHANGELOG.
 
 ## Next step (needs the maintainer)
 Ask the reporter (draft, not posted), in plain words: "After updating, reload the playlist, open Settings > Diagnostics and paste the report here (it has a line 'Combine seasons: …'). Please also type two or three series names exactly as they show in the list for one show with several seasons, for example the name of season 1 and season 2 (no address, no login). The screenshots cannot be opened on our side." With real names, the pattern in `SeasonMergeLogic` can be extended (add the missing word or form) and covered by a test.

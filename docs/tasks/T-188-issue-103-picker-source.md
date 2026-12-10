@@ -9,7 +9,7 @@ Closes the one open point of issues #103 and #246 found in T-187: with several g
 - `Epg.kt`: `parse` gets the source host of the file being read and puts it on each new guide channel.
 - `EpgPicker.kt`: the second row line shows "id · host" only when the list mixes several hosts.
 - Tests (`EpgOverrideLogicTest`): round trip with the source, a hand-written version 2 file, `hostOf`, `subLine`/`mixesSources`.
-- `docs/BEHAVIOUR-REGISTER.md` B-185, `CHANGELOG.md`.
+- `docs/BEHAVIOUR-REGISTER.md` B-187, `CHANGELOG.md`.
 
 ## Not changed
 - Storage formats of user data: `ipvio_epg`, `ipvio_epgmap` and the backup are untouched. Only a cache file gets a new version (rebuilt from the network, old version still readable).
@@ -26,7 +26,7 @@ Closes the one open point of issues #103 and #246 found in T-187: with several g
 - A host that is long is cut by the single-line ellipsis.
 
 ## Documentation
-`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` B-185.
+`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` B-187.
 
 ## Test results
 - JVM tests: not run (no Gradle, no Kotlin compiler here). CI or the maintainer must run `EpgOverrideLogicTest`.

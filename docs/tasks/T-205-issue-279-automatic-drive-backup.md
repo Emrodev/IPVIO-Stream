@@ -20,7 +20,7 @@ The maintainer asked for decisions (10 Dec 2026). The issue lists open questions
 - `DriveAutoBackup.kt` (new): `DriveBackupWorker` (CoroutineWorker) and `DriveAutoBackup.apply` (schedules or cancels the job; called at start next to `Updater.apply` and after the switch).
 - `DriveSync.kt`: `autoBackup`, `setAutoBackup`, `autoError`, `setAutoError` in the existing device-only file `ipvio_drive` (new keys `auto`, `auto_err`; nothing renamed; the file is not in the backup).
 - `DriveLogic.kt`: `autoRetry` and `AUTO_MAX_TRIES`. Test `DriveLogicTest.autoBackupRetriesOnly…`.
-- `DriveUi.kt`: the switch and the error line. Register B-196, CHANGELOG.
+- `DriveUi.kt`: the switch and the error line. Register B-198, CHANGELOG.
 
 ## Texts not translated yet
 "Täglich automatisch sichern", its description, "Last automatic backup failed: …" (the last is English text as the neighbouring Drive lines).
