@@ -70,6 +70,13 @@ object SubSearchLogic {
         return "$OS_API/subtitles?" + p.entries.joinToString("&") { it.key + "=" + enc(it.value) }
     }
 
+    /**
+     * SubDL language codes for the wanted ISO 639-1 [langs]. SubDL lists Portuguese twice: "PT" (Portugal) and
+     * "BR_PT" (Brazil), so "pt" asks for both. [sdLang] maps both answers back to "pt". Other codes are only uppercased.
+     */
+    fun sdLanguages(langs: List<String>): String =
+        langs.flatMap { if (it == "pt") listOf("PT", "BR_PT") else listOf(it.uppercase()) }.distinct().joinToString(",")
+
     fun sdSearchUrl(q: Query, key: String): String {
         val sb = StringBuilder(SD_API).append("?api_key=").append(enc(cleanKey(key)))
         if (q.tmdbId > 0) sb.append("&tmdb_id=").append(q.tmdbId) else {
@@ -78,7 +85,7 @@ object SubSearchLogic {
         }
         sb.append("&type=").append(if (q.isEpisode) "tv" else "movie")
         if (q.isEpisode) sb.append("&season_number=").append(q.season).append("&episode_number=").append(q.episode)
-        sb.append("&languages=").append(enc(q.langs.joinToString(",") { it.uppercase() })).append("&subs_per_page=30")
+        sb.append("&languages=").append(enc(sdLanguages(q.langs))).append("&subs_per_page=30")
         return sb.toString()
     }
 
