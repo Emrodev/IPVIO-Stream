@@ -54,6 +54,9 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         if (ok == false) throw PlaylistError("Zugang abgelehnt. Benutzername, Passwort oder Abo prüfen.")
     }
 
+    /** #286: the subscription end of the login (one small request); null = the provider gave no user_info or did not answer. */
+    fun expiry(a: XtreamLogic.Acct): XtreamExpiryLogic.Expiry? = try { XtreamExpiryLogic.parse(text(XtreamLogic.api(a))) } catch (e: Exception) { null }
+
     /** Names of the live categories (small request), to check a list from get.php for completeness. Empty on error. */
     fun liveCategoryNames(a: XtreamLogic.Acct): Collection<String> = categories(a, "get_live_categories").values
 

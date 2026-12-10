@@ -1532,3 +1532,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `MatchLogic.trailingYear(MatchLogic.searchTitle(i.title))` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Test steps (**not device tested**, needs a TMDB key): 1. A playlist with a series named "Tulsa King 2022": before, no poster or description; now both. 2. A series without a year and a film that really ends in a number show as before.
 - Status: not device tested.
+
+### B-193 Playlists: subscription end of an Xtream login (T-201, issue #286)
+
+- Expected: in Settings > Playlists, a playlist that is an Xtream login shows one more line under its name: "Abo bis <date> (noch <n> Tage)" (English "Subscription until <date> (<n> days left)"), "Abo abgelaufen (<date>)" in red when it has ended or the provider's status is expired, disabled or banned, or "Abo ohne Ablaufdatum" when the provider names no end date and the status is active. No line when the provider sends no user information or does not answer. M3U and Stalker playlists show nothing new. The page asks the provider once (a small request, as at login) and keeps the answer for 10 minutes in memory; nothing is stored.
+- Marker: `object XtreamExpiryLogic` in `app/src/main/java/com/ipvio/stream/XtreamExpiryLogic.kt`
+- Marker: `XtreamExpiryLogic.Cache.get(pl.url)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**): 1. Settings > Playlists with an Xtream login: the line shows the end date and the days left; compare with the provider's website. 2. An M3U playlist: no line. 3. Offline: no line, no error. 4. New texts are not translated yet.
+- Status: not device tested.
