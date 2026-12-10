@@ -672,6 +672,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 val nx = archNext
                 if (nx != null) playArchive(ch, nx) else backToLive()
             } else if (!cur.live && hasNext && AppSettings.autoNext && !nextDismissed) playEpisode(epList[epIdx + 1])
+            // #224: a movie or an episode that ended with nothing to play next: back to the page it was started from (as Back does)
+            else if (!cur.live) onBack()
         }
     })
 

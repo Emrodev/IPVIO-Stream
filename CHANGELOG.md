@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Player (T-203, B-194, issue #224): when a movie or an episode ends and nothing plays next, the player closes and the movie or series page shows (as with Back), instead of staying on the last frame. Progress is saved as before. With "next episode" on, the next one still starts. Not compiled or device tested
 - Issues #216 to #286 (T-202): documentation only. The task file lists the state of each open issue, which earlier branches already cover it, and the decisions that are needed. No change in the app
 - Playlists (T-201, B-193, issue #286): an Xtream playlist in Settings > Playlists shows when its subscription ends and how many days are left, or that it has expired (read from the provider's login answer; nothing is stored). Nothing new for M3U and Stalker. New texts are not translated yet. Not compiled or device tested
 - Movie and series info (T-200, B-192, issue #218): a title with a year at the end ("Tulsa King 2022") that finds nothing at TMDB is searched again without the year, so poster and description appear. Titles that find something at the first try are unchanged. Not compiled or device tested

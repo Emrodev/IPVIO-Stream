@@ -1540,3 +1540,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `XtreamExpiryLogic.Cache.get(pl.url)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): 1. Settings > Playlists with an Xtream login: the line shows the end date and the days left; compare with the provider's website. 2. An M3U playlist: no line. 3. Offline: no line, no error. 4. New texts are not translated yet.
 - Status: not device tested.
+
+### B-194 Player: a movie or episode that ends returns to its page (T-203, issue #224)
+
+- Expected: when a movie or an episode ends and no next episode is started automatically (a movie, the last episode, "next episode" off, or the next-episode card was dismissed), the player closes like the Back key does and the movie or series page (or the screen it was started from) shows. The progress is saved as for Back. With "next episode" on and another episode following, it plays on as before. Live TV and the live archive are unchanged (archive continues with the next show or returns to live).
+- Marker: `// #224: a movie or an episode that ended with nothing to play next` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): 1. Play a short movie to the end (seek to the last seconds): the movie page shows, no black frame. 2. The last episode of a series: the series page shows. 3. An episode with "Next episode automatically" on: the next one starts. 4. With it off: the series page shows after the episode. 5. Continue watching: the finished title is marked as watched as with Back. 6. A live channel and an archive show behave as before.
+- Status: not device tested.
