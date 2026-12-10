@@ -92,10 +92,11 @@ fun DetailScreen(
     showActions: Boolean = true
 ) {
     val ctx = LocalContext.current
-    // Full detail page of a movie or series: no focus centring, the page does not jump while moving (see SmoothSpec)
+    // Detail page of a movie or series, also when embedded in the category list: no focus centring, the page does not
+    // jump while moving (see SmoothSpec). Embedded, the list above moves only as far as needed (issue #241, T-161)
     DisposableEffect(embedded) {
-        if (!embedded) FocusScrollMode.off = true
-        onDispose { if (!embedded) FocusScrollMode.off = false }
+        FocusScrollMode.off = true
+        onDispose { FocusScrollMode.off = false }
     }
     var tryNo by remember(item.id) { mutableIntStateOf(0) }
     // Cinema preview without buttons (info only) does not need the episodes
@@ -503,7 +504,7 @@ private fun DetailScreenFull(
                         if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (!trailerVisible) HeroMetaLine(item, meta, dots = false)
-                        // T-153 (B-147): extra ratings from MDBList (only with a key; nothing on failure)
+                        // T-153 (B-205): extra ratings from MDBList (only with a key; nothing on failure)
                         if (!trailerVisible && showActions && item.kind != Kind.LIVE) MdbListLine(meta)
                         // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
                         if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
@@ -604,7 +605,8 @@ private fun DetailScreenFull(
                                 fun dropResume(keys: Collection<Long>) {
                                     if (resume == null) return
                                     val rk = resumeSE?.let { ResumeLogic.key(it.first, it.second) }
-                                    if (item.kind != Kind.SERIES || rk in keys) WatchStore.remove(ctx, item.id)
+                                    if (item.kind != Kind.SERIES) WatchStore.remove(ctx, item.id)
+                                    else if (rk in keys) advanceResume(ctx, item, rk!!)
                                 }
                                 if (item.kind == Kind.SERIES) {
                                     val seasonKeys = eps.map { ResumeLogic.key(it.season, it.num) }
@@ -808,7 +810,7 @@ private fun DetailScreenFull(
                                         val k = ResumeLogic.key(ep.season, ep.num)
                                         val seen = progress[k]?.done == true
                                         EpProgress.mark(ctx, item.id, listOf(k), !seen)
-                                        if (!seen && resumeSE?.let { ResumeLogic.key(it.first, it.second) } == k) WatchStore.remove(ctx, item.id)
+                                        if (!seen && resume != null && resumeSE?.let { ResumeLogic.key(it.first, it.second) } == k) advanceResume(ctx, item, k)
                                         progVer++
                                     }
                                     , dlState = DownloadStore.progress[DownloadLogic.keyFor(episodeDownloadItem(item, ep))],
@@ -940,7 +942,24 @@ private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, m
 }
 
 /**
- * T-153 (B-147): one line with the MDBList ratings that OMDb does not show (Metacritic, Letterboxd, Trakt ...), below the
+ * T-183 (issue #250): the resume episode [rk] was marked as watched by hand. "Continue watching" moves on to the next episode
+ * that is not watched yet (as when the player finishes an episode); without one, the entry is removed.
+ */
+private fun advanceResume(ctx: Context, item: Item, rk: Long) {
+    val eps = item.episodes.sortedWith(compareBy({ it.season }, { it.num }))
+    val seen = EpProgress.of(ctx, item.id).filterValues { it.done }.keys
+    val nk = ManualWatchedLogic.nextUnseen(eps.map { ResumeLogic.key(it.season, it.num) }, rk, seen)
+    val nx = nk?.let { k -> eps.firstOrNull { ResumeLogic.key(it.season, it.num) == k } }
+    val next = nx?.let {
+        val pref = VariantPref.get(ctx, item.id)
+        Entry(item.id, item.title + " S" + it.season + "E" + it.num, pickVariant(it, pref.first, pref.second, pref.third, PlaybackPrefs.cap(ctx)).url,
+            0L, 0L, System.currentTimeMillis(), it.season, it.num, true)
+    }
+    WatchStore.advance(ctx, item.id, next)
+}
+
+/**
+ * T-153 (B-205): one line with the MDBList ratings that OMDb does not show (Metacritic, Letterboxd, Trakt ...), below the
  * meta line. Nothing is shown without a key, without an ID, while loading or when the call fails (no spinner, no error).
  */
 @Composable

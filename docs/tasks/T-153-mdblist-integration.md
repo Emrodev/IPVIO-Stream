@@ -1,7 +1,7 @@
 # T-153 – MDBList integration (ratings and lists)
 
 Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is still waiting for approval.
-Task ID T-153 and behaviour IDs B-146 and up are the next free numbers in `docs/tasks/WORK_STATE.md`; verify on `dev` before use (two open PRs already claimed T-151 and T-152).
+Task ID T-153 and behaviour IDs B-204 and up are the next free numbers in `docs/tasks/WORK_STATE.md`; verify on `dev` before use (two open PRs already claimed T-151 and T-152).
 
 ## Goal
 
@@ -31,7 +31,7 @@ Out of scope for this task: MDBList sync endpoints (watchlist, history, collecti
 | `SettingsHub.kt` | Key entry and an on/off switch | Visible feature |
 | `Secrets.kt` (use only, no change to its code) | Store the key encrypted | Section 10 |
 | `Dict*.kt` | New UI texts in all languages (English column is the key source; German per section 4) | Section 4 and existing translation rules |
-| `docs/BEHAVIOUR-REGISTER.md` | New entries B-146 and up | Section 7a |
+| `docs/BEHAVIOUR-REGISTER.md` | New entries B-204 and up | Section 7a |
 | `CHANGELOG.md` | Line under Unreleased | Section 7 |
 | `docs/FEATURES.md`, `docs/IPTV.md` | Short description | Section 13 |
 
@@ -94,7 +94,7 @@ After approval: phase A, one step per commit, with the JVM test and the register
 3. **Entry:** section "MDBList (more ratings)" on Settings > API keys with a masked field and its own buttons "Save MDBList key" and "Remove MDBList key". They do not call `Config.save` or `Config.saveSubs`. The existing "Remove keys" button also removes the MDBList key. The main "Save and check" button does not touch the MDBList key.
 4. **Cache:** one file per title in `cacheDir/mdblist/`, name prefix `mdbl_` (e.g. `mdbl_imdb_movie_tt0111161.txt`), text format `v1`. Success is used for 7 days; an HTTP failure or unreadable answer is stored as a negative entry for 1 hour; a network exception stores nothing. Saving or removing the key empties the cache.
 5. **Failures:** every failure returns an empty list; the detail line is simply not drawn (no spinner, no error text). A 401/403 or 429 answer pauses all MDBList calls for 1 hour (in memory), so a wrong key or the daily limit does not use up more requests. The key never goes into logs; the `Diag` line has the HTTP status only.
-6. **Texts:** 7 new rows in `DictT153.kt` (translation key, English, Turkish, Bosnian, Croatian, Serbian, Spanish, French, Italian; columns for Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew), registered in `Lang.kt`. Drafted by the assistant, **not reviewed by native speakers** (all languages except English). Reused existing texts (English labels): "Please wait …", "Key valid", "Key invalid", "Error {#0}", "No connection to the server.", "Remove keys".
+6. **Texts:** 7 new rows in `DictMdbList.kt` (translation key, English, Turkish, Bosnian, Croatian, Serbian, Spanish, French, Italian; columns for Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew, Ukrainian), registered in `Lang.kt`. Drafted by the assistant, **not reviewed by native speakers** (all languages except English). Reused existing texts (English labels): "Please wait …", "Key valid", "Key invalid", "Error {#0}", "No connection to the server.", "Remove keys".
 
 ### Request
 
@@ -116,9 +116,9 @@ After approval: phase A, one step per commit, with the JVM test and the register
 | `MdbListApi.kt` (new) | Key storage with `Secrets`, cache files, OkHttp call (`Net.base`), settings check |
 | `DetailScreen.kt` | `MdbListLine` below the meta line (only with buttons shown, not for Live TV) |
 | `SettingsHub.kt` | MDBList section on the API keys page; "Remove keys" also removes the MDBList key |
-| `DictT153.kt` (new), `Lang.kt` | New texts in all languages |
+| `DictMdbList.kt` (new), `Lang.kt` | New texts in all languages |
 | `MdbListLogicTest.kt` (new) | 25 JVM tests |
-| `docs/BEHAVIOUR-REGISTER.md` | B-146, B-147 |
+| `docs/BEHAVIOUR-REGISTER.md` | B-204, B-205 (B-146 and B-147 were taken on `dev`) |
 | `CHANGELOG.md`, `docs/FEATURES.md`, `docs/TESTING.md` (T40) | Documentation |
 
 ### Test results
