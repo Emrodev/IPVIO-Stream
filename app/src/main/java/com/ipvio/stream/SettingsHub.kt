@@ -1937,6 +1937,8 @@ private fun ApiKeysPage(ctx: Context) {
         }
         if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
     }
+    // T-210 (B-208): MDBList lists as categories in Movies and Series (only with a key)
+    if (MdbListApi.hasKey) MdbListListsSection(ctx)
 
     Hint("Die Schlüssel bleiben nur auf diesem Gerät. Nach dem Eintragen die App einmal neu starten, damit alle Bereiche die Infos laden. Intro- und Abspann-Zeiten kommen von TheIntroDB und brauchen keinen Schlüssel.")
     // Buttons last: text below the last focusable element was cut off at the bottom of the page
@@ -1960,6 +1962,47 @@ private fun ApiKeysPage(ctx: Context) {
             osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
             // T-210: "remove keys" also removes the MDBList key
             mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)
+        }
+    }
+}
+
+/**
+ * T-210 (B-208): MDBList lists on the API keys page. Each list becomes a category "MDBList · <name>" in Movies and Series.
+ * The list references are device-wide and not backed up ([MdbListLists]).
+ */
+@Composable
+private fun MdbListListsSection(ctx: Context) {
+    val scope = rememberCoroutineScope()
+    var input by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    var adding by remember { mutableStateOf(false) }
+    val refs = remember(MdbListLists.version) { MdbListLists.refs(ctx) }
+    SectionTitle("MDBList-Listen")
+    Field(input, { input = it; msg = "" }, "Listenadresse oder Listen-ID")
+    Hint("Adresse einer öffentlichen Liste von mdblist.com (z. B. mdblist.com/lists/name/liste) oder ihre Nummer. Jede Liste erscheint unter Filme und Serien als Kategorie „MDBList · Name“ mit den Titeln, die in deiner Playlist sind. Bis zu 10 Listen, Aktualisierung einmal am Tag.")
+    // One state per list (key), so a removal does not hand the "confirm" state to the next row
+    for (r in refs) androidx.compose.runtime.key(r.key) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(raw = true, text = MdbListListsLogic.categoryTitle(r), color = Tok.TextHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false))
+            ConfirmPill("Liste entfernen") { MdbListLists.remove(ctx, r); msg = "" }
+        }
+    }
+    val shown = msg.ifBlank { MdbListLists.status }
+    if (shown.isNotBlank()) Text(shown, color = if (shown == "Liste hinzugefügt" || shown == "Listen aktualisiert") Accent2 else DS.Warning, fontSize = 16.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Always shown (a button that disappears loses the TV focus); an empty field does nothing
+        PillButton(if (adding) "Bitte warten …" else "Liste hinzufügen", icon = AIcon.Plus) {
+            if (adding || input.isBlank()) return@PillButton
+            adding = true
+            scope.launch {
+                msg = MdbListLists.add(ctx, input)
+                if (msg == "Liste hinzugefügt") input = ""
+                adding = false
+            }
+        }
+        if (refs.isNotEmpty()) PillButton(if (MdbListLists.running) "Bitte warten …" else "Listen jetzt aktualisieren", icon = AIcon.Refresh) {
+            if (!MdbListLists.running) { msg = ""; MdbListLists.refreshAsync(ctx) }
         }
     }
 }

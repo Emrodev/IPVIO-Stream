@@ -326,7 +326,11 @@ private fun AppContent() {
     // Waits 12 s (T-096, before 8 s) and a calm moment, so the first screens and the playlist refresh get the CPU and the network first.
     val traktReady = searchList.isNotEmpty() && !PlaylistStore.loading
     LaunchedEffect(traktReady) {
-        if (traktReady) { kotlinx.coroutines.delay(StartupLogic.TRAKT_DELAY_MS); Calm.await(); runCatching { TraktSync.autoSync(ctx) } }
+        if (traktReady) {
+            kotlinx.coroutines.delay(StartupLogic.TRAKT_DELAY_MS); Calm.await(); runCatching { TraktSync.autoSync(ctx) }
+            // T-210: MDBList lists, at most once a day (same wait; nothing happens without lists or a key)
+            runCatching { MdbListLists.autoRefresh(ctx) }
+        }
     }
     // New app version on GitHub? Check silently once a day; a find appears in the bell at the top right.
     LaunchedEffect(Unit) {

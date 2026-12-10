@@ -1,6 +1,6 @@
 # T-210 – MDBList integration (ratings and lists)
 
-Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is planned below and waits for approval.
+Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is implemented on branch `feature/T-210-mdblist-phase-b`, not compiled with Gradle, not device tested.
 Task ID T-210 (renamed from T-153, which `dev` already uses for two other tasks; the branch names still say T-153). Behaviour IDs B-206 and B-207.
 
 ## Goal
@@ -132,9 +132,9 @@ After approval: phase A, one step per commit, with the JVM test and the register
 
 8. Settings > API keys: enter TMDB and OMDb keys, then save and remove the MDBList key → the TMDB and OMDb fields and their stored keys are unchanged. Press "Remove keys" → all keys, MDBList included, are gone.
 
-## Phase B – plan: MDBList lists as a browse source (2026-12-10, waiting for approval)
+## Phase B – plan: MDBList lists as a browse source (2026-12-10, approved)
 
-Status: **plan only, no code changed.** Branch `feature/T-210-mdblist-phase-b` (from the phase A branch, PR #299 not merged yet).
+Status: **approved by the maintainer on 2026-12-10 with the proposals below (start now, list references device-wide and not backed up, any list by address or ID, refresh every 24 hours); implemented, see "Phase B – implementation".** Branch `feature/T-210-mdblist-phase-b` (from the phase A branch, PR #299 not merged yet).
 
 Precondition from the phase split above: phase B starts "only after phase A is tested on device". Phase A is green in CI (unit tests and debug build) but **not device tested**. The maintainer decides whether to wait.
 
@@ -199,3 +199,41 @@ Not touched: `PlayerScreen.kt`, playlist sources, EPG, `Backup.kt` (if the list 
 5. Remove the list → its category disappears. Remove the MDBList key → all MDBList categories disappear.
 6. Backup → the file contains no MDBList key; the list references are not in it (if device-wide).
 7. Database mode playlist → same results as in-memory mode.
+
+## Phase B – implementation (2026-12-10)
+
+### Decisions (maintainer, 2026-12-10)
+
+1. Start now, before the phase A device test.
+2. List references device-wide in `ipvio_mdblist` (key `lists`), not per profile, not in backups. `Backup.kt` and `Profiles.kt` unchanged.
+3. Any public list by address (`mdblist.com/lists/<user>/<list>` or `<user>/<list>`) or numeric MDBList list ID (`/lists/{id}`). External lists (`/external/lists/…`) and "my lists" are not supported.
+4. Automatic refresh at most every 24 hours, plus "Refresh lists now".
+
+### What was built
+
+- `MdbListListsLogic.kt` (new, pure; a separate file instead of growing `MdbListLogic.kt`): address parser (letters, digits, `.`, `_`, `-` only; nothing else reaches the URL), info and items URLs (`limit=1000`, cursor percent-encoded), list name parser, items to `ListImportLogic.Row` (movies, then shows; `mediatype` decides; year 1870 to 2100), paging (`next_cursor` at the top level or in `pagination`; `has_more = false` ends it; at most 5 pages = 5,000 titles per list), hit IDs in list order, stored references (JSON, invalid entries dropped, max. 10), add checks, category title, daily refresh rule.
+- `MdbListLists.kt` (new): add (one list info call, then the items of that list), remove, clear all, automatic and manual refresh in the background. Matching with `DbMatch.hits` in the database mode, otherwise `ListImportLogic.hitsChunks`, as the Trakt sync does. A list whose call fails keeps its last titles; a wrong key (401/403) or the limit (429) pauses all MDBList calls for 1 hour (shared with phase A). The time of the last complete refresh is stored per profile (`MDBList|@sync` in `ipvio_importedlists`). The `Diag` lines carry counts and HTTP status only, never the key or list addresses.
+- `ListImportApply.kt` (`ImportedLists`): `allIds()` and `groups()` add the MDBList lists after the existing sources; new `setList`, `removeList`, `listSyncMs`, `setListSyncMs`. Existing keys and categories unchanged.
+- `MdbListApi.kt`: `clearKey()` also removes the lists (`MdbListLists.clearAll`); new internal helpers `currentKey`, `paused`, `pauseFor`, `get` shared with the lists.
+- `SettingsHub.kt`: `MdbListListsSection` below the MDBList key buttons, only with a key.
+- `MainActivity.kt`: `MdbListLists.autoRefresh` right after the Trakt auto sync (same wait and calm moment).
+- `DictMdbList.kt`: 13 new texts in all 16 languages (drafted by the assistant, not reviewed by native speakers). Reused: "Please wait …", "Key invalid", "Error {#0}", "No connection to the server.", "Load a playlist first, then sync." (English labels).
+
+### Unverified
+
+- The place of `next_cursor` (top level or in `pagination`) and `has_more`; both are read. Without a cursor only the first 1,000 titles are read.
+- The list info answer for a numeric ID of a non-MDBList (external) list; such IDs are expected to give 404 ("The list was not found.").
+- No real call was made (no key here).
+
+### Known limits
+
+- Removing a list or the key removes the stored titles only in the active profile; other profiles stop showing the category at once (the list reference is gone), their stored IDs stay unused in their file.
+- The category name is the list name as MDBList sends it (not translated).
+- A list added while a refresh runs gets its titles with the next refresh.
+
+### Test results
+
+- `MdbListListsLogicTest` 14/14 and `MdbListLogicTest` 25/25 with kotlinc 2.0.21, JUnit 4.13.2, org.json 20250517 on the JVM (with a scratch stub of `Item` and `Kind` for this run only, not committed). Not Gradle.
+- Syntax check of `SettingsHub.kt`, `MainActivity.kt`, `ListImportApply.kt`, `MdbListApi.kt` (before and after) plus the new files with kotlinc: all new messages come from the missing Android, Compose and OkHttp classes; no syntax error.
+- Not run: Gradle build, `testDebugUnitTest`, Lint, device test, a real API call.
+

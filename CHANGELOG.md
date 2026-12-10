@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- MDBList lists (T-210 phase B, B-208): with an MDBList key, Settings > API keys > "MDBList lists" lets you add up to 10 public MDBList lists by address or ID. Each one appears in Movies and Series as a category "MDBList · <name>" with the titles of the list that are in your playlist (matched by title and year), refreshed once a day or with "Refresh lists now". The list addresses stay on the device and are not in backups. Not compiled or device tested
 - Detail screen: optional extra ratings from MDBList (Metacritic, Letterboxd, Trakt) with your own free MDBList key (Settings > API keys > "MDBList (more ratings)"). IMDb and Rotten Tomatoes still come from OMDb and are not shown twice. The key is stored encrypted on the device only, is not part of backups or the phone page, and "Remove keys" also removes it. Without a key nothing changes (T-210 phase A, B-206, B-207). Not compiled or device tested
 - Categories (issue #225, B-205): a search button at the start of the pill row opens the search, like the header search of the other screens. Not compiled or device tested
 - App language Ukrainian (B-203): "Українська" is added as the last app language. Almost all app texts are translated (2,361 of 2,383); the few remaining texts show English. Not compiled or device tested

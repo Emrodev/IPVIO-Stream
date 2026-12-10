@@ -1656,3 +1656,17 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `const val CACHE_MS = 7L * 24 * 60 * 60 * 1000` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
 - Test steps: see `docs/tasks/T-210-mdblist-integration.md` (phase A, steps 2 to 5 and 7).
 - Status: not device tested. JVM tests `MdbListLogicTest` 25/25 run with kotlinc 2.0.21 (not Gradle).
+
+### B-208 MDBList lists as categories in Movies and Series (T-210 phase B)
+
+- Expected: with an MDBList key, Settings > API keys shows "MDBList lists" with a field "List address or list ID", "Add list" and, when lists exist, one row per list with "Remove list" and the button "Refresh lists now". A public list address (`mdblist.com/lists/<user>/<list>`, `<user>/<list>`) or a numeric list ID is checked with one call; an unknown list shows "The list was not found.", anything else "This is not an MDBList list address."; at most 10 lists. Each list becomes a category "MDBList · <name>" in Movies and in Series with the titles of the list that are in the playlist (matched by title and year, as the list import), after the Letterboxd, Trakt and MyAnimeList categories. The lists refresh at most once a day after the start-up wait; a failed refresh keeps the last titles. Removing a list removes its category; removing the MDBList key removes all lists. The list references are stored device-wide in `ipvio_mdblist` (not in backups); the matched title IDs are in `ipvio_importedlists` under new keys `MDBList|…` (in backups); existing keys there are unchanged.
+- Marker: `const val KEY_PREFIX = "MDBList|"` in `app/src/main/java/com/ipvio/stream/MdbListListsLogic.kt`
+- Marker: `const val MAX_LISTS = 10` in `app/src/main/java/com/ipvio/stream/MdbListListsLogic.kt`
+- Marker: `for (r in MdbListLists.refs(c)) out.addAll(listIds(c, MdbListListsLogic.storeKey(r)))` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `if (l.isNotEmpty()) out[MdbListListsLogic.categoryTitle(r)] = l` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `runCatching { MdbListLists.autoRefresh(ctx) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (MdbListApi.hasKey) MdbListListsSection(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `MdbListLists.clearAll(c)` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
+- Test steps: see `docs/tasks/T-210-mdblist-integration.md` (phase B test steps).
+- Status: not device tested. JVM tests `MdbListListsLogicTest` 14/14 run with kotlinc 2.0.21 (not Gradle).
+

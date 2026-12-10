@@ -67,11 +67,33 @@ object MdbListApi {
         return true
     }
 
-    /** Removes the key and the cached ratings. Does not touch the TMDB or OMDb keys. */
+    /** Removes the key and the cached ratings. Does not touch the TMDB or OMDb keys. T-210: also removes the MDBList lists. */
     fun clearKey(c: Context) {
         prefs(c).edit().remove(KEY).commit()
         key = null; hasKey = false; inited = true; pausedUntil = 0L
         clearCache(c)
+        MdbListLists.clearAll(c)
+    }
+
+    // ---- T-210 phase B: shared by [MdbListLists] ----
+
+    /** The decrypted key ("" = none). Never logged. */
+    internal fun currentKey(c: Context): String { init(c); return if (hasKey) loadKey(c) else "" }
+
+    /** True while calls are paused after a wrong key or the daily limit. */
+    internal fun paused(nowMs: Long): Boolean = nowMs < pausedUntil
+
+    /** Pauses all calls for [MdbListLogic.NEGATIVE_MS] when [o] is a wrong key or the limit. */
+    internal fun pauseFor(o: MdbListLogic.Outcome, nowMs: Long) {
+        if (MdbListLogic.pausesAll(o)) pausedUntil = nowMs + MdbListLogic.NEGATIVE_MS
+    }
+
+    /** One GET (blocking, call on IO): HTTP status and body (body only on success). null = no connection. */
+    internal fun get(url: String): Pair<Int, String>? = try {
+        Net.base.newCall(Request.Builder().url(url).header("User-Agent", "IPVIO Stream/" + BuildConfig.VERSION_NAME).build())
+            .execute().use { r -> r.code to (if (r.isSuccessful) r.body?.string().orEmpty() else "") }
+    } catch (e: Exception) {
+        null
     }
 
     private fun cacheDir(c: Context) = File(c.applicationContext.cacheDir, CACHE_DIR)
