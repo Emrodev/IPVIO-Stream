@@ -1,3 +1,9 @@
+## UPDATE 2026-12-10 - T-180 issue #204 analysed (Mi Box update does not complete)
+
+- Done: read-only analysis, task file `docs/tasks/T-180-issue-204-update-does-not-complete-mi-box.md`. No code changed, nothing committed, no PR, issue untouched.
+- Finding: install path is `ACTION_VIEW` via FileProvider, result never awaited; Back is a normal cancel; signing matches the published key. Likely the unknown-sources settings page is what the reporter sees (`canRequestPackageInstalls()` false); unverified.
+- Open: data from the reporter (version, Mi Box model, Android version, screen photo); maintainer decides plan A or B. Not run: Gradle, JUnit, device.
+
 ## UPDATE 2026-12-09 (6) - T-168 live preview removed, picked-up row stays in view
 
 - Done: `HomeLive.kt` and its hook removed (maintainer request), B-162 removed from the register; `BlockRow` scrolls the page with a picked-up row. Branch `claude/remove-home-live-follow`. Not run: Gradle, JUnit, device.
