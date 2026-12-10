@@ -1146,6 +1146,16 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Settings: switch the app language to English; search "trailer": the labels read in English, the page name too. 2. Switch to Turkish or Arabic: the same search shows the translated labels. 3. German: unchanged.
 - Status: not device tested. The translations were written by the assistant and need a native speaker's review (queue D3). Remaining German in the app is outside this change.
 
+### B-201 Clock and end time on the picture: own switch, corner and style each (T-208)
+
+- Expected: with the controls hidden, the clock (own settings) and the end time (own settings: switch, corner, opacity, size, background; default bottom right) show on the picture, each only when its switch is on. In the same corner they stack in one column, clock first. The control-bar line "Endet um" is unchanged.
+- Marker: `fun BoxScope.POverlays(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `fun stacked(` in `app/src/main/java/com/ipvio/stream/ClockLayoutLogic.kt`
+- Marker: `14 -> openPanel(Panel.ENDOV, Panel.MENU)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `"endov_on"` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: see `docs/tasks/T-208-end-time-on-picture.md`, device test steps 1–10.
+- Status: implemented, not compiled, **not device tested**.
+
 ### B-144 Score alerts can be muted per game and per team (T-151, issue #130)
 
 - Expected: on the Sports Hub game page, the alert pill for this game (text: alerts on or off for this game) switches the alerts of that game on or off. For each favourite team in the game, the pill for that team (text: alerts on or off for the team) switches that team's alerts on or off. A muted game or team gets no "Dein Team spielt gleich", "Dein Team spielt jetzt" or "Punkte!" alert. The mini score window and the score overlay are not affected. Settings > Sports Hub lists muted teams and games in its section "muted" (see the code marker); switching an entry on turns its alerts back on. The global alerts switch still turns all alerts off. Existing settings are kept.
@@ -1596,7 +1606,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, needs an OpenSubtitles key): 1. App language Portuguese: Player > Subtitles search for a film that has Brazilian subtitles on OpenSubtitles: Brazilian results appear. 2. A film with Portugal subtitles only: they still appear. 3. English or German app language: results as before.
 - Status: not device tested.
 
-### B-201 Sidebar: the open width fits the longest entry (issue #283)
+### B-202 Sidebar: the open width fits the longest entry (issue #283)
 
 - Expected: the expanded sidebar (on focus, or always with text) is as wide as its longest entry needs, instead of a fixed width. The width is measured from the entry labels in bold, the widest case, so no label is cut. The menu entries that are hidden or reordered do not change the width. Content on the left, right or top keeps its margin for the bar.
 - Marker: `fun openWidthDp(longestLabelDp: Float, k: Float): Float` in `app/src/main/java/com/ipvio/stream/SidebarWidthLogic.kt`

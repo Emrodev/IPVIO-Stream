@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Sidebar (T-209, B-201, issue #283): the open sidebar is as wide as its longest entry, measured from the labels, instead of a fixed width. Hidden or reordered entries do not change the width. Not compiled or device tested
+- End time on the picture (T-208, B-201): "Endet um" can be shown in a corner while the controls are hidden, with its own switch, corner, opacity, size and background box (default bottom right). The clock keeps its own settings; both can be on together and stack in one column when they share a corner. Not compiled or device tested
+
+- Sidebar (T-209, B-202, issue #283): the open sidebar is as wide as its longest entry, measured from the labels, instead of a fixed width. Hidden or reordered entries do not change the width. Not compiled or device tested
 - Translations (T-208): the texts of the start channel, the subscription end, the new picture format "Original size", the daily Google Drive backup and the copy of recordings to Drive (15 texts) are now translated into all app languages. Not yet checked by native speakers
 - Subtitles (T-197, B-200, issue #208): the OpenSubtitles search also asks for Brazilian Portuguese when Portuguese is wanted; if that finds nothing or fails, it asks again the old way. Not compiled or device tested
 - Remote shortcuts (T-207, issue #240): plan and decisions only. The colour keys already have a binding system; the plan extends it (long OK, number keys, more actions). No change in the app

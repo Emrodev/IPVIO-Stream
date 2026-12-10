@@ -118,7 +118,7 @@ private const val STALKER_NO_ADDRESS = "Das Portal hat keine Abspiel-Adresse gel
 
 private val SLEEP_MIN = listOf(0, 15, 30, 45, 60, 90, 120)
 
-private enum class Panel { NONE, TRACKS, SUBSEARCH, SUBSTYLE, QUALITY, SPEED, ASPECT, MENU, STEP, EPISODES, SLEEP, ARCHIVE, CLOCK, SUBDELAY, AVDELAY }
+private enum class Panel { NONE, TRACKS, SUBSEARCH, SUBSTYLE, QUALITY, SPEED, ASPECT, MENU, STEP, EPISODES, SLEEP, ARCHIVE, CLOCK, ENDOV, SUBDELAY, AVDELAY }
 
 private class Flash(val icon: PIcon?, val text: String?)
 
@@ -1438,7 +1438,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             )
         }
 
-        if (AppSettings.clockOn && !controls && panel == Panel.NONE) PClock()
+        if ((AppSettings.clockOn || AppSettings.endOverlayOn) && !controls && panel == Panel.NONE) POverlays(posNow, durNow) { SPEEDS[speedIdx] }
         if (techOn) PTechOverlay(player)
 
         // ---------------------------------------------------------------- Skip & next episode
@@ -1914,6 +1914,35 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     }
                 }
 
+                Panel.ENDOV -> PSimplePanel(440.dp, "Endzeit im Bild", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
+                    val poss = listOf("Oben rechts", "Oben links", "Unten rechts", "Unten links")
+                    val sizes = listOf("Klein", "Mittel", "Groß")
+                    val ops = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100)
+                    Column(verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
+                        PPanelRow("Anzeigen", false, Modifier.focusRequester(panelFocus), trailing = if (AppSettings.endOverlayOn) "An" else "Aus", chevron = true) {
+                            AppSettings.setEndOverlay(ctx, !AppSettings.endOverlayOn, AppSettings.endOverlayPos, AppSettings.endOverlayOpacity, AppSettings.endOverlaySize)
+                        }
+                        PPanelRow("Ort", false, trailing = poss[AppSettings.endOverlayPos], chevron = true) {
+                            AppSettings.setEndOverlay(ctx, AppSettings.endOverlayOn, (AppSettings.endOverlayPos + 1) % 4, AppSettings.endOverlayOpacity, AppSettings.endOverlaySize)
+                        }
+                        PPanelRow("Schrift: Deckkraft", false, trailing = "${AppSettings.endOverlayOpacity} %", chevron = true) {
+                            val i = ops.indexOf(AppSettings.endOverlayOpacity).let { if (it < 0) 5 else it }
+                            AppSettings.setEndOverlay(ctx, AppSettings.endOverlayOn, AppSettings.endOverlayPos, ops[(i + 1) % ops.size], AppSettings.endOverlaySize)
+                        }
+                        PPanelRow("Größe", false, trailing = sizes[AppSettings.endOverlaySize], chevron = true) {
+                            AppSettings.setEndOverlay(ctx, AppSettings.endOverlayOn, AppSettings.endOverlayPos, AppSettings.endOverlayOpacity, (AppSettings.endOverlaySize + 1) % 3)
+                        }
+                        PPanelRow("Hintergrund", false, trailing = if (AppSettings.endOverlayBg) "An" else "Aus", chevron = true) {
+                            AppSettings.setEndOverlayBg(ctx, !AppSettings.endOverlayBg, AppSettings.endOverlayBgOpacity)
+                        }
+                        if (AppSettings.endOverlayBg) PPanelRow("Hintergrund: Deckkraft", false, trailing = "${AppSettings.endOverlayBgOpacity} %", chevron = true) {
+                            val i = ops.indexOf(AppSettings.endOverlayBgOpacity).let { if (it < 0) 1 else it }
+                            AppSettings.setEndOverlayBg(ctx, true, ops[(i + 1) % ops.size])
+                        }
+                        Text("Gilt nur, wenn die Steuerleiste zu ist. Eigene Einstellungen, unabhängig von der Uhr.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+
                 Panel.SUBDELAY -> PSimplePanel(440.dp, "Untertitel-Verzögerung", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
                     SyncRows(PlayerSync.subMs, 100, 1000, panelFocus, "Später", "Früher",
                         "Gilt nur für diesen Titel. Später = der Text erscheint später.") { PlayerSync.setSub(it) }
@@ -1954,6 +1983,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         if (epList.size > 1) add(MenuEntry(13, "Abspann überspringen", if (AppSettings.autoSkipOutro) "An" else "Aus", false))
                         add(MenuEntry(6, "Endzeit anzeigen", if (AppSettings.showEndTime) "An" else "Aus", false))
                         add(MenuEntry(10, "Uhrzeit im Bild", if (AppSettings.clockOn) "An" else "Aus", true))
+                        add(MenuEntry(14, "Endzeit im Bild", if (AppSettings.endOverlayOn) "An" else "Aus", true))
                         add(MenuEntry(11, "Technik-Info", if (techOn) "An" else "Aus", false))
                                         add(MenuEntry(8, "Sleep-Timer", if (sleepIdx == 0) "Aus" else SLEEP_MIN[sleepIdx].toString() + " min", true))
                         if (cur.live && lastChId != null) add(MenuEntry(9, "Letzter Kanal", null, false))
@@ -1976,6 +2006,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                     4 -> openPanel(Panel.ASPECT, Panel.MENU)
                                     8 -> openPanel(Panel.SLEEP, Panel.MENU)
                                     10 -> openPanel(Panel.CLOCK, Panel.MENU)
+                                    14 -> openPanel(Panel.ENDOV, Panel.MENU)
                                     30 -> openPanel(Panel.SUBDELAY, Panel.MENU)
                                     31 -> openPanel(Panel.AVDELAY, Panel.MENU)
                                     11 -> techOn = !techOn
