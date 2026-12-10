@@ -69,5 +69,5 @@ None. Gradle, JUnit and device not run (no Android SDK here). `behaviour-check.s
 - `Round17Logic.kt` (`UpdateLogic`): `InstallResult`, `installResult(...)`, `installStatus(...)`.
 - `AppUpdate.kt`: `install` returns `InstallResult`; `FileProvider` call moved inside the guarded block; log lines (tag `IPVIO-UPD`) with `canRequestPackageInstalls`, API level, result.
 - New text (launch failed) in `DictT180.kt` (15 languages, not native-reviewed), loaded in `Lang.kt`.
-- Tests: `UpdateLogicTest` (5 cases), `DictT180Test`. Register B-181, CHANGELOG.
+- Tests: `UpdateLogicTest` (5 cases), `DictT180Test`. Register B-185, CHANGELOG.
 - Checks run: see the report. Not run: Gradle, JUnit, device.
