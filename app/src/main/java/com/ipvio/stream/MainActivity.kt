@@ -600,8 +600,8 @@ private fun AppContent() {
             General.startupHandled = true
             val lastId = History.ids.firstOrNull()
             val last = if (lastId == null || playing != null) null else all.firstOrNull { it.id == lastId }
-            // #210: a chosen start channel wins over what ran last (only with "Play last channel at start" on)
-            val fixedId = if (playing == null && General.resumeLive) StartChannelLogic.target(General.startChannel) { id -> all.any { it.id == id && it.kind == Kind.LIVE } } else null
+            // #210: a chosen start channel always wins over what ran last (choosing one is the decision to start on it)
+            val fixedId = if (playing == null) StartChannelLogic.target(General.startChannel) { id -> all.any { it.id == id && it.kind == Kind.LIVE } } else null
             val fixed = fixedId?.let { id -> all.firstOrNull { it.id == id } }
             if (fixed != null) start(fixed, fixed.title, fixed.url)
             else if (last != null && last.kind == Kind.LIVE && General.resumeLive) start(last, last.title, last.url)
