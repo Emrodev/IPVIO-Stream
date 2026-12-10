@@ -1450,3 +1450,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `val DictT181 = """` in `app/src/main/java/com/ipvio/stream/DictT181.kt`
 - Test steps (**not device tested**): 1. Set the app language to English. 2. Open a movie with several qualities (or a series). 3. The button under the action buttons reads "Playback options". 4. Press OK: the options open and the button reads "Hide options". 5. Repeat in another language, for example Spanish: "Opciones de reproducción" and "Ocultar opciones".
 - Status: not device tested. The translations of the 13 non-English languages are not checked by native speakers.
+
+### B-183 Online subtitle search: Portuguese also finds Brazilian subtitles on SubDL (T-182, issue #208)
+
+- Expected: when Portuguese is a wanted subtitle language (subtitle setting or app language), the SubDL request asks for both Portugal (`PT`) and Brazil (`BR_PT`). Brazilian results appear in the list as Portuguese. Other languages are requested as before.
+- Marker: `fun sdLanguages(langs: List<String>): String` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
+- Test steps: 1. Set the app language (or the subtitle language) to Portuguese and enter a SubDL key. 2. Play a film that has Brazilian subtitles on SubDL and open the online subtitle search. 3. Brazilian Portuguese results are listed. 4. Repeat with English: results as before.
+- Status: not device tested. Unverified: the OpenSubtitles search does not ask for `pt-br` (not changed).
