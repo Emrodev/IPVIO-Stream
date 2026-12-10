@@ -570,6 +570,8 @@ object PlaylistStore {
                     tries++
                     if (done || !hasUnreadable(app) || !delayFirst || tries >= 12) break
                 }
+                // #112: tells a late keystore (recovered above) from a key that stays missing, in the next report
+                if (hasUnreadable(app)) Diag.note("Saved playlists: still not readable after $tries tries (secure key late or missing)")
             } finally { retrying = false }
         }
     }

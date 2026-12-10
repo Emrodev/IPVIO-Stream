@@ -1343,6 +1343,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `PlaylistStore.retryUnreadable(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**, needs a box where the keystore is slow after boot): 1. Several playlists saved. Restart the box, start the app at once: the playlists are there, at the latest after about a minute or after leaving and returning to the app. 2. If the list is empty at first, add a playlist, then wait/return: the older playlists come back and the new one stays. 3. Normal start (keystore ready): nothing changes, no duplicates. 4. Delete a playlist, restart the box: it stays deleted. 5. Settings > Diagnostics shows a line "Playlists were read from an earlier stored copy" after a recovery.
 - Status: not device tested. Not compiled with Gradle.
+- Also (T-191, issue #112): when copies are still unreadable after the retries at the start, the log has "Saved playlists: still not readable after N tries (secure key late or missing)". Device step: block the keystore (not possible without a rooted box); on a normal box the line must not appear after a restart.
+
 
 ### B-167 Updates are optional: no update window during playback, no required updates (T-175, issue #255)
 
