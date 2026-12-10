@@ -1772,3 +1772,36 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `cinema = !General.homeClassic, readShade = true)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Home with a bright banner picture (e.g. a snowy or daylight scene): title, meta line and description are clearly readable. 2. A dark picture: the banner looks as before at the right, slightly darker at the left. 3. Movies and Series tab banners and "Classic" start page: same. 4. Let the trailer start (calm mode): text and shade fade out together, the trailer is seen as it is. 5. Change the colour background (e.g. "OLED black"): the shade follows it.
 - Status: not device tested. JVM test `BillboardLogicTest` 21/21 run with kotlinc 2.0.21; checked in a browser mock with a bright picture.
+
+### B-220 Player: a planned retry or live reconnect only acts on the stream that failed (T-222, F5)
+
+- Expected: after a playback error the player retries the same stream after a short pause (live: quietly, as in B-032). When the viewer zaps to another channel, picks another quality or starts another title during that pause, the planned retry does nothing: the new stream starts normally, without an extra reconnect, stall or jump to the live edge a few seconds after the zap. The same holds for the quick reconnect after the server ended a live stream. Retries for the failed stream itself are unchanged (count, pauses, texts).
+- Marker: `h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Live TV with "Rewind live TV" on: on a channel that drops now and then (or pull the network cable for 3 s), zap to another channel at once with Up/Down: the new channel plays without a stall or reconnect a few seconds later. 2. Same with the live buffer off. 3. Movie: pull the network for 5 s, the text "(1/3)" appears, plug it in: playback continues as before.
+- Status: not device tested. No JVM test (handler timing in the player); checked by reading the code.
+
+### B-221 Player: no resume write every 5 seconds while paused (T-222, F1)
+
+- Expected: while a movie or episode plays, the resume position is still saved every 5 seconds. While it is paused or stays at the same place, the 5-second save is skipped because nothing changed. Pausing, going to the background, starting the next episode and leaving the player still save at once. "Continue watching", the episode progress bars and the stored format are unchanged.
+- Marker: `if (fromTick && !ProgressSaveLogic.tickSaveNeeded(savedUrl[0], savedAt[0], savedAt[1], cur.url, p, d)) return` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `saveProgress(fromTick = true)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `url != lastUrl || posMs != lastPosMs || durMs != lastDurMs` in `app/src/main/java/com/ipvio/stream/PlayerTuningLogic.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Play a movie for 2 minutes, pause for 1 minute, press Back: "Continue watching" shows the paused position; Play resumes there. 2. Play an episode for 1 minute, press Home (background), return: it resumes. 3. Pull the power during playback after 2 minutes, restart: the resume point is at most about 5 s before the place where the power went off.
+- Status: not device tested. JVM test `PlayerTuningLogicTest` (tick rule) 9/9 run with kotlinc 2.0.21.
+
+### B-222 Extra players use less memory on low-RAM boxes (T-222, F3)
+
+- Expected: on devices with less than about 1.5 GB of memory (or flagged as low-RAM), the muted live preview (home screen and TV guide) keeps at most 4 MB in its buffer (before 6 MB) and the second picture (picture-in-picture or split) at most 6 MB (before no own limit). The tiles of the multi view keep 4 MB. On all other devices the values are the same as before. Durations (seconds buffered) are unchanged everywhere.
+- Marker: `val bp = PreviewBufferLogic.homePreview(Mem.tier(ctx))` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Marker: `val bp = PreviewBufferLogic.secondStream(Mem.tier(ctx), small)` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Marker: `else intArrayOf(4_000, 15_000, 1_000, 2_000, if (tier <= 0) 6 * MB else -1)` in `app/src/main/java/com/ipvio/stream/PlayerTuningLogic.kt`
+- Test steps (**not device tested**, a 1 GB box and a Fire TV stick): 1. Home: rest on a Live TV card: the muted preview starts after 1.5 s as before. 2. Live channel, second picture as PiP and as split: both play; the main picture does not stutter more than before. 3. Four-tile view: as before. 4. Android Studio memory profiler on the 1 GB box during step 2: the app's memory stays below the value of the previous version.
+- Status: not device tested. JVM test `PlayerTuningLogicTest` (buffer values per tier) run with kotlinc 2.0.21.
+
+### B-223 Live control bar: the LIVE chip updates without redrawing the whole bar (T-222, F2)
+
+- Expected: with the control bar open on a live channel that runs behind the live edge (e.g. HLS channels, or after a pause), the chip "LIVE −m:ss" counts as before. Only the chip is redrawn when the value changes, not the info block, the recent channels and the buttons, so moving between the buttons stays smooth on weak boxes.
+- Marker: `if (cur.live) LiveChipSlot { behindSec }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, Fire TV stick): 1. Live HLS channel, open the control bar, pause 20 s, play: the chip shows "LIVE −0:20" and counts. 2. "Back to live": the chip shows "LIVE". 3. Leave the bar open 30 s and move Left/Right between the buttons: no lag. 4. Optional: Layout Inspector recomposition counts: the button row does not recompose once a second.
+- Status: not device tested. No JVM test (Compose scope).

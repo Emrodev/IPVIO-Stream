@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Player (T-222 phase 1, B-220 to B-223): a planned retry or live reconnect no longer hits the channel you just switched to; the resume point is no longer rewritten every 5 seconds while a title is paused; the muted home preview and the second picture keep smaller buffers on devices with little memory; the LIVE chip in the control bar updates without redrawing the whole bar. Not compiled with Gradle or device tested
+
 ## 1.5.7 (versionCode 23)
 
 - Docs: README screenshots updated with new images of the home screen, movies, series, TV guide, sports hub, search, settings, design, and the phone remote.

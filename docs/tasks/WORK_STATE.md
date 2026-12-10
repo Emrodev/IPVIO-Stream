@@ -1,3 +1,9 @@
+## UPDATE 2026-12-10 - T-222 phase 1 done
+
+- Done: F5 retry guard, F2 live chip scope, F1 progress tick, F3 preview buffers per RAM tier (`PlayerTuningLogic.kt`, `PlayerScreen.kt`, `LivePreview.kt`, `DualView.kt`); register B-220 to B-223; TESTING T49; CHANGELOG.
+- Checks: `PlayerTuningLogicTest` 9/9 with kotlinc 2.0.21; behaviour-check 523/0 missing; protected, ui and english checks without new findings. Not run: Gradle, device.
+- Next: phase 2 (settings). Next free: T-223, B-224, TESTING T50.
+
 ## UPDATE 2026-12-10 - T-222 player optimisation: plan
 
 - Task file `docs/tasks/T-222-player-optimisation.md` (analysis, findings F1 to F9, phases 1 to 3, settings, decisions D1 to D10). Branch `claude/player-optimisation` from `dev`. Approved in advance by the maintainer (scheduled run).

@@ -571,12 +571,17 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         player.trackSelectionParameters = p.build()
     }
 
-    fun saveProgress() {
+    // T-222: what was saved last (stream, position, duration); the 5-second tick skips a save that would change nothing
+    val savedUrl = remember { arrayOf("") }
+    val savedAt = remember { longArrayOf(-1L, -1L) }
+    fun saveProgress(fromTick: Boolean = false) {
         if (cur.live || cur.archive != null) return
         // Duration unknown (some provider streams report none): remember the position anyway, otherwise "Continue watching" would stay on the old episode
         val d = player.duration.coerceAtLeast(0L)
         val p = player.currentPosition
         if (p <= 0) return
+        if (fromTick && !ProgressSaveLogic.tickSaveNeeded(savedUrl[0], savedAt[0], savedAt[1], cur.url, p, d)) return
+        savedUrl[0] = cur.url; savedAt[0] = p; savedAt[1] = d
         val now = System.currentTimeMillis()
         val si = seriesItem
         var next: Entry? = null
@@ -709,7 +714,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         var wdTries = 0
         val tick = object : Runnable {
             override fun run() {
-                saveProgress()
+                saveProgress(fromTick = true)
                 val nowT = System.currentTimeMillis()
                 if (player.playbackState == Player.STATE_BUFFERING && player.playWhenReady && !pError) {
                     if (bufSince == 0L) bufSince = nowT
@@ -773,8 +778,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     // appears only when the break lasts. Falling behind the live window jumps back to the live picture at once.
                     if (LiveRecoverLogic.showMessage(liveNow, retries, e.errorCode))
                         msg = if (liveNow) "Verbindung unterbrochen – neuer Versuch ($retries)" else "Verbindung unterbrochen – neuer Versuch ($retries/3)"
-                    // Live: keep trying with a growing pause (at most 10 s), and back to the live picture
-                    h.postDelayed({ if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() }, LiveRecoverLogic.retryDelayMs(liveNow, retries, e.errorCode))
+                    // Live: keep trying with a growing pause (at most 10 s), and back to the live picture.
+                    // T-222: only for the stream that failed; after a zap or a source change in the meantime it does nothing.
+                    val forUrl = cur.url
+                    h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }, LiveRecoverLogic.retryDelayMs(liveNow, retries, e.errorCode))
                 } else {
                     // Finally failed: remember the link (only if the link is the cause) and try another source
                     if (cur.archive == null && DeadLinkLogic.counts(status, decoder, DeviceCaps.online(ctx))) DeadLinks.fail(ctx, cur.url, DeadLinkLogic.permanent(status))
@@ -818,7 +825,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     if (cur.live && cur.archive == null && liveEnds <= LiveRecoverLogic.MAX_ENDS) {
                         // T-093: a single end is reconnected quietly (only the loading circle); the text only when it repeats
                         if (liveEnds > LiveRecoverLogic.SILENT_TRIES) msg = "Stream beendet – verbinde neu …"
-                        h.postDelayed({ LiveTimeshift.reconnect(player) }, 800L)
+                        // T-222: not on a channel the viewer switched to in the meantime
+                        val endedUrl = cur.url
+                        h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)
                     } else onEnded()
                 }
             }
@@ -1508,7 +1517,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (cur.live && Recorder.isRecording(cur.itemId)) PChip("● REC", raw = true)
-                    if (cur.live) PLiveChip(behindSec = behindSec)
+                    // T-222: read in its own scope; the value changes about once a second on HLS channels
+                    if (cur.live) LiveChipSlot { behindSec }
                     else badges.forEachIndexed { i, b -> PChip(b, filled = i == 0 && b == "4K") }
                 }
 
@@ -2049,6 +2059,15 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             }
         }
     }
+}
+
+/**
+ * T-222: the live chip in its own recomposition scope. [behind] is read only here, so the change of the distance to the live
+ * picture (about once a second on HLS channels) no longer recomposes the whole live control bar.
+ */
+@Composable
+private fun LiveChipSlot(behind: () -> Long) {
+    PLiveChip(behindSec = behind())
 }
 
 /** Centered seek display: only direction and the time actually queued ("+0:30"), without a counter. */

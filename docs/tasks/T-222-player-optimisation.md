@@ -265,7 +265,7 @@ see no change. "Reset settings" for the player section also resets the three new
 
 ## Documentation
 
-`docs/PLAYER.md` (new, describes the playback path), `docs/SETTINGS.md`, `docs/BEHAVIOUR-REGISTER.md` (B-220 to B-224),
+`docs/PLAYER.md` (new, describes the playback path), `docs/SETTINGS.md`, `docs/BEHAVIOUR-REGISTER.md` (B-220 to B-226),
 `docs/TESTING.md` (T49, T50), `docs/tasks/TRANSLATION-QUEUE.md`, `CHANGELOG.md` (Unreleased), `docs/tasks/WORK_STATE.md`.
 
 ## Device test steps (maintainer)
@@ -295,10 +295,15 @@ Low-RAM box (1 GB, tier 0) and Fire TV stick:
 
 ## Test results
 
-- JVM tests: not run yet.
+- Phase 1: `PlayerTuningLogicTest` 9/9 passed with kotlinc 2.0.21 and JUnit 4.13.2 (outside Gradle).
+- Syntax check of `PlayerScreen.kt`, `LivePreview.kt`, `DualView.kt`, `PlayerTuningLogic.kt` with kotlinc 2.0.21 without the
+  Android classpath: no syntax error (only unresolved Android and Compose references, expected without the SDK).
+- Phase 1 scripts: `behaviour-check.sh` 523 markers, 0 missing; `protected-check.sh` nothing removed or renamed (it lists
+  three preference names added on `dev` before this task, compared with `main`); `ui-check.sh` 0 entries over baseline (same
+  as `dev`); `english-check.sh origin/dev` no German word in added lines.
 - Gradle build, Android Lint, unit tests in Gradle: not run (no Android SDK here).
 - Device tests: not run.
 
 ## Status
 
-Phase 1: planned. Phase 2: planned. Phase 3: planned (next session).
+Phase 1: done (B-220 to B-223; the live chip scope F2 got its own entry B-223). Phase 2: planned. Phase 3: planned (next session).
