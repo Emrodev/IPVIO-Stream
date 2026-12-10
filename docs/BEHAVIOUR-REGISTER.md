@@ -1466,3 +1466,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `Diag.note(StalkerModelLogic.failNote(src.model, seen))` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
 - Test steps (**not device tested**): 1. Phone page from the TV QR code: the Stalker form has a model list; pick MAG424, send; the TV shows "STB MAG424" in the add screen or the playlist edit. 2. Settings > Playlists > Edit with phone, open a Stalker playlist: the list shows its model; save unchanged, open it again: same model. 3. Add a Stalker login with a wrong MAC: Settings > Diagnostics > Log shows "Stalker login failed (…), model …" and no address.
 - Status: not device tested.
+
+### B-185 Choose TV guide: the picker shows which guide address a channel comes from (T-188, issue #103)
+
+- Expected: when Settings > Live TV has several guide addresses, "Choose TV guide …" (channel menu) shows under each guide channel its ID and the host of the address it was read from ("id · epg.example.com"). With one address, or a guide list stored before the update, only the ID shows. Only the host is shown, never the path or a token. Choosing, "Automatic" and "No TV guide" work as before.
+- Marker: `fun mixesSources(all: List<GuideChannel>): Boolean` in `app/src/main/java/com/ipvio/stream/EpgOverrideLogic.kt`
+- Marker: `EpgOverrideLogic.hostOf(u)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Test steps (**not device tested**): 1. Settings > Live TV: enter two guide addresses from different hosts, "Save & load". 2. Hold OK on a channel > "Choose TV guide …": rows show "id · host" with both hosts in the list. 3. Pick a channel of the second host: the channel shows its programme after the reload. 4. Keep one address only and reload the guide: rows show the ID only. 5. Update from the previous version without a reload: the picker still opens and lists channels (no host yet), after the next guide download the hosts appear.
+- Status: not device tested.

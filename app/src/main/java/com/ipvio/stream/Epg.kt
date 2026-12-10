@@ -268,7 +268,7 @@ object Xmltv {
             val job0 = coroutineContext[Job]
             for (u in all) {
                 if (!isActive) break
-                try { parse(u, wanted, map, past, chans, red, bi, allIcons, dir) { job0?.isActive != false } } catch (e: Exception) { err = if (e is PlaylistError) e.message else e.javaClass.simpleName }
+                try { parse(u, wanted, map, past, chans, red, bi, allIcons, dir, EpgOverrideLogic.hostOf(u)) { job0?.isActive != false } } catch (e: Exception) { err = if (e is PlaylistError) e.message else e.javaClass.simpleName }
                 catch (e: OutOfMemoryError) {
                     // T-093: a guide too large for the memory: keep what was read (like the heap check in parse), no crash
                     truncated = true; err = "OutOfMemoryError"; break
@@ -369,7 +369,7 @@ object Xmltv {
     private fun parse(
         url: String, wantedIds: Set<String>, out: HashMap<String, MutableList<EpgEntry>>, past: Map<String, Int> = emptyMap(),
         chans: List<EpgMatchLogic.Channel> = emptyList(), red: HashMap<String, String> = HashMap(), bi: HashMap<String, String> = HashMap(),
-        icons: HashMap<String, String> = HashMap(), dir: LinkedHashMap<String, EpgOverrideLogic.GuideChannel> = LinkedHashMap(),
+        icons: HashMap<String, String> = HashMap(), dir: LinkedHashMap<String, EpgOverrideLogic.GuideChannel> = LinkedHashMap(), source: String = "",
         active: () -> Boolean = { true }
     ) {
         // T-067: the <channel> elements come before the programmes (XMLTV order); collected first, matched at the first programme
@@ -422,7 +422,7 @@ object Xmltv {
                         if (!listOff) {
                             val lid = id.lowercase()
                             if (icon != null && lid !in icons) icons[lid] = icon
-                            if (lid !in dir) dir[lid] = EpgOverrideLogic.GuideChannel(lid, names.firstOrNull() ?: id, icon)
+                            if (lid !in dir) dir[lid] = EpgOverrideLogic.GuideChannel(lid, names.firstOrNull() ?: id, icon, source)
                         }
                     }
                 }
