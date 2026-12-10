@@ -1785,7 +1785,10 @@ object PlaylistStore {
         val prof = LoadProfile.start("parse")   // T-135: test builds only
         val parsed = try {
             readFile(src, gz, cs, teeTo) { r ->
-                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill, gate, askable = ask) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill)
+                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill, gate, askable = ask) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill).also { ps ->
+                    // #151: tells whether the provider's series names have a season marker at all
+                    if (LangTagLogic.MERGE_SEASONS in hidden) Diag.note(SeasonMergeLogic.note(M3uParser.lastSeasonJoins))
+                }
             }
         } catch (e: Throwable) {
             prof?.finish()

@@ -1492,3 +1492,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `XtreamLogic.isPlaceholderUrl(url)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**, ideally with the reporter's provider): 1. Open a series of an Xtream API playlist (large list, database mode): the real seasons and episodes show, an episode plays. 2. Network off, open a series not opened before: the page "The episodes could not be loaded" with "Try again"; network on, "Try again": episodes show. 3. Series Continue watching from the home screen and the phone remote episode list still work. 4. Movies, channels and an M3U series play as before.
 - Status: not device tested.
+
+### B-188 Combine seasons: the log says how many provider series were joined (T-193, issue #151)
+
+- Expected: with "Combine seasons" on, every playlist load that reads series writes one line to Settings > Diagnostics > Log: "Combine seasons: N provider series with a season marker joined". N = 0 although the playlist has series: the provider's series names have no season marker at the end ("Show S02", "Show - Staffel 2", "Show (Season 2)"), so nothing can be joined. The joining itself is unchanged.
+- Marker: `fun note(joined: Int): String` in `app/src/main/java/com/ipvio/stream/SeasonMergeLogic.kt`
+- Marker: `SeasonMergeLogic.note(M3uParser.lastSeasonJoins)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**): 1. Settings > Playlists > Series > "Combine seasons" on, reload an Xtream playlist: the log has the line with N > 0 when the provider splits seasons by name. 2. Switch it off and reload: no such line.
+- Status: not device tested.

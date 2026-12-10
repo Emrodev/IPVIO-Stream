@@ -200,6 +200,9 @@ class StringPool {
 }
 
 object M3uParser {
+    /** #151: provider series (placeholders) joined by "Combine seasons" in the last parse; for the diagnostics line only. */
+    @Volatile var lastSeasonJoins = 0
+
     /** Language of an entry; the category is examined only once per name. */
     private class LangOf(private val pool: StringPool) {
         private val byGroup = HashMap<String, String>()
@@ -663,7 +666,7 @@ object M3uParser {
         val cut = CategoryCut.of(hidden)   // T-109c: categories the user left out (null = none)
         val cross = if (allLangs) CatalogModeLogic.Cross() else null
 
-        var nEntries = 0; var nSep = 0; var nLang = 0; var nMode = 0; var nEp = 0
+        var nEntries = 0; var nSep = 0; var nLang = 0; var nMode = 0; var nEp = 0; var nJoin = 0
         // T-108 (F22): [spill] (database mode only): once its memory guard asks for it, the collected episodes go to device
         // storage and every later one too; the series are built from it at the end in the same order. Null: as before.
         var spilled: EpisodeSpill? = null
@@ -715,7 +718,7 @@ object M3uParser {
                     // #151: a provider series that is one season of a show ("Show S02") joins the other seasons of that show
                     var seasonOf = false
                     if (mergeSeasons && e.url.endsWith("." + XtreamLogic.LAZY_EXT)) {
-                        SeasonMergeLogic.split(cleaned)?.let { (b, s) -> cleaned = b; season = s; seasonOf = true }
+                        SeasonMergeLogic.split(cleaned)?.let { (b, s) -> cleaned = b; season = s; seasonOf = true; nJoin++ }
                     }
                     val base = if (cleaned === memoBaseOf) memoBase else cleaned.lowercase().also { memoBaseOf = cleaned; memoBase = it }
                     if (allLangs) cross?.add(base, kd.lang)
@@ -793,6 +796,7 @@ object M3uParser {
             emit(Item("s_$key", Kind.SERIES, title, year, "", acc.logo, acc.group, EpisodeTable.of(eps, pool), acc.q, lang = acc.lang))
         }
         out.trimToSize()
+        lastSeasonJoins = nJoin
         return ParsedPlaylist(out, epgFromHeader(header), st.counts(), st.bytes, catchup, ParseReport(nEntries, nSep, nLang, nMode, nEp), cross?.sets())
         } finally {
             spilled?.close()   // T-108 (F22): the temporary episode storage is removed in every case
