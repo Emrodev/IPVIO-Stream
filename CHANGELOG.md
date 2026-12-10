@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.5.7 (versionCode 23)
+
 - Docs: README screenshots updated with new images of the home screen, movies, series, TV guide, sports hub, search, settings, design, and the phone remote.
 - Home (T-220, B-219): the banner gets a soft shade from the left behind title and description, so the text stays readable on bright pictures; the right part of the picture stays free. Not device tested
 - Phone remote (T-219, B-218): Setup has a new row "API keys" to paste the TMDB, OMDb, OpenSubtitles and SubDL keys from the phone; the code is filled in. Not device tested
