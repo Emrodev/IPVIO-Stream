@@ -209,6 +209,32 @@ The full list of known items is in [docs/SECURITY.md](docs/SECURITY.md).
 
 ---
 
+## Verify the APK
+
+Every release APK is signed with the project certificate. The SHA-256 digest of that certificate is:
+
+```
+e447a64b67fa17ad8caf0372e93e8b52fc9809b9e4c17c75e8477538ebe8b560
+```
+
+To check a downloaded `IPVIO-Stream.apk`:
+
+```
+apksigner verify --print-certs IPVIO-Stream.apk
+```
+
+The line `certificate SHA-256 digest` must show the digest above. `apksigner` is part of the Android SDK build-tools.
+
+Releases built by GitHub Actions also carry a build provenance attestation, which shows that the file was built from this repository by its release workflow. Check it with the [GitHub CLI](https://cli.github.com/):
+
+```
+gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
+```
+
+Releases published before the attestation step was added have no attestation.
+
+---
+
 ## Known limitations
 
 - Some recent changes are not yet tested on a real device. The [CHANGELOG](CHANGELOG.md) marks them as "Not device tested yet".
