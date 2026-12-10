@@ -1,7 +1,7 @@
-# T-210 – MDBList integration (ratings and lists)
+# T-211 – MDBList integration (ratings and lists)
 
-Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is implemented on branch `feature/T-210-mdblist-phase-b`, not compiled with Gradle, not device tested.
-Task ID T-210 (renamed from T-153, which `dev` already uses for two other tasks; the branch names still say T-153). Behaviour IDs B-206 and B-207.
+Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is implemented on branch `feature/T-211-mdblist-phase-b`, not compiled with Gradle, not device tested.
+Task ID T-211 (renamed from T-153, then from T-210, because `dev` uses both IDs for other tasks; the branch names still say T-153 and T-210). Behaviour IDs B-206 and B-207.
 
 ## Goal
 
@@ -134,7 +134,7 @@ After approval: phase A, one step per commit, with the JVM test and the register
 
 ## Phase B – plan: MDBList lists as a browse source (2026-12-10, approved)
 
-Status: **approved by the maintainer on 2026-12-10 with the proposals below (start now, list references device-wide and not backed up, any list by address or ID, refresh every 24 hours); implemented, see "Phase B – implementation".** Branch `feature/T-210-mdblist-phase-b` (from the phase A branch, PR #299 not merged yet).
+Status: **approved by the maintainer on 2026-12-10 with the proposals below (start now, list references device-wide and not backed up, any list by address or ID, refresh every 24 hours); implemented, see "Phase B – implementation".** Branch `feature/T-211-mdblist-phase-b` (from the phase A branch, PR #299 not merged yet).
 
 Precondition from the phase split above: phase B starts "only after phase A is tested on device". Phase A is green in CI (unit tests and debug build) but **not device tested**. The maintainer decides whether to wait.
 

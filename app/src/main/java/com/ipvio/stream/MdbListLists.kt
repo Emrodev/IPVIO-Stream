@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * T-210 phase B: MDBList lists as categories "MDBList · <name>" in Movies and Series. Logic in [MdbListListsLogic].
+ * T-211 phase B: MDBList lists as categories "MDBList · <name>" in Movies and Series. Logic in [MdbListListsLogic].
  *
  * - The list references (user and list, or numeric ID, plus the shown name) are stored device-wide in "ipvio_mdblist"
  *   (key "lists"), the same file as the key: not per profile, not in backups.

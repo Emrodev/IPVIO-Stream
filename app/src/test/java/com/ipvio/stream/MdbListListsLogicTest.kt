@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-210 phase B: MDBList lists as categories (list address parser, URLs, item parser, paging, storage, refresh rule). */
+/** T-211 phase B: MDBList lists as categories (list address parser, URLs, item parser, paging, storage, refresh rule). */
 class MdbListListsLogicTest {
 
     private val day = 24L * 60 * 60 * 1000

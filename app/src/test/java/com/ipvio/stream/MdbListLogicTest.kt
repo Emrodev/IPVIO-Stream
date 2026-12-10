@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-210 phase A: MDBList ratings logic (URL building, parser, cache expiry, OMDb overlap filter). Pure, no Android. */
+/** T-211 phase A: MDBList ratings logic (URL building, parser, cache expiry, OMDb overlap filter). Pure, no Android. */
 class MdbListLogicTest {
 
     private val day = 24L * 60 * 60 * 1000

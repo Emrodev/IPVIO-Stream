@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * T-210 phase B: pure logic for MDBList lists as categories in Movies and Series (no Android imports, tested by
+ * T-211 phase B: pure logic for MDBList lists as categories in Movies and Series (no Android imports, tested by
  * MdbListListsLogicTest).
  *
  * API (OpenAPI schema at https://api.mdblist.com/schema/?format=json, read 2026-12-10):

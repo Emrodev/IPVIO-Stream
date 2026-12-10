@@ -4,13 +4,13 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * T-210 phase A: pure logic for the MDBList ratings on the detail screen (no Android imports, tested by MdbListLogicTest).
+ * T-211 phase A: pure logic for the MDBList ratings on the detail screen (no Android imports, tested by MdbListLogicTest).
  *
  * API: `GET https://api.mdblist.com/{provider}/{type}/{id}/?apikey=KEY` with provider `imdb` or `tmdb` and type
  * `movie` or `show` (source: the API's OpenAPI schema at https://api.mdblist.com/schema/?format=json).
  * The schema names the rating sources (imdb, tmdb, mdblist, tomatoes, popcorn, metacritic, trakt, letterboxd) but does not
  * describe the fields of one rating object. The parser reads `source` and `value`: **unverified**, see
- * docs/tasks/T-210-mdblist-integration.md.
+ * docs/tasks/T-211-mdblist-integration.md.
  */
 object MdbListLogic {
     const val API_URL = "https://api.mdblist.com"

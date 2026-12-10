@@ -11,7 +11,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * T-210 phase A: extra ratings from MDBList (https://api.mdblist.com) for the detail screen. Logic in [MdbListLogic].
+ * T-211 phase A: extra ratings from MDBList (https://api.mdblist.com) for the detail screen. Logic in [MdbListLogic].
  *
  * The key is entered by the user (Settings > API keys) and stored encrypted with [Secrets] in its own file
  * "ipvio_mdblist". It is deliberately not in "ipvio_keys": that file travels in backups and syncs ([Backup]) and is
@@ -67,7 +67,7 @@ object MdbListApi {
         return true
     }
 
-    /** Removes the key and the cached ratings. Does not touch the TMDB or OMDb keys. T-210: also removes the MDBList lists. */
+    /** Removes the key and the cached ratings. Does not touch the TMDB or OMDb keys. T-211: also removes the MDBList lists. */
     fun clearKey(c: Context) {
         prefs(c).edit().remove(KEY).commit()
         key = null; hasKey = false; inited = true; pausedUntil = 0L
@@ -75,7 +75,7 @@ object MdbListApi {
         MdbListLists.clearAll(c)
     }
 
-    // ---- T-210 phase B: shared by [MdbListLists] ----
+    // ---- T-211 phase B: shared by [MdbListLists] ----
 
     /** The decrypted key ("" = none). Never logged. */
     internal fun currentKey(c: Context): String { init(c); return if (hasKey) loadKey(c) else "" }

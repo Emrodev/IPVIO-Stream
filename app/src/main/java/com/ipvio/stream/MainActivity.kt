@@ -328,7 +328,7 @@ private fun AppContent() {
     LaunchedEffect(traktReady) {
         if (traktReady) {
             kotlinx.coroutines.delay(StartupLogic.TRAKT_DELAY_MS); Calm.await(); runCatching { TraktSync.autoSync(ctx) }
-            // T-210: MDBList lists, at most once a day (same wait; nothing happens without lists or a key)
+            // T-211: MDBList lists, at most once a day (same wait; nothing happens without lists or a key)
             runCatching { MdbListLists.autoRefresh(ctx) }
         }
     }

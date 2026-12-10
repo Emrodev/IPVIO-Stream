@@ -28,11 +28,11 @@ object ImportedLists {
     fun allIds(c: Context): Set<String> {
         val out = HashSet<String>()
         for (src in SOURCES) for (st in ListImportLogic.Status.values()) out.addAll(ids(c, src, st))
-        for (r in MdbListLists.refs(c)) out.addAll(listIds(c, MdbListListsLogic.storeKey(r)))   // T-210
+        for (r in MdbListLists.refs(c)) out.addAll(listIds(c, MdbListListsLogic.storeKey(r)))   // T-211
         return out
     }
 
-    // ---- T-210 phase B: MDBList lists, own keys "MDBList|<ref>" next to the existing ones (those stay as they are) ----
+    // ---- T-211 phase B: MDBList lists, own keys "MDBList|<ref>" next to the existing ones (those stay as they are) ----
 
     private const val LIST_SYNC = "MDBList|@sync"
 
@@ -65,7 +65,7 @@ object ImportedLists {
             val l = ids(c, src, st).mapNotNull { byId[it] }.filter { it.kind == kind }
             if (l.isNotEmpty()) out[title(src, st)] = l
         }
-        // T-210: MDBList lists after the existing sources, in the order they were added
+        // T-211: MDBList lists after the existing sources, in the order they were added
         for (r in MdbListLists.refs(c)) {
             val l = listIds(c, MdbListListsLogic.storeKey(r)).mapNotNull { byId[it] }.filter { it.kind == kind }
             if (l.isNotEmpty()) out[MdbListListsLogic.categoryTitle(r)] = l
