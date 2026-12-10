@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stalker (T-185, issue #75): documentation only. The box model choice ("STB <model>" on the Stalker add screen) is already in the app; the task file lists what is still fixed to MAG250 (user agent, firmware values, signature, cookie timezone) and why it was not changed without reference values. No change in the app
 - CI (T-184, issue #68): the release workflow attests the build provenance of `IPVIO-Stream.apk` (`actions/attest-build-provenance` v4.2.2, pinned to its commit SHA; the release job gets `id-token: write` and `attestations: write`). The README has a new section "Verify the APK" with the SHA-256 digest of the signing certificate and the `apksigner` and `gh attestation verify` commands. `build.yml` uses the same pinned commit SHAs as `release.yml` instead of floating tags. No signing, certificate or publish step changed; no change in the app. Not run on GitHub Actions yet
 - Detail page (T-181, B-182, issue #284): the button for the playback options now shows "Playback options" and "Hide options" in English, and its translation in the other languages, instead of the German text.
 - Subtitles (T-182, B-183, issue #208): the SubDL search also asks for Brazilian Portuguese when Portuguese is wanted, so Brazilian subtitles are found. OpenSubtitles is unchanged (its Brazilian code is unverified). Not compiled or device tested
