@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Playlists (T-210, B-204): each playlist can have an end date (Edit > "End date": +1 week, +1 month, +1 year, or no date). An Android notification reminds you 7 days, 1 day and on the day before it runs out, and once after it has ended. An Xtream provider's end date can be taken over with one button. The date moves with the playlist and goes along with a phone transfer and the sync backup. The texts are translated into all app languages (drafted by the assistant, native review open). Not compiled for Android or device tested; the reminder logic was tested as a unit test
 - Categories (issue #225, B-205): a search button at the start of the pill row opens the search, like the header search of the other screens. Not compiled or device tested
 - App language Ukrainian (B-203): "Українська" is added as the last app language. Almost all app texts are translated (2,361 of 2,383); the few remaining texts show English. Not compiled or device tested
 - End time on the picture (T-208, B-201): "Endet um" can be shown in a corner while the controls are hidden, with its own switch, corner, opacity, size and background box (default bottom right). The clock keeps its own settings; both can be on together and stack in one column when they share a corner. Not compiled or device tested
