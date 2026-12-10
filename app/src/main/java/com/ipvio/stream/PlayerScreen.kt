@@ -74,7 +74,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
@@ -2042,21 +2041,4 @@ private fun ScrubCard(target: () -> Long, start: () -> Long, turbo: () -> Int, m
             if (lv > 0) Text("Schnell " + "»".repeat(lv), color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
-}
-
-/**
- * Open a stream. Media3 throws an IllegalStateException on setting if no source is built in for the format
- * (formerly with .mpd without the DASH module: crash on this line). false = not playable.
- */
-internal fun openStream(player: androidx.media3.exoplayer.ExoPlayer, url: String, startMs: Long, item: MediaItem? = null): Boolean = try {
-    player.setMediaItem(item ?: MediaItem.fromUri(url), startMs)
-    player.prepare()
-    player.playWhenReady = true
-    true
-} catch (e: IllegalStateException) {
-    false
-} catch (e: IllegalArgumentException) {
-    false
-} catch (e: Exception) {
-    false
 }
