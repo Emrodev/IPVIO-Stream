@@ -1122,7 +1122,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
 - Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
 
-### B-157 TV guide: provider categories in the Live TV order (issue #216, T-165)
+### B-204 TV guide: provider categories in the Live TV order (issue #216, T-165)
 
 - Expected: in the TV guide the provider categories (the groups on the left) appear in the order set for Live TV (the category order, "Own order" or A–Z). Before, they were in playlist order. The other guide categories (current list, all channels, favourites, own lists) are unchanged. Hidden Live TV categories are still shown in the guide as before.
 - Marker: `for ((g, l) in GuideGroupLogic.groups(all, order)) out.add(GuideCat(g, l, null))` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
