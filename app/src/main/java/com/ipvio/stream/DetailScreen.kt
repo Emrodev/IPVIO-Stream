@@ -677,7 +677,8 @@ private fun DetailScreenFull(
                             else "Diese Quelle war zuletzt nicht erreichbar.",
                             DS.Warning, 14.sp, iconSize = 16.dp, maxLines = 3
                         )
-                        if (showOptions && !trailerVisible && multi) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // T-216: only with at least one dropdown, so "applies to all episodes" never stands alone
+                        if (showOptions && !trailerVisible && DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (qualities.size > 1) {
                                 val qo = listOf("Automatisch (passend zum Gerät)") + qualities
                                 DropdownPill("Qualität", prefQ ?: "Automatisch", qo, qo.indexOf(prefQ).coerceAtLeast(0), active = prefQ != null) {

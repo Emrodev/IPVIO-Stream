@@ -1,3 +1,11 @@
+## HANDOFF 2026-12-10 - issue #300 styles and all follow-up tasks done, PR #303
+
+**Branch:** `claude/laughing-cori-nz4cc2`, PR #303 into `dev` (https://github.com/Emrodev/IPVIO-Stream/pull/303), `dev` merged in.
+**Done:** T-212 a to d (styles: model, style tab, neutral quick tiles, DESIGN.md 2.6), T-213 (kicker without bar), T-214 (IMDb as text), T-215 (`AccentMark`), T-216 (series options row only with a choice; F10 closed), T-217 (header keeps room for the genre card). Register B-209 to B-215, TESTING T42 to T46.
+**Checks:** JVM tests run here with kotlinc 2.0.21: style, reset, defaults, `DictT212`, `AccentMark`, `DetailOptionsLogic`, `HeaderRoomLogic` (40/40). CI on the PR builds and runs the unit tests (CI passed for T-212a, T-212b, T-212c and T-212d; later commits pending at handoff). Not run: device tests.
+**Open:** device tests B-209 to B-215 (maintainer); native review of `DictT212.kt`; optional new values for the "Slate" preset.
+**Next free:** T-218, B-216, TESTING T47.
+
 ## UPDATE 2026-12-10 - T-215 accent marks readable in every colour theme, PR #303
 
 - Done: `ThemeMath.markRgb`, `Look.accentMark`, `AccentMark`; marks in 18 screen files moved to it (player and guide files untouched); `AccentMarkTest`, preset loop in `CoreLogicTest`; DESIGN.md 2.1 and 8, register B-213, TESTING T44, CHANGELOG, task file, plan F5 resolved.

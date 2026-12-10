@@ -1,6 +1,6 @@
 # Issue #300 – Modern UI themes and customizable app styles: plan and design proposal (T-212)
 
-Status: **approved as recommended (maintainer, 10 Dec 2026); in implementation.** T-212a (model and storage), T-212b (style tab), T-212c (treatments) and T-212d (docs, `docs/DESIGN.md` 2.6) are done; not device tested; see section 7 for the decisions. Task file: `docs/tasks/T-212-issue-300-ui-styles-plan.md`.
+Status: **approved as recommended (maintainer, 10 Dec 2026); in implementation.** T-212a (model and storage), T-212b (style tab), T-212c (treatments) and T-212d (docs, `docs/DESIGN.md` 2.6) are done, and so are the follow-up tasks T-213 to T-217 from decision D8 (findings F3, F4, F5, F9, F10, F11 resolved); not device tested; see section 7 for the decisions. Task file: `docs/tasks/T-212-issue-300-ui-styles-plan.md`.
 
 Issue #300 asks for "several modern UI themes and styles the user can choose from", for example a clean minimalist style, a modern dark theme and a premium-looking interface for large screens, covering layout, colour scheme, menu style and home screen design.
 
@@ -84,9 +84,9 @@ The current look is authored for this product: white focus at 1.04, 6 dp picture
 | F6 | P2 | 6 | `Look.DESIGNS` "Night owl" (IPVIO green on "IPVIO Navy") | A new install starts on "Deep blue", so no ready design is ticked; the default look is not visible as a choice | The IPVIO style is ticked when no style is stored |
 | F7 | P2 | 6 (cognitive load) | Design and color > Color theme | 7 ready designs, 12 themes and "Custom colours" on one tab: 20 cards, far over the four-option working-memory limit | Style tab first; most users stop there |
 | F8 | P2 | 2 | `General.kt:132` vs `Profiles.sp` | Colours and menu are per profile, home layout and card picture are device-wide. A style that spans both changes other profiles silently | Say it in the style tab; decision D4 |
-| F9 | P3 | 4 | `DetailScreen.kt:697` | "applies to all episodes" stands alone under the action row; it is unclear which button it belongs to | Out of scope; note for a detail-page task |
-| F10 | P3 | 4 | Detail page, season column | The key hint "Right = next season · Left = seasons" sits in the content; DESIGN.md 4.3 puts key hints at the bottom | Out of scope; note for a detail-page task |
-| F11 | P3 | 1 | Home header, top right (`homescreen.jpg`, 4 Dec) | The "Detecting genres" card covers the bell and profile buttons. **Unverified** on the current build | Check on device; own task if it still happens |
+| F9 | P3 | 4 | `DetailScreen.kt:697` | "applies to all episodes" stands alone under the action row; it is unclear which button it belongs to | Out of scope; note for a detail-page task **Resolved by T-216.** |
+| F10 | P3 | 4 | Detail page, season column | The key hint "Right = next season · Left = seasons" sits in the content; DESIGN.md 4.3 puts key hints at the bottom | Out of scope; note for a detail-page task **Resolved by T-216 (the hint is no longer in the code).** |
+| F11 | P3 | 1 | Home header, top right (`homescreen.jpg`, 4 Dec) | The "Detecting genres" card covers the bell and profile buttons. **Unverified** on the current build | Check on device; own task if it still happens **Resolved by T-217.** |
 
 P0 0, P1 1, P2 7, P3 3.
 

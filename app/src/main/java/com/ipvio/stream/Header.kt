@@ -123,6 +123,11 @@ fun HeaderBar(
             BellButton(onReminder, onNewEpisode)
             ProfileCircle(onProfile)
         }
+        // T-217: while the genre detection card shows at the top right (MetaBadge), keep room for it, as BrowseScreen does,
+        // so the bell and profile buttons stay visible and reachable
+        if (Classifier.running && Classifier.total > 0) {
+            Spacer(Modifier.width(HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, dpx(36).value).dp))
+        }
     }
 }
 

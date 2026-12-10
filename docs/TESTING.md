@@ -66,6 +66,8 @@ Automatic checks:
 | T42 | Selectable styles (T-212a, issue #300): missing or unknown `look_style` falls back to IPVIO, values per style, change list in display order, device-wide flags, accent never part of a style, style key in the Design reset | exists (`StyleLogicTest`); 13/13 run with kotlinc 2.0.21, not yet with Gradle |
 | T43 | Style tab texts (T-212b): every new text in all 16 languages, same placeholders, English column without German letters, keys equal to the texts in `SettingsHub` | exists (`DictT212Test`); 7/7 run with kotlinc 2.0.21, not yet with Gradle |
 | T44 | Accent marks (T-215): mark colour rule (colour 1 from 3:1, else the brighter one), every preset on every background at least 3:1, IPVIO green unchanged | exists (`AccentMarkTest` 6/6 run with kotlinc 2.0.21; the preset loop in `CoreLogicTest` needs `Look`, runs in CI) |
+| T45 | Series options row (T-216): no row without a choice, row with any dropdown choice | exists (`DetailOptionsLogicTest`); 3/3 run with kotlinc 2.0.21, not yet with Gradle |
+| T46 | Header room for the genre card (T-217): reserved width, gap between buttons and card for several header paddings, never negative | exists (`HeaderRoomLogicTest`); 3/3 run with kotlinc 2.0.21, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

@@ -1724,3 +1724,19 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `val ink = if (f) DS.FocusInk else if (active) AccentMark else SidebarInk` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Default colours: sidebar, settings tiles and progress lines look as before. 2. Colour theme "Slate" (Design and color > Color theme): the active sidebar entry and the settings tile icons are clearly visible (light grey-blue instead of dark slate). 3. "Purple" on "Deep blue": the marks show in the light purple. 4. "Ocean" on "Icebox": the marks switch to the light blue. 5. Buttons ("Watch now" at rest when filled, checked boxes) keep colour 1. 6. "Custom colours" with a dark colour 1: marks use colour 2.
 - Status: not device tested. JVM test `AccentMarkTest` 6/6 run with kotlinc 2.0.21; the preset check in `CoreLogicTest` runs in CI (needs `Look`).
+
+### B-214 Series page: options row only with a choice (T-216, finding F9 of the styles plan)
+
+- Expected: on a series page the row with "Quality", "Language", "Source" and the hint "applies to all episodes" appears only when at least one of the three dropdowns has more than one choice. A series whose episodes have several versions but one quality, one language and one source shows no row and no lonely hint. With a choice the row looks and works as before.
+- Marker: `DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `multi && (qualityCount > 1 || langCount > 1 || sourceCount > 1)` in `app/src/main/java/com/ipvio/stream/DetailOptionsLogic.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. A series with episodes in two qualities: dropdowns and the hint show as before. 2. A series with several versions per episode that all have the same quality, language and source label: no row, no hint; Down from the action row reaches the seasons. 3. A series with one version per episode: no row (as before). 4. No detail page shows "Right = next season · Left = seasons" (finding F10; the text is no longer used in the code).
+- Status: not device tested. JVM test `DetailOptionsLogicTest` 3/3 run with kotlinc 2.0.21.
+
+### B-215 Home header keeps room for the genre detection card (T-217, finding F11 of the styles plan)
+
+- Expected: while genres or countries are detected in the background, the card at the top right ("Detecting genres", count and percent) no longer covers the header buttons: the header keeps room for the card, so reload, bell and profile move left and stay visible and reachable with the remote. When detection ends, the header returns to its normal layout. Movies and Series browse pages keep their own room as before.
+- Marker: `Spacer(Modifier.width(HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, dpx(36).value).dp))` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `(cardWidth + cardEnd + gap - headerEnd).coerceAtLeast(0f)` in `app/src/main/java/com/ipvio/stream/HeaderRoomLogic.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Add or reload a large playlist so genre detection runs (Settings > Genres & categories, automatic genres). 2. Home: the card is at the top right; the reload, bell and profile buttons sit left of it with a small gap and can be focused and opened. 3. When the card disappears, the buttons return to the right edge. 4. With the clock shown and with it hidden: no overlap. 5. Movies > "All movies": as before.
+- Status: not device tested. JVM test `HeaderRoomLogicTest` 3/3 run with kotlinc 2.0.21. The overlap was seen in a screenshot of 4 Dec; the current build was not checked on a device before the fix.

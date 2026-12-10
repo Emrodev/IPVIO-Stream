@@ -27,6 +27,8 @@ import java.text.NumberFormat
 
 /** Width of the display so headers can leave room on the right. */
 val MetaBadgeWidth = 250.dp
+/** T-217: distance of the card to the right screen edge (placed in MainActivity); the home header keeps room for it. */
+val MetaBadgeEnd = 22.dp
 
 /**
  * Subtle progress indicator at the top right while genres and countries are detected in the background.

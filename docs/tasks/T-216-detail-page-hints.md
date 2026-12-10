@@ -23,11 +23,16 @@ SharedPreferences names and keys, stored files, backup keys, manifest, phone rou
 `CHANGELOG.md` line under Unreleased, `docs/BEHAVIOUR-REGISTER.md` only if the options row has an entry (check), `docs/TESTING.md` (new test), `docs/design/issue-300-themes-plan.md` (F9, F10 resolved).
 
 ## Test results
-- JVM tests: not run.
-- Gradle build / CI: not run.
-- behaviour-check: not run.
-- Device test (TV, Fire TV): not run.
+- JVM tests: `DetailOptionsLogicTest` 3/3 passed with kotlinc 2.0.21 (no Gradle).
+- Gradle build / CI: runs on PR #303.
+- behaviour-check: no new missing marker.
+- Device test (TV, Fire TV): not run; steps in register B-214.
+
+## Implementation (10 Dec 2026, maintainer: "finish it all in one go")
+- `DetailOptionsLogic.kt` (pure): `showOptionsRow(multi, qualityCount, langCount, sourceCount)`.
+- `DetailScreen.kt`: the options row uses it; dropdowns, hint and storage unchanged.
+- F10: the key hint text is used nowhere in the code (only dictionary rows remain); closed, with a device check in B-214 step 4.
+- Docs: register B-214, TESTING T45, CHANGELOG, DESIGN.md section 8, plan (F9, F10 resolved).
 
 ## Status
-Needs maintainer approval before implementation.
-planned
+Approved by the maintainer (10 Dec 2026) and implemented. Not device tested.
