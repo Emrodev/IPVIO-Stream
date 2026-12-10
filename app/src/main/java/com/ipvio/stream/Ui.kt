@@ -206,8 +206,6 @@ object DS {
     val LiveRed = Color(0xFFFF3B5C)
     /** Line around glass buttons at rest (white 25 %). */
     val GlassLine = Color(0x40FFFFFF)
-    /** T-115: brand colour of the IMDb score mark (third party, same in every theme). */
-    val ImdbYellow = Color(0xFFF5C518)
     /** T-115: brand colour of the Rotten Tomatoes score icon. */
     val TomatoRed = Color(0xFFFA320A)
     /** T-115: faint warning surface (hidden block in the home edit mode). */

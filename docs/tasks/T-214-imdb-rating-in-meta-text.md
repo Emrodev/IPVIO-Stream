@@ -26,11 +26,17 @@ SharedPreferences names and keys, stored files and cache formats (rating data an
 `docs/DESIGN.md` section 8 (status), `CHANGELOG.md` line under Unreleased, `docs/design/issue-300-themes-plan.md` (F4 resolved).
 
 ## Test results
-- JVM tests: not run.
-- Gradle build / CI: not run.
-- ui-check, behaviour-check: not run.
-- Device test (TV, Fire TV): not run.
+- JVM tests: none for this change (Composable layout only); the style tests still pass (28/28, kotlinc 2.0.21).
+- Gradle build / CI: runs on PR #303.
+- ui-check: 0 over baseline. behaviour-check: no new missing marker.
+- Device test (TV, Fire TV): not run; steps in register B-212.
+
+## Implementation (10 Dec 2026, maintainer: "start T-214")
+- `HomeParts.kt` `ScoreRow`: "IMDb x.x" as white bold text at the row's size (like the Rotten Tomatoes value) instead of black on yellow; the meta line already puts a divider before the score row. Covers the banner meta line, `PosterInfo` and `PreviewInfo`.
+- `DetailScreen.kt` episode row: "IMDb x.x" as text, 15 sp semibold, `Tok.TextMid` (brighter when the row is focused). The TMDB fallback (`RatingBadge`) and the runtime badge stay.
+- `Ui.kt`: `DS.ImdbYellow` removed (no use left).
+- Docs: `docs/DESIGN.md` 4.2 and section 8, register B-212, CHANGELOG, plan (F4 resolved).
+- Done in PR #303 with the other follow-up tasks of the styles plan.
 
 ## Status
-Needs maintainer approval before implementation.
-planned
+Approved by the maintainer (10 Dec 2026) and implemented. Not device tested.

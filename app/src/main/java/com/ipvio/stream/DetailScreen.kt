@@ -897,7 +897,8 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
                 Text(raw = true, text = "S${ep.season} · E${ep.num}  ${em?.name ?: ep.title}", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = spx(if (f) 26 else 24), fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 v.quality?.let { QualityBadge(it) }
-                em?.imdb?.let { Badge("IMDb $it", DS.ImdbYellow, Color.Black) }
+                // T-214 (DESIGN.md 4.2): IMDb rating as text, no yellow badge
+                em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
                 if (em?.imdb == null) em?.rating?.let { RatingBadge(it, DS.Overlay2) }
                 em?.runtime?.let { Badge("$it Min") }
                 // T-052a: download state of the episode

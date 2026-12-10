@@ -1,3 +1,9 @@
+## UPDATE 2026-12-10 - T-214 IMDb rating as text, PR #303
+
+- Done: `ScoreRow` (`HomeParts.kt`) and episode rows (`DetailScreen.kt`) show "IMDb x.x" as text; `DS.ImdbYellow` removed; DESIGN.md 4.2 and 8, register B-212, CHANGELOG, task file, plan F4 resolved.
+- Checks: ui-check 0 over baseline, behaviour-check unchanged, style JVM tests 28/28. Not run: Gradle, device (B-212).
+- Next free: T-218, B-213, TESTING T44. Open: T-215 to T-217 decisions.
+
 ## UPDATE 2026-12-10 - T-213 kicker without accent bar, PR #303
 
 - Done: `Kicker` text only, keeps the bar's height (`Billboard.kt`); `kickerBar` removed from `StyleLogic`; DESIGN.md 4.3, 2.6, 8; register B-210 (tiles only) and B-211; CHANGELOG; task file.

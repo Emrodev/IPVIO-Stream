@@ -157,15 +157,15 @@ fun seriesCountText(item: Item): String {
 }
 
 /**
- * Ratings: IMDb (yellow) and Rotten Tomatoes (tomato + percent) if available; otherwise the TMDB rating with a star.
+ * Ratings: IMDb and Rotten Tomatoes (tomato + percent) if available; otherwise the TMDB rating with a star.
+ * T-214 (DESIGN.md 4.2): the IMDb rating is text in the meta line like the other values, no yellow badge.
  * [sp] = font size in design pixels.
  */
 @Composable
 fun ScoreRow(m: Meta, sp: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(sp * 0.6f))) {
         m.imdbRating?.let {
-            Text(raw = true, text = "IMDb $it", color = Color.Black, fontSize = spx(sp * 0.9f), fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.ImdbYellow).padding(horizontal = dpx(sp * 0.5f), vertical = dpx(sp * 0.12f)))
+            Text(raw = true, text = "IMDb $it", color = Color.White, fontSize = spx(sp), fontWeight = FontWeight.Bold, maxLines = 1)
         }
         m.rtRating?.let {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(sp * 0.3f))) {

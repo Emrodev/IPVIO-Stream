@@ -144,7 +144,7 @@ These rules apply to every focusable element.
 | Episodes | row with picture, text and progress |
 | Seasons | round numbers only |
 | Cast | round photos, name below |
-| Rating | inside the meta text, with a divider (no badge) |
+| Rating | inside the meta text, with a divider (no badge); IMDb as text "IMDb 7.4" (T-214) |
 | Badges | 6 dp, outline only |
 | Edge of a row with more content | small arrow at the edge |
 
@@ -301,7 +301,9 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 
 **Kicker without bar (T-213, not device tested):** `Kicker` (`Billboard.kt`) shows its text only, in every style; the row keeps the old bar height, so titles do not move. Register B-211.
 
-Follow-up tasks from the styles critique still open: T-214 (IMDb rating in the meta text), T-215 (accent contrast), T-216 (detail page hints), T-217 (genre card over the header buttons).
+**IMDb rating as text (T-214, not device tested):** `ScoreRow` (`HomeParts.kt`, banner meta line, poster info, expanded card) and the episode rows (`DetailScreen.kt`) show "IMDb 7.4" as text; `DS.ImdbYellow` is removed. The TMDB fallback in episode rows stays a badge. Register B-212.
+
+Follow-up tasks from the styles critique still open: T-215 (accent contrast), T-216 (detail page hints), T-217 (genre card over the header buttons).
 
 **Open:** Manrope font, posters without title, active tab dot, toggle and select rows, settings screens, dialogs, toasts, empty and error states, status colours, default background, logo, player parts, and the screens changed by the playlist branches (after those are merged into `dev`).
 

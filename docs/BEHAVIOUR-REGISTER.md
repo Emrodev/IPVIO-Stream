@@ -1707,3 +1707,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `Box(Modifier.heightIn(min = dpx(24)), contentAlignment = Alignment.CenterStart)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Home, "Big preview": the label above the banner title has no bar; the title is at the same height as before. 2. "Classic" start page: same. 3. Highlight a live channel on the home screen: "LIVE" label without bar. 4. Open a movie and a series: the "MOVIE" / "SERIES" label has no bar. 5. Repeat 1 with the style "Modern dark".
 - Status: not device tested. No JVM test (a pure layout change in a Composable); CI compiles it.
+
+### B-212 IMDb rating as text in the meta line (T-214, finding F4 of the styles plan)
+
+- Expected: wherever the IMDb rating shows, it is text "IMDb 7.4" in the meta line, without the yellow box: the home banner meta line (after a divider), the info on highlighted posters ("Info on the poster"), the expanded card and the episode rows of a series page. Value and "IMDb" prefix are unchanged; the Rotten Tomatoes tomato with percent is unchanged; titles without an IMDb rating still show the TMDB rating with a star (on episode rows as before as a small badge). On a focused episode row the rating text turns brighter like the title.
+- Marker: `Text(raw = true, text = "IMDb $it", color = Color.White, fontSize = spx(sp), fontWeight = FontWeight.Bold, maxLines = 1)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `em?.imdb?.let { Text(raw = true, text = "IMDb $it"` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, TV and Fire TV, needs ratings from TMDB/OMDb): 1. Home banner of a movie with an IMDb rating: "IMDb x.x" in the meta line after a divider, no yellow box; the line does not wrap with year, genre, runtime and Rotten Tomatoes. 2. Highlight a poster with "When highlighted: Info on the poster": IMDb as text. 3. Expanded card ("Wide scene image"): IMDb as text. 4. Series page: episode rows show "IMDb x.x" as text next to quality and runtime; focus an episode: the text gets brighter. 5. A title without IMDb rating: star with TMDB rating as before.
+- Status: not device tested. No JVM test (Composable layout only); CI compiles it.
