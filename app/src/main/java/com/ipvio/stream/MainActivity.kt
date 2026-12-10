@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) General.startupHandled = false
         // WorkManager sets up its database on first use: off the main thread, so the first screen is not delayed
         val app = applicationContext
-        Thread({ runCatching { Updater.apply(app) } }, "updater-apply").start()
+        Thread({ runCatching { Updater.apply(app); DriveAutoBackup.apply(app) } }, "updater-apply").start()
         CrashLog.install(this)
         // T-070: image cache size and decoder count follow "Device performance" (Automatic: the detected memory, as before)
         DevicePerf.init(this)
@@ -400,6 +400,12 @@ private fun AppContent() {
 
     fun start(item: Item, title: String, url: String, startMs: Long = 0L) {
         if (DemoMode.active) return   // sample entries have no stream address
+        // #104: the placeholder of a series is no stream (the provider refuses it with 405): never start it
+        if (XtreamLogic.isPlaceholderUrl(url)) {
+            Diag.note("Playback not started: the series has no loaded episode")
+            AppToast.show(ctx, Lang.tr("Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen."))
+            return
+        }
         // T-104: end the muted live preview of the home screen first (one connection per login with many providers)
         LivePreviewHub.stopNow()
         History.add(ctx, item.id)
@@ -594,7 +600,11 @@ private fun AppContent() {
             General.startupHandled = true
             val lastId = History.ids.firstOrNull()
             val last = if (lastId == null || playing != null) null else all.firstOrNull { it.id == lastId }
-            if (last != null && last.kind == Kind.LIVE && General.resumeLive) start(last, last.title, last.url)
+            // #210: a chosen start channel always wins over what ran last (choosing one is the decision to start on it)
+            val fixedId = if (playing == null) StartChannelLogic.target(General.startChannel) { id -> all.any { it.id == id && it.kind == Kind.LIVE } } else null
+            val fixed = fixedId?.let { id -> all.firstOrNull { it.id == id } }
+            if (fixed != null) start(fixed, fixed.title, fixed.url)
+            else if (last != null && last.kind == Kind.LIVE && General.resumeLive) start(last, last.title, last.url)
             else if (last != null && last.kind != Kind.LIVE && General.resumeVod) {
                 // only with a remembered position (fully watched movies do not start from the beginning; for series possibly the next episode)
                 val e = WatchStore.entries.firstOrNull { it.itemId == last.id }

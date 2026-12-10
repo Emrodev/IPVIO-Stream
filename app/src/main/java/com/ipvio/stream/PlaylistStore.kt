@@ -570,6 +570,8 @@ object PlaylistStore {
                     tries++
                     if (done || !hasUnreadable(app) || !delayFirst || tries >= 12) break
                 }
+                // #112: tells a late keystore (recovered above) from a key that stays missing, in the next report
+                if (hasUnreadable(app)) Diag.note("Saved playlists: still not readable after $tries tries (secure key late or missing)")
             } finally { retrying = false }
         }
     }
@@ -1783,7 +1785,10 @@ object PlaylistStore {
         val prof = LoadProfile.start("parse")   // T-135: test builds only
         val parsed = try {
             readFile(src, gz, cs, teeTo) { r ->
-                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill, gate, askable = ask) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill)
+                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill, gate, askable = ask) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill).also { ps ->
+                    // #151: tells whether the provider's series names have a season marker at all
+                    if (LangTagLogic.MERGE_SEASONS in hidden) Diag.note(SeasonMergeLogic.note(M3uParser.lastSeasonJoins))
+                }
             }
         } catch (e: Throwable) {
             prof?.finish()

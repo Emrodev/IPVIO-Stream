@@ -54,6 +54,9 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         if (ok == false) throw PlaylistError("Zugang abgelehnt. Benutzername, Passwort oder Abo prüfen.")
     }
 
+    /** #286: the subscription end of the login (one small request); null = the provider gave no user_info or did not answer. */
+    fun expiry(a: XtreamLogic.Acct): XtreamExpiryLogic.Expiry? = try { XtreamExpiryLogic.parse(text(XtreamLogic.api(a))) } catch (e: Exception) { null }
+
     /** Names of the live categories (small request), to check a list from get.php for completeness. Empty on error. */
     fun liveCategoryNames(a: XtreamLogic.Acct): Collection<String> = categories(a, "get_live_categories").values
 
@@ -148,20 +151,24 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         }
     }
 
+    /** Short reason of the last failed get_series_info (a code, no address), for the diagnostics line. */
+    @Volatile private var lastWhy = ""
+
     /**
      * Goes through the episodes of a series and reports each to [sink] (episode as flat fields, season from the key).
      * "episodes" is, depending on the provider, an object (season → list) or a list. false = error (after a second attempt).
      */
     private fun walkEpisodes(a: XtreamLogic.Acct, seriesId: String, sink: (Map<String, String>, Int?) -> Unit, reset: () -> Unit): Boolean {
         for (attempt in 0 until 2) {
+            lastWhy = ""
             try {
                 var ok = true
                 client.newCall(req(XtreamLogic.api(a, "get_series_info", "&series_id=$seriesId"))).execute().use { r ->
-                    if (!r.isSuccessful) { ok = false; return@use }
-                    val body = r.body ?: run { ok = false; return@use }
+                    if (!r.isSuccessful) { ok = false; lastWhy = "HTTP ${r.code}"; return@use }
+                    val body = r.body ?: run { ok = false; lastWhy = "empty answer"; return@use }
                     JsonReader(body.charStream()).use { jr ->
                         jr.isLenient = true
-                        if (jr.peek() != JsonToken.BEGIN_OBJECT) { ok = false; return@use }
+                        if (jr.peek() != JsonToken.BEGIN_OBJECT) { ok = false; lastWhy = "not an object"; return@use }
                         jr.beginObject()
                         while (jr.hasNext()) {
                             if (jr.nextName() != "episodes") { jr.skipValue(); continue }
@@ -183,9 +190,10 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
                 }
                 return ok
             } catch (e: IOException) {
-                reset()
+                reset(); lastWhy = "connection error"
                 if (attempt == 1) return false
             } catch (e: Exception) {
+                lastWhy = "unreadable answer"
                 return false
             }
         }
@@ -225,8 +233,9 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
                 if (seen.add((se.toLong() shl 32) or n.toLong())) out.add(Episode(se, n, EpTitles.of(n), url, emptyList(), null))
             }
         }, { seen.clear(); out = ArrayList() })
-        if (!ok) return null
+        if (!ok) { Diag.note(XtreamLogic.episodeFailNote(lastWhy.ifEmpty { "no answer" })); return null }
         out.sortWith(compareBy({ it.season }, { it.num }))
+        Diag.note(XtreamLogic.episodeNote(out.map { it.url }, out.map { it.season }.distinct().size))
         return out
     }
 

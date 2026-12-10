@@ -55,12 +55,20 @@ object SubSearchLogic {
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
     /**
+     * Languages for OpenSubtitles (issue #208). OpenSubtitles lists Portugal and Brazil as "pt-pt" and "pt-br"; "pt" probably
+     * means Portugal only (from third-party reports, **not confirmed** against the API). With [regional] "pt" asks for both;
+     * the caller falls back to the plain codes ([regional] = false) when that finds nothing. Other codes are unchanged.
+     */
+    fun osLanguages(langs: List<String>, regional: Boolean = true): String =
+        langs.flatMap { if (regional && it == "pt") listOf("pt-br", "pt-pt") else listOf(it) }.distinct().joinToString(",")
+
+    /**
      * Search address of OpenSubtitles. The parameters must be sorted alphabetically and lowercase, otherwise the
      * service answers with a redirect (and drops the key).
      */
-    fun osSearchUrl(q: Query): String {
+    fun osSearchUrl(q: Query, regional: Boolean = true): String {
         val p = sortedMapOf<String, String>()
-        p["languages"] = q.langs.joinToString(",")
+        p["languages"] = osLanguages(q.langs, regional)
         if (q.tmdbId > 0) p[if (q.isEpisode) "parent_tmdb_id" else "tmdb_id"] = q.tmdbId.toString()
         else {
             p["query"] = words(q.title).joinToString(" ")

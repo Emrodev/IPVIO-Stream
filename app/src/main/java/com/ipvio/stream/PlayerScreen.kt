@@ -240,6 +240,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var aspect by remember { mutableIntStateOf(General.defaultAspect) }
     // Display aspect ratio of the current video (width × pixel ratio / height), 0 = not known yet (issue 10)
     var videoAr by remember { mutableStateOf(0f) }
+    // Pixel size and pixel shape of the current video, for the aspect mode "Original size" (0 = not known yet)
+    var videoPx by remember { mutableStateOf(Triple(0, 0, 1f)) }
     var interact by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var flash by remember { mutableStateOf<Flash?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -672,6 +674,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 val nx = archNext
                 if (nx != null) playArchive(ch, nx) else backToLive()
             } else if (!cur.live && hasNext && AppSettings.autoNext && !nextDismissed) playEpisode(epList[epIdx + 1])
+            // #224: a movie or an episode that ended with nothing to play next: back to the page it was started from (as Back does)
+            else if (!cur.live) onBack()
         }
     })
 
@@ -831,7 +835,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 if (vf != null) showInfo(vf.width, vf.height)
             }
             override fun onVideoSizeChanged(videoSize: VideoSize) {
-                if (videoSize.width > 0 && videoSize.height > 0) videoAr = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    videoAr = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                    videoPx = Triple(videoSize.width, videoSize.height, videoSize.pixelWidthHeightRatio)
+                }
                 showInfo(videoSize.width, videoSize.height)
             }
         }
@@ -1251,6 +1258,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 }
             }
             5 -> Modifier.align(Alignment.Center).fillMaxHeight().aspectRatio(4f / 3f)
+            // #285: 16:9 area, and the picture at its own pixel size (never enlarged), both centered
+            6, 7 -> Modifier.fillMaxSize().layout { m, c ->
+                val (w, hh) = if (am == 6) AspectLogic.box169(c.maxWidth, c.maxHeight)
+                    else AspectLogic.original(videoPx.first, videoPx.second, videoPx.third, c.maxWidth, c.maxHeight)
+                val pl = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, hh))
+                layout(c.maxWidth, c.maxHeight) { pl.place((c.maxWidth - w) / 2, (c.maxHeight - hh) / 2) }
+            }
             // Issue 10: fit / crop / stretch are laid out here from the real video aspect ratio instead of relying on the resize
             // mode of the player view (which showed no difference); the view then only fills the area it gets
             in 0..2 -> if (videoAr > 0f) Modifier.fillMaxSize().layout { m, c ->
@@ -1278,7 +1292,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     v.tag = styleKey
                     v.resizeMode = if (sized) AspectRatioFrameLayout.RESIZE_MODE_FILL else when (am) {
                         1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        2, 5 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                        2, 5, 6, 7 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
                         else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
                     }
                     applyStyle(v)

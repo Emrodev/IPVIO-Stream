@@ -79,8 +79,20 @@ object EpgOverrideLogic {
 
     // ----------------------------------------------------------------------------------------------- guide channels
 
-    /** A channel of a guide file, as the channel picker lists it. [id] in lower case. */
-    data class GuideChannel(val id: String, val name: String, val icon: String?)
+    /**
+     * A channel of a guide file, as the channel picker lists it. [id] in lower case. [source] = host of the guide address the
+     * channel was read from (T-188, issue #103); empty for a list stored before that.
+     */
+    data class GuideChannel(val id: String, val name: String, val icon: String?, val source: String = "")
+
+    /** Host of a guide address for the picker ("epg.example.com"); empty when the address has none. Never the path or query. */
+    fun hostOf(url: String): String = runCatching { java.net.URI(url.trim()).host.orEmpty() }.getOrDefault("")
+
+    /** Second line of a picker row: the guide ID, and the source host when the list mixes several ([multi]). */
+    fun subLine(g: GuideChannel, multi: Boolean): String = if (multi && g.source.isNotEmpty()) g.id + " · " + g.source else g.id
+
+    /** true when the channels come from more than one guide address. */
+    fun mixesSources(all: List<GuideChannel>): Boolean = all.asSequence().map { it.source }.filter { it.isNotEmpty() }.distinct().take(2).count() > 1
 
     /**
      * Channels for the picker: [query] matches the guide ID or name (accents, case and quality words ignored, like the

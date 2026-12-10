@@ -80,6 +80,38 @@ class EpgOverrideLogicTest {
         assertNull(EpgCacheLogic.readChannels(ByteArrayInputStream(byteArrayOf(1, 2, 3))))
     }
 
+    @Test fun channelsFile_keepsTheSourceHost() {
+        val list = listOf(EpgOverrideLogic.GuideChannel("a.fi", "A", null, "epg.one.example"), EpgOverrideLogic.GuideChannel("b.fi", "B", null, "epg.two.example"))
+        val out = ByteArrayOutputStream().also { EpgCacheLogic.writeChannels(it, 7L, list) }.toByteArray()
+        assertEquals(7L to list, EpgCacheLogic.readChannels(ByteArrayInputStream(out)))
+    }
+
+    @Test fun channelsFile_versionTwoWithoutSource_isStillRead() {
+        val bytes = ByteArrayOutputStream().also { b ->
+            java.io.DataOutputStream(b).use { o ->
+                o.writeInt(0x45504343); o.writeInt(2); o.writeLong(9L); o.writeInt(1)
+                o.writeUTF("a.fi"); o.writeUTF("A"); o.writeUTF("")
+            }
+        }.toByteArray()
+        assertEquals(9L to listOf(EpgOverrideLogic.GuideChannel("a.fi", "A", null, "")), EpgCacheLogic.readChannels(ByteArrayInputStream(bytes)))
+    }
+
+    @Test fun hostOf_givesOnlyTheHost() {
+        assertEquals("epg.example.com", L.hostOf("https://epg.example.com:8443/path/guide.xml?token=secret"))
+        assertEquals("", L.hostOf("not an address"))
+    }
+
+    @Test fun subLine_showsTheSourceOnlyWhenSeveralSourcesAreMixed() {
+        val one = EpgOverrideLogic.GuideChannel("a.fi", "A", null, "epg.one.example")
+        val two = EpgOverrideLogic.GuideChannel("b.fi", "B", null, "epg.two.example")
+        assertEquals(false, L.mixesSources(listOf(one, one.copy(id = "c.fi"))))
+        assertEquals(true, L.mixesSources(listOf(one, two)))
+        assertEquals(false, L.mixesSources(listOf(one, EpgOverrideLogic.GuideChannel("x", "X", null, ""))))
+        assertEquals("a.fi · epg.one.example", L.subLine(one, true))
+        assertEquals("a.fi", L.subLine(one, false))
+        assertEquals("x", L.subLine(EpgOverrideLogic.GuideChannel("x", "X", null, ""), true))
+    }
+
     @Test fun guideCopy_keepsIcons() {
         val d = EpgCacheLogic.Data(1L, 2L, 3L, mapOf("a" to listOf(EpgEntry("T", "", 1L, 2L))), emptyMap(), emptyMap(), false, icons = mapOf("a" to "http://i/a.png"))
         val out = ByteArrayOutputStream().also { EpgCacheLogic.write(it, d) }.toByteArray()

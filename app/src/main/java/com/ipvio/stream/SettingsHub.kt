@@ -664,6 +664,14 @@ private fun GeneralPage(ctx: Context) {
     SelectRow("Startseite", tabs[shown], tabs, shown) { General.setStartTab(ctx, it) }
     Hint("Diese Seite öffnet sich beim Start der App. Versteckte Menüpunkte sind nicht wählbar.")
     ToggleRow("Letzten Sender beim Start abspielen", "Wenn du zuletzt Live TV gesehen hast, läuft dieser Sender direkt nach dem Start.", General.resumeLive) { General.setResumeLive(ctx, it) }
+    // #210: a fixed start channel instead of the last one
+    run {
+        val chosen = remember(General.startChannel) { PlaylistStore.channels.firstOrNull { it.id == General.startChannel } }
+        if (chosen != null) {
+            Hint(Lang.tr("Startsender: {0}").replace("{0}", chosen.title) + ". " + Lang.tr("Er läuft beim Start immer, auch wenn du zuletzt etwas anderes gesehen hast."))
+            PillButton("Startsender entfernen") { General.setStartChannel(ctx, "") }
+        } else Hint("Einen festen Startsender wählst du mit der Menütaste (oder OK halten) auf einem Sender: „Als Startsender festlegen“.")
+    }
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
 
@@ -1615,6 +1623,23 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
                 val plMode = PlaylistMode.version.let { PlaylistMode.get(ctx, pl.url) }   // version: redraw after a change
                 Text(PlaylistStore.hostOf(pl.url) + "  ·  " + srcType + (if (plMode != PlaylistMode.ALL) "  ·  " + Lang.tr(PlaylistMode.labels[plMode]) else ""),
                     color = if (plMode != PlaylistMode.ALL) Accent2 else Muted, fontSize = 15.sp, maxLines = 1, raw = true)
+                // #286: subscription end of an Xtream login (one small request when the page opens, kept for 10 minutes)
+                XtreamLogic.fromUrl(pl.url)?.let { acct ->
+                    val ex by produceState<XtreamExpiryLogic.Expiry?>(XtreamExpiryLogic.Cache.get(pl.url), pl.url) {
+                        if (value == null) value = withContext(Dispatchers.IO) { PlaylistStore.xtreamApi(ctx).expiry(acct) }?.also { XtreamExpiryLogic.Cache.put(pl.url, it) }
+                    }
+                    ex?.let { e ->
+                        val now = System.currentTimeMillis()
+                        val until = e.untilSec?.let { java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it * 1000)) }
+                        val line = when (XtreamExpiryLogic.state(e, now)) {
+                            XtreamExpiryLogic.State.ACTIVE -> Lang.tr("Abo bis {0} (noch {1} Tage)").replace("{0}", until.orEmpty()).replace("{1}", XtreamExpiryLogic.daysLeft(e.untilSec ?: 0L, now).toString())
+                            XtreamExpiryLogic.State.EXPIRED -> Lang.tr("Abo abgelaufen") + if (until != null) " ($until)" else ""
+                            XtreamExpiryLogic.State.UNLIMITED -> Lang.tr("Abo ohne Ablaufdatum")
+                            XtreamExpiryLogic.State.UNKNOWN -> null
+                        }
+                        if (line != null) Text(line, color = if (XtreamExpiryLogic.state(e, now) == XtreamExpiryLogic.State.EXPIRED) DS.Error else Muted, fontSize = 15.sp, maxLines = 1, raw = true)
+                    }
+                }
                 // #111: channels, movies and series of this playlist as last loaded (nothing until it is loaded once)
                 PlaylistStore.typeCounts(ctx, pl.url)?.let { t ->
                     Text(PlaylistCountLogic.summary(t, Lang.tr("Live TV"), Lang.tr("Filme"), Lang.tr("Serien")), color = Muted, fontSize = 15.sp, maxLines = 1)

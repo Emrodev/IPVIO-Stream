@@ -184,6 +184,32 @@ object XtreamLogic {
 
     fun isLazy(i: Item): Boolean = lazyUrls(i).isNotEmpty()
 
+    /** An address that is only the placeholder of a series (never a stream): a provider answers it with 405 (issue #104). */
+    fun isPlaceholderUrl(url: String): Boolean = url.endsWith(LAZY_SUFFIX)
+
+    /**
+     * The series still carries a placeholder as its episode, also when [lazyParts] cannot read its login out of the address.
+     * Cheap (first episode only), safe to call for many series.
+     */
+    fun hasPlaceholder(i: Item): Boolean {
+        if (i.kind != Kind.SERIES) return false
+        val first = i.episodes.firstOrNull() ?: return false
+        return isPlaceholderUrl(first.variants.firstOrNull()?.url ?: first.url)
+    }
+
+    /**
+     * Diagnostics line for the episodes of one series (T-189, issue #104): how many episodes and seasons arrived and which file
+     * extensions they use ("mkv, mp4"), so a series that shows one episode or a refused playback can be told apart. No ID,
+     * address or name. [urls] = the episode addresses.
+     */
+    fun episodeNote(urls: List<String>, seasons: Int): String {
+        val ext = urls.asSequence().map { it.substringAfterLast('.', "?").take(5).lowercase() }.distinct().take(4).joinToString(", ")
+        return "Series episodes: ${urls.size} in $seasons season(s)" + (if (urls.isEmpty()) "" else ", file type $ext")
+    }
+
+    /** Diagnostics line when the series request fails; [why] is a code such as "HTTP 405" or "no object", never an address. */
+    fun episodeFailNote(why: String): String = "Series episodes failed ($why)"
+
     /** Season, episode and address of an episode from get_series_info; null = unusable. [seasonKey] = season from the key of the response. */
     fun episodeParts(a: Acct, f: Map<String, String>, seasonKey: Int?): Triple<Int, Int, String>? {
         val id = idOf(f, "id") ?: return null

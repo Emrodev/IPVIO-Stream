@@ -58,6 +58,7 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
         val a = all ?: return@produceState
         value = withContext(Dispatchers.Default) { EpgOverrideLogic.search(a, query, ch.title) }
     }
+    val multi = remember(all) { all?.let { EpgOverrideLogic.mixesSources(it) } == true }
     val current = Xmltv.manualFor(ch)
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { first.requestFocus() } }
@@ -78,7 +79,7 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
                     all!!.isEmpty() -> item(key = "empty") {
                         Text("Noch keine Senderliste: lade den TV-Guide unter Einstellungen > Live TV einmal neu.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(12.dp))
                     }
-                    else -> items(shown, key = { "g" + it.id }) { g -> EpgPickRow(g.name, g.id, g.icon, g.id == current) { choose(g.id) } }
+                    else -> items(shown, key = { "g" + it.id }) { g -> EpgPickRow(g.name, EpgOverrideLogic.subLine(g, multi), g.icon, g.id == current) { choose(g.id) } }
                 }
             }
         }
