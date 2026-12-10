@@ -1,3 +1,9 @@
+## UPDATE 2026-12-10 - T-222 review follow-ups (PR #311)
+
+- Done on `claude/player-optimisation`: hint of "Live TV: other quality on stutter" says the better quality returns after a channel switch (15 languages, D14); PiP and split on tier 0 fill their 4-second minimum before the 6 MB limit (`PreviewBufferLogic.secondStreamTimeFirst`, D15); CHANGELOG says "built and unit-tested in CI". Register B-222 and B-226, `docs/PLAYER.md`, translation queue updated.
+- Checks: `PlayerTuningLogicTest` + `PlaybackTuningLogicTest` 16/16 and `DictT222Test` 7/7 with kotlinc 2.0.21; behaviour, protected, ui and english checks see the commit message. Not run: Gradle, device.
+- Next: CI on PR #311, device test (B-222 step 2 on the low-RAM box, B-226), then merge #311 before #312.
+
 ## UPDATE 2026-12-10 - T-222 phase 2 done
 
 - Done: settings "Automatic retries" (`retry_level`), "Live preview on the home screen" (`home_preview`), "Live TV: other quality on stutter" (`live_fallback`) in `ipvio_playback`; retry limits and live source switch in `PlayerScreen.kt`; `DictT222.kt` (10 texts, 15 languages, native review open); reset; register B-224 to B-226; TESTING T50; `docs/PLAYER.md` (new), SETTINGS.md, TRANSLATION-QUEUE, CHANGELOG.

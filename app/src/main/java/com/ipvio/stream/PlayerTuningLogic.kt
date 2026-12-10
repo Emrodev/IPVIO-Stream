@@ -28,6 +28,14 @@ object PreviewBufferLogic {
     fun secondStream(tier: Int, small: Boolean): IntArray =
         if (small) intArrayOf(3_000, 12_000, 1_000, 2_000, 4 * MB)
         else intArrayOf(4_000, 15_000, 1_000, 2_000, if (tier <= 0) 6 * MB else -1)
+
+    /**
+     * Whether the second picture fills its minimum seconds before the byte limit counts. Only PiP and split on tier 0 (the
+     * only case with a new byte limit): 6 MB are about 2 s of a 25 Mbit/s stream, less than the 4 s minimum. At most the
+     * minimum is buffered beyond the limit, which is still far less than before T-222 (no limit). The main player keeps
+     * "size first" ([Mem.loadControl]): its limit of 14 MB already holds several seconds; multi view tiles keep their old setup.
+     */
+    fun secondStreamTimeFirst(tier: Int, small: Boolean): Boolean = !small && tier <= 0
 }
 
 /**

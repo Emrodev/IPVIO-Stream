@@ -28,7 +28,8 @@ certificate mismatches).
   with the Java heap (12 %, at most 64 MB).
 - Preview and second picture: `PreviewBufferLogic` (`PlayerTuningLogic.kt`). Durations are fixed; on tier 0 the byte
   limit is 4 MB (preview) and 6 MB (PiP or split), multi view tiles 4 MB everywhere. Tiers 1 and 2: preview 6 MB, PiP or
-  split without an own limit.
+  split without an own limit. PiP and split on tier 0 fill their minimum (4 s) before the byte limit counts
+  (`secondStreamTimeFirst`), so a high bitrate does not leave a 2-second cushion; the main player keeps "size first".
 
 ## Errors, retries and stalls
 
@@ -44,7 +45,8 @@ certificate mismatches).
 - Stutter (rebuffering in the middle of playback, `StallLogic`): too many raise the automatic buffer for the next start.
   Movies and episodes switch to another source when "Switch source on trouble" is on; live channels switch to another
   quality only when "Live TV: other quality on stutter" is on too (`PlaybackTuningLogic.mayFallback`), otherwise they keep
-  reconnecting.
+  reconnecting. A switched live channel stays on the lower quality until the viewer switches channels (the tried list is
+  cleared on every channel change).
 - Network back (`ConnectivityManager` callback) or return from the background after an error: prepare again.
 - Background: playback pauses; after 8 s in the background the decoder is released and prepared again on return (T-157).
 
