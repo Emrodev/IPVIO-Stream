@@ -603,7 +603,8 @@ private fun DetailScreenFull(
                                 fun dropResume(keys: Collection<Long>) {
                                     if (resume == null) return
                                     val rk = resumeSE?.let { ResumeLogic.key(it.first, it.second) }
-                                    if (item.kind != Kind.SERIES || rk in keys) WatchStore.remove(ctx, item.id)
+                                    if (item.kind != Kind.SERIES) WatchStore.remove(ctx, item.id)
+                                    else if (rk in keys) advanceResume(ctx, item, rk!!)
                                 }
                                 if (item.kind == Kind.SERIES) {
                                     val seasonKeys = eps.map { ResumeLogic.key(it.season, it.num) }
@@ -807,7 +808,7 @@ private fun DetailScreenFull(
                                         val k = ResumeLogic.key(ep.season, ep.num)
                                         val seen = progress[k]?.done == true
                                         EpProgress.mark(ctx, item.id, listOf(k), !seen)
-                                        if (!seen && resumeSE?.let { ResumeLogic.key(it.first, it.second) } == k) WatchStore.remove(ctx, item.id)
+                                        if (!seen && resume != null && resumeSE?.let { ResumeLogic.key(it.first, it.second) } == k) advanceResume(ctx, item, k)
                                         progVer++
                                     }
                                     , dlState = DownloadStore.progress[DownloadLogic.keyFor(episodeDownloadItem(item, ep))],
@@ -936,4 +937,21 @@ private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, m
             Box(Modifier.fillMaxHeight().fillMaxWidth(seen.toFloat() / count).background(if (f) DS.FocusInk else Accent2))
         }
     }
+}
+
+/**
+ * T-179 (issue #250): the resume episode [rk] was marked as watched by hand. "Continue watching" moves on to the next episode
+ * that is not watched yet (as when the player finishes an episode); without one, the entry is removed.
+ */
+private fun advanceResume(ctx: Context, item: Item, rk: Long) {
+    val eps = item.episodes.sortedWith(compareBy({ it.season }, { it.num }))
+    val seen = EpProgress.of(ctx, item.id).filterValues { it.done }.keys
+    val nk = ManualWatchedLogic.nextUnseen(eps.map { ResumeLogic.key(it.season, it.num) }, rk, seen)
+    val nx = nk?.let { k -> eps.firstOrNull { ResumeLogic.key(it.season, it.num) == k } }
+    val next = nx?.let {
+        val pref = VariantPref.get(ctx, item.id)
+        Entry(item.id, item.title + " S" + it.season + "E" + it.num, pickVariant(it, pref.first, pref.second, pref.third, PlaybackPrefs.cap(ctx)).url,
+            0L, 0L, System.currentTimeMillis(), it.season, it.num, true)
+    }
+    WatchStore.advance(ctx, item.id, next)
 }

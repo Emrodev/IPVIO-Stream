@@ -609,6 +609,16 @@ object WatchStore {
         persist(c)
     }
 
+    /**
+     * T-179: after episodes were marked as watched by hand, the entry moves on to [next] (or is removed when there is none).
+     * Same result as a finished episode in the player.
+     */
+    fun advance(c: Context, itemId: String, next: Entry?) {
+        entries.removeAll { it.itemId == itemId }
+        if (next != null) entries.add(0, next.copy(pos = 0L, dur = 0L, next = true))
+        persist(c)
+    }
+
     /** Remove from "Continue watching" (menu key on the card). */
     fun remove(c: Context, itemId: String) {
         if (entries.removeAll { it.itemId == itemId }) persist(c)
