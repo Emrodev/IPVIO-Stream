@@ -1457,3 +1457,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun sdLanguages(langs: List<String>): String` in `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`
 - Test steps: 1. Set the app language (or the subtitle language) to Portuguese and enter a SubDL key. 2. Play a film that has Brazilian subtitles on SubDL and open the online subtitle search. 3. Brazilian Portuguese results are listed. 4. Repeat with English: results as before.
 - Status: not device tested. Unverified: the OpenSubtitles search does not ask for `pt-br` (not changed).
+
+### B-184 Stalker: box model on the phone pages; the log names the reason of a failed login (T-186, issue #75)
+
+- Expected: the phone page "or Stalker portal" (add) has a box model list (default MAG250); the edit page of a Stalker playlist shows the list with the saved model selected. The chosen model is stored as `#stb=<model>` like on the TV (MAG250 is not written, so existing logins keep their key). Editing and saving without touching the list keeps the model.
+- Expected: when a Stalker login fails, Settings > Diagnostics > Log has a line "Stalker login failed (<reason>), model <model>"; when the portal answers but sends no channels, "Stalker no channels (<reason>), model <model>". The reason is a code such as "HTTP 403" or "Authorization failed", never an address or MAC.
+- Marker: `fun modelOptions(selected: String): String` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
+- Marker: `Diag.note(StalkerModelLogic.failNote(src.model, seen))` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Test steps (**not device tested**): 1. Phone page from the TV QR code: the Stalker form has a model list; pick MAG424, send; the TV shows "STB MAG424" in the add screen or the playlist edit. 2. Settings > Playlists > Edit with phone, open a Stalker playlist: the list shows its model; save unchanged, open it again: same model. 3. Add a Stalker login with a wrong MAC: Settings > Diagnostics > Log shows "Stalker login failed (…), model …" and no address.
+- Status: not device tested.
