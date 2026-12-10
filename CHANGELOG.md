@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- End time on the picture (T-151, B-144): "Endet um" can be shown in a corner while the controls are hidden, with its own switch, corner, opacity, size and background box (default bottom right). The clock keeps its own settings; both can be on together and stack in one column when they share a corner. Not compiled or device tested
+
 ## 1.5.6 (versionCode 22)
 
 - Series detail (B-135): season tabs show the episode count and progress; one "Gesehen" choice; playback options behind one button; episode rows show the season; a short count line above the episodes. Not compiled or device tested

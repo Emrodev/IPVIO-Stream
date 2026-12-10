@@ -1142,3 +1142,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `loadUiTexts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): 1. Settings: switch the app language to English; search "trailer": the labels read in English, the page name too. 2. Switch to Turkish or Arabic: the same search shows the translated labels. 3. German: unchanged.
 - Status: not device tested. The translations were written by the assistant and need a native speaker's review (queue D3). Remaining German in the app is outside this change.
+
+### B-144 Clock and end time on the picture: own switch, corner and style each (T-151)
+
+- Expected: with the controls hidden, the clock (own settings) and the end time (own settings: switch, corner, opacity, size, background; default bottom right) show on the picture, each only when its switch is on. In the same corner they stack in one column, clock first. The control-bar line "Endet um" is unchanged.
+- Marker: `fun BoxScope.POverlays(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `fun stacked(` in `app/src/main/java/com/ipvio/stream/ClockLayoutLogic.kt`
+- Marker: `14 -> openPanel(Panel.ENDOV, Panel.MENU)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `"endov_on"` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: see `docs/tasks/T-151-end-time-on-picture.md`, device test steps 1–10.
+- Status: implemented, not compiled, **not device tested**.

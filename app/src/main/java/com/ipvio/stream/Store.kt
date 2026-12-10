@@ -93,6 +93,13 @@ object AppSettings {
     var clockPos by mutableIntStateOf(0)
     var clockOpacity by mutableIntStateOf(70)
     var clockSize by mutableIntStateOf(1)
+    /** T-151: end time on the picture. Own switch, corner (same numbers as clockPos, default bottom right), opacity, size and background box. */
+    var endOverlayOn by mutableStateOf(false)
+    var endOverlayPos by mutableIntStateOf(2)
+    var endOverlayOpacity by mutableIntStateOf(70)
+    var endOverlaySize by mutableIntStateOf(1)
+    var endOverlayBg by mutableStateOf(true)
+    var endOverlayBgOpacity by mutableIntStateOf(40)
     val menuOrder = mutableStateListOf(*MenuLogic.DEFAULT_ORDER.toTypedArray())
     val menuHidden = mutableStateListOf(*MenuLogic.parseHidden(MenuLogic.DEFAULT_HIDDEN).toTypedArray())
     val searchHistory = mutableStateListOf<String>()
@@ -148,6 +155,12 @@ object AppSettings {
         clockPos = p.getInt("clock_pos", 0).coerceIn(0, 3)
         clockOpacity = p.getInt("clock_opacity", 70).coerceIn(20, 100)
         clockSize = p.getInt("clock_size", 1).coerceIn(0, 2)
+        endOverlayOn = p.getBoolean("endov_on", false)
+        endOverlayPos = p.getInt("endov_pos", 2).coerceIn(0, 3)
+        endOverlayOpacity = p.getInt("endov_opacity", 70).coerceIn(20, 100)
+        endOverlaySize = p.getInt("endov_size", 1).coerceIn(0, 2)
+        endOverlayBg = p.getBoolean("endov_bg", true)
+        endOverlayBgOpacity = p.getInt("endov_bg_op", 40).coerceIn(10, 100)
         menuOrder.clear(); menuOrder.addAll(MenuLogic.parseOrder(p.getString("menu_order", null)))
         menuHidden.clear(); menuHidden.addAll(MenuLogic.parseHidden(p.getString("menu_hidden", MenuLogic.DEFAULT_HIDDEN)))
         // One-time (round 14): remove "EPG" from the sidebar (it only opened the TV guide, which exists in Live TV)
@@ -328,6 +341,19 @@ object AppSettings {
     fun setClock(c: Context, on: Boolean, pos: Int, opacity: Int, size: Int) {
         clockOn = on; clockPos = pos.coerceIn(0, 3); clockOpacity = opacity.coerceIn(20, 100); clockSize = size.coerceIn(0, 2)
         prefs(c).edit().putBoolean("clock_on", on).putInt("clock_pos", clockPos).putInt("clock_opacity", clockOpacity).putInt("clock_size", clockSize).apply()
+    }
+
+    /** T-151: end time on the picture (on/off, corner, opacity, size). */
+    fun setEndOverlay(c: Context, on: Boolean, pos: Int, opacity: Int, size: Int) {
+        endOverlayOn = on; endOverlayPos = pos.coerceIn(0, 3); endOverlayOpacity = opacity.coerceIn(20, 100); endOverlaySize = size.coerceIn(0, 2)
+        prefs(c).edit().putBoolean("endov_on", on).putInt("endov_pos", endOverlayPos).putInt("endov_opacity", endOverlayOpacity)
+            .putInt("endov_size", endOverlaySize).apply()
+    }
+
+    /** T-151: background box of the end time. */
+    fun setEndOverlayBg(c: Context, on: Boolean, opacity: Int) {
+        endOverlayBg = on; endOverlayBgOpacity = opacity.coerceIn(10, 100)
+        prefs(c).edit().putBoolean("endov_bg", on).putInt("endov_bg_op", endOverlayBgOpacity).apply()
     }
 
     fun setGrid(c: Context, cols: Int, rows: Int) {

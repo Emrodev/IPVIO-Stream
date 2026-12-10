@@ -893,6 +893,32 @@ private fun PlayerPage(ctx: Context) {
         }
         Hint("Die Uhr folgt der Zeitzone und dem 12/24-Stunden-Format aus den Einstellungen. Im Player geht es auch über Einstellungen > Uhrzeit.")
     }
+    ToggleRow("Endzeit im Bild", "Zeigt, um wie viel Uhr der Film endet, beim Abspielen in einer Ecke (nicht, solange die Steuerleiste offen ist). Eigene Einstellungen, unabhängig von der Uhr.", AppSettings.endOverlayOn) {
+        AppSettings.setEndOverlay(ctx, it, AppSettings.endOverlayPos, AppSettings.endOverlayOpacity, AppSettings.endOverlaySize)
+    }
+    if (AppSettings.endOverlayOn) {
+        val poss = listOf("Oben rechts", "Oben links", "Unten rechts", "Unten links")
+        SelectRow("Endzeit: Ort", poss[AppSettings.endOverlayPos], poss, AppSettings.endOverlayPos) {
+            AppSettings.setEndOverlay(ctx, true, it, AppSettings.endOverlayOpacity, AppSettings.endOverlaySize)
+        }
+        val ops = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100)
+        SelectRow("Endzeit: Schrift-Deckkraft", "${AppSettings.endOverlayOpacity} %", ops.map { "$it %" }, ops.indexOf(AppSettings.endOverlayOpacity).let { if (it < 0) 5 else it }) {
+            AppSettings.setEndOverlay(ctx, true, AppSettings.endOverlayPos, ops[it], AppSettings.endOverlaySize)
+        }
+        val sizes = listOf("Klein", "Mittel", "Groß")
+        SelectRow("Endzeit: Größe", sizes[AppSettings.endOverlaySize], sizes, AppSettings.endOverlaySize) {
+            AppSettings.setEndOverlay(ctx, true, AppSettings.endOverlayPos, AppSettings.endOverlayOpacity, it)
+        }
+        ToggleRow("Endzeit: Hintergrund", "Dunkler Kasten hinter der Endzeit. Aus = nur die Zahlen.", AppSettings.endOverlayBg) {
+            AppSettings.setEndOverlayBg(ctx, it, AppSettings.endOverlayBgOpacity)
+        }
+        if (AppSettings.endOverlayBg) {
+            val bops = listOf(10, 20, 30, 40, 50, 60, 70, 80, 90, 100)
+            SelectRow("Endzeit: Hintergrund-Deckkraft", "${AppSettings.endOverlayBgOpacity} %", bops.map { "$it %" }, bops.indexOf(AppSettings.endOverlayBgOpacity).let { if (it < 0) 3 else it }) {
+                AppSettings.setEndOverlayBg(ctx, true, bops[it])
+            }
+        }
+    }
     }
     if (tab == 3) {
     val bufNames = listOf("Automatisch", "Normal", "Groß", "Sehr groß")
