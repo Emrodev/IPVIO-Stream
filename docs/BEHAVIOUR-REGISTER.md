@@ -1547,3 +1547,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `// #224: a movie or an episode that ended with nothing to play next` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): 1. Play a short movie to the end (seek to the last seconds): the movie page shows, no black frame. 2. The last episode of a series: the series page shows. 3. An episode with "Next episode automatically" on: the next one starts. 4. With it off: the series page shows after the episode. 5. Continue watching: the finished title is marked as watched as with Back. 6. A live channel and an archive show behave as before.
 - Status: not device tested.
+
+### B-195 Player: aspect modes "16:9" and "Original size" (T-204, issue #285)
+
+- Expected: the picture format list of the player (and the default format in Settings) has two more entries at the end: "16:9" (the largest 16:9 area, centred, bars where the screen is wider or taller; the picture is stretched into it) and "Original size" (the picture at its own pixel size, centred, never enlarged; a larger picture is reduced to fit). The earlier entries keep their positions, so a saved choice keeps its meaning. Before the video size is known, both fill the screen.
+- Marker: `fun box169(w: Int, h: Int): Pair<Int, Int>` in `app/src/main/java/com/ipvio/stream/AspectLogic.kt`
+- Marker: `AspectLogic.original(videoPx.first` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): 1. Play a channel or film, open Picture format, pick "16:9": on a 16:9 TV it looks like Stretch; on a 21:9 or 16:10 screen the area keeps 16:9. 2. Pick "Original size" on an SD channel (720 x 576): the picture is small and centred, not scaled up. 3. On a 4K file: reduced to fit the screen. 4. The older formats and the saved default work as before. 5. New text "Originalgröße" is not translated yet.
+- Status: not device tested.

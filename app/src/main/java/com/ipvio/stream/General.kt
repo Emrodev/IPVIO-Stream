@@ -68,7 +68,7 @@ object General {
      * than the TV (16:9 on a 16:9 screen looks identical); 3–5 always change the picture visibly.
      * The labels are translated through the dictionaries (DictB, DictO); saved settings store the index only.
      */
-    val ASPECT_NAMES = listOf("Einpassen", "Zuschneiden", "Strecken", "Zoom 115 %", "Zoom 133 %", "4:3")
+    val ASPECT_NAMES = listOf("Einpassen", "Zuschneiden", "Strecken", "Zoom 115 %", "Zoom 133 %", "4:3", "16:9", "Originalgröße")
     /** Card size in the rows ("View" button at the top): 0 = small, 1 = normal, 2 = large. */
     var cardSize by mutableIntStateOf(2)
     /** Titles per row in rows, grid and categories ("View" button): 0 = automatic by card size. */

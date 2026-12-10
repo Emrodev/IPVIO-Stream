@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Player (T-204, B-195, issue #285): two more picture formats at the end of the list: "16:9" (a centred 16:9 area) and "Original size" (the picture at its own pixel size, never enlarged). Saved choices keep their meaning. New text is not translated yet. Not compiled or device tested
 - Player (T-203, B-194, issue #224): when a movie or an episode ends and nothing plays next, the player closes and the movie or series page shows (as with Back), instead of staying on the last frame. Progress is saved as before. With "next episode" on, the next one still starts. Not compiled or device tested
 - Issues #216 to #286 (T-202): documentation only. The task file lists the state of each open issue, which earlier branches already cover it, and the decisions that are needed. No change in the app
 - Playlists (T-201, B-193, issue #286): an Xtream playlist in Settings > Playlists shows when its subscription ends and how many days are left, or that it has expired (read from the provider's login answer; nothing is stored). Nothing new for M3U and Stalker. New texts are not translated yet. Not compiled or device tested
