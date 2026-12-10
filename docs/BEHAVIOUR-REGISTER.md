@@ -1650,21 +1650,35 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Settings > Playlists > Edit on a playlist: "+1 Week" shows "Ends on <date> (in 7 days)"; "Apply", reopen: the date is still there. 2. "Cancel" after setting a date: no date is kept. 3. Set the date to tomorrow, then run the reminder (Android 13+: allow notifications; or wait for the daily job): a notification "Ends tomorrow" arrives once, not again on the next run. 4. "No date" and "Apply": no notification ever comes for that playlist. 5. Change the address of the playlist (Edit > Server or address): the date stays. 6. Export a phone transfer and import it on another device: the date is there. 7. Xtream login: open the playlist page first, then Edit: "Take the date from the provider" is shown and sets the date only after "Apply". 8. Remove the playlist: no notice remains.
 - Status: not device tested. JVM test `PlaylistExpiryLogicTest` (9 tests) passed on the compiler of this session; Gradle not run. Texts translated into all 16 app languages in `DictT210.kt` (drafted by the assistant, native review open).
 
-### B-206 Settings: MDBList key on the API keys page (T-210 phase A)
+### B-206 Settings: MDBList key on the API keys page (T-211 phase A)
 
 - Expected: Settings > API keys has a section "MDBList (more ratings)" with a masked key field, "Save MDBList key" and, when a key is stored, "Remove MDBList key". Saving stores the key encrypted in its own file `ipvio_mdblist` (never in `ipvio_keys`), checks it with one call and empties the field. Saving or removing it does not change the TMDB, OMDb or subtitle keys. "Remove keys" (the existing button) also removes the MDBList key. The key is not in the backup file, not in the sync and not on the phone key page. A device without a keystore stores nothing and shows "This device cannot store the key securely. It was not saved."
 - Marker: `private const val PREFS = "ipvio_mdblist"` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
 - Marker: `val enc = Secrets.encrypt(k) ?: return false` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
 - Marker: `SectionTitle("MDBList (weitere Wertungen)")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Test steps: see `docs/tasks/T-210-mdblist-integration.md` (phase A, steps 1, 3, 6 and 8).
+- Test steps: see `docs/tasks/T-211-mdblist-integration.md` (phase A, steps 1, 3, 6 and 8).
 - Status: not device tested.
 
-### B-207 Detail screen: extra MDBList ratings line (T-210 phase A)
+### B-207 Detail screen: extra MDBList ratings line (T-211 phase A)
 
 - Expected: with an MDBList key, the detail screen of a movie or series with an IMDb or TMDB ID shows one line below the meta line, e.g. "Metacritic 82 · Letterboxd 4.5 · Trakt 91%". IMDb, Rotten Tomatoes and TMDB values are never taken from MDBList (OMDb and TMDB show them). A second opening within 7 days uses the cache (no new call). Without a key, with a wrong key, without network, on an HTTP error or when the daily limit is reached, no line is shown, no error text, no spinner, and the rest of the screen is unchanged. The cinema preview without buttons and Live TV do not show the line.
 - Marker: `if (!trailerVisible && showActions && item.kind != Kind.LIVE) MdbListLine(meta)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `val HIDDEN: Set<String> = setOf("imdb", "tomatoes", "popcorn", "tmdb")` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
 - Marker: `const val CACHE_MS = 7L * 24 * 60 * 60 * 1000` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
-- Test steps: see `docs/tasks/T-210-mdblist-integration.md` (phase A, steps 2 to 5 and 7).
+- Test steps: see `docs/tasks/T-211-mdblist-integration.md` (phase A, steps 2 to 5 and 7).
 - Status: not device tested. JVM tests `MdbListLogicTest` 25/25 run with kotlinc 2.0.21 (not Gradle).
+
+### B-208 MDBList lists as categories in Movies and Series (T-211 phase B)
+
+- Expected: with an MDBList key, Settings > API keys shows "MDBList lists" with a field "List address or list ID", "Add list" and, when lists exist, one row per list with "Remove list" and the button "Refresh lists now". A public list address (`mdblist.com/lists/<user>/<list>`, `<user>/<list>`) or a numeric list ID is checked with one call; an unknown list shows "The list was not found.", anything else "This is not an MDBList list address."; at most 10 lists. Each list becomes a category "MDBList · <name>" in Movies and in Series with the titles of the list that are in the playlist (matched by title and year, as the list import), after the Letterboxd, Trakt and MyAnimeList categories. The lists refresh at most once a day after the start-up wait; a failed refresh keeps the last titles. Removing a list removes its category; removing the MDBList key removes all lists. The list references are stored device-wide in `ipvio_mdblist` (not in backups); the matched title IDs are in `ipvio_importedlists` under new keys `MDBList|…` (in backups); existing keys there are unchanged.
+- Marker: `const val KEY_PREFIX = "MDBList|"` in `app/src/main/java/com/ipvio/stream/MdbListListsLogic.kt`
+- Marker: `const val MAX_LISTS = 10` in `app/src/main/java/com/ipvio/stream/MdbListListsLogic.kt`
+- Marker: `for (r in MdbListLists.refs(c)) out.addAll(listIds(c, MdbListListsLogic.storeKey(r)))` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `if (l.isNotEmpty()) out[MdbListListsLogic.categoryTitle(r)] = l` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `runCatching { MdbListLists.autoRefresh(ctx) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (MdbListApi.hasKey) MdbListListsSection(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `MdbListLists.clearAll(c)` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
+- Test steps: see `docs/tasks/T-211-mdblist-integration.md` (phase B test steps).
+- Status: not device tested. JVM tests `MdbListListsLogicTest` 14/14 run with kotlinc 2.0.21 (not Gradle).
+

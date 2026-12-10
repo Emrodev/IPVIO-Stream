@@ -1,7 +1,7 @@
-# T-210 – MDBList integration (ratings and lists)
+# T-211 – MDBList integration (ratings and lists)
 
-Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is still waiting for approval.
-Task ID T-210 (renamed from T-153, which `dev` already uses for two other tasks; the branch names still say T-153). Behaviour IDs B-206 and B-207.
+Status: **phase A implemented on branch `feature/T-153-mdblist-phase-a`, not compiled with Gradle, not device tested.** Phase A was approved by the maintainer; phase B (lists) is implemented on branch `feature/T-211-mdblist-phase-b`, not compiled with Gradle, not device tested.
+Task ID T-211 (renamed from T-153, then from T-210, because `dev` uses both IDs for other tasks; the branch names still say T-153 and T-210). Behaviour IDs B-206 and B-207.
 
 ## Goal
 
@@ -131,3 +131,109 @@ After approval: phase A, one step per commit, with the JVM test and the register
 ### Additional test step (phase A)
 
 8. Settings > API keys: enter TMDB and OMDb keys, then save and remove the MDBList key → the TMDB and OMDb fields and their stored keys are unchanged. Press "Remove keys" → all keys, MDBList included, are gone.
+
+## Phase B – plan: MDBList lists as a browse source (2026-12-10, approved)
+
+Status: **approved by the maintainer on 2026-12-10 with the proposals below (start now, list references device-wide and not backed up, any list by address or ID, refresh every 24 hours); implemented, see "Phase B – implementation".** Branch `feature/T-211-mdblist-phase-b` (from the phase A branch, PR #299 not merged yet).
+
+Precondition from the phase split above: phase B starts "only after phase A is tested on device". Phase A is green in CI (unit tests and debug build) but **not device tested**. The maintainer decides whether to wait.
+
+### Goal
+
+The user adds MDBList lists in Settings. Each list becomes a category "MDBList · <list name>" in Movies and in Series (like the Letterboxd, Trakt and MyAnimeList categories today), with the titles of the list that are in the playlist. Titles not in the playlist are not shown.
+
+### Facts checked (OpenAPI schema, read 2026-12-10)
+
+- `GET /lists/{username}/{listname}/items` and `GET /external/lists/{listid}/items`, both with `apikey`.
+- Response: object with `movies` and `shows` arrays. Item fields typed in the schema: `id`, `rank`, `title`, `imdb_id`, `ids` (`mdblist`, `imdb`, `tmdb`, `tvdb`), `mediatype`, `release_year`, `language`, `country`, `adult`. (Better than phase A: these names are in the schema. Still checked once with a real call.)
+- Paging: `cursor` / `next_cursor` (preferred), header `X-Has-More`; `limit` per page (schema says max 1,000 on items; to confirm). `extended=ids_only` gives light TMDB-ID-only items, but the playlist has no TMDB IDs (see matching), so titles are needed.
+- `GET /lists/{username}/{listname}` / `/lists/{listid}` give the list name (to confirm with a real call).
+
+### Design (proposal)
+
+1. **Adding a list:** Settings > API keys > MDBList section (only with a key): a field "List address" that accepts `https://mdblist.com/lists/<user>/<list>` or `<user>/<list>`, or a numeric list ID; "Add list"; each added list in a row with "Remove". At most 10 lists (quota). Pure parser `MdbListLogic.parseListRef()` with tests (rejects anything else; no free text goes into the URL).
+2. **Matching:** the playlist items have no IMDb or TMDB IDs, so list items are matched by title and year with the existing `ListImportLogic.hitsChunks` (or `DbMatch.hits` in database mode), exactly as the Trakt sync does. `mediatype` decides movie or series. Same limits as the list import today (renamed titles are missed).
+3. **Storage (needs approval, section 5 and 6):**
+   - List references (user/list or ID, shown name) in `ipvio_mdblist` under a new key `lists` (JSON). That file is device-wide and **not** backed up. Alternative: profile-scoped and backed up (then a new file in `Backup.NAMES`). Proposal: device-wide, like the key, so nothing new travels in backups.
+   - Matched title IDs in the existing profile-scoped file `ipvio_importedlists` under new keys `MDBList|<ref>`. Existing keys (`Letterboxd|WATCHED` and so on) are not touched; older app versions ignore the new keys. This file is in `Backup.NAMES`, so the matched IDs travel in backups (as the Trakt ones do). Removing a list deletes its key.
+   - `ImportedLists.groups()` and `allIds()` gain the MDBList entries after the existing sources (order of existing categories unchanged). The category title uses the list name as is (raw text, not translated), prefixed with "MDBList · ".
+4. **Refresh:** at app start (after the Trakt sync, same calm wait), at most every 24 hours, and with "Refresh lists now". Each list costs one request per page (1,000 items). With 10 lists that is about 10 to 20 requests a day of the free 1,000. A 401 or 429 stops the refresh until the next day, using the phase A pause. Failures keep the last matched IDs (no empty categories after a network error).
+5. **Failures:** no key, a removed key or no network: the stored categories stay until the key is removed; removing the MDBList key removes the MDBList categories too.
+
+### Affected files (planned)
+
+| File | Change |
+|---|---|
+| `MdbListLogic.kt` | List reference parser, list item parser (movies/shows to `ListImportLogic.Row`), paging cursor, refresh due rule |
+| `MdbListLists.kt` (new) | Fetch with paging, match, store; refresh scheduling |
+| `ListImportApply.kt` (`ImportedLists`) | MDBList keys in `groups()`, `allIds()`, removal |
+| `SettingsHub.kt` | List rows in the MDBList section |
+| `MainActivity.kt` | One call to the automatic refresh after the start-up wait (as for Trakt) |
+| `MdbListApi.kt` | `clearKey()` also removes the lists and their categories |
+| `Dict*.kt`, `Lang.kt` | New texts in all 16 languages |
+| `MdbListLogicTest.kt` | Parser, paging, ref parser, matching to rows, refresh rule |
+| `docs/BEHAVIOUR-REGISTER.md`, `CHANGELOG.md`, `docs/FEATURES.md`, `docs/TESTING.md` | Entries |
+
+Not touched: `PlayerScreen.kt`, playlist sources, EPG, `Backup.kt` (if the list references stay device-wide), existing SharedPreferences keys.
+
+### Risks
+
+- Title matching misses or mismatches titles (same as the list import today).
+- Large lists (thousands of items) cost several requests and some matching time; capped at 10 lists and done in the background.
+- The new keys in `ipvio_importedlists` travel in backups; restoring on a device without the MDBList key shows the categories until the next refresh fails, then they stay (the IDs are not secret).
+- MDBList terms of use still unchecked.
+
+### Open decisions for the maintainer
+
+1. Start now, or after the phase A device test (the original plan says after)?
+2. List references device-wide and not backed up (proposal), or per profile and in backups?
+3. Which lists: any list by address or ID (proposal), or also "my lists" from the key owner's account (`/lists/user`, one more request)?
+4. Refresh every 24 hours (proposal) or only by hand?
+
+### Test steps (after implementation)
+
+1. With a key, add a public list by its address → "MDBList · <name>" appears in Movies and/or Series with the playlist titles of that list.
+2. Add a list by numeric ID → same.
+3. Enter a wrong address → error text, nothing stored.
+4. "Refresh lists now" with the network off → categories stay as they were.
+5. Remove the list → its category disappears. Remove the MDBList key → all MDBList categories disappear.
+6. Backup → the file contains no MDBList key; the list references are not in it (if device-wide).
+7. Database mode playlist → same results as in-memory mode.
+
+## Phase B – implementation (2026-12-10)
+
+### Decisions (maintainer, 2026-12-10)
+
+1. Start now, before the phase A device test.
+2. List references device-wide in `ipvio_mdblist` (key `lists`), not per profile, not in backups. `Backup.kt` and `Profiles.kt` unchanged.
+3. Any public list by address (`mdblist.com/lists/<user>/<list>` or `<user>/<list>`) or numeric MDBList list ID (`/lists/{id}`). External lists (`/external/lists/…`) and "my lists" are not supported.
+4. Automatic refresh at most every 24 hours, plus "Refresh lists now".
+
+### What was built
+
+- `MdbListListsLogic.kt` (new, pure; a separate file instead of growing `MdbListLogic.kt`): address parser (letters, digits, `.`, `_`, `-` only; nothing else reaches the URL), info and items URLs (`limit=1000`, cursor percent-encoded), list name parser, items to `ListImportLogic.Row` (movies, then shows; `mediatype` decides; year 1870 to 2100), paging (`next_cursor` at the top level or in `pagination`; `has_more = false` ends it; at most 5 pages = 5,000 titles per list), hit IDs in list order, stored references (JSON, invalid entries dropped, max. 10), add checks, category title, daily refresh rule.
+- `MdbListLists.kt` (new): add (one list info call, then the items of that list), remove, clear all, automatic and manual refresh in the background. Matching with `DbMatch.hits` in the database mode, otherwise `ListImportLogic.hitsChunks`, as the Trakt sync does. A list whose call fails keeps its last titles; a wrong key (401/403) or the limit (429) pauses all MDBList calls for 1 hour (shared with phase A). The time of the last complete refresh is stored per profile (`MDBList|@sync` in `ipvio_importedlists`). The `Diag` lines carry counts and HTTP status only, never the key or list addresses.
+- `ListImportApply.kt` (`ImportedLists`): `allIds()` and `groups()` add the MDBList lists after the existing sources; new `setList`, `removeList`, `listSyncMs`, `setListSyncMs`. Existing keys and categories unchanged.
+- `MdbListApi.kt`: `clearKey()` also removes the lists (`MdbListLists.clearAll`); new internal helpers `currentKey`, `paused`, `pauseFor`, `get` shared with the lists.
+- `SettingsHub.kt`: `MdbListListsSection` below the MDBList key buttons, only with a key.
+- `MainActivity.kt`: `MdbListLists.autoRefresh` right after the Trakt auto sync (same wait and calm moment).
+- `DictMdbList.kt`: 13 new texts in all 16 languages (drafted by the assistant, not reviewed by native speakers). Reused: "Please wait …", "Key invalid", "Error {#0}", "No connection to the server.", "Load a playlist first, then sync." (English labels).
+
+### Unverified
+
+- The place of `next_cursor` (top level or in `pagination`) and `has_more`; both are read. Without a cursor only the first 1,000 titles are read.
+- The list info answer for a numeric ID of a non-MDBList (external) list; such IDs are expected to give 404 ("The list was not found.").
+- No real call was made (no key here).
+
+### Known limits
+
+- Removing a list or the key removes the stored titles only in the active profile; other profiles stop showing the category at once (the list reference is gone), their stored IDs stay unused in their file.
+- The category name is the list name as MDBList sends it (not translated).
+- A list added while a refresh runs gets its titles with the next refresh.
+
+### Test results
+
+- `MdbListListsLogicTest` 14/14 and `MdbListLogicTest` 25/25 with kotlinc 2.0.21, JUnit 4.13.2, org.json 20250517 on the JVM (with a scratch stub of `Item` and `Kind` for this run only, not committed). Not Gradle.
+- Syntax check of `SettingsHub.kt`, `MainActivity.kt`, `ListImportApply.kt`, `MdbListApi.kt` (before and after) plus the new files with kotlinc: all new messages come from the missing Android, Compose and OkHttp classes; no syntax error.
+- Not run: Gradle build, `testDebugUnitTest`, Lint, device test, a real API call.
+
