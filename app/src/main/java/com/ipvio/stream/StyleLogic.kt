@@ -58,23 +58,15 @@ object StyleLogic {
     }
 
     /**
-     * A style: the [values] it writes, and its treatments: [neutralTiles] draws the home quick tiles in the theme's
-     * surface instead of their own hues; [kickerBar] keeps the accent bar in front of the banner's kicker.
+     * A style: the [values] it writes, and its treatment: [neutralTiles] draws the home quick tiles in the theme's surface
+     * instead of their own hues. (T-213 removed the kicker bar for every style, so there is no kicker treatment any more.)
      */
-    class Style(val id: Int, val values: Values, val neutralTiles: Boolean, val kickerBar: Boolean)
+    class Style(val id: Int, val values: Values, val neutralTiles: Boolean)
 
     val STYLES: List<Style> = listOf(
-        Style(IPVIO, Values(), neutralTiles = false, kickerBar = true),
-        Style(
-            MINIMAL,
-            Values(bg = BG_GRAPHITE, homeClassic = true, heroSec = 0, trailerHome = false),
-            neutralTiles = true, kickerBar = false
-        ),
-        Style(
-            MODERN_DARK,
-            Values(bg = BG_OLED_BLACK, menuPos = MENU_TOP, cardArt = 1, previewStyle = 1),
-            neutralTiles = true, kickerBar = true
-        )
+        Style(IPVIO, Values(), neutralTiles = false),
+        Style(MINIMAL, Values(bg = BG_GRAPHITE, homeClassic = true, heroSec = 0, trailerHome = false), neutralTiles = true),
+        Style(MODERN_DARK, Values(bg = BG_OLED_BLACK, menuPos = MENU_TOP, cardArt = 1, previewStyle = 1), neutralTiles = true)
     )
 
     /** Stored value -> style id; missing, negative or unknown values fall back to [IPVIO]. */

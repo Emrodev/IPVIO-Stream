@@ -26,11 +26,16 @@ SharedPreferences names and keys, stored files, backup keys, manifest, phone rou
 `docs/DESIGN.md` (4.3, and section 8 status), `CHANGELOG.md` line under Unreleased, `docs/design/issue-300-themes-plan.md` (F3 resolved).
 
 ## Test results
-- JVM tests: not run.
-- Gradle build / CI: not run.
-- ui-check, behaviour-check: not run.
-- Device test (TV, Fire TV): not run.
+- JVM tests: `StyleLogicTest` (without the `kickerBar` checks), `SettingsResetLogicTest`, `LookDefaultsLogicTest`, `DictT212Test`: 28/28 passed with kotlinc 2.0.21 (no Gradle).
+- Gradle build / CI: runs on PR #303.
+- ui-check: 0 over baseline. behaviour-check: no new missing marker (the one missing marker is the same as on `dev`).
+- Device test (TV, Fire TV): not run; steps in register B-211.
+
+## Implementation (10 Dec 2026, maintainer: "start T-213")
+- `Billboard.kt` `Kicker`: the bar is gone; the text sits in a box with the bar's minimum height (`dpx(24)`), so the title below keeps its position. Unused imports (`clip`, `RoundedCornerShape`) removed, `heightIn` added.
+- `StyleLogic.kt`: `kickerBar` removed from `Style`; `StyleLogicTest` updated.
+- `docs/DESIGN.md`: kicker row in 4.3, kicker column removed from 2.6, status in section 8. Register: B-210 reduced to the tiles, new B-211. CHANGELOG.
+- Done in the same pull request as T-212 (#303), because it removes a T-212c branch that is not on `dev` yet.
 
 ## Status
-Needs maintainer approval before implementation.
-planned
+Approved by the maintainer (10 Dec 2026) and implemented. Not device tested.

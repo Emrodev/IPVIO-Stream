@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -220,15 +219,12 @@ private fun LiveBillboardInfo(c: Item) {
 }
 
 /**
- * Small overline with a bar (kind, New, quality). T-115: no glow around the bar (DESIGN.md 3).
- * T-212c: the bar is left out when the active style says so (Minimal); the text stays as it is.
+ * Small overline above banner and detail titles (kind, New, quality), text in colour 2.
+ * T-213: no accent bar in front of it any more (DESIGN.md 4.3); the row keeps the bar's height, so the title below does not move.
  */
 @Composable
 fun Kicker(text: String, raw: Boolean = true) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-        if (Look.style.kickerBar) Box(
-            Modifier.width(dpx(5)).height(dpx(24)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Accent1)
-        )
+    Box(Modifier.heightIn(min = dpx(24)), contentAlignment = Alignment.CenterStart) {
         Text(raw = raw, text = text, color = Accent2, fontSize = spx(17), fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp, maxLines = 1)
     }
 }

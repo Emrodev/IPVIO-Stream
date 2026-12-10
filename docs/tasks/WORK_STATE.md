@@ -1,3 +1,9 @@
+## UPDATE 2026-12-10 - T-213 kicker without accent bar, PR #303
+
+- Done: `Kicker` text only, keeps the bar's height (`Billboard.kt`); `kickerBar` removed from `StyleLogic`; DESIGN.md 4.3, 2.6, 8; register B-210 (tiles only) and B-211; CHANGELOG; task file.
+- Checks: JVM tests 28/28 (kotlinc 2.0.21), ui-check 0 over baseline, behaviour-check unchanged. Not run: Gradle, device (B-211).
+- Next free: T-218, B-212, TESTING T44. Open: T-214 to T-217 decisions.
+
 ## UPDATE 2026-12-10 - T-212d styles docs (issue #300), PR #303
 
 - Done: `docs/DESIGN.md` 2.6 "Styles" and section 8 status, `docs/FEATURES.md` row, CHANGELOG, task file (T-212 a to d done). Next free: T-218, B-211, TESTING T44.

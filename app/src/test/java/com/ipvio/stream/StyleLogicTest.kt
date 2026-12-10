@@ -37,7 +37,6 @@ class StyleLogicTest {
         assertEquals(0, v.previewStyle)
         val s = StyleLogic.of(StyleLogic.IPVIO)
         assertFalse(s.neutralTiles)
-        assertTrue(s.kickerBar)
     }
 
     @Test fun minimal_isGraphiteClassicHomeStaticBannerWithoutTrailer() {
@@ -49,7 +48,6 @@ class StyleLogicTest {
         assertEquals(StyleLogic.MENU_LEFT, s.values.menuPos)
         assertFalse(s.values.menuLabels)
         assertTrue(s.neutralTiles)
-        assertFalse(s.kickerBar)
     }
 
     @Test fun modernDark_isOledBlackMenuOnTopStillImagesWidePreview() {
@@ -60,7 +58,6 @@ class StyleLogicTest {
         assertEquals(1, s.values.cardArt)
         assertEquals(1, s.values.previewStyle)
         assertTrue(s.neutralTiles)
-        assertTrue(s.kickerBar)
     }
 
     @Test fun backgroundIndices_pointToTheNamedPresets() {

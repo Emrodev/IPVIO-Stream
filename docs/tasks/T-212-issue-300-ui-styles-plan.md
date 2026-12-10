@@ -42,7 +42,7 @@ T-212a model and storage, T-212b style tab, T-212c treatments, T-212d docs (deta
 - `HomeScreen.kt`: the five quick tiles take their colours through `DS.tileTone`.
 - `Billboard.kt` (`Kicker`): the accent bar is drawn only when `Look.style.kickerBar` is set; used by the home banner, the live banner, the classic home banner and the detail page.
 - Icon colour: the plan said "accent icon"; colour 2 (highlight) is used instead of colour 1, because colour 1 of some themes is too dark on the background (finding F5, task T-215).
-- If T-213 (kicker without bar everywhere) is approved, the `kickerBar` flag and its branch go away again.
+- T-213 (approved, implemented in the same PR) removed the kicker bar for every style, so the `kickerBar` flag and its branch are gone again.
 - Register B-210, CHANGELOG. No new JVM test: the flags are tested in `StyleLogicTest`; the rest is Compose.
 
 ## T-212d – docs (done)
