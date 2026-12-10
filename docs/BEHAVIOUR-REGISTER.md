@@ -1145,9 +1145,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-144 App language Ukrainian (uk), first translation batch
 
-- Expected: Settings > Language & region > App language lists "Українська" as the last entry. Choosing it shows the main menu, settings and playback labels listed in DictUk1.kt in Ukrainian (for example "Налаштування", "Зберегти", "Відтворити"). Every other text that has no Ukrainian row shows in English, never in German. Movie and series texts from TMDB are requested in "uk-UA". Devices set to Ukrainian get Ukrainian with "Automatic (device)". The other languages keep their stored choice.
+- Expected: Settings > Language & region > App language lists "Українська" as the last entry. Choosing it shows the app in Ukrainian (dictionaries DictUk1.kt to DictUk7.kt, for example "Налаштування", "Зберегти", "Відтворити"). Every other text that has no Ukrainian row shows in English, never in German. Movie and series texts from TMDB are requested in "uk-UA". Devices set to Ukrainian get Ukrainian with "Automatic (device)". The other languages keep their stored choice.
 - Marker: `"uk")` in `app/src/main/java/com/ipvio/stream/I18nCore.kt`
-- Marker: `I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictUk1, DictUk2)` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Marker: `I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictUk1, DictUk2, DictUk3, DictUk4, DictUk5, DictUk6, DictUk7)` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Marker: `"uk" -> "uk-UA"` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): 1. Settings > Language & region > App language: "Українська" is listed last; choose it. 2. The settings page, the main menu and the words "Filme", "Serien", "Favoriten" read in Ukrainian; a longer text without a row reads in English. 3. Open a movie: the description comes from TMDB in Ukrainian or English, not German. 4. Choose "Automatic (device)" on a device set to Ukrainian: the app starts in Ukrainian. 5. Switch back to German: nothing changed.
-- Status: not device tested. Only the first 26 labels are translated (DictUk1.kt); the rest of the app is English until more batches are added. The Ukrainian text was drafted by the assistant and needs a native speaker's review.
+- Status: not device tested. 2,361 of 2,383 app texts are translated (DictUk1.kt to DictUk7.kt); the rest are language names and short technical labels that stay as they are, and they show English. The Ukrainian text was drafted by the assistant and needs a native speaker's review.

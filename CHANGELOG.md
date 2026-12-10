@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- App language Ukrainian (B-144): "Українська" is added as the last app language. The first 26 labels (main menu, settings, playback) are translated; the rest of the app shows English until more translations are added. Not compiled or device tested
+- App language Ukrainian (B-144): "Українська" is added as the last app language. Almost all app texts are translated (2,361 of 2,383); the few remaining texts show English. Not compiled or device tested
 
 ## 1.5.6 (versionCode 22)
 
