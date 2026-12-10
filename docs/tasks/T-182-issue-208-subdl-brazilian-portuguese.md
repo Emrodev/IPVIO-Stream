@@ -1,4 +1,4 @@
-# T-179 – Subtitle search never finds Brazilian Portuguese (SubDL BR_PT, issue #208)
+# T-182 – Subtitle search never finds Brazilian Portuguese (SubDL BR_PT, issue #208)
 
 ## Goal
 When Portuguese is wanted, the SubDL request also asks for Brazilian Portuguese, so Brazilian subtitles are found.
@@ -6,7 +6,7 @@ When Portuguese is wanted, the SubDL request also asks for Brazilian Portuguese,
 ## Changes
 - `app/src/main/java/com/ipvio/stream/SubSearchLogic.kt`: new `sdLanguages`; `sdSearchUrl` uses it. `pt` becomes `PT,BR_PT` (SubDL lists Portugal as `PT` and Brazil as `BR_PT`). Other codes are only uppercased, as before.
 - `app/src/test/java/com/ipvio/stream/SubSearchLogicTest.kt`: tests for the request codes and for ranking of a Brazilian hit.
-- `docs/BEHAVIOUR-REGISTER.md` (B-181), `CHANGELOG.md`.
+- `docs/BEHAVIOUR-REGISTER.md` (B-183), `CHANGELOG.md`.
 
 ## Not changed
 - `sdLang` (already maps a returned `BR_PT` to `pt`) and `rank` (compares the first two letters, so Brazilian hits rank as `pt`).
@@ -23,7 +23,7 @@ When Portuguese is wanted, the SubDL request also asks for Brazilian Portuguese,
 - Results of both variants are mixed in one `pt` group (ordered by title fit, downloads); there is no preference for Brazil or Portugal.
 
 ## Documentation
-`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` B-181.
+`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` B-183.
 
 ## Test results
 - JVM tests (`SubSearchLogicTest`): not run (no Gradle here). CI or the maintainer must run them.
