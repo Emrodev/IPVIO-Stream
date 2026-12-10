@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV (T-198, B-190, issue #210): a fixed start channel. Menu key (or hold OK) on a channel > "Set as start channel"; with "Play last channel at start" on, the app then always starts on that channel, even if you watched something else last. Remove it in the same menu or in Settings > General. Without a choice nothing changes. New texts are not translated yet. Not compiled or device tested
 - Subtitles (T-197, issue #208): documentation only. The SubDL part is in; the OpenSubtitles code for Brazilian Portuguese is not confirmed, so nothing changed there. No change in the app
 - Person page (T-196, B-189, issues #206, #269): on the Filmography tab the cursor now stops on titles that are not in the playlist (marked "Not in the playlist") and can move past them to the titles behind; OK does nothing there. The cards are smaller: four per row on a 960 dp wide TV screen instead of three. Not compiled or device tested
 - TV guide (T-195, issue #205): documentation only. Several own XMLTV addresses are already in the app (T-153, not released yet); the task file has the draft reply. No change in the app

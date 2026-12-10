@@ -1508,3 +1508,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `.onFocusChanged { f = it.isFocused }` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Test steps (**not device tested**, TV with D-pad): 1. Open a title, pick an actor with titles that are not in the playlist, Filmography tab. 2. Move down through the grid: the cursor stops on each dimmed card and goes on to the cards behind. 3. OK on a dimmed card: nothing happens. 4. OK on a playlist card: the title opens. 5. Compare the number of cards per row with the earlier build (4 instead of 3 at 960 dp). 6. Check the phone/tablet layout and a Fire TV stick.
 - Status: not device tested.
+
+### B-190 Live TV: a fixed start channel (T-198, issue #210)
+
+- Expected: menu key (or hold OK) on a channel offers "Als Startsender festlegen" (English "Set as start channel"); on the chosen channel the entry reads "Startsender entfernen". Settings > General, under "Play last channel at start", shows the chosen channel with a button to remove it, or a hint how to choose one. With "Play last channel at start" ON and a start channel chosen, the app starts on that channel every time, also when a movie or series ran last. Without a choice, or with the switch off, nothing changes (last channel as before, the movie/series resume setting as before). A chosen channel that is no longer in the list is ignored (the last channel is used).
+- Marker: `object StartChannelLogic` in `app/src/main/java/com/ipvio/stream/StartChannelLogic.kt`
+- Marker: `StartChannelLogic.target(General.startChannel)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): 1. Settings > General: "Play last channel at start" on. 2. Hold OK on channel A in Live TV > "Set as start channel"; Settings shows A. 3. Watch channel B, close the app, start it: A plays. 4. Watch a movie, close, start: A plays. 5. "Remove start channel": the app starts on the last channel again. 6. Switch "Play last channel at start" off: no autoplay. 7. New texts are not translated yet.
+- Status: not device tested.

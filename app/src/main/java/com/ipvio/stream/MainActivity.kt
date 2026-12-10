@@ -600,7 +600,11 @@ private fun AppContent() {
             General.startupHandled = true
             val lastId = History.ids.firstOrNull()
             val last = if (lastId == null || playing != null) null else all.firstOrNull { it.id == lastId }
-            if (last != null && last.kind == Kind.LIVE && General.resumeLive) start(last, last.title, last.url)
+            // #210: a chosen start channel wins over what ran last (only with "Play last channel at start" on)
+            val fixedId = if (playing == null && General.resumeLive) StartChannelLogic.target(General.startChannel) { id -> all.any { it.id == id && it.kind == Kind.LIVE } } else null
+            val fixed = fixedId?.let { id -> all.firstOrNull { it.id == id } }
+            if (fixed != null) start(fixed, fixed.title, fixed.url)
+            else if (last != null && last.kind == Kind.LIVE && General.resumeLive) start(last, last.title, last.url)
             else if (last != null && last.kind != Kind.LIVE && General.resumeVod) {
                 // only with a remembered position (fully watched movies do not start from the beginning; for series possibly the next episode)
                 val e = WatchStore.entries.firstOrNull { it.itemId == last.id }

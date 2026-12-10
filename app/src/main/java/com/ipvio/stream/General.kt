@@ -21,6 +21,8 @@ object General {
     var autoStart by mutableStateOf(false)
     var startTab by mutableIntStateOf(0)
     var resumeLive by mutableStateOf(false)
+    /** #210: id of the live channel played at start instead of the last one (empty = none). */
+    var startChannel by mutableStateOf("")
     /** Resume the last watched movie / series at start at the remembered position. */
     var resumeVod by mutableStateOf(false)
     var confirmExit by mutableStateOf(true)
@@ -134,6 +136,7 @@ object General {
         autoStart = p.getBoolean("auto_start", false)
         startTab = p.getInt("start_tab", 0).coerceIn(0, 4)
         resumeLive = p.getBoolean("resume_live", false)
+        startChannel = p.getString("start_channel", "") ?: ""
         resumeVod = p.getBoolean("resume_vod", false)
         confirmExit = p.getBoolean("confirm_exit", true)
         colourKeys = ColourKeyLogic.parse(p.getString("colour_keys", null))
@@ -193,6 +196,7 @@ object General {
         prefs(c).edit().putString("colour_keys", ColourKeyLogic.write(colourKeys)).apply()
     }
     fun setStartTab(c: Context, v: Int) { startTab = v.coerceIn(0, 4); prefs(c).edit().putInt("start_tab", startTab).apply() }
+    fun setStartChannel(c: Context, id: String) { startChannel = id; prefs(c).edit().putString("start_channel", id).apply() }
     fun setResumeLive(c: Context, v: Boolean) { resumeLive = v; prefs(c).edit().putBoolean("resume_live", v).apply() }
     fun setResumeVod(c: Context, v: Boolean) { resumeVod = v; prefs(c).edit().putBoolean("resume_vod", v).apply() }
     fun setBundleLive(c: Context, v: Boolean) { bundleLive = v; prefs(c).edit().putBoolean("bundle_live", v).apply() }
