@@ -1190,6 +1190,11 @@ object PlaylistStore {
         } catch (e: IncompleteDownload) {
             // get.php was cut off: the API delivers JSON, where a cut always fails instead of looking like a short list
             return apiInstead(c, u, acct, PlaylistError(MSG_INCOMPLETE))
+        } catch (e: IOException) {
+            // #282: get.php was reset or timed out (a plain IOException): try the API like after a PlaylistError.
+            // A user cancel arrives here as IOException("Canceled"); apiInstead turns it into a CancellationException.
+            Diag.note(hostOf(u) + ": get.php failed (" + e.javaClass.simpleName + "), trying the provider's API")
+            return apiInstead(c, u, acct, e)
         }
         val head = runCatching { got.first.inputStream().use { s -> val b = ByteArray(512); val k = s.read(b); if (k > 0) String(b, 0, k, got.second) else "" } }.getOrDefault("")
         if (XtreamLogic.looksLikeM3u(head)) {
@@ -1277,7 +1282,7 @@ object PlaylistStore {
     }
 
     /** get.php failed: load via player_api.php and remember that for this login. If that fails too, the clearer error counts. */
-    private fun apiInstead(c: Context, u: String, acct: XtreamLogic.Acct, first: PlaylistError): Pair<File, Charset> {
+    private fun apiInstead(c: Context, u: String, acct: XtreamLogic.Acct, first: Exception): Pair<File, Charset> {
         if (cancelled()) throw CancellationException("abgebrochen")
         return try {
             val r = downloadApi(c, u, acct)
