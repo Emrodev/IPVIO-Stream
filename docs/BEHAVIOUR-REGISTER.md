@@ -1452,6 +1452,21 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: 1. Update from an older version: the sidebar looks as before (no Archive). 2. Settings > Menu > show "Archiv": it appears before Settings. 3. Open it on a playlist with archive channels: channels, days and shows are listed; move through the channels (the right side follows), through the days with Left/Right on the day row, through the shows; the description changes. 4. OK on a show: the player opens on the channel and plays that show; Back returns to the Archive page. 5. A playlist without archive: the explanation is shown. 6. "TV guide" in the player still shows the archive hint as before. 7. Hide "Archiv" again: the sidebar is as before.
 - Status: not device tested. Unverified: a short live picture may show before the archive show starts.
 
+### B-185 Update install: the status text says what happened (T-180, issue #204)
+
+- Expected: after the download, the status line of the update (start dialog, bell, Settings > About) shows "Installation started" only when the system installer was opened; "Allow the app "Install apps" once, then try again." when the permission is missing (the unknown-sources settings page opens); "The installer could not be opened. Install the update by hand (see the FAQ on GitHub)." when neither the installer nor the settings page could be opened. The log (tag IPVIO-UPD) records `canRequestPackageInstalls`, the API level and the result. Download, SHA-256, signer checks and the installer intent are unchanged.
+- Marker: `fun installResult(canInstall: Boolean, launched: Boolean, settingsOpened: Boolean)` in `app/src/main/java/com/ipvio/stream/Round17Logic.kt`
+- Marker: `else status(UpdateLogic.installStatus(install(c, f)))` in `app/src/main/java/com/ipvio/stream/AppUpdate.kt`
+- Test steps (**not device tested**): 1. "Install unknown apps" off for IPVIO Stream, start an update: the settings page opens and the status asks to allow "Install apps". 2. Switch it on, start again: the installer opens and the update installs; playlists stay. 3. Press Back on the installer: the app returns to the screen it started from. 4. On a Mi Box (issue #204): note which of the three texts appears and read the IPVIO-UPD log lines.
+
+### B-182 Detail page: the playback options button is translated (T-181, issue #284)
+
+- Expected: on the movie and series detail page the button that opens the playback options reads "Playback options" in English, and "Hide options" while it is open. In the other app languages it shows the translation, never the German source text. The dropdowns inside (Source, Quality) were already translated.
+- Marker: `loadT181Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Marker: `val DictT181 = """` in `app/src/main/java/com/ipvio/stream/DictT181.kt`
+- Test steps (**not device tested**): 1. Set the app language to English. 2. Open a movie with several qualities (or a series). 3. The button under the action buttons reads "Playback options". 4. Press OK: the options open and the button reads "Hide options". 5. Repeat in another language, for example Spanish: "Opciones de reproducción" and "Ocultar opciones".
+- Status: not device tested. The translations of the 13 non-English languages are not checked by native speakers.
+
 ### B-183 Online subtitle search: Portuguese also finds Brazilian subtitles on SubDL (T-182, issue #208)
 
 - Expected: when Portuguese is a wanted subtitle language (subtitle setting or app language), the SubDL request asks for both Portugal (`PT`) and Brazil (`BR_PT`). Brazilian results appear in the list as Portuguese. Other languages are requested as before.

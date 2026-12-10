@@ -144,4 +144,34 @@ class UpdateLogicTest {
         assertEquals(UpdateLogic.SignerVerdict.UNKNOWN, UpdateLogic.signerVerdict(a, emptySet(), emptySet()))
         assertEquals(UpdateLogic.SignerVerdict.UNKNOWN, UpdateLogic.signerVerdict(emptySet(), a, emptySet()))
     }
+
+    // ---- T-180 (issue #204): install result and status text ----
+
+    @Test
+    fun installStartedWhenPermittedAndLaunched() {
+        assertEquals(UpdateLogic.InstallResult.STARTED, UpdateLogic.installResult(canInstall = true, launched = true, settingsOpened = false))
+    }
+
+    @Test
+    fun installNeedsPermissionWhenSettingsPageOpened() {
+        assertEquals(UpdateLogic.InstallResult.NEEDS_PERMISSION, UpdateLogic.installResult(canInstall = false, launched = false, settingsOpened = true))
+    }
+
+    @Test
+    fun installLaunchFailedWhenPermittedButInstallerDoesNotOpen() {
+        assertEquals(UpdateLogic.InstallResult.LAUNCH_FAILED, UpdateLogic.installResult(canInstall = true, launched = false, settingsOpened = false))
+    }
+
+    @Test
+    fun installLaunchFailedWhenNeitherSettingsNorInstallerOpen() {
+        assertEquals(UpdateLogic.InstallResult.LAUNCH_FAILED, UpdateLogic.installResult(canInstall = false, launched = false, settingsOpened = false))
+    }
+
+    @Test
+    fun everyInstallResultHasItsOwnText() {
+        val texts = UpdateLogic.InstallResult.values().map { UpdateLogic.installStatus(it) }
+        assertEquals(texts.size, texts.toSet().size)
+        assertEquals("Installation gestartet", UpdateLogic.installStatus(UpdateLogic.InstallResult.STARTED))
+        assertTrue(UpdateLogic.installStatus(UpdateLogic.InstallResult.NEEDS_PERMISSION).contains("Apps installieren"))
+    }
 }
