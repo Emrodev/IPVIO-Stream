@@ -50,7 +50,7 @@ object Lang {
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictPt1, DictPt2, DictPt3, DictPt4, DictPt5, DictPt6, DictPt7, DictT070Pt, DictT106Pt, DictT109Pt)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictHe1, DictHe2, DictHe3, DictHe4, DictHe5, DictHe6, DictHe7, DictHe8, DictHe9, DictT109He)
         // Ukrainian (uk) is the last language: first batch of translations, the rest falls back to English
-        I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictUk1)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictUk1, DictUk2)
         // 1.5.3: real translations of the texts added after 1.5.2 (the T-082 to T-084 rows only repeated the English text)
         for ((code, block) in listOf("tr" to DictRel153Tr, "bs" to DictRel153Bs, "hr" to DictRel153Hr, "sr" to DictRel153Sr, "es" to DictRel153Es, "fr" to DictRel153Fr,
             "it" to DictRel153It, "nl" to DictRel153Nl, "ar" to DictRel153Ar, "pl" to DictRel153Pl, "zh" to DictRel153Zh, "pt" to DictRel153Pt))
