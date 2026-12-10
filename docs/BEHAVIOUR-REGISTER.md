@@ -1524,3 +1524,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `TranslationPickLogic.overview(it, Lang.code()` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Test steps (**not device tested**, needs a TMDB key): 1. App language Arabic, TMDB key set. 2. Open movies and series that showed an English description before: those with an Arabic text in any region now show it. 3. Switch the app to German and to English: unchanged. 4. Titles already opened before the update keep their stored text until their stored data is refreshed.
 - Status: not device tested.
+
+### B-192 Metadata: a year at the end of a series or movie name is tried as a second search (T-200, issue #218)
+
+- Expected: a title such as "Tulsa King 2022" or "Tulsa King (2022)" that finds nothing at TMDB is searched again without the year (the year narrows a series search with `first_air_date_year`, a movie search with `year`). Titles that find something at the first try are unchanged, also titles that really end in a number ("Wonder Woman 1984", "Blade Runner 2049", "Apollo 13"). The match check (`sameTitle`) accepts the name without the year.
+- Marker: `fun trailingYear(title: String): Pair<String, Int>?` in `app/src/main/java/com/ipvio/stream/MatchLogic.kt`
+- Marker: `MatchLogic.trailingYear(MatchLogic.searchTitle(i.title))` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Test steps (**not device tested**, needs a TMDB key): 1. A playlist with a series named "Tulsa King 2022": before, no poster or description; now both. 2. A series without a year and a film that really ends in a number show as before.
+- Status: not device tested.

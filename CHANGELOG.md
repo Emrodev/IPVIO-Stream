@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Movie and series info (T-200, B-192, issue #218): a title with a year at the end ("Tulsa King 2022") that finds nothing at TMDB is searched again without the year, so poster and description appear. Titles that find something at the first try are unchanged. Not compiled or device tested
 - Movie and series info (T-199, B-191, issue #211): when TMDB has no description in your language for the exact region (for Arabic ar-SA), the app now uses a description in another region of the same language (for example ar-AE or ar-EG) before it falls back to English. New titles or refreshed data only. Not compiled or device tested
 - Live TV (T-198, B-190, issue #210): a fixed start channel. Menu key (or hold OK) on a channel > "Set as start channel"; with "Play last channel at start" on, the app then always starts on that channel, even if you watched something else last. Remove it in the same menu or in Settings > General. Without a choice nothing changes. New texts are not translated yet. Not compiled or device tested
 - Subtitles (T-197, issue #208): documentation only. The SubDL part is in; the OpenSubtitles code for Brazilian Portuguese is not confirmed, so nothing changed there. No change in the app

@@ -332,7 +332,13 @@ object MetaRepo {
             memPut(k, it); return it
         }
         val tv = i.kind == Kind.SERIES
-        val results = search(i, tv) ?: return null
+        var results = search(i, tv) ?: return null
+        if (results.length() == 0) {
+            // #218: "Tulsa King 2022" finds nothing at TMDB: search again without the year at the end
+            MatchLogic.trailingYear(MatchLogic.searchTitle(i.title))?.let { (base, y) ->
+                search(i, tv, base, y)?.takeIf { it.length() > 0 }?.let { results = it }
+            }
+        }
         try {
             if (results.length() == 0) {
                 misses.add(k); missTs[k] = System.currentTimeMillis(); dirty = true
@@ -352,9 +358,11 @@ object MetaRepo {
     }
 
     /** TMDB search with a cleaned title (without "DE - " & co.); null = no response. */
-    private suspend fun search(i: Item, tv: Boolean): org.json.JSONArray? {
-        val q = URLEncoder.encode(MatchLogic.searchTitle(i.title), "UTF-8")
-        val yr = if (!tv && i.year != null) "&year=${i.year}" else ""
+    private suspend fun search(i: Item, tv: Boolean, title: String? = null, yearOf: Int? = null): org.json.JSONArray? {
+        val q = URLEncoder.encode(title ?: MatchLogic.searchTitle(i.title), "UTF-8")
+        // #218: second try without the year at the end of the title: the year then narrows the search
+        val yr = if (yearOf != null) (if (tv) "&first_air_date_year=$yearOf" else "&year=$yearOf")
+            else if (!tv && i.year != null) "&year=${i.year}" else ""
         val body = get(
             "https://api.themoviedb.org/3/search/${if (tv) "tv" else "movie"}" +
                 "?api_key=${Config.TMDB_KEY}&language=${Lang.tmdb()}&query=$q$yr"
