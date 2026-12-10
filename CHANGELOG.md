@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- App language Ukrainian (B-203): "Українська" is added as the last app language. Almost all app texts are translated (2,361 of 2,383); the few remaining texts show English. Not compiled or device tested
 - End time on the picture (T-208, B-201): "Endet um" can be shown in a corner while the controls are hidden, with its own switch, corner, opacity, size and background box (default bottom right). The clock keeps its own settings; both can be on together and stack in one column when they share a corner. Not compiled or device tested
 
 - Sidebar (T-209, B-202, issue #283): the open sidebar is as wide as its longest entry, measured from the labels, instead of a fixed width. Hidden or reordered entries do not change the width. Not compiled or device tested

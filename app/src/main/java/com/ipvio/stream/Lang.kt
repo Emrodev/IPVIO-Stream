@@ -54,6 +54,8 @@ object Lang {
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictSportPt)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictPt1, DictPt2, DictPt3, DictPt4, DictPt5, DictPt6, DictPt7, DictT070Pt, DictT106Pt, DictT109Pt, DictLastModPt)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictHe1, DictHe2, DictHe3, DictHe4, DictHe5, DictHe6, DictHe7, DictHe8, DictHe9, DictT109He, DictLastModHe)
+        // Ukrainian (uk) is the last language: translations, the rest falls back to English
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictUk1, DictUk2, DictUk3, DictUk4, DictUk5, DictUk6, DictUk7)
         // T-160: phone remote tabs and colour keys (DictT160.kt)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT160Nl)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictT160Ar)
@@ -116,7 +118,7 @@ object Lang {
     /** Language code for TMDB requests, e.g. "de-DE". */
     fun tmdb(): String = when (code()) {
         "en" -> "en-US"; "tr" -> "tr-TR"; "bs" -> "bs-BA"; "hr" -> "hr-HR"; "sr" -> "sr-RS"
-        "es" -> "es-ES"; "fr" -> "fr-FR"; "it" -> "it-IT"; "nl" -> "nl-NL"; "ar" -> "ar-SA"; "pl" -> "pl-PL"; "zh" -> "zh-CN"; "pt" -> "pt-BR"; "he" -> "he-IL"; else -> "de-DE"
+        "es" -> "es-ES"; "fr" -> "fr-FR"; "it" -> "it-IT"; "nl" -> "nl-NL"; "ar" -> "ar-SA"; "pl" -> "pl-PL"; "zh" -> "zh-CN"; "pt" -> "pt-BR"; "he" -> "he-IL"; "uk" -> "uk-UA"; else -> "de-DE"
     }
 
     fun tr(s: String): String {
