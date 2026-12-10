@@ -219,11 +219,14 @@ private fun LiveBillboardInfo(c: Item) {
     }
 }
 
-/** Small overline with a bar (kind, New, quality). T-115: no glow around the bar (DESIGN.md 3). */
+/**
+ * Small overline with a bar (kind, New, quality). T-115: no glow around the bar (DESIGN.md 3).
+ * T-212c: the bar is left out when the active style says so (Minimal); the text stays as it is.
+ */
 @Composable
 fun Kicker(text: String, raw: Boolean = true) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-        Box(
+        if (Look.style.kickerBar) Box(
             Modifier.width(dpx(5)).height(dpx(24)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Accent1)
         )
         Text(raw = raw, text = text, color = Accent2, fontSize = spx(17), fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp, maxLines = 1)

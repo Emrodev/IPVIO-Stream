@@ -1,3 +1,10 @@
+## UPDATE 2026-12-10 - T-212c style treatments (issue #300), PR #303
+
+- Renumbered: `dev` took T-211, B-208 and TESTING T41 for MDBList, so the styles task is now T-212 (B-209 style tab, B-210 treatments, TESTING T42/T43, `DictT212`), the follow-up tasks are T-213 to T-217. Next free: **T-218, B-211, TESTING T44**.
+- Done: `DS.TileNeutral` and `DS.tileTone` (`Ui.kt`), quick tiles through it (`HomeScreen.kt`), `Kicker` bar only when the style keeps it (`Billboard.kt`); register B-210, CHANGELOG, task file.
+- Checks: JVM tests 28/28 (kotlinc 2.0.21); ui-check 0 over baseline. Not run: Gradle, device (B-209, B-210 steps).
+- Next: T-212d (DESIGN.md section on styles and section 8 status); decisions on T-213 to T-217.
+
 ## UPDATE 2026-12-10 - T-212b style tab (issue #300), PR #303
 
 - Done: first tab "Style" on Settings > Design and color (`SettingsHub.kt`), `AppSettings.styleValues/applyStyle` (`Store.kt`), menu position in the design preview (`DesignPreview.kt`), `DictT212.kt` (12 texts, 16 languages, native review open) registered in `Lang.kt`, `DictT212Test`, register B-209, SETTINGS.md, TESTING.md T43, TRANSLATION-QUEUE, CHANGELOG. German keys chosen by the assistant (see task file).

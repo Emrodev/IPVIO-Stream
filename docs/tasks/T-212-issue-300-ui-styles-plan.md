@@ -1,6 +1,6 @@
 # T-212 – Selectable UI styles (issue #300): plan and design proposal
 
-Status: **approved as recommended (10 Dec 2026), pull requests into `dev`. T-212a and T-212b done (not compiled with Gradle, not device tested); T-212c, T-212d open.**
+Status: **approved as recommended (10 Dec 2026), pull requests into `dev`. T-212a, T-212b and T-212c done (not compiled with Gradle, not device tested); T-212d open.**
 
 ## Goal
 Answer issue #300 ("Modern UI themes and customizable app styles": minimalist, modern dark, premium large-screen; layout, colour scheme, menu style, home screen) with the smallest change that keeps today's look for existing users.
@@ -36,6 +36,14 @@ T-212a model and storage, T-212b style tab, T-212c treatments, T-212d docs (deta
 - Register B-209; `SETTINGS.md`, `TESTING.md` T43, CHANGELOG.
 - Tests: `DictT212Test` (7). Run with kotlinc 2.0.21: `StyleLogicTest`, `SettingsResetLogicTest`, `LookDefaultsLogicTest`, `DictT212Test`, 28/28 passed; translations checked through `I18nCore.translate`. `SettingsHub.kt`, `Store.kt`, `DesignPreview.kt` and `Lang.kt` need Android/Compose and were not compiled here.
 - Device steps: B-209 in `docs/BEHAVIOUR-REGISTER.md`.
+
+## T-212c – treatments (done)
+- `Ui.kt`: `DS.TileNeutral` (computed: `Tok.Card` to `Look.bg`, icon `Look.accent2`; no new colour value) and `DS.tileTone(hue)`, which returns it when `Look.style.neutralTiles` is set.
+- `HomeScreen.kt`: the five quick tiles take their colours through `DS.tileTone`.
+- `Billboard.kt` (`Kicker`): the accent bar is drawn only when `Look.style.kickerBar` is set; used by the home banner, the live banner, the classic home banner and the detail page.
+- Icon colour: the plan said "accent icon"; colour 2 (highlight) is used instead of colour 1, because colour 1 of some themes is too dark on the background (finding F5, task T-215).
+- If T-213 (kicker without bar everywhere) is approved, the `kickerBar` flag and its branch go away again.
+- Register B-210, CHANGELOG. No new JVM test: the flags are tested in `StyleLogicTest`; the rest is Compose.
 
 ## Dependencies
 - Branch decision D6: pull requests into `dev` (`ui/redesign` no longer exists on the remote).

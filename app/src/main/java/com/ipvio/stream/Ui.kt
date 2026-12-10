@@ -171,6 +171,13 @@ object DS {
     val TileFavorites = TileTone(Color(0xFF7F1D1D), Color(0xFF3A0B0B), Color(0xFFFB7185))
     /** Home quick tile "Meine Liste" (English label in the UI: My list). */
     val TileMyList = TileTone(Color(0xFF134E4A), Color(0xFF082725), Color(0xFF2DD4BF))
+    /**
+     * T-212c: neutral quick tile of the styles Minimal and Modern dark: theme surface to background, icon and line in the colour
+     * theme's highlight (colour 2, readable on every background, see T-215). Built from existing tokens, no new colour value.
+     */
+    val TileNeutral: TileTone get() = TileTone(Tok.Card, Look.bg, Look.accent2)
+    /** T-212c: the tone a quick tile uses under the active style: its own hue, or [TileNeutral]. */
+    fun tileTone(hue: TileTone): TileTone = if (Look.style.neutralTiles) TileNeutral else hue
 
     /** T-140: smallest touch target on tablet and phone (48 dp). Not applied on TV, the focus ring marks the target there. */
     val TouchMin = SizeClassLogic.TOUCH_MIN_DP.dp

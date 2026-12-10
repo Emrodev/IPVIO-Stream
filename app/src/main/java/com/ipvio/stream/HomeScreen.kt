@@ -558,12 +558,15 @@ fun HomeScreen(
     if (series.isNotEmpty()) lastSeries[0] = series.size
     val movieCount = if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movies.size
     val seriesCount = if (series.isEmpty() && PlaylistStore.loading) lastSeries[0] else series.size
+    // T-212c: the style decides between the tiles' own hues and the neutral tone (DS.tileTone)
+    val tLive = DS.tileTone(DS.TileLive); val tMovies = DS.tileTone(DS.TileMovies); val tSeries = DS.tileTone(DS.TileSeries)
+    val tFavs = DS.tileTone(DS.TileFavorites); val tMyList = DS.tileTone(DS.TileMyList)
     val tiles = listOf(
-        QuickTile("Live TV", "$liveCount Sender", 3, DS.TileLive.top, DS.TileLive.bottom, DS.TileLive.icon, logos = liveLogos) { onTab(3) },
-        QuickTile("Filme", "$movieCount Filme", 1, DS.TileMovies.top, DS.TileMovies.bottom, DS.TileMovies.icon, image = tileImg[1]) { onTab(1) },
-        QuickTile("Serien", "$seriesCount Serien", 2, DS.TileSeries.top, DS.TileSeries.bottom, DS.TileSeries.icon, image = tileImg[2]) { onTab(2) },
-        QuickTile("Favoriten", "Deine Auswahl", 7, DS.TileFavorites.top, DS.TileFavorites.bottom, DS.TileFavorites.icon, image = tileImg[MenuLogic.FAVS]) { onTab(MenuLogic.FAVS) },
-        QuickTile("Meine Liste", "${watchList.count { it.kind != Kind.LIVE }} Titel", 8, DS.TileMyList.top, DS.TileMyList.bottom, DS.TileMyList.icon, image = tileImg[MenuLogic.MYLIST]) { onTab(MenuLogic.MYLIST) }
+        QuickTile("Live TV", "$liveCount Sender", 3, tLive.top, tLive.bottom, tLive.icon, logos = liveLogos) { onTab(3) },
+        QuickTile("Filme", "$movieCount Filme", 1, tMovies.top, tMovies.bottom, tMovies.icon, image = tileImg[1]) { onTab(1) },
+        QuickTile("Serien", "$seriesCount Serien", 2, tSeries.top, tSeries.bottom, tSeries.icon, image = tileImg[2]) { onTab(2) },
+        QuickTile("Favoriten", "Deine Auswahl", 7, tFavs.top, tFavs.bottom, tFavs.icon, image = tileImg[MenuLogic.FAVS]) { onTab(MenuLogic.FAVS) },
+        QuickTile("Meine Liste", "${watchList.count { it.kind != Kind.LIVE }} Titel", 8, tMyList.top, tMyList.bottom, tMyList.icon, image = tileImg[MenuLogic.MYLIST]) { onTab(MenuLogic.MYLIST) }
     )
     DisposableEffect(Unit) { onDispose { HomeReturn.returning = true } }
 
