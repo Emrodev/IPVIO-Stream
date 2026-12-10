@@ -1482,3 +1482,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `Diag.note(XtreamLogic.episodeNote(` in `app/src/main/java/com/ipvio/stream/XtreamApi.kt`
 - Test steps (**not device tested**): 1. Open an Xtream series (API playlist): the log shows the episodes line with a plausible count. 2. Switch the network off and open another series that was not opened yet: "Series episodes failed (connection error)" and the page "episodes could not be loaded". 3. Playback of an episode works as before.
 - Status: not device tested.
+
+### B-187 Series: a placeholder is never shown or played as an episode (T-189, issue #104)
+
+- Expected: a series whose episodes were not loaded is never shown as "one season, one episode" and never reaches the player with its placeholder address (`….xtser`, answered 405 by providers). Opening it either loads the real episodes, or shows "The episodes could not be loaded. Check connection or access." with "Try again" (also in the database mode). Starting playback with a placeholder address does nothing but a toast with that text and a log line. Series with loaded episodes, movies and channels play as before.
+- Marker: `fun hasPlaceholder(i: Item): Boolean` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
+- Marker: `XtreamLogic.isPlaceholderUrl(url)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**, ideally with the reporter's provider): 1. Open a series of an Xtream API playlist (large list, database mode): the real seasons and episodes show, an episode plays. 2. Network off, open a series not opened before: the page "The episodes could not be loaded" with "Try again"; network on, "Try again": episodes show. 3. Series Continue watching from the home screen and the phone remote episode list still work. 4. Movies, channels and an M3U series play as before.
+- Status: not device tested.

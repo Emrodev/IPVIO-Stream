@@ -400,6 +400,12 @@ private fun AppContent() {
 
     fun start(item: Item, title: String, url: String, startMs: Long = 0L) {
         if (DemoMode.active) return   // sample entries have no stream address
+        // #104: the placeholder of a series is no stream (the provider refuses it with 405): never start it
+        if (XtreamLogic.isPlaceholderUrl(url)) {
+            Diag.note("Playback not started: the series has no loaded episode")
+            AppToast.show(ctx, Lang.tr("Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen."))
+            return
+        }
         // T-104: end the muted live preview of the home screen first (one connection per login with many providers)
         LivePreviewHub.stopNow()
         History.add(ctx, item.id)

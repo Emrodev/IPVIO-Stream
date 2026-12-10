@@ -184,6 +184,19 @@ object XtreamLogic {
 
     fun isLazy(i: Item): Boolean = lazyUrls(i).isNotEmpty()
 
+    /** An address that is only the placeholder of a series (never a stream): a provider answers it with 405 (issue #104). */
+    fun isPlaceholderUrl(url: String): Boolean = url.endsWith(LAZY_SUFFIX)
+
+    /**
+     * The series still carries a placeholder as its episode, also when [lazyParts] cannot read its login out of the address.
+     * Cheap (first episode only), safe to call for many series.
+     */
+    fun hasPlaceholder(i: Item): Boolean {
+        if (i.kind != Kind.SERIES) return false
+        val first = i.episodes.firstOrNull() ?: return false
+        return isPlaceholderUrl(first.variants.firstOrNull()?.url ?: first.url)
+    }
+
     /**
      * Diagnostics line for the episodes of one series (T-189, issue #104): how many episodes and seasons arrived and which file
      * extensions they use ("mkv, mp4"), so a series that shows one episode or a refused playback can be told apart. No ID,

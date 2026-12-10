@@ -1,4 +1,4 @@
-# T-189 – Xtream series with one episode that is refused (issue #104): diagnostics line
+# T-189 – Xtream series with one episode that is refused (issue #104): diagnostics line and guard
 
 ## Goal
 The newest reports on #104 (3 Dec 2026, Strong8K-type provider, 1.5.4, database mode) show: every series has one season with one episode, and playing it ends with HTTP 405 (551 on one more title). The log has no line about the episode request, so the cause cannot be told from the report. Make the next report decisive. No behaviour change.
@@ -17,8 +17,15 @@ The newest reports on #104 (3 Dec 2026, Strong8K-type provider, 1.5.4, database 
 - #84 (closed, same symptom, "series can't play") never got an answer to the three questions; likely the same cause.
 - The reporter asked for a log button: it exists (Settings > Diagnostics > copy report). That is how the report above arrived.
 
-## Option for a real fix (not done, needs your approval: IPTV core and player)
-Never hand a placeholder address (`.xtser`) to the player: where an episode is played (`Store.kt` around line 636 uses `LazySeries.full`, `MainActivity.kt` 676/682, `RemoteHub.kt` 195), a still-lazy item would load its episodes first or show "episodes could not be loaded" instead of an HTTP 405. And in `LazySeries.load` the `fromDb` branch could test the row with `XtreamLogic.isLazy` on the first episode URL only after it was resolved. This turns a confusing 405 into either working episodes or a clear message. Without the log line of this task it is a guess, so the line comes first.
+## Fix (approved by the maintainer on 10 Dec 2026; the cause is still a hypothesis)
+Never hand a placeholder address (`.xtser`) to the player: where an episode is played (`Store.kt` around line 636 uses `LazySeries.full`, `MainActivity.kt` 676/682, `RemoteHub.kt` 195), a still-lazy item would load its episodes first or show "episodes could not be loaded" instead of an HTTP 405. And in `LazySeries.load` the `fromDb` branch could test the row with `XtreamLogic.isLazy` on the first episode URL only after it was resolved. This turns a confusing 405 into either working episodes or a clear message. Done: see below. The root cause in the reporter's setup stays unverified; the guard makes the failure visible instead of a 405.
+
+### Done
+- `XtreamLogic.kt`: `isPlaceholderUrl`, `hasPlaceholder` (first episode only, cheap).
+- `LazySeries.kt`: `isStub` also covers a placeholder the login cannot be read from; `load` returns null (page "episodes could not be loaded", with retry) instead of the placeholder, for the database branch and the plain branch; a diagnostics line says so.
+- `MainActivity.kt` `start`: a placeholder address is never started (toast with the existing text "Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen.", already translated; log line). `PlayerScreen.kt` is not touched.
+- Test: `Round21Test.placeholderIsNeverTreatedAsAnEpisode`. Register B-187.
+- Still unknown: why the placeholder was reached in the reporter's case. The log lines of this task will say.
 
 ## Changes
 - `XtreamLogic.kt`: `episodeNote` (count, seasons, file types) and `episodeFailNote`.
@@ -26,7 +33,7 @@ Never hand a placeholder address (`.xtser`) to the player: where an episode is p
 - `XtreamLogicTest`: two tests. `docs/BEHAVIOUR-REGISTER.md` B-186, `CHANGELOG.md`.
 
 ## Not changed
-Playback core (`PlayerScreen.kt`), retry rules, headers, how episodes are read and built. A fix needs the log line first.
+Playback core (`PlayerScreen.kt`), retry rules, headers, how episodes are read and built.
 
 ## Next step
 Ask the reporter (draft, not posted): "Please update to the next version, open one series, then copy the report from Settings > Diagnostics. A line 'Series episodes: …' or 'Series episodes failed (…)' shows what the provider sent. Please also tell us whether the same series play in the provider's own app, and which file type (mkv, mp4) it shows." Then decide: (a) placeholder played → find the path in the database mode (`LazySeries.fromDb`); (b) one episode → compare the raw `get_series_info` answer; (c) HTTP 405 on a real episode address → compare headers with the provider's app (needs the player core, approval).
@@ -43,4 +50,4 @@ Two extra log lines per opened series; the log keeps only the latest lines (`Dia
 JVM tests (`XtreamLogicTest`): not run (no Gradle). Device test: not run. `behaviour-check.sh`: see report.
 
 ## Status
-implemented (diagnostics only), not compiled, not device tested. #104 stays open.
+implemented (diagnostics and guard), not compiled, not device tested. #104 stays open until the reporter confirms.
