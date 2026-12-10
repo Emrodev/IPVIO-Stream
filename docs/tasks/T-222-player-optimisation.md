@@ -322,4 +322,55 @@ Low-RAM box (1 GB, tier 0) and Fire TV stick:
 
 ## Status
 
+Pull request for phases 1 and 2: https://github.com/Emrodev/IPVIO-Stream/pull/311.
+
 Phase 1: done (B-220 to B-223; the live chip scope F2 got its own entry B-223). Phase 2: done (B-224 to B-226, TESTING T49 and T50, `DictT222`). Phase 3: planned (next session).
+
+## Phase 3 prompt
+
+Prompt for the phase 3 session (started automatically by the phase 1 and 2 session; it can also be started by hand with this text, on the branch `claude/player-optimisation`, Opus, effort "high"):
+
+````text
+You are working on the IPVIO Stream repository (Android TV player app, Kotlin, Jetpack Compose without material3, Media3/ExoPlayer). Repository: Emrodev/IPVIO-Stream. You run on Opus with effort "high"; do not start any further session.
+
+Mission: implement phase 3 of the player optimisation without asking questions: split PlayerScreen.kt into smaller files as a pure move refactoring. Phases 1 and 2 are done on the branch claude/player-optimisation (pull request: https://github.com/Emrodev/IPVIO-Stream/pull/311). The task file with the analysis and the split plan is docs/tasks/T-222-player-optimisation.md. The maintainer has approved this phase in advance, including the protected file PlayerScreen.kt. Decide open points yourself under this rule: when unsure, leave the code where it is and record why in the task file. Do not stop to ask.
+
+Setup
+1. Read CLAUDE.md, docs/tasks/WORK_STATE.md, docs/tasks/T-222-player-optimisation.md (section on phase 3), docs/PLAYER.md and docs/BEHAVIOUR-REGISTER.md. Follow CLAUDE.md except where this prompt overrides it.
+2. Create the branch claude/player-split from claude/player-optimisation. Push only there: git push -u origin claude/player-split. Never push to main, dev or claude/player-optimisation.
+
+Hard constraints
+- There is no Gradle, no Android SDK, no Kotlin compiler and no device here. Do not claim anything was built, passed or device-tested. Mark every such check as "not run".
+- No dependency changes. No renaming of SharedPreferences keys, file names, backup JSON keys, phone-remote routes, manifest components or German UI strings.
+- Everything in the repository is English. No secrets in commits.
+
+Move rules
+- Move code only. No logic change, no renaming, no reformatting, no signature change, no reordering of statements, no change to remember keys, LaunchedEffect or DisposableEffect keys, or the order of effects.
+- New files stay in the package com.ipvio.stream, next to PlayerScreen.kt, with English names that match the content (follow the split plan in the task file).
+- Move first: top-level private functions, classes and composables that do not capture local state of PlayerScreen. Change `private` to `internal` only where the moved code is called from another file; never make anything public.
+- A block inside the PlayerScreen composable may be extracted into its own composable only if every value it reads is passed as a parameter with the same type, and every state it writes is passed as a callback or the existing state holder. If a block shares too much local state to extract safely, leave it in place and record it in the task file as "left in PlayerScreen.kt, reason: ...".
+- Copy every import the moved code needs; remove an import from PlayerScreen.kt only if nothing there uses it any more (check with grep).
+- One commit per moved group, with a message that names what moved where, so each step can be reverted on its own. Push after each step. End each commit message with the attribution lines from your system instructions.
+- After each step verify by script and record the result in the task file:
+  - every moved declaration is defined exactly once in the package (grep);
+  - the moved text is identical to the original apart from the visibility keyword and extracted parameters (diff of the normalised text);
+  - every call site still resolves to a declaration with the same name and parameter list (grep).
+- Code markers in docs/BEHAVIOUR-REGISTER.md that point at PlayerScreen.kt are updated to the new file in the same commit. Do not delete any marker.
+
+Checks and documentation
+- Run .claude/scripts/behaviour-check.sh, .claude/scripts/protected-check.sh, .claude/scripts/ui-check.sh and .claude/scripts/english-check.sh (against dev). Report the exact output summary of each. Fix any failure caused by your change.
+- Update docs/ARCHITECTURE.md and docs/PLAYER.md with the new file structure. Update the phase 3 section of the task file (done, left in place, reasons, verification results).
+- Add a short entry to CHANGELOG.md under "Unreleased" (internal change, no visible effect). Update docs/tasks/WORK_STATE.md with a handoff entry at the top.
+
+Pull request
+- Base: dev. Head: claude/player-split. Title: "Split PlayerScreen.kt into smaller files (player optimisation phase 3)".
+- Body: use .github/pull_request_template.md and keep every heading. Say that this pull request is stacked on https://github.com/Emrodev/IPVIO-Stream/pull/311 and must be merged after it; until then the diff also shows the phase 1 and 2 commits. List every phase 3 commit with what moved where, so a single step can be reverted if the build fails. Tests: no new unit tests unless added; Gradle, unit tests and device tests did not run; the split was not compiled. Manual test steps: build in Android Studio first, then a short smoke test of live TV, series, movies, recording and the player menus on a Fire TV stick. Checks: the scripts and their results; leave "CI is green" unticked.
+- End the body with:
+  ---
+  _Generated by [Claude Code](https://claude.ai/code)_
+- Write the body to a file in your scratchpad, then run:
+  gh api repos/Emrodev/IPVIO-Stream/pulls -f base=dev -f head=claude/player-split -f title="Split PlayerScreen.kt into smaller files (player optimisation phase 3)" -F body=@<file>
+  If the call fails, report the exact error.
+
+Final report, in English: branch, commit list, pull request URL as a full link, new files and what moved where, what stayed in PlayerScreen.kt and why, checks run with exact results, checks not run, build and test steps for the maintainer, remaining risks.
+````
