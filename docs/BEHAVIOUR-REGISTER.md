@@ -1474,3 +1474,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `EpgOverrideLogic.hostOf(u)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Test steps (**not device tested**): 1. Settings > Live TV: enter two guide addresses from different hosts, "Save & load". 2. Hold OK on a channel > "Choose TV guide …": rows show "id · host" with both hosts in the list. 3. Pick a channel of the second host: the channel shows its programme after the reload. 4. Keep one address only and reload the guide: rows show the ID only. 5. Update from the previous version without a reload: the picker still opens and lists channels (no host yet), after the next guide download the hosts appear.
 - Status: not device tested.
+
+### B-186 Xtream series: the log says how many episodes arrived, or why the request failed (T-189, issue #104)
+
+- Expected: when a series is opened and its episodes are read from the provider, Settings > Diagnostics > Log has one line "Series episodes: N in M season(s), file type mkv, mp4", or "Series episodes failed (HTTP 405)" (other reasons: "connection error", "not an object", "empty answer", "unreadable answer"). No ID, name or address in the line. The episodes themselves and their playback are unchanged.
+- Marker: `fun episodeNote(urls: List<String>, seasons: Int): String` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
+- Marker: `Diag.note(XtreamLogic.episodeNote(` in `app/src/main/java/com/ipvio/stream/XtreamApi.kt`
+- Test steps (**not device tested**): 1. Open an Xtream series (API playlist): the log shows the episodes line with a plausible count. 2. Switch the network off and open another series that was not opened yet: "Series episodes failed (connection error)" and the page "episodes could not be loaded". 3. Playback of an episode works as before.
+- Status: not device tested.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Xtream series (T-189, B-186, issue #104): opening a series now writes one line to Settings > Diagnostics > Log: how many episodes and seasons arrived and their file types, or the reason the request failed (for example "HTTP 405"). Nothing else changes; this is to find why some providers show one episode that is then refused. Not compiled or device tested
 - TV guide (T-188, B-185, issue #103): with several guide addresses, "Choose TV guide …" shows under each guide channel the host of the address it comes from. One address, or a guide list stored before the update: the ID only. The stored channel list gets a new version and is read back from older ones. Not compiled or device tested
 - TV guide (T-187, issues #103, #246): documentation only. The second guide per channel and the manual guide choice are already in the app (T-153); the task file records what is checked and what is still open. No change in the app
 - Stalker (T-186, B-184, issue #75): the phone pages (add a Stalker portal, edit a playlist) have the box model list, like the TV. A failed Stalker login now adds a line to Settings > Diagnostics > Log with the portal's short reason and the model (no address, no MAC). User agent and firmware values are still the same for every model. Not compiled or device tested
