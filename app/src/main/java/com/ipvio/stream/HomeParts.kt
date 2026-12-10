@@ -557,7 +557,7 @@ fun PosterTile(item: Item, modifier: Modifier, reorder: List<Item>? = null, onCl
     val rowF = LocalRowFocus.current
     val dimA by animateFloatAsState(if (rowF && !f) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
     val img: String? = when {
-        item.kind == Kind.LIVE -> item.logo
+        item.kind == Kind.LIVE -> Xmltv.logoFor(item)
         m?.poster != null -> cardPoster(m.poster)
         st.done -> item.logo
         else -> null
@@ -674,7 +674,8 @@ fun CardRow(
                     else false
                 }.onFocusChanged { st -> if (st.hasFocus) cur = i }
                 when {
-                    it.kind == Kind.LIVE -> ChannelNowCard(it, track.width(g.chan).then(fr)) { onOpen(it) }
+                    // The same card size as the row "Zuletzt geschaut · Live TV" (LiveRecentRow): at the plain channel width the end time was cut off
+                    it.kind == Kind.LIVE -> ChannelNowCard(it, track.width(g.chan * 1.15f).then(fr), cardHeight = dpx(128)) { onOpen(it) }
                     style == CARD_LAND -> LandscapeCard(it, track.width(g.land).restoreFocus(it.id).then(fr)) { onOpen(it) }
                     // 17c: on the home screen no preview expands (the info is already shown large at the top), Top 10 without numbers
                     else -> RowPosterCard(it, g.poster, track.restoreFocus(it.id).then(fr), overlay = 0, expand = false) { onOpen(it) }

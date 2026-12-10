@@ -520,7 +520,8 @@ fun HomeScreen(
             // Round 20: the View button is gone (now in Settings > View), only bell and profile at the top right
             showView = false,
             // Without a big picture (no title images yet): the first tab is the target from the sidebar
-            firstIsContent = isVod && ready.isEmpty()
+            firstIsContent = isVod && ready.isEmpty(),
+            showSearch = tab != MenuLogic.SETTINGS
         )
     }
     // Tiles with real images from the own library (round 15): scene image of a top title per area,
@@ -545,7 +546,7 @@ fun HomeScreen(
         pick(MenuLogic.MYLIST, watchList.filter { it.kind != Kind.LIVE }.ifEmpty { topS.drop(3) })
         HomeLookCache.tiles = HomeLookCache.Tiles(topM, topS, favVod.size, watchList.size, HashMap(out))
     }
-    val liveLogos = nowChannels.mapNotNull { it.logo }.take(3)
+    val liveLogos = nowChannels.mapNotNull { Xmltv.logoFor(it) }.take(3)
     // #109: after playback the list is rebuilt and briefly empty; show the last count while it loads instead of 0
     val lastLive = remember { IntArray(1) }
     if (live.isNotEmpty()) lastLive[0] = live.size
@@ -855,6 +856,7 @@ fun HomeScreen(
                     }
                 }
                 tab == 3 -> LiveTab(live, liveP, favLive, onOpen, onPlayNow)
+                tab == MenuLogic.ARCHIVE -> ArchivePage(live) { c, e, l -> ZapContext.list = l; ZapContext.key = null; AppNav.archiveShow = c.id to e; onOpen(c) }
                 tab == MenuLogic.SPORT -> SportHub(live) { ch, l -> ZapContext.list = l; ZapContext.key = null; onOpen(ch) }
                 // The selected row stays in the lower half (PivotSpec); rows above are hidden so that at the top
                 // title and info of the selected title are free (billboard)
@@ -880,20 +882,11 @@ fun HomeScreen(
                     when (tab) {
                         0 -> {
                             // Order and selection of the blocks: Settings > Customize home (HomeLayout)
-                            if (HomeEdit.active) item(key = "editTop") {
-                                Row(Modifier.padding(start = RowPadX + dpx(2), top = dpx(12)), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    PillButton("Fertig", light = true, icon = AIcon.Check) { HomeEdit.active = false }
-                                    Text("Bearbeiten: Über jeder Reihe kannst du sie verschieben oder ausblenden.", color = Muted, fontSize = 15.sp)
-                                }
-                            }
-                            if (HomeEdit.active) item(key = "ebhero") { HomeEditBar(ctx, "hero") }
                             if (ready.isNotEmpty() && HomeLayout.shown("hero")) item(key = "hero") { Hero(ready.toList(), heroH, true, onOpen, onPlayNow, header, { heroScroll(states[0]) }) { scope.launch { states[0].animateScrollToItem(0) } } }
                             else item(key = "top") { header(Modifier) }
                             val wl = wlVod
-                            for (blockId in BillboardLogic.homeOrder(HomeLayout.order, General.homeClassic)) {
+                            for (blockId in BillboardLogic.homeOrder(HomeLayout.order, General.homeClassic, General.homeTiles)) {
                                 if (blockId == "hero") continue
-                                val editing = HomeEdit.active
-                                if (editing) item(key = "eb$blockId") { HomeEditBar(ctx, blockId) }
                                 if (!HomeLayout.shown(blockId)) continue
                                 when (blockId) {
                                     "tiles" -> { item(key = "tiles") { QuickTiles(tiles) } }
@@ -936,7 +929,7 @@ fun HomeScreen(
                             // Build own home screen: entry at the end of the page
                             item(key = "editHome") {
                                 Row(Modifier.padding(start = RowPadX + dpx(2), top = dpx(24))) {
-                                    SmallPill("Startseite anpassen", icon = AIcon.Sliders) { HomeEdit.active = true; scope.launch { states[0].animateScrollToItem(0) } }
+                                    SmallPill("Startseite anpassen", icon = AIcon.Sliders) { SettingsNav.openPage = SettingsNav.HOME; onTab(MenuLogic.SETTINGS) }
                                 }
                             }
                             if (movies.isEmpty() && series.isEmpty()) {
@@ -1335,7 +1328,9 @@ private fun BillboardLayer(fade: () -> Float, calm: () -> Float, item: State<Ite
     // Trailer only while the picture is fully there (not while it fades in or out)
     val full by remember { derivedStateOf { fade() > 0.95f } }
     // T-104: the muted live preview only while the picture is fully there and the home screen is not hidden under a page
-    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full && !Billboard.trailerStopped, liveOn = full && !hidden, calmFade = calm, cinema = !General.homeClassic)
+    // no trailer either while this screen is kept hidden under a detail or person page (it played on, with sound,
+    // under the page; the home trailer is on by default)
+    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden, calmFade = calm, cinema = !General.homeClassic)
     bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade() * (1f - calm()); translationY = (1f - fade()) * 20.dp.toPx() }) }
 }
 
