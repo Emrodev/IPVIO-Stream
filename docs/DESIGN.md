@@ -187,7 +187,7 @@ These rules apply to every focusable element.
 | Screen | Decided |
 |---|---|
 | Page background | vignette (edges slightly darker) on the theme colour |
-| Home banner (billboard) | fade from the bottom only, picture free above |
+| Home banner (billboard) | fade from the bottom, plus a reading shade from the left in the theme background behind title, meta line and description (T-220, maintainer 10 Dec 2026: text was hard to read on bright pictures); the right part of the picture stays free |
 | Sidebar | as today (12 dp, white focus) |
 | Settings overview | tile grid, 6 dp tiles with icon |
 | Search | own keyboard on the left, results on the right |

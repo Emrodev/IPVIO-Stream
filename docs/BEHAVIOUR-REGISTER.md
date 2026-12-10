@@ -1763,3 +1763,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun mergeKeys(stored: Map<String, String>, got: Map<String, String>)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Test steps (**not device tested**, TV and phone in the same Wi-Fi): 1. Open the phone remote (QR on the TV), enter the code. 2. Setup > "API keys": the page opens, the code field is filled. 3. Paste a TMDB key only, "Send to TV": the phone shows the success message; on the TV, Settings > API keys shows the new TMDB key, OMDb and the subtitle keys are unchanged. 4. Posters and descriptions load (after a restart, as the hint says). 5. Wrong code: the phone shows "Wrong code", nothing changes.
 - Status: not device tested. JVM tests: `RemoteLogicTest` 20/20 run with kotlinc 2.0.21; the new `PhoneImportTest` cases need Android classes in their compile path and run in CI.
+
+### B-219 Home banner: reading shade behind the text (T-220)
+
+- Expected: on the home screen and the Movies, Series and Live TV start pages (big preview and classic), a soft shade in the theme's background colour runs from the left edge to about 88 % of the width behind the title, meta line and description of the banner. It is darkest at the left and fades out to the right, so the right part of the picture stays free. Title, year, genre, runtime and description stay readable on bright pictures. While the trailer plays calmly (text faded out), the shade fades out too. The search screen keeps its own darkening.
+- Marker: `if (readShade) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `val READ_SHADE: List<Pair<Float, Float>>` in `app/src/main/java/com/ipvio/stream/BillboardLogic.kt`
+- Marker: `cinema = !General.homeClassic, readShade = true)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Home with a bright banner picture (e.g. a snowy or daylight scene): title, meta line and description are clearly readable. 2. A dark picture: the banner looks as before at the right, slightly darker at the left. 3. Movies and Series tab banners and "Classic" start page: same. 4. Let the trailer start (calm mode): text and shade fade out together, the trailer is seen as it is. 5. Change the colour background (e.g. "OLED black"): the shade follows it.
+- Status: not device tested. JVM test `BillboardLogicTest` 21/21 run with kotlinc 2.0.21; checked in a browser mock with a bright picture.

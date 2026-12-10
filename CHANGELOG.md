@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home (T-220, B-219): the banner gets a soft shade from the left behind title and description, so the text stays readable on bright pictures; the right part of the picture stays free. Not device tested
 - Phone remote (T-219, B-218): Setup has a new row "API keys" to paste the TMDB, OMDb, OpenSubtitles and SubDL keys from the phone; the code is filled in. Not device tested
 - Settings (T-218, B-217): the tab row on settings pages (e.g. "Design and color") jumps to the focused tab at once instead of sliding slowly behind the cursor. Not device tested
 - Colours (T-215, B-216): the colour theme "Slate" uses lighter colours, so its marks show on every background and its highlights are no longer almost white; text on Slate buttons is now dark. Users who chose "Slate" keep it. Not device tested

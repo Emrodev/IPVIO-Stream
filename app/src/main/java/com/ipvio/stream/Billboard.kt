@@ -107,7 +107,7 @@ class PivotSpec(private val pivot: Float, private val list: () -> androidx.compo
 
 /** Full-screen background with the scene image of the title; without an image a gradient from the title color. */
 @Composable
-fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }, cinema: Boolean = false) {
+fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }, cinema: Boolean = false, readShade: Boolean = false) {
     // While a trailer plays under the page (TrailerPreview), the background leaves a hole and the picture steps aside
     val hole = trailerOn && TrailerHole.rect != null
     Box(modifier.holeBackground(Bg)) {
@@ -143,6 +143,10 @@ fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0
                 // T-107: the trailer uses the whole screen, centred and not cut (largest 16:9 picture that fits)
                 modifier = Modifier.align(Alignment.Center).fillMaxSize().aspectRatio(16f / 9f))
         }
+        // T-220 (DESIGN.md 4.6): reading shade from the left in the theme background, behind title, meta line and description;
+        // it fades out with the calm trailer like the text does
+        if (readShade) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }
+            .background(Brush.horizontalGradient(*BillboardLogic.READ_SHADE.map { (x, a) -> x to Bg.copy(alpha = a) }.toTypedArray())))
         // T-115 (DESIGN.md 4.6): the picture is free above; one fade from the bottom only, into the background (rows)
         // T-107: the calm trailer fades the gradient out too, so the video is seen as it is
         if (cinema) {
