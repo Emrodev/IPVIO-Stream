@@ -1772,3 +1772,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `cinema = !General.homeClassic, readShade = true)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Home with a bright banner picture (e.g. a snowy or daylight scene): title, meta line and description are clearly readable. 2. A dark picture: the banner looks as before at the right, slightly darker at the left. 3. Movies and Series tab banners and "Classic" start page: same. 4. Let the trailer start (calm mode): text and shade fade out together, the trailer is seen as it is. 5. Change the colour background (e.g. "OLED black"): the shade follows it.
 - Status: not device tested. JVM test `BillboardLogicTest` 21/21 run with kotlinc 2.0.21; checked in a browser mock with a bright picture.
+
+### B-220 Subtitle languages chosen freely, apart from the app language (T-221)
+
+- Expected: Settings > sound and subtitles: "Subtitle language" lists every language of the subtitle services, named in the app language; "Second subtitle language" and "Third subtitle language" add more in order; "Search only my subtitle languages" leaves the app language and English out of the subtitle search. The app language does not change. The rows show also when subtitles are off.
+- Marker: `AppSettings.subSearchLangs()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `SubLangLogic.named(Lang.locale())` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
+- Test steps (**not device tested**): 1. App language English, subtitle language Finnish, second Swedish. 2. Play a movie > Audio & subtitles > search subtitles: Finnish results first, then Swedish, then English. 3. Switch "Search only my subtitle languages" on: only Finnish and Swedish. 4. The app stays in English. 5. Settings reset of the audio and subtitle group clears the second and third language and the switch.
+- Status: not device tested.

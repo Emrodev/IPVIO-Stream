@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Subtitle languages (T-221, B-220): "Subtitle language" offers every language of the subtitle services (e.g. Finnish, Swedish), apart from the app language; a "Second subtitle language" and "Third subtitle language"; "Search only my subtitle languages" leaves out the app language and English. The app language does not change. New texts translated into all app languages (native review open). Not compiled with Gradle or device tested
+
 ## 1.5.7 (versionCode 23)
 
 - Docs: README screenshots updated with new images of the home screen, movies, series, TV guide, sports hub, search, settings, design, and the phone remote.

@@ -61,6 +61,10 @@ object AppSettings {
     var audioLang2 by mutableStateOf("")
     /** Subtitle language ("" = same as the app). Whether they are on is controlled by [subMode]. */
     var subLang by mutableStateOf("")
+    /** T-221: further subtitle languages in order of preference (at most two), see [SubLangLogic]. */
+    var subLangsExtra by mutableStateOf(emptyList<String>())
+    /** T-221: the subtitle search asks only for the chosen languages (not the app language and English). */
+    var subOnlyChosen by mutableStateOf(false)
     /** [TrackLogic.SUB_OFF], [TrackLogic.SUB_ALWAYS] or [TrackLogic.SUB_FOREIGN]. */
     var subMode by mutableIntStateOf(TrackLogic.SUB_OFF)
     /** Prefer subtitles for the hard of hearing (CC/SDH). */
@@ -132,6 +136,9 @@ object AppSettings {
         audioLang = p.getString("audio_lang", "") ?: ""
         audioLang2 = p.getString("audio_lang2", "") ?: ""
         subLang = p.getString("sub_lang", "") ?: ""
+        // T-221: second and third subtitle language, and the search without the app language and English
+        subLangsExtra = SubLangLogic.decodeExtra(p.getString("sub_langs_extra", ""), subLang)
+        subOnlyChosen = p.getBoolean("sub_only_chosen", false)
         // Before: subtitle language empty = off. Derive from that without a new setting.
         subMode = if (p.contains("sub_mode")) p.getInt("sub_mode", 0).coerceIn(0, 2) else if (subLang.isEmpty()) TrackLogic.SUB_OFF else TrackLogic.SUB_ALWAYS
         ccPref = p.getBoolean("cc_pref", false)
@@ -417,6 +424,7 @@ object AppSettings {
 
     fun setLangs(c: Context, audio: String, sub: String) {
         audioLang = audio; subLang = sub
+        subLangsExtra = SubLangLogic.decodeExtra(SubLangLogic.encodeExtra(subLangsExtra), sub)   // T-221: no duplicate of the first
         prefs(c).edit().putString("audio_lang", audio).putString("sub_lang", sub).apply()
     }
 
@@ -427,6 +435,20 @@ object AppSettings {
 
     /** Subtitle language that applies: the configured one or the app's. */
     fun subLangEffective(): String = subLang.ifEmpty { Lang.code() }
+
+    /** T-221: languages of the subtitle search (OpenSubtitles, SubDL). */
+    fun subSearchLangs(): List<String> = SubLangLogic.searchLangs(subLang, subLangsExtra, Lang.code(), subOnlyChosen)
+
+    /** T-221: second ([slot] 0) or third ([slot] 1) subtitle language; "" removes it. */
+    fun setSubExtra(c: Context, slot: Int, code: String) {
+        subLangsExtra = SubLangLogic.setExtra(subLangsExtra, slot, code, subLang)
+        prefs(c).edit().putString("sub_langs_extra", SubLangLogic.encodeExtra(subLangsExtra)).apply()
+    }
+
+    fun setSubOnlyChosen(c: Context, on: Boolean) {
+        subOnlyChosen = on
+        prefs(c).edit().putBoolean("sub_only_chosen", on).apply()
+    }
 
     private fun saveMenu(c: Context) {
         prefs(c).edit().putString("menu_order", menuOrder.joinToString(","))

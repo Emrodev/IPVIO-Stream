@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -20,7 +21,11 @@ import androidx.compose.ui.unit.sp
 fun TrackSettingsSection(ctx: Context) {
     val ai = Langs.AUDIO.indexOfFirst { it.first == AppSettings.audioLang }.coerceAtLeast(0)
     val a2 = Langs.AUDIO2.indexOfFirst { it.first == AppSettings.audioLang2 }.coerceAtLeast(0)
-    val si = Langs.SUBS.indexOfFirst { it.first == AppSettings.subLang }.coerceAtLeast(0)
+    // T-221: every language of the subtitle services, named in the app language, apart from the app language itself
+    val named = remember(Lang.code()) { SubLangLogic.named(Lang.locale()) }
+    val subs = listOf("" to Lang.tr("Wie die App-Sprache")) + named
+    val none = listOf("" to Lang.tr("Keine"))
+    val si = subs.indexOfFirst { it.first == AppSettings.subLang }.coerceAtLeast(0)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SelectRow("Tonspur", Langs.AUDIO[ai].second, Langs.AUDIO.map { it.second }, ai) {
             AppSettings.setLangs(ctx, Langs.AUDIO[it].first, AppSettings.subLang)
@@ -31,10 +36,25 @@ fun TrackSettingsSection(ctx: Context) {
         SelectRow("Untertitel", Langs.SUB_MODES[AppSettings.subMode], Langs.SUB_MODES, AppSettings.subMode) {
             AppSettings.setTrackExtra(ctx, AppSettings.audioLang2, it, AppSettings.ccPref)
         }
-        if (AppSettings.subMode != TrackLogic.SUB_OFF) {
-            SelectRow("Sprache der Untertitel", Langs.SUBS[si].second, Langs.SUBS.map { it.second }, si) {
-                AppSettings.setLangs(ctx, AppSettings.audioLang, Langs.SUBS[it].first)
+        // T-221: languages are shown also with subtitles off: the subtitle search in the player uses them
+        SelectRow("Sprache der Untertitel", subs[si].second, subs.map { it.second }, si) {
+            AppSettings.setLangs(ctx, AppSettings.audioLang, subs[it].first)
+        }
+        for (slot in 0 until SubLangLogic.MAX_EXTRA) {
+            if (slot > AppSettings.subLangsExtra.size) break
+            val opts = none + named.filter { it.first != AppSettings.subLang }
+            val cur = AppSettings.subLangsExtra.getOrNull(slot) ?: ""
+            val ci = opts.indexOfFirst { it.first == cur }.coerceAtLeast(0)
+            SelectRow(if (slot == 0) "Zweite Untertitelsprache" else "Dritte Untertitelsprache", opts[ci].second, opts.map { it.second }, ci) {
+                AppSettings.setSubExtra(ctx, slot, opts[it].first)
             }
+        }
+        ToggleRow(
+            "Nur meine Untertitelsprachen suchen",
+            "Die Untertitel-Suche fragt nur nach den gewählten Sprachen, nicht zusätzlich nach der App-Sprache und Englisch. Die Sprache der App bleibt, wie sie ist.",
+            AppSettings.subOnlyChosen
+        ) { AppSettings.setSubOnlyChosen(ctx, it) }
+        if (AppSettings.subMode != TrackLogic.SUB_OFF) {
             ToggleRow(
                 "Untertitel für Hörgeschädigte (CC)",
                 "Bevorzugt Untertitel mit Geräuschen und Sprecherangaben ([Musik], [Tür knallt]), wenn der Stream welche hat.",
