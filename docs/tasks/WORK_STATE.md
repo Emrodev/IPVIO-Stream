@@ -1,8 +1,8 @@
 ## HANDOFF 2026-12-10 (2) - T-210 phase B (MDBList lists) implemented
 
-**Branch:** `feature/T-210-mdblist-phase-b` (from `feature/T-153-mdblist-phase-a`, which is PR #299 into `dev`, not merged). Pushed, no PR yet.
+**Branch:** `feature/T-210-mdblist-phase-b` (from `feature/T-153-mdblist-phase-a`; PR #299 with phase A is merged into `dev`, `dev` merged in). PR into `dev` opened.
 **Done:** MDBList lists as categories "MDBList · <name>" in Movies and Series (up to 10, by address or ID, matched by title and year, refreshed once a day or by hand), settings rows, texts in all 16 languages (`DictMdbList.kt`, not reviewed by native speakers), B-208, `MdbListListsLogicTest` 14/14 with kotlinc (not Gradle). Decisions and details: `docs/tasks/T-210-mdblist-integration.md`, phase B sections.
-**Open:** Gradle build and device test (phase A and B); the paging field position is unverified; a PR for phase B after #299 is merged (or stacked on it). Next free: T-211, B-209.
+**Open:** Gradle build and device test (phase A and B); the paging field position is unverified; `dev` also uses T-210 for the playlist end date task (ID decision open). Next free: T-211, B-209.
 
 ## HANDOFF 2026-12-10 - T-210 phase A (MDBList ratings) implemented
 
