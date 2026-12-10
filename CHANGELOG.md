@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- FAQ (T-192, issue #129): new entry for the Google Play Protect warning "harmful app blocked" seen on two Xiaomi TV boxes: check the file with the digest in the README, then use "Install anyway" if the window offers it. Documentation only, no change in the app
 - Playlists (T-191, B-166, issue #112): when the saved playlists still cannot be read after the retries at the start, Settings > Diagnostics > Log says so ("Saved playlists: still not readable after N tries"), so a report shows whether the secure key came late or stays missing. Nothing else changes. Not compiled or device tested
 - Playback (T-190, issue #108): documentation only. The diff of 1.4.2 to 1.4.3 has no network, retry or build change, so no regression found in the code; the task file lists what is needed from the reporter. No change in the app
 - Xtream series (T-189, B-187, issue #104): a series whose episodes were not loaded is no longer shown as one season with one episode and no longer sent to the player (providers refuse that address with HTTP 405). It loads its real episodes, or shows "The episodes could not be loaded" with "Try again"; the same in the database mode of very large lists. Not compiled or device tested; the reporter's exact cause is not confirmed
