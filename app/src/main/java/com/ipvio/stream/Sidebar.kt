@@ -328,7 +328,8 @@ private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: B
     val shape = RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else if (RemoteHub.active) AccentMark else SidebarInk
     Row(
-        (if (horizontal) modifier.height(dpx(48)) else modifier.fillMaxWidth().height(dpx(56))).clip(shape)
+        // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
+        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(56)))).clip(shape)
             .background(if (f) SolidColor(DS.FocusFill) else SolidColor(Color.Transparent))
             .onFocusChanged { f = it.isFocused }
             .clickable { RemoteUi.show = true }
@@ -352,7 +353,8 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
     // Active: icon in the design color on a tinted surface. Focus: white surface, dark text (clearly "selected").
     val ink = if (f) DS.FocusInk else if (active) AccentMark else SidebarInk
     Row(
-        (if (horizontal) modifier.height(dpx(48)) else modifier.fillMaxWidth().height(dpx(56))).clip(shape)
+        // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
+        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(56)))).clip(shape)
             .background(
                 if (f) SolidColor(DS.FocusFill)
                 else if (active) SolidColor(AccentMark.copy(alpha = .16f))

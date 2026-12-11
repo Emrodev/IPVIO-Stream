@@ -78,7 +78,9 @@ fun HeaderBar(
     showSearch: Boolean = true
 ) {
     Row(
-        modifier.fillMaxWidth().padding(start = dpx(38), end = dpx(36), top = dpx(14)).height(dpx(52)),
+        // T-224a: on touch the row grows so its buttons reach 48 real dp, plus the 2 px frame of the bell group
+        // (touchMin is 0 on TV, so the row stays 52 design px there)
+        modifier.fillMaxWidth().padding(start = dpx(38), end = dpx(36), top = dpx(14)).height(maxOf(dpx(52), touchMin() + dpx(4))),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Left group with weight: a weighted child is measured after the fixed ones, so playlist, clock, bell and profile
@@ -140,7 +142,7 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean) {
         // from the right edge, so the focus jumped to the profile circle.
         Modifier.onPreviewKeyEvent { e ->
             e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && SidebarPrefs.pos == SidebarPrefs.LEFT && onLeft()
-        }.width(dpx(w)).height(dpx(50)).clip(shape)
+        }.width(dpx(w)).height(touchHeight(dpx(50))).clip(shape)   // T-224a
             .background(if (f) DS.FocusFill else Color.Black.copy(alpha = 0.8f))
             .border(1.dp, if (f) DS.FocusFill else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -173,7 +175,7 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?) {
         }
     }
     Row(
-        Modifier.graphicsLayer { scaleX = s; scaleY = s }.height(dpx(44)).clip(shape)
+        Modifier.graphicsLayer { scaleX = s; scaleY = s }.height(touchHeight(dpx(44))).clip(shape)   // T-224a
             // T-113: glass pill with a hairline at rest, white on focus (docs/DESIGN.md 4.1)
             .background(if (f) DS.FocusFill else DS.Overlay1)
             .border(DS.Line, if (f) DS.FocusFill else DS.GlassLine, shape)
@@ -193,7 +195,7 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?) {
 private fun RoundHeaderButton(icon: AIcon, modifier: Modifier = Modifier, onClick: () -> Unit, extra: @Composable () -> Unit = {}) {
     var f by remember { mutableStateOf(false) }
     Box(
-        modifier.size(dpx(48)).clip(CircleShape)
+        modifier.size(touchHeight(dpx(48))).clip(CircleShape)   // T-224a: 48 real dp on touch
             // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
             .background(if (f) DS.FocusFill else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
@@ -211,7 +213,7 @@ private fun RoundHeaderButton(icon: AIcon, modifier: Modifier = Modifier, onClic
 private fun TextHeaderButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     Box(
-        modifier.height(dpx(48)).clip(CircleShape)
+        modifier.height(touchHeight(dpx(48))).clip(CircleShape)   // T-224a
             // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
             .background(if (f) DS.FocusFill else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
@@ -282,7 +284,7 @@ private fun ChoiceChip(label: String, selected: Boolean, modifier: Modifier, onC
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
     Row(
-        modifier.height(dpx(42)).clip(shape)
+        modifier.height(touchHeight(dpx(42))).clip(shape)   // T-224a
             .background(if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = .22f) else DS.Overlay1)
             .border(1.dp, if (f) DS.FocusFill else if (selected) AccentMark else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
