@@ -216,7 +216,7 @@ fun WhatsNewHost() {
                             else -> false
                         }
                     }) { WhatsNew.dismiss(ctx) }
-                    if (scroll.maxValue > 0) Text("Hoch/Runter blättert", color = Muted, fontSize = 15.sp)
+                    if (scroll.maxValue > 0 && RestTouchLogic.whatsNewKeyHintShown(isTouch())) Text("Hoch/Runter blättert", color = Muted, fontSize = 15.sp)
                 }
             }
         }
