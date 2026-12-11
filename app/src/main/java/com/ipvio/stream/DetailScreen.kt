@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -457,7 +458,10 @@ private fun DetailScreenFull(
     var trailerMenu by remember { mutableStateOf(false) }
     var trailerInApp by remember { mutableStateOf(false) }
     val trailerOk = !embedded && showActions && item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
-    val previewActive = trailerOk && !trailerPaused && (if (touchInput) headerTop else heroFocused)
+    // T-224g (D6): no automatic trailer on phone and tablet; it would cover the button rows. The "Trailer" button plays it.
+    val touchDevice = isTouch()
+    val trailerAuto = trailerOk && DetailTouchLogic.autoTrailer(touchDevice)
+    val previewActive = trailerAuto && !trailerPaused && (if (touchInput) headerTop else heroFocused)
     // T-080: the trailer is really on the screen (the WebView has reported playback)
     val trailerVisible = TrailerHole.rect != null
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
@@ -466,7 +470,7 @@ private fun DetailScreenFull(
         // While the trailer plays under the page the picture steps aside (TrailerHole)
         meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null && !embedded) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
         // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
-        if (trailerOk) {
+        if (trailerAuto) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
             TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f), trailerLang = meta?.trailerLang)
         }
@@ -552,7 +556,7 @@ private fun DetailScreenFull(
                             verticalArrangement = Arrangement.spacedBy(dpx(12))
                         ) {
                             val bh = 44
-                            Row(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                            ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12)) {
                                 if (trailerVisible) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
                                 if (resume != null) {
                                     val oneSeason = seasons.size <= 1
@@ -576,16 +580,16 @@ private fun DetailScreenFull(
                                     }
                                 }
                             }
-                            if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                            if (!trailerVisible) ActionRow(Modifier, dpx(12)) {
                                 val inList = Library.isWatch(item.id)
                                 HeroButton(if (inList) "In Meiner Liste" else "Meine Liste", if (inList) AIcon.Check else AIcon.Plus, false, Modifier, bh) { Library.toggleWatch(ctx, item.id) }
                                 // Round 14: movies and series as favorites (appear under "Favorites")
                                 val fav = Library.isFav(item.id)
                                 HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh) { Library.toggleFav(ctx, item.id) }
-                                if (trailerOk) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
+                                if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
                                 HeroButton("Trailer", AIcon.Play, false, Modifier, bh) {
                                     // T-032: with the automatic trailer on, YouTube opens at once; otherwise the user chooses (T-080)
-                                    if (General.trailerPreview) openTrailer(ctx, meta?.trailerKey, item.title) else trailerMenu = true
+                                    if (!DetailTouchLogic.trailerButtonAsks(General.trailerPreview, touchDevice)) openTrailer(ctx, meta?.trailerKey, item.title) else trailerMenu = true
                                 }
                                 if (trailerMenu) OptionPopup(listOf("In der App abspielen", "Mit YouTube öffnen"), -1, { trailerMenu = false }) { i ->
                                     trailerMenu = false
@@ -595,7 +599,7 @@ private fun DetailScreenFull(
                                 HeroButton("Extern", AIcon.External, false, Modifier, bh) { playUrl?.let { openExternal(ctx, it, item.title) } }
                             }
                             // Watched by hand: movie, season, whole series (also reachable per episode: long OK / menu key on the row)
-                            if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                            if (!trailerVisible) ActionRow(Modifier, dpx(12)) {
                                 // Own row for the episode picker: the top row is already full and cut off the button
                                 if (item.kind == Kind.SERIES && eps.isNotEmpty()) EpisodePickButton(item, eps, { ep -> pick(ep).url }, bh)
                                 // T-052a / T-055 (polish P1): season download sits with the episode picker and the watched buttons.
@@ -657,7 +661,7 @@ private fun DetailScreenFull(
                         // Serien-Detail (B-135): the playback options are one button, opened on demand
                         if (!trailerVisible && (item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
                             DetailPill(if (showOptions) "Optionen ausblenden" else "Wiedergabe-Optionen") { showOptions = !showOptions }
-                        if (showOptions && !trailerVisible && item.kind == Kind.MOVIE && movieAlts.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (showOptions && !trailerVisible && item.kind == Kind.MOVIE && movieAlts.size > 1) ActionRow(Modifier, 10.dp, centered = true) {
                             // Choose the source explicitly (takes precedence over quality) or automatically to suit the device
                             val so = listOf("Automatisch") + movieVars.map { it.label }
                             DropdownPill("Quelle", prefLabel ?: "Automatisch", so, so.indexOf(prefLabel).coerceAtLeast(0), active = prefLabel != null) {
@@ -678,7 +682,7 @@ private fun DetailScreenFull(
                             DS.Warning, 14.sp, iconSize = 16.dp, maxLines = 3
                         )
                         // T-216: only with at least one dropdown, so "applies to all episodes" never stands alone
-                        if (showOptions && !trailerVisible && DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (showOptions && !trailerVisible && DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)) ActionRow(Modifier, 10.dp, centered = true) {
                             if (qualities.size > 1) {
                                 val qo = listOf("Automatisch (passend zum Gerät)") + qualities
                                 DropdownPill("Qualität", prefQ ?: "Automatisch", qo, qo.indexOf(prefQ).coerceAtLeast(0), active = prefQ != null) {
@@ -815,7 +819,21 @@ private fun DetailScreenFull(
                                         progVer++
                                     }
                                     , dlState = DownloadStore.progress[DownloadLogic.keyFor(episodeDownloadItem(item, ep))],
-                                    onMenu = { startEpisodeDownload(ctx, item, ep, v.url) }
+                                    onMenu = { startEpisodeDownload(ctx, item, ep, v.url) },
+                                    touchMenu = if (touchDevice) DetailTouchLogic.episodeActions(true).map { DetailTouchLogic.episodeLabel(it, progress[ResumeLogic.key(ep.season, ep.num)]?.done == true) } else null,
+                                    onTouchMenu = { n ->
+                                        when (DetailTouchLogic.episodeActions(true)[n]) {
+                                            DetailTouchLogic.EpAction.TOGGLE_SEEN -> {
+                                                val k = ResumeLogic.key(ep.season, ep.num)
+                                                val seen = progress[k]?.done == true
+                                                EpProgress.mark(ctx, item.id, listOf(k), !seen)
+                                                if (!seen && resume != null && resumeSE?.let { ResumeLogic.key(it.first, it.second) } == k) advanceResume(ctx, item, k)
+                                                progVer++
+                                            }
+                                            DetailTouchLogic.EpAction.DOWNLOAD -> startEpisodeDownload(ctx, item, ep, v.url)
+                                        }
+                                    },
+                                    touchHint = DetailTouchLogic.showEpisodeHint(touchDevice, j)
                                 ) {
                                     // a finished download plays from the device, otherwise the stream as before
                                     val local = DownloadStore.localUrlFor(ctx, episodeDownloadItem(item, ep))
@@ -856,9 +874,25 @@ private fun WatchedChoiceDialog(seasonLabel: String, allLabel: String, onSeason:
     }
 }
 
+/**
+ * T-224g (M10): a row of buttons. On phone and tablet it wraps onto the next line instead of cutting the last button off;
+ * on TV it is the single `Row` it always was. [centered] aligns the items vertically (option rows with a text at the end).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.EpPos?, modifier: Modifier, onFocus: () -> Unit, onToggleSeen: () -> Unit, dlState: Int? = null, onMenu: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun ActionRow(modifier: Modifier, gap: Dp, centered: Boolean = false, content: @Composable () -> Unit) {
+    if (DetailTouchLogic.wrapRows(isTouch())) {
+        FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) { content() }
+    } else {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = if (centered) Alignment.CenterVertically else Alignment.Top) { content() }
+    }
+}
+
+@Composable
+private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.EpPos?, modifier: Modifier, onFocus: () -> Unit, onToggleSeen: () -> Unit, dlState: Int? = null, onMenu: (() -> Unit)? = null, touchMenu: List<String>? = null, onTouchMenu: (Int) -> Unit = {}, touchHint: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
+    // T-224g (M11): on touch a long press opens the menu (watched, download) that long OK and the Menu key reach on TV
+    var menuOpen by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusCard)
     // T-122 (DESIGN.md 3): the focused episode picture gets the white 4 dp frame; the row itself only a faint surface, no shadow
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "ep")
@@ -871,10 +905,11 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
             .favKeys(onToggleSeen)
             // T-052a: menu key starts the download of this episode
             .then(if (onMenu != null) Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.Menu) { onMenu(); true } else false } else Modifier)
-            .clickable(onClick = onClick)
+            .tapOrHold(if (touchMenu != null) ({ menuOpen = true }) else null, onClick)
             .padding(dpx(14)),
         horizontalArrangement = Arrangement.spacedBy(dpx(22)), verticalAlignment = Alignment.CenterVertically
     ) {
+        if (menuOpen && touchMenu != null) OptionPopup(touchMenu, -1, { menuOpen = false }) { i -> menuOpen = false; onTouchMenu(i) }
         Box(
             Modifier.width(dpx(300)).height(dpx(169)).clip(RoundedCornerShape(DS.RadiusCard))
                 .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2)))
@@ -908,7 +943,8 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
             }
             em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(16)) }
             em?.overview?.let { Text(raw = true, text = it, color = if (f) Tok.TextMid else Tok.TextLow, fontSize = spx(18), lineHeight = spx(25), maxLines = 3, overflow = TextOverflow.Ellipsis) }
-            if (f) Text(if (prog?.done == true) "OK lange drücken = als ungesehen markieren" else "OK lange drücken = als gesehen markieren", color = Muted, fontSize = spx(15))
+            if (touchHint) Text("Folge lange berühren = gesehen oder Download", color = Muted, fontSize = spx(15))
+            else if (f) Text(if (prog?.done == true) "OK lange drücken = als ungesehen markieren" else "OK lange drücken = als gesehen markieren", color = Muted, fontSize = spx(15))
         }
     }
 }
