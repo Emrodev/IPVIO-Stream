@@ -1,3 +1,13 @@
+## UPDATE 2026-12-11 - T-224l The rest on touch, T-224 complete (branch claude/t-224l-rest, PR #329)
+
+- Branch from `claude/t-224k-sports` (PR #328): **merge only after #328** (and with it #327 to #322, #319). Expect trivial conflicts in CHANGELOG, register, TESTING, audit file, WORK_STATE and `Lang.kt` with the other open T-224 PRs (this task uses B-238 and T62).
+- Done: archive page tap selects the channel, long press shows a show's description (M22); simple mode PIN overlay takes taps, no preview on touch (B2, B3); Downloads Back closes an opened series on touch (B4); update notes scroll (P9); What's new key hint hidden on touch (P10); Donate links open in the browser on tap, QR text without "scan with the camera" (P11, D8); menu and Home layout editors: touch hint, no miniature (P14); diagnostics box 300 dp (P15). New `RestTouchLogic.kt`, `DictT224l.kt` (4 texts, 16 languages), register B-238, TESTING T62, CHANGELOG, audit marked, task file `docs/tasks/T-224l-rest.md` (with the list "open after T-224a to l" and the merge order).
+- Checks: `RestTouchLogicTest` + `DictT224lTest` 11/11 (kotlinc 2.0.21); syntax read of the changed Kotlin files; behaviour-check 603 markers, 0 missing; ui-check 0 over baseline (2 entries below baseline, not lowered here); protected-check no change; english-check only German UI keys. Not run: Gradle, device (B-238 steps).
+- Open: see `docs/tasks/T-224l-rest.md` (V8, V11 and other player minors, L3, L5, L10, P4 update card, S5, G2 dialogs, G7/P8 keyboard, T6 to T9); native review of `DictT224l.kt`; nothing compiled with Gradle.
+- **T-224 subtasks and PRs:** a #319, b #318, c #320, d #321, e #322, f #323, g #324, h #325, i #326, j #327, k #328, l #329. Merge order: #319, #318, #320, #321, #322, #323, #324, #325, #326, #327, #328, #329 (details in the task file).
+- **Device check due now (D3):** the main flow of `docs/quality/mobile-audit-2026-12.md` section 15, plus the B-227 to B-238 test steps; then repeat steps 2 to 4 on a TV or Fire TV. Nothing was compiled with Gradle, so the first build of the merged result may show compile errors in the Compose files (only syntax was read).
+- Next free: B-239, TESTING T63.
+
 ## UPDATE 2026-12-11 - T-224k Sports hub on touch (branch claude/t-224k-sports)
 
 - Branch from `claude/t-224j-settings` (PR #327; #318 to #327 all open, `origin/dev` already contained): **merge only after #327 (and with it #326 to #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (this task uses B-237 and T61).
