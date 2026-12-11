@@ -102,4 +102,24 @@ class LangMergeLogicTest {
         assertEquals(setOf("movie:238"), v.keys)
         assertEquals(listOf("1", "2"), v.getValue("movie:238").map { it.id })
     }
+
+    @Test fun dashVariantsInTheTitleKeyAreTheSameTitle() {
+        val list = listOf(W("1", "SERIES|avatar - der herr|2005", "en", 0), W("2", "SERIES|avatar \u2013  der herr|2005", "de", 0))
+        assertEquals(listOf("2"), mergeW(list, "de").map { it.id })
+        assertEquals("a - b", LangMergeLogic.normKey("a \u2014 b"))
+    }
+
+    @Test fun otherNameVariantsAreNotMergedWithoutId() {
+        val list = listOf(W("1", "MOVIE|smile|2021", "en", 0), W("2", "MOVIE|smile - siehst du es auch?|2022", "en", 0),
+            W("3", "SERIES|dexter|2006", "de", 0), W("4", "SERIES|dexter: new blood|2021", "de", 0))
+        assertSame(list, mergeW(list, "de"))
+    }
+
+    @Test fun sameTitleAndLanguageWithSameIdIsOneCardWithoutIdBothStay() {
+        // two groups (HD / UHD) of the same series
+        val ids = listOf(W("1", "SERIES|x|2020", "de", 77), W("2", "SERIES|x|2020", "de", 77))
+        assertEquals(listOf("1"), mergeW(ids, "de").map { it.id })
+        val none = listOf(W("1", "SERIES|x|2020", "de", 0), W("2", "SERIES|x|2020", "de", 0))
+        assertSame(none, mergeW(none, "de"))
+    }
 }

@@ -17,10 +17,24 @@ object LangMergeLogic {
      * [key] ("mk"); when another title with the same [key] has an identity key, it joins that group, so a language version
      * without an id still merges with its siblings. Returns the group key and whether the group is identity based.
      */
+    private val DASHES = Regex("[\\u2010-\\u2015\\u2212]")
+    private val SPACES = Regex("\\s+")
+
+    /**
+     * T-227a: title key for grouping. Hyphen, en dash and em dash count as one dash and runs of spaces as one space, so
+     * "Avatar - Der Herr der Elemente" and "Avatar – Der Herr der Elemente" are the same title. Only used for grouping;
+     * `Item.mk`, ids and the database `merge_key` are not changed. No other name rule (subtitles, punctuation, years):
+     * different names merge only by TMDB id.
+     */
+    fun normKey(mk: String): String = mk.replace(DASHES, "-").replace(SPACES, " ")
+
     fun <T> grouper(list: List<T>, key: (T) -> String, idKey: (T) -> String?): (T) -> Pair<String, Boolean> {
         val byMk = HashMap<String, String>()
-        for (x in list) idKey(x)?.let { byMk.putIfAbsent(key(x), it) }
-        return { x -> idKey(x)?.let { it to true } ?: byMk[key(x)]?.let { it to true } ?: (key(x) to false) }
+        for (x in list) idKey(x)?.let { byMk.putIfAbsent(normKey(key(x)), it) }
+        return { x ->
+            val nk = normKey(key(x))
+            idKey(x)?.let { it to true } ?: byMk[nk]?.let { it to true } ?: (nk to false)
+        }
     }
 
     /**

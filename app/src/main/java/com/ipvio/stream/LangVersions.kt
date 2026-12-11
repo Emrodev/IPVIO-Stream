@@ -31,7 +31,7 @@ object LangVersions {
 
     /** Versions of [i]: by its identity key first (other titles with the same TMDB id), then by its title key (T-099). */
     private fun versionsOf(i: Item): List<Item>? =
-        dbIndex[i.mk]?.takeIf { it.isNotEmpty() } ?: idKey(i)?.let { index[it] } ?: index[i.mk]
+        dbIndex[i.mk]?.takeIf { it.isNotEmpty() } ?: idKey(i)?.let { index[it] } ?: index[LangMergeLogic.normKey(i.mk)]
 
     /** Call off the main thread. Does nothing when the index was already built for this list object. */
     fun build(all: List<Item>) {
@@ -43,7 +43,7 @@ object LangVersions {
             // T-227a: titles without an id of their own are found by their title key, which points to the group they joined
             val group = LangMergeLogic.grouper(vod, { it.mk }, ::idKey)
             val m = HashMap(v)
-            for (x in vod) { if (idKey(x) != null) continue; val g = group(x).first; if (g != x.mk) v[g]?.let { m[x.mk] = it } }
+            for (x in vod) { if (idKey(x) != null) continue; val g = group(x).first; val nk = LangMergeLogic.normKey(x.mk); if (g != nk) v[g]?.let { m[nk] = it } }
             index = m
         }
         builtFor = all
