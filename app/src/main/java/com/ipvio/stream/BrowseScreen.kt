@@ -260,7 +260,8 @@ private fun YearChip(text: String, modifier: Modifier = Modifier, primary: Boole
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
     Box(
         // Polish: 48 dp touch height (Android minimum), was 30 dp
-        modifier.height(48.dp).clip(shape)
+        modifier.height(touchHeight(48.dp)).clip(shape)   // T-224f: 48 real dp on touch
+       
             .background(if (f) SolidColor(DS.FocusFill) else if (primary) SolidColor(lerp(DS.Overlay3, Look.accent1, 0.32f)) else SolidColor(DS.Overlay3))
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
@@ -299,9 +300,13 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
     val rest = yrs.drop(8)
     val shape = RoundedCornerShape(DS.RadiusCard)
     val full = Modifier.fillMaxWidth()
+    val touch = isTouch()
+    val newestH = BrowseTouchLogic.yearGridHeightDp(touch, touchHeight(48.dp).value.toInt()).dp
     Popup(alignment = Alignment.Center, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(
-            Modifier.width(300.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(8.dp),
+            Modifier.width(300.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape)
+                // T-224f (M3): on touch the popup is capped and scrolls (the "Older" column was about 480 dp high)
+                .then(if (touch) Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()) else Modifier).padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             val p = pick
@@ -318,7 +323,7 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
             } else {
                 YearChip(Lang.tr("Alle Jahre"), full) { onApply(0, 0) }
                 if (!older) {
-                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(64.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(newestH), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(newest) { y -> YearChip((if (pFrom == y && pTo == y) "✓ " else "") + y, full) { onApply(y, y) } }
                     }
                     YearChip(Lang.tr("Älter"), full) { older = true }
@@ -456,8 +461,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     var inSidebar by remember { mutableStateOf(false) }
     var inFilters by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = inSidebar || inFilters) { onBack() }
-    BackHandler(enabled = !inFilters && !inSidebar) { runCatching { filterFocus.requestFocus() } }
+    BackHandler(enabled = inSidebar || inFilters || isTouch()) { onBack() }   // T-224f (M5): Back leaves at once on touch
+    BackHandler(enabled = BrowseTouchLogic.backFocusesFilter(isTouch(), inFilters, inSidebar)) { runCatching { filterFocus.requestFocus() } }   // T-224f (M5): Back leaves at once on touch
 
     // Filter choices and result list are computed in the background ("All movies" can have 60,000 titles)
     val facets by produceState(state.lastFacets?.takeIf { it.first == ver }?.second, req, ver) {
@@ -516,7 +521,17 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     val ready = listOrNull != null
     val paged = list as? BrowsePaged
     // T-108e: read ahead around the focus (pages of the database list); back to the old path when a page fails
-    LaunchedEffect(paged, state.focused) { paged?.want(state.focused) }
+    // T-224f (M1): on touch nothing is focused while the finger scrolls, so the pages and the Stalker "load more" follow the visible range
+    val touch = isTouch()
+    val seen by remember(touch) {
+        derivedStateOf {
+            if (!touch) -1 to -1
+            else if (BrowsePrefs.cinema) listState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
+            else gridState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
+        }
+    }
+    val readRange = BrowseDbLogic.readRange(touch, state.focused, seen.first, seen.second, list.size)
+    LaunchedEffect(paged, readRange) { paged?.want(readRange.first, readRange.last) }
     LaunchedEffect(paged?.broken) { if (paged?.broken == true) { state.lastKey = null; state.lastList = null; dbRetry++ } }
 
     LaunchedEffect(ready) {
@@ -534,8 +549,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     }
 
     // Stalker portal: near the end of the list fetch the next titles of the category (like IPTVnator when scrolling)
-    LaunchedEffect(state.focused, list.size) {
-        if (ready && list.isNotEmpty() && state.focused >= list.size - StalkerMore.AHEAD) StalkerMore.wantMore(state)
+    LaunchedEffect(readRange.last, list.size) {
+        if (ready && list.isNotEmpty() && BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD)) StalkerMore.wantMore(state)
     }
 
     // T-079: a changed filter or sort starts the list at the first title again (the focus stays on the filters)
@@ -843,13 +858,17 @@ private fun CinemaView(
             }
         }
         // Hint: Down continues here
+        val touchHint = isTouch()
         if (t < 0.99f) Row(
             Modifier.align(Alignment.BottomEnd).padding(end = dpx(28), bottom = dpx(18)).graphicsLayer { alpha = 1f - t }
-                .clip(RoundedCornerShape(DS.RadiusField)).background(Tok.Glass).padding(horizontal = dpx(16), vertical = dpx(6)),
+                .clip(RoundedCornerShape(DS.RadiusField)).background(Tok.Glass)
+                // T-224f (M2): on touch the hint is a button that opens the detail of the shown title
+                .then(if (touchHint) Modifier.heightIn(min = touchMin()).clickable { if (BrowseTouchLogic.hintOpensDetail(true, shown != null, open)) open = true } else Modifier)
+                .padding(horizontal = dpx(16), vertical = dpx(6)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
         ) {
             // polish P4: readable hint (was muted 14 sp on a glass pill)
-            IconLabel(AIcon.Down, "Runter für Details und Abspielen", Tok.TextMid, 15.sp, iconSize = 16.dp, maxLines = 1)
+            IconLabel(AIcon.Down, if (touchHint) "Tippen für Details und Abspielen" else "Runter für Details und Abspielen", Tok.TextMid, 15.sp, iconSize = 16.dp, maxLines = 1)
         }
         // Title row (lies above the detail header), pushes itself up out of the picture when opened
         Box(Modifier.fillMaxWidth().height(rowH).offset { androidx.compose.ui.unit.IntOffset(0, -(rowH.toPx() * t).toInt()) }.background(Bg)) {

@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -155,8 +157,9 @@ fun CategoriesScreen(
     val firstFocus = ContentFocus.req
     var inPills by remember { mutableStateOf(false) }
     var inSidebar by remember { mutableStateOf(false) }
-    BackHandler(enabled = !inPills) { runCatching { pillFocus.requestFocus() } }
-    BackHandler(enabled = inPills) { onBack() }
+    // T-224f (M5): on touch there is no focus to move to the "Source" pill, so Back leaves at once
+    BackHandler(enabled = !inPills && !isTouch()) { runCatching { pillFocus.requestFocus() } }
+    BackHandler(enabled = inPills || isTouch()) { onBack() }
     // #96: an open folder ("FR ›") — back leaves the folder first
     var folder by remember { mutableStateOf<String?>(null) }
     BackHandler(enabled = folder != null) { folder = null }
@@ -228,11 +231,12 @@ fun CategoriesScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 // The same hint as in Live TV: how to reach the menu of a category (favorite, move, private)
-                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text("OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)
+                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text(if (isTouch()) "Kategorie lange berühren = Favorit" else "OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)   // T-224f: touch wording
             }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                // T-224f (M8): on touch the pill row scrolls sideways, so the last pills are not cut off
+                Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Search (#225): the same search as the header pill of the other screens (tab 4), icon only
                     SearchIconPill { onGoTab(MenuLogic.SEARCH) }
                     // Provider categories first; the choice is saved (same setting as "Automatic genres")
@@ -458,7 +462,10 @@ private fun ListMode(
                     ) { if (!isFloating) onPick(e.first, all, sortFor(e.first, sort)) }
                     // Issue 19: the menu stays open while moving step by step; the row (and with it the menu) follows the category.
                     // Provider categories also get "Privat machen" (T-028); genre lists have no private option.
-                    val moves = if (onMove != null) listOf("Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben") else emptyList()
+                    val allMoves = if (onMove != null) listOf("Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben") else emptyList()
+                    // T-224f (M6): "Move with Up/Down" needs the D-pad, so it is left out on touch (the other four entries do the job)
+                    val moveKeep = LiveTouchLogic.menuIndices(allMoves.size, 0, isTouch())
+                    val moves = moveKeep.map { allMoves[it] }
                     // Favorite first (long OK on a category, like in Live TV); the selection follows the row to the top
                     val favLabel = if (onFav == null) null else if (e.first in favs) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen"
                     val head = listOfNotNull(favLabel)
@@ -471,7 +478,7 @@ private fun ListMode(
                         else if (k >= moves.size || onMove == null) { moveMenu = false; privKind?.let { privateToggle(ctx, it, e.first) } }
                         else {
                             movedName = e.first
-                            when (k) {
+                            when (moveKeep[k]) {
                                 0 -> { moveMenu = false; floating = e.first }
                                 1 -> onMove(e.first, -1)
                                 2 -> onMove(e.first, 1)
@@ -542,7 +549,8 @@ private fun CatListRow(
             .onPreviewKeyEvent { k ->
                 if (k.type == KeyEventType.KeyDown && k.key == Key.DirectionRight && k.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
             }
-            .clickable(onClick = onClick)
+            .tapOrHold(onLong = onMenu?.takeIf { !floating }, onClick = onClick)   // T-224f (M6): long press = long OK / Menu on touch
+            .touchTarget()
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
     ) {
