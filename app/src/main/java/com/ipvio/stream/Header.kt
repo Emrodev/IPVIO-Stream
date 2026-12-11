@@ -30,7 +30,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -180,7 +179,7 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?) {
         }
     }
     Row(
-        Modifier.graphicsLayer { scaleX = s; scaleY = s }.height(touchHeight(dpx(44))).clip(shape)   // T-224a
+        Modifier.focusZoom { s }.height(touchHeight(dpx(44))).clip(shape)   // T-224a
             // T-113: glass pill with a hairline at rest, white on focus (docs/DESIGN.md 4.1)
             .background(if (f) DS.FocusFill else DS.Overlay1)
             .border(DS.Line, if (f) DS.FocusFill else DS.GlassLine, shape)

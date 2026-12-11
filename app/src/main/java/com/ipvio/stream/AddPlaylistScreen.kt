@@ -21,7 +21,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import android.os.Handler
 import android.os.Looper
@@ -600,7 +599,7 @@ private fun ModeTab(text: String, selected: Boolean, modifier: Modifier = Modifi
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: mode tabs are rectangles, the action buttons stay pills
     val ink = if (f) DS.FocusInk else Color.White
     Row(
-        modifier.graphicsLayer { scaleX = sc; scaleY = sc }
+        modifier.focusZoom { sc }
             .clip(shape).background(if (f) DS.FocusFill else DS.Overlay1)
             .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
             .heightIn(min = DS.ButtonHeight).padding(horizontal = 8.dp),

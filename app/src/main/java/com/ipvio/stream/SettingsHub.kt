@@ -26,7 +26,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -329,7 +328,7 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
     val ink = if (f) DS.FocusInk else Color.White
     // Polish: a destructive tile keeps the red outline at rest (as the confirm buttons), so it is not taken for a normal setting
     Row(
-        modifier.height(dpx(84)).graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
+        modifier.height(dpx(84)).focusZoom { s }.clip(shape)
             .background(if (f) DS.FocusFill else DS.Overlay1)
             .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else if (danger) DS.Error else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -399,7 +398,7 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
     // Focus like all buttons: white surface, dark text. Selected (without focus): lighter surface, light border and check mark.
     Row(
         // Polish: 48 dp touch height (Android minimum), was 46 dp
-        modifier.graphicsLayer { scaleX = sc; scaleY = sc }.height(48.dp).clip(shape)
+        modifier.focusZoom { sc }.height(48.dp).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) DS.Overlay3 else Surf)
             .border(DS.Border, if (f) DS.FocusFill else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
             .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
@@ -430,7 +429,7 @@ private fun Swatch(rgb: Int, selected: Boolean, onFocus: ((Boolean) -> Unit)? = 
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             // Polish: 48 dp touch size (Android minimum), was 44 dp
-            Modifier.graphicsLayer { scaleX = sc; scaleY = sc }.size(48.dp).clip(CircleShape).background(col)
+            Modifier.focusZoom { sc }.size(48.dp).clip(CircleShape).background(col)
                 .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else Color.White.copy(alpha = 0.27f), CircleShape)
                 .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
                 .clickable(onClick = onClick),

@@ -42,7 +42,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -375,7 +374,7 @@ internal fun BoomerTile(title: String, logo: String?, k: Float, modifier: Modifi
     val hl = Boomer.COLORS[Boomer.color]
     val bw = dpx(Boomer.THICK_PX[Boomer.thick] * k)
     var m = modifier.width(dpx(420 * Boomer.SIZE_K[Boomer.tileSize] * k)).fillMaxHeight().padding(vertical = dpx(14 * k))
-        .graphicsLayer { scaleX = s; scaleY = s }
+        .focusZoom { s }
         .clip(shape).background(Tok.Card)
         .border(bw, if (on) hl else Color.Transparent, shape)
     if (interactive) m = m.onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)

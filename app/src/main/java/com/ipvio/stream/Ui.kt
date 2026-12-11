@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -301,7 +300,7 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
     val c = buttonColors(f, primary)
     Box(
         modifier
-            .graphicsLayer { scaleX = s; scaleY = s }
+            .focusZoom { s }
             .clip(shape)
             .background(c.bg)
             .border(DS.Line, c.line, shape)
@@ -331,7 +330,7 @@ fun ListButton(
     val fill = if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay1
     val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
     androidx.compose.foundation.layout.Row(
-        modifier.graphicsLayer { scaleX = sc; scaleY = sc }
+        modifier.focusZoom { sc }
             .clip(shape).background(fill)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)

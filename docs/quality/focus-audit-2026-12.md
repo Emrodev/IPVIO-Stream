@@ -42,7 +42,7 @@ Priority: **A** = confirmed in code, user-visible; **B** = likely, needs a devic
 | B2 | Movies / Series > Categories: open or close a folder (`CategoriesScreen.kt:165`, `:188`) | Same flash, up to 6 frames | Rows replaced, then `repeat(6) { withFrameNanos {}; firstFocus.requestFocus() }` | As B1 |
 | B3 | Choose content: close a folder (`ContentChoiceScreen.kt:175`); Add playlist: switch between step 1 and 2 (`AddPlaylistScreen.kt:179`, `delay(120)`); View live bar (`ViewLive.kt:236`, `delay(250)` then `moveFocus(Next)`) | Short wrong focus (no sidebar on these screens: the top-left element) | Content replaced, focus set after a fixed delay | `focusSoon` instead of a fixed delay; focus before removing where possible |
 | B4 | **Done (T-227, B-240).** "Remove from favorites" in the favourites menu (`FavReorder.kt`), long OK on the last card of "Continue watching" (`HomeScreen.kt:1183`) | Removing the **last** card of a row leaves the cursor in the sidebar; other cards keep the slot (lists without keys) | Removed focused element | Focus the neighbour card first |
-| B5 | Zoomed components where neighbours differ in size (36 components zoom before their focus node, e.g. `PillButton`, `ListButton`, `FocusButton`, `HeroButton`, `DetailPill`, `ChoiceChip`, `SettingsCard`, `GameCard`, `ChannelNowCard`) | Right on a short left-aligned button jumps to a wider button below it when nothing is to the right (stacked buttons on settings pages); Down jumps sideways in rows of mixed heights | Fact 3 | One shared zoom helper placed after the focus node; the look stays the same (only the default 10 % focus overlay of `clickable` is drawn at the real size) |
+| B5 | Zoomed components where neighbours differ in size (36 components zoom before their focus node, e.g. `PillButton`, `ListButton`, `FocusButton`, `HeroButton`, `DetailPill`, `ChoiceChip`, `SettingsCard`, `GameCard`, `ChannelNowCard`) | Right on a short left-aligned button jumps to a wider button below it when nothing is to the right (stacked buttons on settings pages); Down jumps sideways in rows of mixed heights | Fact 3 | One shared zoom helper placed after the focus node; the look stays the same (only the default 10 % focus overlay of `clickable` is drawn at the real size) **Done in T-229 (B-242)**: `Modifier.focusZoom` draws the zoom without moving the layout (the overlay keeps its zoomed shape, the scroll room stays); 37 + `BoomerTile` changed; open: player buttons (protected) |
 | B6 | Detail page: "Cast" ↔ "Similar titles in your playlist" | Up/Down between the two rows lands on the card above/below, not on the last chosen card | No memory per row | `focusRestorer()` on both `LazyRow`s |
 | B7 | Person page tabs ("Overview", "Filmography"), Sports Hub top tabs (`SportHub.kt:188`), filter pills above a title grid (`BrowseScreen`), header tabs (Up from the home content) | Up from the content lands on the nearest tab or pill, not on the chosen one | No enter rule | Same pattern as `SettingsTabBar` (`focusGroup()` + enter rule to the chosen tab) or `focusRestorer()` |
 | B8 | Downloads tab, series opened: the Back key | Back probably leaves the Downloads tab instead of closing the episode list (no `BackHandler` in `DownloadUi.kt`); B-025 says "Back returns" | No handler for `openKey` | `BackHandler(enabled = openKey != null)` that closes and focuses the series (with A2) |
@@ -58,7 +58,7 @@ Priority: **A** = confirmed in code, user-visible; **B** = likely, needs a devic
 ## Automatic checks
 
 - `.claude/scripts/focus-check.py` (T-225): dead enter/exit rules. 0 findings.
-- Could be added to the same script (read only, no device): a list of components that zoom before their focus node (B5), and
+- Could be added to the same script (read only, no device): a list of components that zoom before their focus node (B5, **added in T-229**), and
   buttons whose own condition hides them after the click (A4, A5) – the second needs judgement, so it would only list
   candidates.
 - Real D-pad tests (key presses on a running screen) need Compose UI test dependencies and an emulator in CI: approval needed
@@ -69,5 +69,5 @@ Priority: **A** = confirmed in code, user-visible; **B** = likely, needs a devic
 1. A1, A2, A3, A4, B8 (small, local, same pattern as T-225). **Done in T-226 (B-239).**
 2. A5 + B4 with one shared helper "move the focus before removing". **Done in T-227 (B-240).**
 3. A6 (`focusRestorer` on the content area of the five screens with a sidebar) – changes how Right from the sidebar behaves everywhere. **Done in T-228 (B-241)**, not with `focusRestorer` but with an exit-only level per list (`returnLevel()`); reasons in `docs/tasks/T-228-sidebar-return.md`.
-4. B5 (shared zoom helper, 36 components) – touches every focus look; no visual change intended.
+4. B5 (shared zoom helper, 36 components) – touches every focus look; no visual change intended. **Done in T-229 (B-242), player buttons open.**
 5. B1 to B3, B6, B7, then C items.

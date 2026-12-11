@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -99,7 +98,7 @@ fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     val lineColor = if (redAtRest) DS.Danger else c.line
     val textColor = if (redAtRest) DS.Danger else c.text
     Box(
-        modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }
+        modifier.focusZoom { s * pulse.scale }
             .clip(shape)
             .background(c.bg)
             .border(DS.Line, lineColor, shape)
@@ -124,7 +123,7 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
     // 14 sp / about 34 dp look; the player guide and multi view use it so the protected player is not changed.
     // T-224a: on touch at least 48 real dp, compact or not (touchHeight is the TV value on TV)
     Box(
-        modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }
+        modifier.focusZoom { s * pulse.scale }
             .clip(shape)
             .defaultMinSize(minHeight = touchHeight(if (compact) 0.dp else 48.dp))
             .background(c.bg)
@@ -211,7 +210,7 @@ fun PosterCard(
     val posterMod = if (fixedPosterHeight != null) Modifier.fillMaxWidth().height(fixedPosterHeight)
     else Modifier.fillMaxWidth().aspectRatio(2f / 3f)
     Column(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }
+        modifier.focusZoom { s }
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .clickable(onClick = onClick)
             // The space below the subtitle belongs to the card: when scrolling to the focused card, the
@@ -267,7 +266,7 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
     val border = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "lborder")   // T-096: read in the draw phase; T-113: white
     val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }
+        modifier.focusZoom { s }
             .focusGlow(f, shape)
             .clip(shape).background(Surf)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { border.value }

@@ -25,7 +25,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -542,7 +541,7 @@ private fun CatListRow(
         modifier.fillMaxWidth().clip(shape)
             .then(if (onMenu != null && !floating) Modifier.favKeys(onMenu) else Modifier)
             // Floating (being moved): lifted look, so it is clear that Up/Down now move the category
-            .graphicsLayer { if (floating) { scaleX = 1.04f; scaleY = 1.04f } }
+            .focusZoom { if (floating) 1.04f else 1f }
             .background(if (floating) Accent2.copy(alpha = 0.30f) else if (f) DS.Overlay4 else if (selected) DS.Overlay2 else Color.Transparent)
             .border(DS.Border, if (f || floating) Accent2 else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
@@ -598,7 +597,7 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
     val backdrop by remember(picks) { derivedStateOf { Classifier.version; picks.firstNotNullOfOrNull { MetaRepo.cached(it)?.backdrop } } }
     val tint = TILE_COLORS[(name.hashCode() and 0x7fffffff) % TILE_COLORS.size]
     Box(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }.fillMaxWidth().height(132.dp).focusGlow(f, shape).clip(shape)
+        modifier.focusZoom { s }.fillMaxWidth().height(132.dp).focusGlow(f, shape).clip(shape)
             .background(Brush.linearGradient(listOf(tint, Surf)))
             .border(DS.FocusBorder, if (f) Accent2 else DS.Overlay1, shape)
             .onFocusChanged { f = it.isFocused }

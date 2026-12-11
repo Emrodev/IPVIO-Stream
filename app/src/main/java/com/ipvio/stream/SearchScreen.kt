@@ -685,7 +685,7 @@ private fun HeroButton(label: String, icon: AIcon, modifier: Modifier = Modifier
     val shape = RoundedCornerShape(sk(12))
     val ink = if (f) DS.FocusInk else Color.White
     Row(
-        modifier.height(touchHeight(sk(64))).graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
+        modifier.height(touchHeight(sk(64))).focusZoom { s }.clip(shape)
             .background(if (f) DS.FocusFill else Surf2)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
@@ -821,7 +821,7 @@ private fun SportCard(c: HitCard, onClick: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(DS.RadiusCard)
     val p = c.program
     Column(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }.clip(shape).background(Surf)
+        modifier.focusZoom { s }.clip(shape).background(Surf)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
@@ -917,7 +917,7 @@ private fun KbKey(label: String, modifier: Modifier, onFocusChange: (Boolean) ->
     val shape = RoundedCornerShape(DS.RadiusField)
     Box(
         // Polish: 48 dp touch height (Android minimum), was 42 dp
-        modifier.height(48.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
+        modifier.height(48.dp).focusZoom { sc }.clip(shape)
             .background(if (f) DS.FocusFill else DS.Overlay2)
             .onPreviewKeyEvent { e ->
                 if (onRight != null && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) onRight() else false
@@ -988,7 +988,7 @@ private fun SketchKey(label: String, modifier: Modifier, onFocusChange: (Boolean
     val sc by animateFloatAsState(if (f) focusScale(1.08f) else 1f, label = "kbkey")
     val shape = RoundedCornerShape(sk(10))
     Box(
-        modifier.height(sk(57)).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
+        modifier.height(sk(57)).focusZoom { sc }.clip(shape)
             .background(if (f) DS.FocusFill else Surf2)
             .onPreviewKeyEvent { e ->
                 if (onRight != null && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) onRight() else false
@@ -1092,12 +1092,12 @@ private fun PersonCard(p: PersonRef, w: Dp, modifier: Modifier = Modifier, onCli
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, label = "personcard")
     Column(
-        // T-226 (audit A1): zoom drawn inside the focusable node, as in CastUi.PersonCard (T-225): zoomed first, a neighbour with a
-        // two-line name counted as "below" and Down jumped sideways in the people row
-        modifier.width(w)
+        // T-226 (audit A1): the focus search must see the real size, as in CastUi.PersonCard (T-225): zoomed with graphicsLayer
+        // first, a neighbour with a two-line name counted as "below" and Down jumped sideways in the people row. T-229: focusZoom
+        // (drawn zoom, real layout size)
+        modifier.width(w).focusZoom { s }
             .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .graphicsLayer { scaleX = s; scaleY = s },
+            .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
