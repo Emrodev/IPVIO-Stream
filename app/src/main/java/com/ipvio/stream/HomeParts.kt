@@ -209,7 +209,7 @@ fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier =
     // T-224a: 48 real dp (touchHeight follows the UI factor; before 48 app dp, about 35 real dp on a phone)
     val btnH = touchHeight(dpx(h))
     Row(
-        modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }.height(btnH).clip(shape)
+        modifier.focusZoom { s * pulse.scale }.height(btnH).clip(shape)
             .background(if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay3)
             .border(DS.Line, if (f) DS.FocusFill else if (primary) Accent1 else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -234,7 +234,7 @@ fun DetailPill(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     val shape = if (light) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else Color.White
     Row(
-        modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }.height(touchHeight(dpx(h))).clip(shape)   // T-224a
+        modifier.focusZoom { s * pulse.scale }.height(touchHeight(dpx(h))).clip(shape)   // T-224a
             .background(if (f) DS.FocusFill else if (light) Color.White.copy(alpha = 0.4f) else DS.Overlay3)
             .border(DS.Line, if (f) DS.FocusFill else if (light) Color.White.copy(alpha = 0.7f) else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -364,7 +364,7 @@ private fun QuickTileCard(t: QuickTile, modifier: Modifier) {
     val shape = RoundedCornerShape(DS.RadiusCard)
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "qtb")
     Box(
-        modifier.height(dpx(88)).graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape)
+        modifier.height(dpx(88)).focusZoom { s }.focusGlow(f, shape).clip(shape)
             .background(Brush.horizontalGradient(listOf(t.c1, t.c2)))
             .border(DS.Line, t.iconColor.copy(alpha = .22f), shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
@@ -469,7 +469,7 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
     val epg by produceState(emptyList<EpgEntry>(), item.id) { value = Epg.now(item) }
     val nowE = Epg.current(epg)
     Column(
-        modifier.height(cardHeight).graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape)
+        modifier.height(cardHeight).focusZoom { s }.focusGlow(f, shape).clip(shape)
             .background(CardBg)
             .border(DS.Line, CardLine, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
@@ -565,7 +565,7 @@ fun PosterTile(item: Item, modifier: Modifier, reorder: List<Item>? = null, onCl
         else -> null
     }
     Box(
-        modifier.then(reorderMod).aspectRatio(2f / 3f).graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape)
+        modifier.then(reorderMod).aspectRatio(2f / 3f).focusZoom { s }.focusGlow(f, shape).clip(shape)
             .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))
             .border(DS.Line, CardLine, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
@@ -600,7 +600,7 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, o
     val dimA by animateFloatAsState(if (rowF && !f) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
     val img = m?.backdrop?.let { smallBackdrop(it) } ?: m?.poster?.let { cardPoster(it) } ?: item.logo
     Box(
-        modifier.then(reorderMod).aspectRatio(1.3f).graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape)
+        modifier.then(reorderMod).aspectRatio(1.3f).focusZoom { s }.focusGlow(f, shape).clip(shape)
             .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))
             .border(DS.Line, CardLine, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
@@ -954,7 +954,7 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
     val epg by produceState<List<EpgEntry>?>(null, item.id) { value = Epg.now(item) }
     val nowE = epg?.let { Epg.current(it) }
     Column(
-        modifier.then(if (reorder != null) Modifier.followFav(item.id) else Modifier).height(dpx(172)).graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape)
+        modifier.then(if (reorder != null) Modifier.followFav(item.id) else Modifier).height(dpx(172)).focusZoom { s }.focusGlow(f, shape).clip(shape)
             .background(CardBg)
             .border(DS.Line, CardLine, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }

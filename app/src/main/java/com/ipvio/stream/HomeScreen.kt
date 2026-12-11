@@ -1201,7 +1201,7 @@ private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifi
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "wideFb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     val img = m?.backdrop ?: m?.poster ?: item.logo
-    Column(modifier.graphicsLayer { scaleX = sc; scaleY = sc }.billboardFocus(item) { f = it }.tapOrHold(onLong, onClick)) {
+    Column(modifier.focusZoom { sc }.billboardFocus(item) { f = it }.tapOrHold(onLong, onClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
                 .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))

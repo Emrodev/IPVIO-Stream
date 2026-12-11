@@ -45,7 +45,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -247,7 +246,7 @@ internal fun HubCardBox(modifier: Modifier = Modifier, onLong: (() -> Unit)? = n
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "hubb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
-        modifier.graphicsLayer { scaleX = sc; scaleY = sc }.focusGlow(f, shape).clip(shape)
+        modifier.focusZoom { sc }.focusGlow(f, shape).clip(shape)
             .background(Tok.Card)
             .border(DS.Line, Tok.Line, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }

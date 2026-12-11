@@ -44,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -407,7 +406,7 @@ private fun GameCard(g: SportData.Game, chans: List<Item>, modifier: Modifier, o
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "gameb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
-        modifier.width(dpx(330)).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
+        modifier.width(dpx(330)).focusZoom { sc }.clip(shape)
             .background(DS.Overlay1)
             .border(DS.Line, DS.Hairline, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
@@ -475,7 +474,7 @@ private fun SportCard(s: SportLogic.Slot, modifier: Modifier, onClick: () -> Uni
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "sportb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
-        modifier.width(dpx(330)).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
+        modifier.width(dpx(330)).focusZoom { sc }.clip(shape)
             .background(DS.Overlay1)
             .border(DS.Line, DS.Hairline, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
@@ -514,7 +513,7 @@ private fun SportChannelTile(c: Item, modifier: Modifier, onClick: () -> Unit) {
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "sportchb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     Column(
-        modifier.width(dpx(170)).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
+        modifier.width(dpx(170)).focusZoom { sc }.clip(shape)
             .background(DS.Overlay1)
             .border(DS.Line, DS.Hairline, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }

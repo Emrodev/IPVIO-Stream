@@ -21,7 +21,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -51,7 +50,7 @@ fun FilterPill(text: String, active: Boolean, modifier: Modifier = Modifier, ico
         if (f) DS.FocusInk else Color.White
     )
     Box(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }
+        modifier.focusZoom { s }
             .height(touchHeight(dpx(42)))   // T-224a: 48 real dp on touch
             .clip(shape)
             .background(c.bg)
@@ -81,7 +80,7 @@ fun FilterTile(value: String, label: String?, active: Boolean, modifier: Modifie
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: filter tiles are rectangles
     val ink = if (f) DS.FocusInk else Color.White
     Row(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }
+        modifier.focusZoom { s }
             .widthIn(min = dpx(150)).height(touchHeight(dpx(54)))   // T-224a
             .clip(shape)
             .background(if (f) DS.FocusFill else if (active) Color.White.copy(alpha = 0.3f) else DS.Overlay2)
@@ -209,7 +208,7 @@ fun StepButton(plus: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit
     val sc by animateFloatAsState(if (f) focusScale(1.1f) else 1f, label = "step")
     val colors = buttonColors(f, primary = false)
     Box(
-        modifier.size(touchHeight(38.dp)).graphicsLayer { scaleX = sc; scaleY = sc }   // T-224a
+        modifier.size(touchHeight(38.dp)).focusZoom { sc }   // T-224a
             .clip(CircleShape)
             .background(colors.bg)
             .onFocusChanged { f = it.isFocused }

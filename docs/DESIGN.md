@@ -105,6 +105,7 @@ These rules apply to every focusable element.
 | Focus on pictures (poster, live tile, episode) | 4 dp white border | 3 dp highlight border + shadow |
 | Focus on input fields | White ring with a small gap around the field | highlight border |
 | Scale | 1.04 | 1.07 |
+| Zoom and the focus node | The zoom of a focusable element is drawn inside its focus node: the D-pad search and touch use the real size, the zoom is only drawn | T-229: `Modifier.focusZoom { s }` (`FocusZoom.kt`) in place of `graphicsLayer { scaleX = s; scaleY = s }`; `.claude/scripts/focus-check.py` reports a `graphicsLayer` zoom before `clickable` / `focusable`; open: player buttons |
 | Duration | 160 ms, ease out, **no overshoot** | 200 ms |
 | Shadow / glow | none | dark shadow (glow removed in round 14) |
 | Screen change | hard cut, no animation | short settle (T-093) |

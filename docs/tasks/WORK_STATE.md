@@ -1,3 +1,10 @@
+## UPDATE 2026-12-11 - T-229 Zoom inside the focus node (branch claude/t-229-focus-zoom)
+
+- Branch from `claude/wonderful-tesla-y5i03c` (T-225, T-226). Audit B5 done: new `Modifier.focusZoom { s }` (`FocusZoom.kt`) draws the focus zoom without moving the layout and keeps the bring-into-view room (`BringIntoViewModifierNode`, `FocusZoomLogic.zoomedRect`); it replaces the `graphicsLayer` zoom line in 38 components (all 37 script findings plus `BoomerTile`; the two person cards of T-225 / T-226 now use it too). `focus-check.py` second check "ZOOM BEFORE FOCUS NODE" (37 before, 0 after; 2 known open in the player). Register B-242 (markers of B-238, B-239 moved to `focusZoom`), TESTING T67, DESIGN.md section 3 rule, CHANGELOG, audit marked, task file `docs/tasks/T-229-focus-zoom.md`.
+- Checks: `FocusZoomLogicTest` 5/5 (kotlinc 2.0.21); `FocusZoom.kt` compiled against the Compose 1.12.1 class jars (0 errors); syntax check of 20 Kotlin files 0 syntax errors; behaviour-check 634 markers, 0 missing; focus-check 0 findings; ui-check 0 over baseline; protected-check origin/dev no change; english-check no new finding. Not run: Gradle, device (B-242 steps).
+- Open: player buttons `PRoundButton`, `PSkipPill` (protected area, own plan). Merge after T-227, T-228 (doc conflicts expected).
+- Next free after the reserved ones: T-231, B-246, TESTING T70 (unchanged).
+
 ## UPDATE 2026-12-11 - T-226 Focus quick fixes A1-A4, B8 (branch claude/wonderful-tesla-y5i03c)
 
 - On top of T-225 (same branch). Done: search people row zoom (A1), Downloads episodes close back to the series button and first episode at once (A2, A3), Back key closes the episodes (B8), "Remove from Recently watched" moves the cursor first (A4). Register B-239, TESTING T64, CHANGELOG, task file `docs/tasks/T-226-focus-quick-fixes.md`, audit marked.

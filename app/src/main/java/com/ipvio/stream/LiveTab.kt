@@ -36,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -718,7 +717,7 @@ private fun CatRow(
     val inkMuted by animateColorAsState(if (f && !floating) DS.FocusInk.copy(alpha = 0.7f) else Muted, focusTween(), label = "catMuted")
     Row(
         modifier.fillMaxWidth().clip(shape)
-            .graphicsLayer { if (floating) { scaleX = ThemeMath.FOCUS_SCALE_MAX; scaleY = ThemeMath.FOCUS_SCALE_MAX } }
+            .focusZoom { if (floating) ThemeMath.FOCUS_SCALE_MAX else 1f }
             .background(bgC)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .onPreviewKeyEvent { e ->
@@ -780,7 +779,7 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     val dims = ROW_DIMS[General.channelRowSize.coerceIn(0, 2)]
     Row(
         modifier.fillMaxWidth().height(dims.height)   // fixed height: rows no longer grow when guide data arrives, so the list never re-measures while scrolling
-            .graphicsLayer { scaleX = sc; scaleY = sc; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
+            .focusZoom(pivotX = 0f) { sc }
             .clip(shape)
             .background(bgC)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }

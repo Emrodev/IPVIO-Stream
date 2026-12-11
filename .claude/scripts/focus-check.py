@@ -9,9 +9,15 @@ this bug from T-167 to T-225).
 
 Up, down, left, right, next, previous and canFocus work on a single element and are not checked.
 
+Second check (T-229, focus audit B5): a zoom drawn with `graphicsLayer { scaleX = ...; scaleY = ... }` BEFORE the focus node
+(`clickable`, `focusable`, `tapOrHold`, ...) in the same modifier chain. The layer moves the layout coordinates, so the focus
+search sees the zoomed rectangle: Down jumps to a taller neighbour in the same row, Right to a wider element below. Use
+`Modifier.focusZoom { s }` (FocusZoom.kt) in the same place instead; it draws the same zoom without moving the layout.
+
 Usage: .claude/scripts/focus-check.py [paths...]   (default: app/src/main/java)
 Exit 1 if a finding is reported, 0 otherwise. A finding can be accepted with the comment
-`focus-check: ok <reason>` on the line of `focusProperties`.
+`focus-check: ok <reason>` on the line of `focusProperties` or `graphicsLayer`. The zooms listed in KNOWN_OPEN are reported
+as known and do not fail the check.
 """
 import os
 import re
@@ -84,6 +90,18 @@ def chain_after(text, pos):
 
 FOCUS_TARGETS = {"clickable", "combinedClickable", "focusable", "selectable", "toggleable", "focusTarget", "focusGroup"}
 
+# Calls that create the focus node of an element (tapOrHold is the app's clickable / combinedClickable, Keys.kt)
+FOCUS_NODES = {"clickable", "combinedClickable", "focusable", "selectable", "toggleable", "triStateToggleable", "focusTarget",
+               "tapOrHold"}
+
+ZOOM = re.compile(r"\bscale[XY]\s*=")
+
+# T-229: zooms before the focus node that stay open on purpose: (file name, enclosing function) -> reason.
+KNOWN_OPEN = {
+    ("PlayerControls.kt", "PRoundButton"): "player is a protected area (CLAUDE.md section 5), needs its own approved plan",
+    ("PlayerControls.kt", "PSkipPill"): "player is a protected area (CLAUDE.md section 5), needs its own approved plan",
+}
+
 
 def check_file(path):
     with open(path, encoding="utf-8") as f:
@@ -107,6 +125,36 @@ def check_file(path):
     return found
 
 
+def enclosing_function(text, pos):
+    """Name of the last `fun Name(` declared before pos (good enough for Composables)."""
+    name = None
+    for m in re.finditer(r"\bfun\s+(?:[A-Za-z_][A-Za-z0-9_.<>]*\.)?([A-Za-z_][A-Za-z0-9_]*)\s*\(", text[:pos]):
+        name = m.group(1)
+    return name
+
+
+def check_zoom(path):
+    """T-229: zooms (graphicsLayer with scaleX / scaleY) placed before the focus node of the same modifier chain."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    lines = text.splitlines()
+    found = []
+    for m in re.finditer(r"\bgraphicsLayer\s*\{", text):
+        brace = text.index("{", m.start())
+        end = block_end(text, brace)
+        if not ZOOM.search(text[brace:end]):
+            continue
+        line_no = text.count("\n", 0, m.start()) + 1
+        line = lines[line_no - 1]
+        if "focus-check: ok" in line:
+            continue
+        node = next((c for c in chain_after(text, end) if c in FOCUS_NODES), None)
+        if node is None:
+            continue
+        found.append((line_no, line.strip(), node, enclosing_function(text, m.start())))
+    return found
+
+
 def main():
     root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or "."
     os.chdir(root)
@@ -119,11 +167,20 @@ def main():
             for d, _, names in os.walk(p):
                 files += [os.path.join(d, n) for n in names if n.endswith(".kt")]
     total = 0
+    known = 0
     for f in sorted(files):
         for line_no, line in check_file(f):
             total += 1
             print(f"DEAD ENTER/EXIT RULE  {f}:{line_no}  {line[:140]}")
-    print(f"focus-check: {len(files)} files, {total} finding(s)")
+        for line_no, line, node, fun in check_zoom(f):
+            reason = KNOWN_OPEN.get((os.path.basename(f), fun))
+            if reason:
+                known += 1
+                print(f"KNOWN OPEN ZOOM  {f}:{line_no}  {fun}: {reason}")
+                continue
+            total += 1
+            print(f"ZOOM BEFORE FOCUS NODE  {f}:{line_no}  {fun} ({node} after the zoom; use focusZoom)  {line[:120]}")
+    print(f"focus-check: {len(files)} files, {total} finding(s), {known} known open")
     return 1 if total else 0
 
 
