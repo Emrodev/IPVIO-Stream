@@ -1095,6 +1095,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     Box(
         Modifier.fillMaxSize().background(Color.Black)
             .focusRequester(rootFocus)
+            .touchInteract { interact = System.currentTimeMillis() }   // T-224h (V4): touch keeps the bars open
             .onPreviewKeyEvent { e ->
                 interact = System.currentTimeMillis()
                 // Handle back ourselves: otherwise Compose first only removes the focus and the menu stays open
@@ -1279,12 +1280,20 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
         // Phone/tablet (round 20): tap shows or hides the control bar, double-tap left/right seeks,
         // double-tap in the middle pauses. No effect on the TV (no touch).
+        // T-224h (V3): on touch the detector restarts with the playing item and the seek step (zap() and the step were stale before)
+        val touchUi = isTouch()
         Box(
-            Modifier.fillMaxSize().pointerInput(cur.live) {
+            Modifier.fillMaxSize().pointerInput(cur.live, PlayerTouchLogic.gestureKey(touchUi, cur.itemId, step)) {
                 detectTapGestures(
                     onTap = {
                         interact = System.currentTimeMillis()
-                        if (!Boomer.enabled && panel == Panel.NONE && !showChannels && !showGuide) controls = !controls
+                        when (PlayerTouchLogic.tapAction(touchUi, Boomer.enabled, panel != Panel.NONE, showChannels, showGuide)) {
+                            PlayerTouchLogic.TapAction.TOGGLE_CONTROLS -> controls = !controls
+                            // T-224h (V5): a tap on the picture closes the open panel or the channel list
+                            PlayerTouchLogic.TapAction.CLOSE_PANEL -> { panelParent = Panel.NONE; panel = Panel.NONE }
+                            PlayerTouchLogic.TapAction.CLOSE_CHANNELS -> { showCats = false; showChannels = false }
+                            PlayerTouchLogic.TapAction.NONE -> {}
+                        }
                     },
                     onDoubleTap = { o ->
                         interact = System.currentTimeMillis()
@@ -1519,10 +1528,25 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             // The first button of the row takes the focus when the controls open
                             val firstBtn = if (seekBtn) "seekback" else shownIds.firstOrNull() ?: "menu"
                             fun firstMod(id: String): Modifier = if (id == firstBtn) Modifier.focusRequester(liveFirst) else Modifier
+                            // T-224h (V1, V2): channel list and TV guide by button on touch (they are Left and Right on a remote)
+                            if (touchUi) {
+                                PRoundButton(label = "Senderliste", onLabel = setLabel, onClick = { controls = false; openChannels() }) {
+                                    AppIcon(AIcon.Lists, it, size = 26.dp)
+                                }
+                                PRoundButton(label = "TV-Guide", onLabel = setLabel, onClick = { controls = false; showGuide = true }) {
+                                    AppIcon(AIcon.Grid, it, size = 26.dp)
+                                }
+                            }
                             if (seekBtn) {
                                 PRoundButton(firstMod("seekback"), label = "$liveStepS Sekunden zurück", onLabel = setLabel, onClick = {
                                     if (canBuf) { LiveTimeshift.seekBy(player, -step); flash = Flash(PIcon.Replay, "−$liveStepS s") } else rewindLive()
                                 }) { PlayerIcon(PIcon.Replay, it) }
+                            }
+                            // T-224h (V15): pause and play by button on touch, where the live buffer can hold the picture
+                            if (touchUi && canBuf) {
+                                PRoundButton(label = if (playing) "Pause" else "Abspielen", onLabel = setLabel, onClick = { togglePlay() }) {
+                                    PlayerIcon(if (playing) PIcon.Pause else PIcon.Play, it)
+                                }
                             }
                             if (canBuf) {
                                 PRoundButton(label = "$liveStepS Sekunden vor", onLabel = setLabel, onClick = {
