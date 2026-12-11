@@ -1,4 +1,4 @@
-# T-225: Two focus issues (category return, sidebar jump)
+# T-227: Two focus issues (category return, sidebar jump)
 
 **Status:** noted, not analysed in depth, not changed. Reported by the maintainer in German on 11 Dec 2026. Both issues are **unverified** on a device; the causes below are hypotheses from reading the code. Nothing was built with Gradle and nothing was tested on a device.
 
@@ -57,5 +57,5 @@
 
 ## Documentation
 
-- `docs/tasks/WORK_STATE.md`: short entry for T-225.
+- `docs/tasks/WORK_STATE.md`: short entry for T-227.
 - `CHANGELOG.md`: not changed (no code change).
