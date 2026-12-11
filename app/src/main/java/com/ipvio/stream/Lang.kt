@@ -92,6 +92,8 @@ object Lang {
         for ((code, block) in listOf("tr" to DictRel153Tr, "bs" to DictRel153Bs, "hr" to DictRel153Hr, "sr" to DictRel153Sr, "es" to DictRel153Es, "fr" to DictRel153Fr,
             "it" to DictRel153It, "nl" to DictRel153Nl, "ar" to DictRel153Ar, "pl" to DictRel153Pl, "zh" to DictRel153Zh, "pt" to DictRel153Pt))
             I18nCore.loadColumn(I18nCore.CODES.indexOf(code), block)
+        // T-223: last, so these translations win over older columns for the same German key (applyColumns: later blocks win)
+        loadT223Texts()
         loadMs = android.os.SystemClock.elapsedRealtime() - t0
         loaded = true
     }
