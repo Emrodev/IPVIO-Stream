@@ -49,7 +49,7 @@ Down (`FocusTransactions.performCustomRequestFocus` runs the enter rule of an In
 | T-230c | B7 | `enterRemembered`: person page tabs (open tab), Sports Hub top tabs (chosen tab; `down = sportReq` unchanged), filter pills above title grids (last used pill; `filterFocus` / Back / Menu rules unchanged), header tabs (last focused tab; `HeaderFocus.returnTo` unchanged) | `FocusPark.kt`, `CastUi.kt`, `SportHub.kt`, `BrowseScreen.kt`, `Header.kt` |
 | T-230d | C1 | Own channel lists keyed by channel id (`FocusSwapLogic.uniqueKeys`; the old "id#index" changed on every move); name dialog `focusSoon` | `LiveTab.kt` |
 | T-230e | C2 | `focusSoon(FocusSwapLogic.waitMs(old delay))` in UpdatePrompt, WhatsNew, LoadingOverlay (3), TrailerDialog, EpgPicker, PlaylistEditDialog, SectionPlaylistUi, RemoteUi, FitCalibration, SportAlerts, Boomer (2); ContentChoiceScreen (2), SettingsHub reset dialog, LiveTab name dialog, AddPlaylistScreen QR dialog in T-230a / T-230d | 11 files |
-| T-230f | docs | Register B-239 (marker), B-243, B-244, B-245; TESTING T68, T69; CHANGELOG; audit marked; this file; WORK_STATE | `docs/` |
+| T-230f | docs | Register B-241 (marker), B-245, B-246, B-247; TESTING T70, T71; CHANGELOG; audit marked; this file; WORK_STATE | `docs/` |
 
 ### C1: lists checked and left alone
 
@@ -89,6 +89,6 @@ channel focus logic (B-003 and related entries) for a rare double key press. No 
 - Ran: `FocusSwapLogicTest` 8/8 (kotlinc 2.0.21, JUnit 4.13.2); kotlinc syntax check of every changed Kotlin file (0 syntax
   errors, unresolved Android symbols only); `behaviour-check.sh` (0 missing); `focus-check.py` (0 findings);
   `ui-check.sh` (0 over baseline); `protected-check.sh origin/dev` (no change); `english-check.sh origin/dev` (see commit).
-- Not run: Gradle build, Android unit tests in Gradle, device. Device steps: `docs/BEHAVIOUR-REGISTER.md` B-243, B-244, B-245
-  (and B-239, B-238, B-180 for the touched screens).
+- Not run: Gradle build, Android unit tests in Gradle, device. Device steps: `docs/BEHAVIOUR-REGISTER.md` B-245, B-246, B-247
+  (and B-241, B-240, B-180 for the touched screens).
 - Status: done, not device tested.

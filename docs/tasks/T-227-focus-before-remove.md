@@ -23,7 +23,7 @@ sidebar (audit, "How the cursor moves", fact 2). Move the cursor to a sensible n
 | Place | Before (code) | Change | File |
 |---|---|---|---|
 | Downloads "Delete" (Downloads tab and Settings > Downloads) | Rows without keys: deleting a middle row kept the slot, but the last row, and any row whose neighbour was of another kind (series button vs. movie row), lost the focus | Rows get `key(id)`; "Delete" first focuses "Delete" of the next row, else the previous one, else moves Up (settings: "Download only on Wi-Fi") | `DownloadUi.kt` |
-| Downloads, last episode of an open series | The series disappeared with its last episode; the cursor fell into the sidebar | The episode list closes (`openKey = null`) and the row after the series in the overview (else before it) is focused with `focusSoon` once the overview is built (after the change, see limits). T-226 code (B-239: Back button, Back key, series button memory) unchanged | `DownloadUi.kt` |
+| Downloads, last episode of an open series | The series disappeared with its last episode; the cursor fell into the sidebar | The episode list closes (`openKey = null`) and the row after the series in the overview (else before it) is focused with `focusSoon` once the overview is built (after the change, see limits). T-226 code (B-241: Back button, Back key, series button memory) unchanged | `DownloadUi.kt` |
 | Settings > Profiles "Delete" | Rows without keys, and the delete button exists only on some rows, so the slot did not keep the focus | Rows get `key(p.id)`; "Delete" first focuses "Rename" of the next profile, else the previous one (there is always the active profile) | `SettingsHub.kt` |
 | MDBList "Remove list" | Rows already keyed (`key(r.key)`): the focused button always left with its row | "Remove list" first focuses "Remove list" of the next list, else the previous one, else "Add list" (always shown) | `SettingsHub.kt` |
 | VPN "Delete VPN configuration" | The whole configuration block (connect, choose file, delete) disappears after an async disconnect | Before the delete starts, the cursor moves Down to "Start import over Wi-Fi" (or the button of a running import), which stays | `VpnSettings.kt` |
@@ -38,7 +38,7 @@ dependency.
 ## Acceptance criteria
 
 - In every place above the cursor is on a neighbour after the removal, never in the sidebar (except the limits below).
-- B-239 (T-226) still works: Downloads episodes open with the first episode focused, "Back" and the Back key return to the series.
+- B-241 (T-226) still works: Downloads episodes open with the first episode focused, "Back" and the Back key return to the series.
 - JVM test `FocusRemoveLogicTest` passes.
 
 ## Risks
@@ -47,7 +47,7 @@ dependency.
   profile's buttons) now stays with its own row instead of passing to the next row after a delete. Intended.
 - `FavFocus.request` asks for the focus while the menu popup still has the window focus. If Android refuses this, the existing
   delayed `FavFocus.follow` path still moves the cursor 200 ms later (unverified on a device).
-- On touch, `requestFocus` normally does nothing (touch mode); no focus frame is expected (device step 8 of B-240).
+- On touch, `requestFocus` normally does nothing (touch mode); no focus frame is expected (device step 8 of B-242).
 
 ## Known limits
 
@@ -61,11 +61,11 @@ dependency.
 - Ran: `FocusRemoveLogicTest` 6/6 and `FocusReturnLogicTest` 5/5 (kotlinc 2.0.21, JUnit 4.13.2); kotlinc syntax check of the
   seven changed Kotlin files (0 syntax errors; the other errors are missing Android classes); behaviour-check, focus-check,
   ui-check, english-check, protected-check (results in the commit message and `WORK_STATE.md`).
-- Not run: Gradle build, device. Test steps: `docs/BEHAVIOUR-REGISTER.md` B-240 (and B-239 for the Downloads tab).
+- Not run: Gradle build, device. Test steps: `docs/BEHAVIOUR-REGISTER.md` B-242 (and B-241 for the Downloads tab).
 
 ## Documentation
 
-Register B-240 (markers of B-227 / Continue watching and B-239 / series button moved with the code), `docs/TESTING.md` T65,
+Register B-242 (markers of B-227 / Continue watching and B-241 / series button moved with the code), `docs/TESTING.md` T67,
 `CHANGELOG.md`, audit A5 and B4 marked done, `docs/tasks/WORK_STATE.md`.
 
 ## Status

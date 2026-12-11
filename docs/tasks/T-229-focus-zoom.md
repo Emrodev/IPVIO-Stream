@@ -2,7 +2,7 @@
 
 Step 4 of the follow-up of T-225, from `docs/quality/focus-audit-2026-12.md` (finding B5, fact 3). Branch
 `claude/t-229-focus-zoom`, from `claude/wonderful-tesla-y5i03c` (T-225, T-226). Maintainer go-ahead: 11 Dec 2026 ("do
-everything, bigger tasks in their own session"). Register B-242, TESTING T67.
+everything, bigger tasks in their own session"). Register B-244, TESTING T69.
 
 ## Goal
 
@@ -93,8 +93,8 @@ not seen.
   Android symbols only); `behaviour-check.sh` 634 markers, 0 missing; `focus-check.py` 0 findings, 2 known open (37 before);
   `ui-check.sh` 0 over baseline; `protected-check.sh origin/dev` no change; `english-check.sh origin/dev` no new finding from
   this task (the listed ones come from T-225 / T-226 German UI keys).
-- Not run: Gradle build, device. Test steps: `docs/BEHAVIOUR-REGISTER.md` B-242.
-- Register markers changed: B-238 and B-239 pointed at the old `graphicsLayer` line of the two person cards; they now point at
+- Not run: Gradle build, device. Test steps: `docs/BEHAVIOUR-REGISTER.md` B-244.
+- Register markers changed: B-240 and B-241 pointed at the old `graphicsLayer` line of the two person cards; they now point at
   `focusZoom` (same purpose: the focus search sees the real size).
 
 ## Risks

@@ -18,6 +18,6 @@ No protected name changed. No new text.
 ## Checks
 
 - Ran: `FocusReturnLogicTest` 5/5 (kotlinc 2.0.21); kotlinc syntax check of the three Compose files (0 syntax errors); behaviour-check, focus-check, ui-check, english-check, protected-check (see commit message).
-- Not run: Gradle build, device. Test steps: `docs/BEHAVIOUR-REGISTER.md` B-239.
+- Not run: Gradle build, device. Test steps: `docs/BEHAVIOUR-REGISTER.md` B-241.
 - Known limit: when content is replaced (A2, A3), the focus is set right after the change, not before it; a single frame in the sidebar may remain until the shared "park the focus" helper of T-230 (audit B1) exists.
 - Status: done, not device tested.
