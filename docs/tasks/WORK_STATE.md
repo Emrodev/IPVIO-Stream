@@ -1,3 +1,8 @@
+## UPDATE 2026-12-11 - T-224 integration branch (all PRs #318 to #330 merged for a dry run)
+
+- Branch `claude/sleepy-bardeen-ww1j40` = `dev` + T-224a, b, c, d, e, f, g, h, i, j, k, l merged in that order. Only documentation conflicts (CHANGELOG, register, TESTING, WORK_STATE, audit) occurred; no code conflicts. Doc conflicts resolved by keeping both sides, audit rows de-duplicated (the row with the done / fixed mark wins). Not a PR; the single PRs stay the review units. The T-225 PR (#329) is not part of it.
+- Checks: `behaviour-check.sh` 634 markers, 0 missing; `ui-check.sh` 0 over baseline; `protected-check.sh` no change. Not run: Gradle, device.
+
 ## UPDATE 2026-12-11 - T-224c first start on touch done (branch claude/t-224c-first-start)
 
 - Branch from `claude/t-224a-touch-foundation` (PR #319, not yet in `dev`); the PR into `dev` must be merged after #319 (then merge `origin/dev` into the branch).
