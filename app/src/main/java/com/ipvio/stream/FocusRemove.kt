@@ -42,6 +42,9 @@ fun rememberFocusRemove(slotKeeps: Boolean = false): FocusRemove = remember { Fo
 /** Asks [this] for the focus; false when it is null, not placed or cannot take the focus. */
 fun FocusRequester?.takeFocus(): Boolean = this != null && runCatching { requestFocus() }.getOrDefault(false)
 
-/** T-227: moves the cursor in the first of [dirs] that has a target (for a single element without rows, or as a fallback). */
-fun FocusManager.moveAway(vararg dirs: FocusDirection): Boolean =
-    dirs.any { d -> runCatching { moveFocus(d) }.getOrDefault(false) }
+/**
+ * T-227: moves the cursor in [first], else in [second], whichever has a target (for a single element without rows, or as a
+ * fallback). Two parameters instead of a vararg: `FocusDirection` is a value class, and Kotlin forbids a vararg of one.
+ */
+fun FocusManager.moveAway(first: FocusDirection, second: FocusDirection? = null): Boolean =
+    listOfNotNull(first, second).any { d -> runCatching { moveFocus(d) }.getOrDefault(false) }
