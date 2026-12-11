@@ -90,7 +90,9 @@ fun DetailScreen(
     item: Item, all: List<Item>, onPlay: (String, String, Long) -> Unit,
     onPerson: (PersonRef) -> Unit, onOpenItem: (Item) -> Unit, onBack: () -> Unit,
     embedded: Boolean = false, autoFocus: Boolean = true, onTopUp: (() -> Unit)? = null,
-    showActions: Boolean = true
+    showActions: Boolean = true,
+    // T-225: cinema view only. Coming back to a director chip asks the cinema view to open the detail (the chips exist only then)
+    onRestoreOpen: (() -> Unit)? = null
 ) {
     val ctx = LocalContext.current
     // Detail page of a movie or series, also when embedded in the category list: no focus centring, the page does not
@@ -135,7 +137,7 @@ fun DetailScreen(
     }
     DetailScreenFull(
         if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
-        embedded, autoFocus, onTopUp, showActions
+        embedded, autoFocus, onTopUp, showActions, onRestoreOpen
     )
 }
 
@@ -147,7 +149,8 @@ private fun DetailScreenFull(
     // Cinema view: embedded below the title row (no own back button, no automatic focus, Up at the header passes on)
     embedded: Boolean = false, autoFocus: Boolean = true, onTopUp: (() -> Unit)? = null,
     // false = info only (cinema preview): no buttons, no season bar
-    showActions: Boolean = true
+    showActions: Boolean = true,
+    onRestoreOpen: (() -> Unit)? = null
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -288,10 +291,20 @@ private fun DetailScreenFull(
     val castState = rememberLazyListState()
     val simState = rememberLazyListState()
     LaunchedEffect(autoFocus) { if (autoFocus && memKey == null && retSE == null) runCatching { playFocus.requestFocus() } }
-    LaunchedEffect(memKey, similar, credits) {
+    LaunchedEffect(memKey, similar, credits, showActions) {
         if (memKey == null || restored) return@LaunchedEffect
-        val isSim = memKey.startsWith("s:")
-        val id = memKey.drop(2)
+        val (target, id) = FocusReturnLogic.parseDetailKey(memKey) ?: return@LaunchedEffect
+        // T-225: back from the page of a director: the chip in the header gets the focus again (before: "Play", or the title
+        // row in the cinema view). Only the first three directors have a chip (see below).
+        if (target == FocusReturnLogic.DetailTarget.DIRECTOR) {
+            if (credits?.directors?.take(3)?.any { it.id.toString() == id } != true) return@LaunchedEffect
+            if (!showActions) { onRestoreOpen?.invoke(); return@LaunchedEffect }
+            listState.scrollToItem(0)
+            repeat(3) { withFrameNanos { } }
+            if (runCatching { restoreReq.requestFocus() }.getOrDefault(false)) restored = true
+            return@LaunchedEffect
+        }
+        val isSim = target == FocusReturnLogic.DetailTarget.SIMILAR
         val idx = if (isSim) similar.indexOfFirst { it.id == id } else credits?.cast?.indexOfFirst { it.id.toString() == id } ?: -1
         if (idx >= 0) {
             listState.scrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
@@ -711,7 +724,14 @@ private fun DetailScreenFull(
                         credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
                             if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Regie", color = Muted, fontSize = 15.sp)
-                                ds.take(3).forEach { d -> DetailPill(d.name) { onPerson(PersonRef(d.id, d.name, d.photo, item.id)) } }
+                                val dirBack = FocusReturnLogic.restoreId(memKey, FocusReturnLogic.DetailTarget.DIRECTOR)
+                                ds.take(3).forEach { d ->
+                                    // T-225: remember the chip, so Back from the person page lands on it again
+                                    DetailPill(d.name, if (dirBack == d.id.toString()) Modifier.focusRequester(restoreReq) else Modifier) {
+                                        DetailFocus.last[item.id] = FocusReturnLogic.detailKey(FocusReturnLogic.DetailTarget.DIRECTOR, d.id.toString())
+                                        onPerson(PersonRef(d.id, d.name, d.photo, item.id))
+                                    }
+                                }
                             }
                         }
                         }

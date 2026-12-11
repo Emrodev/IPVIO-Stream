@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Row
@@ -62,8 +63,11 @@ internal fun SettingsTabBar(names: List<String>, selected: Int, selectOnFocus: B
         // T-218: the row jumps to the focused tab at once (InstantSpec), instead of the app-wide soft scrolling that trailed
         // behind the cursor; only this row is affected, the page below keeps its own scrolling.
         CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
+        // T-225: onEnter only runs on a focus group. Without focusGroup() the row was no focus target, Compose never called
+        // onEnter and Up from the page landed on the nearest tab instead of the open one (B-180 never worked).
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-            .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Left && requestedFocusDirection != FocusDirection.Right) { chosen.requestFocus(); cancelFocusChange() } } },
+            .focusProperties { onEnter = { if (FocusReturnLogic.tabBarEntersChosen(requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) && runCatching { chosen.requestFocus() }.getOrDefault(false)) cancelFocusChange() } }
+            .focusGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             names.forEachIndexed { i, n -> SettingsTab(n, i == selected, selectOnFocus, if (i == selected) chosen else null) { onSelect(i) } }
         }

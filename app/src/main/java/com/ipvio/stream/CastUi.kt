@@ -40,9 +40,13 @@ import kotlinx.coroutines.withContext
 fun PersonCard(p: Person, onClick: () -> Unit, modifier: Modifier = Modifier) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.08f) else 1f, label = "person")
+    // T-225: the zoom is drawn inside the focusable node (graphicsLayer after clickable), so the focus search sees the card at its
+    // real size. Zoomed first, the focused card grew by 8 %, and a neighbour with a two-line name or a role reached further down:
+    // Down then jumped to the next person in the row instead of to "Similar titles" below.
     Column(
-        modifier.width(116.dp).graphicsLayer { scaleX = s; scaleY = s }
-            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick),
+        modifier.width(116.dp)
+            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
+            .graphicsLayer { scaleX = s; scaleY = s },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(

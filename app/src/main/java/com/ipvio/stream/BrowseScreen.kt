@@ -843,7 +843,15 @@ private fun CinemaView(
             if (!open) { delay(380); (if (list is BrowsePaged) list.at(cur) else list.getOrNull(cur))?.let { shown = it } }
         }
         val posterReq = restoreFocus
-        BackHandler(enabled = open) { open = false; scope.launch { delay(60); runCatching { posterReq.requestFocus() } } }
+        // T-225: the title row gets the focus BEFORE the detail closes. Closing first removed the focused button; for the 60 ms
+        // until the delayed request the focus fell back to the sidebar (its icon lit up for a moment). The delayed request
+        // stays only as a fallback when the card cannot take the focus at once.
+        val close: () -> Unit = {
+            val moved = runCatching { posterReq.requestFocus() }.getOrDefault(false)
+            open = false
+            if (!moved) scope.launch { delay(60); runCatching { posterReq.requestFocus() } }
+        }
+        BackHandler(enabled = open) { close() }
         shown?.let { it0 ->
             key(it0.id) {
                 Box(Modifier.fillMaxSize().offset { androidx.compose.ui.unit.IntOffset(0, (peekY.toPx() * (1f - t)).toInt()) }
@@ -852,7 +860,9 @@ private fun CinemaView(
                         it0, all, onPlay = { url, ti, pos -> onPlay(it0, ti, url, pos) },
                         onPerson = onPerson, onOpenItem = onOpen, onBack = {},
                         embedded = true, autoFocus = open, showActions = open,
-                        onTopUp = { open = false; scope.launch { delay(60); runCatching { posterReq.requestFocus() } } }
+                        onTopUp = close,
+                        // T-225: back from a director's page: open the detail, so its chip can take the focus again
+                        onRestoreOpen = { open = true }
                     )
                 }
             }
