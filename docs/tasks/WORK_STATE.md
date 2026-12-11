@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-224e Live TV on touch (branch claude/t-224e-live-tv)
+
+- Branch from `claude/t-224a-touch-foundation` (PR #319 not merged yet; #318, #320, #321 open): **merge only after #319**. `origin/dev` was already contained. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (B-228 to B-230, T52 to T54 are theirs; this task uses B-231 and T55).
+- Done: long press on channel and category rows (L1, L2, L11, G3), no key-only move on touch, own-list header scrolls (L4), device keyboard in the Live search (L6), scrim tap closes the name dialog and the guide picker plus a "Close" button (L7), Back leaves at once (L8); L9 was already done by T-224a. New texts `DictT224e.kt` (3 texts, 16 languages). `LiveTouchLogic.kt`, register B-231, TESTING T55, CHANGELOG, audit marked, task file `docs/tasks/T-224e-live-tv.md`.
+- Checks: `LiveTouchLogicTest` + `DictT224eTest` 12/12 (kotlinc 2.0.21). Not run: Gradle, device (B-231 steps).
+- Open: L3 (kept as D7), L5, L10 (minor); native review of `DictT224e.kt`.
+- Next free: B-232, TESTING T56. Next subtask: T-224f (lists).
+
 ## UPDATE 2026-12-11 - T-224d Home, sidebar, header, Back (branch from T-224a)
 
 - Done: calm trailer off on touch (H1, D5), sidebar scrolls and has no phone-search entry on touch (H2), header left group scrolls sideways (M24), "Show all" touch target (M13), row arrow hidden on touch (M14), touch Back path through `HomeTouchLogic.backStep` (G5, H7); H3 to H5 closed by T-224a. Register B-230, TESTING T54, CHANGELOG, audit marked.
