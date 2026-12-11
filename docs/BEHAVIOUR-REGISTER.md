@@ -1773,7 +1773,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, TV and Fire TV): 1. Home with a bright banner picture (e.g. a snowy or daylight scene): title, meta line and description are clearly readable. 2. A dark picture: the banner looks as before at the right, slightly darker at the left. 3. Movies and Series tab banners and "Classic" start page: same. 4. Let the trailer start (calm mode): text and shade fade out together, the trailer is seen as it is. 5. Change the colour background (e.g. "OLED black"): the shade follows it.
 - Status: not device tested. JVM test `BillboardLogicTest` 21/21 run with kotlinc 2.0.21; checked in a browser mock with a bright picture.
 
-### B-221 Phone and tablet: full screen with swipe-back bars, camera cut-out padded (T-224b)
+### B-228 Phone and tablet: full screen with swipe-back bars, camera cut-out padded (T-224b)
 
 - Expected: on phone and tablet the app runs full screen. Status and navigation bars are hidden; a swipe from the screen edge shows them for a moment and they hide again by themselves. They are hidden again after an app switch, standby, a dialog or the keyboard (on resume and on window focus). The window reaches into the camera cut-out and the app pads its content by the cut-out, so no text or button sits under the camera. TV and Fire TV: no change (no hidden bars, no padding).
 - Marker: `fun applySystemBars(a: Activity)` in `app/src/main/java/com/ipvio/stream/MobilePrefs.kt`
