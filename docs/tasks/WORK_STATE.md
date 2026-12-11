@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-224f Movies / Series lists on touch (branch claude/t-224f-lists)
+
+- Branch from `claude/t-224e-live-tv` (PR #322; #318 to #322 all still open, `origin/dev` already contained): **merge only after #322 (and with it #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (B-228 to B-231 and T52 to T55 are theirs; this task uses B-232 and T56).
+- Done: pages of the database list and the Stalker "load more" follow the visible range on touch (M1: `BrowseDbLogic.readRange`, `nearEnd`, `pagesFor(..., lastFocus)`, `BrowsePaged.want(focus, lastVisible)`), year popup grid and scroll (M3), tappable cinema hint with touch wording (M2), category menu by long press without the key-only move, rows 48 real dp (M6), pill row scrolls (M8), Back leaves at once in both screens (M5). New `BrowseTouchLogic.kt`, `DictT224f.kt` (2 texts, 16 languages), register B-232, TESTING T56, CHANGELOG, audit marked, task file `docs/tasks/T-224f-lists.md`.
+- Checks: `BrowseTouchLogicTest` + `DictT224fTest` + `LiveTouchLogicTest` 21/21 (kotlinc 2.0.21; paging functions compiled from a scratch copy of `BrowseDbLogic`). Syntax read of the changed Compose files: no syntax error. Not run: Gradle, device (B-232 steps).
+- Open: M4/M13 sizes (T-224a), M7 accepted; native review of `DictT224f.kt`; the existing `BrowseDbLogicTest` was not compiled here (needs Android classes), CI runs it.
+- Next free: B-233, TESTING T57. Next subtask: T-224g (detail). Not started.
+
 ## UPDATE 2026-12-11 - T-224e Live TV on touch (branch claude/t-224e-live-tv)
 
 - Branch from `claude/t-224a-touch-foundation` (PR #319 not merged yet; #318, #320, #321 open): **merge only after #319**. `origin/dev` was already contained. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (B-228 to B-230, T52 to T54 are theirs; this task uses B-231 and T55).
