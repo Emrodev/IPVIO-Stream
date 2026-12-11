@@ -208,6 +208,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val bundleOn = General.bundleLive && sel != FAV_CAT && sel != "REC" && curList == null && addTo == null
     val bundled = remember(rawList, bundleOn) { if (bundleOn) LiveBundleLogic.bundle(rawList) else null }
     val list = bundled?.list ?: rawList
+    // T-230 (audit C1): stable row keys of an own channel list (the channel id; a repeated id gets "#2", "#3" ...)
+    val ownKeys = remember(list, curList != null) { if (curList != null) FocusSwapLogic.uniqueKeys(list.map { it.id }) else emptyList() }
     val variantsOf = bundled?.variants.orEmpty()
     // requestFocus() returns false (no exception) when the row is not composed (scrolled away). Check that result,
     // otherwise runCatching reports success and no retry happens.
@@ -607,8 +609,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     },
                     verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 40.dp)
                 ) {
-                    // In own lists the focus moves along with the channel when moving it (key = channel)
-                    itemsIndexed(list, key = if (curList != null) { ix, ch -> ch.id + "#" + ix } else null, contentType = { _, _ -> "ch" }) { i, ch ->
+                    // In own lists the focus moves along with the channel when moving it (key = channel).
+                    // T-230 (audit C1): the key is the channel id (ownKeys); the old "id#index" changed with every move, so the moved
+                    // channel was a new row and the focus did not follow it.
+                    itemsIndexed(list, key = if (curList != null) { ix, ch -> ownKeys.getOrElse(ix) { ch.id + "#" + ix } } else null, contentType = { _, _ -> "ch" }) { i, ch ->
                         ChannelLine(
                             ch, (if (i == 0) Modifier.focusRequester(firstChan) else Modifier)
                                 .then(if (ch.id == restoreId) Modifier.focusRequester(restoreReq) else Modifier)
@@ -688,7 +692,7 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
     val fr = remember { FocusRequester() }
     androidx.activity.compose.BackHandler { onDismiss() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { fr.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
     Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
         Column(
             Modifier.width(520.dp).touchCard().clip(RoundedCornerShape(DS.RadiusPanel)).background(Surf).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
