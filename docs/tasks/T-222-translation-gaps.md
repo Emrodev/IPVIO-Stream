@@ -1,6 +1,6 @@
 # T-222 Translation gaps in existing texts
 
-**Status:** implemented on `claude/youthful-ritchie-n8uewk`, device test and native review open.
+**Status:** done on `claude/youthful-ritchie-n8uewk`. Translations complete; the 161 remaining check hits are listed in `docs/tasks/T-222-kept-identical-texts.md` and are kept on purpose. Device test and native review open.
 
 ## Goal
 
@@ -56,5 +56,5 @@ Many texts of the app were still shown in German or in English in other language
 ## Open
 
 - Native review of the drafts (ar, he, zh, uk in particular).
-- Homographs (see Scope) are left as they are; review whether the maintainer wants them translated anyway.
+- The 161 kept entries (`docs/tasks/T-222-kept-identical-texts.md`) are kept on purpose. The translation check still reports them as WARN; the maintainer can decide whether the check should skip them.
 - The language names (rows 444 to 475) are the names in their own language and are not changed.
