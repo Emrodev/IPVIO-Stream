@@ -70,10 +70,13 @@ Automatic checks:
 | T46 | Header room for the genre card (T-217): reserved width, gap between buttons and card for several header paddings, never negative | exists (`HeaderRoomLogicTest`); 3/3 run with kotlinc 2.0.21, not yet with Gradle |
 | T47 | API keys from the phone remote (T-219): stored keys kept unless sent, blank and unknown fields ignored, code prefilled on the keys page, Setup row on the remote page | exists (`PhoneImportTest`, CI only; `RemoteLogicTest` 20/20 run with kotlinc 2.0.21) |
 | T48 | Banner reading shade (T-220): darkest at the left, never darker to the right, gone before the right edge, covers the text zone | exists (`BillboardLogicTest`); 21/21 run with kotlinc 2.0.21, not yet with Gradle |
+| T52 | System bars (T-224b): immersive and cut-out mode only on touch classes, never on TV, cut-out mode from Android 9 | exists (`SystemBarsLogicTest`); 3/3 run with kotlinc 2.0.21, not yet with Gradle |
 | T49 | Player optimisation (T-222): progress tick skips unchanged saves; preview and second-picture buffers per RAM tier (tiers 1 and 2 unchanged); retry limits per level (normal = before); source switch rule for live channels | exists (`PlayerTuningLogicTest` 9/9, `PlaybackTuningLogicTest` 6/6); run with kotlinc 2.0.21, not yet with Gradle |
 | T50 | Playback tuning texts (T-222): every new text in all 15 languages of `DictT208`'s pattern, same placeholders, English column without German letters, keys equal to the texts in the code | exists (`DictT222Test`); 7/7 run with kotlinc 2.0.21, not yet with Gradle |
 | T51 | Touch minimum in app dp (T-224a): 0 on TV, at least 48 real dp for every UI factor, guard for a bad factor | exists (`SizeClassLogicTest`); 9/9 run with kotlinc 2.0.21, not yet with Gradle |
 | T55 | Live TV on touch (T-224e): category menu without the key-only move on touch and unchanged on TV, Back from the channel list leaves on touch only, device keyboard always on touch; the three touch hint texts in all 16 languages | exists (`LiveTouchLogicTest`, `DictT224eTest`); 12/12 run with kotlinc 2.0.21, not yet with Gradle |
+| T54 | Home shell on touch (T-224d): Back steps (Movies/Series to Home, Home warns once then quits within 2.5 s, quits at once without confirm exit, at most two gestures), calm trailer never on touch and unchanged on TV | exists (`HomeTouchLogicTest`, `BillboardLogicTest`); 27/27 run with kotlinc 2.0.21, not yet with Gradle |
+| T53 | First start on touch (T-224c): no extra density on any class, "Cancel" / "Back" buttons and scrolling loading column and choice header on touch only (TV unchanged) | exists (`FirstStartTouchLogicTest`); 4/4 run with kotlinc 2.0.21, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
