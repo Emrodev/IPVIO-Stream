@@ -35,6 +35,31 @@ They should be merged.
    `merge_key` column (title + year) and the `dup`/`mkid` flags written when the playlist is stored. The TMDB id of the
    provider is in the `tmdb` column; the cached TMDB ids are not in the database.
 
+## 2a. Findings in a sample playlist (maintainer's M3U, 11 Dec 2026)
+
+Anonymised; the file is not in the repository. An M3U export of an XUI panel: 5,469 live channels, 13,191 movie entries
+(10,198 distinct names), 136,713 episode lines of 3,906 series, German categories only. Attributes: `tvg-name`, `tvg-logo`,
+`group-title`, some `tvg-id`, `timeshift`. **No TMDB id**, so in M3U mode only the metadata matching (TMDB key) can merge
+different names. The same panel through the Xtream login sends `tmdb` for movies (T-076), and maybe for series (T-227d).
+
+- The "Der Pate" / "The Godfather DE" pattern does **not** occur in this list: every title is German ("Der Pate (1972)",
+  no English copy). That pair must come from another playlist or another login (unverified, asked the maintainer).
+- Movies: copies under the **same** name (genre category + "Ultra HD" + a collection + "Alle Filme (2026)") are already one
+  card on Home (`firstPerKey` by `mk` + language) and are offered as sources. 114 names differ only in the year: all
+  checked ones are remakes ("Aladdin (1992)" / "(2019)") and must stay apart (the year in `mk` does that).
+- **Name rules are not safe:** 26 movie pairs and about 70 series pairs have the form "Name" / "Name - Subtitle" with the
+  same or a neighbouring year, and almost all are different works ("Smile (2021)" / "Smile - Siehst du es auch? (2022)",
+  "Dexter" / "Dexter: New Blood", "Charmed" / "Charmed - Zauberhafte Hexen"). Only one is the same show ("Darkwing Duck" /
+  "Darkwing Duck - Der Schrecken der Bösewichte", 86 episodes each). This confirms: merge different names only by TMDB id,
+  never by a name rule.
+- Series spelling variants: "Avatar - Der Herr der Elemente" and "Avatar – Der Herr der Elemente" (hyphen against en
+  dash) have different `mk`, so two cards. "One Piece" / "ONE PIECE" already share `mk` (lower case). Added to T-227a: the
+  `mk` fallback of the identity key treats the dash variants as the same (merge key only, not ids).
+- 20 series exist twice, in "Serien" and "Serien - UHD" (HD and UHD copies, e.g. "Stranger Things" 84 lines = 2 × 42).
+  In M3U mode the parser joins them into one series. **Through the Xtream login** each is a separate provider series in
+  another category, so T-067 splits them into two series with the same name and language, and `LangMergeLogic.merge`
+  keeps both: two cards on Home. The provider series TMDB id (T-227d) merges them through T-227a; without it they stay two.
+
 ## 3. Goal
 
 A movie or series that the provider lists under different names is one card wherever T-099 already merges languages
