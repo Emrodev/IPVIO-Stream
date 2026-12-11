@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -78,9 +79,13 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
             onExcluded = { excluded = it },
             onNext = { step = 1 },
             onLoad = { ask.choose(excluded) },
-            onAll = { ask.choose(emptySet()) }
+            onAll = { ask.choose(emptySet()) },
+            onCancel = { ask.choose(null) }
         ) else ContentCategories(
             ask, excluded, keptCategories = kept.first, backHint = backHint,
+            // T-224c (touch button): back to the languages when there is that step, otherwise cancel (the label says which)
+            backLabel = if (!changing && langRows.isNotEmpty()) "Zurück" else "Abbrechen",
+            onBack = { if (!changing && langRows.isNotEmpty()) step = 0 else ask.choose(null) },
             onExcluded = { excluded = it },
             onLoad = { ask.choose(excluded) },
             onAll = { ask.choose(emptySet()) }
@@ -92,7 +97,8 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
 @Composable
 private fun ContentLanguages(
     ask: PlaylistStore.ContentAsk, rows: List<ContentChoiceLogic.LangRow>, excluded: Set<String>,
-    keptCategories: Int, backHint: Boolean, onExcluded: (Set<String>) -> Unit, onNext: () -> Unit, onLoad: () -> Unit, onAll: () -> Unit
+    keptCategories: Int, backHint: Boolean, onExcluded: (Set<String>) -> Unit, onNext: () -> Unit, onLoad: () -> Unit, onAll: () -> Unit,
+    onCancel: () -> Unit
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val go = remember { FocusRequester() }
@@ -107,12 +113,13 @@ private fun ContentLanguages(
             "Die App hat " + nf.format(ask.cats.size) + " Kategorien in " + rows.size + " Sprachen gefunden. Nur die gewählten Sprachen werden geladen. Das geht schneller und braucht weniger Speicher.",
             color = Muted, fontSize = 15.sp, lineHeight = 21.sp
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        ChoiceButtonRow(12.dp) {
             FocusButton("Laden", Modifier.focusRequester(go), primary = true) { if (keptCategories > 0) onLoad() }
             FocusButton("Weiter") { onNext() }
             FocusButton("Alle auswählen") { onExcluded(excluded - rows.flatMap { langNames[it.code].orEmpty() }.toSet()) }
             FocusButton("Keine auswählen") { onExcluded(excluded + rows.flatMap { langNames[it.code].orEmpty() }) }
             FocusButton("Alles laden") { onAll() }
+            if (FirstStartTouchLogic.showBackButton(currentSizeClass())) FocusButton("Abbrechen") { onCancel() }   // T-224c
         }
         Text(
             if (backHint) "Noch einmal Zurück drücken zum Abbrechen"
@@ -148,7 +155,7 @@ private sealed class CatTile {
 @Composable
 private fun ContentCategories(
     ask: PlaylistStore.ContentAsk, excluded: Set<String>, keptCategories: Int,
-    backHint: Boolean, onExcluded: (Set<String>) -> Unit, onLoad: () -> Unit, onAll: () -> Unit
+    backHint: Boolean, backLabel: String, onBack: () -> Unit, onExcluded: (Set<String>) -> Unit, onLoad: () -> Unit, onAll: () -> Unit
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val go = remember { FocusRequester() }
@@ -199,10 +206,10 @@ private fun ContentCategories(
             if (runCatching { target.requestFocus() }.isSuccess) return@LaunchedEffect
         }
     }
-    Column(
-        Modifier.widthIn(max = 1280.dp).fillMaxHeight().padding(horizontal = DS.PageX, vertical = DS.PageY),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    // T-224c: on touch the heading, help text, buttons, search and filters scroll away with the grid (one grid, the header is its
+    // first full-width item), so a 360 dp high screen still shows the list. On TV the header stays above the grid as before.
+    val touch = FirstStartTouchLogic.headerScrollsWithList(currentSizeClass())
+    val header: @Composable ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Kategorien auswählen", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             if (openFolder != null) {
@@ -218,7 +225,8 @@ private fun ContentCategories(
             nf.format(fresh.size) + " neue Kategorien seit deiner letzten Auswahl. Sie bleiben gewählt, bis du sie abwählst.",
             color = Accent2, fontSize = 15.sp
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        ChoiceButtonRow(12.dp) {
+            if (touch) FocusButton(if (openFolder != null) "Zurück" else backLabel, compact = true) { if (openFolder != null) openFolder = null else onBack() }   // T-224c
             FocusButton("Laden", Modifier.focusRequester(go), primary = true, compact = true) { if (keptCategories > 0) onLoad() }
             FocusButton("Alle auswählen", compact = true) { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = true)) }
             FocusButton("Keine auswählen", compact = true) { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = false)) }
@@ -230,8 +238,8 @@ private fun ContentCategories(
                 color = if (keptCategories == 0) DS.Error else Accent2, fontSize = 15.sp
             )
         }
-        Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE", height = 40.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE", height = touchHeight(40.dp))   // T-224c: 48 real dp on touch
+        ChoiceButtonRow(10.dp) {
             for ((label, k) in listOf("Alle" to null, "Live TV" to Kind.LIVE, "Filme" to Kind.MOVIE, "Serien" to Kind.SERIES)) {
                 FocusButton(label, primary = kind == k, compact = true) { kind = k }
             }
@@ -239,11 +247,20 @@ private fun ContentCategories(
             Text(nf.format(shownNames.size) + " Kategorien", color = Muted, fontSize = 15.sp)
         }
         if (tiles.isEmpty()) Text("Keine Kategorie gefunden", color = Muted, fontSize = 15.sp)
+    }
+    Column(
+        Modifier.widthIn(max = 1280.dp).fillMaxHeight().padding(horizontal = DS.PageX, vertical = DS.PageY),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (!touch) header()
         LazyVerticalGrid(
             GridCells.Fixed(4), Modifier.weight(1f),
             contentPadding = PaddingValues(4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (touch) item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { header() }
+            }
             itemsIndexed(tiles, key = { _, t -> t.key }) { i, t ->
                 val first = if (i == 0) Modifier.focusRequester(firstTile) else Modifier
                 when (t) {
@@ -253,7 +270,9 @@ private fun ContentCategories(
                         ChoiceTile(
                             t.label, nf.format(t.members.count { keep(it) }) + " von " + nf.format(t.members.size) + " Kategorien gewählt", "", st, folder = true,
                             modifier = first.then(mine).favKeys { onExcluded(ContentChoiceLogic.setKept(excluded, t.members, keep = st != ContentChoiceLogic.State.ALL)) },
-                            onClick = { lastOpened = t.label; openFolder = t.label }
+                            onClick = { lastOpened = t.label; openFolder = t.label },
+                            // T-224c: a long press selects or drops the whole folder (the touch twin of long OK)
+                            onLong = { onExcluded(ContentChoiceLogic.setKept(excluded, t.members, keep = st != ContentChoiceLogic.State.ALL)) }
                         )
                     }
                     is CatTile.Cat -> {
@@ -276,7 +295,7 @@ private fun ContentCategories(
 @Composable
 private fun ChoiceTile(
     title: String, sub: String, tag: String, state: ContentChoiceLogic.State, folder: Boolean,
-    modifier: Modifier, onClick: () -> Unit
+    modifier: Modifier, onClick: () -> Unit, onLong: (() -> Unit)? = null
 ) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)
@@ -286,11 +305,11 @@ private fun ChoiceTile(
     val ink = if (f) DS.FocusInk else Color.White
     val inkMuted = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted
     Row(
-        modifier.fillMaxWidth().height(54.dp).clip(shape)
+        modifier.fillMaxWidth().height(touchHeight(54.dp)).clip(shape)
             .background(bgC)
             .border(if (checked && !f) DS.Border else DS.Line, if (f) DS.FocusFill else if (checked) AccentMark else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
+            .tapOrHold(onLong, onClick)   // T-224c: plain clickable on TV
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -308,4 +327,18 @@ private fun ChoiceTile(
         if (tag.isNotEmpty()) Text(tag, color = inkMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
         if (folder) AppIcon(AIcon.Right, inkMuted, size = 18.dp)
     }
+}
+
+/**
+ * T-224c: a row of buttons. On touch it wraps into more lines instead of pushing the last buttons off a narrow screen; on TV it
+ * is the single [Row] it always was.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChoiceButtonRow(gap: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+    if (isTouch()) FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) { content() }
+    else Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) { content() }
 }
