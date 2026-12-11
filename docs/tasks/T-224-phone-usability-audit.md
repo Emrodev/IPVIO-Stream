@@ -89,10 +89,10 @@ AddPlaylistScreen, ArchivePage, Billboard, Boomer, BrowseScreen, CastUi, Categor
 
 ## Test results
 
-Not run (nothing implemented yet).
+Phase 1 (11 Dec 2026): audit written to `docs/quality/mobile-audit-2026-12.md` (read only; not compiled, not device tested). 5 blockers, about 60 majors, about 45 minors; subtasks T-224a to T-224l; open decisions D4 to D9 and the player plan. No app code changed.
 
 ## Status
 
 Needs maintainer approval before implementation (player is a protected area; visible effect for phone users).
 
-planned – phase 1 (audit) can start without approval.
+Phase 1 done (11 Dec 2026). Phase 2 waits for the maintainer's approval of the plan (audit sections 12 to 14).

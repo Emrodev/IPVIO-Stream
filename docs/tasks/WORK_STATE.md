@@ -1,3 +1,12 @@
+## UPDATE 2026-12-11 - T-224 phase 1 done (mobile audit), waiting for approval
+
+- Branch `claude/awesome-heisenberg-ch9w3w`. D3 decided: device check once after the main-flow subtasks.
+- Done: `docs/quality/mobile-audit-2026-12.md` (every screen; global G1-G7, sections per screen group, priority list, subtasks T-224a to T-224l, decisions D4 to D9, device checklist). Read only; five search sweeps, findings checked by the main agent.
+- Key facts: phone draws at uiFactor 0.72, so "48 dp" is about 35 real dp; no inset handling with targetSdk 37; long OK / Menu have no touch path; blockers H1 (Home calm trailer), M1 (database paging follows focus), V1/V2 (player: no channel list / guide by touch), V9 (guide category tap).
+- Checks: none (docs only). Not run: Gradle, device.
+- Next: maintainer approves the plan and answers D4 to D9; then T-224a. Player (T-224h) needs its own approval.
+- Next free: T-225, B-220, TESTING T50.
+
 ## HANDOFF 2026-12-11 - T-224 phone usability audit (planned, not started)
 
 **Branch:** `claude/awesome-heisenberg-ch9w3w`, from `dev` at 04bf414 (after PR #317). Only docs changed.

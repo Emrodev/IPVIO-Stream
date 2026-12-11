@@ -141,4 +141,134 @@ What works by touch: hub tabs (`TopTab`, tap), every hub page (full-screen dialo
 | B4 | `DownloadUi.kt:306-332` | 8 | minor | Opened series inside Downloads: Back leaves the tab instead of closing the series; a visible "Back" pill exists. | `BackHandler` for the open series (also correct on TV; needs the TV check). |
 | B5 | `DownloadUi.kt:347-368` | 3 | major | See P4. | P4 |
 
-<!-- SECTIONS FOLLOW -->
+## 9. Movies and series lists, detail, search (`BrowseScreen.kt`, `CategoriesScreen.kt`, `DetailScreen.kt`, `SearchScreen.kt`, `ArchivePage.kt`, `CastUi.kt`, `GuideSearch.kt`, `Dropdown.kt`, `Components.kt`, `HomeParts.kt`, `TopTab.kt`, `TrailerPreview.kt`)
+
+What works by touch: grid and rows scroll, cards open on tap, the year pad is tappable, the detail page has buttons for watchlist (`DetailScreen.kt:581`), favourite (584), watched (630, 639, 644), season (933), section pills (770-774), "Go to episode" (759) and play by tap on an episode (874). Search has a tappable app keyboard (`SearchScreen.kt:929-983`), and a tap on its field opens the system keyboard.
+
+| ID | Where | Point | Severity | Finding | Proposed fix (touch only) |
+|---|---|---|---|---|---|
+| M1 | `BrowseScreen.kt:519, 537-539, 766, 870-872`, `BrowseDbLogic.kt:334` | 4, 2 | **blocker** (database mode, Stalker) | Pages of a large list (database mode) and Stalker "load more" are requested only around the **focused** index (`state.focused`). Touch scrolling past the read-ahead leaves cards as skeletons that never load and are not tappable. | Touch: drive `want()` / `wantMore()` from the visible range of the grid/row state (`firstVisibleItemIndex` + visible count), pure helper in `BrowseDbLogic` with a JVM test. TV unchanged. |
+| M2 | `BrowseScreen.kt:817-835, 846-853` | 2, 1 | major | Cinema view: the big preview follows the focused poster; on touch it stays on the first. "Down for details and play" is a key hint and looks like a button (no tap). A tap on a poster opens the detail directly (885), which works. | Touch: tapping the hint pill opens the detail of the shown title; hint text for touch. |
+| M3 | `BrowseScreen.kt:321, 303-345` | 3 | major | Year popup: the newest-years grid is 64 dp high but holds two rows of 48 dp chips (second row cut); in "Older" mode the column is about 480 dp without scroll. | `height(112.dp)` on touch, `verticalScroll` on the popup column. |
+| M4 | `Dropdown.kt:55, 85, 122, 211` | 5 | major | `FilterPill`/`DropdownPill` 28 app dp, `FilterTile` 36, `ActiveChip` 21, `StepButton` 38: all well below 48 real dp. These carry sort, filters, category switch and source choice. | G1. |
+| M5 | `BrowseScreen.kt:459-460`, `CategoriesScreen.kt:158-162` | 8 | minor | First Back only moves the focus to the filter / "Source" pill; the second leaves. | Touch: Back leaves at once (G5 pattern). |
+| M6 | `CategoriesScreen.kt:536, 443-452, 231` | 1 | major | Category menu (favourite category, move, "Make private") only by long OK / Menu; moving a floating category only with Up/Down. | G3 helper; on touch the menu's own up/down entries, no floating mode (as L2). |
+| M7 | `CategoriesScreen.kt:333-337, 541` | 2 | minor | The right-hand preview grid follows the focused category; a tap opens the category (works). | Accept. |
+| M8 | `CategoriesScreen.kt:235-266` | 3 | major | Pill row (search, Source, Sort, View, Columns, playlist, count) without scroll: the last pills can be cut. | Touch: `horizontalScroll`. |
+| M9 | `DetailScreen.kt:454-462, 579, 598` | 2 | minor | On touch the trailer starts after 2 s at the top and hides the button rows (My list, Favorite, Watched, episode picker, downloads). "Stop trailer" (556) is tappable. Usable but surprising. | Touch: no autoplay of the header trailer (the "Trailer" button stays). **Decision**: recommend no autoplay on touch. |
+| M10 | `DetailScreen.kt:555, 579, 598, 660, 681, 702, 708` | 3 | major | Button rows (up to five `HeroButton`s each) and option rows without scroll inside a 656 dp column: the last buttons ("Extern", "Remove from Continue watching", downloads) can be cut off. | Touch: `FlowRow` (wrap). |
+| M11 | `DetailScreen.kt:871-873, 887-889, 911` | 1, 2 | major | Episode: mark one episode watched (long OK) and download one episode (Menu key) are key-only; the play circle and the "hold OK" hint show only on focus. Whole season watched/download exist by tap. | G3 helper on `EpisodeRow` opens a small menu (watched / download) on touch. |
+| M12 | `DetailScreen.kt:482-495` | 1 | minor | Embedded detail (cinema): "Up" at the top collapses it; on touch only Back. | none (Back works). |
+| M13 | `HomeParts.kt:236` (`DetailPill` `dpx(44)`), `HomeParts.kt:326` ("Show all" link about 20 app dp), `TopTab.kt:42` (about 31 app dp) | 5 | major | Below 48 real dp. | G1. |
+| M14 | `HomeParts.kt:687-690` | 3 | minor | Arrow circle at the row edge looks like a button, no tap. | Touch: hide, or tap scrolls the row. |
+| M15 | `HomeParts.kt:746-807` | 2 | minor | Card info overlay / scene picture after 1.3 s of focus; lost on touch. | Accept. |
+| M16 | `SearchScreen.kt:327-442, 977` | 3, 11 | major | The search panel (field, fixed area, app keyboard with keys about 33 app dp) is about 527 app dp high on a 500 dp screen: the bottom keyboard row (space, phone, mic, "Clear all") is cut. The app keyboard is the default (`AppSettings.systemKeyboard` false). | Touch: system keyboard by default on touch (the app keyboard stays on TV), so the panel shrinks; the voice button stays reachable through the system keyboard's own mic. |
+| M17 | `SearchScreen.kt:447-453, 476, 752, 791` | 2 | minor | The search hero ("Details", "Watchlist") follows the focused hit; on touch it always shows the first hit. Tapping a hit opens it. | Accept. |
+| M18 | `SearchScreen.kt:402` | 1 | minor | Removing one recent search: long OK only; "Clear history" removes all. | G3 helper. |
+| M19 | `SearchScreen.kt:633, 660, 676, 1048, 356` | 5 | major | Suggestion rows (about 31 app dp), "Clear history"/"Show all" links (about 19), mini chips (28), clear X (28). | G1 on these elements. |
+| M20 | `SearchScreen.kt:227, 281-284` | 8 | minor | Three Back presses to leave search on touch. | G5 pattern. |
+| M21 | `GuideSearch.kt:79-87` | 3 | major | Guide search dialog 1180 dp wide (screen about 1110) and up to 640 dp high; no close button; the hits list is covered by the system keyboard. | Touch: `fillMaxSize` with padding, no app keyboard (system keyboard), a close pill. |
+| M22 | `ArchivePage.kt:64-70, 112-118, 142-166` | 1, 2 | major (area hidden by default) | Archive page: the shown channel changes only on focus; a tap on a channel jumps to the shows of the **old** channel. The show description shows only the focused show. | Touch: a tap on a channel row selects it (`selId = id`) and then moves on. |
+| M23 | `CastUi.kt:150-181` | 3 | major | Person page left column (photo, name, facts, bio, "Read more") is fixed 380 dp wide without scroll, more than 500 dp high: the bio and "Read more" are cut. No back button (Back works). | `verticalScroll` on the column. |
+| M24 | `Header.kt:86-94` | 3 | major | The header tabs sit in a `clipToBounds` row without scroll; with the playlist pill or the genre-detection space the last tab is cut off and cannot be tapped. | Touch: `horizontalScroll` on the tab row. |
+| M25 | `Header.kt:237-320, 385` | 8 | ok | Header popups close by Back or a tap outside. | none |
+
+## 10. Player (`PlayerScreen.kt`, `PlayerControls.kt`, `PlayerLive.kt`, `PlayerGuide.kt`, `PlayerPanels.kt`, `PlayerArchive.kt`, `PlayerTech.kt`, `SubSearchUi.kt`, `DualView.kt`, `MultiView.kt`, `TrailerDialog.kt`)
+
+**Protected area (CLAUDE.md section 5).** Findings only; fixes need the maintainer's approval of a player plan.
+
+What works by touch (`PlayerScreen.kt:1313-1334`): a tap shows or hides the controls; a double tap in the middle third pauses / plays, in the left or right third seeks (VOD, live buffer) or switches the channel (live without buffer). Every control button is tappable (`PRoundButton`, `PlayerControls.kt:83`); the VOD seek bar takes a tap and a drag (`PlayerControls.kt:217-218`); skip intro, next episode and the recent-channel chips are tappable. Rotation keeps playback (the activity handles the configuration change itself, `AndroidManifest.xml:42`).
+
+| ID | Where | Point | Severity | Finding | Proposed fix (touch only) |
+|---|---|---|---|---|---|
+| V1 | `PlayerScreen.kt:1209`, `PlayerButtonsLogic.kt` (no channel or guide button) | 1, 9 | **blocker** | The channel list opens only with Left; the only tap path ("Second picture", line 1624, menu 2017) opens it in pick-second mode, where a tap sets the second picture instead of switching. Channel switching by list is not possible by touch. | Touch: a "Channels" button in the live control bar (opens `ChannelOverlay` in normal mode). |
+| V2 | `PlayerScreen.kt:1210` | 1, 9 | **blocker** | The TV guide opens only with Right (or from outside the player). | Touch: a "TV guide" button in the live control bar. |
+| V3 | `PlayerScreen.kt:306, 1314, 1329` | 9 | major (**probable**, device check) | The tap gesture is keyed only on `cur.live`; `zap()` reads `curIdx` (a plain value from the first composition). Repeated double-tap zaps probably start from the first channel every time, and the seek step does not follow a changed jump size. | Touch: key the `pointerInput` on the current item and step, or read them through `rememberUpdatedState`. |
+| V4 | `PlayerScreen.kt:1052-1059, 1130, 1317` | 9 | major | The hide timer restarts only on keys and on taps on the video. Taps on control buttons, the seek bar and chips do not count, so the bar hides while the user is using it. The channel list closes 15 s after opening even while it is being scrolled (1081-1083). | Touch: every pointer event inside the player (initial pass on the root) sets `interact`. |
+| V5 | `PlayerScreen.kt:1318` | 8, 9 | major | A tap outside a panel, the channel list or the guide does nothing; panels, list, guide and archive have no close button. Only the Back gesture closes them. | Touch: a tap on the video closes the open panel/list/guide. |
+| V6 | `PlayerControls.kt:351`, `PlayerArchive.kt:126-127` | 3, 9 | major | Panel height is taken from the real screen height (`screenHeightDp - 64`, about 296) but used as app dp (the screen is about 500 app dp). Panels without scroll are cut: subtitle style (1789-1805), clock (1887-1915), end of video (1917-1944), subtitle/audio delay (1946-1954, `PlayerPanels.kt:245-253`), quality list (1813-1829). | Touch: height from the composition's own size (`BoxWithConstraints`) and `verticalScroll` in `PPanelFrame`. (Also wrong on TV in principle, but harmless there; the fix stays touch-only.) |
+| V7 | `PlayerLive.kt:209-214, 239-268` | 1 | major | In the channel list the category column opens only with Left; the header pills offer "All", favourites and own lists, not the provider categories. | Touch: a "Categories" pill in the list header. |
+| V8 | `PlayerLive.kt:344, 384-390, 458` | 1 | major | Favourite category, channel menu / favourite in the list, remove recent chip: long OK / Menu only. The favourite button of the control bar works for the current channel. | G3 helper. |
+| V9 | `PlayerGuide.kt:335-337, 479` | 1 | **blocker** (in the guide) | Tapping a guide category does not switch it (`onClick` only moves the focus; the category follows focus). | Touch: `onClick` sets `catIdx = ci`. |
+| V10 | `PlayerGuide.kt:665-722` | 4, 1 | major | The time window moves only with Left/Right on a show; no horizontal swipe. Day change only with Rewind/FF. Only "Now" is tappable. | Touch: horizontal drag on the grid shifts `winStart`; "earlier"/"later" and day pills. |
+| V11 | `PlayerGuide.kt:261, 240, 326` | 3 | major | The top part (preview 400 x 225 and details) is 238 dp of a 500 dp screen; about three channel rows remain. | Touch: smaller preview or none on phones. |
+| V12 | `PlayerGuide.kt:669, 727-740` | 5, 2 | minor | Short shows can be 3 dp wide; a tap acts at once (reminder, archive, switch) with no detail shown first. | Touch: minimum block width for hit testing; tap shows details, second tap acts. |
+| V13 | `PlayerArchive.kt:168-171, 203-204` | 1 | major | Archive panel: channel and day follow focus; a tap moves focus into the day column of the old channel. Only the current channel and day are reachable. | Touch: `onClick` selects the channel / day. |
+| V14 | `PlayerScreen.kt:1192-1206` | 1 | minor | Channel numbers only with number keys. | Accept (the list replaces it on touch). |
+| V15 | live controls (`PlayerScreen.kt:1553-1632`) | 1 | major | Live has no pause button (pause only with the media key or a double tap in the middle). | Touch: play/pause button in the live bar when timeshift is possible. |
+| V16 | `PlayerControls.kt:82, 213, 232` | 2 | minor | Button labels show only on focus (icon-only on touch); the time bubble does not show while dragging the seek bar. | Touch: show the bubble while dragging. |
+| V17 | `PlayerControls.kt:79, 126, 215` | 5 | major | Round buttons 52 app dp (about 37 real), skip pill 38, seek bar 32. | G1 in `PRoundButton`, `PSkipPill`, seek bar touch height. |
+| V18 | `PlayerScreen.kt:1341-1356`, `TrailerDialog.kt:72-73` | 8 | minor | Error box and trailer dialog: no close button ("Back key" text). | Touch: "Close" pill. |
+| V19 | `PlayerScreen.kt:1061-1079` | 2 | minor | Opening the bar focuses the first button, which then looks selected on touch. | Touch: no programmatic focus. |
+| V20 | `PlayerScreen.kt:1641`, `PlayerLive.kt:218, 271`, `PlayerGuide.kt:431-503`, `PlayerArchive.kt:148`, `MultiView.kt:76` | 3 | minor | Key hints ("Left: channel list …"). | Touch wording (new texts). |
+| V21 | `MultiView.kt:74-85` | 5 | minor | Multi view works by tap and long press (`combinedClickable`); header pills compact (about 34 app dp). | G1. |
+| V22 | `DualView.kt:111` | 1 | ok | Second picture managed through the menu, tappable. | none |
+
+## 11. Coverage
+
+Every file of the task list (1a) was read: by the main agent (`MainActivity.kt`, `Ui.kt`, `Keys.kt`, `Nav.kt`, `DesignK.kt`, `ThemeMath.kt`, `MobilePrefs.kt`, `SizeClassLogic.kt`, `AddPlaylistScreen.kt`, `HomeScreen.kt`, `Sidebar.kt`, `Header.kt`, `Components.kt`) or by one of five search sweeps (player; lists, detail and search; Live TV and start; settings; sports), whose findings were checked in the code before they were taken over. Files without UI or without findings: `DemoMode.kt` (image helper only), `Nav.kt` (focus helpers), `PlayerTech.kt` (display only), `TrailerPreview.kt` (start/stop by the detail page), `LiveSettingsUi.kt`, `PlayerButtonPrefs.kt`, `SportSettings.kt`, `TransferUi.kt`, `ListImportUi.kt`, `DriveUi.kt` (only G1/G7), `AppToast.kt`, `MetaBadge.kt`, `Brand.kt`. Not checked: font scale 1.3 and the 320 dp smallest width were judged from the code, not measured (no device); portrait (out of scope, D1).
+
+Counts: 5 blockers, all in the main flow (H1, M1, V1, V2, V9); about 60 majors; about 45 minors.
+
+## 12. Priority list
+
+Main flow first (task order), then the rest. "Fix" names the subtask.
+
+| # | Flow step | Findings | Subtask |
+|---|---|---|---|
+| 1 | Everything (tap size, long press) | G1, G3 | T-224a |
+| 2 | Everything (status bar, cut-out) | G2 | T-224b |
+| 3 | First start, add playlist, loading, choose content | A1-A3, S1-S6 | T-224c |
+| 4 | Home, sidebar, header, favourites on cards, Back | H1, H2, H4, H5, M24, M13, M14, G5 | T-224d |
+| 5 | Live TV with channel switching | L1, L2, L4, L6-L9, L11 | T-224e |
+| 6 | Movies and series lists, categories | M1, M2, M3, M5, M6, M8 | T-224f |
+| 7 | Detail page, person page | M9, M10, M11, M23 | T-224g |
+| 8 | Player (protected, plan first) | V1-V11, V13, V15-V19 | T-224h |
+| 9 | Search | M16, M18-M21 | T-224i |
+| 10 | Favourites | covered by G3 (T-224a) and H5 (T-224d); the favourites area is a Home tab | – |
+| 11 | Settings needed to set up the app | P1-P4, P6, P7, P13, P3 wording | T-224j |
+| 12 | Rest | sports T1-T6, archive page M22, simple mode B2-B4, downloads B4, P5, P8-P16, V12, V14, V20-V22, L5, L10, G4, G6, G7 | T-224k, T-224l |
+
+## 13. Subtasks
+
+Every subtask: TV path unchanged (`isTouch` guard), register entry, `behaviour-check.sh`, `ui-check.sh`, JVM tests for new `*Logic.kt` decisions, CHANGELOG, TESTING.md, WORK_STATE, short phone test steps (landscape). New UI texts only through a `Dict*` file with all languages.
+
+| ID | Content | Files (expected) | Acceptance | Register entries touched |
+|---|---|---|---|---|
+| T-224a | Touch foundation: `touchMin()` = 48 real dp (`SizeClassLogic.touchMinAppDp(class, uiFactor)`, JVM test), used in the shared controls; `LocalViewConfiguration` touch target on touch; `tapOrHold` (long press = long OK / Menu) next to `favKeys`/`menuKeys` and used where those are used. | `SizeClassLogic.kt`, `Ui.kt`, `Keys.kt`, `MainActivity.kt` (provide the factor), `Components.kt`, `Dropdown.kt`, `HomeParts.kt`, `Header.kt`, `Sidebar.kt`, `TopTab.kt`, `PlayerControls.kt` (**only after player approval**) | Every shared control at least 48 real dp on touch; long press on cards, channel rows and category rows opens what long OK opens; TV sizes and keys unchanged | B-131, B-120, B-123, new B-220 |
+| T-224b | System bars: immersive on touch (or safe padding, decision D4), cut-out handled | `MainActivity.kt`, `MobilePrefs.kt` | No content under status bar, navigation bar or cut-out; bars come back with a swipe | new |
+| T-224c | First start: no extra density on touch, wrapping action row, visible "Cancel" on loading and content choice, scrolling loading column, content-choice header scrolls | `AddPlaylistScreen.kt`, `LoadingOverlay.kt`, `ContentChoiceScreen.kt` | A playlist can be added, the load cancelled and content chosen by touch only | B-099, B-100 |
+| T-224d | Home shell: no calm trailer on touch (D5), sidebar scrolls and has no phone-search entry on touch, header tabs scroll, Back on touch (G5), long press on Home cards (via T-224a) | `HomeScreen.kt`, `Sidebar.kt`, `Header.kt`, `HomeParts.kt` | Home never fades out on touch; Settings reachable in the sidebar; every header tab tappable; Back leaves in at most two steps | B-006, B-008, B-041-B-043, B-045 (calm trailer), B-215 |
+| T-224e | Live TV: channel and category menus by long press, own-list header scrolls, no TV keyboard in Live search on touch, scrims close on tap, Back | `LiveTab.kt`, `EpgPicker.kt`, `FavReorder.kt` | Favourite, move, lists, guide choice by touch | Live TV entries (category memory, channel menu) |
+| T-224f | Lists: database pages and Stalker paging from the visible range on touch (`BrowseDbLogic`, JVM test), year popup, cinema hint, category menu by long press, pill row scroll, Back | `BrowseScreen.kt`, `BrowseDbLogic.kt`, `CategoriesScreen.kt` | A large list scrolls to the end by touch and every card loads | B-123, database-mode entries |
+| T-224g | Detail: no trailer autoplay on touch (D6), wrapping button rows, episode menu by long press, person page scrolls | `DetailScreen.kt`, `CastUi.kt` | Every detail action reachable by touch | B-207, B-212, B-214 |
+| T-224h | Player (**own plan, maintainer approval first**): channels and guide buttons, gesture fix (V3), hide timer, tap closes panels, panel height and scroll, categories pill, guide category tap, time-window drag, archive tap selection, live pause, touch sizes | `PlayerScreen.kt`, `PlayerControls.kt`, `PlayerLive.kt`, `PlayerGuide.kt`, `PlayerPanels.kt`, `PlayerArchive.kt`, `PlayerButtonsLogic.kt` | Channel switch, guide, audio, subtitles, seek, next episode by touch | player entries |
+| T-224i | Search: system keyboard by default on touch (D9), touch sizes, guide search dialog fits, Back | `SearchScreen.kt`, `GuideSearch.kt` | Search, open a hit and clear by touch; nothing cut | search entries |
+| T-224j | Settings for setup: hide edge calibration and colour keys on touch, wrapping pill rows, touch wording of the long-OK hints, live view panel sizes | `SettingsHub.kt`, `SettingsExtra.kt`, `ViewLive.kt`, `DownloadUi.kt`, `RemoteUi.kt` | Every setting reachable and every row fully visible | B-120, B-209, B-217 |
+| T-224k | Sports: alert tap, action row scroll, news scroll, row sizes | `SportAlerts.kt`, `SportMatch.kt`, `SportLeague.kt`, `SportUi.kt` | Hub usable by touch | sports entries |
+| T-224l | Rest: archive page tap selection, simple-mode overlay, downloads Back, dialog scrolls, wording, Donate (D8) | `ArchivePage.kt`, `Boomer.kt`, `DownloadUi.kt`, `UpdatePrompt.kt`, `Donate.kt` and others from the rest list | every remaining major fixed or reasoned | as touched |
+
+Dependencies: T-224a before every other subtask (shared sizes and long press). T-224h needs its own plan and approval. T-224c to T-224i are the main flow; the device check (D3) follows T-224i plus the setup part of T-224j.
+
+## 14. Decisions needed from the maintainer
+
+- **D4 System bars:** immersive mode on phone and tablet (recommended) or keep the bars and pad the content.
+- **D5 Home calm trailer on touch:** off (recommended) or keep with tap-to-wake.
+- **D6 Detail trailer autoplay on touch:** off (recommended) or keep.
+- **D7 Live TV tap:** keep one tap = start (recommended) or tap = select, second tap = start.
+- **D8 Donate links:** tap opens the browser on touch, or keep text only.
+- **D9 Search keyboard on touch:** system keyboard by default (recommended), app keyboard stays the TV default.
+- **Player:** approval of T-224h as a plan (protected area).
+
+## 15. Device checklist for the maintainer (phone, landscape, main flow only)
+
+1. Fresh install: add a playlist (M3U and Xtream) by touch; cancel a load once; choose content.
+2. Home: stay 10 s on the start page while the trailer plays; tap a card; long press a card (favourite); open Settings from the sidebar.
+3. Header: tap every tab and button; nothing under the status bar or the cut-out.
+4. Live TV: pick a category, start a channel, long press a channel (menu), add a favourite.
+5. Movies / series: scroll a large category to the end; every card loads; open the year filter.
+6. Detail: every button visible; play; mark watched.
+7. Player: show/hide controls; open channel list and guide by buttons; switch channel twice in a row; audio, subtitles, seek by drag; panels fully visible; rotate the phone 180°.
+8. Search: type with the keyboard, open a hit.
+9. Back gesture on every screen above: never leaves the app without the "press again" message.
+10. Repeat 2-4 on a TV or Fire TV: nothing changed.
