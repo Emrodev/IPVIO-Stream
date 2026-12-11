@@ -15,6 +15,7 @@ import java.util.TimeZone
 
 /**
  * Results for the sports area. Source: the public but unofficial ESPN addresses (site.api.espn.com).
+ * T-222: EuroLeague and EuroCup come from the public EuroLeague game feed instead ([SportEuroleague], leagues with [League.el]).
  * No key needed. The addresses can change without notice: on an error the sports area keeps the last
  * data or shows an error state. Fetched only while the sports area is open (and by the score alerts).
  */
@@ -51,8 +52,14 @@ object SportData {
     const val KIND_GOLF = 4
     const val KIND_CRICKET = 5
 
-    /** [sport] = key of [SPORTS]; [kind] decides how the scoreboard is read. */
-    class League(val name: String, val path: String, val catName: String, val sport: String = "soccer", val kind: Int = KIND_TEAM)
+    /**
+     * [sport] = key of [SPORTS]; [kind] decides how the scoreboard is read.
+     * T-222: [el] = competition code of the EuroLeague feed ("E" EuroLeague, "U" EuroCup); when set, the games come from
+     * [SportEuroleague] and no ESPN address is called ([path] is then only a unique key, "euroleague/<code>").
+     */
+    class League(val name: String, val path: String, val catName: String, val sport: String = "soccer", val kind: Int = KIND_TEAM, val el: String = "") {
+        val fromEl: Boolean get() = el.isNotEmpty()
+    }
 
     /** The ten sports of the hub in display order (key, German label). */
     class Sport(val key: String, val label: String)
@@ -115,6 +122,9 @@ object SportData {
         League("MLS", "soccer/usa.1", "Fußball"),
         League("Liga MX", "soccer/mex.1", "Fußball"),
         League("NBA", "basketball/nba", "Basketball", "basketball"),
+        // T-222: from the EuroLeague game feed, not from ESPN (ESPN has the league but no games)
+        League("EuroLeague", "euroleague/" + SportEuroleagueLogic.EUROLEAGUE, "Basketball", "basketball", el = SportEuroleagueLogic.EUROLEAGUE),
+        League("EuroCup", "euroleague/" + SportEuroleagueLogic.EUROCUP, "Basketball", "basketball", el = SportEuroleagueLogic.EUROCUP),
         League("NFL", "football/nfl", "American Football", "nfl"),
         League("College Football", "football/college-football", "American Football", "nfl"),
         League("NHL", "hockey/nhl", "Eishockey", "nhl"),
@@ -458,6 +468,7 @@ object SportData {
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[key] }
         if (hit != null && now - hit.first < maxAgeMs) return hit.second
+        if (l.fromEl) return loadEl(l, key, ymd.orEmpty(), hit, now, maxAgeMs)
         return try {
             val req = Request.Builder().url(urlFor(l, ymd)).header("User-Agent", "IPVIO-Stream").build()
             Net.withTimeouts(8, 12).newCall(req).execute().use { r ->
@@ -476,6 +487,19 @@ object SportData {
             lastError = e.javaClass.simpleName
             hit?.second ?: emptyList()
         }
+    }
+
+    /** T-222: EuroLeague and EuroCup from [SportEuroleague]; same cache and error state as the ESPN leagues. */
+    private fun loadEl(l: League, key: String, ymd: String, hit: Pair<Long, List<Game>>?, now: Long, maxAgeMs: Long): List<Game> {
+        val g = SportEuroleague.day(l, ymd, maxAgeMs)
+        if (g == null) { lastOk = false; return hit?.second ?: emptyList() }
+        synchronized(cache) {
+            if (cache.size > 300) cache.clear()
+            cache[key] = now to g
+        }
+        lastOk = true
+        lastError = ""
+        return g
     }
 
     /** Was there ever an answer for this league and day? (Distinguishes "no games" from "not reachable".) */

@@ -60,7 +60,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 
 | Feature | Code anchor | Code present | Device tested | Notes |
 |---|---|---|---|---|
-| Sports hub (ESPN, leagues, tables) | `SportHub.kt`, `SportLeague.kt`, `SportTable.kt`, `SportTab.kt`, `SportUi.kt` | yes | no | Competitions added in 1.4.8 are off by default and their ESPN addresses are not verified |
+| Sports hub (ESPN, leagues, tables) | `SportHub.kt`, `SportLeague.kt`, `SportTable.kt`, `SportTab.kt`, `SportUi.kt` | yes | no | Competitions added in 1.4.8 are off by default and their ESPN addresses are not verified. EuroLeague and EuroCup come from the EuroLeague game feed (`SportEuroleague.kt`, T-222), on by default, no table |
 | Sports alerts | `SportAlerts.kt`, `SportWatch.kt` | yes | no | 1.4.8 |
 | Sports Hub settings | `SportSettings.kt`, `SportHubPrefs.kt` | yes | no | 1.4.8 |
 

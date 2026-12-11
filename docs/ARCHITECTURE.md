@@ -32,6 +32,7 @@ External actors and systems (details in [DIAGRAMS.md](DIAGRAMS.md)):
 - **Playlist providers**: Xtream, Stalker/Ministra portals, M3U URLs or files. Provided by the user.
 - **TMDB and OMDb**: metadata, only with the user's own API keys.
 - **ESPN**: data for the sports hub.
+- **EuroLeague game feed** (feeds.incrowdsports.com, public, no key, unofficial): EuroLeague and EuroCup games and live scores in the sports hub (T-222, `SportEuroleague.kt`).
 - **GitHub Releases**: source of app updates.
 - **List import sources**: Letterboxd, MAL, Trakt (`ListImport.kt`).
 - **Google Drive**: not in the code since 1.2. Planned again for 1.4 (LiveSync).

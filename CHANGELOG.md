@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sports (T-222, B-221): EuroLeague and EuroCup in the sports area, from the public EuroLeague game feed (no key). Games, live scores with quarter and clock, quarter scores in the Match Center, team crests; 20 s refresh while a game is live or starts within 10 minutes, otherwise the normal interval. Both leagues are on by default under Basketball. No table, top scorers, team pages or box score for these leagues. Feed field names unverified, not compiled with Gradle here, not device tested
+
 - Docs (T-221): README updated to the current app. MDBList is in the API keys table, with steps to get a key, the list settings and the privacy note; the app has 16 languages (new "Languages" section, was "10"); the phone key row names the four keys it covers; the Dict layout note and known limitations (Ukrainian, native review) are current. No change in the app
 
 ## 1.5.7 (versionCode 23)

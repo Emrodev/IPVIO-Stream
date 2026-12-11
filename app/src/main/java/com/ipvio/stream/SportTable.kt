@@ -85,6 +85,7 @@ object SportTable {
     }
 
     suspend fun fetch(l: SportData.League): List<Row> = withContext(Dispatchers.IO) {
+        if (l.fromEl) return@withContext emptyList()  // T-222: no ESPN table for leagues from the EuroLeague feed
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[l.path] }
         if (hit != null && now - hit.first < 300_000) return@withContext hit.second
