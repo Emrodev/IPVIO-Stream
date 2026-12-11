@@ -346,7 +346,8 @@ private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((Download
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         val playable = r.state == DownloadState.COMPLETED && onPlay != null && !r.missing
-        var titleMod = Modifier.width(420.dp)
+        // T-224j (P4): the title takes the free width on touch (a fixed 420 dp pushed the buttons off a phone); TV keeps 420 dp
+        var titleMod = if (SettingsTouchLogic.titleFillsRow(isTouch())) Modifier.weight(1f) else Modifier.width(420.dp)
         if (focus != null) titleMod = titleMod.focusRequester(focus)
         if (playable) titleMod = titleMod.clickable { onPlay?.invoke(r) }
         Column(titleMod) {

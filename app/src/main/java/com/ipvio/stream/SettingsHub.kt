@@ -364,6 +364,20 @@ private fun SettingsBack(modifier: Modifier, onClick: () -> Unit) {
     ) { AppIcon(AIcon.Left, if (f) DS.FocusInk else Color.White, size = dpx(24)) }
 }
 
+/**
+ * T-224j (P4): a row of long pills. On phone and tablet it wraps onto the next line instead of cutting the last pill off;
+ * on TV it is the single `Row` it always was. Only for rows whose children do not use `RowScope` (no `weight`).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PillRow(verticalAlignment: Alignment.Vertical = Alignment.Top, content: @Composable () -> Unit) {
+    if (SettingsTouchLogic.wrapPillRows(isTouch())) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = verticalAlignment) { content() }
+    }
+}
+
 @Composable
 internal fun Hint(text: String) {
     // Typeset: hint text is 15 sp (DS.TextHint), as B-108 requires outside the player; it was 14 sp (DS.TextSmall)
@@ -670,7 +684,7 @@ private fun GeneralPage(ctx: Context) {
         if (chosen != null) {
             Hint(Lang.tr("Startsender: {0}").replace("{0}", chosen.title) + ". " + Lang.tr("Er läuft beim Start immer, auch wenn du zuletzt etwas anderes gesehen hast."))
             PillButton("Startsender entfernen") { General.setStartChannel(ctx, "") }
-        } else Hint("Einen festen Startsender wählst du mit der Menütaste (oder OK halten) auf einem Sender: „Als Startsender festlegen“.")
+        } else Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.START_CHANNEL_TV))
     }
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
@@ -691,7 +705,7 @@ private fun GeneralPage(ctx: Context) {
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
-    ColourKeysSection(ctx)
+    if (SettingsTouchLogic.showColourKeys(isTouch())) ColourKeysSection(ctx)   // T-224j (P13)
     // Phone/tablet: landscape (the UI is built for the TV)
     if (MobilePrefs.isMobile(ctx)) {
         val act = generateSequence<Context>(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
@@ -784,7 +798,7 @@ private fun StoragePage(ctx: Context) {
     Hint("Geleerte Daten lädt die App bei Bedarf neu. Titel-Infos und Bilder erscheinen danach kurz später. Der Playlist-Zwischenspeicher macht den Start schnell; ohne ihn wartet die App auf den Download.")
     }
     if (tab == 1) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    PillRow {
         ConfirmPill("Suchverlauf löschen") { AppSettings.clearSearch(ctx) }
         ConfirmPill("Zuletzt geschaut löschen") { General.clearHistory(ctx) }
         ConfirmPill("Weiterschauen löschen") { General.clearResume(ctx) }
@@ -794,7 +808,7 @@ private fun StoragePage(ctx: Context) {
     if (tab == 3) DownloadsSettings(ctx)
     if (tab == 2) {
     var backupMsg by remember { mutableStateOf<String?>(null) }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    PillRow {
         PillButton("Sicherung erstellen") {
             scope.launch {
                 val f = withContext(Dispatchers.IO) { Backup.export(ctx) }
@@ -843,7 +857,7 @@ private fun StoragePage(ctx: Context) {
             if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    PillRow {
         PillButton("Sicherung mit Playlists speichern …") {
             try { saveAsFull.launch("ipvio_backup_full.json") }
             catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl. Nutze die Übertragung im WLAN." }
@@ -1145,10 +1159,13 @@ private fun DesignPage(ctx: Context) {
 
     }
     if (tab == 5) {
-    var calibrate by remember { mutableStateOf(false) }
-    PillButton("Bildschirmrand einstellen", light = true, icon = AIcon.Sliders) { calibrate = true }
-    Hint("Zeigt einen Rahmen mit vier Ecken am Fernseher: Stelle den Rand ein, bis alle vier Ecken sichtbar sind. Hilft, wenn dein Fernseher Menü oder Texte am Rand abschneidet.")
-    if (calibrate) FitCalibration { calibrate = false }
+    // T-224j (P1): an overscan tool for TVs, keys only; hidden on a phone or tablet (the saved margin is kept)
+    if (SettingsTouchLogic.showEdgeCalibration(isTouch())) {
+        var calibrate by remember { mutableStateOf(false) }
+        PillButton("Bildschirmrand einstellen", light = true, icon = AIcon.Sliders) { calibrate = true }
+        Hint("Zeigt einen Rahmen mit vier Ecken am Fernseher: Stelle den Rand ein, bis alle vier Ecken sichtbar sind. Hilft, wenn dein Fernseher Menü oder Texte am Rand abschneidet.")
+        if (calibrate) FitCalibration { calibrate = false }
+    }
     ToggleRow("Uhr anzeigen", null, General.showClock) { General.setShowClock(ctx, it) }
     }
     if (tab == 6) {
@@ -1651,7 +1668,7 @@ private fun LivePage(ctx: Context) {
     ToggleRow("Vorschau im TV-Guide", "OK auf einem Sender im TV-Guide zeigt ihn erst in einem kleinen Fenster ohne Ton, der Guide bleibt offen. Ein zweites OK öffnet den Sender im Vollbild. Braucht eine zweite Verbindung deines Anbieters und ist auf schwachen Geräten aus. Standard: aus.", LiveSettings.guidePreview) { LiveSettings.setGuidePreview(ctx, it) }
     if (DevicePerf.reduceVisuals) Hint("Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein).")
     ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
-    ToggleRow("Sender-Qualitäten bündeln", "Derselbe Sender in 8K, 4K, FHD, HD und SD erscheint als eine Zeile. OK startet die beste Qualität, die anderen wählst du im Menü des Senders (OK gedrückt halten).", General.bundleLive) { General.setBundleLive(ctx, it) }
+    ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")
     SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize) { General.setChannelRowSize(ctx, it) }
     Hint("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")
@@ -1672,10 +1689,10 @@ private fun LivePage(ctx: Context) {
         Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
     }
     ToggleRow("Logos aus dem TV-Guide bevorzugen", "Aus: Logos aus dem TV-Guide nur für Sender ohne eigenes Logo. An: immer das Logo aus dem TV-Guide, wenn es eines gibt.", Xmltv.preferGuideLogos) { Xmltv.setPreferGuideLogos(ctx, it) }
-    Hint("Falsches oder fehlendes Programm? Auf dem Sender OK gedrückt halten > „TV-Guide wählen …“ und den passenden Sender aus dem TV-Guide auswählen, auch wenn der Name anders ist.")
+    Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.GUIDE_FIX_TV))
     Spacer(Modifier.height(4.dp))
     Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = 17.sp)
-    Hint("Sender als Favorit: auf dem Sender OK gedrückt halten > „Zu Favoriten“. Kategorie als Favorit: auf der Kategorie OK gedrückt halten.")
+    Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.FAVS_TV))
     ChannelListsSection(ctx)
     CatchupSection()
     LiveBufferSection(ctx)
@@ -1752,7 +1769,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     if (editing in PlaylistStore.lists.indices) PlaylistEditDialog(ctx, editing, scope, onAdd) { editing = -1 }
     // T-082: edit the playlists (name, main server, backup servers, content) on the phone
     var phoneEdit by remember { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    PillRow {
         PillButton("+ Weitere Playlist hinzufügen", light = true) { onAdd() }
         PillButton("Aktive Playlist neu laden", icon = AIcon.Refresh) { reload() }
         PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }

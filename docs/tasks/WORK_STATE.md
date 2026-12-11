@@ -12,6 +12,14 @@
 - Checks: `HomeTouchLogicTest` + `BillboardLogicTest` 27/27 (kotlinc 2.0.21), behaviour-check 0 missing, ui-check 0 over baseline, protected-check and english-check run. Not run: Gradle, device (B-230 steps).
 - Open: sidebar open width still counts the "Phone search" label on touch (harmless, only matters when labels show).
 - Next: T-224e Live TV (L1, L2, L4, L6-L9, L11). Next free: B-231, TESTING T55.
+## UPDATE 2026-12-11 - T-224j Settings on touch (branch claude/t-224j-settings)
+
+- Branch from `claude/t-224i-search` (PR #326; #318 to #326 all open, `origin/dev` already contained): **merge only after #326 (and with it #325, #324, #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (this task uses B-236 and T60).
+- Done: "Adjust screen" and "Colour keys" hidden on touch (P1, P13; values kept), `PillRow` wraps the long pill rows on touch (P4), download title fills the row (P4), Live view panel controls touch sized (P6), phone search card scrolls (P2), five long-OK / Menu hints with touch wording (P3, `DictT224j.kt`, 16 languages). New `SettingsTouchLogic.kt`, register B-236, TESTING T60, CHANGELOG, audit marked, task file `docs/tasks/T-224j-settings.md`.
+- Checks: `SettingsTouchLogicTest` + `DictT224jTest` 10/10 (kotlinc 2.0.21); syntax read of the changed Compose files: no parse error. behaviour-check, ui-check, english-check, protected-check: see commit message. Not run: Gradle, device (B-236 steps).
+- Open: update card row (P4, `UpdateCard.kt`), sidebar entry of the phone search (H2), native review of `DictT224j.kt`; nothing compiled with Gradle.
+- Next free: B-237, TESTING T61. Next subtasks T-224k, T-224l not started.
+
 ## UPDATE 2026-12-11 - T-224i Search on touch (branch claude/t-224i-search)
 
 - Branch from `claude/t-224h-player` (PR #325; #318 to #325 all open, `origin/dev` already contained): **merge only after #325 (and with it #324, #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register and TESTING with the other open T-224 PRs (this task uses B-235 and T59).
