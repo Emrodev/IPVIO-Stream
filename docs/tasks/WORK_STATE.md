@@ -1,3 +1,9 @@
+## UPDATE 2026-12-11 - T-224b system bars (audit G2), branch claude/t-224b-system-bars
+
+- Done: `SystemBarsLogic.kt` (pure), `MobilePrefs.applySystemBars` (hide status and navigation bars, transient by swipe, cut-out mode SHORT_EDGES from API 28, decor not fitting system windows), `MainActivity`: called in `onCreate`, `onResume`, `onWindowFocusChanged`; `setContent` wrapped in a box with `windowInsetsPadding(WindowInsets.displayCutout)` on touch only (`App()` untouched, for T-224a). Register B-228, TESTING T52, CHANGELOG, audit G2 marked. B-227 and T51 are T-224a.
+- Checks: `SystemBarsLogicTest` 3/3 (kotlinc 2.0.21). Not run: Gradle compile, device.
+- Open: dialogs (own window) may show the bars while open (unverified); the player's bottom controls were not changed. Device steps in B-228.
+- Next free: T-225, B-229, TESTING T53.
 ## UPDATE 2026-12-11 - T-224a touch foundation done (branch claude/t-224a-touch-foundation)
 
 - Branch `claude/t-224a-touch-foundation` from `dev` (22866bb) with the T-224 audit branch merged in (no PR for the audit existed).
