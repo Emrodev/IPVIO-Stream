@@ -12,6 +12,14 @@
 - Checks: `HomeTouchLogicTest` + `BillboardLogicTest` 27/27 (kotlinc 2.0.21), behaviour-check 0 missing, ui-check 0 over baseline, protected-check and english-check run. Not run: Gradle, device (B-230 steps).
 - Open: sidebar open width still counts the "Phone search" label on touch (harmless, only matters when labels show).
 - Next: T-224e Live TV (L1, L2, L4, L6-L9, L11). Next free: B-231, TESTING T55.
+## UPDATE 2026-12-11 - T-224g Detail page and person page on touch (branch claude/t-224g-detail)
+
+- Branch from `claude/t-224f-lists` (PR #323; #318 to #323 all open, `origin/dev` already contained): **merge only after #323 (and with it #322, #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (B-228 to B-232 and T52 to T56 are theirs; this task uses B-233 and T57).
+- Done: no trailer autoplay on touch, the "Trailer" button asks first (M9, D6); button and option rows wrap (`ActionRow`, M10); long press on an episode opens a menu (watched, download) with a touch hint on the first episode (M11); the person page profile column scrolls (M23). New `DetailTouchLogic.kt`, `DictT224g.kt` (1 text, 16 languages), register B-233, TESTING T57, CHANGELOG, audit marked, task file `docs/tasks/T-224g-detail.md`.
+- Checks: `DetailTouchLogicTest` + `DictT224gTest` 10/10 (kotlinc 2.0.21); behaviour-check 562 markers, 0 missing; ui-check 0 over baseline; protected-check no change; english-check lists German UI keys only. Syntax read of the two Compose files: no syntax error. Not run: Gradle, device (B-233 steps).
+- Open: native review of `DictT224g.kt`; the `FlowRow` option rows do not centre the trailing text vertically (cosmetic); M12 to M15 left as in the audit.
+- Next free: B-234, TESTING T58. Next subtask: T-224h (player, own plan and approval first) or T-224i (search). Not started.
+
 ## UPDATE 2026-12-11 - T-224f Movies / Series lists on touch (branch claude/t-224f-lists)
 
 - Branch from `claude/t-224e-live-tv` (PR #322; #318 to #322 all still open, `origin/dev` already contained): **merge only after #322 (and with it #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (B-228 to B-231 and T52 to T55 are theirs; this task uses B-232 and T56).

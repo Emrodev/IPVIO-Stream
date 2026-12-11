@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -143,11 +145,13 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
     // T-069d: as soon as the first card is laid out (before: after 150 ms)
     LaunchedEffect(owned.isNotEmpty()) { if (owned.isNotEmpty()) focusSoon(150) { runCatching { first.requestFocus() }.getOrDefault(false) } }
     val tabNames = listOf("Übersicht", "Filmografie")
+    val profileScroll = rememberScrollState()
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         Row(Modifier.fillMaxSize().padding(horizontal = DS.PageX, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
             // Left: profile, facts and biography
-            Column(Modifier.width(380.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // T-224g (M23): on phone and tablet the column scrolls, so the biography and "Read more" are never cut off
+            Column(Modifier.width(380.dp).fillMaxHeight().then(if (DetailTouchLogic.profileScrolls(isTouch())) Modifier.verticalScroll(profileScroll) else Modifier), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(170.dp).clip(CircleShape).background(Surf)) {
                     val ph = info?.photo ?: ref.photo
                     if (ph != null) AsyncImage(ph, ref.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
