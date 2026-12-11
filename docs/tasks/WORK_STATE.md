@@ -1,3 +1,16 @@
+## HANDOFF 2026-12-11 - T-224 phase 2 started (for the next contributor)
+
+- **Read first:** `CLAUDE.md`, `docs/tasks/T-224-phone-usability-audit.md` (decisions D1 to D9, plan approved), `docs/quality/mobile-audit-2026-12.md` (findings; section 13 = subtasks, section 15 = device checklist).
+- **Running when this was written (own sessions, own branches, PR into `dev` each):**
+  - T-224a touch foundation (touch minimum of 48 real dp, long press on touch), branch `claude/t-224a-touch-foundation`, Opus, effort medium.
+  - T-224b system bars (immersive on phone and tablet, D4), branch `claude/t-224b-system-bars`, Sonnet, effort medium.
+  - Both branch from `claude/awesome-heisenberg-ch9w3w` (this audit branch), so their PRs also bring the audit docs into `dev`.
+- **Not started:** T-224c to T-224l. Sessions for c to f were created and archived again unchanged (they only waited for T-224a).
+- **Rule:** one subtask at a time. T-224c to T-224l start only after T-224a is merged into `dev` (they use its helpers). Order: c, d, e, f, g, h (player, approved within the audit scope), i, j, k, l. Sonnet or Opus, effort at most medium (maintainer).
+- **Prompt for each next session:** name the subtask and its findings from audit section 13; the rules are in the task file and in the T-224a/T-224b PRs (touch only, TV unchanged, register entry, behaviour-check, ui-check, JVM tests for `*Logic.kt`, CHANGELOG, TESTING, WORK_STATE, PR into `dev`, phone test steps).
+- **Device check:** once by the maintainer after the main flow (T-224c to T-224i plus the setup part of T-224j), checklist in audit section 15.
+- **Next free:** T-225; B and TESTING numbers: check `dev` (T-224a and T-224b may take B-220, B-221 and T50, T51).
+
 ## UPDATE 2026-12-11 - T-224 phase 1 done (mobile audit), waiting for approval
 
 - Branch `claude/awesome-heisenberg-ch9w3w`. D3 decided: device check once after the main-flow subtasks.
