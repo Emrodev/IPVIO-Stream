@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-224d Home, sidebar, header, Back (branch from T-224a)
+
+- Done: calm trailer off on touch (H1, D5), sidebar scrolls and has no phone-search entry on touch (H2), header left group scrolls sideways (M24), "Show all" touch target (M13), row arrow hidden on touch (M14), touch Back path through `HomeTouchLogic.backStep` (G5, H7); H3 to H5 closed by T-224a. Register B-230, TESTING T54, CHANGELOG, audit marked.
+- Branch `claude/t-224d-home-sidebar`, based on `claude/t-224a-touch-foundation` (PR #319): **merge only after #319**. At the time of writing #318, #319, #320 were all still open. #318 and #320 touch the same doc lines (CHANGELOG, register, TESTING): expect a trivial merge conflict there; B-228, B-229, T52, T53 are theirs, this task uses B-230 and T54.
+- Checks: `HomeTouchLogicTest` + `BillboardLogicTest` 27/27 (kotlinc 2.0.21), behaviour-check 0 missing, ui-check 0 over baseline, protected-check and english-check run. Not run: Gradle, device (B-230 steps).
+- Open: sidebar open width still counts the "Phone search" label on touch (harmless, only matters when labels show).
+- Next: T-224e Live TV (L1, L2, L4, L6-L9, L11). Next free: B-231, TESTING T55.
+
 ## UPDATE 2026-12-11 - T-224a touch foundation done (branch claude/t-224a-touch-foundation)
 
 - Branch `claude/t-224a-touch-foundation` from `dev` (22866bb) with the T-224 audit branch merged in (no PR for the audit existed).

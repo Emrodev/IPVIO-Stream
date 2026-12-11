@@ -383,6 +383,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `if (bbTab) CalmButtons(calmA,` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `var trailerStopped by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Test steps: see `docs/tasks/T-107-home-first-view-and-calm-trailer.md`.
+- Touch (T-224d, B-230): on phone and tablet the calm mode is off; the trailer plays but nothing fades out.
 - Status: not device tested.
 
 
@@ -1842,4 +1843,17 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `LocalUiFactor provides factor,` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `Modifier.width(g.wide).restoreFocus(item.id).favKeys(remove), onLong = remove` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Phone: Settings, Home, Movies: buttons, pills, header buttons and sidebar entries are easy to hit (about a fingertip, 9 to 10 mm). 2. Phone, Home: long press on a channel card: the star appears or goes; long press on a "Continue watching" card: the toast "Removed from Continue watching" shows and the card is gone. 3. Phone, Home favourites row: long press on a poster opens the move menu. 4. A short tap on each card still opens it. 5. Movies filter pills and a dropdown list: rows are tappable without hitting the neighbour. 6. Fire TV: Home, Settings and Movies look exactly as before; long OK on a card still toggles the favourite, Menu opens the move menu.
-- Status: not device tested. JVM test `SizeClassLogicTest` 9/9 run with kotlinc 2.0.21. The near-miss tap help (`minimumTouchTargetSize`) is unverified. Known side effect until T-224d: the taller sidebar entries make the sidebar overflow on a phone sooner (it has no scroll yet, audit H2).
+- Status: not device tested. JVM test `SizeClassLogicTest` 9/9 run with kotlinc 2.0.21. The near-miss tap help (`minimumTouchTargetSize`) is unverified. The sidebar overflow this caused on a phone is fixed in T-224d (B-230).
+
+
+### B-230 Touch: Home shell without the calm trailer, scrolling sidebar and tabs, short Back path (T-224d)
+
+- Expected: on a phone or tablet (not on TV) 1. the home trailer never starts the "calm" mode: rows, info and sidebar stay visible and a tap opens a title (audit H1); 2. the sidebar entries scroll by swipe, so "Settings" at the bottom is reachable, and the "Phone search" entry is not shown (audit H2); 3. the header tabs scroll sideways when they do not fit, so the last tab can be tapped (M24); 4. "Show all" next to a row title is at least 48 real dp high (M13), and the round arrow at the right edge of a home row is not drawn on touch (M14); 5. Back on Movies or Series goes to Home in one step, Back on Home shows "Press Back again to quit" once (if "Confirm exit" is on) and the second Back within 2.5 s leaves; no focus ring walks through tabs and sidebar (G5). TV and Fire TV: unchanged (calm trailer after 3 s, Back walks the focus up to the sidebar first, Phone search entry at the bottom of the sidebar).
+- Marker: `fun calmWanted(trailerVisible: Boolean, previewShown: Boolean, hidden: Boolean, touch: Boolean = false): Boolean =` in `app/src/main/java/com/ipvio/stream/BillboardLogic.kt`
+- Marker: `fun backStep(tab: Int, confirmExit: Boolean, msSinceLastBack: Long): BackStep = when {` in `app/src/main/java/com/ipvio/stream/HomeTouchLogic.kt`
+- Marker: `HomeTouchLogic.backStep(tab, General.confirmExit, now - lastBack)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (!touch) PhoneSearchItem(true, Modifier, horizontal = true)` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `(if (touch) Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `if (isTouch()) Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Phone, Home with the trailer on: wait 10 s, nothing fades out; tap a row title: it opens. 2. Sidebar (left): swipe up and down; "Settings" is reachable and opens; there is no "Phone search" entry. 3. Settings > Menu: show all entries, the sidebar still scrolls to the last one. 4. Movies: with several header tabs and the playlist pill, swipe the tab row sideways: the last tab opens when tapped. 5. Tap "Show all" on a row title: it opens; no round arrow at the right edge of a row. 6. Movies, Back gesture: Home. Home, Back: the notice "Press Back again to quit", second Back within 2.5 s: app closes (with "Confirm exit" off: closes at once). 7. Fire TV: trailer fades out after 3 s, Back walks up to the sidebar, "Phone search" is at the bottom of the sidebar.
+- Status: not device tested. JVM tests `HomeTouchLogicTest` (6) and `BillboardLogicTest` (21) 27/27 run with kotlinc 2.0.21. Row sizes of sidebar and header buttons come from B-227 (T-224a).
