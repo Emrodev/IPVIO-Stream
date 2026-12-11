@@ -93,7 +93,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 
 | Feature | Code anchor | Code present | Device tested | Notes |
 |---|---|---|---|---|
-| UI languages | `I18nCore.kt`, `Dict*.kt` | yes | unknown | 12 codes: de, en, tr, bs, hr, sr, es, fr, it, nl, ar, pl. Arabic with right-to-left layout (T-029) |
+| UI languages | `I18nCore.kt`, `Dict*.kt` | yes | unknown | 16 codes: de, en, tr, bs, hr, sr, es, fr, it, nl, ar, pl, zh, pt, he, uk. Arabic with right-to-left layout (T-029) |
 
 ## Removed or not in the repository
 

@@ -81,7 +81,7 @@ Logical building blocks, derived from the audit's feature table. The package is 
 | Local data | `Store.kt`, `Profiles.kt`, `Backup.kt`, `Secrets.kt`, `Parental.kt`, `ParentalLogic.kt` |
 | Network and security | `Net.kt`, `TlsFallback.kt` |
 | Updates | `AppUpdate.kt`, `Round17Logic.kt` (contains `UpdateLogic`), `Updater.kt` |
-| Languages | `Lang.kt`, `I18nCore.kt` (10 languages), dictionaries `Dict*` |
+| Languages | `Lang.kt`, `I18nCore.kt` (16 languages), dictionaries `Dict*` |
 
 TODO: call directions between blocks are not verified. The audit gives no call graph.
 
