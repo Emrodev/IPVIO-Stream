@@ -128,16 +128,36 @@ Suggested order: #329 (after the B number is fixed), then #332, then T-227e and 
 5. Two different films with the same name and no TMDB id stay two cards.
 6. M3U playlist: after the background matching (Settings > Diagnostics shows the phase) the duplicates merge.
 
-## 7. Open questions for the maintainer
+## 7. Decisions (11 Dec 2026)
 
-- Q1: How exactly are the names written in the playlist (raw name and category), e.g. "The Godfather DE", "DE - Der Pate",
-  "Der Pate (1972)"? Which playlist type (Xtream, M3U, Stalker) and roughly how many movies and series?
-- Q2: Where do you see the duplicates: Home rows, "All movies", a provider category, search, the Movies/Series screen?
-- Q3: Option A or B for wrong matches?
-- Q4: Should titles whose cache holds a miss or a non-exact hit be matched again once (more TMDB requests after the
-  update), or only when they are opened?
-- Q5: Database mode (T-227f) in this task, or later?
+The maintainer asked the assistant to decide and to run each subtask in its own session (Sonnet, medium effort).
+
+- Q1 (name format): not known, so both forms are covered: tags that are already removed ("DE - …", "[DE]") and the bare
+  end code ("… DE", T-227e).
+- Q2 (where): everywhere T-099 already merges (Home rows, "Popular", genres, Top lists, "All", categories, search,
+  Movies/Series screens), memory mode first.
+- Q3 (wrong matches): **option B**, the `exact` flag in the metadata cache. Additive JSON field, old app versions ignore it,
+  no user data lost. Implemented in T-227g after #329 is merged, because #329 changes the same code in `Meta.kt`.
+- Q4 (re-match): no extra wave of requests. Old entries count as not exact until the title is matched again: when its
+  detail page is opened (the existing match check in `extended()`), or by the rolling refresh of T-226 (#332), whose
+  details answer has `title` and `original_title` to compute the flag without an extra request.
+- Q5 (database mode): later, T-227f after a, b and g are device tested.
+
+### Subtasks as decided
+
+| ID | Content | Depends on | Register / TESTING |
+|---|---|---|---|
+| T-227a | Identity key and merge in memory mode (`TitleKeyLogic`, `LangMergeLogic`, `LangVersions`). Merges by the **provider** TMDB id only; the cached id goes through one function `trustedCachedId(...)` that returns 0 until T-227g. | – | B-240, T64 |
+| T-227d | Series TMDB id from Xtream `get_series` | – | B-241, T65 |
+| T-227e | Bare end code removed for the TMDB search only (`MatchLogic.searchTitle`) | – | B-242, T66 |
+| T-227b | Detail page lists versions under another name | T-227a merged | next free then |
+| T-227g | Option B: `exact` flag in the metadata cache, `trustedCachedId` uses it, Home / search / `LangVersions` rebuilt when new ids arrive (former T-227c) | #329 and T-227a merged | next free then |
+| T-227f | Database mode | a, b, g device tested | next free then |
+
+T-227c is folded into T-227g (without trusted cached ids there is nothing to rebuild for).
+a, d and e touch different files and run in parallel; each branch starts from this branch (it holds this plan) and
+expects trivial conflicts in CHANGELOG, register, TESTING and WORK_STATE with the others.
 
 ## 8. Status
 
-Analysis and plan written. Not implemented. No checks run (docs only).
+Analysis, plan and decisions written. T-227a, T-227d and T-227e started in their own sessions (11 Dec 2026). b, g, f wait for their dependencies. No checks run here (docs only).

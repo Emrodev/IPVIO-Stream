@@ -5,7 +5,9 @@
 - Done: `docs/tasks/T-227-merge-titles-across-names.md` (what T-099 and T-076 already merge, six causes, merge by TMDB identity key, subtasks T-227a to T-227f, wrong-match options A/B, limits, tests, device steps, questions Q1 to Q5).
 - Key facts: the TMDB merge (T-076) only runs in the category preview and "Top rated"; series get no provider TMDB id; a bare end code ("… DE") is not removed for the TMDB search; `Models.clean` must not change (series ids `s_` + cleaned title).
 - Checks: none (docs only). Not run: Gradle, device.
-- Next: maintainer answers Q1 to Q5 and approves; merge #329 (new B number) and #332 first, then T-227e + T-227a. Next free: T-228, B-240, TESTING T64.
+- Decided (maintainer delegated, section 7 of the task file): option B (`exact` flag, T-227g after #329), no re-match wave, database mode later. T-227c folded into T-227g.
+- Started in own sessions (Sonnet, medium): T-227a (B-240, T64), T-227d (B-241, T65), T-227e (B-242, T66). Waiting: T-227b (after a), T-227g (after #329 and a), T-227f (after device test).
+- Next free: T-228, B-243, TESTING T67.
 
 ## UPDATE 2026-12-11 - T-224m Player V8 and V11 on touch (branch claude/t-224m-player-v8-v11)
 
