@@ -98,6 +98,7 @@ Automatic checks:
 | T66 | Bare end code in the TMDB search (T-227e): `MatchLogicTest` (4 new, 12 in all): "The Godfather DE", "Der Pate DE", "Dark EN", "Money Heist ES", "Mission: Impossible IT" lose the code; "Among Us", "AMONG US", "Kill Bill Vol 2", year endings, a single "DE", lower case, unknown codes and "[DE]" stay; `sameTitle` and `pick` find the exact hit. Run with kotlinc 2.0.21 (Gradle not run). Device steps: B-242 |
 | T54 | Home shell on touch (T-224d): Back steps (Movies/Series to Home, Home warns once then quits within 2.5 s, quits at once without confirm exit, at most two gestures), calm trailer never on touch and unchanged on TV | exists (`HomeTouchLogicTest`, `BillboardLogicTest`); 27/27 run with kotlinc 2.0.21, not yet with Gradle |
 | T53 | First start on touch (T-224c): no extra density on any class, "Cancel" / "Back" buttons and scrolling loading column and choice header on touch only (TV unchanged) | exists (`FirstStartTouchLogicTest`); 4/4 run with kotlinc 2.0.21, not yet with Gradle |
+| T51 | Genre detection (T-225): which titles a pass works on (new, without country), "not found" is not searched again, an unchanged list has nothing to do, the counts line | exists (`ClassifierLogicTest`); run with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
