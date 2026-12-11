@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -231,6 +232,7 @@ internal fun FRow(
             .onFocusChanged { f = it.isFocused }
             .then(if (req != null) Modifier.trackFocus(req) else Modifier.trackFocus())
             .combinedClickable(onClick = onClick, onLongClick = onLong)
+            .heightIn(min = touchMin())   // T-224k (T5): 48 real dp on touch, 0 on TV
             .padding(horizontal = dpx(12), vertical = dpx(8)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(12)), content = content
     )

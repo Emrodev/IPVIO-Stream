@@ -1,6 +1,8 @@
 package com.ipvio.stream
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -846,10 +848,16 @@ internal fun HubNewsRow(leagues: List<SportData.League>) {
                 Modifier.fillMaxWidth(0.6f).clip(RoundedCornerShape(DS.RadiusM)).background(Bg).border(1.dp, Tok.Line, RoundedCornerShape(DS.RadiusM)).padding(dpx(20)),
                 verticalArrangement = Arrangement.spacedBy(dpx(12))
             ) {
-                if (a.image != null) AsyncImage(a.image, null, Modifier.fillMaxWidth().height(dpx(240)).clip(RoundedCornerShape(DS.RadiusS)), contentScale = ContentScale.Crop)
-                Text(raw = true, text = a.league, color = Accent2, fontSize = spx(15), fontWeight = FontWeight.Bold)
-                Text(raw = true, text = a.headline, color = Tok.TextHi, fontSize = spx(24), fontWeight = FontWeight.ExtraBold)
-                if (a.text.isNotBlank()) Text(raw = true, text = a.text, color = Tok.TextMid, fontSize = spx(17))
+                val body: @Composable ColumnScope.() -> Unit = {
+                    if (a.image != null) AsyncImage(a.image, null, Modifier.fillMaxWidth().height(dpx(240)).clip(RoundedCornerShape(DS.RadiusS)), contentScale = ContentScale.Crop)
+                    Text(raw = true, text = a.league, color = Accent2, fontSize = spx(15), fontWeight = FontWeight.Bold)
+                    Text(raw = true, text = a.headline, color = Tok.TextHi, fontSize = spx(24), fontWeight = FontWeight.ExtraBold)
+                    if (a.text.isNotBlank()) Text(raw = true, text = a.text, color = Tok.TextMid, fontSize = spx(17))
+                }
+                // T-224k (T4): on touch the text scrolls and "Close" stays below it; TV keeps the column as it was
+                if (SportTouchLogic.newsScrolls(isTouch())) {
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(dpx(12))) { body() }
+                } else body()
                 PillButton("Schließen", Modifier.focusRequester(first)) { open = null }
             }
         }
