@@ -83,6 +83,14 @@ AddPlaylistScreen, ArchivePage, Billboard, Boomer, BrowseScreen, CastUi, Categor
 - **D2 Tablet:** the same rules apply to tablets. Fixes are guarded by `isTouch` (phone and tablet), TV unchanged.
 - **D3 Device check:** once, after all main-flow subtasks are done (maintainer, 11 Dec 2026). Each subtask still lists its short landscape test steps; the maintainer runs them together at the end of the main flow.
 
+- **Plan approved (maintainer, 11 Dec 2026):** subtasks T-224a to T-224l as in `docs/quality/mobile-audit-2026-12.md` section 13, including the player subtask T-224h (protected area approved within that scope). Each subtask runs in its own session (Sonnet or Opus, effort at most medium).
+- **D4 System bars:** immersive mode on phone and tablet (bars come back with a swipe).
+- **D5 Home calm trailer on touch:** off.
+- **D6 Detail trailer autoplay on touch:** off.
+- **D7 Live TV:** one tap starts the channel (unchanged).
+- **D8 Donate links:** a tap opens the existing link in the browser on touch.
+- **D9 Search on touch:** system keyboard by default; the app keyboard stays the TV default.
+
 ## Documentation
 
 `docs/quality/mobile-audit-2026-12.md` (new), `docs/BEHAVIOUR-REGISTER.md`, `docs/DESIGN.md` (touch rules section if one is added), `docs/TESTING.md`, `docs/FEATURES.md` (phone support), `CHANGELOG.md`, `docs/tasks/WORK_STATE.md`.
@@ -95,4 +103,4 @@ Phase 1 (11 Dec 2026): audit written to `docs/quality/mobile-audit-2026-12.md` (
 
 Needs maintainer approval before implementation (player is a protected area; visible effect for phone users).
 
-Phase 1 done (11 Dec 2026). Phase 2 waits for the maintainer's approval of the plan (audit sections 12 to 14).
+Phase 1 done (11 Dec 2026). Plan and D4 to D9 approved (11 Dec 2026); phase 2 starts with T-224a.

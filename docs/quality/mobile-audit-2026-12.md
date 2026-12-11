@@ -250,7 +250,7 @@ Every subtask: TV path unchanged (`isTouch` guard), register entry, `behaviour-c
 
 Dependencies: T-224a before every other subtask (shared sizes and long press). T-224h needs its own plan and approval. T-224c to T-224i are the main flow; the device check (D3) follows T-224i plus the setup part of T-224j.
 
-## 14. Decisions needed from the maintainer
+## 14. Decisions (answered by the maintainer on 11 Dec 2026: all as recommended, D8 = tap opens the link, player plan approved)
 
 - **D4 System bars:** immersive mode on phone and tablet (recommended) or keep the bars and pad the content.
 - **D5 Home calm trailer on touch:** off (recommended) or keep with tap-to-wake.

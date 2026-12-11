@@ -4,7 +4,7 @@
 - Done: `docs/quality/mobile-audit-2026-12.md` (every screen; global G1-G7, sections per screen group, priority list, subtasks T-224a to T-224l, decisions D4 to D9, device checklist). Read only; five search sweeps, findings checked by the main agent.
 - Key facts: phone draws at uiFactor 0.72, so "48 dp" is about 35 real dp; no inset handling with targetSdk 37; long OK / Menu have no touch path; blockers H1 (Home calm trailer), M1 (database paging follows focus), V1/V2 (player: no channel list / guide by touch), V9 (guide category tap).
 - Checks: none (docs only). Not run: Gradle, device.
-- Next: maintainer approves the plan and answers D4 to D9; then T-224a. Player (T-224h) needs its own approval.
+- Maintainer approved the plan, D4 to D9 (as recommended, D8 = tap opens the link) and the player subtask. One session per subtask (Sonnet or Opus, effort at most medium). Order: T-224a first (shared helpers), T-224b in parallel; T-224c to T-224l start after T-224a is merged into `dev`.
 - Next free: T-225, B-220, TESTING T50.
 
 ## HANDOFF 2026-12-11 - T-224 phone usability audit (planned, not started)
