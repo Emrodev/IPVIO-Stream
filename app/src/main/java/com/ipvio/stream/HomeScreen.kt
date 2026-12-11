@@ -648,6 +648,7 @@ fun HomeScreen(
     }
 
     var inSidebar by remember { mutableStateOf(false) }
+    val touch = isTouch()   // T-224d: no calm trailer, a short Back path and a scrolling sidebar on tablet and phone (TV unchanged)
     // App start: focus on "Watch now" instead of the sidebar. The top picture appears only once playlist and info are loaded
     // (can take a few seconds); so it retries for up to 15 s, and the marker is set only on success.
     // After 3 s only while focus is still in the sidebar (if the user has already chosen, nothing is stolen).
@@ -672,6 +673,15 @@ fun HomeScreen(
     // T-069b: no Back handling while hidden under a page (the page handles Back)
     BackHandler(enabled = !hidden && !inSidebar && all.isNotEmpty()) {
         val now = System.currentTimeMillis()
+        if (touch) {
+            // T-224d (G5): nothing is focused on touch, so Back must not walk the focus; at most two steps to leave
+            when (HomeTouchLogic.backStep(tab, General.confirmExit, now - lastBack)) {
+                HomeTouchLogic.BackStep.GO_HOME -> onTab(0)
+                HomeTouchLogic.BackStep.QUIT -> exitApp()
+                HomeTouchLogic.BackStep.WARN -> { lastBack = now; AppToast.show(ctx, Lang.tr("Noch einmal Zurück drücken zum Beenden")) }
+            }
+            return@BackHandler
+        }
         if (tab == 0 && General.confirmExit && now - lastBack < 2500) exitApp()
         // Round 17: Back goes up exactly one level – further down the home screen first up to "Watch now",
         // only from there into the sidebar (like in Movies/Series)
@@ -686,7 +696,7 @@ fun HomeScreen(
         else runCatching { sideFocus.requestFocus() }
     }
     // Movies/series: Back from the rows leads first to the tabs at the top, from there into the sidebar
-    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isVod && all.isNotEmpty()) {
+    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isVod && all.isNotEmpty() && !touch) {
         scope.launch {
             runCatching { states[tab].scrollToItem(0) }
             repeat(8) {
@@ -769,7 +779,7 @@ fun HomeScreen(
     val calmAnim = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         snapshotFlow {
-            (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
+            (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow, touch) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
         }.collectLatest { (wanted, _) ->
             Billboard.calm = false
             if (wanted) { delay(BillboardLogic.CALM_IDLE_MS); Billboard.calmSel = BillboardLogic.CALM_PLAY; Billboard.calm = true }
@@ -789,7 +799,7 @@ fun HomeScreen(
         if (ev.type == KeyEventType.KeyUp) return@onPreviewKeyEvent swallowed.remove(k)
         if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         // T-107: Back while the trailer is on the screen = "Stop trailer" (not "leave to the top of the home screen")
-        if (k == Key.Back && BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hidden) && !Billboard.trailerStopped && Billboard.focused?.kind != Kind.LIVE) {
+        if (k == Key.Back && BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hidden, touch) && !Billboard.trailerStopped && Billboard.focused?.kind != Kind.LIVE) {
             swallowed.add(k); Billboard.trailerStopped = true; Billboard.keyTick++
             return@onPreviewKeyEvent true
         }

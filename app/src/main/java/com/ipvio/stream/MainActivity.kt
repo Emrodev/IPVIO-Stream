@@ -17,7 +17,10 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -60,6 +63,7 @@ class MainActivity : ComponentActivity() {
         LiveSettings.init(this)
         Recorder.attach(this)
         MobilePrefs.apply(this)
+        MobilePrefs.applySystemBars(this)   // T-224b: full screen on phone and tablet (no-op on TV)
         // Fresh start (not just a rotated/recreated screen): "Resume last watched at start" may apply again.
         // The process often lives on after quitting; the marker flag therefore stayed set from the first start and nothing was opened any more.
         if (savedInstanceState == null) General.startupHandled = false
@@ -72,7 +76,11 @@ class MainActivity : ComponentActivity() {
         Coil.setImageLoader(DevicePerf.imageLoader(this))
         ScreenAwake.attach(this)
         intent?.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
-        setContent { App(pick) }
+        // T-224b: on phone and tablet keep content out of the camera cut-out (zero padding when there is none; TV: no padding at all)
+        val touch = SystemBarsLogic.immersive(SizeClassLogic.of(MobilePrefs.isMobile(this), resources.configuration.smallestScreenWidthDp))
+        setContent {
+            Box(if (touch) Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout) else Modifier.fillMaxSize()) { App(pick) }
+        }
         AutoTest.maybeStart(this, intent)   // T-110: test build only, started by the PC script (tools/device-test)
     }
 
@@ -141,7 +149,14 @@ class MainActivity : ComponentActivity() {
         RemoteNav.attach(this)   // T-160: the phone remote's keys go into this window only while it is in front
         // After standby or app switch set the window flag again in case the system dropped it
         ScreenAwake.apply()
+        MobilePrefs.applySystemBars(this)   // T-224b: hide the bars again after an app switch or standby
         PlaylistStore.retryUnreadable(this)   // T-175 (#255): a stored list copy that could not be read at the start
+    }
+
+    /** T-224b: the bars can come back after a dialog, the keyboard or the shade; hide them again when the window has focus. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) MobilePrefs.applySystemBars(this)
     }
 
     override fun onPause() {

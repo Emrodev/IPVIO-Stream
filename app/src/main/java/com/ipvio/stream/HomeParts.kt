@@ -324,6 +324,7 @@ fun RowTitle(
                     }
                     .trackFocus()
                     .clickable(onClick = onAll)
+                    .touchTarget()   // T-224d (M13): 48 real dp on touch, nothing on TV
                     .padding(horizontal = dpx(10), vertical = dpx(4)),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))
             ) {
@@ -687,7 +688,8 @@ fun CardRow(
         }
         }
         // C24: arrow at the row edge while more titles follow to the right (replaces the soft fade)
-        if (state.canScrollForward) Box(
+        // T-224d (M14): not on touch, a circle that looks like a button but cannot be tapped
+        if (state.canScrollForward && !isTouch()) Box(
             Modifier.align(Alignment.CenterEnd).padding(end = dpx(8)).size(dpx(44)).clip(CircleShape).background(DS.Scrim),
             contentAlignment = Alignment.Center
         ) { AppIcon(AIcon.Right, Color.White, size = dpx(22)) }
