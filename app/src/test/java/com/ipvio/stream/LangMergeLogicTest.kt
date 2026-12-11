@@ -122,4 +122,12 @@ class LangMergeLogicTest {
         val none = listOf(W("1", "SERIES|x|2020", "de", 0), W("2", "SERIES|x|2020", "de", 0))
         assertSame(none, mergeW(none, "de"))
     }
+
+    @Test fun normKeyReturnsTheSameInstanceForAPlainKey() {
+        val k = "MOVIE|the godfather|1972"
+        assertSame(k, LangMergeLogic.normKey(k))
+        assertEquals("a b", LangMergeLogic.normKey("a   b"))
+        assertEquals("a b", LangMergeLogic.normKey("a\tb"))
+        assertEquals("a-b", LangMergeLogic.normKey("a\u2013b"))
+    }
 }

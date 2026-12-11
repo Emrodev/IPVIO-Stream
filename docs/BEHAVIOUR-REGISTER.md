@@ -2010,7 +2010,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun <T> grouper(list: List<T>, key: (T) -> String, idKey: (T) -> String?)` in `app/src/main/java/com/ipvio/stream/LangMergeLogic.kt`
 - Marker: `LangMergeLogic.merge(list, { it.mk }, { it.lang }, pref(), ::idKey)` in `app/src/main/java/com/ipvio/stream/LangVersions.kt`
 - Test steps (**not device tested**): 1. Xtream playlist with a film listed twice under two names and the same TMDB id (provider data; check with Settings > Diagnostics or the provider panel): after the playlist is loaded, Home rows, a category and search show one card. 2. With the app language German the German version is shown; with English the English one. 3. Open the card, play: history and "Continue watching" of the other version still resume. 4. Two films with the same name and no TMDB id: both cards stay. 5. An M3U playlist (no provider ids) looks as before. 6. A playlist above the database limit looks as before.
-- Status: not device tested. JVM tests `TitleKeyLogicTest` (6) and `LangMergeLogicTest` (11 new, 19 in all) run with kotlinc 2.0.21 (Gradle not run). Known limit: two different series without an id that share a name, where one language version has an id, are merged into the group of that id.
+- Status: not device tested. JVM tests `TitleKeyLogicTest` (6) and `LangMergeLogicTest` (12 new, 20 in all) run with kotlinc 2.0.21 (Gradle not run). Known limit: two different series without an id that share a name, where one language version has an id, are merged into the group of that id.
 
 ### B-239 Touch: long press in the player channel list, lower TV guide header without picture (T-224m)
 

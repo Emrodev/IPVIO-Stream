@@ -41,9 +41,12 @@ object LangVersions {
         val v = LangMergeLogic.versions(vod, { it.mk }, { it.lang }, ::idKey)
         if (v.isEmpty()) index = v else {
             // T-227a: titles without an id of their own are found by their title key, which points to the group they joined
-            val group = LangMergeLogic.grouper(vod, { it.mk }, ::idKey)
+            val groups = LangMergeLogic.grouper(vod, { it.mk }, ::idKey)
             val m = HashMap(v)
-            for (x in vod) { if (idKey(x) != null) continue; val g = group(x).first; val nk = LangMergeLogic.normKey(x.mk); if (g != nk) v[g]?.let { m[nk] = it } }
+            for ((i, x) in vod.withIndex()) {
+                if (!groups.byId[i] || idKey(x) != null) continue   // only titles that joined an id group without an id of their own
+                v[groups.keys[i]]?.let { m[LangMergeLogic.normKey(x.mk)] = it }
+            }
             index = m
         }
         builtFor = all

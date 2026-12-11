@@ -1,7 +1,8 @@
 ## UPDATE 2026-12-11 - T-227a merge by TMDB identity key, memory mode (branch claude/t-227a-merge-by-tmdb-id)
 
 - Branch from the T-227 plan branch. Done: new `TitleKeyLogic.kt` (provider TMDB key, `trustedCachedId` returns 0 until T-227g), `LangMergeLogic` (`grouper`, optional `idKey` in `merge` and `versions`), `LangVersions` (identity key for merge, others, inLang, langsOf; title-key aliases for id-less versions). `Meta.kt`, `Models.clean`, `Item.mk`, ids, cache and database untouched. Register B-240 (B-012 and B-038 pointers extended), TESTING T64, CHANGELOG, T-227 task file.
-- Checks: `TitleKeyLogicTest` + `LangMergeLogicTest` 25/25 (kotlinc 2.0.21, with a one-line `LangTagLogic` stub); `LangVersions.kt` could not be compiled alone (needs `Item`), read only. behaviour-check, ui-check, protected-check, english-check: see commit message. Not run: Gradle, device (B-240 steps).
+- Checks: `TitleKeyLogicTest` + `LangMergeLogicTest` 26/26 (kotlinc 2.0.21, with a one-line `LangTagLogic` stub); `LangVersions.kt` could not be compiled alone (needs `Item`), read only. behaviour-check, ui-check, protected-check, english-check: see commit message. Not run: Gradle, device (B-240 steps).
+- Speed: normKey without regex, group computed once per call; **not measured on a device**.
 - Open: detail page shows other names only with T-227b; database mode T-227f; cached ids T-227g. Other parallel sessions use B-241/T65 (T-227d) and B-242/T66 (T-227e): expect trivial doc conflicts.
 - Next free: B-243, TESTING T67 (after the parallel sessions).
 
