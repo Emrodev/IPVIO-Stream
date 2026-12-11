@@ -1,0 +1,130 @@
+# T-225 – The same movie or series under different names is shown once (analysis and plan)
+
+Branch `claude/vibrant-ride-7je3ep`. Status: **analysis and plan, waiting for approval. Nothing implemented.**
+
+Maintainer's request (11 Dec 2026, in German): movies and series still appear several times in the playlist because the
+provider lists them under different names, for example "The Godfather DE" and "Der Pate". The same happens with series.
+They should be merged.
+
+## 1. What already exists
+
+| Task | What it merges | Where | Key |
+|---|---|---|---|
+| T-099 (B-038) | the same title in several languages ("DE - Inception", "EN - Inception") | Home rows, "Popular", genres, Top lists, "All", categories, search, Browse language filter | `Item.mk` = kind + cleaned title + year (`LangMergeLogic.merge`, `LangVersions`) |
+| T-076 (B-012) | the same film under different names ("Der Pate", "The Godfather") | **only** the category grid preview (`CategoriesScreen.kt`), the database category preview (`BrowseDb.kt`, F54) and "Top rated" (`HomeScreen.kt`) | TMDB id: the provider's (`Item.tmdb`, Xtream movies only) or the one in the metadata cache (`MetaRepo.cached(i)?.tmdbId`) |
+| Home / search | the same movie in several qualities (HD, 4K) | Home, search | `mk + "|" + lang` (`PlaylistLogic.firstPerKey`) |
+
+## 2. Why "Der Pate" and "The Godfather DE" still show twice
+
+1. **The TMDB merge (T-076) only runs in three places.** Home rows, "Popular", genres, "All movies", "All series",
+   provider categories on Home, search and the Movies/Series screens merge only by `Item.mk` (title + year). Two different
+   titles never share `mk`, so both cards stay.
+2. **Series have no provider TMDB id.** `XtreamLogic.movieEntry` writes `tmdb="…"`; `XtreamLogic.seriesOf` does not, and
+   the series `Item` built in `Models.kt` (`emit(Item("s_$key", Kind.SERIES, …))`) has `tmdb = 0`. Series can only merge
+   through the metadata cache. B-012 already says "Series are not covered yet".
+3. **M3U and Stalker send no TMDB id.** Only the metadata cache can give one.
+4. **A bare language code at the end of the title is not removed.** `Models.clean` and `MatchLogic.searchTitle` remove
+   "DE - …", "DE | …", "[DE]", "(GER)", but not a bare " DE" at the end. "The Godfather DE" stays the title, its `mk`
+   differs from "The Godfather", and the TMDB search runs for "The Godfather DE" (may find nothing or the wrong film).
+   `LangTagLogic.detectTagged` also does not read the bare end code, so the language comes from the category or is "?".
+   (Unverified whether the maintainer's playlist really writes the code like this; see question Q1.)
+5. **The metadata cache only fills in the background** (`Store.kt`, the "Metadaten" pass): it needs metadata on, a
+   playlist of at most 60,000 movies and series (`MAX_TITLES`), and time. Before a title is matched, there is no id to
+   merge by.
+6. **Database mode** (large playlists, `CatalogDb`/`BrowseDb`/`HomeDb`): Home rows and lists are computed from the
+   `merge_key` column (title + year) and the `dup`/`mkid` flags written when the playlist is stored. The TMDB id of the
+   provider is in the `tmdb` column; the cached TMDB ids are not in the database.
+
+## 3. Goal
+
+A movie or series that the provider lists under different names is one card wherever T-099 already merges languages
+(Home rows, "Popular", genres, Top lists, "All", categories, search, Movies/Series screens), in the app language when that
+version exists. The other names / languages stay reachable on the detail page ("Source" for movies, "Language" for
+series), exactly like T-099. Every version keeps its id: history, progress, "My list", downloads and stored choices keep
+working.
+
+## 4. Plan
+
+### Merge key (new, pure logic)
+
+`TitleKeyLogic.identity(kind, providerTmdb, cachedTmdb, cachedOk, mk)`:
+
+1. provider TMDB id → `movie:238` / `tv:1396` (exact, no network);
+2. otherwise the cached TMDB id, **only when the match is trusted** (see "Wrong matches" below);
+3. otherwise `mk` (title + year) as today.
+
+### Subtasks
+
+| ID | Change | Files | Risk |
+|---|---|---|---|
+| T-225a | Merge by identity key in memory mode: `LangMergeLogic.merge` gets a second key; entries with the same TMDB key collapse to one (preferred language, then first in playlist order), entries with only `mk` keep today's rule (two series with the same name in one language stay apart, T-067). `LangVersions.build` indexes by identity key too, so `others`, `inLang`, `langsOf` find versions with another title. Call sites unchanged (`LangVersions.merge`). | `LangMergeLogic.kt`, `LangVersions.kt`, new `TitleKeyLogic.kt` + tests | medium: false merges (see below) |
+| T-225b | Detail page: "Source" (movies) and "Language" (series) list versions under another name. When two versions share a language, the label shows the other title ("Deutsch · Der Pate · FHD"). | `Playback.kt` (`Sources.withLanguages`), `MovieSourcesLogic.kt`, `DetailScreen.kt` | low; saved source choice may fall back to "Automatic" once (same as T-099) |
+| T-225c | Rebuild of Home when new TMDB ids arrive: the background pass already raises `version`; check that Home and search re-merge then and that `LangVersions` is rebuilt (today it is built once per list object). | `MainActivity.kt`, `HomeScreen.kt`, `LangVersions.kt` | low; cost of a rebuild with 60,000 titles (measure on device) |
+| T-225d | Series TMDB id from Xtream: read `tmdb` / `tmdb_id` from `get_series` (unverified that every panel sends it), write it on the series placeholder line, carry it into the series `Item`. | `XtreamLogic.kt`, `Models.kt` (series emit), tests | medium: parser change in the protected IPTV core (section 5); no cache format change (the `tmdb` field exists since cache version 7) |
+| T-225e | Bare end code for TMDB matching only: `MatchLogic.searchTitle` removes a trailing bare language code ("The Godfather DE" → "The Godfather") when the code is upper case, known (`LangTagLogic.CODES`, today private), the rest of the title is not all upper case ("AMONG US") and the title has more than one word. **`Models.clean` and `Item.mk` stay unchanged**: series ids are `"s_" + key` from the cleaned title, so changing `clean` would lose history, progress and "My list" of those series. Language detection (`detectTagged`) stays unchanged too, because it would move titles under the shown/hidden language filter. | `MatchLogic.kt` + tests | low; the TMDB cache of these titles keeps its old (wrong or missing) result until it is matched again (see Q4) |
+| T-225f | Database mode: apply the identity key to the rows and pages read from the database (provider `tmdb` column + cached ids), the way F54 already does for the category preview (`BrowseDbLogic.firstPerKey`). Counts ("123 movies") may still count both versions. | `HomeDb.kt`, `HomeDbLogic.kt`, `BrowseDb.kt`, `BrowseDbLogic.kt` | medium-high; separate subtask after a-c are device tested |
+
+Order: T-225e and T-225a first (they fix the reported case in memory mode), then b, c, d; f last.
+Dependencies: b and c need a; f needs a.
+
+### Wrong matches (the main risk)
+
+`MatchLogic.pick` takes the **first TMDB hit** when no hit has the same name. Merging on such an id would hide a
+different film behind another card. Two options:
+
+- **Option A (no format change):** a cached id counts for merging only when the year matches (movies: `Item.year` equals
+  `Meta.year`; series: both versions have the same cached id and the same first-air year, or the title equals the other
+  title after cleaning). Simple, but series without a year rarely merge through the cache.
+- **Option B (recommended):** the metadata cache stores whether the hit had the same name (`MatchLogic.sameTitle`) as a
+  new JSON field `exact`. Only exact or provider ids merge. Old cache entries lack the field and count as not exact until
+  they are matched again. This is an additive change of a cache file format (section 6: needs approval); no user data is
+  lost, an old app version ignores the field.
+
+### What does not change
+
+- No stored data, no SharedPreferences key, no backup key. Item ids, series ids, history, progress, "My list",
+  downloads stay as they are.
+- `Models.clean`, `Item.mk`, `merge_key` in the database, language detection.
+- Provider categories of one language ("EN | Action") keep their titles (merging happens inside each category, as T-099).
+- Live TV is not touched.
+
+### Limits (to state honestly in CHANGELOG and release notes)
+
+- Titles merge only when the provider sends a TMDB id or the metadata matching found the title. Without metadata
+  (switched off, playlist over 60,000 movies and series, or no TMDB hit) different names stay separate.
+- Right after a playlist load the cards may still show twice until the background matching reaches them.
+
+## 5. Tests
+
+- JVM: `TitleKeyLogicTest` (provider id wins, cached id only when trusted, `mk` fallback, movie and series keys
+  separate), extended `LangMergeLogicTest` ("Der Pate" de + "The Godfather" en → one card in the app language; same
+  language, same TMDB id → one; same name, same language, no id → both stay), `MatchLogicTest` for the end code ("The
+  Godfather DE" → "The Godfather"; "Among Us", "AMONG US" and single-word titles unchanged), `XtreamLogicTest` for the series
+  `tmdb` attribute.
+- Register: B-012 and B-038 extended or a new entry B-240; TESTING T64.
+- Device (maintainer): steps below.
+
+## 6. Device test steps (draft)
+
+1. App language German, Xtream playlist with "Der Pate" (DE) and "The Godfather" (EN). Home > Movies: one card, German.
+   Search "pate" and "godfather": one hit each time, the same card.
+2. Open it: "Source" lists the German and the English version. Play each: the chosen one plays.
+3. A series under two names (e.g. "Haus des Geldes" / "Money Heist"): one card; detail page "Language" opens the other one;
+   Back returns.
+4. Continue watching and history of a version watched before: still there and resumes.
+5. Two different films with the same name and no TMDB id stay two cards.
+6. M3U playlist: after the background matching (Settings > Diagnostics shows the phase) the duplicates merge.
+
+## 7. Open questions for the maintainer
+
+- Q1: How exactly are the names written in the playlist (raw name and category), e.g. "The Godfather DE", "DE - Der Pate",
+  "Der Pate (1972)"? Which playlist type (Xtream, M3U, Stalker) and roughly how many movies and series?
+- Q2: Where do you see the duplicates: Home rows, "All movies", a provider category, search, the Movies/Series screen?
+- Q3: Option A or B for wrong matches?
+- Q4: Should titles whose cache holds a miss or a non-exact hit be matched again once (more TMDB requests after the
+  update), or only when they are opened?
+- Q5: Database mode (T-225f) in this task, or later?
+
+## 8. Status
+
+Analysis and plan written. Not implemented. No checks run (docs only).

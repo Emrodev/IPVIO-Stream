@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-225 merge titles under different names: analysis and plan (branch claude/vibrant-ride-7je3ep)
+
+- Request: "Der Pate" and "The Godfather DE" (and series under two names) still show as two cards. Docs only, nothing implemented.
+- Done: `docs/tasks/T-225-merge-titles-across-names.md` (what T-099 and T-076 already merge, six causes, merge by TMDB identity key, subtasks T-225a to T-225f, wrong-match options A/B, limits, tests, device steps, questions Q1 to Q5).
+- Key facts: the TMDB merge (T-076) only runs in the category preview and "Top rated"; series get no provider TMDB id; a bare end code ("… DE") is not removed for the TMDB search; `Models.clean` must not change (series ids `s_` + cleaned title).
+- Checks: none (docs only). Not run: Gradle, device.
+- Next: maintainer answers Q1 to Q5 and approves; then T-225e + T-225a. Next free: T-226, B-240, TESTING T64.
+
 ## UPDATE 2026-12-11 - T-224m Player V8 and V11 on touch (branch claude/t-224m-player-v8-v11)
 
 - Branch from `origin/dev` (all T-224 PRs #318 to #328 and #330 merged). Protected area (player), scope of the approved T-224h plan (audit V1 to V11). `PlayerScreen.kt` not changed.
