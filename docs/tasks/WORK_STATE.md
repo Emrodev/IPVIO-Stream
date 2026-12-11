@@ -1,3 +1,21 @@
+## UPDATE 2026-12-11 - T-224 phase 1 done (mobile audit), waiting for approval
+
+- Branch `claude/awesome-heisenberg-ch9w3w`. D3 decided: device check once after the main-flow subtasks.
+- Done: `docs/quality/mobile-audit-2026-12.md` (every screen; global G1-G7, sections per screen group, priority list, subtasks T-224a to T-224l, decisions D4 to D9, device checklist). Read only; five search sweeps, findings checked by the main agent.
+- Key facts: phone draws at uiFactor 0.72, so "48 dp" is about 35 real dp; no inset handling with targetSdk 37; long OK / Menu have no touch path; blockers H1 (Home calm trailer), M1 (database paging follows focus), V1/V2 (player: no channel list / guide by touch), V9 (guide category tap).
+- Checks: none (docs only). Not run: Gradle, device.
+- Maintainer approved the plan, D4 to D9 (as recommended, D8 = tap opens the link) and the player subtask. One session per subtask (Sonnet or Opus, effort at most medium). Order: T-224a first (shared helpers), T-224b in parallel; T-224c to T-224l start after T-224a is merged into `dev`.
+- Next free: T-225, B-220, TESTING T50.
+
+## HANDOFF 2026-12-11 - T-224 phone usability audit (planned, not started)
+
+**Branch:** `claude/awesome-heisenberg-ch9w3w`, from `dev` at 04bf414 (after PR #317). Only docs changed.
+**Maintainer decision:** the phone version is now a target (replaces the T-146 "best effort" rule): the main features must work and every element must be visible and usable by touch. Thorough audit of every screen, TV behaviour unchanged.
+**Next step (new chat):** read `docs/tasks/T-224-phone-usability-audit.md`, D1 (landscape only) and D2 (tablet too) are decided, ask D3, then phase 1 (read-only audit) into `docs/quality/mobile-audit-2026-12.md` with subtasks T-224a ff. Fixes only after approval.
+**Checks:** none run (docs only).
+**Next free:** T-225, B-221, TESTING T50.
+
+
 ## UPDATE 2026-12-10 - T-222 review follow-ups (PR #311)
 
 - Done on `claude/player-optimisation`: hint of "Live TV: other quality on stutter" says the better quality returns after a channel switch (15 languages, D14); PiP and split on tier 0 fill their 4-second minimum before the 6 MB limit (`PreviewBufferLogic.secondStreamTimeFirst`, D15); CHANGELOG says "built and unit-tested in CI". Register B-222 and B-226, `docs/PLAYER.md`, translation queue updated.
@@ -28,6 +46,7 @@
 
 - Task file `docs/tasks/T-222-player-optimisation.md` (analysis, findings F1 to F9, phases 1 to 3, settings, decisions D1 to D10). Branch `claude/player-optimisation` from `dev`. Approved in advance by the maintainer (scheduled run).
 - Next: phase 1 (retry guard, live chip scope, progress tick, preview buffers), then phase 2 (settings). Next free: T-223, B-220, TESTING T49.
+
 ## UPDATE 2026-12-11 - T-223 translation gaps (14 languages, branch claude/youthful-ritchie-n8uewk)
 
 - Done: `DictT223.kt` (14 column blocks, about 4,500 rows for the gap languages only), `loadT223Texts()` called last in `Lang.kt`, `DictT223Test` (5/5 run with the Gradle-bundled Kotlin 2.0.21 against a compile-only stub of `I18nCore`), CHANGELOG entry, `docs/tasks/T-223-translation-gaps.md`.
