@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-224i Search on touch (branch claude/t-224i-search)
+
+- Branch from `claude/t-224h-player` (PR #325; #318 to #325 all open, `origin/dev` already contained): **merge only after #325 (and with it #324, #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register and TESTING with the other open T-224 PRs (this task uses B-235 and T59).
+- Done: device keyboard on touch (D9, setting and key unchanged), scrolling left panel, touch sizes (suggestions, chips, links, clear X, hero buttons), long press removes a last search (M18), Back leaves at once (M20), guide search dialog fits the screen with a "Close" pill, "Show all" last-searches dialog fits. New `SearchTouchLogic.kt`, `SearchTouchLogicTest.kt`; no new text. Register B-235, TESTING T59, CHANGELOG, audit marked, task file `docs/tasks/T-224i-search.md`.
+- Checks: `SearchTouchLogicTest` 4/4 (kotlinc 2.0.21); syntax read of the two Compose files: no syntax error. behaviour-check, ui-check: see commit message. Not run: Gradle, device (B-235 steps).
+- Open: guide search hit list may be covered by the device keyboard (unverified); nothing compiled with Gradle.
+- Next free: B-236, TESTING T60. T-224a to T-224i are the main flow; device check by the maintainer follows (D3). Next subtasks T-224j to T-224l not started.
+
 ## UPDATE 2026-12-11 - T-224h Player on touch (branch claude/t-224h-player)
 
 - Branch from `claude/t-224g-detail` (PR #324; #318 to #324 all open, `origin/dev` already contained): **merge only after #324 (and with it #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register and TESTING with the other open T-224 PRs (this task uses B-234 and T58).
