@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -34,7 +33,7 @@ fun UpdatePromptHost() {
     var status by remember(upd) { mutableStateOf("") }
     var busy by remember(upd) { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(upd) { delay(150); runCatching { focus.requestFocus() } }
+    LaunchedEffect(upd) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { focus.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     Dialog(
         onDismissRequest = { if (!busy) AppUpdate.promptDismissed = true },
         properties = DialogProperties(usePlatformDefaultWidth = false)
