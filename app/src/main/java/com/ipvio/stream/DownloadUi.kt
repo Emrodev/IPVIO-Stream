@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.delay
@@ -306,6 +307,8 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         var openKey by remember { mutableStateOf<String?>(null) }
         val groups = DownloadGroupLogic.group(rows) { it.title }
         val open = openKey?.let { k -> groups.firstOrNull { it.first == k } }
+        // T-224l (B4): on touch Back closes an opened series first (TV keeps today's Back)
+        BackHandler(enabled = RestTouchLogic.downloadsBackClosesSeries(isTouch(), open != null)) { openKey = null }
         if (open == null) {
             groups.forEach { (key, list) ->
                 if (DownloadGroupLogic.seriesName(list.first().title) != null) {
