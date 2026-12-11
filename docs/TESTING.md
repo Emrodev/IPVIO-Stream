@@ -83,6 +83,7 @@ Automatic checks:
 | T59 | Search on touch (T-224i): `SearchTouchLogicTest` (4): the device keyboard is always used on touch and follows the setting on TV, Back leaves at once only on touch, the scrolling panel and the full-screen guide dialog are touch only. Run with kotlinc 2.0.21 (Gradle not run). Device steps: B-235 |
 | T60 | Settings on touch (T-224j): `SettingsTouchLogicTest` (6): edge calibration and colour keys are TV only, pill rows wrap and the downloads title fills the row on touch only, every TV hint stays unchanged, touch hints name no key and have a touch twin. `DictT224jTest` (4): five touch hints in 16 languages, keys equal the code texts. Run with kotlinc 2.0.21 (Gradle not run). Device steps: B-236 |
 | T61 | Sports hub on touch (T-224k): `SportTouchLogicTest` (3): the alert tap jumps only on touch with a channel, the hint keeps the TV text and says "Tap" on touch, action row and news dialog scroll on touch only. `DictT224kTest` (4): the touch hint in 16 languages, key equals the code text. Run with kotlinc 2.0.21 (Gradle not run). Device steps: B-237 |
+| T62 | Rest on touch (T-224l): `RestTouchLogicTest` (7): archive tap and long press, simple mode overlay and preview, layout preview, downloads Back, update notes, log box height (TV 380 unchanged), donation link only on touch and https, TV texts unchanged. `DictT224lTest` (4): four new texts in 16 languages, keys equal the code texts. Run with kotlinc 2.0.21 (Gradle not run). Device steps: B-238 |
 
 Manual checks on a device or Fire TV, for each release:
 
