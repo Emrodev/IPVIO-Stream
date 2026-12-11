@@ -4,13 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-222: the language columns that fill in texts still shown in German or English (pure Kotlin, no Android). */
-class DictT222Test {
+/** T-223: the language columns that fill in texts still shown in German or English (pure Kotlin, no Android). */
+class DictT223Test {
     private fun rows(block: String) = block.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
     private val ph = Regex("""\{#?(\d)\}""")
     private val columns = listOf(
-        DictT222Tr, DictT222Bs, DictT222Hr, DictT222Sr, DictT222Es, DictT222Fr, DictT222It,
-        DictT222Nl, DictT222Ar, DictT222Pl, DictT222Zh, DictT222Pt, DictT222He, DictT222Uk
+        DictT223Tr, DictT223Bs, DictT223Hr, DictT223Sr, DictT223Es, DictT223Fr, DictT223It,
+        DictT223Nl, DictT223Ar, DictT223Pl, DictT223Zh, DictT223Pt, DictT223He, DictT223Uk
     )
 
     @Test fun everyRowHasExactlyTwoNonBlankParts() {
@@ -50,10 +50,10 @@ class DictT222Test {
 
     @Test fun knownTranslationsAreInTheRightColumns() {
         fun text(block: String, key: String) = rows(block).firstOrNull { it[0] == key }?.get(1)
-        assertEquals("Vremenski period", text(DictT222Sr, "Zeitraum"))
-        assertEquals("Populair", text(DictT222Nl, "Im Trend"))
-        assertEquals("Cartões", text(DictT222Pt, "Karten"))
-        assertEquals("Zatrzymaj", text(DictT222Pl, "Stoppen"))
-        assertEquals("Boomer modu", text(DictT222Tr, "Boomer Mode"))
+        assertEquals("Vremenski period", text(DictT223Sr, "Zeitraum"))
+        assertEquals("Populair", text(DictT223Nl, "Im Trend"))
+        assertEquals("Cartões", text(DictT223Pt, "Karten"))
+        assertEquals("Zatrzymaj", text(DictT223Pl, "Stoppen"))
+        assertEquals("Boomer modu", text(DictT223Tr, "Boomer Mode"))
     }
 }

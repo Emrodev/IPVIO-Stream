@@ -1,28 +1,28 @@
 package com.ipvio.stream
 
-// T-222: translations of existing UI texts that were missing or still in German/English in some languages.
+// T-223: translations of existing UI texts that were missing or still in German/English in some languages.
 // Only the language columns are added; the German keys and the rows of the other languages are unchanged.
 // Written by the assistant; not yet checked by native speakers (maintainer review).
 
-/** Registers the language columns of T-222. Called once at app start (see Lang.kt). */
-fun loadT222Texts() {
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("tr"), DictT222Tr)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("bs"), DictT222Bs)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("hr"), DictT222Hr)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("sr"), DictT222Sr)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("es"), DictT222Es)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("fr"), DictT222Fr)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("it"), DictT222It)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT222Nl)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictT222Ar)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictT222Pl)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT222Zh)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT222Pt)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT222He)
-    I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictT222Uk)
+/** Registers the language columns of T-223. Called once at app start (see Lang.kt). */
+fun loadT223Texts() {
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("tr"), DictT223Tr)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("bs"), DictT223Bs)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("hr"), DictT223Hr)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("sr"), DictT223Sr)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("es"), DictT223Es)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("fr"), DictT223Fr)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("it"), DictT223It)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT223Nl)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("ar"), DictT223Ar)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("pl"), DictT223Pl)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT223Zh)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT223Pt)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT223He)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictT223Uk)
 }
 
-val DictT222Tr = """
+val DictT223Tr = """
 Google Drive: Favoriten, Verlauf, Einstellungen und Playlists zwischen Geräten sichern und wiederherstellen (Einstellungen > Speicher)¦Google Drive: favorileri, geçmişi, ayarları ve listeleri cihazlar arasında yedekle ve geri yükle (Ayarlar > Depolama)
 Live TV: Größe der Senderzeilen wählbar (Klein, Normal, Groß)¦Live TV: kanal satırlarının boyutu seçilebilir (Küçük, Normal, Büyük)
 Filter: Kategorien suchen, Änderungen mit „Übernehmen“ auf einmal speichern¦Filtre: kategorilerde ara, değişiklikleri “Uygula” ile tek seferde kaydet
@@ -463,7 +463,7 @@ Stil¦Stil
 Minimal¦Minimal
 """
 
-val DictT222Bs = """
+val DictT223Bs = """
 Google Drive: Favoriten, Verlauf, Einstellungen und Playlists zwischen Geräten sichern und wiederherstellen (Einstellungen > Speicher)¦Google Drive: sigurnosno kopiraj i vrati favorite, historiju, postavke i plejliste među uređajima (Postavke > Pohrana)
 Live TV: Größe der Senderzeilen wählbar (Klein, Normal, Groß)¦Live TV: veličina redova kanala se bira (Mala, Normalna, Velika)
 Filter: Kategorien suchen, Änderungen mit „Übernehmen“ auf einmal speichern¦Filter: pretraga kategorija, promjene se spremaju odjednom pomoću „Primijeni”
@@ -922,7 +922,7 @@ OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb, Rotten Tomatoes)
 Stil¦Stil
 """
 
-val DictT222Hr = """
+val DictT223Hr = """
 Google Drive: Favoriten, Verlauf, Einstellungen und Playlists zwischen Geräten sichern und wiederherstellen (Einstellungen > Speicher)¦Google Drive: sigurnosno kopiraj i vrati favorite, povijest, postavke i popise između uređaja (Postavke > Pohrana)
 Live TV: Größe der Senderzeilen wählbar (Klein, Normal, Groß)¦Live TV: veličina redaka kanala bira se (Mala, Normalna, Velika)
 Filter: Kategorien suchen, Änderungen mit „Übernehmen“ auf einmal speichern¦Filtar: pretraga kategorija, promjene se spremaju odjednom gumbom „Primijeni”
@@ -1380,7 +1380,7 @@ OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb, Rotten Tomatoes)
 Stil¦Stil
 """
 
-val DictT222Sr = """
+val DictT223Sr = """
 Google Drive: Favoriten, Verlauf, Einstellungen und Playlists zwischen Geräten sichern und wiederherstellen (Einstellungen > Speicher)¦Google Drive: pravi rezervne kopije i vraća omiljene, istoriju, podešavanja i plejliste između uređaja (Podešavanja > Skladište)
 Live TV: Größe der Senderzeilen wählbar (Klein, Normal, Groß)¦Live TV: veličina redova kanala bira se (Mala, Normalna, Velika)
 Filter: Kategorien suchen, Änderungen mit „Übernehmen“ auf einmal speichern¦Filter: pretraga kategorija, izmene se čuvaju odjednom dugmetom „Primeni”
@@ -1840,7 +1840,7 @@ OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb, Rotten Tomatoes)
 Stil¦Stil
 """
 
-val DictT222Es = """
+val DictT223Es = """
 Google Drive: Favoriten, Verlauf, Einstellungen und Playlists zwischen Geräten sichern und wiederherstellen (Einstellungen > Speicher)¦Google Drive: copia y restaura favoritos, historial, ajustes y listas entre dispositivos (Ajustes > Almacenamiento)
 Live TV: Größe der Senderzeilen wählbar (Klein, Normal, Groß)¦Live TV: tamaño de las filas de canales a elegir (Pequeño, Normal, Grande)
 Filter: Kategorien suchen, Änderungen mit „Übernehmen“ auf einmal speichern¦Filtro: buscar categorías, guardar todos los cambios a la vez con «Aplicar»
@@ -2296,7 +2296,7 @@ Exportdatei wählen: Letterboxd ZIP oder CSV, MyAnimeList XML. Titel, die in dei
 OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb, Rotten Tomatoes)
 """
 
-val DictT222Fr = """
+val DictT223Fr = """
 Version¦Version
 Google Drive: Favoriten, Verlauf, Einstellungen und Playlists zwischen Geräten sichern und wiederherstellen (Einstellungen > Speicher)¦Google Drive : sauvegarde et restaure favoris, historique, réglages et playlists entre appareils (Réglages > Stockage)
 Live TV: Größe der Senderzeilen wählbar (Klein, Normal, Groß)¦Live TV : taille des lignes de chaînes au choix (Petit, Normal, Grand)
@@ -2759,7 +2759,7 @@ OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb, Rotten Tomatoes)
 Stil¦Style
 """
 
-val DictT222It = """
+val DictT223It = """
 Google Drive: Favoriten, Verlauf, Einstellungen und Playlists zwischen Geräten sichern und wiederherstellen (Einstellungen > Speicher)¦Google Drive: esegue il backup e ripristina preferiti, cronologia, impostazioni e playlist tra dispositivi (Impostazioni > Archiviazione)
 Live TV: Größe der Senderzeilen wählbar (Klein, Normal, Groß)¦Live TV: dimensione delle righe dei canali selezionabile (Piccola, Normale, Grande)
 Filter: Kategorien suchen, Änderungen mit „Übernehmen“ auf einmal speichern¦Filtro: cerca categorie, salva tutte le modifiche in una volta con «Applica»
@@ -3222,7 +3222,7 @@ OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb, Rotten Tomatoes)
 Minimal¦Minimal
 """
 
-val DictT222Nl = """
+val DictT223Nl = """
 Später¦Later
 Google Drive: Favoriten, Verlauf, Einstellungen und Playlists zwischen Geräten sichern und wiederherstellen (Einstellungen > Speicher)¦Google Drive: favorieten, geschiedenis, instellingen en playlists tussen apparaten opslaan en terugzetten (Instellingen > Opslag)
 Live TV: Größe der Senderzeilen wählbar (Klein, Normal, Groß)¦Live TV: grootte van de zenderrijen kiesbaar (Klein, Normaal, Groot)
@@ -3696,7 +3696,7 @@ In Drive¦In Drive
 +1 Woche¦+1 week
 """
 
-val DictT222Ar = """
+val DictT223Ar = """
 Handy: neue Einstellungen über das Zahnrad oben – Playlists, Kategorien sortieren und ausblenden, Jugendschutz, Sprache¦الهاتف: إعدادات جديدة خلف الترس في الأعلى – قوائم التشغيل، ترتيب الفئات وإخفاؤها، الرقابة الأبوية، اللغة
 Handy: neuer Reiter „Sport“ mit den Spielen von heute, deinen Lieblingsteams und „Meine Liste“; Spiele direkt am Fernseher starten¦الهاتف: تبويب جديد “رياضة” بمباريات اليوم وفرقك المفضلة و“قائمتي”؛ ابدأ المباريات مباشرة على التلفاز
 Filme und Serien: Kategorien mit Hoch/Runter verschieben, das Menü bleibt offen, neu „Ans Ende verschieben“¦الأفلام والمسلسلات: نقل الفئات بالأعلى/الأسفل، تبقى القائمة مفتوحة، وخيار جديد “نقل إلى الأسفل”
@@ -3961,7 +3961,7 @@ Exportdatei wählen: Letterboxd ZIP oder CSV, MyAnimeList XML. Titel, die in dei
 OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb، Rotten Tomatoes)
 """
 
-val DictT222Pl = """
+val DictT223Pl = """
 Typ¦Typ
 Menü¦Menü
 Kontur¦Obrys
@@ -3981,7 +3981,7 @@ Wartet auf das Handy …¦Oczekiwanie na telefon …
 OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb, Rotten Tomatoes)
 """
 
-val DictT222Zh = """
+val DictT223Zh = """
 Import & Trakt¦导入与 Trakt
 Die gespeicherten Zugangsdaten konnten nicht gelesen werden. Bitte füge die Playlist erneut hinzu.¦无法读取已保存的登录数据，请重新添加播放列表。
 Player-Tasten (Live TV)¦播放器按钮（直播）
@@ -4118,7 +4118,7 @@ Der Bericht enthält keine Adressen, Benutzernamen oder Passwörter. „Bericht 
 OMDb (IMDb, Rotten Tomatoes)¦OMDb（IMDb、Rotten Tomatoes）
 """
 
-val DictT222Pt = """
+val DictT223Pt = """
 Filme und Serien direkt zu den Kategorien¦Filmes e séries direto para as categorias
 „Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.¦“Filmes” e “Séries” no menu abrem logo as categorias, em vez da página inicial da área. Voltar leva à página inicial da área.
 Was ist neu¦Novidades
@@ -4432,7 +4432,7 @@ Der Bericht enthält keine Adressen, Benutzernamen oder Passwörter. „Bericht 
 OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb, Rotten Tomatoes)
 """
 
-val DictT222He = """
+val DictT223He = """
 Formel 1¦פורמולה 1
 TD¦הפרש
 OTN¦הפסדי הארכה
@@ -4448,7 +4448,7 @@ Wartet auf das Handy …¦ממתין לטלפון …
 OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb, Rotten Tomatoes)
 """
 
-val DictT222Uk = """
+val DictT223Uk = """
 Sp¦І
 S¦В
 U¦Н

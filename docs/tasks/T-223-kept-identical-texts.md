@@ -1,6 +1,6 @@
-# T-222: texts kept as they are (identical word is correct in the language)
+# T-223: texts kept as they are (identical word is correct in the language)
 
-The translation check of T-222 still lists the texts below, because the word in that language is spelled the same as the German or English text. These are not missing translations. Each entry is a word that native speakers use unchanged, a brand or font name, or a language name in its own language. The list is English only; the German keys are in `app/src/main/java/com/ipvio/stream/` (rows of the main dictionary).
+The translation check of T-223 still lists the texts below, because the word in that language is spelled the same as the German or English text. These are not missing translations. Each entry is a word that native speakers use unchanged, a brand or font name, or a language name in its own language. The list is English only; the German keys are in `app/src/main/java/com/ipvio/stream/` (rows of the main dictionary).
 
 Format: English text, then the language codes where the text stays the same.
 

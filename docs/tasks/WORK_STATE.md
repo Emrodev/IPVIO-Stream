@@ -1,9 +1,9 @@
-## UPDATE 2026-12-11 - T-222 translation gaps (14 languages, branch claude/youthful-ritchie-n8uewk)
+## UPDATE 2026-12-11 - T-223 translation gaps (14 languages, branch claude/youthful-ritchie-n8uewk)
 
-- Done: `DictT222.kt` (14 column blocks, about 4,500 rows for the gap languages only), `loadT222Texts()` called last in `Lang.kt`, `DictT222Test` (5/5 run with the Gradle-bundled Kotlin 2.0.21 against a compile-only stub of `I18nCore`), CHANGELOG entry, `docs/tasks/T-222-translation-gaps.md`.
+- Done: `DictT223.kt` (14 column blocks, about 4,500 rows for the gap languages only), `loadT223Texts()` called last in `Lang.kt`, `DictT223Test` (5/5 run with the Gradle-bundled Kotlin 2.0.21 against a compile-only stub of `I18nCore`), CHANGELOG entry, `docs/tasks/T-223-translation-gaps.md`.
 - Checks: behaviour-check 514 markers, 0 missing; protected-check no change. Not run: Gradle, Lang.kt compile, device.
 - Open: native review of the drafts (ar, he, zh, uk first); homographs such as "Film", "Serie", "Trailer", "Sport" left as they are; the device test steps are in the task file.
-- Next free: T-223, B-221, TESTING T50.
+- Next free: T-224, B-221, TESTING T50 (T-221 and T-222 are used by open PRs #310 and #316).
 
 ## UPDATE 2026-12-10 - T-218 to T-220 (settings tabs, phone API keys, banner shade)
 
