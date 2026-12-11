@@ -128,7 +128,8 @@ object SportStandings {
     }
 
     suspend fun fetch(l: SportData.League): List<Group> = withContext(Dispatchers.IO) {
-        if (l.kind == SportData.KIND_CRICKET) return@withContext emptyList()
+        // T-222: no ESPN table for leagues from the EuroLeague feed (the Table tab is then hidden)
+        if (l.kind == SportData.KIND_CRICKET || l.fromEl) return@withContext emptyList()
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[l.path] }
         if (hit != null && now - hit.first < 300_000) return@withContext hit.second
@@ -150,7 +151,8 @@ object SportLeaders {
     private val cache = HashMap<String, Pair<Long, List<Category>>>()
 
     suspend fun fetch(l: SportData.League): List<Category> = withContext(Dispatchers.IO) {
-        if (l.kind != SportData.KIND_TEAM) return@withContext emptyList()
+        // T-222: no leader lists for leagues from the EuroLeague feed
+        if (l.kind != SportData.KIND_TEAM || l.fromEl) return@withContext emptyList()
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[l.path] }
         if (hit != null && now - hit.first < 600_000) return@withContext hit.second
@@ -206,6 +208,7 @@ object SportTeamData {
     }
 
     suspend fun fetch(l: SportData.League, t: SportData.Team): Detail? = withContext(Dispatchers.IO) {
+        if (l.fromEl) return@withContext null  // T-222: no ESPN team pages for leagues from the EuroLeague feed
         val key = l.path + "|" + t.id
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[key] }
@@ -264,6 +267,7 @@ object SportPlayer {
     private val cache = HashMap<String, Pair<Long, Detail>>()
 
     suspend fun fetch(l: SportData.League, id: String): Detail? = withContext(Dispatchers.IO) {
+        if (l.fromEl) return@withContext null  // T-222: no player data from the EuroLeague feed
         val key = l.path + "|" + id
         val now = System.currentTimeMillis()
         synchronized(cache) { cache[key]?.let { if (now - it.first < 600_000) return@withContext it.second } }
@@ -371,7 +375,7 @@ object SportNews {
     private val cache = HashMap<String, Pair<Long, List<Article>>>()
 
     suspend fun fetch(l: SportData.League): List<Article> = withContext(Dispatchers.IO) {
-        if (l.kind == SportData.KIND_CRICKET) return@withContext emptyList()
+        if (l.kind == SportData.KIND_CRICKET || l.fromEl) return@withContext emptyList()
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[l.path] }
         if (hit != null && now - hit.first < 600_000) return@withContext hit.second
@@ -412,7 +416,8 @@ internal fun HubLeagues(hub: HubCtx) {
 /** Teams tab: favorite teams first, below all teams of the chosen league; OK opens the Team Center. */
 @Composable
 internal fun HubTeams(hub: HubCtx) {
-    val leagues = SportLeagues.enabled().filter { it.kind == SportData.KIND_TEAM }
+    // T-222: leagues from the EuroLeague feed have no team pages, so they are not offered here
+    val leagues = SportLeagues.enabled().filter { it.kind == SportData.KIND_TEAM && !it.fromEl }
     var sel by remember { mutableStateOf<SportData.League?>(null) }
     val cur = sel ?: leagues.firstOrNull()
     var retry by remember { mutableStateOf(0) }
@@ -596,11 +601,11 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx) {
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = dpx(30)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
             val openTeam: (SportData.Team) -> Unit = { t -> hub.nav.open(HubPage.Team(l, t)) }
-            val onTeam: ((SportData.Team) -> Unit)? = if (team) openTeam else null
+            val onTeam: ((SportData.Team) -> Unit)? = if (team && !l.fromEl) openTeam else null
             when (cur) {
                 "Tabelle" -> standings.orEmpty().forEach { standingsItems(it, null, onTeam) }
-                "Spielplan" -> gameList(games, hub, upcoming = true)
-                "Ergebnisse" -> gameList(games, hub, upcoming = false)
+                "Spielplan" -> gameList(games, hub, upcoming = true, el = l.fromEl)
+                "Ergebnisse" -> gameList(games, hub, upcoming = false, el = l.fromEl)
                 topTitle -> leaders.orEmpty().firstOrNull()?.let { leaderItems(it, l, hub, 25) }
                 "Statistik" -> leaders.orEmpty().drop(1).forEach { leaderItems(it, l, hub, 10) }
                 else -> {
@@ -623,10 +628,15 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx) {
     }
 }
 
-private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, upcoming: Boolean) {
+private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, upcoming: Boolean, el: Boolean = false) {
     if (games == null) { item(key = "load") { HubLoading("Lade Spiele …") }; return }
     val list = if (upcoming) games.filter { it.state != 2 }.sortedBy { it.start } else games.filter { it.state == 2 }.sortedByDescending { it.start }
-    if (list.isEmpty()) { item(key = "e") { HubEmpty(AIcon.Info, if (upcoming) "Keine Spiele geplant" else "Keine Ergebnisse", "In diesem Zeitraum liefert ESPN keine Spiele.") }; return }
+    if (list.isEmpty()) {
+        // T-222: EuroLeague and EuroCup do not come from ESPN
+        val why = if (el) "In diesem Zeitraum liefert der EuroLeague-Feed keine Spiele." else "In diesem Zeitraum liefert ESPN keine Spiele."
+        item(key = "e") { HubEmpty(AIcon.Info, if (upcoming) "Keine Spiele geplant" else "Keine Ergebnisse", why) }
+        return
+    }
     var lastDay = ""
     list.forEach { g ->
         val d = dayLabel(g.start)

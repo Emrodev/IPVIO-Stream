@@ -1,3 +1,8 @@
+## HANDOFF 2026-12-11 - T-222 EuroLeague and EuroCup
+
+Branch `claude/project-thread-m4ypsa` in the fork `kallle4420/IPVIO-Stream-EPG`, based on `dev` (a3ff5da), pull request into `dev`. Task file `docs/tasks/T-222-euroleague-eurocup-feed.md`, register B-221, TESTING T50, `DictT222.kt`. B-220 and TESTING T49 are left free for the pending subtitle-language pull request. JVM test run with kotlinc; Gradle not run here. Not device tested. Open: the maintainer's decision on the feed's terms of use, box score from the statistics address, league table, consent text naming the new source.
+- Next free: T-223, B-222, TESTING T51.
+
 ## UPDATE 2026-12-10 - T-218 to T-220 (settings tabs, phone API keys, banner shade)
 
 - Done: T-218 settings tab row scrolls at once (B-217); T-219 API keys on the phone remote under Setup (B-218, SECURITY item 18); T-220 reading shade behind the banner text (B-219, DESIGN.md 4.6). Branch `claude/laughing-cori-nz4cc2` from `dev` after PR #303.

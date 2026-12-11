@@ -184,7 +184,8 @@ object SportMatch {
     }
 
     suspend fun fetch(l: SportData.League, g: SportData.Game): Detail? = withContext(Dispatchers.IO) {
-        if (l.kind != SportData.KIND_TEAM) return@withContext null
+        // T-222: games from the EuroLeague feed have no ESPN match page; the Match Center shows the header and the quarters
+        if (l.kind != SportData.KIND_TEAM || l.fromEl) return@withContext null
         val key = l.path + "|" + g.id
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[key] }

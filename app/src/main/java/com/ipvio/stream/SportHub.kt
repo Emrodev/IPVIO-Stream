@@ -65,9 +65,14 @@ object SportFeed {
         list.forEach { latest[it.key] = it }
     }
 
+    /** T-222: refresh of EuroLeague and EuroCup while a game is live or about to start (requested: 15 to 30 s). */
+    const val EL_FAST_MS = 20_000L
+
     /** Refresh interval per league: fast while something runs (depending on the sport), slow when nothing happens. */
     fun interval(l: SportData.League, games: List<SportData.Game>): Long {
         val now = System.currentTimeMillis() / 1000
+        // T-222: EuroLeague and EuroCup every 20 s while a game runs, starts within 10 minutes or has started without a result
+        if (l.fromEl) return if (games.any { statusKind(it) < 3 && (it.state == 1 || (it.state == 0 && it.start - now in -SportEuroleagueLogic.MAX_GAME_SEC..SportEuroleagueLogic.SOON_SEC)) }) EL_FAST_MS else 180_000L
         return when {
             games.any { it.state == 1 } -> when (l.kind) {
                 SportData.KIND_GOLF, SportData.KIND_CRICKET -> 60_000L
