@@ -56,6 +56,7 @@ object ViewLive {
     var demoId by mutableStateOf<String?>(null)
 }
 
+// T-224j (P6): chips, segments and "Done" use touchHeight (48 real dp on touch, 32 dp on TV)
 private val LIVE_TABS = listOf("Karten", "Seitenleiste", "Raster", "Startseite", "Kategorien")
 
 /** Small choice chip: the chosen one is filled and has a check mark, the highlighted one is white. */
@@ -65,7 +66,7 @@ internal fun LChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
     // T-114: glass with a 1 dp line at rest, white when focused (DESIGN.md 4.1)
     Row(
-        Modifier.height(32.dp).clip(shape)
+        Modifier.height(touchHeight(SettingsTouchLogic.LIVE_CONTROL_DP.dp)).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) Accent1 else DS.Overlay3)
             .border(DS.Line, if (f) DS.FocusFill else if (selected) AccentMark else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -98,7 +99,7 @@ private fun LRow(label: String, choices: List<String>, selected: Int, onPick: (I
 private fun LSegment(label: String, selected: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     Box(
-        Modifier.height(32.dp).clip(RoundedCornerShape(DS.RadiusField))
+        Modifier.height(touchHeight(SettingsTouchLogic.LIVE_CONTROL_DP.dp)).clip(RoundedCornerShape(DS.RadiusField))
             .background(if (f) DS.FocusFill else if (selected) DS.Overlay4 else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
@@ -115,7 +116,7 @@ private fun LSegment(label: String, selected: Boolean, onClick: () -> Unit) {
 internal fun LDone(onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     Row(
-        Modifier.height(32.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (f) Accent1 else Color.White)
+        Modifier.height(touchHeight(SettingsTouchLogic.LIVE_CONTROL_DP.dp)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (f) Accent1 else Color.White)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
