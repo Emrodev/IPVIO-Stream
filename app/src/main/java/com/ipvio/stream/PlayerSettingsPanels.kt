@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 /** T-222: player menu panel: Subtitle style (size, colour, background, edge). Moved out of [PlayerScreen]. */
 @Composable
 internal fun BoxScope.SubStylePanel(ctx: Context, back: String, leftBack: Boolean, panelFocus: FocusRequester, onClose: () -> Unit) {
-    PSimplePanel(440.dp, "Untertitel-Stil", back, onClose, leftBack = leftBack) {
+    PSimplePanel(440.dp, "Untertitel-Stil", back, onClose, leftBack = leftBack, scroll = true) {
         Column(verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
             PPanelRow("Größe", false, Modifier.focusRequester(panelFocus), trailing = SubStyle.SIZES[AppSettings.subSize].first, chevron = true) {
                 AppSettings.setSub(ctx, (AppSettings.subSize + 1) % SubStyle.SIZES.size, AppSettings.subColor, AppSettings.subBg, AppSettings.subEdge)
@@ -38,7 +38,7 @@ internal fun BoxScope.SubStylePanel(ctx: Context, back: String, leftBack: Boolea
 /** T-222: player menu panel: Clock in the picture. Moved out of [PlayerScreen]. */
 @Composable
 internal fun BoxScope.ClockPanel(ctx: Context, back: String, leftBack: Boolean, panelFocus: FocusRequester, onClose: () -> Unit) {
-    PSimplePanel(440.dp, "Uhrzeit im Bild", back, onClose, leftBack = leftBack) {
+    PSimplePanel(440.dp, "Uhrzeit im Bild", back, onClose, leftBack = leftBack, scroll = true) {
         val poss = listOf("Oben rechts", "Oben links", "Unten rechts", "Unten links")
         val sizes = listOf("Klein", "Mittel", "Groß")
         val ops = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100)
@@ -72,7 +72,7 @@ internal fun BoxScope.ClockPanel(ctx: Context, back: String, leftBack: Boolean, 
 /** T-222: player menu panel: End time in the picture. Moved out of [PlayerScreen]. */
 @Composable
 internal fun BoxScope.EndTimePanel(ctx: Context, back: String, leftBack: Boolean, panelFocus: FocusRequester, onClose: () -> Unit) {
-    PSimplePanel(440.dp, "Endzeit im Bild", back, onClose, leftBack = leftBack) {
+    PSimplePanel(440.dp, "Endzeit im Bild", back, onClose, leftBack = leftBack, scroll = true) {
         val poss = listOf("Oben rechts", "Oben links", "Unten rechts", "Unten links")
         val sizes = listOf("Klein", "Mittel", "Groß")
         val ops = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100)
@@ -105,7 +105,7 @@ internal fun BoxScope.EndTimePanel(ctx: Context, back: String, leftBack: Boolean
 /** T-222: player menu panel: Subtitle delay (this title only). Moved out of [PlayerScreen]. */
 @Composable
 internal fun BoxScope.SubDelayPanel(back: String, leftBack: Boolean, panelFocus: FocusRequester, onClose: () -> Unit) {
-    PSimplePanel(440.dp, "Untertitel-Verzögerung", back, onClose, leftBack = leftBack) {
+    PSimplePanel(440.dp, "Untertitel-Verzögerung", back, onClose, leftBack = leftBack, scroll = true) {
         SyncRows(PlayerSync.subMs, 100, 1000, panelFocus, "Später", "Früher",
             "Gilt nur für diesen Titel. Später = der Text erscheint später.") { PlayerSync.setSub(it) }
     }
@@ -114,7 +114,7 @@ internal fun BoxScope.SubDelayPanel(back: String, leftBack: Boolean, panelFocus:
 /** T-222: player menu panel: Audio delay (all titles on this device). Moved out of [PlayerScreen]. */
 @Composable
 internal fun BoxScope.AvDelayPanel(ctx: Context, back: String, leftBack: Boolean, panelFocus: FocusRequester, onClose: () -> Unit) {
-    PSimplePanel(440.dp, "Ton-Verzögerung", back, onClose, leftBack = leftBack) {
+    PSimplePanel(440.dp, "Ton-Verzögerung", back, onClose, leftBack = leftBack, scroll = true) {
         SyncRows(PlayerSync.avMs, 50, 250, panelFocus, "Später", "Früher",
             "Später = der Ton kommt später als das Bild. Gilt für alle Titel auf diesem Gerät.") { PlayerSync.setAv(ctx, it) }
     }

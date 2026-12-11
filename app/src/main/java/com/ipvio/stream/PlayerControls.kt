@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,7 +78,7 @@ fun PRoundButton(
         modifier
             .focusProperties { canFocus = enabled }
             .graphicsLayer { scaleX = sc; scaleY = sc }
-            .size(size)
+            .size(maxOf(size, touchMin()))   // T-224h (V17): at least 48 real dp on touch, 0.dp on TV = unchanged
             .clip(CircleShape)
             .background(if (f) Color.White else PT.BtnBg)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel(label) }
@@ -123,7 +125,7 @@ fun PSkipPill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) 
     Row(
         modifier
             .graphicsLayer { scaleX = sc; scaleY = sc }
-            .height(38.dp).clip(shape)
+            .height(touchHeight(38.dp)).clip(shape)   // T-224h (V17)
             // C15: glass token of the theme (was a fixed black); used by the skip and next-episode pills
             .background(if (f) DS.FocusFill else Tok.Glass)
             .border(if (f) 3.dp else 1.dp, if (f) DS.FocusFill else Color(0x59FFFFFF), shape)
@@ -212,7 +214,7 @@ fun PSeekBar(
     var f by remember { mutableStateOf(false) }
     val active = f || scrubbing()
     Box(
-        modifier.height(32.dp)
+        modifier.height(touchHeight(32.dp))   // T-224h (V17)
             // Phones and tablets (#25): tapping or dragging on the timeline jumps to that position
             .pointerInput(Unit) { detectTapGestures { o -> onTouchSeek(o.x, size.width) } }
             .pointerInput(Unit) { detectHorizontalDragGestures { ch, _ -> onTouchSeek(ch.position.x, size.width) } }
@@ -346,9 +348,13 @@ fun PEndsAt(pos: () -> Long, dur: () -> Long, speed: () -> Float) {
 fun BoxScope.PPanelFrame(
     width: Dp, title: String, hint: String,
     modifier: Modifier = Modifier,
+    /** T-224h (V6): on touch the rows scroll when the panel is higher than the screen. Not for panels that hold a LazyColumn. */
+    scroll: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val maxH = (LocalConfiguration.current.screenHeightDp - 64).coerceAtLeast(240).dp
+    val touch = isTouch()
+    // T-224h (V6): on touch the real screen height is converted to app dp (the density is scaled); TV: as before
+    val maxH = PlayerTouchLogic.panelMaxDp(touch, LocalConfiguration.current.screenHeightDp, LocalUiFactor.current, 64, 240).dp
     val shape = RoundedCornerShape(PT.PanelRadius)
     Column(
         Modifier.align(Alignment.TopEnd).padding(top = PT.MarginY, end = PT.MarginY)
@@ -359,11 +365,13 @@ fun BoxScope.PPanelFrame(
             .focusProperties { exitTo { FocusRequester.Cancel } }
             .focusGroup()
             .then(modifier)
+            .touchSwallow()   // T-224h (V5): a tap inside the panel does not close it
             .padding(24.dp)
     ) {
         Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         Text(hint, color = Muted, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp, bottom = 16.dp))
-        content()
+        if (touch && scroll) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
+        else content()
     }
 }
 
@@ -374,6 +382,8 @@ fun BoxScope.PPanelFrame(
 @Composable
 fun BoxScope.PSimplePanel(
     width: Dp, title: String, hint: String, onClose: () -> Unit, leftBack: Boolean = false,
+    /** T-224h (V6): true only for panels of plain rows; a panel that holds a LazyColumn must not (it scrolls itself). */
+    scroll: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     PPanelFrame(
@@ -384,6 +394,7 @@ fun BoxScope.PSimplePanel(
             }
             // Swallow Right only after the rows: rows with an arrow open their submenu with it, otherwise the focus stays in the menu
             .onKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight },
+        scroll = scroll,
         content = content
     )
 }

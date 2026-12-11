@@ -12,6 +12,14 @@
 - Checks: `HomeTouchLogicTest` + `BillboardLogicTest` 27/27 (kotlinc 2.0.21), behaviour-check 0 missing, ui-check 0 over baseline, protected-check and english-check run. Not run: Gradle, device (B-230 steps).
 - Open: sidebar open width still counts the "Phone search" label on touch (harmless, only matters when labels show).
 - Next: T-224e Live TV (L1, L2, L4, L6-L9, L11). Next free: B-231, TESTING T55.
+## UPDATE 2026-12-11 - T-224h Player on touch (branch claude/t-224h-player)
+
+- Branch from `claude/t-224g-detail` (PR #324; #318 to #324 all open, `origin/dev` already contained): **merge only after #324 (and with it #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register and TESTING with the other open T-224 PRs (this task uses B-234 and T58).
+- Protected area (`PlayerScreen.kt`): plan in `docs/tasks/T-224h-player.md`, scope as approved on 11 Dec 2026. Done: live bar buttons "Channel list", "TV guide", "Pause" (V1, V2, V15); gesture key (V3); touch activity keeps bars open (V4); tap on the picture closes panel / list, panels swallow taps, guide close button (V5); panel height in app dp and scrolling panels (V6); "Categories" pill and category tap (V7); guide category tap and window drag (V9, V10); archive tap selection (V13); touch sizes (V17). New `PlayerTouchLogic.kt`, `PlayerTouch.kt`, `PlayerTouchLogicTest.kt`; no new text. Register B-234, TESTING T58, CHANGELOG, PLAYER.md, audit marked.
+- Checks: `PlayerTouchLogicTest` 9/9 (kotlinc 2.0.21); behaviour-check 578 markers, 0 missing; ui-check 0 over baseline; protected-check no change; syntax read of the changed Kotlin files: no parse error. Not run: Gradle, device (B-234 steps).
+- Open: V8, V11, V12, V14, V16, V18 to V21 (reasons in the task file); guide header may be crowded on a phone (close button added); nothing compiled with Gradle.
+- Next free: B-235, TESTING T59. Next subtask: T-224i (search). Not started.
+
 ## UPDATE 2026-12-11 - T-224g Detail page and person page on touch (branch claude/t-224g-detail)
 
 - Branch from `claude/t-224f-lists` (PR #323; #318 to #323 all open, `origin/dev` already contained): **merge only after #323 (and with it #322, #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (B-228 to B-232 and T52 to T56 are theirs; this task uses B-233 and T57).

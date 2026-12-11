@@ -36,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -132,6 +134,7 @@ fun Guide(
     val maxSpan = 2880L * 60
     var viewMin by remember { mutableIntStateOf(150) }
     var winStart by remember { mutableLongStateOf(base) }
+    val touch = isTouch()
     var infoE by remember { mutableStateOf<EpgEntry?>(null) }
     // T-168 (#221): channel shown in the preview window (setting "Vorschau im TV-Guide"; never on a weak device)
     LiveSettings.init(ctx)
@@ -278,6 +281,8 @@ fun Guide(
                     }
                     SmallPill("Suche", icon = AIcon.Edit, compact = true) { showSearch = true }
                     SmallPill("Jetzt", icon = AIcon.Dot, compact = true) { backToNow() }
+                    // T-224h (V5): the guide has no empty area to tap, so touch gets a close button
+                    if (touch) SmallPill("", icon = AIcon.Close, compact = true) { onClose() }
                     Box {
                         SmallPill("", icon = AIcon.Gear, compact = true) { showSettings = true }
                         if (showSettings) {
@@ -334,14 +339,25 @@ fun Guide(
             ) {
                 itemsIndexed(cats) { ci, c ->
                     GuideCatRow(c, ci == catIdx, if (ci == catIdx) Modifier.focusRequester(catReq) else Modifier,
-                        onFocus = { inCats = true; inBlock = false; if (catIdx != ci) catIdx = ci }, onLeft = onClose) { runCatching { focus.requestFocus() } }
+                        onFocus = { inCats = true; inBlock = false; if (catIdx != ci) catIdx = ci }, onLeft = onClose) {
+                        // T-224h (V9): on touch a tap picks the category (the category follows the focus on TV; touch has no focus)
+                        if (touch) { inCats = true; catIdx = ci } else runCatching { focus.requestFocus() }
+                    }
                 }
             }
             Spacer(Modifier.width(12.dp))
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(DS.RadiusL)).background(Color(0x0AFFFFFF)).padding(horizontal = 8.dp, vertical = 6.dp)) {
                 val vm = ((maxWidth - 208.dp).value / dpm).toInt().coerceAtLeast(40)
                 SideEffect { if (viewMin != vm) viewMin = vm }
-                Column(Modifier.fillMaxSize()) {
+                // T-224h (V10): on touch a horizontal drag moves the time window (to the right = earlier)
+                val dragMod = if (!touch) Modifier else Modifier.pointerInput(dpm, minStart) {
+                    val pxPerMin = dpm * density
+                    detectHorizontalDragGestures { change, dx ->
+                        change.consume()
+                        winStart = PlayerTouchLogic.dragWindow(winStart, dx, pxPerMin, minStart, base + maxSpan - viewMin * 60L)
+                    }
+                }
+                Column(Modifier.fillMaxSize().then(dragMod)) {
                     Row(Modifier.height(34.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(raw = true, text = cats.getOrNull(catIdx)?.name?.let { Lang.tr(it) } ?: "", color = Muted, fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(208.dp).padding(start = 6.dp))
