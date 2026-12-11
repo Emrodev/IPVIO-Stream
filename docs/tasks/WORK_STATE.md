@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-227d Series TMDB id from Xtream (branch claude/t-227d-series-tmdb-id)
+
+- Branch from the T-227 plan branch. Protected area (IPTV core), minimal change: no series id, `Models.clean`, `Item.mk`, cache version, database or episode change.
+- Done: `XtreamLogic.tmdbOf`, `Series.tmdb`, the series placeholder line carries `tmdb="…"`, `Models.kt` takes the first non-zero value of a series' entries into `Item.tmdb`. Cache (`PlaylistCacheIO` v7) and database (`CatalogWriter`) already store the field; `LazySeries`/`MultiLogic` copy the item. Register B-241, TESTING T65, CHANGELOG, T-227 task file.
+- Checks: `XtreamLogicTest` + new `SeriesTmdbParseTest` + `SeasonMergeParseTest` + `SeriesModLogicTest` 33/33 (kotlinc 2.0.21, pure files, stub for `IdAlias`); behaviour-check, ui-check, protected-check, english-check: see the report. Not run: Gradle, `Round21Test` (needs `LazySeries`), device (B-241 steps).
+- Open: unverified whether every panel sends `tmdb` in `get_series`; the id has no effect until T-227a. Expect trivial doc conflicts with T-227a (B-240/T64) and T-227e (B-242/T66).
+- Next free: B-243, TESTING T67 (unchanged by this task).
+
 ## UPDATE 2026-12-11 - T-227 merge titles under different names: analysis and plan (branch claude/vibrant-ride-7je3ep)
 
 - Request: "Der Pate" and "The Godfather DE" (and series under two names) still show as two cards. Docs only, nothing implemented.

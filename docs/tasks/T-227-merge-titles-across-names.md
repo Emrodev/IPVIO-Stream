@@ -160,4 +160,6 @@ expects trivial conflicts in CHANGELOG, register, TESTING and WORK_STATE with th
 
 ## 8. Status
 
+**T-227d done (11 Dec 2026, branch claude/t-227d-series-tmdb-id, B-241, T65, not device tested):** `XtreamLogic.Series.tmdb` (new `tmdbOf`), written on the placeholder line, read in `Models.kt` into `SeriesAcc.tmdb` (first non-zero) and `Item.tmdb`. No cache or database change: `PlaylistCacheIO` (version 7) and `CatalogWriter` already store `Item.tmdb`; `LazySeries` and `MultiLogic` use `copy`. Not verified: whether every panel sends `tmdb` in `get_series`.
+
 Analysis, plan and decisions written. T-227a, T-227d and T-227e started in their own sessions (11 Dec 2026). b, g, f wait for their dependencies. No checks run here (docs only).
