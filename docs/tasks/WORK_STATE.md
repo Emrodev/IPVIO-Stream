@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-224c first start on touch done (branch claude/t-224c-first-start)
+
+- Branch from `claude/t-224a-touch-foundation` (PR #319, not yet in `dev`); the PR into `dev` must be merged after #319 (then merge `origin/dev` into the branch).
+- Done: audit A1-A3, S1-S6 (S5 partly): no extra density on Add playlist, `FlowRow` button rows, Cancel / Back buttons on loading, language step and content choice, scrolling loading column, content-choice header as first grid item on touch, long press on folder tiles. New `FirstStartTouchLogic.kt` (+ test), register B-229 (pointers in B-099, B-100), TESTING T53, CHANGELOG, task file `docs/tasks/T-224c-first-start.md`.
+- Checks: `FirstStartTouchLogicTest` 4/4 (kotlinc 2.0.21); behaviour-check 543/0 missing; ui-check 0 over baseline; protected-check clean; english-check only German UI keys. Not run: Gradle, device (all entries not device tested, D3).
+- Open: S5 touch wording of the folder help text (needs a new Dict file); device check of the header-in-grid search field.
+- Numbers: B-228 / T52 stay with T-224b (PR #318). Next free: T-225, B-230, TESTING T54.
+
 ## UPDATE 2026-12-11 - T-224b system bars (audit G2), branch claude/t-224b-system-bars
 
 - Done: `SystemBarsLogic.kt` (pure), `MobilePrefs.applySystemBars` (hide status and navigation bars, transient by swipe, cut-out mode SHORT_EDGES from API 28, decor not fitting system windows), `MainActivity`: called in `onCreate`, `onResume`, `onWindowFocusChanged`; `setContent` wrapped in a box with `windowInsetsPadding(WindowInsets.displayCutout)` on touch only (`App()` untouched, for T-224a). Register B-228, TESTING T52, CHANGELOG, audit G2 marked. B-227 and T51 are T-224a.
