@@ -147,7 +147,7 @@ The maintainer asked the assistant to decide and to run each subtask in its own 
 
 | ID | Content | Depends on | Register / TESTING |
 |---|---|---|---|
-| T-227a | Identity key and merge in memory mode (`TitleKeyLogic`, `LangMergeLogic`, `LangVersions`). Merges by the **provider** TMDB id only; the cached id goes through one function `trustedCachedId(...)` that returns 0 until T-227g. | – | B-240, T64 |
+| T-227a (**done**, 11 Dec 2026) | Identity key and merge in memory mode (`TitleKeyLogic`, `LangMergeLogic`, `LangVersions`). Merges by the **provider** TMDB id only; the cached id goes through one function `trustedCachedId(...)` that returns 0 until T-227g. | – | B-240, T64 |
 | T-227d | Series TMDB id from Xtream `get_series` | – | B-241, T65 |
 | T-227e | Bare end code removed for the TMDB search only (`MatchLogic.searchTitle`) | – | B-242, T66 |
 | T-227b | Detail page lists versions under another name | T-227a merged | next free then |
@@ -161,3 +161,5 @@ expects trivial conflicts in CHANGELOG, register, TESTING and WORK_STATE with th
 ## 8. Status
 
 Analysis, plan and decisions written. T-227a, T-227d and T-227e started in their own sessions (11 Dec 2026). b, g, f wait for their dependencies. No checks run here (docs only).
+
+**T-227a done** (branch `claude/t-227a-merge-by-tmdb-id`): `TitleKeyLogic.kt` (provider key, `trustedCachedId` = 0), `LangMergeLogic.merge` / `versions` take an optional `idKey` and a `grouper` (an id-less title joins the group of a sibling with the same `mk` that has an id), `LangVersions` uses the identity key for `merge`, `others`, `inLang`, `langsOf`. Call sites unchanged. Tests: `TitleKeyLogicTest`, `LangMergeLogicTest` 22/22 with kotlinc 2.0.21. Not run: Gradle, device (B-240). Known limit: two different series without ids and the same name, one of whose language versions has an id, are grouped with that id.
