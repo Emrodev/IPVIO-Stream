@@ -205,8 +205,9 @@ fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier =
     // Button hierarchy (B-134): the primary action is a pill in the accent colour; the other actions are square buttons
     val shape = if (primary) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
-    // T-147 step 1: on tablet and phone the button is at least 48 dp high (touch); on TV the focus ring marks it, no minimum
-    val btnH = if (currentSizeClass() == SizeClass.TV) dpx(h) else maxOf(dpx(h), DS.TouchMin)
+    // T-147 step 1: on tablet and phone the button is at least 48 dp high (touch); on TV the focus ring marks it, no minimum.
+    // T-224a: 48 real dp (touchHeight follows the UI factor; before 48 app dp, about 35 real dp on a phone)
+    val btnH = touchHeight(dpx(h))
     Row(
         modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }.height(btnH).clip(shape)
             .background(if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay3)
@@ -233,7 +234,7 @@ fun DetailPill(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     val shape = if (light) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else Color.White
     Row(
-        modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }.height(dpx(h)).clip(shape)
+        modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }.height(touchHeight(dpx(h))).clip(shape)   // T-224a
             .background(if (f) DS.FocusFill else if (light) Color.White.copy(alpha = 0.4f) else DS.Overlay3)
             .border(DS.Line, if (f) DS.FocusFill else if (light) Color.White.copy(alpha = 0.7f) else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -475,7 +476,7 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
             .billboardFocus(item) { f = it }
             .trackFocus()
             .favKeys { Library.toggleFav(ctx, item.id) }
-            .clickable(onClick = onClick)
+            .tapOrHold(onLong = { Library.toggleFav(ctx, item.id) }, onClick = onClick)   // T-224a: long press on touch
             .padding(start = dpx(14), end = dpx(14), top = dpx(12), bottom = dpx(10))
     ) {
         // Logo left, all texts left-aligned to its right: channel, what is on now, start and end time
@@ -569,7 +570,8 @@ fun PosterTile(item: Item, modifier: Modifier, reorder: List<Item>? = null, onCl
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .billboardFocus(item) { f = it }
             .trackFocus()
-            .clickable(onClick = onClick),
+            // T-224a: in favourites a long press on touch opens the move menu, like the menu key / long OK
+            .tapOrHold(onLong = if (reorder != null) ({ favMenu = true }) else null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         if (favMenu && reorder != null) FavReorderMenu(item, reorder) { favMenu = false }
@@ -603,7 +605,8 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, o
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .billboardFocus(item) { f = it }
             .trackFocus()
-            .clickable(onClick = onClick)
+            // T-224a: in favourites a long press on touch opens the move menu, like the menu key / long OK
+            .tapOrHold(onLong = if (reorder != null) ({ favMenu = true }) else null, onClick = onClick)
     ) {
         if (favMenu && reorder != null) FavReorderMenu(item, reorder) { favMenu = false }
         if (img == null) ArtPlaceholder(item, Modifier.fillMaxSize(), showTitle = false)
@@ -956,7 +959,8 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .then(if (reorder != null) Modifier.menuKeys({ favMenu = true }, { favMenu = true }) else Modifier.favKeys { Library.toggleFav(ctx, item.id) })
-            .clickable(onClick = onClick)
+            // T-224a: the same action on a long press by touch
+            .tapOrHold(onLong = { if (reorder != null) { favMenu = true } else { Library.toggleFav(ctx, item.id) } }, onClick = onClick)
             .padding(dpx(16))
     ) {
         if (favMenu && reorder != null) FavReorderMenu(item, reorder) { favMenu = false }

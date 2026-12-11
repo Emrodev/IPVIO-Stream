@@ -105,6 +105,7 @@ fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = fal
             .border(DS.Line, lineColor, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = { pulse.pulse(); onClick() })
+            .touchTarget()   // T-224a: 48 real dp on touch, unchanged on TV
             .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -121,10 +122,11 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
     val c = buttonColors(f, primary = false)
     // Decision (B-131): the default is a touch target of 48 dp with 15 sp text. compact = true keeps the old
     // 14 sp / about 34 dp look; the player guide and multi view use it so the protected player is not changed.
+    // T-224a: on touch at least 48 real dp, compact or not (touchHeight is the TV value on TV)
     Box(
         modifier.graphicsLayer { val k = s * pulse.scale; scaleX = k; scaleY = k }
             .clip(shape)
-            .defaultMinSize(minHeight = if (compact) 0.dp else 48.dp)
+            .defaultMinSize(minHeight = touchHeight(if (compact) 0.dp else 48.dp))
             .background(c.bg)
             .border(DS.Line, c.line, shape)
             .onFocusChanged { f = it.isFocused }
@@ -272,7 +274,8 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
             .onFocusChanged { f = it.isFocused }
             // Long OK: toggles the favorite, unless the row gives its own action (e.g. remove from "Recently watched")
             .favKeys { if (onLong != null) onLong() else Library.toggleFav(ctx, item.id) }
-            .clickable(onClick = onClick)
+            // T-224a: a long press on touch does the same as the long OK
+            .tapOrHold(onLong = { if (onLong != null) onLong() else Library.toggleFav(ctx, item.id) }, onClick = onClick)
     ) {
         Box(
             Modifier.fillMaxWidth().height(110.dp)

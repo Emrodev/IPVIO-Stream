@@ -1168,12 +1168,14 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
                     epText != null -> epText
                     else -> e.title.removePrefix(item.title).trim()
                 }
+                // Long OK (and, T-224a, a long press on touch) removes the title from "Continue watching"
+                val remove: () -> Unit = {
+                    WatchStore.remove(ctx, e.itemId)
+                    AppToast.show(ctx, Lang.tr("Aus „Weiterschauen“ entfernt"))
+                }
                 WideCard(
                     item, sub, if (e.dur > 0) (e.pos.toFloat() / e.dur).coerceIn(0f, 1f) else 0f,
-                    Modifier.width(g.wide).restoreFocus(item.id).favKeys {
-                        WatchStore.remove(ctx, e.itemId)
-                        AppToast.show(ctx, Lang.tr("Aus „Weiterschauen“ entfernt"))
-                    }
+                    Modifier.width(g.wide).restoreFocus(item.id).favKeys(remove), onLong = remove
                 ) { onResume(e, item) }
             }
         }
@@ -1182,14 +1184,14 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
 
 /** Wide landscape card (backdrop) with title and progress bar, like "Continue watching" in Netflix. */
 @Composable
-private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifier, onClick: () -> Unit) {
+private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifier, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val m = rememberMeta(item)
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "wide")
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "wideFb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     val img = m?.backdrop ?: m?.poster ?: item.logo
-    Column(modifier.graphicsLayer { scaleX = sc; scaleY = sc }.billboardFocus(item) { f = it }.clickable(onClick = onClick)) {
+    Column(modifier.graphicsLayer { scaleX = sc; scaleY = sc }.billboardFocus(item) { f = it }.tapOrHold(onLong, onClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
                 .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))

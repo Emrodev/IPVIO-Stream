@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-224a touch foundation done (branch claude/t-224a-touch-foundation)
+
+- Branch `claude/t-224a-touch-foundation` from `dev` (22866bb) with the T-224 audit branch merged in (no PR for the audit existed).
+- Done: `SizeClassLogic.touchMinAppDp`; `LocalUiFactor`, `isTouch`, `touchMin`, `touchHeight`, `touchTarget` (`Ui.kt`); `tapOrHold` (`Keys.kt`); `App()` provides the factor and the touch target size; shared controls and header/sidebar/tabs sized; long press on Home/Live cards and "Continue watching". API in `docs/DESIGN.md` 4.8. Task file `docs/tasks/T-224a-touch-foundation.md`, register B-227, TESTING T51.
+- Checks: `SizeClassLogicTest` 9/9 (kotlinc 2.0.21); behaviour-check 538 markers, 0 missing; ui-check 0 over baseline; english-check and protected-check clean. Not run: Gradle, device.
+- Numbering: `dev` already used B-220 to B-226 and T50 (T-222), so T-224a took B-227 and T51. Next free: T-225, B-228, TESTING T52.
+- Next: PR into `dev`, then T-224c to T-224l on top. Known side effect until T-224d: taller sidebar entries overflow sooner on a phone (no scroll yet, H2).
+
 ## UPDATE 2026-12-11 - T-224 phase 1 done (mobile audit), waiting for approval
 
 - Branch `claude/awesome-heisenberg-ch9w3w`. D3 decided: device check once after the main-flow subtasks.
