@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-224m Player V8 and V11 on touch (branch claude/t-224m-player-v8-v11)
+
+- Branch from `origin/dev` (all T-224 PRs #318 to #328 and #330 merged). Protected area (player), scope of the approved T-224h plan (audit V1 to V11). `PlayerScreen.kt` not changed.
+- Done: V8 long press in the player channel list (category favourite, channel favourite / menu, remove a recent chip) via `tapOrHold` with the long OK action (`PlayerLive.kt`); V11 guide on touch without picture hole and preview, header height from `PlayerTouchLogic.guideHeaderDp` (at least five rows where the screen allows, never below the title row), show details only with room (`PlayerGuide.kt`). Register B-239, TESTING T63, CHANGELOG, PLAYER.md, audit V8/V11 marked, T-224h and T-224l task files updated, task file `docs/tasks/T-224m-player-v8-v11.md`.
+- Checks: `PlayerTouchLogicTest` 13/13 (kotlinc 2.0.21); kotlinc parse of the two Compose files: no syntax error; behaviour-check 642 markers, 0 missing (B-234 marker moved to the new `tapOrHold` line); ui-check 0 over baseline; protected-check no change; english-check no German word. Not run: Gradle, device (B-239 steps).
+- Open: the 110 dp estimate for the guide's fixed parts (device check); V12, V14, V16, V18 to V21 and the other items in `docs/tasks/T-224l-rest.md`.
+- Next free: B-240, TESTING T64.
+
 ## UPDATE 2026-12-11 - T-224l The rest on touch, T-224 complete (branch claude/t-224l-rest, PR #330)
 
 - Branch from `claude/t-224k-sports` (PR #328): **merge only after #328** (and with it #327 to #322, #319). Expect trivial conflicts in CHANGELOG, register, TESTING, audit file, WORK_STATE and `Lang.kt` with the other open T-224 PRs (this task uses B-238 and T62).

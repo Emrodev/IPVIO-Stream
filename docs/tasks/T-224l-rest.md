@@ -32,8 +32,8 @@ Nothing below is a blocker. Findings of earlier subtasks were **not** touched he
 
 | Finding | Severity | Subtask | Why open |
 |---|---|---|---|
-| V8 long press in the player channel list (favourite category, channel menu, recent chip) | major | T-224h | not in the approved player scope; `tapOrHold` is ready; the control bar favourite button works |
-| V11 guide header (picture and details take 238 dp) | major | T-224h | needs a redesign of the guide header; player is protected |
+| V8 long press in the player channel list (favourite category, channel menu, recent chip) | major | T-224h | **done in T-224m** (B-239), not device tested |
+| V11 guide header (picture and details take 238 dp) | major | T-224h | **done in T-224m** (B-239): no picture and a lower header on touch, not device tested |
 | V12 tiny show blocks in the guide, two-step tap | minor | T-224h | not in the approved scope |
 | V14 channel numbers | minor | T-224h | accepted (the list replaces it) |
 | V16 time bubble while dragging the seek bar | minor | T-224h | not in the approved scope |
