@@ -34,6 +34,10 @@ object SettingsReset {
                 PlaybackPrefs.setFallback(ctx, true)
                 PlaybackPrefs.setProbe(ctx, true)
                 PlaybackPrefs.setTunneling(ctx, false)
+                // T-222: playback tuning back to the defaults (the old behaviour)
+                PlaybackPrefs.setRetryLevel(ctx, PlaybackTuningLogic.NORMAL)
+                PlaybackPrefs.setLiveFallback(ctx, false)
+                PlaybackPrefs.setHomePreview(ctx, true)
                 DeadLinks.setHide(ctx, false)
             }
             SettingsResetLogic.GENRES -> {

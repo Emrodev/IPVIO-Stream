@@ -29,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.layout
@@ -209,8 +212,19 @@ fun App(pick: Boolean = false) {
     val factor = ThemeMath.uiFactor(Look.uiScale, cfg.screenWidthDp, cfg.screenHeightDp)
     val tf = General.textFactor()
     val scaled = remember(base.density, base.fontScale, factor, tf) { Density(base.density * factor, base.fontScale * tf) }
+    // T-224a: on tablet and phone Compose's own touch-target expansion (near-miss taps on small targets) uses 48 real dp;
+    // the value is in app dp because the density above is scaled. TV keeps the system view configuration. (unverified, device test)
+    val viewCfg = LocalViewConfiguration.current
+    val touchApp = SizeClassLogic.touchMinAppDp(currentSizeClass(), factor)
+    val touchCfg = remember(viewCfg, touchApp) {
+        if (touchApp == 0) viewCfg else object : ViewConfiguration by viewCfg {
+            override val minimumTouchTargetSize: DpSize get() = DpSize(touchApp.dp, touchApp.dp)
+        }
+    }
     CompositionLocalProvider(
         LocalDensity provides scaled,
+        LocalUiFactor provides factor,
+        LocalViewConfiguration provides touchCfg,
         LocalBringIntoViewSpec provides SmoothSpec,
         LocalOverscrollFactory provides null,
         // T-029: Arabic is laid out right to left (the other languages stay left to right)

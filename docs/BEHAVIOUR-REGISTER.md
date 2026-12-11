@@ -1784,3 +1784,73 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, phone in landscape, then TV): 1. Start the app: no status bar and no navigation bar; header clock, profile and bell are fully visible. 2. Swipe from the top edge: the status bar shows for a moment and hides again. Same from the bottom or side edge for the navigation bar (3-button mode). 3. On a phone with a camera hole or notch, rotate to both landscape positions: no text or button under the camera, the picture may leave a dark strip beside it. 4. Open a dialog (for example Settings > a text field with the keyboard), close it: the bars are hidden again. 5. Home key, return to the app: bars hidden. 6. Play a channel: bottom controls not under the gesture area. 7. Rotate to portrait (not a target): no crash. 8. TV or Fire TV: looks and behaves exactly as before.
 - Status: not device tested. JVM test `SystemBarsLogicTest` 3/3 run with kotlinc 2.0.21; Gradle compile of `MobilePrefs.kt` and `MainActivity.kt` not run. Compose dialogs have their own window and may show the bars while open (**unverified**).
 
+### B-220 Player: a planned retry or live reconnect only acts on the stream that failed (T-222, F5)
+
+- Expected: after a playback error the player retries the same stream after a short pause (live: quietly, as in B-032). When the viewer zaps to another channel, picks another quality or starts another title during that pause, the planned retry does nothing: the new stream starts normally, without an extra reconnect, stall or jump to the live edge a few seconds after the zap. The same holds for the quick reconnect after the server ended a live stream. Retries for the failed stream itself are unchanged (count, pauses, texts).
+- Marker: `h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Live TV with "Rewind live TV" on: on a channel that drops now and then (or pull the network cable for 3 s), zap to another channel at once with Up/Down: the new channel plays without a stall or reconnect a few seconds later. 2. Same with the live buffer off. 3. Movie: pull the network for 5 s, the text "(1/3)" appears, plug it in: playback continues as before.
+- Status: not device tested. No JVM test (handler timing in the player); checked by reading the code.
+
+### B-221 Player: no resume write every 5 seconds while paused (T-222, F1)
+
+- Expected: while a movie or episode plays, the resume position is still saved every 5 seconds. While it is paused or stays at the same place, the 5-second save is skipped because nothing changed. Pausing, going to the background, starting the next episode and leaving the player still save at once. "Continue watching", the episode progress bars and the stored format are unchanged.
+- Marker: `if (fromTick && !ProgressSaveLogic.tickSaveNeeded(savedUrl[0], savedAt[0], savedAt[1], cur.url, p, d)) return` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `saveProgress(fromTick = true)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `url != lastUrl || posMs != lastPosMs || durMs != lastDurMs` in `app/src/main/java/com/ipvio/stream/PlayerTuningLogic.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Play a movie for 2 minutes, pause for 1 minute, press Back: "Continue watching" shows the paused position; Play resumes there. 2. Play an episode for 1 minute, press Home (background), return: it resumes. 3. Pull the power during playback after 2 minutes, restart: the resume point is at most about 5 s before the place where the power went off.
+- Status: not device tested. JVM test `PlayerTuningLogicTest` (tick rule) 9/9 run with kotlinc 2.0.21.
+
+### B-222 Extra players use less memory on low-RAM boxes (T-222, F3)
+
+- Expected: on devices with less than about 1.5 GB of memory (or flagged as low-RAM), the muted live preview (home screen and TV guide) keeps at most 4 MB in its buffer (before 6 MB) and the second picture (picture-in-picture or split) at most 6 MB (before no own limit); the second picture always fills its minimum of 4 seconds first, also above 6 MB, so a high bitrate keeps a cushion. The tiles of the multi view keep 4 MB. On all other devices the values are the same as before. Durations (seconds buffered) are unchanged everywhere.
+- Marker: `val bp = PreviewBufferLogic.homePreview(Mem.tier(ctx))` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Marker: `val bp = PreviewBufferLogic.secondStream(Mem.tier(ctx), small)` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Marker: `.apply { if (PreviewBufferLogic.secondStreamTimeFirst(Mem.tier(ctx), small)) setPrioritizeTimeOverSizeThresholds(true) }` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Marker: `else intArrayOf(4_000, 15_000, 1_000, 2_000, if (tier <= 0) 6 * MB else -1)` in `app/src/main/java/com/ipvio/stream/PlayerTuningLogic.kt`
+- Test steps (**not device tested**, a 1 GB box and a Fire TV stick): 1. Home: rest on a Live TV card: the muted preview starts after 1.5 s as before. 2. Live channel, second picture as PiP and as split: both play; the main picture does not stutter more than before. 3. Four-tile view: as before. 4. Android Studio memory profiler on the 1 GB box during step 2: the app's memory stays below the value of the previous version.
+- Status: not device tested. JVM test `PlayerTuningLogicTest` (buffer values per tier) run with kotlinc 2.0.21.
+
+### B-223 Live control bar: the LIVE chip updates without redrawing the whole bar (T-222, F2)
+
+- Expected: with the control bar open on a live channel that runs behind the live edge (e.g. HLS channels, or after a pause), the chip "LIVE −m:ss" counts as before. Only the chip is redrawn when the value changes, not the info block, the recent channels and the buttons, so moving between the buttons stays smooth on weak boxes.
+- Marker: `if (cur.live) LiveChipSlot { behindSec }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, Fire TV stick): 1. Live HLS channel, open the control bar, pause 20 s, play: the chip shows "LIVE −0:20" and counts. 2. "Back to live": the chip shows "LIVE". 3. Leave the bar open 30 s and move Left/Right between the buttons: no lag. 4. Optional: Layout Inspector recomposition counts: the button row does not recompose once a second.
+- Status: not device tested. No JVM test (Compose scope).
+
+### B-224 Settings > Player: "Automatic retries" (T-222, F6)
+
+- Expected: Settings > Player > "Network and frame rate" has "Automatic retries" below the buffer, with "Fewer – give up sooner", "Normal" (default) and "More – keep trying longer". "Normal" keeps the old limits: after an error a movie or episode retries 3 times ("Connection lost – retrying (n/3)"), a live channel 50 times; a movie stuck in buffering reconnects twice ("(n/2)"). "Fewer": 1 and 20, watchdog 1. "More": 6 and 100, watchdog 4; the messages show the chosen limit ("(n/6)", "(n/4)") in every language. Live reconnects after a stall stay without limit. The value is stored device-wide (`ipvio_playback`, key `retry_level`) and "Reset settings" for the player sets it back to "Normal".
+- Marker: `val maxTries = PlaybackTuningLogic.errorRetries(PlaybackPrefs.retryLevel, liveNow)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `wdTries < PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `retryLevel = PlaybackTuningLogic.clamp(p.getInt("retry_level", PlaybackTuningLogic.NORMAL))` in `app/src/main/java/com/ipvio/stream/Playback.kt`
+- Marker: `SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. After the update the row shows "Normal". 2. Movie, pull the network cable: "(1/3)" … "(3/3)", then the source switch or the error text, as before. 3. Choose "More", repeat: the text counts to 6. 4. Choose "Fewer": one retry. 5. App language English and Arabic: the message is translated with the right numbers. 6. Settings > About > reset the player settings: back to "Normal".
+- Status: not device tested. JVM tests `PlaybackTuningLogicTest` 6/6 and `DictT222Test` 7/7 run with kotlinc 2.0.21.
+
+### B-225 Settings > Player: "Live preview on the home screen" (T-222, F8)
+
+- Expected: Settings > Player > "Network and frame rate" has the switch "Live preview on the home screen", on by default. On: as B-042 (a highlighted channel plays muted in the big preview after 1.5 s). Off: the big preview shows only the last still picture (B-043) or the logo; no second connection is opened. The TV guide preview has its own switch and is not affected. Stored in `ipvio_playback`, key `home_preview`; the player reset turns it on again.
+- Marker: `liveOn = full && !hidden && PlaybackPrefs.homePreview, calmFade = calm` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `ToggleRow("Live-Vorschau auf der Startseite"` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, TV and Fire TV): 1. Default: Home, rest on a Live TV card: the muted preview plays. 2. Turn the switch off, back to Home, rest on the card: still picture or logo only, no video. 3. TV guide preview (if on in Live TV settings): still works. 4. Turn it on again: the preview returns.
+- Status: not device tested. No JVM test (one condition in a Composable).
+
+### B-226 Settings > Player: "Live TV: other quality on stutter" (T-222, F7)
+
+- Expected: Settings > Player > "Source & quality" shows "Live TV: other quality on stutter" below "Switch source on trouble" while that switch is on; off by default. Off (and for everyone after the update): a live channel that stutters or fails reconnects as before (B-032). On: when a live channel stutters several times (the same rule that raises the automatic buffer) or finally fails, and the same channel exists in other qualities (the "Quality" button of the live bar lists them), the player plays the next quality from the live picture and shows "Stutters – switching to …". It stays on that quality until the viewer switches channels; the hint under the switch says so. Archive shows are never switched this way. Live switches do not count toward the learned 4K limit of movies. Stored in `ipvio_playback`, key `live_fallback`; the player reset turns it off.
+- Marker: `if (!PlaybackTuningLogic.mayFallback(PlaybackPrefs.autoFallback, PlaybackPrefs.liveFallback, cur.live, cur.archive != null)) return false` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (!cur.live) switchSource("Ruckelt") else if (!switchSource("Ruckelt")) stalls = emptyList()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `autoFallback && (!live || (liveFallback && !archive))` in `app/src/main/java/com/ipvio/stream/PlayerTuningLogic.kt`
+- Marker: `"Live TV: bei Ruckeln andere Qualität",` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
+- Test steps (**not device tested**, Fire TV stick on a weak line): 1. Default: the row is off; a stuttering live channel only reconnects. 2. Turn it on; play a channel that has several qualities; limit the bandwidth (or use a weak Wi-Fi): after repeated stutter the notice appears and the next quality plays from the live picture. 3. Channel with one quality: only reconnects. 4. Turn "Switch source on trouble" off: the live row disappears and no switch happens. 5. Movies with several sources: switching on stutter works as before.
+- Status: not device tested. JVM test `PlaybackTuningLogicTest` (switch rule) run with kotlinc 2.0.21.
+### B-227 Touch: controls are 48 real dp, a long press does what the long OK does (T-224a)
+
+- Expected: on a phone or tablet every shared control (buttons, small pills, filter pills and tiles, dropdown rows, plus/minus buttons, top tabs, header search, tabs and round buttons, sidebar entries) is at least 48 real dp high (on a phone in landscape about 67 app dp, because the UI is drawn at 0.72). On a card a long press does what the long OK / Menu key does on TV: toggles the favourite (Home channel cards, Live cards, channel detail cards), opens the move menu in a favourites row (poster, landscape and channel detail cards) and removes a title from "Continue watching". A short tap opens as before. On TV nothing changes: same sizes, long OK and Menu as before.
+- Marker: `fun touchMinAppDp(c: SizeClass, uiFactor: Float): Int` in `app/src/main/java/com/ipvio/stream/SizeClassLogic.kt`
+- Marker: `fun Modifier.tapOrHold(onLong: (() -> Unit)?, onClick: () -> Unit): Modifier` in `app/src/main/java/com/ipvio/stream/Keys.kt`
+- Marker: `LocalUiFactor provides factor,` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `Modifier.width(g.wide).restoreFocus(item.id).favKeys(remove), onLong = remove` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Phone: Settings, Home, Movies: buttons, pills, header buttons and sidebar entries are easy to hit (about a fingertip, 9 to 10 mm). 2. Phone, Home: long press on a channel card: the star appears or goes; long press on a "Continue watching" card: the toast "Removed from Continue watching" shows and the card is gone. 3. Phone, Home favourites row: long press on a poster opens the move menu. 4. A short tap on each card still opens it. 5. Movies filter pills and a dropdown list: rows are tappable without hitting the neighbour. 6. Fire TV: Home, Settings and Movies look exactly as before; long OK on a card still toggles the favourite, Menu opens the move menu.
+- Status: not device tested. JVM test `SizeClassLogicTest` 9/9 run with kotlinc 2.0.21. The near-miss tap help (`minimumTouchTargetSize`) is unverified. Known side effect until T-224d: the taller sidebar entries make the sidebar overflow on a phone sooner (it has no scroll yet, audit H2).
