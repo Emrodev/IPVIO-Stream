@@ -76,6 +76,7 @@ Automatic checks:
 | T52 | System bars (T-224b): immersive and cut-out mode only on touch classes, never on TV, cut-out mode from Android 9 | exists (`SystemBarsLogicTest`); 3/3 run with kotlinc 2.0.21, not yet with Gradle |
 | T53 | First start on touch (T-224c): no extra density on any class, "Cancel" / "Back" buttons and scrolling loading column and choice header on touch only (TV unchanged) | exists (`FirstStartTouchLogicTest`); 4/4 run with kotlinc 2.0.21, not yet with Gradle |
 | T54 | Home shell on touch (T-224d): Back steps (Movies/Series to Home, Home warns once then quits within 2.5 s, quits at once without confirm exit, at most two gestures), calm trailer never on touch and unchanged on TV | exists (`HomeTouchLogicTest`, `BillboardLogicTest`); 27/27 run with kotlinc 2.0.21, not yet with Gradle |
+| T55 | Live TV on touch (T-224e): category menu without the key-only move on touch and unchanged on TV, Back from the channel list leaves on touch only, device keyboard always on touch; the three touch hint texts in all 16 languages | exists (`LiveTouchLogicTest`, `DictT224eTest`); 12/12 run with kotlinc 2.0.21, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
