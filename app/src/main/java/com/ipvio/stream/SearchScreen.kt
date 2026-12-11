@@ -1089,9 +1089,12 @@ private fun PersonCard(p: PersonRef, w: Dp, modifier: Modifier = Modifier, onCli
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, label = "personcard")
     Column(
-        modifier.width(w).graphicsLayer { scaleX = s; scaleY = s }
+        // T-226 (audit A1): zoom drawn inside the focusable node, as in CastUi.PersonCard (T-225): zoomed first, a neighbour with a
+        // two-line name counted as "below" and Down jumped sideways in the people row
+        modifier.width(w)
             .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .graphicsLayer { scaleX = s; scaleY = s },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

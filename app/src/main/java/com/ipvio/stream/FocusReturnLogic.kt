@@ -28,4 +28,10 @@ object FocusReturnLogic {
 
     /** Id the given row restores, or null when the key belongs to another row. */
     fun restoreId(key: String?, target: DetailTarget): String? = parseDetailKey(key)?.takeIf { it.first == target }?.second
+
+    /**
+     * T-226 (audit B8): in the Downloads tab Back first closes the open episode list of a series. When the series is gone (its
+     * last episode deleted) nothing is open any more and Back works as before.
+     */
+    fun episodesBackCloses(openKey: String?, seriesShown: Boolean): Boolean = openKey != null && seriesShown
 }

@@ -1,3 +1,10 @@
+## UPDATE 2026-12-11 - T-226 Focus quick fixes A1-A4, B8 (branch claude/wonderful-tesla-y5i03c)
+
+- On top of T-225 (same branch). Done: search people row zoom (A1), Downloads episodes close back to the series button and first episode at once (A2, A3), Back key closes the episodes (B8), "Remove from Recently watched" moves the cursor first (A4). Register B-239, TESTING T64, CHANGELOG, task file `docs/tasks/T-226-focus-quick-fixes.md`, audit marked.
+- Checks: `FocusReturnLogicTest` 5/5 (kotlinc 2.0.21); syntax check 0 errors; behaviour-check 629/0 missing; focus-check 0; ui-check 0 over baseline; protected-check no change; english-check only German UI keys. Not run: Gradle, device.
+- Bigger steps of the audit handed to their own sessions (maintainer request 11 Dec 2026), each branched from this branch, numbers reserved: T-227 (A5, B4: move focus before removing; B-240, T65), T-228 (A6: sidebar Right returns to the last content element; B-241, T66), T-229 (B5: shared zoom helper; B-242, T67), T-230 (B1-B3, B6, B7, C1, C2: no focus gap on content swaps, row and tab memory; B-243 to B-245, T68, T69). Merge order: this branch, then T-227, T-228, T-229, T-230 (expect trivial doc conflicts).
+- Next free after the reserved ones: T-231, B-246, TESTING T70.
+
 ## UPDATE 2026-12-11 - T-225 Cursor goes back to the right place (branch claude/wonderful-tesla-y5i03c)
 
 - Branch from `dev` (d87dddd, contains #318 to #328). Maintainer report: cursor lands on the nearest element instead of the chosen one.

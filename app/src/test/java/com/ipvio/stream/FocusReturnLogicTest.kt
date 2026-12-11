@@ -35,4 +35,10 @@ class FocusReturnLogicTest {
         assertNull(FocusReturnLogic.restoreId("c:138", DetailTarget.DIRECTOR))
         assertNull(FocusReturnLogic.restoreId(null, DetailTarget.DIRECTOR))
     }
+
+    @Test fun downloadsBackClosesOnlyAShownEpisodeList() {
+        assertTrue(FocusReturnLogic.episodesBackCloses("Dark", seriesShown = true))
+        assertFalse(FocusReturnLogic.episodesBackCloses("Dark", seriesShown = false))
+        assertFalse(FocusReturnLogic.episodesBackCloses(null, seriesShown = false))
+    }
 }

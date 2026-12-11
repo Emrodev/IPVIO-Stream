@@ -66,7 +66,7 @@ Priority: **A** = confirmed in code, user-visible; **B** = likely, needs a devic
 
 ## Suggested order (step 2, needs the maintainer's approval)
 
-1. A1, A2, A3, A4, B8 (small, local, same pattern as T-225).
+1. A1, A2, A3, A4, B8 (small, local, same pattern as T-225). **Done in T-226 (B-239).**
 2. A5 + B4 with one shared helper "move the focus before removing".
 3. A6 (`focusRestorer` on the content area of the five screens with a sidebar) – changes how Right from the sidebar behaves everywhere.
 4. B5 (shared zoom helper, 36 components) – touches every focus look; no visual change intended.

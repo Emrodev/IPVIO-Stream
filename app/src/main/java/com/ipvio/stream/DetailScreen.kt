@@ -667,7 +667,14 @@ private fun DetailScreenFull(
                                 // T-052a: download of a movie file (step 1); polish P1 (film): with the watched buttons
                                 playUrl?.let { VodDownloadButton(item, it, bh) }
                                 if (item.id in History.ids) {
-                                    HeroButton("Aus „Zuletzt geschaut“ entfernen", AIcon.Close, false, Modifier, bh) { History.remove(ctx, item.id) }
+                                    // T-226 (audit A4): the button disappears with the click; move the cursor to its left neighbour (or
+                                    // "Play") first, otherwise it fell into the sidebar
+                                    val fm = androidx.compose.ui.platform.LocalFocusManager.current
+                                    HeroButton("Aus „Zuletzt geschaut“ entfernen", AIcon.Close, false, Modifier, bh) {
+                                        val moved = runCatching { fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Left) }.getOrDefault(false)
+                                        if (!moved) runCatching { playFocus.requestFocus() }
+                                        History.remove(ctx, item.id)
+                                    }
                                 }
                             }
                         }

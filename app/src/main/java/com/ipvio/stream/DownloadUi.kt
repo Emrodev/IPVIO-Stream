@@ -306,7 +306,19 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         var openKey by remember { mutableStateOf<String?>(null) }
         val groups = DownloadGroupLogic.group(rows) { it.title }
         val open = openKey?.let { k -> groups.firstOrNull { it.first == k } }
+        // T-226 (audit A2, B8): closing the episodes puts the cursor back on the series' button (before: nothing was focused and
+        // the cursor fell into the sidebar); the Back key closes the episodes instead of leaving the Downloads tab
+        var backKey by remember { mutableStateOf<String?>(null) }
+        val seriesButton = remember { FocusRequester() }
+        val closeEpisodes: () -> Unit = { backKey = openKey; openKey = null }
+        androidx.activity.compose.BackHandler(enabled = FocusReturnLogic.episodesBackCloses(openKey, open != null)) { closeEpisodes() }
         if (open == null) {
+            LaunchedEffect(backKey) {
+                if (backKey == null) return@LaunchedEffect
+                if (!runCatching { seriesButton.requestFocus() }.getOrDefault(false))
+                    focusSoon(300) { runCatching { seriesButton.requestFocus() }.getOrDefault(false) }
+                backKey = null
+            }
             groups.forEach { (key, list) ->
                 if (DownloadGroupLogic.seriesName(list.first().title) != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -314,18 +326,23 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
                             Text(raw = true, text = key, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             Text(list.size.toString() + " · " + SettingsLogic.fmtBytes(list.sumOf { it.bytes }), color = Muted, fontSize = 15.sp)
                         }
-                        PillButton("Folgen anzeigen", light = true) { openKey = key }
+                        PillButton("Folgen anzeigen", if (key == backKey) Modifier.focusRequester(seriesButton) else Modifier, light = true) { openKey = key }
                     }
                 } else {
                     list.forEach { DownloadRow(ctx, it, onPlay) }
                 }
             }
         } else {
-            PillButton("Zurück", light = true) { openKey = null }
+            PillButton("Zurück", light = true) { closeEpisodes() }
             Text(raw = true, text = open.first, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             // The cursor lands on the first episode (not on a button): OK on its title plays it
             val firstEpisode = remember(openKey) { FocusRequester() }
-            LaunchedEffect(openKey) { delay(150); runCatching { firstEpisode.requestFocus() } }
+            // T-226 (audit A3): at once (the series rows are already gone, a fixed 150 ms wait left the cursor in the sidebar),
+            // then again as soon as the row is laid out
+            LaunchedEffect(openKey) {
+                if (!runCatching { firstEpisode.requestFocus() }.getOrDefault(false))
+                    focusSoon(150) { runCatching { firstEpisode.requestFocus() }.getOrDefault(false) }
+            }
             open.second.sortedBy { DownloadGroupLogic.order(it.title) }.forEachIndexed { i, r ->
                 DownloadRow(ctx, r, onPlay, if (i == 0) firstEpisode else null)
             }
