@@ -1,3 +1,10 @@
+## UPDATE 2026-12-11 - T-227e bare end code removed for the TMDB search (branch claude/t-227e-end-code-search)
+
+- Done: `MatchLogic.searchTitle` (so also `sameTitle` and `pick`) removes a bare upper case language code at the end ("The Godfather DE" -> "The Godfather") when the code is known (`LangTagLogic.isCode`, new accessor, `CODES` unchanged), the title has more than one word and the rest is not all upper case. Word-like codes IT/US/AT/UK/DE/ES: allowed, upper case only. `Models.clean`, `Item.mk`, `detectTagged`, ids, cache format, `MATCH_V` and `Meta.kt` untouched. Register B-242, TESTING T66, CHANGELOG, T-227 task file.
+- Checks: `MatchLogicTest` 12/12 (kotlinc 2.0.21 embedded compiler, stubs for `Kind`); behaviour-check, ui-check, protected-check, english-check: see commit message. Not run: Gradle, device (B-242 steps).
+- Open: titles matched before keep their old result (T-227g / T-226); "Stephen King's IT" is searched without "IT" (known cost). Expect trivial doc conflicts with T-227a (B-240/T64) and T-227d (B-241/T65).
+- Next free: T-228, B-243, TESTING T67.
+
 ## UPDATE 2026-12-11 - T-227 merge titles under different names: analysis and plan (branch claude/vibrant-ride-7je3ep)
 
 - Request: "Der Pate" and "The Godfather DE" (and series under two names) still show as two cards. Docs only, nothing implemented.

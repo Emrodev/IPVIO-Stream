@@ -160,4 +160,6 @@ expects trivial conflicts in CHANGELOG, register, TESTING and WORK_STATE with th
 
 ## 8. Status
 
+**T-227e done (11 Dec 2026, branch `claude/t-227e-end-code-search`)**: `MatchLogic.searchTitle` removes a bare upper case end code (`LangTagLogic.isCode`, new accessor; `CODES` unchanged). Word-like codes (IT, US, AT, UK, DE, ES) are allowed in upper case only; "Stephen King's IT" is a known cost. B-242, T66, `MatchLogicTest` 12/12 (kotlinc 2.0.21). Not run: Gradle, device. Old cache entries keep their result until T-227g / T-226.
+
 Analysis, plan and decisions written. T-227a, T-227d and T-227e started in their own sessions (11 Dec 2026). b, g, f wait for their dependencies. No checks run here (docs only).
