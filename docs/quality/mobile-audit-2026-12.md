@@ -62,4 +62,83 @@ Text fields: `Field` (tap starts editing). Paste, file picker and backup picker 
 
 Rows (`LazyRow`/`LazyColumn`) scroll by swipe; cards (`PosterCard`, `LiveCard`, `RowPosterCard`, `LandscapeCard`, `ChannelNowCard`) are `clickable` and large enough (poster about 90 real dp wide).
 
+## 4. Live TV (`LiveTab.kt`, `LiveNow.kt`, `LivePreview.kt`, `EpgPicker.kt`, `SectionPlaylistUi.kt`, `FavReorder.kt`)
+
+Picking a category (tap on a row, `LiveTab.kt:476`) and starting a channel (tap, `LiveTab.kt:745` -> 598-605) work by touch. Lists scroll by swipe.
+
+| ID | Where | Point | Severity | Finding | Proposed fix (touch only) |
+|---|---|---|---|---|---|
+| L1 | `LiveTab.kt:744`, menu `LiveTab.kt:808-836` | 1 | major | The channel menu opens only with the Menu key or a long OK (G3). Key-only on touch: "Add to favorites" / "Remove from favorites", move up/down in favourites and own lists, add to / remove from other lists, "New channel list", quality, start channel, choose TV guide. The empty-state texts tell the user to hold OK (`LiveTab.kt:564-565`). Adding to an own list also works by tap ("Add channels", line 540), favourites do not. | G3 helper (long press opens the same menu) on `ChannelLine`; empty-state text on touch: "press and hold" wording (new texts through a `Dict*` file). |
+| L2 | `LiveTab.kt:685`, menus 480-513 | 1 | major | Category menu (favourite category, hide, private, move, sort) only by long OK / Menu. Moving a floating category is Up/Down only (`LiveTab.kt:460-470`). Un-hiding works by tap (line 408). | G3 helper on `CatRow`; on touch the move uses the "Up" / "Down" pills the menu already offers (lines 493-513: up, down, top, bottom), no floating mode. |
+| L3 | `LiveTab.kt:316-321, 594, 613, 634` | 2 | major | The big now/next panel and the backdrop follow the focused channel. On touch they show the first channel of the list, so the programme of any other channel is visible only in its row (`LiveTab.kt:780-788`). | Touch: a tap on a channel row first selects it (panel shows it) and a second tap, or a "Watch" button in the panel, starts it. **Needs a decision** (it changes the one-tap start). Alternative: keep one-tap start and accept. Recommendation: keep one-tap start (main action), no change. |
+| L4 | `LiveTab.kt:533-549` | 3 | major | Own-list header: icon, name and three `PillButton`s ("Add channels", "Rename", "Delete list") in a row without scroll, inside the channel column (about 350 app dp). The last button is cut off. | Touch: `horizontalScroll` on that row, or icon-only pills. |
+| L5 | `LiveTab.kt:610-634`, `LiveNow.kt:116-119` | 3 | minor | The right panel (2-line 68 sp title, description, timeline, next cards) has no scroll and can be cut at the bottom on a 500 dp high screen. Information only. | Touch: compact panel (`compact` exists in `LiveNow`). |
+| L6 | `LiveTab.kt:611-633` | 3, 11 | major | The Live TV search column shows a TV on-screen keyboard (5 rows, about 264 dp) plus a field; the result panel gets about 70 dp. A tap on the field also opens the system keyboard. | Touch: no on-screen TV keyboard (the system keyboard is used), results get the space. |
+| L7 | `LiveTab.kt:650`, `EpgPicker.kt:65-67` | 3, 8 | minor | Name dialog and guide picker draw a dark scrim that does not take taps: a tap next to the card reaches the list below. The guide picker has no close button (Back only) and is 720 dp wide. | Touch: scrim consumes taps and closes (`clickable` without indication), a close pill. |
+| L8 | `LiveTab.kt:281` | 8 | minor | After a tap on a category `inChannels` is true, so the first Back only moves the focus to the category column (no visible change on touch); the second Back leaves. | Touch: Back on Live TV with no dialog goes to Home directly (as G5). |
+| L9 | `LiveTab.kt:894`, `Components.kt:274` | 1 | major | Live home "recent channels" cards: remove from recent / favourite only by long OK. | G3 helper. |
+| L10 | `SectionPlaylistUi.kt:85` | 3 | minor | Playlist switch popup `heightIn(max = 400.dp)` below its anchor; can run past the bottom on a 500 dp screen. | Touch: max height from the space below the anchor. |
+| L11 | `FavReorder.kt:56-78` | 1 | major | Favourites reorder menu is reached only through `menuKeys` (Home cards, Live channel menu). | G3 helper. |
+
+## 5. Start, loading and content choice (`LoadingOverlay.kt`, `ContentChoiceScreen.kt`)
+
+| ID | Where | Point | Severity | Finding | Proposed fix (touch only) |
+|---|---|---|---|---|---|
+| S1 | `LoadingOverlay.kt:85-88, 218-221, 264` | 8, 1 | major | Cancelling a load or the language step works only with Back pressed twice; no visible "Cancel" button. On a phone with gesture navigation this is not discoverable. | Touch: a "Cancel" pill (existing text) that does what the double Back does. |
+| S2 | `LoadingOverlay.kt:109-163` | 3 | major | The centred column (emblem, texts, progress, slow-load hint with language buttons, footer) has no scroll, about 570 app dp on a 500 dp screen: the hint buttons can be pushed off screen. | Touch: `verticalScroll` on the column. |
+| S3 | `ContentChoiceScreen.kt:64-68, 168` | 8 | major | "Choose content" has no visible back/cancel button on either step and no "close folder" button; only Back. | Touch: "Back" pill in the header (existing text). |
+| S4 | `ContentChoiceScreen.kt:202-241` | 3 | major | A header that does not scroll (title, three-line help, notice, buttons, field, filter row, about 300 app dp) leaves the grid about 200 dp. | Touch: header scrolls with the grid (one `LazyVerticalGrid` with full-span header items), or a shorter help text. |
+| S5 | `ContentChoiceScreen.kt:255, 214` | 1 | minor | Long OK selects a whole folder; tap path exists (open folder, "Select all"). Help text names the key. | Touch wording only. |
+| S6 | `ContentChoiceScreen.kt:222-238` | 5 | major | `FocusButton(compact)` and a 40 dp field: below 48 real dp (G1). | G1 |
+
+## 6. Settings (`SettingsHub.kt`, `SettingsTabs.kt`, `SettingsExtra.kt`, `ViewSettings.kt`, `ViewLive.kt`, `LiveSettingsUi.kt`, `NetSettings.kt`, `VpnSettings.kt`, `DriveUi.kt`, `TransferUi.kt`, `ListImportUi.kt`, `PlaylistEditDialog.kt`, `PhoneEdit.kt`, `Profiles.kt`, `RemoteUi.kt`, `ThemeCard.kt`, `DesignPreview.kt`, `Donate.kt`, `UpdateCard.kt`, `UpdatePrompt.kt`, `WhatsNew.kt`, `TlsConsentDialog.kt`, `PlayerButtonPrefs.kt`, `SportSettings.kt`, `MenuEditor.kt`, `HomeLayout.kt`, `DownloadUi.kt`)
+
+What works by touch: the settings page scrolls (one item of the home list, `HomeScreen.kt:1057`); overview cards, tabs (`SettingsTabs.kt:65-88`, 48 dp, tab bar scrolls), `ToggleRow` (tap toggles), `SelectRow` (tap opens `OptionPopup`, which scrolls and closes on a tap outside), chips, swatches, theme cards, step buttons, the PIN pad (tappable 3 x 4 grid, `SettingsHub.kt:508-555`; used for parental PIN, profile lock and Boomer), Back on sub pages (`SettingsHub.kt:201`, plus a back arrow). There is no slider.
+
+| ID | Where | Point | Severity | Finding | Proposed fix (touch only) |
+|---|---|---|---|---|---|
+| P1 | `SettingsHub.kt:1141-1143`, `FitCalibration.kt:45-56` | 1, 11 | major | "Adjust screen" (edge calibration) changes the margin only with the arrow keys and saves with OK; no button on screen. It is a TV overscan tool. | Touch: hide the entry (a phone has no overscan). Alternative: four +/- buttons and "Done". Recommendation: hide. |
+| P2 | `RemoteUi.kt:61-87` | 3 | major | Phone search / phone remote card: about 620 app dp high with a 280 dp QR, no scroll; "Close" can be below the screen. The card asks to scan with the phone camera, which the same phone cannot do. Opened from the sidebar (`Sidebar.kt:334`, see H2). | Touch: hide the sidebar entry (H2); the card itself gets `verticalScroll` for tablets. |
+| P3 | `SettingsHub.kt:673, 1646, 1667, 1670, 2209`, `SettingsExtra.kt:116-119` | 1 | major | Hints send the user to long OK / Menu (start channel, channel menu, choose TV guide, favourites, private category, channel lists). These actions are key-only today (G3, L1, L2). | Fixed by G3/L1/L2; touch wording of the hints (new texts in a `Dict*` file). |
+| P4 | `SettingsHub.kt:787-791, 846-859, 1747-1751`, `SettingsExtra.kt:76-79, 136-139`, `DownloadUi.kt:347-368`, `UpdateCard.kt:82-92` | 3 | major | Rows of two to four long pills without scroll or wrap (backup "Save backup with playlists …", "Save backup as …", "Load backup from file …"; reset pills; playlist actions; download row with a fixed 420 dp title). The last pill is cut off in the settings column. | Touch: `FlowRow` (wraps) for these rows; download title `weight(1f)` instead of 420 dp. |
+| P5 | `SettingsHub.kt:1009-1028, 1038-1128, 1336-1340`, `ViewSettings.kt:94-96`, `ThemeCard.kt:45-48`, `DesignPreview.kt:161` | 2 | minor | Design, view and subtitle choices show their preview or "what changes" on focus; on touch a tap applies at once (undo by another tap). The preview text says "OK applies". | Accept (a tap applies and the preview shows the result); touch wording only. |
+| P6 | `ViewLive.kt:68, 101, 118, 134` | 5 | major | Live view panel chips, segments, "Done" and +/- are 32 dp (about 23 real dp). | G1 on touch. |
+| P7 | `Dropdown.kt:206-226` (StepButton 38 dp), `Dropdown.kt:184` (OptionRow about 44 dp) | 5 | major | Below 48 real dp after the 0.72 scale. | G1. |
+| P8 | `SettingsHub.kt:1087, 1651, 1870, 1951-2029, 2200`, `NetSettings.kt:33`, `DriveUi.kt:85`, `PlaylistEditDialog.kt:103-120` | 7 | minor | Text fields in the middle or at the end of long pages (API keys, XMLTV address, DNS, update address, colour hex, playlist edit). **Unverified** whether the keyboard covers them (see G7). | G7 after the device check. |
+| P9 | `UpdatePrompt.kt:42-67` | 3 | minor | Release notes have no length limit and no scroll; long notes push the buttons down. The highlights are limited to 300 characters (CLAUDE.md 18), so in practice short. | Touch: `verticalScroll` on the notes. |
+| P10 | `WhatsNew.kt:211-219` | 1 | minor | Up/Down scroll the notes; touch drag works (`verticalScroll` line 204). Hint names the keys. | Touch wording only. |
+| P11 | `Donate.kt:29-33` | 1 | minor | PayPal and Ko-fi links are plain text with a QR; on a phone the link cannot be opened by tap. | **Decision needed:** tap opens the link in the browser on touch (SECURITY: an existing, fixed link, no new link). |
+| P12 | `PhoneEdit.kt:83-98`, `VpnSettings.kt:114-134`, `TransferUi.kt` | 1 | minor | Pages built for "send from your phone" (QR plus address) also show on a phone; they work as a target for another device, the address is not tappable. | none (still useful as a target). |
+| P13 | `SettingsHub.kt:708-726` | 1 | minor | Colour key settings mean nothing without a remote. | Touch: hide the section. |
+| P14 | `MenuEditor.kt:46-63`, `HomeLayout.kt:157-222` | 3 | minor | Menu editor and Home layout: list next to a fixed 300-320 dp preview; each row has three pills (about 360 dp) next to the title, the title can collapse. Moving works by tap ("Up" / "Down" pills are already there on mobile, `HomeLayout.kt:217-220`). | Touch: hide the preview on phones. |
+| P15 | `SettingsHub.kt:1275` | 3 | minor | Diagnostics log box 380 dp high (scrolls inside). | Touch: `heightIn(max = 300.dp)`. |
+| P16 | `PlaylistEditDialog.kt:93-95`, `TlsConsentDialog.kt:32`, `EpgPicker.kt:67`, `DownloadUi.kt:188` | 3 | minor | Dialogs 720-760 dp wide; the app width on a phone is about 1110 app dp, so they fit in landscape. | none |
+| P17 | `Profiles.kt:203` | 8 | ok | Profile picker at start has no Back handling of its own (the app closes, expected); in Home the caller handles Back. | none |
+
+## 7. Sports (`SportHub.kt`, `SportTab.kt`, `SportLeague.kt`, `SportMatch.kt`, `SportTable.kt`, `SportUi.kt`, `SportWatch.kt`, `SportAlerts.kt`, `Visuals.kt`, `Billboard.kt`, `AppToast.kt`, `MetaBadge.kt`, `Brand.kt`)
+
+What works by touch: hub tabs (`TopTab`, tap), every hub page (full-screen dialog with Back and a "Back" pill, `SportUi.kt:142-153`), long press to fix a game's channel (`combinedClickable`, `SportTab.kt:414`, `SportUi.kt:233`), all lists scroll.
+
+| ID | Where | Point | Severity | Finding | Proposed fix (touch only) |
+|---|---|---|---|---|---|
+| T1 | `SportAlerts.kt:212-225`, `MainActivity.kt:96-100` | 1 | major | A goal or kick-off alert jumps to the game only with OK; the card has no tap handler and says "OK: to the game". Gone after 9 s. | Touch: the card is `clickable` and calls `SportAlerts.jump()`; touch label "Tap: to the game" (new text). |
+| T2 | `Dropdown.kt:55` (`FilterPill`, `dpx(42)`), used for "Back" (`SportUi.kt:153`), page tabs, date steppers, section pills | 5 | major | About 20 real dp high: the only visible way back from a hub page is hard to hit. | G1 (`FilterPill` at `touchMin()`). |
+| T3 | `SportMatch.kt:279-313` | 3 | major | Match page action row with up to nine buttons ("Watch live", channel, both teams, league, score overlay, alerts on/off, two team mutes) without scroll; the last ones are cut off. | Touch: `horizontalScroll` (or `FlowRow`). |
+| T4 | `SportLeague.kt:845-854` | 3 | major | News dialog: image, headline and body without scroll; a long text pushes "Close" off the screen (Back still works). | `verticalScroll` on the text column. |
+| T5 | `SportUi.kt:234`, `SportTab.kt:385, 545`, `SportWatch.kt:200`, `SportTable.kt:137` | 5 | major | Rows (`FRow`) about 30 app dp, table close button about 25 app dp: below 48 real dp. | G1 in `FRow` and the close button. |
+| T6 | `SportMatch.kt:277-278, 366-374` | 3 | minor | Match header, actions and tabs do not scroll and leave little room for the list on a phone; per-period score columns (baseball) can be squeezed. | Touch: header inside the list (scrolls away). |
+| T7 | `SportLeague.kt:786-797` | 3 | minor | Player page left column has no scroll (about 250 app dp, fits). | none |
+| T8 | `SportTab.kt:308`, `SportLeague.kt:697-807`, `SportMatch.kt:364-467`, `SportUi.kt:221` | 3 | minor | Info rows and calendar cards look tappable but do nothing (also on TV). | none |
+| T9 | `SportHub.kt` (no `BackHandler`) | 8 | minor | Back on the hub falls to the Home handler (focus to the sidebar, see G5). | G5. |
+
+## 8. Simple mode (Boomer) and downloads (`Boomer.kt`, `DownloadUi.kt`)
+
+| ID | Where | Point | Severity | Finding | Proposed fix (touch only) |
+|---|---|---|---|---|---|
+| B1 | `Boomer.kt:296-312` | 1 | ok | Leaving simple mode: holding Back for 10 s (key) or a long press on the title (`detectTapGestures`, line 312), then the tappable PIN pad. | none |
+| B2 | `Boomer.kt:354` | 3 | minor | The PIN overlay box has a background but takes no taps; a tap next to the pad reaches the tiles below and can start a channel. | Touch: the overlay consumes taps. |
+| B3 | `Boomer.kt:480-488, 514-529` | 3 | minor | Settings rows of simple mode: label plus pills without scroll; a fixed 560 design px preview next to the chips. | Touch: `FlowRow`, preview hidden on phones. |
+| B4 | `DownloadUi.kt:306-332` | 8 | minor | Opened series inside Downloads: Back leaves the tab instead of closing the series; a visible "Back" pill exists. | `BackHandler` for the open series (also correct on TV; needs the TV check). |
+| B5 | `DownloadUi.kt:347-368` | 3 | major | See P4. | P4 |
+
 <!-- SECTIONS FOLLOW -->
