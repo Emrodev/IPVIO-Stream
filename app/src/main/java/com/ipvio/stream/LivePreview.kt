@@ -88,9 +88,11 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(8_000)
                 .setReadTimeoutMs(12_000)
+            // T-222: a smaller byte limit on low-RAM boxes (PreviewBufferLogic), the same values as before elsewhere
+            val bp = PreviewBufferLogic.homePreview(Mem.tier(ctx))
             val lc = DefaultLoadControl.Builder()
-                .setBufferDurationsMs(2_500, 8_000, 1_000, 1_500)
-                .setTargetBufferBytes(6 * 1024 * 1024)
+                .setBufferDurationsMs(bp[0], bp[1], bp[2], bp[3])
+                .setTargetBufferBytes(bp[4])
                 .build()
             ExoPlayer.Builder(ctx, SoftAudio.factory(ctx))
                 .setLoadControl(lc)

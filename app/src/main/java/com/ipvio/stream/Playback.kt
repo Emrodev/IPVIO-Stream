@@ -82,6 +82,15 @@ object PlaybackPrefs {
     /** #146: tunneled playback for Live TV (video and audio through one hardware path). Off by default. */
     var tunneling by mutableStateOf(false)
         private set
+    /** T-222: automatic retries after errors, [PlaybackTuningLogic.FEWER] … [PlaybackTuningLogic.MORE]; NORMAL = the old limits. */
+    var retryLevel by mutableIntStateOf(PlaybackTuningLogic.NORMAL)
+        private set
+    /** T-222: on live stutter switch to another quality of the same channel (needs [autoFallback]). Off by default. */
+    var liveFallback by mutableStateOf(false)
+        private set
+    /** T-222: muted live preview of a highlighted channel on the home screen. On by default. */
+    var homePreview by mutableStateOf(true)
+        private set
     /** Learned limit: 3 = at most Full HD (4K stuttered here several times), 0 = none. */
     var learnedCap by mutableIntStateOf(0)
         private set
@@ -99,6 +108,9 @@ object PlaybackPrefs {
         autoFallback = p.getBoolean("fallback", true)
         probe = p.getBoolean("probe", true)
         tunneling = p.getBoolean("tunneling", false)
+        retryLevel = PlaybackTuningLogic.clamp(p.getInt("retry_level", PlaybackTuningLogic.NORMAL))
+        liveFallback = p.getBoolean("live_fallback", false)
+        homePreview = p.getBoolean("home_preview", true)
         learnedCap = p.getInt("learned_cap", 0)
         fails4k = p.getInt("fails_4k", 0)
     }
@@ -114,6 +126,9 @@ object PlaybackPrefs {
     fun setFallback(c: Context, v: Boolean) { autoFallback = v; prefs(c).edit().putBoolean("fallback", v).apply() }
     fun setProbe(c: Context, v: Boolean) { probe = v; prefs(c).edit().putBoolean("probe", v).apply() }
     fun setTunneling(c: Context, v: Boolean) { tunneling = v; prefs(c).edit().putBoolean("tunneling", v).apply() }
+    fun setRetryLevel(c: Context, v: Int) { retryLevel = PlaybackTuningLogic.clamp(v); prefs(c).edit().putInt("retry_level", retryLevel).apply() }
+    fun setLiveFallback(c: Context, v: Boolean) { liveFallback = v; prefs(c).edit().putBoolean("live_fallback", v).apply() }
+    fun setHomePreview(c: Context, v: Boolean) { homePreview = v; prefs(c).edit().putBoolean("home_preview", v).apply() }
 
     /** 4K had to give way here (stutter/decoder). After two times the automatic mode plays at most Full HD. */
     fun note4kTrouble(c: Context) {
