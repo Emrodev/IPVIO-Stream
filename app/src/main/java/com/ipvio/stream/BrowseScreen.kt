@@ -628,7 +628,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             Box(Modifier.onFocusChanged { inFilters = it.hasFocus }) {
                 // Padding: the enlarged selected button would otherwise be cut off at the left/right/top
                 LazyRow(
-                    Modifier.offset(x = (-14).dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    Modifier.returnLevel().offset(x = (-14).dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     item {
@@ -709,7 +709,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             }
             if (chips.isNotEmpty()) {
                 LazyRow(
-                    Modifier.fillMaxWidth(),
+                    Modifier.returnLevel().fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     contentPadding = PaddingValues(bottom = 10.dp, top = 2.dp, start = 2.dp, end = 2.dp)
                 ) {
@@ -770,7 +770,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         horizontalArrangement = Arrangement.spacedBy(gap),
                         verticalArrangement = Arrangement.spacedBy(dpx(18)),
                         contentPadding = PaddingValues(top = dpx(14), bottom = dpx(60)),
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the card
                     ) {
                         itemsIndexed(list, contentType = { _, x -> if (x.kind == Kind.LIVE) 0 else if (land) 1 else 2 }) { idx, item ->
                             val mod = Modifier
@@ -889,7 +889,7 @@ private fun CinemaView(
                 horizontalArrangement = Arrangement.spacedBy(dpx(20)),
                 verticalAlignment = Alignment.CenterVertically,
                 contentPadding = PaddingValues(horizontal = RowPadX, vertical = dpx(20)),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title
             ) {
                 itemsIndexed(list, contentType = { _, _ -> "poster" }) { idx, item ->
                     // Only the card that gains or loses "current" recomposes (before every visible card did on every step)

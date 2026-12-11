@@ -485,7 +485,7 @@ fun SearchScreen(
                 // Result rows (scroll below the tiles)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                 CompositionLocalProvider(LocalSearchFocus provides { focusItem = it }) {
-                    LazyColumn(Modifier.fillMaxWidth(), state = state, contentPadding = PaddingValues(bottom = sk(48))) {
+                    LazyColumn(Modifier.returnLevel().fillMaxWidth(), state = state, contentPadding = PaddingValues(bottom = sk(48))) {   // T-228: levels for Right from the sidebar
                 if (fl == 4) item(key = "hubbtn") {
                     Row(Modifier.padding(start = sk(64), end = sk(64), top = sk(24))) {
                         PillButton("Sports Hub öffnen", icon = AIcon.Live) { onTab(MenuLogic.SPORT) }
@@ -756,6 +756,7 @@ private fun SearchRow(
             }
         ) {
             LazyRow(
+                Modifier.returnLevel(),   // T-228
                 state = rowState,
                 contentPadding = PaddingValues(horizontal = sk(64), vertical = sk(16)),
                 horizontalArrangement = Arrangement.spacedBy(sk(22))
@@ -795,6 +796,7 @@ private fun HitRow(
             }
         ) {
             LazyRow(
+                Modifier.returnLevel(),   // T-228
                 state = rowState,
                 contentPadding = PaddingValues(horizontal = sk(64), vertical = sk(16)),
                 horizontalArrangement = Arrangement.spacedBy(sk(22))
@@ -1076,6 +1078,7 @@ private fun PeopleRow(list: List<PersonRef>, first: FocusRequester?, onPerson: (
     Column(Modifier.padding(top = sk(32))) {
         Text(Lang.tr("Personen"), color = Color.White, fontSize = skf(26), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = sk(64)))
         LazyRow(
+            Modifier.returnLevel(),   // T-228
             contentPadding = PaddingValues(horizontal = sk(64), vertical = sk(16)),
             horizontalArrangement = Arrangement.spacedBy(sk(22))
         ) {

@@ -876,7 +876,7 @@ fun HomeScreen(
                 else -> CompositionLocalProvider(
                     LocalCardGrid provides grid, LocalScrollTop provides { states[tab].scrollToItem(0) },
                     androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides (if (bbTab) pivotSpec else SmoothSpec)
-                ) { LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmA() }.onGloballyPositioned { listTop[0] = it.positionInRoot().y }.drawWithContent {
+                ) { LazyColumn(Modifier.returnLevel().fillMaxSize().graphicsLayer { alpha = 1f - calmA() }.onGloballyPositioned { listTop[0] = it.positionInRoot().y }.drawWithContent {
                     // While the info is at the top (also while fading out): everything above the selected row is gone, the big picture always.
                     val ct = if (bbTab && bbA() > 0.01f) {
                         val li = states[tab].layoutInfo

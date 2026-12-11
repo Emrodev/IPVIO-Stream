@@ -1,3 +1,12 @@
+## UPDATE 2026-12-11 - T-228 Sidebar Right returns to the element the cursor came from (branch claude/t-228-sidebar-return)
+
+- From `claude/wonderful-tesla-y5i03c` (T-225, T-226). Audit A6, approved 11 Dec 2026. Merge after that branch; T-227, T-229, T-230 run in parallel (expect trivial doc conflicts in CHANGELOG, register, TESTING, this file).
+- Compose 1.12.1 sources checked: `focusRestorer` stores only one level (every scroll container is its own focus target), cannot restore a disposed lazy item, and redirects every programmatic `requestFocus` into its container through `onEnter`; a new content focus group would change Left. So no `focusRestorer`: new `Modifier.returnLevel()` (`Nav.kt`) stores the focused child on exit only (`saveFocusedChild`), `ReturnMemory` (`SidebarReturnLogic.kt`) keeps the level only when the same key press entered the sidebar (`Calm.keyCount`), `Sidebar.kt` tries level, `ContentMemory`, `ContentFocus` in that order. Levels on Home main list, settings tab bar, Browse (filters, chips, grid, cinema row), categories (list, grid, tiles), Search (result list, rows, people row), Downloads tab. Details and limits: `docs/tasks/T-228-sidebar-return.md`.
+- Register B-241, TESTING T66, CHANGELOG, audit A6 marked.
+- Checks: `SidebarReturnLogicTest` 7/7 (kotlinc 2.0.21); kotlinc syntax check of the changed files 0 syntax errors; behaviour-check 0 missing; focus-check 0; ui-check 0 over baseline; protected-check origin/dev no change; english-check origin/dev only German UI keys of T-225/T-226. Not run: Gradle, device (B-241 steps).
+- Open: search panel, header buttons and category pills keep the old fallback (no level); device check.
+- Next free (unchanged by this task): T-231, B-246, TESTING T70.
+
 ## UPDATE 2026-12-11 - T-226 Focus quick fixes A1-A4, B8 (branch claude/wonderful-tesla-y5i03c)
 
 - On top of T-225 (same branch). Done: search people row zoom (A1), Downloads episodes close back to the series button and first episode at once (A2, A3), Back key closes the episodes (B8), "Remove from Recently watched" moves the cursor first (A4). Register B-239, TESTING T64, CHANGELOG, task file `docs/tasks/T-226-focus-quick-fixes.md`, audit marked.
