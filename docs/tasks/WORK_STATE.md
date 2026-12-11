@@ -1,10 +1,11 @@
-## UPDATE 2026-12-11 - T-225 merge titles under different names: analysis and plan (branch claude/vibrant-ride-7je3ep)
+## UPDATE 2026-12-11 - T-227 merge titles under different names: analysis and plan (branch claude/vibrant-ride-7je3ep)
 
 - Request: "Der Pate" and "The Godfather DE" (and series under two names) still show as two cards. Docs only, nothing implemented.
-- Done: `docs/tasks/T-225-merge-titles-across-names.md` (what T-099 and T-076 already merge, six causes, merge by TMDB identity key, subtasks T-225a to T-225f, wrong-match options A/B, limits, tests, device steps, questions Q1 to Q5).
+- Renumbered from T-225 to T-227: T-225 is PR #329 (genre detection finishes), T-226 is PR #332 (rolling cache refresh, plan). Both are dependencies (section 4a of the task file); #329 also uses B-232, which `dev` already has.
+- Done: `docs/tasks/T-227-merge-titles-across-names.md` (what T-099 and T-076 already merge, six causes, merge by TMDB identity key, subtasks T-227a to T-227f, wrong-match options A/B, limits, tests, device steps, questions Q1 to Q5).
 - Key facts: the TMDB merge (T-076) only runs in the category preview and "Top rated"; series get no provider TMDB id; a bare end code ("… DE") is not removed for the TMDB search; `Models.clean` must not change (series ids `s_` + cleaned title).
 - Checks: none (docs only). Not run: Gradle, device.
-- Next: maintainer answers Q1 to Q5 and approves; then T-225e + T-225a. Next free: T-226, B-240, TESTING T64.
+- Next: maintainer answers Q1 to Q5 and approves; merge #329 (new B number) and #332 first, then T-227e + T-227a. Next free: T-228, B-240, TESTING T64.
 
 ## UPDATE 2026-12-11 - T-224m Player V8 and V11 on touch (branch claude/t-224m-player-v8-v11)
 

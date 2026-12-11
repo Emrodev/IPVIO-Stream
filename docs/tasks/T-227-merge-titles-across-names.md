@@ -1,6 +1,6 @@
-# T-225 – The same movie or series under different names is shown once (analysis and plan)
+# T-227 – The same movie or series under different names is shown once (analysis and plan)
 
-Branch `claude/vibrant-ride-7je3ep`. Status: **analysis and plan, waiting for approval. Nothing implemented.**
+Branch `claude/vibrant-ride-7je3ep`. Renumbered from T-225 to T-227: T-225 is PR #329, T-226 is PR #332. Status: **analysis and plan, waiting for approval. Nothing implemented.**
 
 Maintainer's request (11 Dec 2026, in German): movies and series still appear several times in the playlist because the
 provider lists them under different names, for example "The Godfather DE" and "Der Pate". The same happens with series.
@@ -57,14 +57,14 @@ working.
 
 | ID | Change | Files | Risk |
 |---|---|---|---|
-| T-225a | Merge by identity key in memory mode: `LangMergeLogic.merge` gets a second key; entries with the same TMDB key collapse to one (preferred language, then first in playlist order), entries with only `mk` keep today's rule (two series with the same name in one language stay apart, T-067). `LangVersions.build` indexes by identity key too, so `others`, `inLang`, `langsOf` find versions with another title. Call sites unchanged (`LangVersions.merge`). | `LangMergeLogic.kt`, `LangVersions.kt`, new `TitleKeyLogic.kt` + tests | medium: false merges (see below) |
-| T-225b | Detail page: "Source" (movies) and "Language" (series) list versions under another name. When two versions share a language, the label shows the other title ("English · The Godfather · FHD"). | `Playback.kt` (`Sources.withLanguages`), `MovieSourcesLogic.kt`, `DetailScreen.kt` | low; saved source choice may fall back to "Automatic" once (same as T-099) |
-| T-225c | Rebuild of Home when new TMDB ids arrive: the background pass already raises `version`; check that Home and search re-merge then and that `LangVersions` is rebuilt (today it is built once per list object). | `MainActivity.kt`, `HomeScreen.kt`, `LangVersions.kt` | low; cost of a rebuild with 60,000 titles (measure on device) |
-| T-225d | Series TMDB id from Xtream: read `tmdb` / `tmdb_id` from `get_series` (unverified that every panel sends it), write it on the series placeholder line, carry it into the series `Item`. | `XtreamLogic.kt`, `Models.kt` (series emit), tests | medium: parser change in the protected IPTV core (section 5); no cache format change (the `tmdb` field exists since cache version 7) |
-| T-225e | Bare end code for TMDB matching only: `MatchLogic.searchTitle` removes a trailing bare language code ("The Godfather DE" → "The Godfather") when the code is upper case, known (`LangTagLogic.CODES`, today private), the rest of the title is not all upper case ("AMONG US") and the title has more than one word. **`Models.clean` and `Item.mk` stay unchanged**: series ids are `"s_" + key` from the cleaned title, so changing `clean` would lose history, progress and "My list" of those series. Language detection (`detectTagged`) stays unchanged too, because it would move titles under the shown/hidden language filter. | `MatchLogic.kt` + tests | low; the TMDB cache of these titles keeps its old (wrong or missing) result until it is matched again (see Q4) |
-| T-225f | Database mode: apply the identity key to the rows and pages read from the database (provider `tmdb` column + cached ids), the way F54 already does for the category preview (`BrowseDbLogic.firstPerKey`). Counts ("123 movies") may still count both versions. | `HomeDb.kt`, `HomeDbLogic.kt`, `BrowseDb.kt`, `BrowseDbLogic.kt` | medium-high; separate subtask after a-c are device tested |
+| T-227a | Merge by identity key in memory mode: `LangMergeLogic.merge` gets a second key; entries with the same TMDB key collapse to one (preferred language, then first in playlist order), entries with only `mk` keep today's rule (two series with the same name in one language stay apart, T-067). `LangVersions.build` indexes by identity key too, so `others`, `inLang`, `langsOf` find versions with another title. Call sites unchanged (`LangVersions.merge`). | `LangMergeLogic.kt`, `LangVersions.kt`, new `TitleKeyLogic.kt` + tests | medium: false merges (see below) |
+| T-227b | Detail page: "Source" (movies) and "Language" (series) list versions under another name. When two versions share a language, the label shows the other title ("English · The Godfather · FHD"). | `Playback.kt` (`Sources.withLanguages`), `MovieSourcesLogic.kt`, `DetailScreen.kt` | low; saved source choice may fall back to "Automatic" once (same as T-099) |
+| T-227c | Rebuild of Home when new TMDB ids arrive: the background pass already raises `version`; check that Home and search re-merge then and that `LangVersions` is rebuilt (today it is built once per list object). | `MainActivity.kt`, `HomeScreen.kt`, `LangVersions.kt` | low; cost of a rebuild with 60,000 titles (measure on device) |
+| T-227d | Series TMDB id from Xtream: read `tmdb` / `tmdb_id` from `get_series` (unverified that every panel sends it), write it on the series placeholder line, carry it into the series `Item`. | `XtreamLogic.kt`, `Models.kt` (series emit), tests | medium: parser change in the protected IPTV core (section 5); no cache format change (the `tmdb` field exists since cache version 7) |
+| T-227e | Bare end code for TMDB matching only: `MatchLogic.searchTitle` removes a trailing bare language code ("The Godfather DE" → "The Godfather") when the code is upper case, known (`LangTagLogic.CODES`, today private), the rest of the title is not all upper case ("AMONG US") and the title has more than one word. **`Models.clean` and `Item.mk` stay unchanged**: series ids are `"s_" + key` from the cleaned title, so changing `clean` would lose history, progress and "My list" of those series. Language detection (`detectTagged`) stays unchanged too, because it would move titles under the shown/hidden language filter. | `MatchLogic.kt` + tests | low; the TMDB cache of these titles keeps its old (wrong or missing) result until it is matched again (see Q4) |
+| T-227f | Database mode: apply the identity key to the rows and pages read from the database (provider `tmdb` column + cached ids), the way F54 already does for the category preview (`BrowseDbLogic.firstPerKey`). Counts ("123 movies") may still count both versions. | `HomeDb.kt`, `HomeDbLogic.kt`, `BrowseDb.kt`, `BrowseDbLogic.kt` | medium-high; separate subtask after a-c are device tested |
 
-Order: T-225e and T-225a first (they fix the reported case in memory mode), then b, c, d; f last.
+Order: T-227e and T-227a first (they fix the reported case in memory mode), then b, c, d; f last.
 Dependencies: b and c need a; f needs a.
 
 ### Wrong matches (the main risk)
@@ -91,8 +91,21 @@ different film behind another card. Two options:
 ### Limits (to state honestly in CHANGELOG and release notes)
 
 - Titles merge only when the provider sends a TMDB id or the metadata matching found the title. Without metadata
-  (switched off, playlist over 60,000 movies and series, or no TMDB hit) different names stay separate.
+  (no TMDB key, switched off, playlist over 60,000 movies and series, or no TMDB hit) different names stay separate.
 - Right after a playlist load the cards may still show twice until the background matching reaches them.
+
+## 4a. Dependencies on open pull requests
+
+| PR | Content | Why it matters here |
+|---|---|---|
+| #329 (T-225, open, code) | Genre detection finishes: genres and countries in one step, misses stored, no endless retries | More titles get a cached TMDB id, so more titles can merge through the cache (M3U, Stalker, series). Per the PR, the matching runs only with the user's own TMDB key. |
+| #332 (T-226, open, plan only) | Rolling refresh of the TMDB cache, nothing expires for display | Without it every cache entry expires after 30 days, so merged cards would split into two again about once a month until the title is matched again. Its `MATCH_V` retry and daily request budget are the way to re-match titles for Q4 without a wave of requests. |
+
+Notes for the review of #329:
+- #329 stores "results but no match" as not found (`MatchLogic.pick(...) ?: run { … }`). On `dev`, `MatchLogic.pick` returns null only for an empty list and otherwise takes the first TMDB hit, so that branch practically never runs and wrong first hits are still stored. The wrong-match safeguard of this plan (option A or B) is still needed.
+- #329 uses register entry B-232, which `dev` already uses (T-224f). It needs a new number.
+
+Suggested order: #329 (after the B number is fixed), then #332, then T-227e and T-227a. The provider-id part of T-227a (Xtream movies, `Item.tmdb`) does not depend on either PR and could go first.
 
 ## 5. Tests
 
@@ -123,7 +136,7 @@ different film behind another card. Two options:
 - Q3: Option A or B for wrong matches?
 - Q4: Should titles whose cache holds a miss or a non-exact hit be matched again once (more TMDB requests after the
   update), or only when they are opened?
-- Q5: Database mode (T-225f) in this task, or later?
+- Q5: Database mode (T-227f) in this task, or later?
 
 ## 8. Status
 
