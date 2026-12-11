@@ -36,7 +36,7 @@ AddPlaylistScreen, ArchivePage, Billboard, Boomer, BrowseScreen, CastUi, Categor
 7. **Keyboard:** text fields (search, add playlist, playlist edit, API keys, PIN) are not hidden by the on-screen keyboard (`imePadding`), the keyboard opens on tap and closes on done.
 8. **Back:** the system back gesture / back button does the same as the remote Back on every screen and dialog (`BackHandler`), and never leaves the app by surprise.
 9. **Player (protected area, plan only):** tap shows / hides the controls; every control is tappable (play/pause, seek, audio, subtitles, channel list, EPG, aspect, speed, next episode); seek by tap or drag; channel switching without channel keys; the guide and panels fit and scroll; rotating the device keeps playback.
-10. **Orientation:** landscape (default) must be fully usable. Portrait (when the landscape setting is off): see open decision D1.
+10. **Orientation:** landscape (default) must be fully usable. Portrait is out of scope (D1).
 11. **Text input on TV-style pickers:** number pads, on-screen keyboards or pickers built for the remote are usable by touch.
 
 ### 1c. Output of phase 1
@@ -77,11 +77,11 @@ AddPlaylistScreen, ArchivePage, Billboard, Boomer, BrowseScreen, CastUi, Categor
 - Player changes touch a protected area.
 - Cannot be compiled or tested here; phone layout problems are found by reading only. The maintainer's device check (or Firebase Test Lab Robo test) is the real test.
 
-## Open decisions (ask the maintainer at the start)
+## Decisions (maintainer, 11 Dec 2026)
 
-- **D1 Portrait:** must the phone also work in portrait (landscape setting off), or is landscape enough? Recommendation: landscape is the required target; portrait only "nothing broken / nothing unreachable".
-- **D2 Tablet:** same rules for `TABLET`, or phone only? Recommendation: fixes guarded by `isTouch` cover both.
-- **D3 Device check:** does the maintainer test on a phone after each subtask, or once at the end of the main flow (or with Firebase Test Lab)?
+- **D1 Portrait:** landscape is enough. Landscape is the required target; portrait is not audited (only nothing may crash when the landscape setting is off).
+- **D2 Tablet:** the same rules apply to tablets. Fixes are guarded by `isTouch` (phone and tablet), TV unchanged.
+- **D3 Device check:** open, ask the maintainer at the start (after each subtask, or once at the end of the main flow, or Firebase Test Lab).
 
 ## Documentation
 

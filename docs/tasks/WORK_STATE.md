@@ -2,7 +2,7 @@
 
 **Branch:** `claude/awesome-heisenberg-ch9w3w`, from `dev` at 04bf414 (after PR #317). Only docs changed.
 **Maintainer decision:** the phone version is now a target (replaces the T-146 "best effort" rule): the main features must work and every element must be visible and usable by touch. Thorough audit of every screen, TV behaviour unchanged.
-**Next step (new chat):** read `docs/tasks/T-224-phone-usability-audit.md`, ask the maintainer the open decisions D1 to D3, then phase 1 (read-only audit) into `docs/quality/mobile-audit-2026-12.md` with subtasks T-224a ff. Fixes only after approval.
+**Next step (new chat):** read `docs/tasks/T-224-phone-usability-audit.md`, D1 (landscape only) and D2 (tablet too) are decided, ask D3, then phase 1 (read-only audit) into `docs/quality/mobile-audit-2026-12.md` with subtasks T-224a ff. Fixes only after approval.
 **Checks:** none run (docs only).
 **Next free:** T-225, B-221, TESTING T50.
 
