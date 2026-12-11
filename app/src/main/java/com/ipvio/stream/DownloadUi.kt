@@ -459,7 +459,7 @@ fun DownloadsTab(tab: Int, onTab: (Int) -> Unit, onPlay: (DownloadStore.Entry) -
     // The sidebar padding goes on the content only; on the box it would also push the sidebar to the right.
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp).returnLevel().verticalScroll(rememberScrollState()),   // T-228
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text("Downloads", color = Color.White, fontSize = spx(36), fontWeight = FontWeight.ExtraBold)

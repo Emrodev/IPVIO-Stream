@@ -65,7 +65,9 @@ internal fun SettingsTabBar(names: List<String>, selected: Int, selectOnFocus: B
         CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
         // T-225: onEnter only runs on a focus group. Without focusGroup() the row was no focus target, Compose never called
         // onEnter and Up from the page landed on the nearest tab instead of the open one (B-180 never worked).
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+        // T-228: both focus targets of the row are levels, so Right from the sidebar finds the way back to a tab (the enter rule
+        // above then picks the open tab, as before)
+        Row(Modifier.fillMaxWidth().returnLevel().horizontalScroll(rememberScrollState()).returnLevel()
             .focusProperties { onEnter = { if (FocusReturnLogic.tabBarEntersChosen(requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) && runCatching { chosen.requestFocus() }.getOrDefault(false)) cancelFocusChange() } }
             .focusGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {

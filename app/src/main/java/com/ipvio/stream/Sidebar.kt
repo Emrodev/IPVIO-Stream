@@ -238,6 +238,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     val onPick: (Int) -> Unit = { id ->
         AppNav.focusTab = id
         HeaderFocus.returnTo = null
+        SidebarReturn.memory.reset()   // T-228: a new screen or tab has nothing to go back to
         onTab(id)
         scope.launch {
             delay(200)
@@ -257,14 +258,22 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     }
     val group = Modifier
         .focusProperties { enterTo { if (activeVisible) activeFocus else FocusRequester.Default } }
-        // Back to the last selected element in the content (not to the element next to the menu entry)
+        // Back to the last selected element in the content (not to the element next to the menu entry).
+        // T-228 (A6): first the element the cursor came from (lists, grids, rows, settings pages: SidebarReturn), then the
+        // element remembered by trackFocus(), then the screen's content target; else the key goes on to the default search.
         .onPreviewKeyEvent { ev ->
             if (ev.type == KeyEventType.KeyDown && ev.key == outKey) {
-                ContentMemory.restore() || runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false)
+                SidebarReturnLogic.firstThatWorks(
+                    listOf({ SidebarReturn.restore() }, { ContentMemory.restore() }, { runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false) }),
+                    cursorLeftSidebar = { !focusIn }
+                )
             } else false
         }
         .focusGroup()
-        .onFocusChanged { focusIn = it.hasFocus; onFocusIn(it.hasFocus) }
+        .onFocusChanged {
+            if (it.hasFocus && !focusIn) SidebarReturn.memory.sidebarEntered(Calm.keyCount)
+            focusIn = it.hasFocus; onFocusIn(it.hasFocus)
+        }
 
     if (pos == SidebarPrefs.TOP) {
         // Bar at the top: icons with text side by side
