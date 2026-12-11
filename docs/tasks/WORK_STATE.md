@@ -1,9 +1,18 @@
+## UPDATE 2026-12-11 - Focus work T-225 to T-230 integrated (branch claude/wonderful-tesla-y5i03c)
+
+- Merged T-227, T-228, T-229 and T-230 into this branch (after T-225 and T-226), then `origin/dev` (f4ec1c5, T-224l and T-224m). One pull request into `dev` for all six tasks.
+- IDs: `dev` took B-238, B-239 and TESTING T62, T63, so the focus entries moved by two: B-240 to B-247, TESTING T64 to T71. B-229 sits again after B-239, as in `dev`.
+- Code conflicts resolved: `DownloadUi.kt` (T-227 row focus + T-230 park: Back and the last-episode delete park the focus first, which closes the T-227 open item of a one-frame sidebar flash); `BrowseScreen.kt` pill row keeps `enterRemembered` (T-230) and `returnLevel` (T-228). From `dev`: the touch-only Downloads Back handler of T-224l was dropped because the T-226 handler closes an open series on every device; the B-238 marker points at it. `RestTouchLogic.downloadsBackClosesSeries` is no longer called (kept with its test; can be removed later).
+- Checks: JVM tests `FocusReturnLogicTest`, `FocusRemoveLogicTest`, `SidebarReturnLogicTest`, `FocusZoomLogicTest`, `FocusSwapLogicTest`, `RestTouchLogicTest` 38/38 (kotlinc 2.0.21); kotlinc syntax check of the files changed on both sides 0 syntax errors; behaviour-check 694 markers, 0 missing; focus-check 0 findings (2 known open player zooms); ui-check 0 over baseline; protected-check no change; english-check only existing translation keys. Gradle and the device not run.
+- Open: device test of B-180 and B-240 to B-247 (all **not device tested**); player zooms (`PRoundButton`, `PSkipPill`) need their own approved plan; trailer in the cinema view is a separate task.
+- Next free: T-231, B-248, TESTING T72.
+
 ## UPDATE 2026-12-11 - T-227 Cursor moves before a row removes itself, audit A5 + B4 (branch claude/t-227-focus-before-remove)
 
 - Branch from the T-226 branch (`claude/wonderful-tesla-y5i03c`, 9f25c95): **merge after T-226**. T-228, T-229, T-230 run in parallel on other branches; expect trivial conflicts in CHANGELOG, register, TESTING, audit and this file.
 - Done: shared helper `FocusRemove.kt` + pure `FocusRemoveLogic.kt` (next row, else previous, else fallback; lists without keys keep the slot except for the last card). Applied to Downloads "Delete" (both lists, episodes, last episode of a series back to the overview), profile "Delete", MDBList "Remove list", "Delete VPN configuration", "Remove from favorites" (last card, new `FavFocus.request`), long OK on the last "Continue watching" card. Download and profile rows now have keys. `ConfirmPill` has an optional `modifier`. None of the six places already kept the focus, none skipped. Register B-242 (markers of B-227 and B-241 moved with the code), TESTING T67, CHANGELOG, audit A5/B4 marked, task file `docs/tasks/T-227-focus-before-remove.md`.
 - Checks: `FocusRemoveLogicTest` 6/6, `FocusReturnLogicTest` 5/5 (kotlinc 2.0.21); kotlinc syntax check of the 7 changed Kotlin files 0 syntax errors; behaviour-check 638 markers, 0 missing; focus-check 0; ui-check 0 over baseline; protected-check no change; english-check only German UI keys. Not run: Gradle, device (B-242 and B-241 steps).
-- Open: one-frame sidebar flash after deleting the last episode of a series (needs T-230's park helper); `FavFocus.request` from the open menu popup is unverified on a device (the delayed `FavFocus.follow` is the backup).
+- Open: one-frame sidebar flash after deleting the last episode of a series (needs T-230's park helper; done in the integration, see the entry above); `FavFocus.request` from the open menu popup is unverified on a device (the delayed `FavFocus.follow` is the backup).
 - Next free after the reserved ones: T-231, B-248, TESTING T72.
 
 ## UPDATE 2026-12-11 - T-228 Sidebar Right returns to the element the cursor came from (branch claude/t-228-sidebar-return)
@@ -44,6 +53,23 @@
 - Whole-app focus review (read only): `docs/quality/focus-audit-2026-12.md`, findings A1-A6 (confirmed in code), B1-B8 (device check), C1-C3.
 - Open (step 2, needs approval): the audit's suggested order (A1-A4 + B8 first). Trailer in the cinema view: separate task (maintainer).
 - Next free: T-226, B-241, TESTING T66.
+## UPDATE 2026-12-11 - T-224m Player V8 and V11 on touch (branch claude/t-224m-player-v8-v11)
+
+- Branch from `origin/dev` (all T-224 PRs #318 to #328 and #330 merged). Protected area (player), scope of the approved T-224h plan (audit V1 to V11). `PlayerScreen.kt` not changed.
+- Done: V8 long press in the player channel list (category favourite, channel favourite / menu, remove a recent chip) via `tapOrHold` with the long OK action (`PlayerLive.kt`); V11 guide on touch without picture hole and preview, header height from `PlayerTouchLogic.guideHeaderDp` (at least five rows where the screen allows, never below the title row), show details only with room (`PlayerGuide.kt`). Register B-239, TESTING T63, CHANGELOG, PLAYER.md, audit V8/V11 marked, T-224h and T-224l task files updated, task file `docs/tasks/T-224m-player-v8-v11.md`.
+- Checks: `PlayerTouchLogicTest` 13/13 (kotlinc 2.0.21); kotlinc parse of the two Compose files: no syntax error; behaviour-check 642 markers, 0 missing (B-234 marker moved to the new `tapOrHold` line); ui-check 0 over baseline; protected-check no change; english-check no German word. Not run: Gradle, device (B-239 steps).
+- Open: the 110 dp estimate for the guide's fixed parts (device check); V12, V14, V16, V18 to V21 and the other items in `docs/tasks/T-224l-rest.md`.
+- Next free: B-240, TESTING T64.
+
+## UPDATE 2026-12-11 - T-224l The rest on touch, T-224 complete (branch claude/t-224l-rest, PR #330)
+
+- Branch from `claude/t-224k-sports` (PR #328): **merge only after #328** (and with it #327 to #322, #319). Expect trivial conflicts in CHANGELOG, register, TESTING, audit file, WORK_STATE and `Lang.kt` with the other open T-224 PRs (this task uses B-238 and T62).
+- Done: archive page tap selects the channel, long press shows a show's description (M22); simple mode PIN overlay takes taps, no preview on touch (B2, B3); Downloads Back closes an opened series on touch (B4); update notes scroll (P9); What's new key hint hidden on touch (P10); Donate links open in the browser on tap, QR text without "scan with the camera" (P11, D8); menu and Home layout editors: touch hint, no miniature (P14); diagnostics box 300 dp (P15). New `RestTouchLogic.kt`, `DictT224l.kt` (4 texts, 16 languages), register B-238, TESTING T62, CHANGELOG, audit marked, task file `docs/tasks/T-224l-rest.md` (with the list "open after T-224a to l" and the merge order).
+- Checks: `RestTouchLogicTest` + `DictT224lTest` 11/11 (kotlinc 2.0.21); syntax read of the changed Kotlin files; behaviour-check 603 markers, 0 missing; ui-check 0 over baseline (2 entries below baseline, not lowered here); protected-check no change; english-check only German UI keys. Not run: Gradle, device (B-238 steps).
+- Open: see `docs/tasks/T-224l-rest.md` (V8, V11 and other player minors, L3, L5, L10, P4 update card, S5, G2 dialogs, G7/P8 keyboard, T6 to T9); native review of `DictT224l.kt`; nothing compiled with Gradle.
+- **T-224 subtasks and PRs:** a #319, b #318, c #320, d #321, e #322, f #323, g #324, h #325, i #326, j #327, k #328, l #330. Merge order: #319, #318, #320, #321, #322, #323, #324, #325, #326, #327, #328, #330 (details in the task file).
+- **Device check due now (D3):** the main flow of `docs/quality/mobile-audit-2026-12.md` section 15, plus the B-227 to B-238 test steps; then repeat steps 2 to 4 on a TV or Fire TV. Nothing was compiled with Gradle, so the first build of the merged result may show compile errors in the Compose files (only syntax was read).
+- Next free: B-239, TESTING T63.
 
 ## UPDATE 2026-12-11 - T-224k Sports hub on touch (branch claude/t-224k-sports)
 

@@ -350,7 +350,12 @@ fun BoomerHome(
             }
         }
         if (askPin) {
-            Box(Modifier.fillMaxSize().background(Bg).padding(dpx(64)), contentAlignment = Alignment.Center) {
+            // T-224l (B2): on touch the overlay takes the taps next to the pad (no focus, so TV keys are not affected)
+            val takeTaps = RestTouchLogic.boomerOverlayTakesTaps(isTouch())
+            Box(
+                Modifier.fillMaxSize().background(Bg).then(if (takeTaps) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier).padding(dpx(64)),
+                contentAlignment = Alignment.Center
+            ) {
                 PinPad(
                     "Boomer Mode beenden", "Gib die PIN ein.", pinErr,
                     { if (Parental.verify(ctx, it)) Boomer.setEnabled(ctx, false) else pinErr = Parental.pinError() },
@@ -524,7 +529,8 @@ internal fun BoomerPage(ctx: Context, onExit: () -> Unit) {
                     ToggleRow("Animationen", "Die markierte Kachel wird leicht größer. Ausschalten = alles bleibt ruhig.", Boomer.anim) { Boomer.setAnim(ctx, it) }
                     ToggleRow("Logos und Bilder zeigen", "Aus = nur der Name in großer Schrift.", Boomer.logos) { Boomer.setLogos(ctx, it) }
                 }
-                BoomerPreview(Modifier.width(dpx(560)))
+                // T-224l (B3): no preview next to the chips on a phone
+                if (RestTouchLogic.boomerPreviewShown(isTouch())) BoomerPreview(Modifier.width(dpx(560)))
             }
             SectionTitle("So kommst du wieder heraus")
             Hint("Zurück-Taste 10 Sekunden gedrückt halten, dann die PIN eingeben. Am Handy: die Überschrift „Was möchtest du sehen?“ lange berühren.")

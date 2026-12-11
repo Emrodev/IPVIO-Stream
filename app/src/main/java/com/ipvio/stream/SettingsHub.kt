@@ -1308,7 +1308,7 @@ private fun DiagPage(ctx: Context) {
     val scope = rememberCoroutineScope()
     var logFocused by remember { mutableStateOf(false) }
     Box(
-        Modifier.fillMaxWidth().height(380.dp)
+        Modifier.fillMaxWidth().height(RestTouchLogic.logBoxHeightDp(isTouch()).dp)
             .clip(RoundedCornerShape(DS.RadiusCard))
             .background(Color.White.copy(alpha = 0.05f))
             .border(DS.PictureFocusBorder, if (logFocused) DS.FocusFill else Color.Transparent, RoundedCornerShape(DS.RadiusCard))
