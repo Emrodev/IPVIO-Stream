@@ -1,7 +1,7 @@
 # T-224l – The rest on phone and tablet (audit M22, B2 to B4, P9 to P11, P14, P15, wording) and the open list of T-224
 
 Part of T-224 (`docs/tasks/T-224-phone-usability-audit.md`, audit `docs/quality/mobile-audit-2026-12.md` sections 8, 6, 9, 11 to 13).
-Last subtask of T-224. Branch `claude/t-224l-rest` is based on `claude/t-224k-sports` (PR #328): **merge only after #328**, and with it everything before it (see the merge order below). PR: #329.
+Last subtask of T-224. Branch `claude/t-224l-rest` is based on `claude/t-224k-sports` (PR #328): **merge only after #328**, and with it everything before it (see the merge order below). PR: #330.
 
 ## Goal
 
@@ -87,9 +87,9 @@ Nothing below is a blocker. Findings of earlier subtasks were **not** touched he
 9. #326 T-224i search (after #325)
 10. #327 T-224j settings (after #326)
 11. #328 T-224k sports (after #327)
-12. #329 T-224l this task (after #328)
+12. #330 T-224l this task (after #328)
 
-#318, #320 and #321 are not in the chain of #322 to #329 (they are separate branches from `dev` / #319). Trivial conflicts are expected in `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md`, `docs/tasks/WORK_STATE.md`, `docs/quality/mobile-audit-2026-12.md` and `Lang.kt` (register lines: #318 B-228 / T52, #320 B-229 / T53, #321 B-230 / T54, #322 B-231, #323 B-232, #324 B-233, #325 B-234, #326 B-235, #327 B-236, #328 B-237, this task B-238 / T62).
+#318, #320 and #321 are not in the chain of #322 to #330 (they are separate branches from `dev` / #319). Trivial conflicts are expected in `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md`, `docs/tasks/WORK_STATE.md`, `docs/quality/mobile-audit-2026-12.md` and `Lang.kt` (register lines: #318 B-228 / T52, #320 B-229 / T53, #321 B-230 / T54, #322 B-231, #323 B-232, #324 B-233, #325 B-234, #326 B-235, #327 B-236, #328 B-237, this task B-238 / T62).
 
 ## Checks
 
