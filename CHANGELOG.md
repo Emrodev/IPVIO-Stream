@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV on phone and tablet (T-224e, B-231): a long press on a channel or a category opens its menu (favorite, move, own lists, TV guide choice); in an own list the three buttons scroll sideways instead of being cut off; the channel search uses the device keyboard, so the results get the room; the name dialog and the TV guide picker close with a tap next to them (the picker has a "Close" button); Back leaves Live TV in one step; the empty-list hints say "touch and hold". A tap still starts a channel. TV and Fire TV are unchanged. Not device tested.
 - Phone and tablet (T-224a, B-227): buttons, pills, filters, dropdown rows, header buttons, tabs and sidebar entries are at least 48 real dp high on touch (before about 35 dp on a phone, because the app draws smaller there). A long press on a card now does what a long OK does on the remote: toggles the favourite, opens the move menu in a favourites row, removes a title from "Continue watching". TV and Fire TV unchanged. Not device tested
 - Docs (T-224 phase 1): phone and tablet audit of every screen in `docs/quality/mobile-audit-2026-12.md` (findings, priority list, subtasks). No app change.
 - Internal (T-222 phase 3): `PlayerScreen.kt` split into smaller files as a pure move (`PlayerScreenTypes.kt`, `PlayerViewSetup.kt`, `PlayerOverlays.kt`, `PlayerStream.kt`, `PlayerSettingsPanels.kt`); no logic change and no visible effect. Built and unit-tested in CI; not device tested

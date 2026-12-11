@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -278,7 +282,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     }
     // Focus is in the channel list: BACK goes to the chosen category like Left does, instead of opening the sidebar.
     // Not while an own list is being filled (there BACK finishes adding, see BackHandler below).
-    androidx.activity.compose.BackHandler(enabled = inChannels && addTo == null) { backToCategory() }
+    // T-224e (L8): on touch there is no focus to move, so Back leaves the Live tab at once
+    androidx.activity.compose.BackHandler(enabled = LiveTouchLogic.backToCategory(isTouch(), inChannels, addTo != null)) { backToCategory() }
     // Floating category: Back puts it down (does not leave the tab)
     androidx.activity.compose.BackHandler(enabled = floatingCat != null) { floatingCat = null }
     // Keep the floating category in view while it moves (moving to the top or bottom jumps far)
@@ -477,11 +482,13 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         // Menu of a provider category: favorite on/off, hide, move, sorting of all categories
                         var sortMenu by remember { mutableStateOf(false) }
                         // Menu of a genre category (Sports, Movies, ...): hide
-                        if (genMenu && LiveGenre.isGenreKey(n)) OptionPopup(
-                            listOf("Kategorie ausblenden", "Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben"), -1, { genMenu = false }
-                        ) { i ->
+                        if (genMenu && LiveGenre.isGenreKey(n)) {
+                        // T-224e (L2): on touch "Mit Hoch/Runter verschieben" (needs the D-pad) is left out; up, down, top and bottom stay
+                        val genAll = listOf("Kategorie ausblenden", "Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben")
+                        val genKeep = LiveTouchLogic.menuIndices(genAll.size, 1, isTouch())
+                        OptionPopup(genKeep.map { genAll[it] }, -1, { genMenu = false }) { j ->
                             genMenu = false
-                            when (i) {
+                            when (genKeep[j]) {
                                 0 -> { if (sel == n) sel = "ALL"; HiddenCats.hide(ctx, n) }
                                 1 -> floatingCat = n
                                 2 -> CatOrder.move(ctx, CatOrder.LIVE, liveMoveKeys, n, -1)
@@ -490,16 +497,18 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                                 else -> CatOrder.toBottom(ctx, CatOrder.LIVE, liveMoveKeys, n)
                             }
                         }
-                        if (catMenu && plainCat) OptionPopup(
-                            listOf(
-                                if (n in CatFavs.list) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen", "Kategorie ausblenden",
-                                if (PrivateCats.isPrivate(Kind.LIVE, n)) "Nicht mehr privat" else "Privat machen",
-                                "Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben", "Kategorien sortieren …"
-                            ), -1, { catMenu = false }
-                        ) { i ->
+                        }
+                        if (catMenu && plainCat) {
+                        val catAll = listOf(
+                            if (n in CatFavs.list) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen", "Kategorie ausblenden",
+                            if (PrivateCats.isPrivate(Kind.LIVE, n)) "Nicht mehr privat" else "Privat machen",
+                            "Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben", "Kategorien sortieren …"
+                        )
+                        val catKeep = LiveTouchLogic.menuIndices(catAll.size, 3, isTouch())   // T-224e (L2): no key-only move on touch
+                        OptionPopup(catKeep.map { catAll[it] }, -1, { catMenu = false }) { j ->
                             catMenu = false
                             val all = liveMoveKeys
-                            when (i) {
+                            when (catKeep[j]) {
                                 0 -> CatFavs.toggle(ctx, n)
                                 1 -> { if (sel == n) sel = "ALL"; HiddenCats.hide(ctx, n) }
                                 2 -> privateToggle(ctx, Kind.LIVE, n)
@@ -510,6 +519,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                                 7 -> CatOrder.toBottom(ctx, CatOrder.LIVE, all, n)
                                 else -> sortMenu = true
                             }
+                        }
                         }
                         if (sortMenu) OptionPopup(listOf("Anbieter-Reihenfolge", "A–Z", "Eigene Reihenfolge"), CatOrder.mode(CatOrder.LIVE), { sortMenu = false }) { i ->
                             sortMenu = false
@@ -530,21 +540,35 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             } else {
             Column(Modifier.weight(0.9f).fillMaxHeight().padding(end = 24.dp)) {
                 // Own list: rename and delete clearly visible above the channels (before only via long OK on the list)
-                if (curList != null) Row(
-                    Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AppIcon(AIcon.Lists, AccentMark, size = 22.dp)
-                    Text(raw = true, text = curList.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    PillButton("Sender hinzufügen", if (list.isEmpty()) Modifier.focusRequester(firstChan) else Modifier, icon = AIcon.Plus) { addTo = curList.id; query = ""; sel = "SEARCH"; addFocusTick++ }
-                    PillButton("Umbenennen", icon = AIcon.Edit) { ask = NameAsk("Liste umbenennen", curList.name) { ChannelLists.rename(ctx, curList.id, it) } }
-                    Box {
-                        PillButton("Liste löschen", icon = AIcon.Close) { askDelete = true }
-                        if (askDelete) OptionPopup(listOf("Löschen", "Abbrechen"), -1, { askDelete = false }, listOf(AIcon.Close, AIcon.Left)) { i ->
-                            askDelete = false
-                            if (i == 0) { ChannelLists.delete(ctx, curList.id); sel = "ALL"; LiveMemory.setSel(ctx, "ALL") }
+                if (curList != null) {
+                    // T-224e (L4): the three buttons are shared by the TV row and the touch layout
+                    val listButtons: @Composable () -> Unit = {
+                        PillButton("Sender hinzufügen", if (list.isEmpty()) Modifier.focusRequester(firstChan) else Modifier, icon = AIcon.Plus) { addTo = curList.id; query = ""; sel = "SEARCH"; addFocusTick++ }
+                        PillButton("Umbenennen", icon = AIcon.Edit) { ask = NameAsk("Liste umbenennen", curList.name) { ChannelLists.rename(ctx, curList.id, it) } }
+                        Box {
+                            PillButton("Liste löschen", icon = AIcon.Close) { askDelete = true }
+                            if (askDelete) OptionPopup(listOf("Löschen", "Abbrechen"), -1, { askDelete = false }, listOf(AIcon.Close, AIcon.Left)) { i ->
+                                askDelete = false
+                                if (i == 0) { ChannelLists.delete(ctx, curList.id); sel = "ALL"; LiveMemory.setSel(ctx, "ALL") }
+                            }
                         }
+                    }
+                    if (isTouch()) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Touch: the name on its own line, the buttons below scroll sideways instead of being cut off
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AppIcon(AIcon.Lists, AccentMark, size = 22.dp)
+                            Text(raw = true, text = curList.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) { listButtons() }
+                    } else Row(
+                        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AppIcon(AIcon.Lists, AccentMark, size = 22.dp)
+                        Text(raw = true, text = curList.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        listButtons()
                     }
                 }
                 if (addList != null) Row(
@@ -552,7 +576,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     AppIcon(AIcon.Plus, AccentMark, size = 22.dp)
-                    Text(raw = true, text = Lang.tr("Zu „") + addList.name + Lang.tr("“ hinzufügen: OK auf einem Sender fügt ihn hinzu bzw. entfernt ihn wieder"),
+                    Text(raw = true, text = Lang.tr("Zu „") + addList.name + Lang.tr(if (isTouch()) "“ hinzufügen: Tippe auf einen Sender, um ihn hinzuzufügen oder wieder zu entfernen" else "“ hinzufügen: OK auf einem Sender fügt ihn hinzu bzw. entfernt ihn wieder"),
                         color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     PillButton("Fertig", light = true) { finishAdd() }
                 }
@@ -561,8 +585,9 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     if (sel == FAV_CAT) "Noch keine Favoriten" else if (sel == "SEARCH") (if (query.isBlank()) "Sender suchen" else "Keine Treffer") else if (curList != null) "Diese Liste ist noch leer" else "Keine Sender",
                     when {
                         sel == "SEARCH" -> "Tippe rechts mit der Tastatur. Gesucht wird im Sendernamen und in der Kategorie."
-                        sel == FAV_CAT -> "Auf einem Sender OK gedrückt halten und „Zu Favoriten“ wählen."
-                        curList != null -> "In „Alle Sender“ oder einer Kategorie auf einem Sender OK gedrückt halten und „Zu …“ wählen."
+                        // T-224e (L1): touch wording ("touch and hold" instead of "hold OK")
+                        sel == FAV_CAT -> if (isTouch()) "Einen Sender lange berühren und „Zu Favoriten“ wählen." else "Auf einem Sender OK gedrückt halten und „Zu Favoriten“ wählen."
+                        curList != null -> if (isTouch()) "In „Alle Sender“ oder einer Kategorie einen Sender lange berühren und „Zu …“ wählen." else "In „Alle Sender“ oder einer Kategorie auf einem Sender OK gedrückt halten und „Zu …“ wählen."
                         // The whole playlist has no live channels: most likely the content mode is "movies & series only"
                         live.isEmpty() -> "There are no live channels. If there should be some, check Settings > Playlists: the content mode of this playlist may be set to movies & series only."
                         else -> "In dieser Kategorie gibt es keine Sender. Links eine andere Kategorie wählen."
@@ -613,7 +638,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     Box(Modifier.weight(1f).fillMaxWidth()) { FocusedNowPanel(focusedState, list.firstOrNull(), compact = true) }
                     Spacer(Modifier.height(10.dp))
                     // Setting "device keyboard" (Wishbox): a normal text field opens Gboard & co. (all languages, voice input)
-                    if (AppSettings.systemKeyboard) Field(
+                    // T-224e (L6): on touch always the device keyboard, so the TV keyboard does not take the column
+                    if (LiveTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, isTouch())) Field(
                         query, { query = it.take(40) }, "Sender suchen",
                         Modifier.fillMaxWidth().padding(bottom = dpx(24)), inner = Modifier.focusRequester(kbFirst)
                     ) else {
@@ -639,6 +665,22 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     }
 }
 
+/**
+ * T-224e (L7): on touch a dark scrim takes the taps and closes its dialog (before, a tap next to the card reached the list below).
+ * Not on TV. Use [touchCard] on the card, so a tap inside it does not close the dialog.
+ */
+@Composable
+internal fun Modifier.touchScrim(onClose: () -> Unit): Modifier {
+    if (!isTouch()) return this
+    val close by rememberUpdatedState(onClose)
+    return this.pointerInput(Unit) { detectTapGestures { close() } }
+}
+
+/** T-224e: the card of a dialog swallows taps that no button took, on touch only (see [touchScrim]). */
+@Composable
+internal fun Modifier.touchCard(): Modifier =
+    if (isTouch()) this.pointerInput(Unit) { detectTapGestures { } } else this
+
 /** Small dialog: enter a name (on-screen keyboard), save or cancel. */
 @Composable
 private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
@@ -647,9 +689,9 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
     androidx.activity.compose.BackHandler { onDismiss() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { fr.requestFocus() } }
-    Box(Modifier.fillMaxSize().background(DS.Scrim), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(520.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Surf).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
+            Modifier.width(520.dp).touchCard().clip(RoundedCornerShape(DS.RadiusPanel)).background(Surf).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -683,7 +725,8 @@ private fun CatRow(
                 if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && e.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
             }
             .favKeys { onFav() }
-            .clickable(onClick = onClick)
+            .tapOrHold(onLong = { onFav() }, onClick = onClick)   // T-224e (L2): long press on touch opens the category menu
+            .touchTarget()
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
     ) {
@@ -742,7 +785,7 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
             .background(bgC)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
-            .clickable(onClick = onClick)
+            .tapOrHold(onLong = { menu = true }, onClick = onClick)   // T-224e (L1): long press on touch = Menu key / long OK
             .padding(dims.pad),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
