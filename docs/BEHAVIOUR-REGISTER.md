@@ -2093,7 +2093,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `.focusZoom(pivotX = 0f) { sc }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `ZOOM BEFORE FOCUS NODE` in `.claude/scripts/focus-check.py`
 - Test steps (**not device tested**, Fire TV): 1. Home: move along a poster row, a channel row and the hero buttons; the zoom, the white frame and the pulse look as before; at the right end of a row the focused card is fully visible. 2. Settings: find a page with buttons of different widths stacked above each other, focus the shorter upper one and press Right on a short button: the cursor does not jump down to the wider button below. 3. Detail page of a series: episode rows grow to the right as before; Down from the last button above the episodes reaches the first episode. 4. Live TV: channel rows and category rows zoom as before; in the move mode of a category (long OK) the lifted row looks as before. 5. Search: keyboard keys, the "Sports" card, the hero buttons and the people row zoom as before; Down from a person leaves the row. 6. Settings > View: "Cards" / theme cards and colour swatches zoom as before. 7. Press OK on any zoomed button: the short press overlay keeps the shape of the button (no square corners).
-- Status: not device tested. JVM test `FocusZoomLogicTest` 5/5 run with kotlinc 2.0.21. Known open: the player buttons (`PRoundButton`, `PSkipPill`, protected area).
+- Status: not device tested. JVM test `FocusZoomLogicTest` 5/5 run with kotlinc 2.0.21. The player buttons followed in T-231 (B-248).
 
 ### B-245 No sidebar flash when content under the cursor is replaced (T-230)
 
@@ -2130,3 +2130,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `LaunchedEffect(upd) { focusSoon(FocusSwapLogic.waitMs(150))` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
 - Test steps (**not device tested**, Fire TV): 1. Make an own list with three channels, move the middle one up and down several times: the cursor stays on it, no sidebar flash. A list with the same channel twice still opens (no crash). 2. Open each dialog above and press OK at once: the first button reacts. On a slow box the dialogs still get their focus (the request keeps trying for at least 300 ms).
 - Status: not device tested. JVM test `FocusSwapLogicTest` run with kotlinc 2.0.21. Not changed on purpose: "Continue watching" and the home card rows keep index keys (a keyed row follows its first visible title, so a title moved to the front would be hidden; see `docs/tasks/T-230-focus-swaps-memory.md`).
+
+### B-248 Player buttons and skip pill: the cursor moves by the real size, the zoom looks the same (T-231)
+
+- Expected: in the player the focused round button (control bar) and the skip pill ("Skip intro", "Next episode") grow and look exactly as before. The remote moves between them by their real size: Left and Right along the bar go to the next button, Up from the bar reaches the skip pill when it shows, Down goes back to the bar.
+- Marker: `// T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `# T-231: the player buttons (PRoundButton, PSkipPill) use focusZoom now; nothing is open` in `.claude/scripts/focus-check.py`
+- Test steps (**not device tested**, Fire TV): 1. Play a movie, show the controls: move Left and Right along the whole bar: each button grows and turns white as before, no button is skipped. 2. Play an episode with an intro marker: when "Skip intro" shows, press Up from the bar: the pill takes the cursor and grows a little; OK skips. Down: back on the bar. 3. Near the end of an episode: "Next episode" pill: same check. 4. Live channel: "Channel list" and "TV guide" still open their panels.
+- Status: not device tested. Script check `focus-check.py` 0 findings, 0 known open.

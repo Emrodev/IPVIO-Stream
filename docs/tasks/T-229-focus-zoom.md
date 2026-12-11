@@ -67,9 +67,8 @@ Not changed: zooms without a focus node behind them (`Hero` progress bar, `Desig
 
 ## Open (on purpose)
 
-- **Player**: `PlayerControls.kt` `PRoundButton`, `PSkipPill` still zoom before their focus node. The player is a protected area
-  (CLAUDE.md section 5); the fix is the same one-line change, but needs its own approved plan. `focus-check.py` lists them as
-  `KNOWN OPEN ZOOM` without failing.
+- **Player**: `PlayerControls.kt` `PRoundButton`, `PSkipPill` still zoomed before their focus node (protected area).
+  **Done in T-231 (B-248)** after the maintainer's approval; `focus-check.py` has no known open zoom any more.
 
 ## Automatic check
 

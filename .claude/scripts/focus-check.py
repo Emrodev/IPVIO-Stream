@@ -98,8 +98,7 @@ ZOOM = re.compile(r"\bscale[XY]\s*=")
 
 # T-229: zooms before the focus node that stay open on purpose: (file name, enclosing function) -> reason.
 KNOWN_OPEN = {
-    ("PlayerControls.kt", "PRoundButton"): "player is a protected area (CLAUDE.md section 5), needs its own approved plan",
-    ("PlayerControls.kt", "PSkipPill"): "player is a protected area (CLAUDE.md section 5), needs its own approved plan",
+    # T-231: the player buttons (PRoundButton, PSkipPill) use focusZoom now; nothing is open
 }
 
 

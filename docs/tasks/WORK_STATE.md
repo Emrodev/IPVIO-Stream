@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
+
+- Maintainer approved the protected-area change (player). `PRoundButton` and `PSkipPill` in `PlayerControls.kt` use `focusZoom` instead of a `graphicsLayer` zoom before `clickable`; `PlayerScreen.kt` untouched. `focus-check.py` lost its two `KNOWN_OPEN` entries.
+- Checks: kotlinc syntax check of `PlayerControls.kt` 0 syntax errors; focus-check 0 findings, 0 known open; behaviour-check (see commit); JVM tests unchanged. Gradle and the device not run.
+- Docs: task file `docs/tasks/T-231-player-focus-zoom.md`, register B-248, TESTING T72, CHANGELOG, audit B5, T-229 task file.
+- Open: device test of B-248 (with B-180, B-240 to B-247); trailer in the cinema view is a separate task.
+- Next free: T-232, B-249, TESTING T73.
+
 ## UPDATE 2026-12-11 - Focus work T-225 to T-230 integrated (branch claude/wonderful-tesla-y5i03c)
 
 - Merged T-227, T-228, T-229 and T-230 into this branch (after T-225 and T-226), then `origin/dev` (f4ec1c5, T-224l and T-224m). One pull request into `dev` for all six tasks.
