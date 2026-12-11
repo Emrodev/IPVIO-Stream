@@ -431,7 +431,8 @@ object MetaRepo {
         val k = key(i)
         // Take the full entry, so the description stays on the device. T-225: when its file is missing or expired, the slim
         // entry (same TMDB id) is used; before, such a title returned here and came up again at every start, for ever.
-        val m = memGet(k) ?: load(ctx, k) ?: slim[k] ?: return
+        // The slim entry has no description: marked as not extended, so opening the title still loads it.
+        val m = memGet(k) ?: load(ctx, k) ?: slim[k]?.copy(extended = false) ?: return
         if (m.tmdbId <= 0) return
         if (m.countries.isNotEmpty()) {
             // Country is already on the device but missing in the slim cache: add it there (otherwise the title would come up again at every start)
