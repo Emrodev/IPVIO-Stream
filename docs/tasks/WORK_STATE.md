@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-227 Cursor moves before a row removes itself, audit A5 + B4 (branch claude/t-227-focus-before-remove)
+
+- Branch from the T-226 branch (`claude/wonderful-tesla-y5i03c`, 9f25c95): **merge after T-226**. T-228, T-229, T-230 run in parallel on other branches; expect trivial conflicts in CHANGELOG, register, TESTING, audit and this file.
+- Done: shared helper `FocusRemove.kt` + pure `FocusRemoveLogic.kt` (next row, else previous, else fallback; lists without keys keep the slot except for the last card). Applied to Downloads "Delete" (both lists, episodes, last episode of a series back to the overview), profile "Delete", MDBList "Remove list", "Delete VPN configuration", "Remove from favorites" (last card, new `FavFocus.request`), long OK on the last "Continue watching" card. Download and profile rows now have keys. `ConfirmPill` has an optional `modifier`. None of the six places already kept the focus, none skipped. Register B-240 (markers of B-227 and B-239 moved with the code), TESTING T65, CHANGELOG, audit A5/B4 marked, task file `docs/tasks/T-227-focus-before-remove.md`.
+- Checks: `FocusRemoveLogicTest` 6/6, `FocusReturnLogicTest` 5/5 (kotlinc 2.0.21); kotlinc syntax check of the 7 changed Kotlin files 0 syntax errors; behaviour-check 638 markers, 0 missing; focus-check 0; ui-check 0 over baseline; protected-check no change; english-check only German UI keys. Not run: Gradle, device (B-240 and B-239 steps).
+- Open: one-frame sidebar flash after deleting the last episode of a series (needs T-230's park helper); `FavFocus.request` from the open menu popup is unverified on a device (the delayed `FavFocus.follow` is the backup).
+- Next free after the reserved ones: T-231, B-246, TESTING T70.
+
 ## UPDATE 2026-12-11 - T-226 Focus quick fixes A1-A4, B8 (branch claude/wonderful-tesla-y5i03c)
 
 - On top of T-225 (same branch). Done: search people row zoom (A1), Downloads episodes close back to the series button and first episode at once (A2, A3), Back key closes the episodes (B8), "Remove from Recently watched" moves the cursor first (A4). Register B-239, TESTING T64, CHANGELOG, task file `docs/tasks/T-226-focus-quick-fixes.md`, audit marked.

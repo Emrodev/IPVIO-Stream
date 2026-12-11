@@ -481,10 +481,11 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
  * [danger] (default) shows the action with a red outline at rest; pass false for actions that remove nothing.
  */
 @Composable
-internal fun ConfirmPill(label: String, danger: Boolean = true, onConfirm: () -> Unit) {
+internal fun ConfirmPill(label: String, danger: Boolean = true, modifier: Modifier = Modifier, onConfirm: () -> Unit) {
     var armed by remember { mutableStateOf(false) }
     LaunchedEffect(armed) { if (armed) { kotlinx.coroutines.delay(4000); armed = false } }
-    PillButton(if (armed) "Wirklich? OK zum Bestätigen" else label, light = armed, danger = danger) {
+    // T-227: [modifier] lets a list put a focus target on the button (FocusRemove)
+    PillButton(if (armed) "Wirklich? OK zum Bestätigen" else label, modifier, light = armed, danger = danger) {
         if (armed) { armed = false; onConfirm() } else armed = true
     }
 }
@@ -1866,7 +1867,11 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     // "Switch" to a profile with a PIN asks for that PIN first
     var enterFor by remember { mutableIntStateOf(-1) }
     var enterMsg by remember { mutableStateOf<String?>(null) }
-    Profiles.list.toList().forEach { p ->
+    // T-227 (audit A5): "Delete" first moves the cursor to "Rename" of the next profile (else the previous one); keyed rows, so
+    // the cursor does not stay on the slot of the removed profile
+    val profileFocus = rememberFocusRemove()
+    val profileKeys = Profiles.list.map { it.id.toString() }
+    Profiles.list.toList().forEach { p -> androidx.compose.runtime.key(p.id) {
         val isActive = p.id == Profiles.active
         // Layout: the name on its own line, the actions underneath (scrolls sideways when they do not fit, e.g. on a phone)
         Column(
@@ -1884,14 +1889,17 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!isActive) SmallPill("Wechseln") { if (Parental.hasPinFor(ctx, p.id)) { enterFor = p.id; enterMsg = null } else Profiles.switchTo(ctx, p.id) }
-                SmallPill("Umbenennen") { editing = p.id; name = p.name }
+                SmallPill("Umbenennen", profileFocus.target(p.id.toString())) { editing = p.id; name = p.name }
                 SmallPill(if (Parental.hasPinFor(ctx, p.id)) "PIN ändern" else "PIN hinzufügen") {
                     pinFor = p.id; pinStep = if (Parental.hasPinFor(ctx, p.id)) 0 else 1; firstPin = null; pinMsg = null
                 }
-                if (!isActive && p.id != 0) ConfirmPill("Löschen") { Profiles.remove(ctx, p.id) }
+                if (!isActive && p.id != 0) ConfirmPill("Löschen") {
+                    profileFocus.before(profileKeys, p.id.toString())
+                    Profiles.remove(ctx, p.id)
+                }
             }
         }
-    }
+    } }
     if (editing >= 0) {
         Field(name, { name = it }, "Name des Profils")
         PillButton("Name speichern", light = true) { Profiles.rename(ctx, editing, name); editing = -1 }
@@ -2053,19 +2061,27 @@ private fun MdbListListsSection(ctx: Context) {
     SectionTitle("MDBList-Listen")
     Field(input, { input = it; msg = "" }, "Listenadresse oder Listen-ID")
     Hint("Adresse einer öffentlichen Liste von mdblist.com (z. B. mdblist.com/lists/name/liste) oder ihre Nummer. Jede Liste erscheint unter Filme und Serien als Kategorie „MDBList · Name“ mit den Titeln, die in deiner Playlist sind. Bis zu 10 Listen, Aktualisierung einmal am Tag.")
+    // T-227 (audit A5): "Remove list" first moves the cursor to the button of the next list (else the previous one, else
+    // "Add list"), otherwise it fell into the sidebar
+    val listFocus = rememberFocusRemove()
+    val addList = remember { FocusRequester() }
+    val listKeys = refs.map { it.key }
     // One state per list (key), so a removal does not hand the "confirm" state to the next row
     for (r in refs) androidx.compose.runtime.key(r.key) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(raw = true, text = MdbListListsLogic.categoryTitle(r), color = Tok.TextHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
-            ConfirmPill("Liste entfernen") { MdbListLists.remove(ctx, r); msg = "" }
+            ConfirmPill("Liste entfernen", modifier = listFocus.target(r.key)) {
+                listFocus.before(listKeys, r.key) { addList.takeFocus() }
+                MdbListLists.remove(ctx, r); msg = ""
+            }
         }
     }
     val shown = msg.ifBlank { MdbListLists.status }
     if (shown.isNotBlank()) Text(shown, color = if (shown == "Liste hinzugefügt" || shown == "Listen aktualisiert") Accent2 else DS.Warning, fontSize = 16.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Always shown (a button that disappears loses the TV focus); an empty field does nothing
-        PillButton(if (adding) "Bitte warten …" else "Liste hinzufügen", icon = AIcon.Plus) {
+        PillButton(if (adding) "Bitte warten …" else "Liste hinzufügen", Modifier.focusRequester(addList), icon = AIcon.Plus) {
             if (adding || input.isBlank()) return@PillButton
             adding = true
             scope.launch {

@@ -299,8 +299,16 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         return
     }
     Text("Gesamt: " + SettingsLogic.fmtBytes(rows.sumOf { it.bytes }), color = Accent2, fontSize = 15.sp)
+    // T-227 (audit A5): "Delete" first moves the cursor to the next row (else the previous one, else the element above), otherwise
+    // it fell into the sidebar. Rows have keys, so the focused button leaves with its row and the confirm state stays with it.
+    val rowFocus = rememberFocusRemove()
+    val fm = androidx.compose.ui.platform.LocalFocusManager.current
+    val upOrNothing: () -> Boolean = { fm.moveAway(androidx.compose.ui.focus.FocusDirection.Up) }
     if (onPlay == null) {
-        rows.forEach { DownloadRow(ctx, it, null) }
+        val keys = rows.map { "e:" + it.id }
+        rows.forEach { r -> androidx.compose.runtime.key(r.id) {
+            DownloadRow(ctx, r, null, deleteMod = rowFocus.target("e:" + r.id)) { rowFocus.before(keys, "e:" + r.id, upOrNothing) }
+        } }
     } else {
         // T-085: one row per series (its episodes open below it) and one row per movie
         var openKey by remember { mutableStateOf<String?>(null) }
@@ -312,26 +320,39 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         val seriesButton = remember { FocusRequester() }
         val closeEpisodes: () -> Unit = { backKey = openKey; openKey = null }
         androidx.activity.compose.BackHandler(enabled = FocusReturnLogic.episodesBackCloses(openKey, open != null)) { closeEpisodes() }
+        // T-227: the rows of the overview, in screen order: a series by its button ("s:"), a movie by its "Delete" button ("e:")
+        val overviewKeys = groups.flatMap { (key, list) ->
+            if (DownloadGroupLogic.seriesName(list.first().title) != null) listOf("s:$key") else list.map { "e:" + it.id }
+        }
+        // T-227: row of the overview that takes the cursor once the last episode of the open series is deleted (the series is gone)
+        var afterKey by remember { mutableStateOf<String?>(null) }
         if (open == null) {
+            LaunchedEffect(afterKey) {
+                val k = afterKey ?: return@LaunchedEffect
+                focusSoon(300) { rowFocus.requester(k).takeFocus() }
+                afterKey = null
+            }
             LaunchedEffect(backKey) {
                 if (backKey == null) return@LaunchedEffect
                 if (!runCatching { seriesButton.requestFocus() }.getOrDefault(false))
                     focusSoon(300) { runCatching { seriesButton.requestFocus() }.getOrDefault(false) }
                 backKey = null
             }
-            groups.forEach { (key, list) ->
+            groups.forEach { (key, list) -> androidx.compose.runtime.key(key) {
                 if (DownloadGroupLogic.seriesName(list.first().title) != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Column(Modifier.width(420.dp)) {
                             Text(raw = true, text = key, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             Text(list.size.toString() + " · " + SettingsLogic.fmtBytes(list.sumOf { it.bytes }), color = Muted, fontSize = 15.sp)
                         }
-                        PillButton("Folgen anzeigen", if (key == backKey) Modifier.focusRequester(seriesButton) else Modifier, light = true) { openKey = key }
+                        PillButton("Folgen anzeigen", rowFocus.target("s:$key").then(if (key == backKey) Modifier.focusRequester(seriesButton) else Modifier), light = true) { openKey = key }
                     }
                 } else {
-                    list.forEach { DownloadRow(ctx, it, onPlay) }
+                    list.forEach { r -> androidx.compose.runtime.key(r.id) {
+                        DownloadRow(ctx, r, onPlay, deleteMod = rowFocus.target("e:" + r.id)) { rowFocus.before(overviewKeys, "e:" + r.id, upOrNothing) }
+                    } }
                 }
-            }
+            } }
         } else {
             PillButton("Zurück", light = true) { closeEpisodes() }
             Text(raw = true, text = open.first, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -343,9 +364,20 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
                 if (!runCatching { firstEpisode.requestFocus() }.getOrDefault(false))
                     focusSoon(150) { runCatching { firstEpisode.requestFocus() }.getOrDefault(false) }
             }
-            open.second.sortedBy { DownloadGroupLogic.order(it.title) }.forEachIndexed { i, r ->
-                DownloadRow(ctx, r, onPlay, if (i == 0) firstEpisode else null)
-            }
+            val episodes = open.second.sortedBy { DownloadGroupLogic.order(it.title) }
+            val episodeKeys = episodes.map { "e:" + it.id }
+            episodes.forEachIndexed { i, r -> androidx.compose.runtime.key(r.id) {
+                DownloadRow(ctx, r, onPlay, if (i == 0) firstEpisode else null, deleteMod = rowFocus.target("e:" + r.id)) {
+                    if (episodes.size > 1) rowFocus.before(episodeKeys, "e:" + r.id)
+                    else {
+                        // T-227: the last episode takes the series with it: back to the overview (like "Back", T-226), the cursor
+                        // goes to the row after the series there (else the one before). The overview is built new, so this
+                        // focus comes right after the change, not before it.
+                        afterKey = FocusRemoveLogic.targetKeys(overviewKeys, "s:" + open.first, slotKeeps = false)?.firstOrNull()
+                        openKey = null
+                    }
+                }
+            } }
         }
     }
     Text("Die Dateien liegen auf diesem Gerät. Löschen gibt den Speicher frei.", color = Muted, fontSize = 15.sp)
@@ -353,7 +385,10 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
 
 /** One download: title, state and size, with its actions. */
 @Composable
-private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((DownloadStore.Entry) -> Unit)?, focus: FocusRequester? = null) {
+private fun DownloadRow(
+    ctx: Context, r: DownloadStore.Entry, onPlay: ((DownloadStore.Entry) -> Unit)?, focus: FocusRequester? = null,
+    deleteMod: Modifier = Modifier, beforeDelete: () -> Unit = {}
+) {
     val status = if (r.missing) "Datei fehlt" else when (r.state) {
         DownloadState.COMPLETED -> "Fertig"
         DownloadState.FAILED -> "Fehlgeschlagen"
@@ -382,7 +417,8 @@ private fun DownloadRow(ctx: Context, r: DownloadStore.Entry, onPlay: ((Download
             PillButton(if (paused) "Fortsetzen" else "Pausieren", light = true) { if (paused) DownloadStore.resume(ctx, r.id) else DownloadStore.pause(ctx, r.id) }
         }
         if (r.state == DownloadState.FAILED) PillButton("Wiederholen", light = true) { DownloadStore.retry(ctx, r.id) }
-        ConfirmPill("Löschen") { DownloadStore.removeId(ctx, r.id) }
+        // T-227: [beforeDelete] moves the cursor to a neighbour row first (FocusRemove)
+        ConfirmPill("Löschen", modifier = deleteMod) { beforeDelete(); DownloadStore.removeId(ctx, r.id) }
     }
 }
 
