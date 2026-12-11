@@ -1,3 +1,11 @@
+## HANDOFF 2026-12-11 - T-224 phone usability audit (planned, not started)
+
+**Branch:** `claude/awesome-heisenberg-ch9w3w`, from `dev` at 04bf414 (after PR #317). Only docs changed.
+**Maintainer decision:** the phone version is now a target (replaces the T-146 "best effort" rule): the main features must work and every element must be visible and usable by touch. Thorough audit of every screen, TV behaviour unchanged.
+**Next step (new chat):** read `docs/tasks/T-224-phone-usability-audit.md`, ask the maintainer the open decisions D1 to D3, then phase 1 (read-only audit) into `docs/quality/mobile-audit-2026-12.md` with subtasks T-224a ff. Fixes only after approval.
+**Checks:** none run (docs only).
+**Next free:** T-225, B-221, TESTING T50.
+
 ## UPDATE 2026-12-11 - T-223 translation gaps (14 languages, branch claude/youthful-ritchie-n8uewk)
 
 - Done: `DictT223.kt` (14 column blocks, about 4,500 rows for the gap languages only), `loadT223Texts()` called last in `Lang.kt`, `DictT223Test` (5/5 run with the Gradle-bundled Kotlin 2.0.21 against a compile-only stub of `I18nCore`), CHANGELOG entry, `docs/tasks/T-223-translation-gaps.md`.
