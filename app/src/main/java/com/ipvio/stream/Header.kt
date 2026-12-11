@@ -94,9 +94,12 @@ fun HeaderBar(
             if (showSearch) SearchPill(if (tabs.isEmpty()) 467 else 330, onSearch, onLeftEdge)
             if (tabs.isNotEmpty()) {
                 Spacer(Modifier.width(dpx(22)))
-                Row(horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically) {
+                // T-230 (audit B7): Up from the content into the tabs goes to the last focused tab, not to the nearest one.
+                // HeaderFocus.returnTo (a direct request) keeps its own target.
+                val tabChoice = remember { FocusChoice() }
+                Row(Modifier.enterRemembered(tabChoice), horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically) {
                     tabs.forEachIndexed { i, t ->
-                        NavTab(t, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null)
+                        NavTab(t, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null, tabChoice)
                     }
                 }
             }
@@ -164,7 +167,7 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean) {
 
 /** Tab: calm (text and icon on a light surface), selected: white surface with dark text. */
 @Composable
-private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?) {
+private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice? = null) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "navtab")
     val shape = RoundedCornerShape(DS.RadiusPillPercent)
@@ -184,7 +187,7 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?) {
             // T-113: glass pill with a hairline at rest, white on focus (docs/DESIGN.md 4.1)
             .background(if (f) DS.FocusFill else DS.Overlay1)
             .border(DS.Line, if (f) DS.FocusFill else DS.GlassLine, shape)
-            .onFocusChanged { f = it.isFocused }
+            .onFocusChanged { f = it.isFocused; if (it.isFocused) choice?.target = back }   // T-230: remembered by the tab row
             .trackFocus(back)
             .clickable { HeaderFocus.returnTo = t.id; t.onClick() }
             .padding(horizontal = dpx(18)),

@@ -154,6 +154,9 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
     // T-069d: as soon as the first card is laid out (before: after 150 ms)
     LaunchedEffect(owned.isNotEmpty()) { if (owned.isNotEmpty()) focusSoon(150) { runCatching { first.requestFocus() }.getOrDefault(false) } }
     val tabNames = listOf("Übersicht", "Filmografie")
+    // T-230 (audit B7): Up from the titles goes to the open tab, not to the nearest one
+    val chosenTab = remember { FocusRequester() }
+    val tabChoice = remember { FocusChoice(chosenTab) }
     val profileScroll = rememberScrollState()
 
     Box(Modifier.fillMaxSize().background(Bg)) {
@@ -194,10 +197,10 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
             }
             // Right: tabs and the selected tab
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().enterRemembered(tabChoice), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     tabNames.forEachIndexed { n, name ->
                         // B-134: the cast tabs are top-level tabs (TopTab), not action pills
-                        TopTab(name, tab == n) { tab = n }
+                        TopTab(name, tab == n, if (tab == n) Modifier.focusRequester(chosenTab) else Modifier) { tab = n }
                     }
                 }
                 when (tab) {
