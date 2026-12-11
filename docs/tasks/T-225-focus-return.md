@@ -39,6 +39,8 @@ test dependencies and an emulator in CI: approval needed (CLAUDE.md section 6), 
 
 ## Remaining gaps (proposal for step 2, not done, needs approval)
 
+Full list of the whole-app review: `docs/quality/focus-audit-2026-12.md` (findings A1 to A6, B1 to B8, C1 to C3, suggested order).
+
 Same pattern "the nearest element instead of the last chosen one" (from reading the code, not device checked):
 
 - Detail page: Up from "Similar titles in your playlist" to the cast row lands on the card above, not on the last focused cast card (and back).

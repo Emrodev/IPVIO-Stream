@@ -3,7 +3,8 @@
 - Branch from `dev` (d87dddd, contains #318 to #328). Maintainer report: cursor lands on the nearest element instead of the chosen one.
 - Done: settings tab bar is a focus group, so its `onEnter` finally runs (B-180 never worked; Settings > View "Cards", Settings > Player "Extra picture"); director chips are remembered ("d:") and restored, the cinema view opens the detail for it (`onRestoreOpen`); `PersonCard` zoom drawn inside the focusable node, so Down no longer jumps to a taller neighbour; cinema view focuses the title card before closing the detail (no sidebar flash). New `FocusReturnLogic.kt` + test, `.claude/scripts/focus-check.py` (dead enter/exit rules), register B-180 updated and B-238, TESTING T62, T63, CHANGELOG, task file `docs/tasks/T-225-focus-return.md`.
 - Checks: `FocusReturnLogicTest` 4/4 (kotlinc 2.0.21); focus-check 0 findings (1 before); kotlinc syntax check of the changed files 0 syntax errors; behaviour-check, ui-check, english-check, protected-check: see commit message. Not run: Gradle, device (B-180, B-238 steps).
-- Open (step 2, needs approval): `focusRestorer()` for the cast and similar rows, tab memory for the person page tabs, Sports Hub tabs and filter pill rows (list in the task file). Trailer in the cinema view: separate task (maintainer).
+- Whole-app focus review (read only): `docs/quality/focus-audit-2026-12.md`, findings A1-A6 (confirmed in code), B1-B8 (device check), C1-C3.
+- Open (step 2, needs approval): the audit's suggested order (A1-A4 + B8 first). Trailer in the cinema view: separate task (maintainer).
 - Next free: T-226, B-239, TESTING T64.
 
 ## UPDATE 2026-12-11 - T-224k Sports hub on touch (branch claude/t-224k-sports)
