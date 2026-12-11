@@ -73,6 +73,7 @@ Automatic checks:
 | T49 | Player optimisation (T-222): progress tick skips unchanged saves; preview and second-picture buffers per RAM tier (tiers 1 and 2 unchanged); retry limits per level (normal = before); source switch rule for live channels | exists (`PlayerTuningLogicTest` 9/9, `PlaybackTuningLogicTest` 6/6); run with kotlinc 2.0.21, not yet with Gradle |
 | T50 | Playback tuning texts (T-222): every new text in all 15 languages of `DictT208`'s pattern, same placeholders, English column without German letters, keys equal to the texts in the code | exists (`DictT222Test`); 7/7 run with kotlinc 2.0.21, not yet with Gradle |
 | T51 | Touch minimum in app dp (T-224a): 0 on TV, at least 48 real dp for every UI factor, guard for a bad factor | exists (`SizeClassLogicTest`); 9/9 run with kotlinc 2.0.21, not yet with Gradle |
+| T52 | System bars (T-224b): immersive and cut-out mode only on touch classes, never on TV, cut-out mode from Android 9 | exists (`SystemBarsLogicTest`); 3/3 run with kotlinc 2.0.21, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

@@ -5,6 +5,12 @@
 - Checks: `SizeClassLogicTest` 9/9 (kotlinc 2.0.21); behaviour-check 538 markers, 0 missing; ui-check 0 over baseline; english-check and protected-check clean. Not run: Gradle, device.
 - Numbering: `dev` already used B-220 to B-226 and T50 (T-222), so T-224a took B-227 and T51. Next free: T-225, B-228, TESTING T52.
 - Next: PR into `dev`, then T-224c to T-224l on top. Known side effect until T-224d: taller sidebar entries overflow sooner on a phone (no scroll yet, H2).
+## UPDATE 2026-12-11 - T-224b system bars (audit G2), branch claude/t-224b-system-bars
+
+- Done: `SystemBarsLogic.kt` (pure), `MobilePrefs.applySystemBars` (hide status and navigation bars, transient by swipe, cut-out mode SHORT_EDGES from API 28, decor not fitting system windows), `MainActivity`: called in `onCreate`, `onResume`, `onWindowFocusChanged`; `setContent` wrapped in a box with `windowInsetsPadding(WindowInsets.displayCutout)` on touch only (`App()` untouched, for T-224a). Register B-228, TESTING T52, CHANGELOG, audit G2 marked. B-227 and T51 are T-224a.
+- Checks: `SystemBarsLogicTest` 3/3 (kotlinc 2.0.21). Not run: Gradle compile, device.
+- Open: dialogs (own window) may show the bars while open (unverified); the player's bottom controls were not changed. Device steps in B-228.
+- Next free: T-225, B-229, TESTING T53.
 
 ## UPDATE 2026-12-11 - T-224 phase 1 done (mobile audit), waiting for approval
 
