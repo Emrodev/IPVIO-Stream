@@ -1,3 +1,11 @@
+## UPDATE 2026-12-11 - T-224k Sports hub on touch (branch claude/t-224k-sports)
+
+- Branch from `claude/t-224j-settings` (PR #327; #318 to #327 all open, `origin/dev` already contained): **merge only after #327 (and with it #326 to #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (this task uses B-237 and T61).
+- Done: tap on the goal / kick-off alert jumps to the game, touch hint "Tap: to the game" (T1, `DictT224k.kt`, 16 languages); match action row scrolls sideways (T3); news dialog scrolls with "Close" below (T4); `FRow`, "Fix channel" row, hub sport row and table "Close" at least 48 real dp (T5). T2 was already done by T-224a. New `SportTouchLogic.kt`, register B-237, TESTING T61, CHANGELOG, audit marked, task file `docs/tasks/T-224k-sports.md`.
+- Checks: `SportTouchLogicTest` + `DictT224kTest` 7/7 (kotlinc 2.0.21); parse check of the changed Compose files: no syntax error. behaviour-check, ui-check: see commit message. Not run: Gradle, device (B-237 steps).
+- Open: T6 to T9 (minor); native review of `DictT224k.kt`; nothing compiled with Gradle.
+- Next free: B-238, TESTING T62. Next subtask T-224l not started.
+
 ## UPDATE 2026-12-11 - T-224j Settings on touch (branch claude/t-224j-settings)
 
 - Branch from `claude/t-224i-search` (PR #326; #318 to #326 all open, `origin/dev` already contained): **merge only after #326 (and with it #325, #324, #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (this task uses B-236 and T60).
