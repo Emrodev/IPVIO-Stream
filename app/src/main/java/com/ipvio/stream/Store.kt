@@ -869,6 +869,17 @@ object Classifier {
         }
     }
 
+    private fun stateOf(i: Item): ClassifierLogic.State {
+        val m = MetaRepo.cached(i)
+        return ClassifierLogic.state(m != null, MetaRepo.missed(i), m?.countries?.isEmpty() == true)
+    }
+
+    /** T-225: the counts in Settings > Diagnostics and in the log (tag IPVIO-META), so the effect can be measured. */
+    private fun note(line: String) {
+        runCatching { Diag.note(line) }
+        runCatching { android.util.Log.i("IPVIO-META", line) }
+    }
+
     private suspend fun run(ctx: Context, items: List<Item>) {
         if (!MetaRepo.enabled() || !supported(items.size)) return
         running = true
@@ -876,9 +887,15 @@ object Classifier {
             // Load stored results in one go (instead of one file per title): only really new titles are queried
             MetaRepo.loadIndex(ctx)
             phase = "Metadaten"
-            val todo = items.filter { MetaRepo.cached(it) == null && !MetaRepo.missed(it) }
+            // T-225: one step per title (genres and countries together). New titles and titles still without a country
+            // are worked on; before, the countries came in a second pass that rarely got to run on a large list.
+            val states = items.map { stateOf(it) }
+            val todo = items.filterIndexed { x, _ -> ClassifierLogic.needsWork(states[x]) }
             total = items.size
             progress = items.size - todo.size
+            val t0 = System.currentTimeMillis()
+            val req0 = MetaRepo.tmdbRequests.get()
+            note(ClassifierLogic.line("start", ClassifierLogic.counts(states)))
             if (todo.isNotEmpty()) version++   // nothing new: no home rebuild
             // T-096: fewer requests at once and a longer pause on weak devices; the version still steps about every 96 titles
             val light = DevicePerf.profile.reduceVisuals || DevicePerf.profile.genreDelayMs >= DevicePerfLogic.GENRE_DELAY_LIGHT_MS
@@ -887,7 +904,7 @@ object Classifier {
             var n = 0
             for (chunk in todo.chunked(batch)) {
                 if (lowMemory()) { MetaRepo.trim(); if (lowMemory()) { version++; return } }
-                coroutineScope { chunk.map { async { MetaRepo.basic(ctx, it) } }.awaitAll() }
+                coroutineScope { chunk.map { async { MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it) } }.awaitAll() }
                 progress += chunk.size
                 n++
                 if (n % step == 0) version++
@@ -899,23 +916,8 @@ object Classifier {
                 if (n % (200 * 12 / batch) == 0) MetaRepo.saveIndex(ctx)
             }
             if (todo.isNotEmpty()) { version++; MetaRepo.saveIndex(ctx) }
-            phase = "Länder"
-            val need = items.filter { MetaRepo.cached(it)?.countries?.isEmpty() == true }
-            total = need.size
-            progress = 0
-            n = 0
-            for (chunk in need.chunked(batch)) {
-                if (lowMemory()) { MetaRepo.trim(); if (lowMemory()) { version++; return } }
-                coroutineScope { chunk.map { async { MetaRepo.fillCountry(ctx, it) } }.awaitAll() }
-                progress += chunk.size
-                n++
-                if (n % step == 0) version++
-                kotlinx.coroutines.delay(CalmLogic.genrePauseMs(light))
-                while (AppNav.playing) kotlinx.coroutines.delay(2000)
-                Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)   // T-096
-                if (n % (100 * 12 / batch) == 0) MetaRepo.saveIndex(ctx)
-            }
-            if (need.isNotEmpty()) version++
+            note(ClassifierLogic.line("end", ClassifierLogic.counts(items.map { stateOf(it) }),
+                MetaRepo.tmdbRequests.get() - req0, System.currentTimeMillis() - t0))
         } finally {
             running = false
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { MetaRepo.saveIndex(ctx) }

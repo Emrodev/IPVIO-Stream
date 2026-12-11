@@ -72,6 +72,7 @@ Automatic checks:
 | T48 | Banner reading shade (T-220): darkest at the left, never darker to the right, gone before the right edge, covers the text zone | exists (`BillboardLogicTest`); 21/21 run with kotlinc 2.0.21, not yet with Gradle |
 | T49 | Player optimisation (T-222): progress tick skips unchanged saves; preview and second-picture buffers per RAM tier (tiers 1 and 2 unchanged); retry limits per level (normal = before); source switch rule for live channels | exists (`PlayerTuningLogicTest` 9/9, `PlaybackTuningLogicTest` 6/6); run with kotlinc 2.0.21, not yet with Gradle |
 | T50 | Playback tuning texts (T-222): every new text in all 15 languages of `DictT208`'s pattern, same placeholders, English column without German letters, keys equal to the texts in the code | exists (`DictT222Test`); 7/7 run with kotlinc 2.0.21, not yet with Gradle |
+| T51 | Genre detection (T-225): which titles a pass works on (new, without country), "not found" is not searched again, an unchanged list has nothing to do, the counts line | exists (`ClassifierLogicTest`); run with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

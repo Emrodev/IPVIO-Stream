@@ -1834,3 +1834,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `"Live TV: bei Ruckeln andere Qualität",` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
 - Test steps (**not device tested**, Fire TV stick on a weak line): 1. Default: the row is off; a stuttering live channel only reconnects. 2. Turn it on; play a channel that has several qualities; limit the bandwidth (or use a weak Wi-Fi): after repeated stutter the notice appears and the next quality plays from the live picture. 3. Channel with one quality: only reconnects. 4. Turn "Switch source on trouble" off: the live row disappears and no switch happens. 5. Movies with several sources: switching on stutter works as before.
 - Status: not device tested. JVM test `PlaybackTuningLogicTest` (switch rule) run with kotlinc 2.0.21.
+
+### B-232 Genre detection finishes: genres and countries in one step, no endless retries (T-225)
+
+- Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again until its miss expires. A title whose stored file is missing gets its country from the cached TMDB id. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
+- Marker: `ClassifierLogic.needsWork(states[x])` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `val m = memGet(k) ?: load(ctx, k) ?: slim[k] ?: return` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `fun needsWork(s: State): Boolean` in `app/src/main/java/com/ipvio/stream/ClassifierLogic.kt`
+- Test steps: 1. With a TMDB key and a large list, leave the app on the home screen (nothing playing) until the badge "Detecting genres" is gone. 2. Settings > Diagnostics: the "Genre detection end" line shows 0 without genres and 0 without country (or only titles whose request failed), and some "not found". 3. Restart the app: the "start" line shows 0 without genres and 0 without country, and no new end line with requests. 4. Movies > filter > country: the list of countries is complete. 5. Without a TMDB key: no "Genre detection" line.
+- Status: not device tested.
