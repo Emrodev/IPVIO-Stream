@@ -172,6 +172,14 @@ Ukrainian is almost complete: a few texts still show English. Some newer texts a
 | | |
 |---|---|
 | ![Phone remote](docs/screenshots/phone-remote-control.jpg)<br>**Remote**: D-pad, volume, channel and playback keys | ![Phone setup](docs/screenshots/phone-remote-setup.jpg)<br>**Setup**: playlists, categories, language and API keys |
+| ![Phone search](docs/screenshots/phone-remote-search.jpg)<br>**Search**: find movies, series and channels from the phone | |
+
+**More screens**
+
+| | |
+|---|---|
+| ![Automatic genres](docs/screenshots/automatic-genres-tmdb.jpg)<br>**Automatic genres**: categories built from TMDB genres | ![Movie details](docs/screenshots/movie-detail.jpg)<br>**Movie details**: play, trailer, favourites, playback options and cast |
+| ![Person page](docs/screenshots/person-page.jpg)<br>**Person page**: biography and the titles of this person in your playlist | |
 
 <sub>Screenshots taken on an Android TV emulator and a phone browser. Film artwork, channel logos and programme data belong to their respective owners.</sub>
 
