@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -382,7 +383,8 @@ private fun HubSportRow(label: String, count: Int, selected: Boolean, modifier: 
     // T-116: white focus with dark ink; the chosen sport keeps its accent line (a mark, not a focus)
     val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) DS.Overlay3 else DS.Overlay1, focusTween(), label = "hsr")
     Row(
-        modifier.fillMaxWidth().height(dpx(52)).clip(shape)
+        modifier.fillMaxWidth().height(touchHeight(dpx(52))).clip(shape)   // T-224k (T5)
+            
             .background(bgC)
             .border(if (selected && !f) DS.Border else 0.dp, AccentMark, shape)
             .onFocusChanged { f = it.isFocused }
@@ -542,6 +544,7 @@ private fun FixRow(label: String, modifier: Modifier, onClick: () -> Unit) {
             .border(DS.Line, if (f) DS.FocusFill else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
+            .heightIn(min = touchMin())   // T-224k (T5)
             .padding(horizontal = dpx(12), vertical = dpx(10))
     ) {
         Text(label, color = if (f) DS.FocusInk else Color.White, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true)
