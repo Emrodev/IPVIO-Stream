@@ -1,3 +1,9 @@
+## UPDATE 2026-12-11 - T-225 two focus issues noted (branch claude/happy-mccarthy-ufxffk)
+
+- Noted, not changed: `docs/tasks/T-225-focus-issues-category-and-sidebar.md`. (A) Back from the cinema view lands on the parent category `DE` instead of `DE DOKU`. (B) Back or Up after details / play briefly jumps the cursor into the sidebar. Both **unverified**; hypotheses and reproduction steps are in the task file.
+- Checks: none (documentation only). Not run: Gradle, device.
+- Next free: T-226. Next step: reproduce both on a device and log the focus owner, then a fix task.
+
 ## UPDATE 2026-12-11 - T-224j Settings on touch (branch claude/t-224j-settings)
 
 - Branch from `claude/t-224i-search` (PR #326; #318 to #326 all open, `origin/dev` already contained): **merge only after #326 (and with it #325, #324, #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (this task uses B-236 and T60).
