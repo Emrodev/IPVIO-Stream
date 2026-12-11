@@ -51,4 +51,24 @@ object PlayerTouchLogic {
         val moved = winStart - Math.round(dxPx / pxPerMinute * 60f)
         return moved.coerceIn(minStart, high)
     }
+
+    /** V11: height of the guide header (title row, show details and, on TV, the 400 x 225 picture beside it) on TV, in dp. */
+    const val GUIDE_HEADER_TV_DP = 238
+
+    /**
+     * V11: height of the guide header in app dp. TV: always [GUIDE_HEADER_TV_DP] (unchanged). Touch: the picture is left out and the
+     * header gives up room until [minRows] channel rows of [rowDp] fit below it. The real screen height [screenHeightDp] is divided
+     * by [uiFactor] to get app dp (as in [panelMaxDp]); [fixedDp] is everything in the guide that is neither header nor rows (paddings,
+     * time row, key hints). Never lower than the title row [titleDp] (title, date, "Now", view and close stay), never above the TV value.
+     */
+    fun guideHeaderDp(touch: Boolean, screenHeightDp: Int, uiFactor: Float, rowDp: Int, titleDp: Int, fixedDp: Int, minRows: Int = 5): Int {
+        if (!touch) return GUIDE_HEADER_TV_DP
+        val screen = if (uiFactor > 0f) Math.round(screenHeightDp / uiFactor) else screenHeightDp
+        val room = screen - fixedDp - minRows * rowDp
+        return room.coerceIn(minOf(titleDp, GUIDE_HEADER_TV_DP), GUIDE_HEADER_TV_DP)
+    }
+
+    /** V11: the show details below the title row are drawn only when at least [minDetailDp] are left for them (always on TV). */
+    fun guideShowsDetail(touch: Boolean, headerDp: Int, titleDp: Int, minDetailDp: Int = 64): Boolean =
+        !touch || headerDp - titleDp >= minDetailDp
 }

@@ -346,7 +346,8 @@ private fun PCatRow(
             .background(if (f) Color.White else if (selected) DS.Overlay2 else Color.Transparent)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .favKeys { onFav?.invoke() }
-            .clickable { if (touch) onFocus(); onClick() }   // T-224h (V7): a tap picks the category (on TV the focus already did)
+            // T-224h (V7): a tap picks the category (on TV the focus already did); T-224m (V8): long press on touch = long OK
+            .tapOrHold(onLong = onFav) { if (touch) onFocus(); onClick() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
     ) {
@@ -381,18 +382,21 @@ private fun ChannelRow(item: Item, current: Boolean, modifier: Modifier, onFocus
     // Menu key (if present): favorite and own channel lists. Holding OK = favorite immediately (user's wish).
     var menu by remember { mutableStateOf(false) }
     if (menu) Box { ChannelMenu(item, null, null) { menu = false } }
+    // With own channel lists: choice (favorites or a list); otherwise favorite on/off immediately
+    val onLong: () -> Unit = {
+        if (ChannelLists.lists.isNotEmpty()) menu = true
+        else {
+            val on = !Library.isFav(item.id)
+            Library.toggleFav(ctx, item.id)
+            android.widget.Toast.makeText(ctx, Lang.tr(if (on) "Zu Favoriten hinzugefügt" else "Aus Favoriten entfernt"), android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     Row(
         modifier.fillMaxWidth().padding(vertical = 3.dp).clip(shape)
             .background(if (f) Color.White else if (current) DS.Overlay2 else Color.Transparent)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .menuKeys(onMenu = { menu = true }, onLong = {
-                // With own channel lists: choice (favorites or a list); otherwise favorite on/off immediately
-                if (ChannelLists.lists.isNotEmpty()) { menu = true; return@menuKeys }
-                val on = !Library.isFav(item.id)
-                Library.toggleFav(ctx, item.id)
-                android.widget.Toast.makeText(ctx, Lang.tr(if (on) "Zu Favoriten hinzugefügt" else "Aus Favoriten entfernt"), android.widget.Toast.LENGTH_SHORT).show()
-            })
-            .clickable(onClick = onClick)
+            .menuKeys(onMenu = { menu = true }, onLong = onLong)
+            .tapOrHold(onLong = onLong, onClick = onClick)   // T-224m (V8): long press on touch = long OK
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -460,7 +464,7 @@ private fun RecentChannelChip(item: Item, onLabel: (String) -> Unit, onClick: ()
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel(item.title) }
             // W-009: long OK removes the channel from "Recently watched"
             .favKeys { removeRecent(ctx, item) }
-            .clickable(onClick = onClick)
+            .tapOrHold(onLong = { removeRecent(ctx, item) }, onClick = onClick)   // T-224m (V8): long press on touch = long OK
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

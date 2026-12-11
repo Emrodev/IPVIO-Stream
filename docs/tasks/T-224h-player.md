@@ -37,8 +37,8 @@ New texts: none. All labels are existing keys with 16 languages ("Senderliste", 
 
 | Finding | Why open |
 |---|---|
-| V8 long press in the channel list | not in the approved scope; the `tapOrHold` helper is ready for a later task |
-| V11 guide picture and detail take 238 dp | needs a layout redesign of the guide header (larger change) |
+| V8 long press in the channel list | **done in T-224m** (`docs/tasks/T-224m-player-v8-v11.md`, B-239) |
+| V11 guide picture and detail take 238 dp | **done in T-224m** (`docs/tasks/T-224m-player-v8-v11.md`, B-239): touch only, no picture, lower header |
 | V12 minimum block width and two-step tap in the guide | not in the approved scope |
 | V14 channel numbers | accepted in the audit |
 | V16 time bubble while dragging | not in the approved scope |

@@ -66,4 +66,33 @@ class PlayerTouchLogicTest {
     @Test fun drag_with_an_empty_range_stays_at_the_lower_end() {
         assertEquals(5_000L, PlayerTouchLogic.dragWindow(5_000L, 100f, 5f, 5_000L, 4_000L))
     }
+
+    // T-224m (V11): guide header height and show details
+    @Test fun guide_header_on_tv_keeps_238_dp() {
+        assertEquals(238, PlayerTouchLogic.guideHeaderDp(false, 540, 1f, 66, 58, 110))
+        assertEquals(238, PlayerTouchLogic.guideHeaderDp(false, 360, 0.72f, 82, 58, 110))
+    }
+
+    @Test fun guide_header_on_a_phone_leaves_room_for_five_rows() {
+        // 400 dp high phone, factor 0.72: 556 app dp; 556 - 110 - 5 * 66 = 116
+        val h = PlayerTouchLogic.guideHeaderDp(true, 400, 0.72f, 66, 67, 110)
+        assertEquals(116, h)
+        assertTrue(556 - 110 - h >= 5 * 66)
+    }
+
+    @Test fun guide_header_never_below_the_title_row_or_above_the_tv_value() {
+        // 360 dp phone: 500 app dp; 500 - 110 - 330 = 60, below the 67 dp title row
+        assertEquals(67, PlayerTouchLogic.guideHeaderDp(true, 360, 0.72f, 66, 67, 110))
+        // tablet with plenty of room: never higher than on TV
+        assertEquals(238, PlayerTouchLogic.guideHeaderDp(true, 800, 1f, 66, 67, 110))
+        // unknown factor: real dp are used
+        assertEquals(90, PlayerTouchLogic.guideHeaderDp(true, 530, 0f, 66, 67, 110))
+    }
+
+    @Test fun guide_details_only_with_enough_room_on_touch() {
+        assertTrue(PlayerTouchLogic.guideShowsDetail(false, 58, 58))
+        assertTrue(PlayerTouchLogic.guideShowsDetail(true, 238, 67))
+        assertFalse(PlayerTouchLogic.guideShowsDetail(true, 116, 67))
+        assertTrue(PlayerTouchLogic.guideShowsDetail(true, 131, 67))
+    }
 }

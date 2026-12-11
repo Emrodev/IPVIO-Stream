@@ -138,7 +138,8 @@ fun Guide(
     var infoE by remember { mutableStateOf<EpgEntry?>(null) }
     // T-168 (#221): channel shown in the preview window (setting "Vorschau im TV-Guide"; never on a weak device)
     LiveSettings.init(ctx)
-    val previewOn = LiveSettings.guidePreview && !DevicePerf.reduceVisuals
+    // T-224m (V11): no preview on touch (the header has no picture there, see headerH below)
+    val previewOn = !touch && LiveSettings.guidePreview && !DevicePerf.reduceVisuals
     var previewItem by remember { mutableStateOf<Item?>(null) }
     // Starts on the playing channel, so the panel shows it at once instead of the help text
     var infoItem by remember { mutableStateOf(list.firstOrNull { it.id == curId }) }
@@ -245,11 +246,20 @@ fun Guide(
             }
         }
     }
+    // T-224m (V11): on touch the header has no picture and is lower, so at least five channel rows fit below it (TV: 238 dp as before).
+    // 110 dp = paddings, time row and key hints of the grid part below.
+    val titleH = if (touch) maxOf(58, touchMin().value.toInt()) else 58
+    val headerH = PlayerTouchLogic.guideHeaderDp(
+        touch, androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp, LocalUiFactor.current, rowH, titleH, 110
+    )
+    val showDetail = PlayerTouchLogic.guideShowsDetail(touch, headerH, titleH)
+    val shade = Color(0xF7090B12)
     // Top: header + selected show on the left, the running picture on the right (PlayerScreen shrinks it to 400 × 225 dp, top right).
     // Below: categories and program grid across the full width – so several hours are visible at once.
     Column(
         Modifier.fillMaxSize()
             .drawBehind {
+                if (touch) { drawRect(shade); return@drawBehind }   // T-224m (V11): no picture hole on touch
                 val l = size.width - 424.dp.toPx(); val t = 20.dp.toPx()
                 val hole = androidx.compose.ui.geometry.RoundRect(l, t, l + 400.dp.toPx(), t + 225.dp.toPx(), androidx.compose.ui.geometry.CornerRadius(DS.RadiusM.toPx()))
                 val path = androidx.compose.ui.graphics.Path().apply {
@@ -257,14 +267,14 @@ fun Guide(
                     addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
                     addRoundRect(hole)
                 }
-                drawPath(path, Color(0xF7090B12))
+                drawPath(path, shade)
             }
             .padding(start = 24.dp, top = 14.dp, bottom = 10.dp, end = 24.dp)
     ) {
-        Row(Modifier.fillMaxWidth().height(238.dp)) {
+        Row(Modifier.fillMaxWidth().height(headerH.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(end = 20.dp)) {
                 // Header: title, date and time, Now and View
-                Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().height(titleH.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MenuIcon(3, Accent1, Modifier.size(30.dp))
                     Column(Modifier.weight(1f)) {
                         Text("TV-Guide", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
@@ -326,9 +336,9 @@ fun Guide(
                         }
                     }
                 }
-                GuideDetailPanel(infoE, infoItem, nowSec, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
+                if (showDetail) GuideDetailPanel(infoE, infoItem, nowSec, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))
             }
-            Spacer(Modifier.width(400.dp))
+            if (!touch) Spacer(Modifier.width(400.dp))
         }
         Row(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
             // Categories
