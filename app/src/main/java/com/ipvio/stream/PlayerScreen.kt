@@ -1,12 +1,10 @@
 package com.ipvio.stream
 
 import android.content.Context
-import android.content.ContextWrapper
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -17,7 +15,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,7 +74,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
@@ -88,9 +84,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
-import androidx.media3.ui.SubtitleView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
@@ -105,46 +99,6 @@ data class PlayReq(
     /** Show from the archive (catchup) of a live channel; [itemId] is then the channel. */
     val archive: ArchiveRef? = null
 )
-
-/** Digit of a remote control key (0-9) or -1. */
-private fun digitOf(k: Key): Int = when (k) {
-    Key.Zero, Key.NumPad0 -> 0; Key.One, Key.NumPad1 -> 1; Key.Two, Key.NumPad2 -> 2
-    Key.Three, Key.NumPad3 -> 3; Key.Four, Key.NumPad4 -> 4; Key.Five, Key.NumPad5 -> 5
-    Key.Six, Key.NumPad6 -> 6; Key.Seven, Key.NumPad7 -> 7; Key.Eight, Key.NumPad8 -> 8
-    Key.Nine, Key.NumPad9 -> 9; else -> -1
-}
-/** Error when a Stalker portal gives no play address (details: [StalkerApi.lastDetail]). */
-private const val STALKER_NO_ADDRESS = "Das Portal hat keine Abspiel-Adresse geliefert. Später erneut versuchen."
-
-private val SLEEP_MIN = listOf(0, 15, 30, 45, 60, 90, 120)
-
-private enum class Panel { NONE, TRACKS, SUBSEARCH, SUBSTYLE, QUALITY, SPEED, ASPECT, MENU, STEP, EPISODES, SLEEP, ARCHIVE, CLOCK, ENDOV, SUBDELAY, AVDELAY }
-
-private class Flash(val icon: PIcon?, val text: String?)
-
-private class MenuEntry(val id: Int, val label: String, val trailing: String?, val chevron: Boolean)
-
-private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
-private val ASPECTS get() = General.ASPECT_NAMES
-private val STEP_OPTIONS = listOf(5, 10, 15, 30, 60)
-
-private fun applyStyle(v: PlayerView) {
-    val sv = v.subtitleView ?: return
-    sv.setApplyEmbeddedStyles(false)
-    sv.setApplyEmbeddedFontSizes(false)
-    val fg = SubStyle.COLORS[AppSettings.subColor].second.toInt()
-    val bg = SubStyle.BGS[AppSettings.subBg].second.toInt()
-    val edge = when (AppSettings.subEdge) {
-        0 -> CaptionStyleCompat.EDGE_TYPE_NONE
-        1 -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
-        else -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
-    }
-    sv.setStyle(CaptionStyleCompat(fg, bg, android.graphics.Color.TRANSPARENT, edge, android.graphics.Color.BLACK, null))
-    sv.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * SubStyle.SIZES[AppSettings.subSize].second)
-}
-
-private fun findActivity(c: Context): ComponentActivity? =
-    generateSequence<Context>(c) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<ComponentActivity>().firstOrNull()
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -1802,23 +1756,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     panelParent = Panel.NONE; panel = Panel.NONE
                 }
 
-                Panel.SUBSTYLE -> PSimplePanel(440.dp, "Untertitel-Stil", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
-                    Column(verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
-                        PPanelRow("Größe", false, Modifier.focusRequester(panelFocus), trailing = SubStyle.SIZES[AppSettings.subSize].first, chevron = true) {
-                            AppSettings.setSub(ctx, (AppSettings.subSize + 1) % SubStyle.SIZES.size, AppSettings.subColor, AppSettings.subBg, AppSettings.subEdge)
-                        }
-                        PPanelRow("Farbe", false, trailing = SubStyle.COLORS[AppSettings.subColor].first, chevron = true) {
-                            AppSettings.setSub(ctx, AppSettings.subSize, (AppSettings.subColor + 1) % SubStyle.COLORS.size, AppSettings.subBg, AppSettings.subEdge)
-                        }
-                        PPanelRow("Hintergrund", false, trailing = SubStyle.BGS[AppSettings.subBg].first, chevron = true) {
-                            AppSettings.setSub(ctx, AppSettings.subSize, AppSettings.subColor, (AppSettings.subBg + 1) % SubStyle.BGS.size, AppSettings.subEdge)
-                        }
-                        PPanelRow("Rand", false, trailing = SubStyle.EDGES[AppSettings.subEdge], chevron = true) {
-                            AppSettings.setSub(ctx, AppSettings.subSize, AppSettings.subColor, AppSettings.subBg, (AppSettings.subEdge + 1) % SubStyle.EDGES.size)
-                        }
-                        Text("OK = nächster Wert. Die Vorschau zeigt das Ergebnis.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-                    }
-                }
+                Panel.SUBSTYLE -> SubStylePanel(ctx, back, panelParent != Panel.NONE, panelFocus) { closePanel() }
 
                 Panel.QUALITY -> PSimplePanel(440.dp, "Videoqualität", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
                     val video = remember(tracksVer) { collectTracks(player, C.TRACK_TYPE_VIDEO) }
@@ -1900,81 +1838,15 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     }
                 }
 
-                Panel.CLOCK -> PSimplePanel(440.dp, "Uhrzeit im Bild", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
-                    val poss = listOf("Oben rechts", "Oben links", "Unten rechts", "Unten links")
-                    val sizes = listOf("Klein", "Mittel", "Groß")
-                    val ops = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100)
-                    Column(verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
-                        ClockSample(Modifier.align(Alignment.CenterHorizontally))
-                        PPanelRow("Anzeigen", false, Modifier.focusRequester(panelFocus), trailing = if (AppSettings.clockOn) "An" else "Aus", chevron = true) {
-                            AppSettings.setClock(ctx, !AppSettings.clockOn, AppSettings.clockPos, AppSettings.clockOpacity, AppSettings.clockSize)
-                        }
-                        PPanelRow("Ort", false, trailing = poss[AppSettings.clockPos], chevron = true) {
-                            AppSettings.setClock(ctx, AppSettings.clockOn, (AppSettings.clockPos + 1) % 4, AppSettings.clockOpacity, AppSettings.clockSize)
-                        }
-                        PPanelRow("Schrift: Deckkraft", false, trailing = "${AppSettings.clockOpacity} %", chevron = true) {
-                            val i = ops.indexOf(AppSettings.clockOpacity).let { if (it < 0) 5 else it }
-                            AppSettings.setClock(ctx, AppSettings.clockOn, AppSettings.clockPos, ops[(i + 1) % ops.size], AppSettings.clockSize)
-                        }
-                        PPanelRow("Größe", false, trailing = sizes[AppSettings.clockSize], chevron = true) {
-                            AppSettings.setClock(ctx, AppSettings.clockOn, AppSettings.clockPos, AppSettings.clockOpacity, (AppSettings.clockSize + 1) % 3)
-                        }
-                        PPanelRow("Hintergrund", false, trailing = if (AppSettings.clockBg) "An" else "Aus", chevron = true) {
-                            AppSettings.setClockBg(ctx, !AppSettings.clockBg, AppSettings.clockBgOpacity)
-                        }
-                        if (AppSettings.clockBg) PPanelRow("Hintergrund: Deckkraft", false, trailing = "${AppSettings.clockBgOpacity} %", chevron = true) {
-                            val i = ops.indexOf(AppSettings.clockBgOpacity).let { if (it < 0) 1 else it }
-                            AppSettings.setClockBg(ctx, true, ops[(i + 1) % ops.size])
-                        }
-                        Text("OK = nächster Wert. Die Vorschau zeigt das Ergebnis.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-                    }
-                }
+                Panel.CLOCK -> ClockPanel(ctx, back, panelParent != Panel.NONE, panelFocus) { closePanel() }
 
-                Panel.ENDOV -> PSimplePanel(440.dp, "Endzeit im Bild", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
-                    val poss = listOf("Oben rechts", "Oben links", "Unten rechts", "Unten links")
-                    val sizes = listOf("Klein", "Mittel", "Groß")
-                    val ops = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100)
-                    Column(verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
-                        PPanelRow("Anzeigen", false, Modifier.focusRequester(panelFocus), trailing = if (AppSettings.endOverlayOn) "An" else "Aus", chevron = true) {
-                            AppSettings.setEndOverlay(ctx, !AppSettings.endOverlayOn, AppSettings.endOverlayPos, AppSettings.endOverlayOpacity, AppSettings.endOverlaySize)
-                        }
-                        PPanelRow("Ort", false, trailing = poss[AppSettings.endOverlayPos], chevron = true) {
-                            AppSettings.setEndOverlay(ctx, AppSettings.endOverlayOn, (AppSettings.endOverlayPos + 1) % 4, AppSettings.endOverlayOpacity, AppSettings.endOverlaySize)
-                        }
-                        PPanelRow("Schrift: Deckkraft", false, trailing = "${AppSettings.endOverlayOpacity} %", chevron = true) {
-                            val i = ops.indexOf(AppSettings.endOverlayOpacity).let { if (it < 0) 5 else it }
-                            AppSettings.setEndOverlay(ctx, AppSettings.endOverlayOn, AppSettings.endOverlayPos, ops[(i + 1) % ops.size], AppSettings.endOverlaySize)
-                        }
-                        PPanelRow("Größe", false, trailing = sizes[AppSettings.endOverlaySize], chevron = true) {
-                            AppSettings.setEndOverlay(ctx, AppSettings.endOverlayOn, AppSettings.endOverlayPos, AppSettings.endOverlayOpacity, (AppSettings.endOverlaySize + 1) % 3)
-                        }
-                        PPanelRow("Hintergrund", false, trailing = if (AppSettings.endOverlayBg) "An" else "Aus", chevron = true) {
-                            AppSettings.setEndOverlayBg(ctx, !AppSettings.endOverlayBg, AppSettings.endOverlayBgOpacity)
-                        }
-                        if (AppSettings.endOverlayBg) PPanelRow("Hintergrund: Deckkraft", false, trailing = "${AppSettings.endOverlayBgOpacity} %", chevron = true) {
-                            val i = ops.indexOf(AppSettings.endOverlayBgOpacity).let { if (it < 0) 1 else it }
-                            AppSettings.setEndOverlayBg(ctx, true, ops[(i + 1) % ops.size])
-                        }
-                        Text("Gilt nur, wenn die Steuerleiste zu ist. Eigene Einstellungen, unabhängig von der Uhr.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-                    }
-                }
+                Panel.ENDOV -> EndTimePanel(ctx, back, panelParent != Panel.NONE, panelFocus) { closePanel() }
 
-                Panel.SUBDELAY -> PSimplePanel(440.dp, "Untertitel-Verzögerung", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
-                    SyncRows(PlayerSync.subMs, 100, 1000, panelFocus, "Später", "Früher",
-                        "Gilt nur für diesen Titel. Später = der Text erscheint später.") { PlayerSync.setSub(it) }
-                }
+                Panel.SUBDELAY -> SubDelayPanel(back, panelParent != Panel.NONE, panelFocus) { closePanel() }
 
-                Panel.AVDELAY -> PSimplePanel(440.dp, "Ton-Verzögerung", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
-                    SyncRows(PlayerSync.avMs, 50, 250, panelFocus, "Später", "Früher",
-                        "Später = der Ton kommt später als das Bild. Gilt für alle Titel auf diesem Gerät.") { PlayerSync.setAv(ctx, it) }
-                }
+                Panel.AVDELAY -> AvDelayPanel(ctx, back, panelParent != Panel.NONE, panelFocus) { closePanel() }
 
-                Panel.STEP -> PSimplePanel(400.dp, "Sprungweite", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
-                    Text("Gilt für Links/Rechts, Halten und die Zeitleiste.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 12.dp))
-                    PChoiceList(STEP_OPTIONS.map { "$it s" }, STEP_OPTIONS.indexOf(AppSettings.seekStep).coerceAtLeast(0), panelFocus) { i ->
-                        AppSettings.setPlayer(ctx, AppSettings.skipIntro, AppSettings.showInfo, STEP_OPTIONS[i])
-                    }
-                }
+                Panel.STEP -> SeekStepPanel(ctx, back, panelParent != Panel.NONE, panelFocus) { closePanel() }
 
                 Panel.MENU -> PSimplePanel(440.dp, "Einstellungen", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
                     val entries = buildList<MenuEntry> {
@@ -2067,15 +1939,6 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
 }
 
-/**
- * T-222: the live chip in its own recomposition scope. [behind] is read only here, so the change of the distance to the live
- * picture (about once a second on HLS channels) no longer recomposes the whole live control bar.
- */
-@Composable
-private fun LiveChipSlot(behind: () -> Long) {
-    PLiveChip(behindSec = behind())
-}
-
 /** Centered seek display: only direction and the time actually queued ("+0:30"), without a counter. */
 @Composable
 private fun ScrubCard(target: () -> Long, start: () -> Long, turbo: () -> Int, modifier: Modifier) {
@@ -2096,48 +1959,4 @@ private fun ScrubCard(target: () -> Long, start: () -> Long, turbo: () -> Int, m
             if (lv > 0) Text("Schnell " + "»".repeat(lv), color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
-}
-
-/** Timeline at the bottom while seeking and the big control bar is not open. */
-@Composable
-private fun BoxScope.MiniSeekDock(
-    visible: () -> Boolean, pos: () -> Long, dur: () -> Long, buffered: () -> Long, segs: () -> List<Seg>
-) {
-    if (!visible()) return
-    Box(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(200.dp)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, PT.ScrimBottom)))
-    )
-    PMiniSeek(
-        pos, dur, buffered, segs,
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = PT.MarginX, vertical = PT.MarginY)
-    )
-}
-
-/**
- * "Next episode" as the only pill in the style of "Skip intro". If automatic continuation is running,
- * it counts down in the last 10 seconds. OK starts the episode immediately.
- */
-@Composable
-private fun NextPill(remain: () -> Long, auto: Boolean, showOk: Boolean, onClick: () -> Unit) {
-    val r = remain()
-    val label = if (auto && r in 1..10_000L) Lang.tr("Nächste Folge") + " · " + ((r + 999) / 1000) + " s" else Lang.tr("Nächste Folge")
-    PSkipPill(label + (if (showOk) "  (OK)" else ""), onClick = onClick)
-}
-
-/**
- * Open a stream. Media3 throws an IllegalStateException on setting if no source is built in for the format
- * (formerly with .mpd without the DASH module: crash on this line). false = not playable.
- */
-internal fun openStream(player: androidx.media3.exoplayer.ExoPlayer, url: String, startMs: Long, item: MediaItem? = null): Boolean = try {
-    player.setMediaItem(item ?: MediaItem.fromUri(url), startMs)
-    player.prepare()
-    player.playWhenReady = true
-    true
-} catch (e: IllegalStateException) {
-    false
-} catch (e: IllegalArgumentException) {
-    false
-} catch (e: Exception) {
-    false
 }

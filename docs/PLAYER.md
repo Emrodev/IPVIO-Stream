@@ -83,9 +83,20 @@ Several qualities of the same channel are found by base name (`LiveBundleLogic`)
 | Tunneled playback (Live TV) | `PlaybackPrefs.tunneling` | `ipvio_playback` / `tunneling` |
 | Buffer mode | `AppSettings.bufferMode` | `ipvio_general` / `buf_mode` |
 
-## Structure of `PlayerScreen.kt`
+## Structure of the main player
 
-About 2,140 lines: top-level helpers and small types, the `PlayerScreen` composable (player construction, about 90
-states, local functions, the listener and tick effect, lifecycle and network effects, the key handler, video, messages,
-control bar, channel list and guide, menus) and three small composables at the end. A split into smaller files as a pure
-move is planned as phase 3 of T-222 (`docs/tasks/T-222-player-optimisation.md`).
+Split in T-222 phase 3 as a pure move (no logic change; `docs/tasks/T-222-player-optimisation.md`). All files are in the
+package `com.ipvio.stream`; the moved declarations are `internal`.
+
+| File | Lines | Content |
+|---|---|---|
+| `PlayerScreen.kt` | about 1,960 | `PlayReq`; the `PlayerScreen` composable (player construction, about 90 states, local functions, the listener and tick effect, lifecycle and network effects, the key handler, video, messages, control bar, channel list and guide, the menu host with the MENU, TRACKS, SUBSEARCH, QUALITY, ARCHIVE, EPISODES, SPEED, SLEEP and ASPECT panels); `ScrubCard` |
+| `PlayerScreenTypes.kt` | 25 | `Panel` (menu ids), `Flash`, `MenuEntry`, `digitOf`, `STALKER_NO_ADDRESS`, `SLEEP_MIN`, `SPEEDS`, `ASPECTS`, `STEP_OPTIONS` |
+| `PlayerViewSetup.kt` | 26 | `applyStyle` (subtitle style on the `PlayerView`), `findActivity` |
+| `PlayerOverlays.kt` | 50 | `LiveChipSlot`, `MiniSeekDock`, `NextPill` |
+| `PlayerStream.kt` | 20 | `openStream` (also used by `LivePreview.kt`, `DualView.kt`, `LiveTimeshift.kt`) |
+| `PlayerSettingsPanels.kt` | 132 | Menu panels without player state: `SubStylePanel`, `ClockPanel`, `EndTimePanel`, `SubDelayPanel`, `AvDelayPanel`, `SeekStepPanel` |
+
+The other player menus and parts are in `PlayerPanels.kt` (`PChoiceList`, `TracksPanel`, `EpisodesPanel`, `SyncRows`),
+`PlayerControls.kt` (`PSimplePanel`, `PPanelRow`, control bar parts) and `SubSearchUi.kt`. What stayed in
+`PlayerScreen.kt` and why is listed in the task file (phase 3).

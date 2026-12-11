@@ -36,7 +36,7 @@ Planned split order (P5, each with tests and approval): `SettingsHub`, `LiveTab`
 | 8 | Global state | 288 top-level `object` declarations in 208 files (audit: 179 in 110; measured 2026-11-30 with a line-start grep, may include helper objects); global Compose states; no ViewModel, no DI | later (no change planned) |
 | 9 | Flat package | 332 Kotlin files directly in one package (audit: 162; measured 2026-11-30) | later (target structure in [ARCHITECTURE.md](ARCHITECTURE.md)) |
 | 10 | Dependencies declared inline | versions in `app/build.gradle.kts`; version catalog holds only two plugins | later |
-| 11 | Undeclared direct use | `androidx.core` (FileProvider) and lifecycle are used without own declaration (`AppUpdate.kt:10`, `PlayerScreen.kt:76-77`) | later |
+| 11 | Undeclared direct use | `androidx.core` (FileProvider) and lifecycle are used without own declaration (`AppUpdate.kt:10`, `PlayerScreen.kt:74-75`) | later |
 | 12 | Media3 and FFmpeg decoder versions differ | 1.11.1 vs `1.9.0+1`, not tested on a device | later |
 | 13 | Unused BuildConfig fields | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (`app/build.gradle.kts:46-47`). Kept for 1.4 | none |
 | 14 | Lint check disabled | `UnsafeOptInUsageError` is off globally (`app/build.gradle.kts:85-87`) | later |

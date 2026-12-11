@@ -73,7 +73,7 @@ Logical building blocks, derived from the audit's feature table. The package is 
 | Block | Main files |
 |---|---|
 | UI | `MainActivity.kt`, `HomeScreen.kt`, `HomeParts.kt`, `DetailScreen.kt`, `SettingsHub.kt`, `LiveTab.kt`, `Boomer.kt`, `Nav.kt` |
-| Player | `PlayerScreen.kt`, `PlayerLogic.kt`, `PlayerGuide.kt`, `LiveTimeshift.kt`, `Recorder.kt`, `DualView.kt`, `MultiView.kt`, `SoftAudio.kt` |
+| Player | `PlayerScreen.kt` (with `PlayerScreenTypes.kt`, `PlayerViewSetup.kt`, `PlayerOverlays.kt`, `PlayerStream.kt`, `PlayerSettingsPanels.kt`, T-222 phase 3), `PlayerLogic.kt`, `PlayerGuide.kt`, `LiveTimeshift.kt`, `Recorder.kt`, `DualView.kt`, `MultiView.kt`, `SoftAudio.kt` |
 | Playlist sources | `XtreamApi.kt`, `StalkerApi.kt`, `PlaylistStore.kt`, `Models.kt` (M3U), `MultiLogic.kt`, `LazySeries.kt`, `Catchup.kt` |
 | TV guide and metadata | `Epg.kt`, `Meta.kt`, `Config.kt` |
 | Sports hub | `SportHub.kt`, `SportLeague.kt`, `SportAlerts.kt` |
@@ -90,16 +90,16 @@ Libraries (all declared with versions in `app/build.gradle.kts`; the version cat
 | Library | Use | Note |
 |---|---|---|
 | compose-bom 2026.09.00, `ui`, `foundation` | everywhere | |
-| activity-compose 1.13.0 | 15 files | |
+| activity-compose 1.13.0 | 21 files | |
 | media3-exoplayer 1.11.1 | player | |
 | media3-exoplayer-hls, -dash | no imports; found by Media3 at runtime | do not remove (`app/build.gradle.kts:98`) |
-| media3-ui | `PlayerScreen.kt`, `DualView.kt` | |
+| media3-ui | `PlayerScreen.kt`, `PlayerViewSetup.kt`, `DualView.kt` | |
 | Jellyfin media3-ffmpeg-decoder 1.9.0+1 | loaded by reflection | version gap to Media3 1.11.1, not tested on a device |
 | okhttp 4.12.0 | 18 files | |
 | coil-compose 2.7.0 | 23 files | |
 | work-runtime-ktx 2.10.0 | `Updater.kt` | |
 | junit 4.13.2 | tests | |
-| androidx.core (FileProvider), lifecycle | transitive, no own declaration | `AppUpdate.kt:10`, `PlayerScreen.kt:76-77` |
+| androidx.core (FileProvider), lifecycle | transitive, no own declaration | `AppUpdate.kt:10`, `PlayerScreen.kt:74-75` |
 
 Not checked: library freshness and known vulnerabilities (OSV-Scanner has not been run).
 
