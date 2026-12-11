@@ -205,7 +205,7 @@ fun ChannelOverlay(
     Row(Modifier.fillMaxSize()) {
         if (showCats) {
             Column(
-                Modifier.fillMaxHeight().width(300.dp).background(Color(0xF50C0D16)).padding(16.dp)
+                Modifier.fillMaxHeight().width(300.dp).background(Color(0xF50C0D16)).touchSwallow().padding(16.dp)   // T-224h (V5)
                     .onPreviewKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown) false
                         else if (e.key == Key.DirectionRight) { onShowCats(false); true }
@@ -235,7 +235,7 @@ fun ChannelOverlay(
         }
         Column(
             Modifier.fillMaxHeight().width(430.dp).clip(panelShape)
-                .background(PT.PanelBg).padding(16.dp)
+                .background(PT.PanelBg).touchSwallow().padding(16.dp)   // T-224h (V5)
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) false
                     else if (e.key == Key.DirectionRight && !showCats && !inHeader) { onClose(); true }
@@ -251,7 +251,10 @@ fun ChannelOverlay(
                 raw = curList != null
             )
             val headerItems = listOf("ALL", FAV_CAT) + myLists.map { ChannelListLogic.key(it) } + favCats
+            val touchList = isTouch()
             LazyRow(Modifier.onFocusChanged { onInHeader(it.hasFocus) }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // T-224h (V7): on touch the category column is opened by this pill (a remote opens it with Left)
+                if (touchList) item { FilterPill("Kategorien", showCats, aicon = AIcon.Categories) { onShowCats(true) } }
                 itemsIndexed(headerItems) { index, name ->
                     val hl = ChannelLists.byKey(name)
                     FilterPill(
@@ -336,13 +339,14 @@ private fun PCatRow(
     onFav: (() -> Unit)?, onFocus: () -> Unit, icon: AIcon? = null, raw: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
+    val touch = isTouch()
     val shape = RoundedCornerShape(DS.RadiusS)
     Row(
         modifier.fillMaxWidth().padding(vertical = 2.dp).clip(shape)
             .background(if (f) Color.White else if (selected) DS.Overlay2 else Color.Transparent)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .favKeys { onFav?.invoke() }
-            .clickable(onClick = onClick)
+            .clickable { if (touch) onFocus(); onClick() }   // T-224h (V7): a tap picks the category (on TV the focus already did)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
     ) {

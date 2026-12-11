@@ -233,7 +233,7 @@ every helper below returns the TV value on TV.
 
 The shared controls already use them: `PillButton`, `SmallPill` (also `compact`), `FocusButton`, `ListButton`, `HeroButton`,
 `DetailPill`, `FilterPill`, `FilterTile`, `ActiveChip`, `OptionRow`, `StepButton`, `TopTab`, the header buttons and tabs,
-`SideItem`. The player controls are not covered yet (T-224h). On touch `App()` also sets Compose's
+`SideItem`. The player controls follow too (T-224h: `PRoundButton`, `PSkipPill`, `PSeekBar`). On touch `App()` also sets Compose's
 `minimumTouchTargetSize` to the same value, so taps just outside a small target still hit it (**unverified**, device test).
 
 **Long press.** Long OK and the Menu key have a touch twin: `Modifier.tapOrHold(onLong, onClick)` (`Keys.kt`). Use it in place
