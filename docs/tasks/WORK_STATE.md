@@ -1,3 +1,10 @@
+## UPDATE 2026-12-11 - T-224b system bars (audit G2), branch claude/t-224b-system-bars
+
+- Done: `SystemBarsLogic.kt` (pure), `MobilePrefs.applySystemBars` (hide status and navigation bars, transient by swipe, cut-out mode SHORT_EDGES from API 28, decor not fitting system windows), `MainActivity`: called in `onCreate`, `onResume`, `onWindowFocusChanged`; `setContent` wrapped in a box with `windowInsetsPadding(WindowInsets.displayCutout)` on touch only (`App()` untouched, for T-224a). Register B-221, TESTING T51, CHANGELOG, audit G2 marked. B-220 stays reserved for T-224a.
+- Checks: `SystemBarsLogicTest` 3/3 (kotlinc 2.0.21). Not run: Gradle compile, device.
+- Open: dialogs (own window) may show the bars while open (unverified); the player's bottom controls were not changed. Device steps in B-221.
+- Next free: T-225, B-222, TESTING T52 (T-224a may take B-220 and T50).
+
 ## UPDATE 2026-12-11 - T-224 phase 1 done (mobile audit), waiting for approval
 
 - Branch `claude/awesome-heisenberg-ch9w3w`. D3 decided: device check once after the main-flow subtasks.

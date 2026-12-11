@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone and tablet (T-224b, audit G2): full screen. The status and navigation bars are hidden and come back with a swipe from the screen edge; content is padded by the camera cut-out. TV and Fire TV unchanged. Not device tested
 - Docs (T-224 phase 1): phone and tablet audit of every screen in `docs/quality/mobile-audit-2026-12.md` (findings, priority list, subtasks). No app change.
 - Docs: README title image replaced with the current home screen; new screenshots of the phone remote search, automatic genres, the movie detail page, the person page and the cinema-mode category view.
 - Translations (T-223): about 700 texts that were still shown in German or in English in some languages now have a translation in Türkçe, Bosanski, Hrvatski, Srpski, Español, Français, Italiano, Nederlands, Arabic, Polski, Chinese, Português, Hebrew and Ukrainian. Drafts, native review open. Not device tested

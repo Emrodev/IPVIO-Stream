@@ -1772,3 +1772,15 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `cinema = !General.homeClassic, readShade = true)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Home with a bright banner picture (e.g. a snowy or daylight scene): title, meta line and description are clearly readable. 2. A dark picture: the banner looks as before at the right, slightly darker at the left. 3. Movies and Series tab banners and "Classic" start page: same. 4. Let the trailer start (calm mode): text and shade fade out together, the trailer is seen as it is. 5. Change the colour background (e.g. "OLED black"): the shade follows it.
 - Status: not device tested. JVM test `BillboardLogicTest` 21/21 run with kotlinc 2.0.21; checked in a browser mock with a bright picture.
+
+### B-221 Phone and tablet: full screen with swipe-back bars, camera cut-out padded (T-224b)
+
+- Expected: on phone and tablet the app runs full screen. Status and navigation bars are hidden; a swipe from the screen edge shows them for a moment and they hide again by themselves. They are hidden again after an app switch, standby, a dialog or the keyboard (on resume and on window focus). The window reaches into the camera cut-out and the app pads its content by the cut-out, so no text or button sits under the camera. TV and Fire TV: no change (no hidden bars, no padding).
+- Marker: `fun applySystemBars(a: Activity)` in `app/src/main/java/com/ipvio/stream/MobilePrefs.kt`
+- Marker: `ctl.hide(WindowInsetsCompat.Type.systemBars())` in `app/src/main/java/com/ipvio/stream/MobilePrefs.kt`
+- Marker: `windowInsetsPadding(WindowInsets.displayCutout)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (hasFocus) MobilePrefs.applySystemBars(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `fun immersive(c: SizeClass): Boolean` in `app/src/main/java/com/ipvio/stream/SystemBarsLogic.kt`
+- Test steps (**not device tested**, phone in landscape, then TV): 1. Start the app: no status bar and no navigation bar; header clock, profile and bell are fully visible. 2. Swipe from the top edge: the status bar shows for a moment and hides again. Same from the bottom or side edge for the navigation bar (3-button mode). 3. On a phone with a camera hole or notch, rotate to both landscape positions: no text or button under the camera, the picture may leave a dark strip beside it. 4. Open a dialog (for example Settings > a text field with the keyboard), close it: the bars are hidden again. 5. Home key, return to the app: bars hidden. 6. Play a channel: bottom controls not under the gesture area. 7. Rotate to portrait (not a target): no crash. 8. TV or Fire TV: looks and behaves exactly as before.
+- Status: not device tested. JVM test `SystemBarsLogicTest` 3/3 run with kotlinc 2.0.21; Gradle compile of `MobilePrefs.kt` and `MainActivity.kt` not run. Compose dialogs have their own window and may show the bars while open (**unverified**).
+
