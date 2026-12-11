@@ -197,12 +197,22 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
         FocusScrollMode.edgeOnly = true
         onDispose { FocusScrollMode.edgeOnly = false }
     }
-    BackHandler(enabled = page >= 0) { page = -1 }
+    // T-230 (audit B1): opening or closing a page replaces the element under the cursor. The focus waits on an invisible
+    // anchor of the hub during the swap (FocusPark.kt), so it no longer falls into the sidebar for a frame.
+    val park = rememberFocusPark()
+    fun go(p: Int) {
+        if (FocusSwapLogic.swapParks(page, p)) park.park()
+        page = p
+    }
+    BackHandler(enabled = page >= 0) { go(-1) }
     LaunchedEffect(page) {
-        runCatching { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
+        park.land(fallback = { (if (page < 0) cardFocus[SettingsGroups.FIRST] else backFocus).requestFocus() }) { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
     }
 
     // No verticalScroll of its own: the settings tab sits in a LazyColumn that scrolls itself.
+    // T-230: the box only holds the focus anchor (size 0) next to the column; the layout is unchanged
+    Box {
+    FocusParkAnchor(park)
     Column(Modifier.padding(horizontal = DS.PageX, vertical = dpx(20)), verticalArrangement = Arrangement.spacedBy(dpx(18))) {
         if (page < 0) {
             // Neutral tiles with an accent icon, calm font, white focus (B-119)
@@ -220,13 +230,13 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 val itemHits = SETTING_HITS.filter { it.label.contains(q, ignoreCase = true) || it.words.contains(q, ignoreCase = true) }
                 itemHits.forEach { h ->
                     // both parts are translated on their own (the joined text is no dictionary key)
-                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; page = h.page }
+                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; go(h.page) }
                 }
                 if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
                 hits.chunked(5).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
                         row.forEach { idx ->
-                            SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                            SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
                         }
                         repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -239,23 +249,23 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
                             SectionTitle(heading)
                             indices.forEach { idx ->
-                                SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; page = idx }
+                                SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; go(idx) }
                             }
                         }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
                     SettingsGroups.FOOTER.forEach { idx ->
-                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
                     }
                     // empty columns in between, so Donate stands alone at the right edge, under "System"
                     repeat(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { Spacer(Modifier.weight(1f)) }
-                    SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; page = SettingsGroups.DONATE }
+                    SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; go(SettingsGroups.DONATE) }
                 }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
-                SettingsBack(Modifier.focusRequester(backFocus)) { page = -1 }
+                SettingsBack(Modifier.focusRequester(backFocus)) { go(-1) }
                 // Typeset: page title = hub title size (38 sp); harden: one line with an ellipsis for long titles
                 Text(CATS[page].title, color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -287,14 +297,14 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 6 -> AudioPage(ctx)
                 7 -> FilterPage(ctx)
                 8 -> LivePage(ctx)
-                9 -> PlaylistPage(ctx, onAdd, reload) { page = 7 }
-                10 -> ProfilesPage(ctx) { page = -1 }
+                9 -> PlaylistPage(ctx, onAdd, reload) { go(7) }
+                10 -> ProfilesPage(ctx) { go(-1) }
                 11 -> ApiKeysPage(ctx)
-                12 -> ParentalPage(ctx) { page = -1 }
+                12 -> ParentalPage(ctx) { go(-1) }
                 13 -> StoragePage(ctx)
                 14 -> DiagPage(ctx)
                 15 -> ListImportPage(ctx)
-                16 -> BoomerPage(ctx) { page = -1 }
+                16 -> BoomerPage(ctx) { go(-1) }
                 SettingsNav.HOME -> HomeLayoutPage(ctx)
                 SettingsNav.SPORT -> SportSettingsPage(ctx)
                 19 -> AboutPage(ctx)
@@ -313,6 +323,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             }
         }
+    }
     }
 }
 
@@ -2180,7 +2191,7 @@ private fun ResetAllPage(ctx: Context) {
 @Composable
 private fun ResetAllDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
     val cancelFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { cancelFocus.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { cancelFocus.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)

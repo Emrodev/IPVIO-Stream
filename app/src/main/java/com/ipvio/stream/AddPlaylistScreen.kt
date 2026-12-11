@@ -27,7 +27,6 @@ import android.os.Looper
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -132,10 +131,13 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
             if (n >= 0) Profiles.restart(ctx) else PlaylistStore.error = "Keine gültige Sicherung gefunden."
         }
     }
+    // T-230 (audit B3): switching between step 1 and 2 replaces the focused button; the focus waits on an invisible anchor
+    // of the screen meanwhile (FocusPark.kt) instead of landing on the top-left element for 120 ms
+    val park = rememberFocusPark()
     // T-140: on TV, Back in the manual step returns to step 1
     val back = AddPlaylistStepLogic.back(tv, manual, canCancel)
     BackHandler(enabled = back != AddPlaylistStepLogic.Back.NONE) {
-        if (back == AddPlaylistStepLogic.Back.TO_STEP_ONE) manual = false else { PlaylistStore.clearPending(ctx); onDone() }
+        if (back == AddPlaylistStepLogic.Back.TO_STEP_ONE) { park.park(); manual = false } else { PlaylistStore.clearPending(ctx); onDone() }
     }
 
     // Interrupted in the middle of loading last time: continue automatically without entering anything again
@@ -175,7 +177,8 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     // T-140 (TV): the first focus is on "Enter manually" in step 1 and on the first mode choice in step 2
     val hubFocus = remember { FocusRequester() }
     val manualFocus = remember { FocusRequester() }
-    LaunchedEffect(tv, manual) { delay(120); runCatching { (if (!tv) startFocus else if (manual) manualFocus else hubFocus).requestFocus() } }
+    // T-230: as soon as the target is laid out (before: after a fixed 120 ms)
+    LaunchedEffect(tv, manual) { park.land(FocusSwapLogic.waitMs(120)) { (if (!tv) startFocus else if (manual) manualFocus else hubFocus).requestFocus() } }
 
     // Phone (narrow or portrait): single column, without the phone card, smaller margins
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
@@ -205,6 +208,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 .background(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)), radius = 1400f))
                 .padding(horizontal = DS.PageX, vertical = DS.PageY)
         ) {
+            FocusParkAnchor(park)   // T-230: size 0, stays while the steps are swapped
             // Both steps have the same two parts: the way to enter on the left, the phone card on the right
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
                 if (!manual) {
@@ -219,7 +223,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                             Text("IPVIO", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
-                        ListButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { manual = true }
+                        ListButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { park.park(); manual = true }
                         ListButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth()) {
                             try { pickBackup.launch(arrayOf("*/*")) }
                             catch (e: Exception) { needPhone(PhoneHelp.BACKUP) }
@@ -522,7 +526,7 @@ private fun BigQrDialog(
 ) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val close = remember { FocusRequester() }
-        LaunchedEffect(Unit) { delay(100); runCatching { close.requestFocus() } }
+        LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { close.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f)).clickable { onClose() }.focusRequester(close).focusable(), contentAlignment = Alignment.Center) {
             Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
                 QrImage(address, 440.dp)

@@ -599,6 +599,11 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             // The focus moves to its new place BEFORE the chip is removed (otherwise Compose briefly picks the sidebar):
             // to the last other chip, or to the first filter tile when no other chip is left.
             val chipReq = remember { mutableMapOf<String, FocusRequester>() }
+            // T-230 (audit B7): Up from the titles goes back to the last used filter, not to the nearest one. Direct requests
+            // ("Back = Filter", Menu, a removed chip) still go to "Sort" (filterFocus), see FocusSwapLogic.rowEntersRemembered.
+            val pillChoice = remember { FocusChoice() }
+            val pillReq = remember { mutableMapOf<String, FocusRequester>() }
+            fun pill(k: String): Modifier = Modifier.rememberFocusIn(pillChoice, pillReq.getOrPut(k) { FocusRequester() })
             // T-071: title, counter and filters in one card (title next to the filters, no extra title line above)
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(Surf2.copy(alpha = 0.55f))
@@ -628,20 +633,22 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             Box(Modifier.onFocusChanged { inFilters = it.hasFocus }) {
                 // Padding: the enlarged selected button would otherwise be cut off at the left/right/top
                 LazyRow(
-                    Modifier.returnLevel().offset(x = (-14).dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    // T-230 (B7): the outer group remembers the last pill; T-228 (A6): returnLevel() after it goes to the LazyRow's own
+                    // focus target, as before the merge, so Right from the sidebar still finds the pill
+                    Modifier.offset(x = (-14).dp).enterRemembered(pillChoice).returnLevel(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     item {
                         // "Zuletzt geändert" only for series (movies have no such date from the provider)
                         val sortIds = remember(browseKind) { SORTS.indices.filter { it != SORT_LAST_MODIFIED || browseKind == Kind.SERIES } }
                         DropdownTile("Sortierung", SORTS[state.sort], sortIds.map { SORTS[it] }, sortIds.indexOf(state.sort).coerceAtLeast(0),
-                            active = state.sort != req.sort, modifier = Modifier.focusRequester(filterFocus), icon = FIcon.Sort) { state.sort = sortIds[it] }
+                            active = state.sort != req.sort, modifier = Modifier.focusRequester(filterFocus).rememberFocusIn(pillChoice, filterFocus, attach = false), icon = FIcon.Sort) { state.sort = sortIds[it] }
                     }
                     item {
-                        DropdownTile("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, icon = FIcon.Rating) { state.minRi = it }
+                        DropdownTile("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, modifier = pill("rating"), icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
-                        FilterTile(yearLabel(state.yearFrom, state.yearTo), "Jahr", state.yearFrom != 0 || state.yearTo != 0, icon = FIcon.Year, caret = true) { state.yearOpen = true }
+                        FilterTile(yearLabel(state.yearFrom, state.yearTo), "Jahr", state.yearFrom != 0 || state.yearTo != 0, pill("year"), icon = FIcon.Year, caret = true) { state.yearOpen = true }
                         if (state.yearOpen) YearPopup(years, state.yearFrom, state.yearTo,
                             onApply = { f, t -> state.yearFrom = f; state.yearTo = t; state.yearOpen = false },
                             onDismiss = { state.yearOpen = false })
@@ -649,21 +656,21 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     // #27: opened from a category: this pill shows the category and picking another one replaces the list
                     req.siblings?.let { sibs -> item {
                         val names = sibs.map { it.first }
-                        DropdownPill("Kategorie", req.category ?: "", names, names.indexOf(req.category).coerceAtLeast(0), active = true, icon = FIcon.Genre) { i ->
+                        DropdownPill("Kategorie", req.category ?: "", names, names.indexOf(req.category).coerceAtLeast(0), active = true, modifier = pill("category"), icon = FIcon.Genre) { i ->
                             state.req = req.copy(title = names[i], items = sibs[i].second, category = names[i], siblings = sibs, db = req.db?.copy(category = names[i]))
                             state.genre = null
                         }
                     } }
                     if (genres.isNotEmpty()) item {
                         val go = listOf("Alle") + genres
-                        DropdownTile("Genre", state.genre ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null, icon = FIcon.Genre) {
+                        DropdownTile("Genre", state.genre ?: "Alle", go, go.indexOf(state.genre).coerceAtLeast(0), active = state.genre != null, modifier = pill("genre"), icon = FIcon.Genre) {
                             state.genre = if (it == 0) null else go[it]
                         }
                     }
                     if (countries.isNotEmpty()) item {
                         val co = listOf("Alle") + countries.map { it.second }
                         val idx = countries.indexOfFirst { it.first == state.country } + 1
-                        DropdownTile("Land", countries.firstOrNull { it.first == state.country }?.second ?: "Alle", co, idx, active = state.country != null, icon = FIcon.Country) {
+                        DropdownTile("Land", countries.firstOrNull { it.first == state.country }?.second ?: "Alle", co, idx, active = state.country != null, modifier = pill("country"), icon = FIcon.Country) {
                             state.country = if (it == 0) null else countries[it - 1].first
                         }
                     }
@@ -671,7 +678,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     if (langOptions.size > 1) item {
                         val lo = listOf("Alle") + langOptions.map { if (it == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(it) }
                         DropdownTile("Sprache", lo.getOrElse(langOptions.indexOf(state.lang) + 1) { "Alle" }, lo, langOptions.indexOf(state.lang) + 1,
-                            active = state.lang != null, icon = FIcon.Language) {
+                            active = state.lang != null, modifier = pill("lang"), icon = FIcon.Language) {
                             state.lang = if (it == 0) null else langOptions[it - 1]
                             BrowseLangPrefs.set(ctx, browseKind, state.lang)
                         }
@@ -681,17 +688,17 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     if (srcNames.size > 1) item {
                         val so = listOf("Alle") + srcNames
                         DropdownTile("Quelle", if (state.source < 0) "Alle" else srcNames.getOrElse(state.source) { "Alle" }, so, state.source + 1,
-                            active = state.source >= 0, icon = FIcon.Grid) { state.source = it - 1 }
+                            active = state.source >= 0, modifier = pill("source"), icon = FIcon.Grid) { state.source = it - 1 }
                     }
                     item {
-                        FilterTile("Zurücksetzen", null, false, icon = FIcon.Reset) {
+                        FilterTile("Zurücksetzen", null, false, pill("reset"), icon = FIcon.Reset) {
                             state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
                         }
                     }
                     // View and grid: rarely needed, hence at the very end
                     item {
                         val views = listOf("Raster", "Kino")
-                        DropdownTile("Ansicht", views[if (BrowsePrefs.cinema) 1 else 0], views, if (BrowsePrefs.cinema) 1 else 0, icon = FIcon.View) { BrowsePrefs.set(ctx, it == 1) }
+                        DropdownTile("Ansicht", views[if (BrowsePrefs.cinema) 1 else 0], views, if (BrowsePrefs.cinema) 1 else 0, modifier = pill("view"), icon = FIcon.View) { BrowsePrefs.set(ctx, it == 1) }
                     }
                     item {
                         // Titles per row: applies only here (grid and cinema) and in the categories list, not on the home screen
@@ -701,7 +708,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         val prl = pr.map { if (it == 0) "Auto" else "$it" }
                         val curV = if (kino) General.kinoPerRow else General.perRow
                         val ci = pr.indexOf(curV).coerceAtLeast(0)
-                        DropdownTile(if (kino) "Titel pro Zeile (Kino)" else "Titel pro Zeile", prl[ci], prl, ci, icon = FIcon.View) {
+                        DropdownTile(if (kino) "Titel pro Zeile (Kino)" else "Titel pro Zeile", prl[ci], prl, ci, modifier = pill("perrow"), icon = FIcon.View) {
                             if (kino) General.setKinoPerRow(ctx, pr[it]) else General.setPerRow(ctx, pr[it])
                         }
                     }

@@ -298,7 +298,10 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         Text("Keine Downloads.", color = Muted, fontSize = 16.sp)
         return
     }
-    Text("Gesamt: " + SettingsLogic.fmtBytes(rows.sumOf { it.bytes }), color = Accent2, fontSize = 15.sp)
+    // T-230: the "Total" line is the focus anchor while the series rows and the episodes are swapped (FocusPark.kt), so the
+    // focus no longer falls into the sidebar for a frame (replaces the T-226 "request at once")
+    val park = rememberFocusPark()
+    Text("Gesamt: " + SettingsLogic.fmtBytes(rows.sumOf { it.bytes }), color = Accent2, fontSize = 15.sp, modifier = Modifier.focusParkAnchor(park))
     // T-227 (audit A5): "Delete" first moves the cursor to the next row (else the previous one, else the element above), otherwise
     // it fell into the sidebar. Rows have keys, so the focused button leaves with its row and the confirm state stays with it.
     val rowFocus = rememberFocusRemove()
@@ -317,8 +320,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         // T-226 (audit A2, B8): closing the episodes puts the cursor back on the series' button (before: nothing was focused and
         // the cursor fell into the sidebar); the Back key closes the episodes instead of leaving the Downloads tab
         var backKey by remember { mutableStateOf<String?>(null) }
-        val seriesButton = remember { FocusRequester() }
-        val closeEpisodes: () -> Unit = { backKey = openKey; openKey = null }
+        val closeEpisodes: () -> Unit = { park.park(); backKey = openKey; openKey = null }
         androidx.activity.compose.BackHandler(enabled = FocusReturnLogic.episodesBackCloses(openKey, open != null)) { closeEpisodes() }
         // T-227: the rows of the overview, in screen order: a series by its button ("s:"), a movie by its "Delete" button ("e:")
         val overviewKeys = groups.flatMap { (key, list) ->
@@ -329,13 +331,12 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         if (open == null) {
             LaunchedEffect(afterKey) {
                 val k = afterKey ?: return@LaunchedEffect
-                focusSoon(300) { rowFocus.requester(k).takeFocus() }
+                park.land(300) { rowFocus.requester(k).takeFocus() }
                 afterKey = null
             }
             LaunchedEffect(backKey) {
-                if (backKey == null) return@LaunchedEffect
-                if (!runCatching { seriesButton.requestFocus() }.getOrDefault(false))
-                    focusSoon(300) { runCatching { seriesButton.requestFocus() }.getOrDefault(false) }
+                val k = backKey ?: return@LaunchedEffect
+                park.land { rowFocus.requester("s:$k").takeFocus() }
                 backKey = null
             }
             groups.forEach { (key, list) -> androidx.compose.runtime.key(key) {
@@ -345,7 +346,8 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
                             Text(raw = true, text = key, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             Text(list.size.toString() + " · " + SettingsLogic.fmtBytes(list.sumOf { it.bytes }), color = Muted, fontSize = 15.sp)
                         }
-                        PillButton("Folgen anzeigen", rowFocus.target("s:$key").then(if (key == backKey) Modifier.focusRequester(seriesButton) else Modifier), light = true) { openKey = key }
+                        // T-226/T-227/T-230: one requester for the series button (T-227's row target); closing the episodes lands on it
+                        PillButton("Folgen anzeigen", rowFocus.target("s:$key"), light = true) { park.park(); openKey = key }
                     }
                 } else {
                     list.forEach { r -> androidx.compose.runtime.key(r.id) {
@@ -360,10 +362,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
             val firstEpisode = remember(openKey) { FocusRequester() }
             // T-226 (audit A3): at once (the series rows are already gone, a fixed 150 ms wait left the cursor in the sidebar),
             // then again as soon as the row is laid out
-            LaunchedEffect(openKey) {
-                if (!runCatching { firstEpisode.requestFocus() }.getOrDefault(false))
-                    focusSoon(150) { runCatching { firstEpisode.requestFocus() }.getOrDefault(false) }
-            }
+            LaunchedEffect(openKey) { park.land { firstEpisode.requestFocus() } }
             val episodes = open.second.sortedBy { DownloadGroupLogic.order(it.title) }
             val episodeKeys = episodes.map { "e:" + it.id }
             episodes.forEachIndexed { i, r -> androidx.compose.runtime.key(r.id) {
@@ -371,9 +370,11 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
                     if (episodes.size > 1) rowFocus.before(episodeKeys, "e:" + r.id)
                     else {
                         // T-227: the last episode takes the series with it: back to the overview (like "Back", T-226), the cursor
-                        // goes to the row after the series there (else the one before). The overview is built new, so this
-                        // focus comes right after the change, not before it.
-                        afterKey = FocusRemoveLogic.targetKeys(overviewKeys, "s:" + open.first, slotKeeps = false)?.firstOrNull()
+                        // goes to the row after the series there (else the one before). T-230: the focus waits on the park anchor
+                        // during the swap, so it no longer falls into the sidebar for a frame.
+                        val next = FocusRemoveLogic.targetKeys(overviewKeys, "s:" + open.first, slotKeeps = false)?.firstOrNull()
+                        if (next != null) park.park()
+                        afterKey = next
                         openKey = null
                     }
                 }

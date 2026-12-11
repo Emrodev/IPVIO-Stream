@@ -180,15 +180,21 @@ fun SportHub(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
     }
 
     val sportReq = remember { FocusRequester() }
+    // T-230 (audit B7): Up from the hub content goes to the chosen tab, not to the nearest one. The chosen tab's only requester
+    // is ContentFocus.req (the channel tab: its own, as it hands ContentFocus.req to its content)
+    val channelTabReq = remember { FocusRequester() }
+    val tabChoice = remember { FocusChoice() }
+    tabChoice.target = if (tab != 6) ContentFocus.req else channelTabReq
     Column(Modifier.fillMaxSize()) {
         LazyRow(
+            Modifier.enterRemembered(tabChoice),
             contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(10)),
             horizontalArrangement = Arrangement.spacedBy(dpx(10))
         ) {
             itemsIndexed(HUB_TABS) { i, t ->
                 if (i !in SportHubLogic.visible(SportHubPrefs.hidden())) return@itemsIndexed
                 // The chosen tab is where the focus lands when coming from the sidebar (the channel tab has its own target)
-                val base = if (i == tab && tab != 6) Modifier.focusRequester(ContentFocus.req) else Modifier.trackFocus()
+                val base = if (i == tab && tab != 6) Modifier.focusRequester(ContentFocus.req) else if (i == tab) Modifier.trackFocus(channelTabReq) else Modifier.trackFocus()
                 // Live tab: Down goes to the sport filter first (not to the competition row below it)
                 // B-133: the top-level tabs are TopTab (underlined, square); the league and filter chips below stay pills
                 TopTab(t, tab == i, if (tab == 1) base.focusProperties { down = sportReq } else base, aicon = HUB_ICONS.getOrNull(i)) {

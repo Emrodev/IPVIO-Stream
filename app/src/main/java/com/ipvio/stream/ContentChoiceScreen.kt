@@ -102,7 +102,7 @@ private fun ContentLanguages(
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val go = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { go.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { go.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
     val langNames = remember(ask) { rows.associate { it.code to ask.cats.filter { c -> c.lang == it.code }.map { c -> c.name } } }
     Column(
         Modifier.widthIn(max = 1000.dp).fillMaxHeight().padding(horizontal = DS.PageX, vertical = DS.PageY),
@@ -159,7 +159,7 @@ private fun ContentCategories(
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val go = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { go.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { go.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
     val cats = ask.cats
     val byName = remember(ask) { cats.associateBy { it.name } }
     val keys = remember(ask) { cats.associate { it.name to ContentChoiceLogic.searchKey(it.name) } }
@@ -172,7 +172,10 @@ private fun ContentCategories(
     var onlyNew by remember { mutableStateOf(false) }
     var openFolder by remember { mutableStateOf<String?>(null) }
     var lastOpened by remember { mutableStateOf<String?>(null) }
-    BackHandler(enabled = openFolder != null) { openFolder = null }
+    // T-230 (audit B3): opening or closing a folder replaces the focused tile; the focus waits on the heading meanwhile
+    // (invisible anchor, FocusPark.kt) instead of landing on the top-left element
+    val park = rememberFocusPark()
+    BackHandler(enabled = openFolder != null) { park.park(); openFolder = null }
     val searching = applied.isNotBlank()
     // Names that pass the type filter, the search (every typed word must be part of the name) and "new only"
     val visible = remember(applied, kind, onlyNew, ask) {
@@ -201,17 +204,16 @@ private fun ContentCategories(
     LaunchedEffect(openFolder) {
         if (folderFirst[0]) { folderFirst[0] = false; return@LaunchedEffect }
         val target = if (openFolder != null) firstTile else folderTile
-        repeat(6) {
-            delay(60)
-            if (runCatching { target.requestFocus() }.isSuccess) return@LaunchedEffect
-        }
+        // T-230: as soon as the tile is laid out (before: up to 6 x 60 ms, and the loop stopped after the first try even when
+        // the tile was not there yet)
+        park.land(FocusSwapLogic.waitMs(360), fallback = { firstTile.requestFocus() }) { target.requestFocus() }
     }
     // T-224c: on touch the heading, help text, buttons, search and filters scroll away with the grid (one grid, the header is its
     // first full-width item), so a 360 dp high screen still shows the list. On TV the header stays above the grid as before.
     val touch = FirstStartTouchLogic.headerScrollsWithList(currentSizeClass())
     val header: @Composable ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Kategorien auswählen", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Kategorien auswählen", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.focusParkAnchor(park))   // T-230
             if (openFolder != null) {
                 Text("  ·  ", color = Muted, fontSize = 26.sp, fontWeight = FontWeight.Bold, raw = true)
                 Text(openFolder ?: "", color = Accent2, fontSize = 26.sp, fontWeight = FontWeight.Bold, raw = true)
@@ -226,7 +228,7 @@ private fun ContentCategories(
             color = Accent2, fontSize = 15.sp
         )
         ChoiceButtonRow(12.dp) {
-            if (touch) FocusButton(if (openFolder != null) "Zurück" else backLabel, compact = true) { if (openFolder != null) openFolder = null else onBack() }   // T-224c
+            if (touch) FocusButton(if (openFolder != null) "Zurück" else backLabel, compact = true) { if (openFolder != null) { park.park(); openFolder = null } else onBack() }   // T-224c
             FocusButton("Laden", Modifier.focusRequester(go), primary = true, compact = true) { if (keptCategories > 0) onLoad() }
             FocusButton("Alle auswählen", compact = true) { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = true)) }
             FocusButton("Keine auswählen", compact = true) { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = false)) }
@@ -270,7 +272,7 @@ private fun ContentCategories(
                         ChoiceTile(
                             t.label, nf.format(t.members.count { keep(it) }) + " von " + nf.format(t.members.size) + " Kategorien gewählt", "", st, folder = true,
                             modifier = first.then(mine).favKeys { onExcluded(ContentChoiceLogic.setKept(excluded, t.members, keep = st != ContentChoiceLogic.State.ALL)) },
-                            onClick = { lastOpened = t.label; openFolder = t.label },
+                            onClick = { lastOpened = t.label; park.park(); openFolder = t.label },
                             // T-224c: a long press selects or drops the whole folder (the touch twin of long OK)
                             onLong = { onExcluded(ContentChoiceLogic.setKept(excluded, t.members, keep = st != ContentChoiceLogic.State.ALL)) }
                         )

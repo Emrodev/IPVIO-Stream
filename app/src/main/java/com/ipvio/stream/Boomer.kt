@@ -460,7 +460,7 @@ internal fun BoomerPage(ctx: Context, onExit: () -> Unit) {
     // OK press can land on the "back" button at the top and throw you out of this page
     val firstReq = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(step) {
-        if (step == 0) { delay(200); runCatching { firstReq.requestFocus() } }
+        if (step == 0) focusSoon(FocusSwapLogic.waitMs(200)) { runCatching { firstReq.requestFocus() }.getOrDefault(false) }   // T-230 (C2)
     }
     when (step) {
         1 -> PinPad("PIN eingeben", "Der Boomer Mode ist mit deiner Kindersicherungs-PIN geschützt.", err,
@@ -655,7 +655,7 @@ private fun BoomerPicker(ctx: Context, vod: Boolean, onClose: () -> Unit) {
         }
     }
     val doneReq = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { doneReq.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { doneReq.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().background(Bg).padding(horizontal = dpx(48), vertical = dpx(32)),

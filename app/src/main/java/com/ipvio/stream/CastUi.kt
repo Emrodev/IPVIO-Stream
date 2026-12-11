@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -82,8 +83,11 @@ fun CastRow(
     if (cast.isEmpty()) return
     Column(Modifier.padding(top = 30.dp)) {
         Text("Besetzung", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        // T-230 (audit B6): Up/Down from "Similar titles" (or the row above) come back to the last focused person, not to the
+        // card that happens to be above. A direct restore (DetailFocus "c:") still focuses its own card: the restorer is empty
+        // on a newly opened page and holds the same card otherwise.
         LazyRow(
-            Modifier.offset(x = -RowEdge), state = state,
+            Modifier.offset(x = -RowEdge).focusRestorer(), state = state,
             contentPadding = PaddingValues(horizontal = RowEdge, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(cast.distinctBy { it.id }, key = { it.id }) { p ->
@@ -101,8 +105,9 @@ fun SimilarRow(
     if (list.isEmpty()) return
     Column(Modifier.padding(top = 26.dp)) {
         Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        // T-230 (audit B6): the row remembers its last focused title (as the cast row above)
         LazyRow(
-            Modifier.offset(x = -RowEdge), state = state,
+            Modifier.offset(x = -RowEdge).focusRestorer(), state = state,
             contentPadding = PaddingValues(horizontal = RowEdge, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(list.distinctBy { it.id }, key = { it.id }) { i ->
@@ -149,6 +154,9 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
     // T-069d: as soon as the first card is laid out (before: after 150 ms)
     LaunchedEffect(owned.isNotEmpty()) { if (owned.isNotEmpty()) focusSoon(150) { runCatching { first.requestFocus() }.getOrDefault(false) } }
     val tabNames = listOf("Übersicht", "Filmografie")
+    // T-230 (audit B7): Up from the titles goes to the open tab, not to the nearest one
+    val chosenTab = remember { FocusRequester() }
+    val tabChoice = remember { FocusChoice(chosenTab) }
     val profileScroll = rememberScrollState()
 
     Box(Modifier.fillMaxSize().background(Bg)) {
@@ -189,10 +197,10 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
             }
             // Right: tabs and the selected tab
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().enterRemembered(tabChoice), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     tabNames.forEachIndexed { n, name ->
                         // B-134: the cast tabs are top-level tabs (TopTab), not action pills
-                        TopTab(name, tab == n) { tab = n }
+                        TopTab(name, tab == n, if (tab == n) Modifier.focusRequester(chosenTab) else Modifier) { tab = n }
                     }
                 }
                 when (tab) {

@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 
 /** State of the "Phone search" display (button at the bottom of the sidebar, card with QR code above everything). */
 object RemoteUi {
@@ -54,7 +53,7 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
     val server = remember { RemoteHub.start(ctx) }
     fun close() { RemoteUi.show = false }
     BackHandler { close() }
-    LaunchedEffect(Unit) { delay(150); runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { focus.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     androidx.compose.foundation.layout.Box(
         modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f))
             // Back closes the card with ONE press, whatever has the focus (the BackHandler alone needed two presses on the Fire TV)

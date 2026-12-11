@@ -22,6 +22,13 @@
 - Open: player buttons `PRoundButton`, `PSkipPill` (protected area, own plan). Merge after T-227, T-228 (doc conflicts expected).
 - Next free after the reserved ones: T-231, B-246, TESTING T70 (unchanged).
 
+## UPDATE 2026-12-11 - T-230 Focus swaps and row memory (branch claude/t-230-focus-swaps-memory)
+
+- From `claude/wonderful-tesla-y5i03c` (T-225, T-226). Subtasks committed one by one: T-230a park the focus during content swaps (B1-B3: settings pages, category folders, content choice folders, Add playlist steps, Downloads episodes, ViewLive bar; new `FocusPark.kt`, `FocusSwapLogic.kt`), T-230b `focusRestorer` on cast / similar rows (B6), T-230c `enterRemembered` on person tabs, Sports Hub tabs, filter pills, header tabs (B7), T-230d own channel lists keyed by channel id (C1), T-230e `focusSoon` in the C2 dialogs, T-230f docs. Register B-239 marker updated, B-243 to B-245, TESTING T68, T69, CHANGELOG, audit marked, task file `docs/tasks/T-230-focus-swaps-memory.md`.
+- Checks: `FocusSwapLogicTest` 8/8 (kotlinc 2.0.21); kotlinc syntax check of every changed file 0 syntax errors; behaviour-check 645/0 missing; focus-check 0; ui-check 0 over baseline; protected-check (origin/dev) no change; english-check only German UI keys. Not run: Gradle, device (B-243 to B-245 steps).
+- Open: player files not touched (protected; player lists and delays not reviewed); "Continue watching" / home rows left unkeyed on purpose (scroll follows the first key); LiveTab keyboard `delay(300)` not in C2. Merge after T-227, T-228, T-229 (doc conflicts expected, trivial).
+- Next free: T-231, B-246, TESTING T70.
+
 ## UPDATE 2026-12-11 - T-226 Focus quick fixes A1-A4, B8 (branch claude/wonderful-tesla-y5i03c)
 
 - On top of T-225 (same branch). Done: search people row zoom (A1), Downloads episodes close back to the series button and first episode at once (A2, A3), Back key closes the episodes (B8), "Remove from Recently watched" moves the cursor first (A4). Register B-239, TESTING T64, CHANGELOG, task file `docs/tasks/T-226-focus-quick-fixes.md`, audit marked.
