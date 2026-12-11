@@ -81,7 +81,7 @@ AddPlaylistScreen, ArchivePage, Billboard, Boomer, BrowseScreen, CastUi, Categor
 
 - **D1 Portrait:** landscape is enough. Landscape is the required target; portrait is not audited (only nothing may crash when the landscape setting is off).
 - **D2 Tablet:** the same rules apply to tablets. Fixes are guarded by `isTouch` (phone and tablet), TV unchanged.
-- **D3 Device check:** open, ask the maintainer at the start (after each subtask, or once at the end of the main flow, or Firebase Test Lab).
+- **D3 Device check:** once, after all main-flow subtasks are done (maintainer, 11 Dec 2026). Each subtask still lists its short landscape test steps; the maintainer runs them together at the end of the main flow.
 
 ## Documentation
 
