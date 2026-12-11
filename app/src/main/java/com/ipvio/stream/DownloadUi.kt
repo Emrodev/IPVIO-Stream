@@ -298,7 +298,10 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         Text("Keine Downloads.", color = Muted, fontSize = 16.sp)
         return
     }
-    Text("Gesamt: " + SettingsLogic.fmtBytes(rows.sumOf { it.bytes }), color = Accent2, fontSize = 15.sp)
+    // T-230: the "Total" line is the focus anchor while the series rows and the episodes are swapped (FocusPark.kt), so the
+    // focus no longer falls into the sidebar for a frame (replaces the T-226 "request at once")
+    val park = rememberFocusPark()
+    Text("Gesamt: " + SettingsLogic.fmtBytes(rows.sumOf { it.bytes }), color = Accent2, fontSize = 15.sp, modifier = Modifier.focusParkAnchor(park))
     if (onPlay == null) {
         rows.forEach { DownloadRow(ctx, it, null) }
     } else {
@@ -310,13 +313,12 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
         // the cursor fell into the sidebar); the Back key closes the episodes instead of leaving the Downloads tab
         var backKey by remember { mutableStateOf<String?>(null) }
         val seriesButton = remember { FocusRequester() }
-        val closeEpisodes: () -> Unit = { backKey = openKey; openKey = null }
+        val closeEpisodes: () -> Unit = { park.park(); backKey = openKey; openKey = null }
         androidx.activity.compose.BackHandler(enabled = FocusReturnLogic.episodesBackCloses(openKey, open != null)) { closeEpisodes() }
         if (open == null) {
             LaunchedEffect(backKey) {
                 if (backKey == null) return@LaunchedEffect
-                if (!runCatching { seriesButton.requestFocus() }.getOrDefault(false))
-                    focusSoon(300) { runCatching { seriesButton.requestFocus() }.getOrDefault(false) }
+                park.land { seriesButton.requestFocus() }
                 backKey = null
             }
             groups.forEach { (key, list) ->
@@ -326,7 +328,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
                             Text(raw = true, text = key, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             Text(list.size.toString() + " · " + SettingsLogic.fmtBytes(list.sumOf { it.bytes }), color = Muted, fontSize = 15.sp)
                         }
-                        PillButton("Folgen anzeigen", if (key == backKey) Modifier.focusRequester(seriesButton) else Modifier, light = true) { openKey = key }
+                        PillButton("Folgen anzeigen", if (key == backKey) Modifier.focusRequester(seriesButton) else Modifier, light = true) { park.park(); openKey = key }
                     }
                 } else {
                     list.forEach { DownloadRow(ctx, it, onPlay) }
@@ -339,10 +341,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
             val firstEpisode = remember(openKey) { FocusRequester() }
             // T-226 (audit A3): at once (the series rows are already gone, a fixed 150 ms wait left the cursor in the sidebar),
             // then again as soon as the row is laid out
-            LaunchedEffect(openKey) {
-                if (!runCatching { firstEpisode.requestFocus() }.getOrDefault(false))
-                    focusSoon(150) { runCatching { firstEpisode.requestFocus() }.getOrDefault(false) }
-            }
+            LaunchedEffect(openKey) { park.land { firstEpisode.requestFocus() } }
             open.second.sortedBy { DownloadGroupLogic.order(it.title) }.forEachIndexed { i, r ->
                 DownloadRow(ctx, r, onPlay, if (i == 0) firstEpisode else null)
             }

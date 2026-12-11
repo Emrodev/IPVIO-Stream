@@ -162,7 +162,10 @@ fun CategoriesScreen(
     BackHandler(enabled = inPills || isTouch()) { onBack() }
     // #96: an open folder ("FR ›") — back leaves the folder first
     var folder by remember { mutableStateOf<String?>(null) }
-    BackHandler(enabled = folder != null) { folder = null }
+    // T-230 (audit B2): opening or closing a folder replaces the focused row; the focus waits on an invisible anchor of the
+    // screen meanwhile (FocusPark.kt) instead of falling into the sidebar for up to 6 frames
+    val park = rememberFocusPark()
+    BackHandler(enabled = folder != null) { park.park(); folder = null }
 
     // #96: provider categories with a shared pattern ("FR - SPORTS", "FR - AMAZON") are shown as one folder row
     // T-069: folders and the folder view are kept per category map (CatFolderCache), so the way back from a title list
@@ -180,6 +183,7 @@ fun CategoriesScreen(
             // A folder opens with its first category selected (not where the last visit ended)
             val t = req.title + "  ·  " + f.prefix
             CatMemory.sel.remove(t); CatMemory.selName.remove(t)
+            if (FocusSwapLogic.swapParks(folder, f.prefix)) park.park()
             folder = f.prefix
         } else { onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
     }
@@ -188,10 +192,9 @@ fun CategoriesScreen(
     val folderFirst = remember { booleanArrayOf(true) }
     LaunchedEffect(folder) {
         if (folderFirst[0]) { folderFirst[0] = false; return@LaunchedEffect }
-        repeat(6) {
-            withFrameNanos { }
-            if (runCatching { firstFocus.requestFocus() }.isSuccess) return@LaunchedEffect
-        }
+        // T-230: as soon as the new first row is laid out (before: 6 frames, and the loop stopped after the first try even
+        // when the row was not there yet, because runCatching { requestFocus() } succeeds without focusing)
+        park.land(fallback = { pillFocus.requestFocus() }) { firstFocus.requestFocus() }
     }
     val favVersion = VodCatFavs.version
     val entries = remember(map, az, saved, CatOrder.version, req.recent, req.watch, favVersion) {
@@ -214,6 +217,7 @@ fun CategoriesScreen(
     LaunchedEffect(Unit) { if (!restoring) runCatching { firstFocus.requestFocus() } }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
+        FocusParkAnchor(park)   // T-230: size 0, stays while the rows are swapped
         if (CatPrefs.listView) {
             bgItem?.let { MetaRepo.cached(it)?.backdrop }?.let {
                 AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.25f)
