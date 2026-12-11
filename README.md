@@ -179,7 +179,7 @@ Ukrainian is almost complete: a few texts still show English. Some newer texts a
 | | |
 |---|---|
 | ![Automatic genres](docs/screenshots/automatic-genres-tmdb.jpg)<br>**Automatic genres**: categories built from TMDB genres | ![Movie details](docs/screenshots/movie-detail.jpg)<br>**Movie details**: play, trailer, favourites, playback options and cast |
-| ![Person page](docs/screenshots/person-page.jpg)<br>**Person page**: biography and the titles of this person in your playlist | |
+| ![Person page](docs/screenshots/person-page.jpg)<br>**Person page**: biography and the titles of this person in your playlist | ![Cinema mode](docs/screenshots/cinema-mode-categories.jpg)<br>**Cinema mode**: one title at a time in a row, with the details below and the category filters above |
 
 <sub>Screenshots taken on an Android TV emulator and a phone browser. Film artwork, channel logos and programme data belong to their respective owners.</sub>
 
