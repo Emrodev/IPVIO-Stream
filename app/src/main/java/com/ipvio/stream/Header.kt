@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,7 +86,11 @@ fun HeaderBar(
     ) {
         // Left group with weight: a weighted child is measured after the fixed ones, so playlist, clock, bell and profile
         // keep their size. Before, a long playlist name squeezed the profile circle until it was almost invisible.
-        Row(Modifier.weight(1f).clipToBounds(), verticalAlignment = Alignment.CenterVertically) {
+        // T-224d (M24): on touch the left group scrolls sideways, so the last tab is never cut off and unreachable
+        Row(
+            Modifier.weight(1f).clipToBounds().then(if (isTouch()) Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             if (showSearch) SearchPill(if (tabs.isEmpty()) 467 else 330, onSearch, onLeftEdge)
             if (tabs.isNotEmpty()) {
                 Spacer(Modifier.width(dpx(22)))
