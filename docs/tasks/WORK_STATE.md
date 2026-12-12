@@ -1,3 +1,11 @@
+## UPDATE 2026-12-12 - T-235 Playback: stalled movies reconnect, streams use the playlist identifier (branch fix/T-235-playback-stall-ua)
+
+- Branch from `dev` `06b5d43`. Approved by the maintainer (player core). Both causes behind #104/#108 reproduced first on the Android TV emulator with the mock provider (T-236, PR #352): a throttled movie stayed frozen after "Connection stalled – trying again" (no-op `prepare()` while BUFFERING), and the player sent `Dalvik/…` instead of the playlist's `VLC/3.0.21`, so VLC-only providers answered 403.
+- Fix: `StallReconnectLogic` + `reconnectStalled` in `PlayerScreen.kt` (stop, seek to position, prepare); `PlayerUaLogic` + `PlayerUaHttp` add the playlist's identifier to every Media3 request (player, DualView, LivePreview, MediaProbe, DownloadStore) and to `LiveTaps.open` (was a fixed `IPVIOStream/1.0`). Task file, B-254, PLAYER.md, CHANGELOG.
+- Checks: Gradle `testDebugUnitTest` 1,717 tests, 0 failures; `assembleDebug` OK; lint totals unchanged; behaviour-check 719 markers, 0 missing; english-check, protected-check, ui-check clean. Emulator: all acceptance criteria 1–4 passed; catch-up, next episode, PiP/split not run. Real device: not tested.
+- Also open: PR #351 (T-234 density translation), PR #352 (T-236 mock server). Follow-up candidates (not started): `PlaylistStore` line ~1576 calls `XtreamApi` with the Chrome value instead of `uaFor`.
+- Next free: T-237, B-255, TESTING T78.
+
 ## UPDATE 2026-12-12 - T-233 Genre detection finishes, taken over from PR #329 (branch claude/t-233-genre-detection-finishes)
 
 - PR #329 (fork `frod73`, "T-225", B-232, TESTING T51) taken over on a branch from `dev` at the maintainer's request: both commits cherry-picked with their author, doc conflicts resolved (both sides kept), IDs renumbered because `dev` already uses T-225, T-226, B-232 and T51: now T-233, B-253, TESTING T77; the planned follow-up "expiry by release year" has no ID yet. Code unchanged apart from the ID in comments. Task file `docs/tasks/T-233-genre-detection-finishes.md`.
