@@ -1,3 +1,10 @@
+## UPDATE 2026-12-12 - issue #217, task T-241 (branch claude/issue-217-playlist-cache)
+
+- Analysis only, stopped before implementation: all fix candidates touch the protected cache area (`PlaylistStore.fromLocal`, header `hidden`). Task file `docs/tasks/T-241-issue-217-playlist-cache.md` (supersedes T-166 on `claude/issue-217`). Plan, refresh mark and cache use read correctly; unconfirmed causes: mode 0 by design, cache/header mismatch (`hidden` from `withMode` vs stored), silent cache write/read failures, database mode.
+- Waiting for: maintainer decision (diagnostics-only option B, then option C), and the reporter's Diagnostics log.
+- Checks: code read only. Gradle, JVM tests, device not run. No PR, no GitHub comment.
+- Next free: T-242 (highest T-240 across branches). B and TESTING numbers unchanged.
+
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
 
 - Merged into `dev`: #353 (T-235), #352 (T-236), #348 (renumbered to T-237, B-255, TESTING T78 because T-232 and B-252 were taken).
