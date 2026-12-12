@@ -1,4 +1,4 @@
-# T-221 – Channel names with decoration do not find their guide channel (Sports Hub: games without a broadcaster)
+# T-232 – Channel names with decoration do not find their guide channel (Sports Hub: games without a broadcaster)
 
 ## Goal
 The maintainer reports (12 Dec 2026): in the Sports Hub many live games cannot be linked to their broadcaster channel. Playlist names carry decoration, for example "DAZN 1 ᴴᴰ", "DAZN 1 (DE)", "DAZN 1 | DE", "⚽ DE: DAZN 1". Make such names reach the same comparison key as the plain guide name "DAZN 1".
@@ -69,7 +69,7 @@ Recommendation: do the normName change first, measure with the maintainer's exam
 - `EpgMatchLogic.normName`: `foldDecorative` folds only the Unicode blocks of modifier letters (U+1D2C to U+1D6A, U+1D78 to U+1DBF), superscripts and subscripts (U+2070 to U+209F) and fullwidth forms with NFKD. A full NFKD was rejected: it turns "™" into "tm" and changes other symbols. `stripTrailingTag` removes one trailing "(xx)", "[xx]", "| xx" or "- xx" when `LangTagLogic.detect` knows the tag and a name is left; "IT", "US", "AT" after a dash stay in the name (as in `LangTagLogic`).
 - `EpgMatchLogic.RULES` (new, 2) is mixed into `EpgCacheLogic.channelSig`. Reason: the stored guide is keyed on the channel set only, so without it a stored guide would keep the old matches until it expires. The effect is one reload of the guide after the update, no data loss.
 - Characterisation before the change (kotlinc run): "DAZN 1 ᴴᴰ" gave `dazn1ᴴᴰ`, "(DE)", "| DE", "[DE]", "- DE" gave `dazn1de`; "⚽ DE: DAZN 1" already gave `dazn1`.
-- Tests: six new cases in `EpgMatchLogicTest`. Docs: register B-220, TESTING T49, CHANGELOG.
+- Tests: six new cases in `EpgMatchLogicTest`. Docs: register B-252, TESTING T55, CHANGELOG.
 
 ## Checks run
 - Compiled with kotlinc 2.0.21 (compiler downloaded to the scratchpad, not added to the repository) against the real sources `EpgMatchLogic`, `LangTagLogic`, `ParseFastLogic`, `EpgCacheLogic`, `EpgOverrideLogic`, `CatchupLogic` plus a scratch stub for `Kind` and `ParentalLogic`. JUnit 4.13.2: `EpgMatchLogicTest` 11/11, `EpgCacheLogicTest` 14/14, `EpgOverrideLogicTest` 14/14 passed.

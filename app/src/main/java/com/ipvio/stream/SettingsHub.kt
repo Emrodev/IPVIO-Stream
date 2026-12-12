@@ -26,7 +26,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -198,12 +197,22 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
         FocusScrollMode.edgeOnly = true
         onDispose { FocusScrollMode.edgeOnly = false }
     }
-    BackHandler(enabled = page >= 0) { page = -1 }
+    // T-230 (audit B1): opening or closing a page replaces the element under the cursor. The focus waits on an invisible
+    // anchor of the hub during the swap (FocusPark.kt), so it no longer falls into the sidebar for a frame.
+    val park = rememberFocusPark()
+    fun go(p: Int) {
+        if (FocusSwapLogic.swapParks(page, p)) park.park()
+        page = p
+    }
+    BackHandler(enabled = page >= 0) { go(-1) }
     LaunchedEffect(page) {
-        runCatching { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
+        park.land(fallback = { (if (page < 0) cardFocus[SettingsGroups.FIRST] else backFocus).requestFocus() }) { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
     }
 
     // No verticalScroll of its own: the settings tab sits in a LazyColumn that scrolls itself.
+    // T-230: the box only holds the focus anchor (size 0) next to the column; the layout is unchanged
+    Box {
+    FocusParkAnchor(park)
     Column(Modifier.padding(horizontal = DS.PageX, vertical = dpx(20)), verticalArrangement = Arrangement.spacedBy(dpx(18))) {
         if (page < 0) {
             // Neutral tiles with an accent icon, calm font, white focus (B-119)
@@ -221,13 +230,13 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 val itemHits = SETTING_HITS.filter { it.label.contains(q, ignoreCase = true) || it.words.contains(q, ignoreCase = true) }
                 itemHits.forEach { h ->
                     // both parts are translated on their own (the joined text is no dictionary key)
-                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; page = h.page }
+                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; go(h.page) }
                 }
                 if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
                 hits.chunked(5).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
                         row.forEach { idx ->
-                            SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                            SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
                         }
                         repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -240,23 +249,23 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
                             SectionTitle(heading)
                             indices.forEach { idx ->
-                                SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; page = idx }
+                                SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; go(idx) }
                             }
                         }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
                     SettingsGroups.FOOTER.forEach { idx ->
-                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
                     }
                     // empty columns in between, so Donate stands alone at the right edge, under "System"
                     repeat(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { Spacer(Modifier.weight(1f)) }
-                    SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; page = SettingsGroups.DONATE }
+                    SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; go(SettingsGroups.DONATE) }
                 }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
-                SettingsBack(Modifier.focusRequester(backFocus)) { page = -1 }
+                SettingsBack(Modifier.focusRequester(backFocus)) { go(-1) }
                 // Typeset: page title = hub title size (38 sp); harden: one line with an ellipsis for long titles
                 Text(CATS[page].title, color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -288,14 +297,14 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 6 -> AudioPage(ctx)
                 7 -> FilterPage(ctx)
                 8 -> LivePage(ctx)
-                9 -> PlaylistPage(ctx, onAdd, reload) { page = 7 }
-                10 -> ProfilesPage(ctx) { page = -1 }
+                9 -> PlaylistPage(ctx, onAdd, reload) { go(7) }
+                10 -> ProfilesPage(ctx) { go(-1) }
                 11 -> ApiKeysPage(ctx)
-                12 -> ParentalPage(ctx) { page = -1 }
+                12 -> ParentalPage(ctx) { go(-1) }
                 13 -> StoragePage(ctx)
                 14 -> DiagPage(ctx)
                 15 -> ListImportPage(ctx)
-                16 -> BoomerPage(ctx) { page = -1 }
+                16 -> BoomerPage(ctx) { go(-1) }
                 SettingsNav.HOME -> HomeLayoutPage(ctx)
                 SettingsNav.SPORT -> SportSettingsPage(ctx)
                 19 -> AboutPage(ctx)
@@ -315,6 +324,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             }
         }
     }
+    }
 }
 
 /**
@@ -329,7 +339,7 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
     val ink = if (f) DS.FocusInk else Color.White
     // Polish: a destructive tile keeps the red outline at rest (as the confirm buttons), so it is not taken for a normal setting
     Row(
-        modifier.height(dpx(84)).graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
+        modifier.height(dpx(84)).focusZoom { s }.clip(shape)
             .background(if (f) DS.FocusFill else DS.Overlay1)
             .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else if (danger) DS.Error else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -364,6 +374,20 @@ private fun SettingsBack(modifier: Modifier, onClick: () -> Unit) {
     ) { AppIcon(AIcon.Left, if (f) DS.FocusInk else Color.White, size = dpx(24)) }
 }
 
+/**
+ * T-224j (P4): a row of long pills. On phone and tablet it wraps onto the next line instead of cutting the last pill off;
+ * on TV it is the single `Row` it always was. Only for rows whose children do not use `RowScope` (no `weight`).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PillRow(verticalAlignment: Alignment.Vertical = Alignment.Top, content: @Composable () -> Unit) {
+    if (SettingsTouchLogic.wrapPillRows(isTouch())) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = verticalAlignment) { content() }
+    }
+}
+
 @Composable
 internal fun Hint(text: String) {
     // Typeset: hint text is 15 sp (DS.TextHint), as B-108 requires outside the player; it was 14 sp (DS.TextSmall)
@@ -385,7 +409,7 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
     // Focus like all buttons: white surface, dark text. Selected (without focus): lighter surface, light border and check mark.
     Row(
         // Polish: 48 dp touch height (Android minimum), was 46 dp
-        modifier.graphicsLayer { scaleX = sc; scaleY = sc }.height(48.dp).clip(shape)
+        modifier.focusZoom { sc }.height(48.dp).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) DS.Overlay3 else Surf)
             .border(DS.Border, if (f) DS.FocusFill else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
             .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
@@ -416,7 +440,7 @@ private fun Swatch(rgb: Int, selected: Boolean, onFocus: ((Boolean) -> Unit)? = 
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             // Polish: 48 dp touch size (Android minimum), was 44 dp
-            Modifier.graphicsLayer { scaleX = sc; scaleY = sc }.size(48.dp).clip(CircleShape).background(col)
+            Modifier.focusZoom { sc }.size(48.dp).clip(CircleShape).background(col)
                 .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else Color.White.copy(alpha = 0.27f), CircleShape)
                 .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
                 .clickable(onClick = onClick),
@@ -467,10 +491,11 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
  * [danger] (default) shows the action with a red outline at rest; pass false for actions that remove nothing.
  */
 @Composable
-internal fun ConfirmPill(label: String, danger: Boolean = true, onConfirm: () -> Unit) {
+internal fun ConfirmPill(label: String, danger: Boolean = true, modifier: Modifier = Modifier, onConfirm: () -> Unit) {
     var armed by remember { mutableStateOf(false) }
     LaunchedEffect(armed) { if (armed) { kotlinx.coroutines.delay(4000); armed = false } }
-    PillButton(if (armed) "Wirklich? OK zum Bestätigen" else label, light = armed, danger = danger) {
+    // T-227: [modifier] lets a list put a focus target on the button (FocusRemove)
+    PillButton(if (armed) "Wirklich? OK zum Bestätigen" else label, modifier, light = armed, danger = danger) {
         if (armed) { armed = false; onConfirm() } else armed = true
     }
 }
@@ -670,7 +695,7 @@ private fun GeneralPage(ctx: Context) {
         if (chosen != null) {
             Hint(Lang.tr("Startsender: {0}").replace("{0}", chosen.title) + ". " + Lang.tr("Er läuft beim Start immer, auch wenn du zuletzt etwas anderes gesehen hast."))
             PillButton("Startsender entfernen") { General.setStartChannel(ctx, "") }
-        } else Hint("Einen festen Startsender wählst du mit der Menütaste (oder OK halten) auf einem Sender: „Als Startsender festlegen“.")
+        } else Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.START_CHANNEL_TV))
     }
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
@@ -691,7 +716,7 @@ private fun GeneralPage(ctx: Context) {
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
-    ColourKeysSection(ctx)
+    if (SettingsTouchLogic.showColourKeys(isTouch())) ColourKeysSection(ctx)   // T-224j (P13)
     // Phone/tablet: landscape (the UI is built for the TV)
     if (MobilePrefs.isMobile(ctx)) {
         val act = generateSequence<Context>(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
@@ -784,7 +809,7 @@ private fun StoragePage(ctx: Context) {
     Hint("Geleerte Daten lädt die App bei Bedarf neu. Titel-Infos und Bilder erscheinen danach kurz später. Der Playlist-Zwischenspeicher macht den Start schnell; ohne ihn wartet die App auf den Download.")
     }
     if (tab == 1) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    PillRow {
         ConfirmPill("Suchverlauf löschen") { AppSettings.clearSearch(ctx) }
         ConfirmPill("Zuletzt geschaut löschen") { General.clearHistory(ctx) }
         ConfirmPill("Weiterschauen löschen") { General.clearResume(ctx) }
@@ -794,7 +819,7 @@ private fun StoragePage(ctx: Context) {
     if (tab == 3) DownloadsSettings(ctx)
     if (tab == 2) {
     var backupMsg by remember { mutableStateOf<String?>(null) }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    PillRow {
         PillButton("Sicherung erstellen") {
             scope.launch {
                 val f = withContext(Dispatchers.IO) { Backup.export(ctx) }
@@ -843,7 +868,7 @@ private fun StoragePage(ctx: Context) {
             if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    PillRow {
         PillButton("Sicherung mit Playlists speichern …") {
             try { saveAsFull.launch("ipvio_backup_full.json") }
             catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl. Nutze die Übertragung im WLAN." }
@@ -963,6 +988,14 @@ private fun PlayerPage(ctx: Context) {
     val bufNames = listOf("Automatisch", "Normal", "Groß", "Sehr groß")
     SelectRow("Puffer (bei langsamem Internet)", bufNames[AppSettings.bufferMode], bufNames, AppSettings.bufferMode) { AppSettings.setBufferMode(ctx, it) }
     Hint("Ein größerer Puffer lädt mehr Film im Voraus und verhindert Ruckeln bei schwacher Leitung; dafür dauert der Start etwas länger und es wird mehr Speicher gebraucht. „Automatisch“ beginnt normal und vergrößert den Puffer von selbst, wenn es mehrfach ruckelt (aktuell Stufe ${AppSettings.bufferLearned}). Gilt ab dem nächsten gestarteten Titel.")
+    // T-222: playback tuning (new keys in ipvio_playback; the defaults keep the old behaviour)
+    PlaybackPrefs.init(ctx)
+    val retryNames = listOf("Weniger – schneller aufgeben", "Normal", "Mehr – länger versuchen")
+    SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel) { PlaybackPrefs.setRetryLevel(ctx, it) }
+    Hint("Wie oft der Player nach einem Verbindungsfehler selbst neu startet, bevor er eine Meldung zeigt oder eine andere Quelle nimmt: Filme und Serien 1, 3 oder 6 Mal, Live TV 20, 50 oder 100 Mal. „Mehr“ hilft bei Anbietern, die oft kurz abbrechen; „Weniger“ zeigt einen Fehler schneller.")
+    ToggleRow("Live-Vorschau auf der Startseite", "Spielt einen markierten Sender auf der Startseite ohne Ton im großen Bild. Das braucht eine zweite Verbindung zum Anbieter und etwas Arbeitsspeicher. Aus: nur das letzte Standbild oder das Logo.", PlaybackPrefs.homePreview) {
+        PlaybackPrefs.setHomePreview(ctx, it)
+    }
     ToggleRow("Bildrate anpassen", "Passt die Bildwiederholrate des Fernsehers an den Film an (z. B. 24 Bilder), wenn der Fernseher das ohne Bildaussetzer kann. Bei Fire TV zusätzlich in den Geräteeinstellungen „Originale Bildrate anpassen“ prüfen.", AppSettings.autoFps) {
         AppSettings.setAutoFps(ctx, it)
     }
@@ -1137,10 +1170,13 @@ private fun DesignPage(ctx: Context) {
 
     }
     if (tab == 5) {
-    var calibrate by remember { mutableStateOf(false) }
-    PillButton("Bildschirmrand einstellen", light = true, icon = AIcon.Sliders) { calibrate = true }
-    Hint("Zeigt einen Rahmen mit vier Ecken am Fernseher: Stelle den Rand ein, bis alle vier Ecken sichtbar sind. Hilft, wenn dein Fernseher Menü oder Texte am Rand abschneidet.")
-    if (calibrate) FitCalibration { calibrate = false }
+    // T-224j (P1): an overscan tool for TVs, keys only; hidden on a phone or tablet (the saved margin is kept)
+    if (SettingsTouchLogic.showEdgeCalibration(isTouch())) {
+        var calibrate by remember { mutableStateOf(false) }
+        PillButton("Bildschirmrand einstellen", light = true, icon = AIcon.Sliders) { calibrate = true }
+        Hint("Zeigt einen Rahmen mit vier Ecken am Fernseher: Stelle den Rand ein, bis alle vier Ecken sichtbar sind. Hilft, wenn dein Fernseher Menü oder Texte am Rand abschneidet.")
+        if (calibrate) FitCalibration { calibrate = false }
+    }
     ToggleRow("Uhr anzeigen", null, General.showClock) { General.setShowClock(ctx, it) }
     }
     if (tab == 6) {
@@ -1272,7 +1308,7 @@ private fun DiagPage(ctx: Context) {
     val scope = rememberCoroutineScope()
     var logFocused by remember { mutableStateOf(false) }
     Box(
-        Modifier.fillMaxWidth().height(380.dp)
+        Modifier.fillMaxWidth().height(RestTouchLogic.logBoxHeightDp(isTouch()).dp)
             .clip(RoundedCornerShape(DS.RadiusCard))
             .background(Color.White.copy(alpha = 0.05f))
             .border(DS.PictureFocusBorder, if (logFocused) DS.FocusFill else Color.Transparent, RoundedCornerShape(DS.RadiusCard))
@@ -1643,7 +1679,7 @@ private fun LivePage(ctx: Context) {
     ToggleRow("Vorschau im TV-Guide", "OK auf einem Sender im TV-Guide zeigt ihn erst in einem kleinen Fenster ohne Ton, der Guide bleibt offen. Ein zweites OK öffnet den Sender im Vollbild. Braucht eine zweite Verbindung deines Anbieters und ist auf schwachen Geräten aus. Standard: aus.", LiveSettings.guidePreview) { LiveSettings.setGuidePreview(ctx, it) }
     if (DevicePerf.reduceVisuals) Hint("Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein).")
     ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
-    ToggleRow("Sender-Qualitäten bündeln", "Derselbe Sender in 8K, 4K, FHD, HD und SD erscheint als eine Zeile. OK startet die beste Qualität, die anderen wählst du im Menü des Senders (OK gedrückt halten).", General.bundleLive) { General.setBundleLive(ctx, it) }
+    ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")
     SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize) { General.setChannelRowSize(ctx, it) }
     Hint("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")
@@ -1664,10 +1700,10 @@ private fun LivePage(ctx: Context) {
         Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
     }
     ToggleRow("Logos aus dem TV-Guide bevorzugen", "Aus: Logos aus dem TV-Guide nur für Sender ohne eigenes Logo. An: immer das Logo aus dem TV-Guide, wenn es eines gibt.", Xmltv.preferGuideLogos) { Xmltv.setPreferGuideLogos(ctx, it) }
-    Hint("Falsches oder fehlendes Programm? Auf dem Sender OK gedrückt halten > „TV-Guide wählen …“ und den passenden Sender aus dem TV-Guide auswählen, auch wenn der Name anders ist.")
+    Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.GUIDE_FIX_TV))
     Spacer(Modifier.height(4.dp))
     Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = 17.sp)
-    Hint("Sender als Favorit: auf dem Sender OK gedrückt halten > „Zu Favoriten“. Kategorie als Favorit: auf der Kategorie OK gedrückt halten.")
+    Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.FAVS_TV))
     ChannelListsSection(ctx)
     CatchupSection()
     LiveBufferSection(ctx)
@@ -1744,7 +1780,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     if (editing in PlaylistStore.lists.indices) PlaylistEditDialog(ctx, editing, scope, onAdd) { editing = -1 }
     // T-082: edit the playlists (name, main server, backup servers, content) on the phone
     var phoneEdit by remember { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    PillRow {
         PillButton("+ Weitere Playlist hinzufügen", light = true) { onAdd() }
         PillButton("Aktive Playlist neu laden", icon = AIcon.Refresh) { reload() }
         PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }
@@ -1841,7 +1877,11 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     // "Switch" to a profile with a PIN asks for that PIN first
     var enterFor by remember { mutableIntStateOf(-1) }
     var enterMsg by remember { mutableStateOf<String?>(null) }
-    Profiles.list.toList().forEach { p ->
+    // T-227 (audit A5): "Delete" first moves the cursor to "Rename" of the next profile (else the previous one); keyed rows, so
+    // the cursor does not stay on the slot of the removed profile
+    val profileFocus = rememberFocusRemove()
+    val profileKeys = Profiles.list.map { it.id.toString() }
+    Profiles.list.toList().forEach { p -> androidx.compose.runtime.key(p.id) {
         val isActive = p.id == Profiles.active
         // Layout: the name on its own line, the actions underneath (scrolls sideways when they do not fit, e.g. on a phone)
         Column(
@@ -1859,14 +1899,17 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!isActive) SmallPill("Wechseln") { if (Parental.hasPinFor(ctx, p.id)) { enterFor = p.id; enterMsg = null } else Profiles.switchTo(ctx, p.id) }
-                SmallPill("Umbenennen") { editing = p.id; name = p.name }
+                SmallPill("Umbenennen", profileFocus.target(p.id.toString())) { editing = p.id; name = p.name }
                 SmallPill(if (Parental.hasPinFor(ctx, p.id)) "PIN ändern" else "PIN hinzufügen") {
                     pinFor = p.id; pinStep = if (Parental.hasPinFor(ctx, p.id)) 0 else 1; firstPin = null; pinMsg = null
                 }
-                if (!isActive && p.id != 0) ConfirmPill("Löschen") { Profiles.remove(ctx, p.id) }
+                if (!isActive && p.id != 0) ConfirmPill("Löschen") {
+                    profileFocus.before(profileKeys, p.id.toString())
+                    Profiles.remove(ctx, p.id)
+                }
             }
         }
-    }
+    } }
     if (editing >= 0) {
         Field(name, { name = it }, "Name des Profils")
         PillButton("Name speichern", light = true) { Profiles.rename(ctx, editing, name); editing = -1 }
@@ -2028,19 +2071,27 @@ private fun MdbListListsSection(ctx: Context) {
     SectionTitle("MDBList-Listen")
     Field(input, { input = it; msg = "" }, "Listenadresse oder Listen-ID")
     Hint("Adresse einer öffentlichen Liste von mdblist.com (z. B. mdblist.com/lists/name/liste) oder ihre Nummer. Jede Liste erscheint unter Filme und Serien als Kategorie „MDBList · Name“ mit den Titeln, die in deiner Playlist sind. Bis zu 10 Listen, Aktualisierung einmal am Tag.")
+    // T-227 (audit A5): "Remove list" first moves the cursor to the button of the next list (else the previous one, else
+    // "Add list"), otherwise it fell into the sidebar
+    val listFocus = rememberFocusRemove()
+    val addList = remember { FocusRequester() }
+    val listKeys = refs.map { it.key }
     // One state per list (key), so a removal does not hand the "confirm" state to the next row
     for (r in refs) androidx.compose.runtime.key(r.key) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(raw = true, text = MdbListListsLogic.categoryTitle(r), color = Tok.TextHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
-            ConfirmPill("Liste entfernen") { MdbListLists.remove(ctx, r); msg = "" }
+            ConfirmPill("Liste entfernen", modifier = listFocus.target(r.key)) {
+                listFocus.before(listKeys, r.key) { addList.takeFocus() }
+                MdbListLists.remove(ctx, r); msg = ""
+            }
         }
     }
     val shown = msg.ifBlank { MdbListLists.status }
     if (shown.isNotBlank()) Text(shown, color = if (shown == "Liste hinzugefügt" || shown == "Listen aktualisiert") Accent2 else DS.Warning, fontSize = 16.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Always shown (a button that disappears loses the TV focus); an empty field does nothing
-        PillButton(if (adding) "Bitte warten …" else "Liste hinzufügen", icon = AIcon.Plus) {
+        PillButton(if (adding) "Bitte warten …" else "Liste hinzufügen", Modifier.focusRequester(addList), icon = AIcon.Plus) {
             if (adding || input.isBlank()) return@PillButton
             adding = true
             scope.launch {
@@ -2140,7 +2191,7 @@ private fun ResetAllPage(ctx: Context) {
 @Composable
 private fun ResetAllDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
     val cancelFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { cancelFocus.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { cancelFocus.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)

@@ -62,6 +62,12 @@ fun SourceSettingsSection(ctx: Context) {
         "Ruckelt ein Titel mehrmals oder lässt er sich nicht abspielen, nimmt die App eine andere (kleinere) Quelle desselben Titels – an derselben Stelle.",
         PlaybackPrefs.autoFallback
     ) { PlaybackPrefs.setFallback(ctx, it) }
+    // T-222: live channels switch to another quality only when the viewer turns this on (off = reconnect, as before)
+    if (PlaybackPrefs.autoFallback) ToggleRow(
+        "Live TV: bei Ruckeln andere Qualität",
+        "Ruckelt ein Sender mehrmals und gibt es ihn in mehreren Qualitäten (z. B. Full HD und HD), wechselt der Player auf die nächste. Die bessere Qualität kommt erst nach einem Senderwechsel zurück. Aus: der Player verbindet nur neu, wie bisher.",
+        PlaybackPrefs.liveFallback
+    ) { PlaybackPrefs.setLiveFallback(ctx, it) }
     ToggleRow(
         "Technische Infos auf der Detailseite",
         "Liest beim Öffnen eines Titels den Anfang der Datei und zeigt Auflösung, HDR, Tonspuren und Untertitel. Das belegt kurz eine Verbindung zum Anbieter – bei Zugängen mit nur einer Verbindung ausschalten, wenn gleichzeitig etwas anderes läuft.",
@@ -73,7 +79,7 @@ fun SourceSettingsSection(ctx: Context) {
         PlaybackPrefs.tunneling
     ) { PlaybackPrefs.setTunneling(ctx, it) }
     Text("Dieses Gerät: " + DeviceCaps.summary(), color = Muted, fontSize = 15.sp)
-    if (PlaybackPrefs.learnedCap in 1..3) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (PlaybackPrefs.learnedCap in 1..3) PillRow {   // T-224j (P4)
         Text("Gelernt: 4K ruckelte hier mehrmals – Automatik nimmt höchstens Full HD.", color = DS.Warning, fontSize = 15.sp)
         SmallPill("Zurücksetzen") { PlaybackPrefs.resetLearned(ctx) }
     }
@@ -112,12 +118,7 @@ fun ChannelListsSection(ctx: Context) {
     SectionTitle("Eigene Senderlisten")
     val ls = ChannelLists.lists
     Text(if (ls.isEmpty()) "Noch keine eigenen Listen." else ls.joinToString("  ·  ") { it.name + " (" + it.ids.size + ")" }, color = if (ls.isEmpty()) Muted else Color.White, fontSize = 16.sp, raw = ls.isNotEmpty())
-    Hint(
-        "Anlegen: Live TV > „Neue Senderliste“ oder auf einem Sender OK gedrückt halten > „Neue Senderliste …“. " +
-            "OK gedrückt halten auf einem Sender: Favorit, zu einer Liste hinzufügen oder entfernen, in der Liste nach oben/unten schieben. " +
-            "OK gedrückt halten auf einer Liste: umbenennen oder löschen. Hat deine Fernbedienung eine Menü-Taste, geht es auch damit. " +
-            "Im Player wechselst du mit Links zu deinen Listen; Umschalten bleibt in der Liste."
-    )
+    Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.LISTS_TV))
 }
 
 /** Live TV: reminders for shows (lead time, upcoming reminders). */
@@ -133,7 +134,7 @@ fun ReminderSettingsSection(ctx: Context) {
     if (list.isEmpty()) Text("Keine Erinnerungen gesetzt.", color = Muted, fontSize = 16.sp)
     else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         list.forEach { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            PillRow(androidx.compose.ui.Alignment.CenterVertically) {   // T-224j (P4)
                 Text(raw = true, text = dayLabel(r.start) + " " + hhmm(r.start) + "  " + r.title + "  ·  " + r.chTitle, color = Color.White, fontSize = 16.sp, maxLines = 1)
                 SmallPill("Löschen") { Reminders.toggle(ctx, r) }
             }

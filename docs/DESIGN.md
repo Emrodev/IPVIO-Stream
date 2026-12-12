@@ -105,6 +105,7 @@ These rules apply to every focusable element.
 | Focus on pictures (poster, live tile, episode) | 4 dp white border | 3 dp highlight border + shadow |
 | Focus on input fields | White ring with a small gap around the field | highlight border |
 | Scale | 1.04 | 1.07 |
+| Zoom and the focus node | The zoom of a focusable element is drawn inside its focus node: the D-pad search and touch use the real size, the zoom is only drawn | T-229: `Modifier.focusZoom { s }` (`FocusZoom.kt`) in place of `graphicsLayer { scaleX = s; scaleY = s }`; `.claude/scripts/focus-check.py` reports a `graphicsLayer` zoom before `clickable` / `focusable`; open: player buttons |
 | Duration | 160 ms, ease out, **no overshoot** | 200 ms |
 | Shadow / glow | none | dark shadow (glow removed in round 14) |
 | Screen change | hard cut, no animation | short settle (T-093) |
@@ -215,6 +216,36 @@ The player is a protected area (CLAUDE.md section 5). These are design targets o
 | Next episode | glass card at the bottom right, picture and countdown, OK starts at once |
 | Technical info | compact, monospace digits |
 | Subtitle search | grouped by language |
+
+### 4.8 Touch (tablet and phone, T-224a)
+
+On tablet and phone nothing is focused and the remote is missing, so two rules apply. TV layouts and keys never change:
+every helper below returns the TV value on TV.
+
+**Size.** Every tappable control is at least 48 *real* dp on touch. `App()` scales the density by `ThemeMath.uiFactor`
+(phone in landscape: 0.72), so 48 app dp would be only about 35 real dp. Use these helpers (`Ui.kt`), never `48.dp`:
+
+| Helper | Use |
+|---|---|
+| `touchMin(): Dp` | 48 real dp in app dp (`SizeClassLogic.touchMinAppDp`, phone about 67 dp), `0.dp` on TV |
+| `touchHeight(h): Dp` | a fixed height that grows to `touchMin()` on touch: `Modifier.height(touchHeight(dpx(42)))` |
+| `Modifier.touchTarget()` | `defaultMinSize(touchMin())` for controls sized by padding and text; put it before the padding |
+| `isTouch(): Boolean` | tablet or phone |
+
+The shared controls already use them: `PillButton`, `SmallPill` (also `compact`), `FocusButton`, `ListButton`, `HeroButton`,
+`DetailPill`, `FilterPill`, `FilterTile`, `ActiveChip`, `OptionRow`, `StepButton`, `TopTab`, the header buttons and tabs,
+`SideItem`. The player controls follow too (T-224h: `PRoundButton`, `PSkipPill`, `PSeekBar`). On touch `App()` also sets Compose's
+`minimumTouchTargetSize` to the same value, so taps just outside a small target still hit it (**unverified**, device test).
+
+**Long press.** Long OK and the Menu key have a touch twin: `Modifier.tapOrHold(onLong, onClick)` (`Keys.kt`). Use it in place
+of `clickable(onClick)` wherever an element has `favKeys` or `menuKeys`, and pass the same action:
+
+```kotlin
+Modifier.favKeys { toggle() }.tapOrHold(onLong = { toggle() }, onClick = open)
+```
+
+On touch a long press runs `onLong` (`combinedClickable`); on TV, or with `onLong = null`, it is the plain `clickable`, and the
+long OK stays with `favKeys` / `menuKeys`.
 
 ## 5. Logo
 

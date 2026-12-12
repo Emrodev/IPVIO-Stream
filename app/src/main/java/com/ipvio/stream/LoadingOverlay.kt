@@ -15,6 +15,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -106,8 +108,12 @@ fun PlaylistLoadingOverlay() {
         ).focusRequester(holder).focusable(),
         contentAlignment = Alignment.Center
     ) {
+        // T-224c (touch): the column scrolls, so the slow-load hint and its buttons cannot be pushed off a 360 dp high screen
+        val loadScroll = FirstStartTouchLogic.loadingColumnScrolls(currentSizeClass())
         Column(
-            Modifier.alpha(enter.value).widthIn(max = 760.dp).padding(horizontal = DS.PageX),
+            Modifier.alpha(enter.value).widthIn(max = 760.dp)
+                .then(if (loadScroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = DS.PageX),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // T-137: the emblem turns slowly (still with Motion: off), the wordmark stays beside it
@@ -160,6 +166,11 @@ fun PlaylistLoadingOverlay() {
                 if (hint) "Noch einmal Zurück drücken zum Abbrechen" else "Deine Angaben sind gespeichert – bei einer Unterbrechung geht es beim nächsten Start weiter.",
                 color = if (hint) Accent2 else Muted.copy(alpha = 0.85f), fontSize = DS.TextHint, textAlign = TextAlign.Center
             )
+            // T-224c (touch): a visible "Cancel" button; it does what the second Back press does (the details stay saved)
+            if (FirstStartTouchLogic.showBackButton(currentSizeClass())) {
+                Spacer(Modifier.height(16.dp))
+                FocusButton("Abbrechen") { PlaylistStore.cancel() }
+            }
         }
     }
 }
@@ -168,7 +179,7 @@ fun PlaylistLoadingOverlay() {
 @Composable
 private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { first.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     val shape = RoundedCornerShape(DS.RadiusPanel)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(20.dp),
@@ -212,7 +223,7 @@ private fun LangPicker(ask: PlaylistStore.LangAsk) {
 private fun LangIntro(ask: PlaylistStore.LangAsk, onSelect: () -> Unit) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { first.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     // Back: first a hint, the second time cancel (details stay saved)
     var lastBack by remember { mutableLongStateOf(0L) }
     BackHandler {
@@ -221,8 +232,11 @@ private fun LangIntro(ask: PlaylistStore.LangAsk, onSelect: () -> Unit) {
     }
     val backHint = System.currentTimeMillis() - lastBack < 3000
     LaunchedEffect(lastBack) { if (lastBack > 0) { delay(3000); lastBack = 0L } }
+    val sc = currentSizeClass()
     Column(
-        Modifier.widthIn(max = 760.dp).padding(horizontal = DS.PageX),
+        Modifier.widthIn(max = 760.dp)
+            .then(if (FirstStartTouchLogic.loadingColumnScrolls(sc)) Modifier.verticalScroll(rememberScrollState()) else Modifier)   // T-224c
+            .padding(horizontal = DS.PageX),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         BrandMark(Modifier.size(52.dp))
@@ -238,6 +252,7 @@ private fun LangIntro(ask: PlaylistStore.LangAsk, onSelect: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
             FocusButton("Sprachen auswählen", Modifier.focusRequester(first), primary = true) { onSelect() }
             FocusButton("Alles laden") { ask.chooseAll() }
+            if (FirstStartTouchLogic.showBackButton(sc)) FocusButton("Abbrechen") { ask.choose(null) }   // T-224c: the double Back, as a button
         }
         Text(
             "„Alles laden“ lädt alle " + nf.format(ask.titles) + " Titel. Das kann einige Minuten dauern.",
@@ -260,7 +275,7 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
     var shown by remember(ask) { mutableStateOf(ask.preselect) }
     val fits = ask.fits(shown)
     val go = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { go.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { go.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     BackHandler { onBack() }
     Column(
         Modifier.widthIn(max = 1000.dp).fillMaxHeight().padding(horizontal = DS.PageX, vertical = DS.PageY),
@@ -274,6 +289,7 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             FocusButton("Laden", Modifier.focusRequester(go), primary = true) { if (shown.isNotEmpty()) ask.choose(shown) }
             FocusButton("Alles laden") { ask.chooseAll() }
+            if (FirstStartTouchLogic.showBackButton(currentSizeClass())) FocusButton("Zurück") { onBack() }   // T-224c
             Column {
                 Text(
                     if (shown.isEmpty()) "Bitte mindestens eine Sprache wählen." else "Gewählt: " + nf.format(ask.titlesOf(shown)) + " Titel",

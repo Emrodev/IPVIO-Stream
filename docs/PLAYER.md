@@ -1,0 +1,115 @@
+# Player
+
+How playback works in the code (state of T-222, December 2026). Paths are under `app/src/main/java/com/ipvio/stream/`.
+`PlayerScreen.kt` and the playlist sources are protected areas (`CLAUDE.md` section 5).
+
+## Players
+
+| Player | File | Purpose |
+|---|---|---|
+| Main player | `PlayerScreen.kt` (`PlayerScreen`) | Movies, episodes, live channels, archive (catch-up) shows, recordings |
+| Home and guide preview | `LivePreview.kt` | Muted live preview (home big preview, TV guide preview); at most 720p and 4 Mbit/s, no audio track |
+| Second picture | `DualView.kt` (`SecondStream`) | Picture-in-picture, split screen, multi view tiles |
+
+## Data source chain (main player)
+
+`DefaultHttpDataSource` (redirects across http/https, 10 s connect, 15 s read) → `DefaultDataSource` →
+`HostFailover.DataSourceWrapper` (backup servers of a login) → `DownloadStore.playbackFactory` (finished downloads and
+cached segments are read from the device) → `TapAwareDataSource` (`tap://` addresses of the live buffer, `LiveTimeshift.kt`)
+→ `NonIdrHlsMediaSourceFactory` (HLS live channels without IDR frames) with `CuelessMkvExtractor` and the load error policy
+`IptvLoadErrorPolicy` (`PlayerNet.kt`: 6 retries inside Media3 with a growing pause up to 5 s, none for final HTTP 4xx and
+certificate mismatches).
+
+## Buffers
+
+- Main player: `Mem.loadControl` with the plan of the RAM tier (`Mem.bufferPlan`: tier 0 below about 1.5 GB, tier 1 below
+  3 GB, tier 2 above), scaled by the buffer mode (`BufferLogic`, Settings > Player > "Network and frame rate"). The
+  automatic mode raises the level after stutter and lowers it after 5 clean playbacks of 2 minutes. The byte limit grows
+  with the Java heap (12 %, at most 64 MB).
+- Preview and second picture: `PreviewBufferLogic` (`PlayerTuningLogic.kt`). Durations are fixed; on tier 0 the byte
+  limit is 4 MB (preview) and 6 MB (PiP or split), multi view tiles 4 MB everywhere. Tiers 1 and 2: preview 6 MB, PiP or
+  split without an own limit. PiP and split on tier 0 fill their minimum (4 s) before the byte limit counts
+  (`secondStreamTimeFirst`), so a high bitrate does not leave a 2-second cushion; the main player keeps "size first".
+
+## Errors, retries and stalls
+
+- Playback error (`onPlayerError`): an audio decoder error first switches the audio track. Otherwise the player retries the
+  same stream up to the limit of "Automatic retries" (`PlaybackTuningLogic.errorRetries`; normal: 3 for movies and episodes,
+  50 live). Live retries are quiet for the first two tries and start at once (`LiveRecoverLogic`). A retry is planned on the
+  handler and runs only if the same stream still plays (T-222). After the last retry: the link may be marked as broken
+  (`DeadLinks`), another source is tried (`switchSource`), or the error text shows.
+- Stuck buffering (5-second tick): buffering longer than 10 s (live) or 30 s (movies) reconnects; live without limit, movies
+  and episodes up to `PlaybackTuningLogic.watchdogTries` (normal 2).
+- Server-ended live stream: reconnect after 0.8 s (only for the same stream); at most 30 ends in a row, the count restarts
+  after a minute of clean playback.
+- Stutter (rebuffering in the middle of playback, `StallLogic`): too many raise the automatic buffer for the next start.
+  Movies and episodes switch to another source when "Switch source on trouble" is on; live channels switch to another
+  quality only when "Live TV: other quality on stutter" is on too (`PlaybackTuningLogic.mayFallback`), otherwise they keep
+  reconnecting. A switched live channel stays on the lower quality until the viewer switches channels (the tried list is
+  cleared on every channel change).
+- Network back (`ConnectivityManager` callback) or return from the background after an error: prepare again.
+- Background: playback pauses; after 8 s in the background the decoder is released and prepared again on return (T-157).
+
+## Progress and resume
+
+`saveProgress()` stores the position in `WatchStore` (`ipvio_watch`, "Continue watching") and per episode in `EpProgress`
+(`ipvio_eprog`). It runs every 5 s while a movie or episode plays, on pause, in the background, before the next episode and
+when the player closes. The 5-second tick skips the save when stream, position and duration did not change
+(`ProgressSaveLogic`, T-222). Live and archive playback store no resume point.
+
+## Recomposition
+
+`pos`, `dur` and `buffered` are written every 500 ms for movies and episodes; they are read only through lambdas
+(`posNow`, `durNow`, `bufNow`) in the seek bar, the mini timeline, the overlays and the next-episode pill, and through
+`derivedStateOf` (`hasDur`, `activeSeg`, `showNextCard`). The distance to the live picture (`behindSec`, written every
+second for live) is read only inside `LiveChipSlot` (T-222).
+
+## Live
+
+`LiveTimeshift.kt`: optional live buffer on the device (rewind, recording); `reconnect` kicks the buffer's connection or
+prepares at the live edge. Still pictures for the home cards: first after 15 s, then every 2 minutes (`LiveStills.kt`).
+Several qualities of the same channel are found by base name (`LiveBundleLogic`) 0.8 s after a zap.
+
+## Playback settings
+
+| Setting | Code | Storage |
+|---|---|---|
+| Quality with several sources | `PlaybackPrefs.quality` | `ipvio_playback` / `quality` |
+| Switch source on trouble | `PlaybackPrefs.autoFallback` | `ipvio_playback` / `fallback` |
+| Live TV: other quality on stutter | `PlaybackPrefs.liveFallback` | `ipvio_playback` / `live_fallback` |
+| Automatic retries | `PlaybackPrefs.retryLevel` | `ipvio_playback` / `retry_level` |
+| Live preview on the home screen | `PlaybackPrefs.homePreview` | `ipvio_playback` / `home_preview` |
+| Technical info on the detail page | `PlaybackPrefs.probe` | `ipvio_playback` / `probe` |
+| Tunneled playback (Live TV) | `PlaybackPrefs.tunneling` | `ipvio_playback` / `tunneling` |
+| Buffer mode | `AppSettings.bufferMode` | `ipvio_general` / `buf_mode` |
+
+## Structure of the main player
+
+Split in T-222 phase 3 as a pure move (no logic change; `docs/tasks/T-222-player-optimisation.md`). All files are in the
+package `com.ipvio.stream`; the moved declarations are `internal`.
+
+| File | Lines | Content |
+|---|---|---|
+| `PlayerScreen.kt` | about 1,960 | `PlayReq`; the `PlayerScreen` composable (player construction, about 90 states, local functions, the listener and tick effect, lifecycle and network effects, the key handler, video, messages, control bar, channel list and guide, the menu host with the MENU, TRACKS, SUBSEARCH, QUALITY, ARCHIVE, EPISODES, SPEED, SLEEP and ASPECT panels); `ScrubCard` |
+| `PlayerScreenTypes.kt` | 25 | `Panel` (menu ids), `Flash`, `MenuEntry`, `digitOf`, `STALKER_NO_ADDRESS`, `SLEEP_MIN`, `SPEEDS`, `ASPECTS`, `STEP_OPTIONS` |
+| `PlayerViewSetup.kt` | 26 | `applyStyle` (subtitle style on the `PlayerView`), `findActivity` |
+| `PlayerOverlays.kt` | 50 | `LiveChipSlot`, `MiniSeekDock`, `NextPill` |
+| `PlayerStream.kt` | 20 | `openStream` (also used by `LivePreview.kt`, `DualView.kt`, `LiveTimeshift.kt`) |
+| `PlayerSettingsPanels.kt` | 132 | Menu panels without player state: `SubStylePanel`, `ClockPanel`, `EndTimePanel`, `SubDelayPanel`, `AvDelayPanel`, `SeekStepPanel` |
+
+The other player menus and parts are in `PlayerPanels.kt` (`PChoiceList`, `TracksPanel`, `EpisodesPanel`, `SyncRows`),
+`PlayerControls.kt` (`PSimplePanel`, `PPanelRow`, control bar parts) and `SubSearchUi.kt`. What stayed in
+`PlayerScreen.kt` and why is listed in the task file (phase 3).
+
+## Touch (phone and tablet, T-224h)
+
+Everything below is guarded by `isTouch()`; TV and Fire TV keep the remote paths. Decisions are in `PlayerTouchLogic.kt` (JVM test), the pointer helpers in `PlayerTouch.kt`.
+
+- Live control bar: "Channel list" and "TV guide" buttons (the remote uses Left and Right) and, with a live buffer (`LiveTimeshift.active`), a "Pause" / "Play" button.
+- Gestures: the tap and double-tap detector is keyed on the playing item and the seek step on touch (`PlayerTouchLogic.gestureKey`), so `zap()` and the step are current. A tap on the picture closes an open panel or the channel list (`tapAction`); the guide is closed by its header button.
+- Hide timer: every pointer event (initial pass on the root, never consumed, at most every 250 ms) counts as activity (`touchInteract`).
+- Panels: `PPanelFrame` takes its maximum height in app dp (`panelMaxDp`), panels of plain rows scroll (`scroll = true`), panels with a `LazyColumn` do not. Panels, the channel list and the archive panel swallow taps (`touchSwallow`).
+- Channel list: "Categories" pill and tap selection of a category. Guide: tap on a category, horizontal drag moves the time window (`dragWindow`). Archive: tap selects channel and day.
+- Long press (T-224m): in the channel list a long press on a category, a channel and a "Recently watched" chip runs the long OK action (`tapOrHold` next to `favKeys` / `menuKeys`).
+- Guide header (T-224m): on touch no picture hole and no preview, the header height comes from `PlayerTouchLogic.guideHeaderDp` (room for at least five channel rows, never below the title row, never above the TV value of 238 dp); the show details show only when `guideShowsDetail` allows. On touch the playing picture stays shrunk behind the dark layer (unchanged `PlayerScreen.kt`).
+- Not done: short guide blocks (V12), time bubble (V16), close buttons of the error box and trailer dialog (V18), touch wording of the key hints (V20).

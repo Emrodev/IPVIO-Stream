@@ -648,6 +648,7 @@ fun HomeScreen(
     }
 
     var inSidebar by remember { mutableStateOf(false) }
+    val touch = isTouch()   // T-224d: no calm trailer, a short Back path and a scrolling sidebar on tablet and phone (TV unchanged)
     // App start: focus on "Watch now" instead of the sidebar. The top picture appears only once playlist and info are loaded
     // (can take a few seconds); so it retries for up to 15 s, and the marker is set only on success.
     // After 3 s only while focus is still in the sidebar (if the user has already chosen, nothing is stolen).
@@ -672,6 +673,15 @@ fun HomeScreen(
     // T-069b: no Back handling while hidden under a page (the page handles Back)
     BackHandler(enabled = !hidden && !inSidebar && all.isNotEmpty()) {
         val now = System.currentTimeMillis()
+        if (touch) {
+            // T-224d (G5): nothing is focused on touch, so Back must not walk the focus; at most two steps to leave
+            when (HomeTouchLogic.backStep(tab, General.confirmExit, now - lastBack)) {
+                HomeTouchLogic.BackStep.GO_HOME -> onTab(0)
+                HomeTouchLogic.BackStep.QUIT -> exitApp()
+                HomeTouchLogic.BackStep.WARN -> { lastBack = now; AppToast.show(ctx, Lang.tr("Noch einmal Zurück drücken zum Beenden")) }
+            }
+            return@BackHandler
+        }
         if (tab == 0 && General.confirmExit && now - lastBack < 2500) exitApp()
         // Round 17: Back goes up exactly one level – further down the home screen first up to "Watch now",
         // only from there into the sidebar (like in Movies/Series)
@@ -686,7 +696,7 @@ fun HomeScreen(
         else runCatching { sideFocus.requestFocus() }
     }
     // Movies/series: Back from the rows leads first to the tabs at the top, from there into the sidebar
-    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isVod && all.isNotEmpty()) {
+    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isVod && all.isNotEmpty() && !touch) {
         scope.launch {
             runCatching { states[tab].scrollToItem(0) }
             repeat(8) {
@@ -769,7 +779,7 @@ fun HomeScreen(
     val calmAnim = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         snapshotFlow {
-            (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
+            (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow, touch) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
         }.collectLatest { (wanted, _) ->
             Billboard.calm = false
             if (wanted) { delay(BillboardLogic.CALM_IDLE_MS); Billboard.calmSel = BillboardLogic.CALM_PLAY; Billboard.calm = true }
@@ -789,7 +799,7 @@ fun HomeScreen(
         if (ev.type == KeyEventType.KeyUp) return@onPreviewKeyEvent swallowed.remove(k)
         if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         // T-107: Back while the trailer is on the screen = "Stop trailer" (not "leave to the top of the home screen")
-        if (k == Key.Back && BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hidden) && !Billboard.trailerStopped && Billboard.focused?.kind != Kind.LIVE) {
+        if (k == Key.Back && BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hidden, touch) && !Billboard.trailerStopped && Billboard.focused?.kind != Kind.LIVE) {
             swallowed.add(k); Billboard.trailerStopped = true; Billboard.keyTick++
             return@onPreviewKeyEvent true
         }
@@ -866,7 +876,7 @@ fun HomeScreen(
                 else -> CompositionLocalProvider(
                     LocalCardGrid provides grid, LocalScrollTop provides { states[tab].scrollToItem(0) },
                     androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides (if (bbTab) pivotSpec else SmoothSpec)
-                ) { LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmA() }.onGloballyPositioned { listTop[0] = it.positionInRoot().y }.drawWithContent {
+                ) { LazyColumn(Modifier.returnLevel().fillMaxSize().graphicsLayer { alpha = 1f - calmA() }.onGloballyPositioned { listTop[0] = it.positionInRoot().y }.drawWithContent {
                     // While the info is at the top (also while fading out): everything above the selected row is gone, the big picture always.
                     val ct = if (bbTab && bbA() > 0.01f) {
                         val li = states[tab].layoutInfo
@@ -1144,6 +1154,11 @@ private fun ItemsRow(
 @Composable
 private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entry, Item) -> Unit) {
     val ctx = LocalContext.current
+    // T-227 (audit B4): the row has no keys, so after a removal the next card moves into the focused slot; only the last card
+    // loses its slot: move the cursor to the card before it first (the only card: to the row below, else above)
+    val cardFocus = rememberFocusRemove(slotKeeps = true)
+    val fm = androidx.compose.ui.platform.LocalFocusManager.current
+    val ids = list.map { it.second.id }
     Column {
         val g = LocalCardGrid.current
         Row(Modifier.padding(start = dpx(29), top = dpx(26), end = dpx(28)), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
@@ -1168,12 +1183,17 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
                     epText != null -> epText
                     else -> e.title.removePrefix(item.title).trim()
                 }
+                // Long OK (and, T-224a, a long press on touch) removes the title from "Continue watching"
+                val remove: () -> Unit = {
+                    cardFocus.before(ids, item.id) {
+                        fm.moveAway(androidx.compose.ui.focus.FocusDirection.Down, androidx.compose.ui.focus.FocusDirection.Up)
+                    }
+                    WatchStore.remove(ctx, e.itemId)
+                    AppToast.show(ctx, Lang.tr("Aus „Weiterschauen“ entfernt"))
+                }
                 WideCard(
                     item, sub, if (e.dur > 0) (e.pos.toFloat() / e.dur).coerceIn(0f, 1f) else 0f,
-                    Modifier.width(g.wide).restoreFocus(item.id).favKeys {
-                        WatchStore.remove(ctx, e.itemId)
-                        AppToast.show(ctx, Lang.tr("Aus „Weiterschauen“ entfernt"))
-                    }
+                    Modifier.width(g.wide).restoreFocus(item.id).then(cardFocus.target(item.id)).favKeys(remove), onLong = remove
                 ) { onResume(e, item) }
             }
         }
@@ -1182,14 +1202,14 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
 
 /** Wide landscape card (backdrop) with title and progress bar, like "Continue watching" in Netflix. */
 @Composable
-private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifier, onClick: () -> Unit) {
+private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifier, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val m = rememberMeta(item)
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "wide")
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "wideFb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     val img = m?.backdrop ?: m?.poster ?: item.logo
-    Column(modifier.graphicsLayer { scaleX = sc; scaleY = sc }.billboardFocus(item) { f = it }.clickable(onClick = onClick)) {
+    Column(modifier.focusZoom { sc }.billboardFocus(item) { f = it }.tapOrHold(onLong, onClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
                 .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))
@@ -1333,7 +1353,7 @@ private fun BillboardLayer(fade: () -> Float, calm: () -> Float, item: State<Ite
     // T-104: the muted live preview only while the picture is fully there and the home screen is not hidden under a page
     // no trailer either while this screen is kept hidden under a detail or person page (it played on, with sound,
     // under the page; the home trailer is on by default)
-    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden, calmFade = calm, cinema = !General.homeClassic, readShade = true)
+    BillboardBackdrop(bi, Modifier.fillMaxSize().graphicsLayer { alpha = fade() }, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden && PlaybackPrefs.homePreview, calmFade = calm, cinema = !General.homeClassic, readShade = true)
     bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade() * (1f - calm()); translationY = (1f - fade()) * 20.dp.toPx() }) }
 }
 

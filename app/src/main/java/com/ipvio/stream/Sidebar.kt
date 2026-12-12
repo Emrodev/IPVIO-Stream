@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -225,6 +226,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
         SidebarPrefs.updateOpenW(SidebarWidthLogic.openWidthDp(longestLabelDp, Design.k).dp)
     }
     val ctx = LocalContext.current
+    val touch = isTouch()
     // T-052a: the Downloads entry is shown only when at least one download exists
     val visible = AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) }
     val activeVisible = tab in visible
@@ -236,6 +238,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     val onPick: (Int) -> Unit = { id ->
         AppNav.focusTab = id
         HeaderFocus.returnTo = null
+        SidebarReturn.memory.reset()   // T-228: a new screen or tab has nothing to go back to
         onTab(id)
         scope.launch {
             delay(200)
@@ -255,14 +258,22 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     }
     val group = Modifier
         .focusProperties { enterTo { if (activeVisible) activeFocus else FocusRequester.Default } }
-        // Back to the last selected element in the content (not to the element next to the menu entry)
+        // Back to the last selected element in the content (not to the element next to the menu entry).
+        // T-228 (A6): first the element the cursor came from (lists, grids, rows, settings pages: SidebarReturn), then the
+        // element remembered by trackFocus(), then the screen's content target; else the key goes on to the default search.
         .onPreviewKeyEvent { ev ->
             if (ev.type == KeyEventType.KeyDown && ev.key == outKey) {
-                ContentMemory.restore() || runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false)
+                SidebarReturnLogic.firstThatWorks(
+                    listOf({ SidebarReturn.restore() }, { ContentMemory.restore() }, { runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false) }),
+                    cursorLeftSidebar = { !focusIn }
+                )
             } else false
         }
         .focusGroup()
-        .onFocusChanged { focusIn = it.hasFocus; onFocusIn(it.hasFocus) }
+        .onFocusChanged {
+            if (it.hasFocus && !focusIn) SidebarReturn.memory.sidebarEntered(Calm.keyCount)
+            focusIn = it.hasFocus; onFocusIn(it.hasFocus)
+        }
 
     if (pos == SidebarPrefs.TOP) {
         // Bar at the top: icons with text side by side
@@ -281,7 +292,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
             visible.forEach { id ->
                 SideItem(id, MENU_LABELS[id], id == tab, true, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier, horizontal = true) { onPick(id) }
             }
-            PhoneSearchItem(true, Modifier, horizontal = true)
+            if (!touch) PhoneSearchItem(true, Modifier, horizontal = true)   // T-224d: no phone-search entry on touch (H2)
         }
         return
     }
@@ -309,14 +320,22 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
         ) {
             Box(Modifier.padding(start = dpx(6)).size(dpx(48)), contentAlignment = Alignment.Center) { BrandMark(Modifier.fillMaxSize()) }
             Spacer(Modifier.height(dpx(34)))
-            Column(verticalArrangement = Arrangement.spacedBy(dpx(10))) {
+            // T-224d (H2): on touch the entries scroll (all of them are about 830 design px, a phone has about 750) and the
+            // phone-search entry is left out; TV keeps the fixed column with the entry at the very bottom
+            Column(
+                (if (touch) Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
+                verticalArrangement = Arrangement.spacedBy(dpx(10))
+            ) {
                 visible.forEach { id ->
                     SideItem(id, MENU_LABELS[id], id == tab, expanded, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier) { onPick(id) }
                 }
+                if (touch) Spacer(Modifier.height(dpx(22)))
             }
-            // At the very bottom: phone search (QR code), so you can type on the phone instead of with the remote
-            Spacer(Modifier.weight(1f))
-            PhoneSearchItem(expanded, Modifier.padding(bottom = dpx(22)))
+            if (!touch) {
+                // At the very bottom: phone search (QR code), so you can type on the phone instead of with the remote
+                Spacer(Modifier.weight(1f))
+                PhoneSearchItem(expanded, Modifier.padding(bottom = dpx(22)))
+            }
         }
     }
 }
@@ -328,7 +347,8 @@ private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: B
     val shape = RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else if (RemoteHub.active) AccentMark else SidebarInk
     Row(
-        (if (horizontal) modifier.height(dpx(48)) else modifier.fillMaxWidth().height(dpx(56))).clip(shape)
+        // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
+        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(56)))).clip(shape)
             .background(if (f) SolidColor(DS.FocusFill) else SolidColor(Color.Transparent))
             .onFocusChanged { f = it.isFocused }
             .clickable { RemoteUi.show = true }
@@ -352,7 +372,8 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
     // Active: icon in the design color on a tinted surface. Focus: white surface, dark text (clearly "selected").
     val ink = if (f) DS.FocusInk else if (active) AccentMark else SidebarInk
     Row(
-        (if (horizontal) modifier.height(dpx(48)) else modifier.fillMaxWidth().height(dpx(56))).clip(shape)
+        // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
+        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(56)))).clip(shape)
             .background(
                 if (f) SolidColor(DS.FocusFill)
                 else if (active) SolidColor(AccentMark.copy(alpha = .16f))

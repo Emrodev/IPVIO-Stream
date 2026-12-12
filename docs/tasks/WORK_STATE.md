@@ -1,11 +1,265 @@
-## UPDATE 2026-12-12 - T-221 decorated channel names (Sports Hub), plan only
+## UPDATE 2026-12-12 - T-232 decorated channel names (Sports Hub), branch claude/tender-euler-40qzo5
 
-- Branch `claude/tender-euler-40qzo5` from `main` (1.5.7). Task file `docs/tasks/T-221-epg-name-matching-decorated-channels.md`: plan for `EpgMatchLogic.normName` (NFKD folding, trailing country tag) and the alias-table idea. **No code changed.**
-- Maintainer answered "do whatever it takes", has no failing channel names. Implemented `normName` folding of superscript letters and trailing country tag, `EpgMatchLogic.RULES` in `channelSig`, six tests, register B-220, TESTING T49, CHANGELOG. Alias table (iptv-org data) NOT done: licence unverified, host unreachable, no failing examples to justify it.
-- Checks: kotlinc 2.0.21 downloaded to the scratchpad; `EpgMatchLogicTest` 11/11, `EpgCacheLogicTest` 14/14, `EpgOverrideLogicTest` 14/14. behaviour-check 514 markers, 0 missing. Not run: Gradle, device (B-220).
-- Decision: iptv-org is left out (maintainer, 12 Dec 2026), recorded in the task file.
-- Next: device test B-220; if a channel still fails, get its exact name and guide name; then decide on a hand-written sports alias list.
-- Note: this branch is based on `main`; `dev` may already use T-221 (the last entry above on `dev` says next free T-221). Renumber when merging if needed.
+- Renumbered from T-221 (taken on `dev`): T-232, register B-252, TESTING T55. `dev` merged in.
+- Done: `EpgMatchLogic.normName` folds superscript and fullwidth letters and drops a trailing country tag; `EpgMatchLogic.RULES` in `EpgCacheLogic.channelSig`; six tests; register B-252; TESTING T55; CHANGELOG. iptv-org data left out (maintainer decision), see the task file.
+- Checks: kotlinc 2.0.21: `EpgMatchLogicTest` 11/11, `EpgCacheLogicTest` 14/14, `EpgOverrideLogicTest` 14/14. Not run: Gradle, device (B-252).
+- Next free: T-233, B-253, TESTING T56.
+
+## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
+
+- Maintainer approved the protected-area change (player). `PRoundButton` and `PSkipPill` in `PlayerControls.kt` use `focusZoom` instead of a `graphicsLayer` zoom before `clickable`; `PlayerScreen.kt` untouched. `focus-check.py` lost its two `KNOWN_OPEN` entries.
+- Checks: kotlinc syntax check of `PlayerControls.kt` 0 syntax errors; focus-check 0 findings, 0 known open; behaviour-check (see commit); JVM tests unchanged. Gradle and the device not run.
+- Docs: task file `docs/tasks/T-231-player-focus-zoom.md`, register B-251, TESTING T75, CHANGELOG, audit B5, T-229 task file.
+- Open: device test of B-251 (with B-180, B-243 to B-250); trailer in the cinema view is a separate task.
+- Next free: T-232, B-252, TESTING T76.
+
+## UPDATE 2026-12-11 - Focus work T-225 to T-230 integrated (branch claude/wonderful-tesla-y5i03c)
+
+- Merged T-227, T-228, T-229 and T-230 into this branch (after T-225 and T-226), then `origin/dev` (f4ec1c5, T-224l and T-224m). One pull request into `dev` for all six tasks.
+- IDs: `dev` took B-238, B-239 and TESTING T62, T63, so the focus entries moved by two: B-243 to B-250, TESTING T67 to T74. B-229 sits again after B-239, as in `dev`.
+- Code conflicts resolved: `DownloadUi.kt` (T-227 row focus + T-230 park: Back and the last-episode delete park the focus first, which closes the T-227 open item of a one-frame sidebar flash); `BrowseScreen.kt` pill row keeps `enterRemembered` (T-230) and `returnLevel` (T-228). From `dev`: the touch-only Downloads Back handler of T-224l was dropped because the T-226 handler closes an open series on every device; the B-238 marker points at it. `RestTouchLogic.downloadsBackClosesSeries` is no longer called (kept with its test; can be removed later).
+- Checks: JVM tests `FocusReturnLogicTest`, `FocusRemoveLogicTest`, `SidebarReturnLogicTest`, `FocusZoomLogicTest`, `FocusSwapLogicTest`, `RestTouchLogicTest` 38/38 (kotlinc 2.0.21); kotlinc syntax check of the files changed on both sides 0 syntax errors; behaviour-check 694 markers, 0 missing; focus-check 0 findings (2 known open player zooms); ui-check 0 over baseline; protected-check no change; english-check only existing translation keys. Gradle and the device not run.
+- Open: device test of B-180 and B-243 to B-250 (all **not device tested**); player zooms (`PRoundButton`, `PSkipPill`) need their own approved plan; trailer in the cinema view is a separate task.
+- Next free: T-231, B-251, TESTING T75.
+
+## UPDATE 2026-12-11 - T-227 Cursor moves before a row removes itself, audit A5 + B4 (branch claude/t-227-focus-before-remove)
+
+- Branch from the T-226 branch (`claude/wonderful-tesla-y5i03c`, 9f25c95): **merge after T-226**. T-228, T-229, T-230 run in parallel on other branches; expect trivial conflicts in CHANGELOG, register, TESTING, audit and this file.
+- Done: shared helper `FocusRemove.kt` + pure `FocusRemoveLogic.kt` (next row, else previous, else fallback; lists without keys keep the slot except for the last card). Applied to Downloads "Delete" (both lists, episodes, last episode of a series back to the overview), profile "Delete", MDBList "Remove list", "Delete VPN configuration", "Remove from favorites" (last card, new `FavFocus.request`), long OK on the last "Continue watching" card. Download and profile rows now have keys. `ConfirmPill` has an optional `modifier`. None of the six places already kept the focus, none skipped. Register B-245 (markers of B-227 and B-244 moved with the code), TESTING T70, CHANGELOG, audit A5/B4 marked, task file `docs/tasks/T-227-focus-before-remove.md`.
+- Checks: `FocusRemoveLogicTest` 6/6, `FocusReturnLogicTest` 5/5 (kotlinc 2.0.21); kotlinc syntax check of the 7 changed Kotlin files 0 syntax errors; behaviour-check 638 markers, 0 missing; focus-check 0; ui-check 0 over baseline; protected-check no change; english-check only German UI keys. Not run: Gradle, device (B-245 and B-244 steps).
+- Open: one-frame sidebar flash after deleting the last episode of a series (needs T-230's park helper; done in the integration, see the entry above); `FavFocus.request` from the open menu popup is unverified on a device (the delayed `FavFocus.follow` is the backup).
+- Next free after the reserved ones: T-231, B-251, TESTING T75.
+
+## UPDATE 2026-12-11 - T-228 Sidebar Right returns to the element the cursor came from (branch claude/t-228-sidebar-return)
+
+- From `claude/wonderful-tesla-y5i03c` (T-225, T-226). Audit A6, approved 11 Dec 2026. Merge after that branch; T-227, T-229, T-230 run in parallel (expect trivial doc conflicts in CHANGELOG, register, TESTING, this file).
+- Compose 1.12.1 sources checked: `focusRestorer` stores only one level (every scroll container is its own focus target), cannot restore a disposed lazy item, and redirects every programmatic `requestFocus` into its container through `onEnter`; a new content focus group would change Left. So no `focusRestorer`: new `Modifier.returnLevel()` (`Nav.kt`) stores the focused child on exit only (`saveFocusedChild`), `ReturnMemory` (`SidebarReturnLogic.kt`) keeps the level only when the same key press entered the sidebar (`Calm.keyCount`), `Sidebar.kt` tries level, `ContentMemory`, `ContentFocus` in that order. Levels on Home main list, settings tab bar, Browse (filters, chips, grid, cinema row), categories (list, grid, tiles), Search (result list, rows, people row), Downloads tab. Details and limits: `docs/tasks/T-228-sidebar-return.md`.
+- Register B-246, TESTING T71, CHANGELOG, audit A6 marked.
+- Checks: `SidebarReturnLogicTest` 7/7 (kotlinc 2.0.21); kotlinc syntax check of the changed files 0 syntax errors; behaviour-check 0 missing; focus-check 0; ui-check 0 over baseline; protected-check origin/dev no change; english-check origin/dev only German UI keys of T-225/T-226. Not run: Gradle, device (B-246 steps).
+- Open: search panel, header buttons and category pills keep the old fallback (no level); device check.
+- Next free (unchanged by this task): T-231, B-251, TESTING T75.
+
+## UPDATE 2026-12-11 - T-229 Zoom inside the focus node (branch claude/t-229-focus-zoom)
+
+- Branch from `claude/wonderful-tesla-y5i03c` (T-225, T-226). Audit B5 done: new `Modifier.focusZoom { s }` (`FocusZoom.kt`) draws the focus zoom without moving the layout and keeps the bring-into-view room (`BringIntoViewModifierNode`, `FocusZoomLogic.zoomedRect`); it replaces the `graphicsLayer` zoom line in 38 components (all 37 script findings plus `BoomerTile`; the two person cards of T-225 / T-226 now use it too). `focus-check.py` second check "ZOOM BEFORE FOCUS NODE" (37 before, 0 after; 2 known open in the player). Register B-247 (markers of B-243, B-244 moved to `focusZoom`), TESTING T72, DESIGN.md section 3 rule, CHANGELOG, audit marked, task file `docs/tasks/T-229-focus-zoom.md`.
+- Checks: `FocusZoomLogicTest` 5/5 (kotlinc 2.0.21); `FocusZoom.kt` compiled against the Compose 1.12.1 class jars (0 errors); syntax check of 20 Kotlin files 0 syntax errors; behaviour-check 634 markers, 0 missing; focus-check 0 findings; ui-check 0 over baseline; protected-check origin/dev no change; english-check no new finding. Not run: Gradle, device (B-247 steps).
+- Open: player buttons `PRoundButton`, `PSkipPill` (protected area, own plan). Merge after T-227, T-228 (doc conflicts expected).
+- Next free after the reserved ones: T-231, B-251, TESTING T75 (unchanged).
+
+## UPDATE 2026-12-11 - T-230 Focus swaps and row memory (branch claude/t-230-focus-swaps-memory)
+
+- From `claude/wonderful-tesla-y5i03c` (T-225, T-226). Subtasks committed one by one: T-230a park the focus during content swaps (B1-B3: settings pages, category folders, content choice folders, Add playlist steps, Downloads episodes, ViewLive bar; new `FocusPark.kt`, `FocusSwapLogic.kt`), T-230b `focusRestorer` on cast / similar rows (B6), T-230c `enterRemembered` on person tabs, Sports Hub tabs, filter pills, header tabs (B7), T-230d own channel lists keyed by channel id (C1), T-230e `focusSoon` in the C2 dialogs, T-230f docs. Register B-244 marker updated, B-248 to B-250, TESTING T73, T74, CHANGELOG, audit marked, task file `docs/tasks/T-230-focus-swaps-memory.md`.
+- Checks: `FocusSwapLogicTest` 8/8 (kotlinc 2.0.21); kotlinc syntax check of every changed file 0 syntax errors; behaviour-check 645/0 missing; focus-check 0; ui-check 0 over baseline; protected-check (origin/dev) no change; english-check only German UI keys. Not run: Gradle, device (B-248 to B-250 steps).
+- Open: player files not touched (protected; player lists and delays not reviewed); "Continue watching" / home rows left unkeyed on purpose (scroll follows the first key); LiveTab keyboard `delay(300)` not in C2. Merge after T-227, T-228, T-229 (doc conflicts expected, trivial).
+- Next free: T-231, B-251, TESTING T75.
+
+## UPDATE 2026-12-11 - T-226 Focus quick fixes A1-A4, B8 (branch claude/wonderful-tesla-y5i03c)
+
+- On top of T-225 (same branch). Done: search people row zoom (A1), Downloads episodes close back to the series button and first episode at once (A2, A3), Back key closes the episodes (B8), "Remove from Recently watched" moves the cursor first (A4). Register B-244, TESTING T69, CHANGELOG, task file `docs/tasks/T-226-focus-quick-fixes.md`, audit marked.
+- Checks: `FocusReturnLogicTest` 5/5 (kotlinc 2.0.21); syntax check 0 errors; behaviour-check 629/0 missing; focus-check 0; ui-check 0 over baseline; protected-check no change; english-check only German UI keys. Not run: Gradle, device.
+- Bigger steps of the audit handed to their own sessions (maintainer request 11 Dec 2026), each branched from this branch, numbers reserved: T-227 (A5, B4: move focus before removing; B-245, T70), T-228 (A6: sidebar Right returns to the last content element; B-246, T71), T-229 (B5: shared zoom helper; B-247, T72), T-230 (B1-B3, B6, B7, C1, C2: no focus gap on content swaps, row and tab memory; B-248 to B-250, T73, T74). Merge order: this branch, then T-227, T-228, T-229, T-230 (expect trivial doc conflicts).
+- Next free after the reserved ones: T-231, B-251, TESTING T75.
+
+## UPDATE 2026-12-11 - T-225 Cursor goes back to the right place (branch claude/wonderful-tesla-y5i03c)
+
+- Branch from `dev` (d87dddd, contains #318 to #328). Maintainer report: cursor lands on the nearest element instead of the chosen one.
+- Done: settings tab bar is a focus group, so its `onEnter` finally runs (B-180 never worked; Settings > View "Cards", Settings > Player "Extra picture"); director chips are remembered ("d:") and restored, the cinema view opens the detail for it (`onRestoreOpen`); `PersonCard` zoom drawn inside the focusable node, so Down no longer jumps to a taller neighbour; cinema view focuses the title card before closing the detail (no sidebar flash). New `FocusReturnLogic.kt` + test, `.claude/scripts/focus-check.py` (dead enter/exit rules), register B-180 updated and B-243, TESTING T67, T68, CHANGELOG, task file `docs/tasks/T-225-focus-return.md`.
+- Checks: `FocusReturnLogicTest` 4/4 (kotlinc 2.0.21); focus-check 0 findings (1 before); kotlinc syntax check of the changed files 0 syntax errors; behaviour-check, ui-check, english-check, protected-check: see commit message. Not run: Gradle, device (B-180, B-243 steps).
+- Whole-app focus review (read only): `docs/quality/focus-audit-2026-12.md`, findings A1-A6 (confirmed in code), B1-B8 (device check), C1-C3.
+- Open (step 2, needs approval): the audit's suggested order (A1-A4 + B8 first). Trailer in the cinema view: separate task (maintainer).
+- Next free: T-226, B-244, TESTING T69.
+## UPDATE 2026-12-11 - T-227d Series TMDB id from Xtream (branch claude/t-227d-series-tmdb-id)
+
+- Branch from the T-227 plan branch. Protected area (IPTV core), minimal change: no series id, `Models.clean`, `Item.mk`, cache version, database or episode change.
+- Done: `XtreamLogic.tmdbOf`, `Series.tmdb`, the series placeholder line carries `tmdb="…"`, `Models.kt` takes the first non-zero value of a series' entries into `Item.tmdb`. Cache (`PlaylistCacheIO` v7) and database (`CatalogWriter`) already store the field; `LazySeries`/`MultiLogic` copy the item. Register B-241, TESTING T65, CHANGELOG, T-227 task file.
+- Checks: `XtreamLogicTest` + new `SeriesTmdbParseTest` + `SeasonMergeParseTest` + `SeriesModLogicTest` 33/33 (kotlinc 2.0.21, pure files, stub for `IdAlias`); behaviour-check, ui-check, protected-check, english-check: see the report. Not run: Gradle, `Round21Test` (needs `LazySeries`), device (B-241 steps).
+- Open: unverified whether every panel sends `tmdb` in `get_series`; the id has no effect until T-227a. Expect trivial doc conflicts with T-227a (B-240/T64) and T-227e (B-242/T66).
+- Next free: B-243, TESTING T67 (unchanged by this task).
+## UPDATE 2026-12-11 - T-227e bare end code removed for the TMDB search (branch claude/t-227e-end-code-search)
+
+- Done: `MatchLogic.searchTitle` (so also `sameTitle` and `pick`) removes a bare upper case language code at the end ("The Godfather DE" -> "The Godfather") when the code is known (`LangTagLogic.isCode`, new accessor, `CODES` unchanged), the title has more than one word and the rest is not all upper case. Word-like codes IT/US/AT/UK/DE/ES: allowed, upper case only. `Models.clean`, `Item.mk`, `detectTagged`, ids, cache format, `MATCH_V` and `Meta.kt` untouched. Register B-242, TESTING T66, CHANGELOG, T-227 task file.
+- Checks: `MatchLogicTest` 12/12 (kotlinc 2.0.21 embedded compiler, stubs for `Kind`); behaviour-check, ui-check, protected-check, english-check: see commit message. Not run: Gradle, device (B-242 steps).
+- Open: titles matched before keep their old result (T-227g / T-226); "Stephen King's IT" is searched without "IT" (known cost). Expect trivial doc conflicts with T-227a (B-240/T64) and T-227d (B-241/T65).
+- Next free: T-228, B-243, TESTING T67.
+## UPDATE 2026-12-11 - T-227a merge by TMDB identity key, memory mode (branch claude/t-227a-merge-by-tmdb-id)
+
+- Branch from the T-227 plan branch. Done: new `TitleKeyLogic.kt` (provider TMDB key, `trustedCachedId` returns 0 until T-227g), `LangMergeLogic` (`grouper`, optional `idKey` in `merge` and `versions`), `LangVersions` (identity key for merge, others, inLang, langsOf; title-key aliases for id-less versions). `Meta.kt`, `Models.clean`, `Item.mk`, ids, cache and database untouched. Register B-240 (B-012 and B-038 pointers extended), TESTING T64, CHANGELOG, T-227 task file.
+- Checks: `TitleKeyLogicTest` + `LangMergeLogicTest` 26/26 (kotlinc 2.0.21, with a one-line `LangTagLogic` stub); `LangVersions.kt` could not be compiled alone (needs `Item`), read only. behaviour-check, ui-check, protected-check, english-check: see commit message. Not run: Gradle, device (B-240 steps).
+- Speed: normKey without regex, group computed once per call; **not measured on a device**.
+- Open: detail page shows other names only with T-227b; database mode T-227f; cached ids T-227g. Other parallel sessions use B-241/T65 (T-227d) and B-242/T66 (T-227e): expect trivial doc conflicts.
+- Next free: B-243, TESTING T67 (after the parallel sessions).
+
+## UPDATE 2026-12-11 - T-227 merge titles under different names: analysis and plan (branch claude/vibrant-ride-7je3ep)
+
+- Request: "Der Pate" and "The Godfather DE" (and series under two names) still show as two cards. Docs only, nothing implemented.
+- Renumbered from T-225 to T-227: T-225 is PR #329 (genre detection finishes), T-226 is PR #332 (rolling cache refresh, plan). Both are dependencies (section 4a of the task file); #329 also uses B-232, which `dev` already has.
+- Done: `docs/tasks/T-227-merge-titles-across-names.md` (what T-099 and T-076 already merge, six causes, merge by TMDB identity key, subtasks T-227a to T-227f, wrong-match options A/B, limits, tests, device steps, questions Q1 to Q5).
+- Key facts: the TMDB merge (T-076) only runs in the category preview and "Top rated"; series get no provider TMDB id; a bare end code ("… DE") is not removed for the TMDB search; `Models.clean` must not change (series ids `s_` + cleaned title).
+- Checks: none (docs only). Not run: Gradle, device.
+- Decided (maintainer delegated, section 7 of the task file): option B (`exact` flag, T-227g after #329), no re-match wave, database mode later. T-227c folded into T-227g.
+- Started in own sessions (Sonnet, medium): T-227a (B-240, T64), T-227d (B-241, T65), T-227e (B-242, T66). Waiting: T-227b (after a), T-227g (after #329 and a), T-227f (after device test).
+- Next free: T-228, B-243, TESTING T67.
+
+## UPDATE 2026-12-11 - T-224m Player V8 and V11 on touch (branch claude/t-224m-player-v8-v11)
+
+- Branch from `origin/dev` (all T-224 PRs #318 to #328 and #330 merged). Protected area (player), scope of the approved T-224h plan (audit V1 to V11). `PlayerScreen.kt` not changed.
+- Done: V8 long press in the player channel list (category favourite, channel favourite / menu, remove a recent chip) via `tapOrHold` with the long OK action (`PlayerLive.kt`); V11 guide on touch without picture hole and preview, header height from `PlayerTouchLogic.guideHeaderDp` (at least five rows where the screen allows, never below the title row), show details only with room (`PlayerGuide.kt`). Register B-239, TESTING T63, CHANGELOG, PLAYER.md, audit V8/V11 marked, T-224h and T-224l task files updated, task file `docs/tasks/T-224m-player-v8-v11.md`.
+- Checks: `PlayerTouchLogicTest` 13/13 (kotlinc 2.0.21); kotlinc parse of the two Compose files: no syntax error; behaviour-check 642 markers, 0 missing (B-234 marker moved to the new `tapOrHold` line); ui-check 0 over baseline; protected-check no change; english-check no German word. Not run: Gradle, device (B-239 steps).
+- Open: the 110 dp estimate for the guide's fixed parts (device check); V12, V14, V16, V18 to V21 and the other items in `docs/tasks/T-224l-rest.md`.
+- Next free: B-243, TESTING T67.
+
+## UPDATE 2026-12-11 - T-224l The rest on touch, T-224 complete (branch claude/t-224l-rest, PR #330)
+
+- Branch from `claude/t-224k-sports` (PR #328): **merge only after #328** (and with it #327 to #322, #319). Expect trivial conflicts in CHANGELOG, register, TESTING, audit file, WORK_STATE and `Lang.kt` with the other open T-224 PRs (this task uses B-238 and T62).
+- Done: archive page tap selects the channel, long press shows a show's description (M22); simple mode PIN overlay takes taps, no preview on touch (B2, B3); Downloads Back closes an opened series on touch (B4); update notes scroll (P9); What's new key hint hidden on touch (P10); Donate links open in the browser on tap, QR text without "scan with the camera" (P11, D8); menu and Home layout editors: touch hint, no miniature (P14); diagnostics box 300 dp (P15). New `RestTouchLogic.kt`, `DictT224l.kt` (4 texts, 16 languages), register B-238, TESTING T62, CHANGELOG, audit marked, task file `docs/tasks/T-224l-rest.md` (with the list "open after T-224a to l" and the merge order).
+- Checks: `RestTouchLogicTest` + `DictT224lTest` 11/11 (kotlinc 2.0.21); syntax read of the changed Kotlin files; behaviour-check 603 markers, 0 missing; ui-check 0 over baseline (2 entries below baseline, not lowered here); protected-check no change; english-check only German UI keys. Not run: Gradle, device (B-238 steps).
+- Open: see `docs/tasks/T-224l-rest.md` (V8, V11 and other player minors, L3, L5, L10, P4 update card, S5, G2 dialogs, G7/P8 keyboard, T6 to T9); native review of `DictT224l.kt`; nothing compiled with Gradle.
+- **T-224 subtasks and PRs:** a #319, b #318, c #320, d #321, e #322, f #323, g #324, h #325, i #326, j #327, k #328, l #330. Merge order: #319, #318, #320, #321, #322, #323, #324, #325, #326, #327, #328, #330 (details in the task file).
+- **Device check due now (D3):** the main flow of `docs/quality/mobile-audit-2026-12.md` section 15, plus the B-227 to B-238 test steps; then repeat steps 2 to 4 on a TV or Fire TV. Nothing was compiled with Gradle, so the first build of the merged result may show compile errors in the Compose files (only syntax was read).
+- Next free: B-239, TESTING T63.
+
+## UPDATE 2026-12-11 - T-224k Sports hub on touch (branch claude/t-224k-sports)
+
+- Branch from `claude/t-224j-settings` (PR #327; #318 to #327 all open, `origin/dev` already contained): **merge only after #327 (and with it #326 to #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (this task uses B-237 and T61).
+- Done: tap on the goal / kick-off alert jumps to the game, touch hint "Tap: to the game" (T1, `DictT224k.kt`, 16 languages); match action row scrolls sideways (T3); news dialog scrolls with "Close" below (T4); `FRow`, "Fix channel" row, hub sport row and table "Close" at least 48 real dp (T5). T2 was already done by T-224a. New `SportTouchLogic.kt`, register B-237, TESTING T61, CHANGELOG, audit marked, task file `docs/tasks/T-224k-sports.md`.
+- Checks: `SportTouchLogicTest` + `DictT224kTest` 7/7 (kotlinc 2.0.21); parse check of the changed Compose files: no syntax error. behaviour-check, ui-check: see commit message. Not run: Gradle, device (B-237 steps).
+- Open: T6 to T9 (minor); native review of `DictT224k.kt`; nothing compiled with Gradle.
+- Next free: B-238, TESTING T62. Next subtask T-224l not started.
+
+## UPDATE 2026-12-11 - T-224j Settings on touch (branch claude/t-224j-settings)
+
+- Branch from `claude/t-224i-search` (PR #326; #318 to #326 all open, `origin/dev` already contained): **merge only after #326 (and with it #325, #324, #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (this task uses B-236 and T60).
+- Done: "Adjust screen" and "Colour keys" hidden on touch (P1, P13; values kept), `PillRow` wraps the long pill rows on touch (P4), download title fills the row (P4), Live view panel controls touch sized (P6), phone search card scrolls (P2), five long-OK / Menu hints with touch wording (P3, `DictT224j.kt`, 16 languages). New `SettingsTouchLogic.kt`, register B-236, TESTING T60, CHANGELOG, audit marked, task file `docs/tasks/T-224j-settings.md`.
+- Checks: `SettingsTouchLogicTest` + `DictT224jTest` 10/10 (kotlinc 2.0.21); syntax read of the changed Compose files: no parse error. behaviour-check, ui-check, english-check, protected-check: see commit message. Not run: Gradle, device (B-236 steps).
+- Open: update card row (P4, `UpdateCard.kt`), sidebar entry of the phone search (H2), native review of `DictT224j.kt`; nothing compiled with Gradle.
+- Next free: B-237, TESTING T61. Next subtasks T-224k, T-224l not started.
+
+## UPDATE 2026-12-11 - T-224i Search on touch (branch claude/t-224i-search)
+
+- Branch from `claude/t-224h-player` (PR #325; #318 to #325 all open, `origin/dev` already contained): **merge only after #325 (and with it #324, #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register and TESTING with the other open T-224 PRs (this task uses B-235 and T59).
+- Done: device keyboard on touch (D9, setting and key unchanged), scrolling left panel, touch sizes (suggestions, chips, links, clear X, hero buttons), long press removes a last search (M18), Back leaves at once (M20), guide search dialog fits the screen with a "Close" pill, "Show all" last-searches dialog fits. New `SearchTouchLogic.kt`, `SearchTouchLogicTest.kt`; no new text. Register B-235, TESTING T59, CHANGELOG, audit marked, task file `docs/tasks/T-224i-search.md`.
+- Checks: `SearchTouchLogicTest` 4/4 (kotlinc 2.0.21); syntax read of the two Compose files: no syntax error. behaviour-check, ui-check: see commit message. Not run: Gradle, device (B-235 steps).
+- Open: guide search hit list may be covered by the device keyboard (unverified); nothing compiled with Gradle.
+- Next free: B-236, TESTING T60. T-224a to T-224i are the main flow; device check by the maintainer follows (D3). Next subtasks T-224j to T-224l not started.
+
+## UPDATE 2026-12-11 - T-224h Player on touch (branch claude/t-224h-player)
+
+- Branch from `claude/t-224g-detail` (PR #324; #318 to #324 all open, `origin/dev` already contained): **merge only after #324 (and with it #323, #322, #319)**. Expect trivial conflicts in CHANGELOG, register and TESTING with the other open T-224 PRs (this task uses B-234 and T58).
+- Protected area (`PlayerScreen.kt`): plan in `docs/tasks/T-224h-player.md`, scope as approved on 11 Dec 2026. Done: live bar buttons "Channel list", "TV guide", "Pause" (V1, V2, V15); gesture key (V3); touch activity keeps bars open (V4); tap on the picture closes panel / list, panels swallow taps, guide close button (V5); panel height in app dp and scrolling panels (V6); "Categories" pill and category tap (V7); guide category tap and window drag (V9, V10); archive tap selection (V13); touch sizes (V17). New `PlayerTouchLogic.kt`, `PlayerTouch.kt`, `PlayerTouchLogicTest.kt`; no new text. Register B-234, TESTING T58, CHANGELOG, PLAYER.md, audit marked.
+- Checks: `PlayerTouchLogicTest` 9/9 (kotlinc 2.0.21); behaviour-check 578 markers, 0 missing; ui-check 0 over baseline; protected-check no change; syntax read of the changed Kotlin files: no parse error. Not run: Gradle, device (B-234 steps).
+- Open: V8, V11, V12, V14, V16, V18 to V21 (reasons in the task file); guide header may be crowded on a phone (close button added); nothing compiled with Gradle.
+- Next free: B-235, TESTING T59. Next subtask: T-224i (search). Not started.
+
+## UPDATE 2026-12-11 - T-224g Detail page and person page on touch (branch claude/t-224g-detail)
+
+- Branch from `claude/t-224f-lists` (PR #323; #318 to #323 all open, `origin/dev` already contained): **merge only after #323 (and with it #322, #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (B-228 to B-232 and T52 to T56 are theirs; this task uses B-233 and T57).
+- Done: no trailer autoplay on touch, the "Trailer" button asks first (M9, D6); button and option rows wrap (`ActionRow`, M10); long press on an episode opens a menu (watched, download) with a touch hint on the first episode (M11); the person page profile column scrolls (M23). New `DetailTouchLogic.kt`, `DictT224g.kt` (1 text, 16 languages), register B-233, TESTING T57, CHANGELOG, audit marked, task file `docs/tasks/T-224g-detail.md`.
+- Checks: `DetailTouchLogicTest` + `DictT224gTest` 10/10 (kotlinc 2.0.21); behaviour-check 562 markers, 0 missing; ui-check 0 over baseline; protected-check no change; english-check lists German UI keys only. Syntax read of the two Compose files: no syntax error. Not run: Gradle, device (B-233 steps).
+- Open: native review of `DictT224g.kt`; the `FlowRow` option rows do not centre the trailing text vertically (cosmetic); M12 to M15 left as in the audit.
+- Next free: B-234, TESTING T58. Next subtask: T-224h (player, own plan and approval first) or T-224i (search). Not started.
+
+## UPDATE 2026-12-11 - T-224f Movies / Series lists on touch (branch claude/t-224f-lists)
+
+- Branch from `claude/t-224e-live-tv` (PR #322; #318 to #322 all still open, `origin/dev` already contained): **merge only after #322 (and with it #319)**. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (B-228 to B-231 and T52 to T55 are theirs; this task uses B-232 and T56).
+- Done: pages of the database list and the Stalker "load more" follow the visible range on touch (M1: `BrowseDbLogic.readRange`, `nearEnd`, `pagesFor(..., lastFocus)`, `BrowsePaged.want(focus, lastVisible)`), year popup grid and scroll (M3), tappable cinema hint with touch wording (M2), category menu by long press without the key-only move, rows 48 real dp (M6), pill row scrolls (M8), Back leaves at once in both screens (M5). New `BrowseTouchLogic.kt`, `DictT224f.kt` (2 texts, 16 languages), register B-232, TESTING T56, CHANGELOG, audit marked, task file `docs/tasks/T-224f-lists.md`.
+- Checks: `BrowseTouchLogicTest` + `DictT224fTest` + `LiveTouchLogicTest` 21/21 (kotlinc 2.0.21; paging functions compiled from a scratch copy of `BrowseDbLogic`). Syntax read of the changed Compose files: no syntax error. Not run: Gradle, device (B-232 steps).
+- Open: M4/M13 sizes (T-224a), M7 accepted; native review of `DictT224f.kt`; the existing `BrowseDbLogicTest` was not compiled here (needs Android classes), CI runs it.
+- Next free: B-233, TESTING T57. Next subtask: T-224g (detail). Not started.
+
+## UPDATE 2026-12-11 - T-224e Live TV on touch (branch claude/t-224e-live-tv)
+
+- Branch from `claude/t-224a-touch-foundation` (PR #319 not merged yet; #318, #320, #321 open): **merge only after #319**. `origin/dev` was already contained. Expect trivial conflicts in CHANGELOG, register, TESTING and `Lang.kt` with the other open T-224 PRs (B-228 to B-230, T52 to T54 are theirs; this task uses B-231 and T55).
+- Done: long press on channel and category rows (L1, L2, L11, G3), no key-only move on touch, own-list header scrolls (L4), device keyboard in the Live search (L6), scrim tap closes the name dialog and the guide picker plus a "Close" button (L7), Back leaves at once (L8); L9 was already done by T-224a. New texts `DictT224e.kt` (3 texts, 16 languages). `LiveTouchLogic.kt`, register B-231, TESTING T55, CHANGELOG, audit marked, task file `docs/tasks/T-224e-live-tv.md`.
+- Checks: `LiveTouchLogicTest` + `DictT224eTest` 12/12 (kotlinc 2.0.21). Not run: Gradle, device (B-231 steps).
+- Open: L3 (kept as D7), L5, L10 (minor); native review of `DictT224e.kt`.
+- Next free: B-232, TESTING T56. Next subtask: T-224f (lists).
+
+## UPDATE 2026-12-11 - T-224d Home, sidebar, header, Back (branch from T-224a)
+
+- Done: calm trailer off on touch (H1, D5), sidebar scrolls and has no phone-search entry on touch (H2), header left group scrolls sideways (M24), "Show all" touch target (M13), row arrow hidden on touch (M14), touch Back path through `HomeTouchLogic.backStep` (G5, H7); H3 to H5 closed by T-224a. Register B-230, TESTING T54, CHANGELOG, audit marked.
+- Branch `claude/t-224d-home-sidebar`, based on `claude/t-224a-touch-foundation` (PR #319): **merge only after #319**. At the time of writing #318, #319, #320 were all still open. #318 and #320 touch the same doc lines (CHANGELOG, register, TESTING): expect a trivial merge conflict there; B-228, B-229, T52, T53 are theirs, this task uses B-230 and T54.
+- Checks: `HomeTouchLogicTest` + `BillboardLogicTest` 27/27 (kotlinc 2.0.21), behaviour-check 0 missing, ui-check 0 over baseline, protected-check and english-check run. Not run: Gradle, device (B-230 steps).
+- Open: sidebar open width still counts the "Phone search" label on touch (harmless, only matters when labels show).
+- Next: T-224e Live TV (L1, L2, L4, L6-L9, L11). Next free: B-231, TESTING T55.
+
+## UPDATE 2026-12-11 - T-224c first start on touch done (branch claude/t-224c-first-start)
+
+- Branch from `claude/t-224a-touch-foundation` (PR #319, not yet in `dev`); the PR into `dev` must be merged after #319 (then merge `origin/dev` into the branch).
+- Done: audit A1-A3, S1-S6 (S5 partly): no extra density on Add playlist, `FlowRow` button rows, Cancel / Back buttons on loading, language step and content choice, scrolling loading column, content-choice header as first grid item on touch, long press on folder tiles. New `FirstStartTouchLogic.kt` (+ test), register B-229 (pointers in B-099, B-100), TESTING T53, CHANGELOG, task file `docs/tasks/T-224c-first-start.md`.
+- Checks: `FirstStartTouchLogicTest` 4/4 (kotlinc 2.0.21); behaviour-check 543/0 missing; ui-check 0 over baseline; protected-check clean; english-check only German UI keys. Not run: Gradle, device (all entries not device tested, D3).
+- Open: S5 touch wording of the folder help text (needs a new Dict file); device check of the header-in-grid search field.
+- Numbers: B-228 / T52 stay with T-224b (PR #318). Next free: T-225, B-230, TESTING T54.
+
+## UPDATE 2026-12-11 - T-224b system bars (audit G2), branch claude/t-224b-system-bars
+
+- Done: `SystemBarsLogic.kt` (pure), `MobilePrefs.applySystemBars` (hide status and navigation bars, transient by swipe, cut-out mode SHORT_EDGES from API 28, decor not fitting system windows), `MainActivity`: called in `onCreate`, `onResume`, `onWindowFocusChanged`; `setContent` wrapped in a box with `windowInsetsPadding(WindowInsets.displayCutout)` on touch only (`App()` untouched, for T-224a). Register B-228, TESTING T52, CHANGELOG, audit G2 marked. B-227 and T51 are T-224a.
+- Checks: `SystemBarsLogicTest` 3/3 (kotlinc 2.0.21). Not run: Gradle compile, device.
+- Open: dialogs (own window) may show the bars while open (unverified); the player's bottom controls were not changed. Device steps in B-228.
+- Next free: T-225, B-229, TESTING T53.
+
+## UPDATE 2026-12-11 - T-224a touch foundation done (branch claude/t-224a-touch-foundation)
+
+- Branch `claude/t-224a-touch-foundation` from `dev` (22866bb) with the T-224 audit branch merged in (no PR for the audit existed).
+- Done: `SizeClassLogic.touchMinAppDp`; `LocalUiFactor`, `isTouch`, `touchMin`, `touchHeight`, `touchTarget` (`Ui.kt`); `tapOrHold` (`Keys.kt`); `App()` provides the factor and the touch target size; shared controls and header/sidebar/tabs sized; long press on Home/Live cards and "Continue watching". API in `docs/DESIGN.md` 4.8. Task file `docs/tasks/T-224a-touch-foundation.md`, register B-227, TESTING T51.
+- Checks: `SizeClassLogicTest` 9/9 (kotlinc 2.0.21); behaviour-check 538 markers, 0 missing; ui-check 0 over baseline; english-check and protected-check clean. Not run: Gradle, device.
+- Numbering: `dev` already used B-220 to B-226 and T50 (T-222), so T-224a took B-227 and T51. Next free: T-225, B-228, TESTING T52.
+- Next: PR into `dev`, then T-224c to T-224l on top. Known side effect until T-224d: taller sidebar entries overflow sooner on a phone (no scroll yet, H2).
+
+## UPDATE 2026-12-11 - T-224 phase 1 done (mobile audit), waiting for approval
+
+- Branch `claude/awesome-heisenberg-ch9w3w`. D3 decided: device check once after the main-flow subtasks.
+- Done: `docs/quality/mobile-audit-2026-12.md` (every screen; global G1-G7, sections per screen group, priority list, subtasks T-224a to T-224l, decisions D4 to D9, device checklist). Read only; five search sweeps, findings checked by the main agent.
+- Key facts: phone draws at uiFactor 0.72, so "48 dp" is about 35 real dp; no inset handling with targetSdk 37; long OK / Menu have no touch path; blockers H1 (Home calm trailer), M1 (database paging follows focus), V1/V2 (player: no channel list / guide by touch), V9 (guide category tap).
+- Checks: none (docs only). Not run: Gradle, device.
+- Maintainer approved the plan, D4 to D9 (as recommended, D8 = tap opens the link) and the player subtask. One session per subtask (Sonnet or Opus, effort at most medium). Order: T-224a first (shared helpers), T-224b in parallel; T-224c to T-224l start after T-224a is merged into `dev`.
+- Next free: T-225, B-220, TESTING T50.
+
+## HANDOFF 2026-12-11 - T-224 phone usability audit (planned, not started)
+
+**Branch:** `claude/awesome-heisenberg-ch9w3w`, from `dev` at 04bf414 (after PR #317). Only docs changed.
+**Maintainer decision:** the phone version is now a target (replaces the T-146 "best effort" rule): the main features must work and every element must be visible and usable by touch. Thorough audit of every screen, TV behaviour unchanged.
+**Next step (new chat):** read `docs/tasks/T-224-phone-usability-audit.md`, D1 (landscape only) and D2 (tablet too) are decided, ask D3, then phase 1 (read-only audit) into `docs/quality/mobile-audit-2026-12.md` with subtasks T-224a ff. Fixes only after approval.
+**Checks:** none run (docs only).
+**Next free:** T-225, B-221, TESTING T50.
+
+
+## UPDATE 2026-12-10 - T-222 review follow-ups (PR #311)
+
+- Done on `claude/player-optimisation`: hint of "Live TV: other quality on stutter" says the better quality returns after a channel switch (15 languages, D14); PiP and split on tier 0 fill their 4-second minimum before the 6 MB limit (`PreviewBufferLogic.secondStreamTimeFirst`, D15); CHANGELOG says "built and unit-tested in CI". Register B-222 and B-226, `docs/PLAYER.md`, translation queue updated.
+- Checks: `PlayerTuningLogicTest` + `PlaybackTuningLogicTest` 16/16 and `DictT222Test` 7/7 with kotlinc 2.0.21; behaviour, protected, ui and english checks see the commit message. Not run: Gradle, device.
+- Next: CI on PR #311, device test (B-222 step 2 on the low-RAM box, B-226), then merge #311 before #312.
+
+## HANDOFF 2026-12-10 - T-222 phase 3 (split `PlayerScreen.kt`) done, pull request into `dev`
+
+- Branch `claude/player-split` from `claude/player-optimisation`; pull request https://github.com/Emrodev/IPVIO-Stream/pull/312 into `dev`, stacked on #311 (merge #311 first).
+- Done: 3.1 `PlayerScreenTypes.kt`, 3.2 `PlayerViewSetup.kt`, 3.3 `PlayerOverlays.kt` (without `ScrubCard`), 3.4 `PlayerStream.kt`, 3.5 `PlayerSettingsPanels.kt` (six panels). Left in place: `ScrubCard` (raw colours, ui-check), 3.6 SPEED/SLEEP/ASPECT (write local state). Details and per-step verification in `docs/tasks/T-222-player-optimisation.md` ("Phase 3 result").
+- Docs: PLAYER.md (file structure), ARCHITECTURE.md, TECH-DEBT.md (line numbers), REFACTORING-PROGRESS.md (U-4 e), CHANGELOG.
+- Checks: per step grep and normalised diff, kotlinc 2.0.21 diagnostics without the Android classpath compared with the base, string literals identical; behaviour-check 533/0 missing; protected-check no change; ui-check 0 over baseline; english-check only moved German UI keys. Not run: Gradle, unit tests in Gradle, device. The split was not compiled.
+- Next: maintainer builds in Android Studio, then the smoke test in the pull request. Next free: T-223, B-227, TESTING T51.
+
+## UPDATE 2026-12-10 - T-222 phase 2 done
+
+- Done: settings "Automatic retries" (`retry_level`), "Live preview on the home screen" (`home_preview`), "Live TV: other quality on stutter" (`live_fallback`) in `ipvio_playback`; retry limits and live source switch in `PlayerScreen.kt`; `DictT222.kt` (10 texts, 15 languages, native review open); reset; register B-224 to B-226; TESTING T50; `docs/PLAYER.md` (new), SETTINGS.md, TRANSLATION-QUEUE, CHANGELOG.
+- Checks: 22 JVM tests with kotlinc 2.0.21; behaviour-check 533/0 missing; protected and ui checks without new findings; english-check lists the new German keys only. Not run: Gradle, device.
+- Next: pull request into `dev`, then phase 3 (split `PlayerScreen.kt`) in a new session. Next free: T-223, B-227, TESTING T51.
+
+## UPDATE 2026-12-10 - T-222 phase 1 done
+
+- Done: F5 retry guard, F2 live chip scope, F1 progress tick, F3 preview buffers per RAM tier (`PlayerTuningLogic.kt`, `PlayerScreen.kt`, `LivePreview.kt`, `DualView.kt`); register B-220 to B-223; TESTING T49; CHANGELOG.
+- Checks: `PlayerTuningLogicTest` 9/9 with kotlinc 2.0.21; behaviour-check 523/0 missing; protected, ui and english checks without new findings. Not run: Gradle, device.
+- Next: phase 2 (settings). Next free: T-223, B-224, TESTING T50.
+
+## UPDATE 2026-12-10 - T-222 player optimisation: plan
+
+- Task file `docs/tasks/T-222-player-optimisation.md` (analysis, findings F1 to F9, phases 1 to 3, settings, decisions D1 to D10). Branch `claude/player-optimisation` from `dev`. Approved in advance by the maintainer (scheduled run).
+- Next: phase 1 (retry guard, live chip scope, progress tick, preview buffers), then phase 2 (settings). Next free: T-223, B-220, TESTING T49.
+
+## UPDATE 2026-12-11 - T-223 translation gaps (14 languages, branch claude/youthful-ritchie-n8uewk)
+
+- Done: `DictT223.kt` (14 column blocks, about 4,500 rows for the gap languages only), `loadT223Texts()` called last in `Lang.kt`, `DictT223Test` (5/5 run with the Gradle-bundled Kotlin 2.0.21 against a compile-only stub of `I18nCore`), CHANGELOG entry, `docs/tasks/T-223-translation-gaps.md`.
+- Checks: behaviour-check 514 markers, 0 missing; protected-check no change. Not run: Gradle, Lang.kt compile, device.
+- Open: native review of the drafts (ar, he, zh, uk first); homographs such as "Film", "Serie", "Trailer", "Sport" left as they are; the device test steps are in the task file.
+- Next free: T-224, B-221, TESTING T50 (T-221 and T-222 are used by open PRs #310 and #316).
 
 ## UPDATE 2026-12-10 - T-218 to T-220 (settings tabs, phone API keys, banner shade)
 
@@ -108,6 +362,7 @@ Branch `claude/awesome-curie-fy6z4q`. Implemented: own end-time overlay (switch,
 ## UPDATE 2026-12-10 - issue #250 follow-up, task T-183
 
 Branch `claude/fix-250-series-continue-watching` (from `dev`), no PR. T-153 fixed the player path; this fixes marking the resume episode as watched by hand, which removed the entry. Files: `ManualWatchedLogic.kt`, `ManualWatchedLogicTest.kt` (7 tests, not run), `Store.kt` (`WatchStore.advance`), `DetailScreen.kt`, B-184, CHANGELOG, `docs/tasks/T-183-manual-watched-offers-next-episode.md`. Not run: Gradle, tests, device. Open: device test of B-146 and B-184.
+
 ## UPDATE 2026-12-10 - T-180 issue #204 analysed (Mi Box update does not complete)
 
 - Done: read-only analysis, task file `docs/tasks/T-180-issue-204-update-does-not-complete-mi-box.md`. No code changed, nothing committed, no PR, issue untouched.
@@ -117,6 +372,7 @@ Branch `claude/fix-250-series-continue-watching` (from `dev`), no PR. T-153 fixe
 ## UPDATE 2026-12-09 (6) - T-168 live preview removed, picked-up row stays in view
 
 - Done: `HomeLive.kt` and its hook removed (maintainer request), B-162 removed from the register; `BlockRow` scrolls the page with a picked-up row. Branch `claude/remove-home-live-follow`. Not run: Gradle, JUnit, device.
+
 ## UPDATE 2026-12-09 (7) - T-178 Archive page
 
 - Done: archive page, menu id 12 (hidden), player entry, tests, docs (register B-175, CHANGELOG, translation queue). Branch `claude/archive-page`. Not run: Gradle, JUnit, device.
@@ -124,6 +380,7 @@ Branch `claude/fix-250-series-continue-watching` (from `dev`), no PR. T-153 fixe
 ## UPDATE 2026-12-09 - T-161 translations done (see `docs/tasks/HANDOFF-TRANSLATION.md`)
 
 T-153 texts translated into 13 languages, T-151 registration moved to `Lang.kt`, `DictT153Test` added. pre-release-check section 2 has no ERROR. Not compiled, tests not run, not device tested. Native review of ar, he, zh open. Details: `docs/tasks/T-161-translations-t151-t153.md`.
+
 ## UPDATE 2026-12-09 (5) - T-164 Customize home live preview
 
 - Done: `HomeLive.kt` (bar with the real home screen behind), entry button on the page, MainActivity hook, register B-162, CHANGELOG, translation queue (1 key), task file. Branch `claude/settings-editors-tabs-grid` (PR 270).
@@ -170,12 +427,15 @@ Branch `claude/issue-231-archive-day-focus` (from `dev`), no PR. `PlayerArchive.
 **Open:** translations of the 4 new texts are in `DictT151.kt` for all 15 languages; native speaker review open (queue D3). `DictT151Test` added. Maintainer: build, run `SportAlertMuteLogicTest`, device test steps in B-144. T-057 stays as it was. Next issue: #250 (Sonnet, medium) per the maintainer; not verified here.
 
 ---
+
 ## UPDATE 2026-12-08 (3) - T-160 phone remote (issue #245) implemented
 
 Branch `claude/issue-245-phone-remote-tabs` (from `dev`). Plan approved by the maintainer, then implemented in one go: three tabs and new look of `/r` (B-150), D-pad and key route `key` (B-151), browsing with posters `browse`/`info` (B-152), colour keys on press and hold, empty at first, set on the phone (Setup > Color keys, with quick channel and category bindings) or in Settings > General > "Color keys" (B-153). Details, file list and checks: `docs/tasks/T-160-phone-remote-tabs-dpad-colour-keys.md`. Not compiled, JVM tests not run, not device tested; the page was rendered in Chromium with test data. Next free IDs: T-161 (T-159 is PR #256), B-154. Next: CI build and the device tests of B-150 to B-153; then a PR into `dev` when the maintainer asks.
+
 ## UPDATE 2026-12-08 (5) - issue #209 analysed (branch `claude/issue-209-black-screen-ion-oom`)
 
 T-157 (`docs/tasks/T-157-issue-209-black-screen-after-background.md`): plan approved and implemented (decoder released after 8 s in the background, `BackgroundReleaseLogic.kt`, observer in `PlayerScreen.kt`, B-147, CHANGELOG). JVM tests 7/7; not built, not device tested. Reporter's answers still open. Next free task ID: T-158.
+
 ## UPDATE 2026-12-08 (3) – issue #250, task T-153
 
 Branch `claude/issue-250-hidden-tv-show` (from `dev`), no PR. Cause found in the code (unverified on a device): in the database mode a series that is not in the in-memory window gets no episode list in the player, so a finished episode deletes the Continue watching entry instead of offering the next one. Fix: `MainActivity.kt` reads the series from `DbMatch.byId` when `SeriesLookupLogic.needsDatabaseLookup` says so. Files: `SeriesLookupLogic.kt`, `SeriesLookupLogicTest.kt` (7 tests, not run), `MainActivity.kt`, B-146, CHANGELOG, `docs/tasks/T-153-series-missing-after-episode.md`. Checks run: behaviour-check (315 markers, 0 missing), protected-check, english-check. Not run: Gradle, unit tests, device. Open: marking an episode watched by hand drops the entry without a next one (not changed). Next free: T-154, B-147. Next issue: #231 (Fire TV, Sonnet, medium).
@@ -269,6 +529,7 @@ Update 2026-12-07 (release 1.5.6 prepared on `claude/gracious-goldberg-l3yqsi`):
 - Loop done in this run: E2, A1, A3, A12, B4, C26 plus checks B1, B3, B10, C10, D5, E8 (see `docs/ui-loop/REPORT.md`). About 60 queue items still `open`, 5 `deferred` (D1, D4, B12, C37 and one more).
 - `run-loop.ps1` changed: no branch switch, no commit; log to `docs/ui-loop/RUN-LOG.md`.
 - Next: continue the open groups in `docs/ui-loop/QUEUE.md`, then the maintainer tests on device (steps in REPORT.md).
+
 ## UPDATE 2026-12-07 (evening) – dev state, PR cleanup, T-140 split (branch `claude/t140-ui-add-playlist`)
 
 **On `dev` (head `9e9376b`, pushed with the maintainer's OK, not compiled, CI result not checked by me):** T-108, T-109a to e, T-139 and the redesign (from `b5598b8`), the Impeccable skill, `PRODUCT.md`, `docs/UI-WORKFLOW.md`, the design review and critique files, and Hebrew as 15th language (PR 229, renumbered T-142 / B-101, with extra Hebrew columns `DictT109He`, `DictHe9`, machine-translated, not reviewed by a native speaker; tests not run). Not on `dev`: the MDBList key (`719be17`) and everything of T-140.
@@ -1346,6 +1607,7 @@ Rules kept: no push to `dev` or `main`, no PR, no comments or closing on GitHub.
 | #221 | plan, decided: option B, default off, no code before player plan approval | `claude/issue-221` | T-168 |
 
 Next IDs: T-169, B-158. Still open from the list: #226, #227, #232, #233, #239, #243, #246, #248, #255 (in this order). #241 and #242 wait for the maintainer's device test. Overlap check before the big test branch: `CHANGELOG.md` and `docs/BEHAVIOUR-REGISTER.md` are touched by every issue branch (conflicts expected there, not in code).
+
 ## UPDATE - issue #241, task T-161 (branch `claude/issue-241` from `dev`)
 
 Option A implemented: `DetailScreen.kt` sets `FocusScrollMode.off` for the embedded detail too. CHANGELOG line, B-139 updated, `docs/tasks/T-161-issue-241-embedded-detail-jitter.md`. Checks: behaviour-check 359 markers, 0 missing; protected-check no change; ui-check no new deviation. Not compiled, not device tested. Next: maintainer device test of B-139 steps; issue stays open until the maintainer confirms.

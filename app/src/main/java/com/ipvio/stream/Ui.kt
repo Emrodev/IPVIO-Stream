@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -49,7 +50,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -184,7 +184,10 @@ object DS {
     /** T-212c: the tone a quick tile uses under the active style: its own hue, or [TileNeutral]. */
     fun tileTone(hue: TileTone): TileTone = if (Look.style.neutralTiles) TileNeutral else hue
 
-    /** T-140: smallest touch target on tablet and phone (48 dp). Not applied on TV, the focus ring marks the target there. */
+    /**
+     * T-140: smallest touch target on tablet and phone (48 dp). Not applied on TV, the focus ring marks the target there.
+     * T-224a: this is 48 *app* dp, about 35 real dp on a phone; for real 48 dp use [touchMin] / [touchHeight] / [touchTarget].
+     */
     val TouchMin = SizeClassLogic.TOUCH_MIN_DP.dp
 
     // Layers above the background (white with opacity)
@@ -237,13 +240,45 @@ fun buttonColors(focused: Boolean, primary: Boolean): ButtonColors =
 
 /**
  * T-140: the device class this screen is drawn for (TV, tablet, phone), see [SizeClassLogic]. Read from the device and the
- * smallest screen width, which does not change when the device is rotated. Nothing uses it yet; screens adopt it one by one.
+ * smallest screen width, which does not change when the device is rotated. Screens adopt it one by one (T-224a: [isTouch],
+ * [touchMin], [tapOrHold]).
  */
 @Composable
 fun currentSizeClass(): SizeClass {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val sw = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp
     return remember(sw) { SizeClassLogic.of(MobilePrefs.isMobile(ctx), sw) }
+}
+
+/**
+ * T-224a: the factor `App()` scales the density with ([ThemeMath.uiFactor]; phone in landscape 0.72). Provided by `App()`;
+ * 1 outside it. Read it through [touchMin], not directly.
+ */
+val LocalUiFactor = androidx.compose.runtime.staticCompositionLocalOf { 1f }
+
+/** T-224a: true on tablet and phone (taps are the main input), false on TV. */
+@Composable
+fun isTouch(): Boolean = SizeClassLogic.isTouch(currentSizeClass())
+
+/**
+ * T-224a: smallest touch target that is 48 *real* dp on screen, in the app dp the UI is laid out in
+ * ([SizeClassLogic.touchMinAppDp]). 0.dp on TV, so a TV layout never changes.
+ */
+@Composable
+fun touchMin(): Dp = SizeClassLogic.touchMinAppDp(currentSizeClass(), LocalUiFactor.current).dp
+
+/** T-224a: [h] on TV; on touch at least [touchMin]. For controls with a fixed height (`Modifier.height(touchHeight(dpx(42)))`). */
+@Composable
+fun touchHeight(h: Dp): Dp = maxOf(h, touchMin())
+
+/**
+ * T-224a: on touch the element is at least [touchMin] wide and high (`defaultMinSize`); on TV the modifier is unchanged.
+ * For controls whose size comes from padding and text. Put it before the padding so the minimum covers the whole control.
+ */
+@Composable
+fun Modifier.touchTarget(): Modifier {
+    val t = touchMin()
+    return if (t == 0.dp) this else this.defaultMinSize(minWidth = t, minHeight = t)
 }
 
 /** T-113: the animation of every focus change (scale, colour): [ThemeMath.FOCUS_MS] ms, ease out, no overshoot. */
@@ -265,12 +300,13 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
     val c = buttonColors(f, primary)
     Box(
         modifier
-            .graphicsLayer { scaleX = s; scaleY = s }
+            .focusZoom { s }
             .clip(shape)
             .background(c.bg)
             .border(DS.Line, c.line, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
+            .touchTarget()   // T-224a
             .padding(horizontal = if (compact) 20.dp else 28.dp, vertical = if (compact) 9.dp else 14.dp),
         contentAlignment = Alignment.Center
     ) { Text(text, color = c.text, fontSize = if (compact) 16.sp else DS.TextLead, fontWeight = FontWeight.SemiBold) }
@@ -294,11 +330,11 @@ fun ListButton(
     val fill = if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay1
     val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
     androidx.compose.foundation.layout.Row(
-        modifier.graphicsLayer { scaleX = sc; scaleY = sc }
+        modifier.focusZoom { sc }
             .clip(shape).background(fill)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
-            .heightIn(min = DS.ButtonHeight)
+            .heightIn(min = touchHeight(DS.ButtonHeight))   // T-224a: 48 real dp on touch
             .padding(horizontal = if (center) 12.dp else 22.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (center) androidx.compose.foundation.layout.Arrangement.Center else androidx.compose.foundation.layout.Arrangement.SpaceBetween
