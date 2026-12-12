@@ -1,3 +1,11 @@
+## UPDATE 2026-12-12 - T-232 Subtitle list: smaller names (issue #223, branch claude/issue-223-subtitle-list)
+
+- Analysis and plan only, no app code changed. Task file `docs/tasks/T-232-issue-223-subtitle-list-size.md`.
+- Download counts from #223 are already in `dev` (commit f672a5e, CHANGELOG 1.5.6), for OpenSubtitles only: SubDL hits have no count (`SubSearchLogic.kt:134`).
+- Still open: smaller release names (17 sp, shared `PPanelRow`, 32 call sites). Maintainer questions Q1 to Q5 in the task file (size, scope, what shrinks, SubDL count field unverified, closing #223). Waiting for answers.
+- Checks: none run (docs only). Not run: Gradle, device.
+- IDs: T-232 used by this task; B-252 and TESTING T76 reserved for the implementation. Next free after them: T-233, B-253, TESTING T77.
+
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 
 - Maintainer approved the protected-area change (player). `PRoundButton` and `PSkipPill` in `PlayerControls.kt` use `focusZoom` instead of a `graphicsLayer` zoom before `clickable`; `PlayerScreen.kt` untouched. `focus-check.py` lost its two `KNOWN_OPEN` entries.
