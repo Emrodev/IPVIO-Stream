@@ -58,6 +58,12 @@ object LangVersions {
     /** Merges the language versions of a list for display (one entry per title, see [LangMergeLogic.merge]). */
     fun merge(list: List<Item>): List<Item> = LangMergeLogic.merge(list, { it.mk }, { it.lang }, pref(), ::idKey)
 
+    /**
+     * T-240 follow-up (12 Dec): like [merge], but one entry per title by [key] (the title key of [TitleYearLogic], normalized
+     * name and year) instead of [Item.mk]. The index of [others], [inLang] and [langsOf] still uses [Item.mk].
+     */
+    fun mergeByTitle(list: List<Item>, key: (Item) -> String): List<Item> = LangMergeLogic.merge(list, key, { it.lang }, pref(), ::idKey)
+
     /** The same title in the other languages (not [i]'s language), one entry per language. */
     fun others(i: Item): List<Item> = versionsOf(i)?.filter { it.lang != i.lang } ?: emptyList()
 
