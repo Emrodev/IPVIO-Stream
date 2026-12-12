@@ -2211,3 +2211,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `SubLangLogic.named(Lang.locale())` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
 - Test steps (**not device tested**): 1. App language English, subtitle language Finnish, second Swedish. 2. Play a movie > Audio & subtitles > search subtitles: Finnish results first, then Swedish, then English. 3. Switch "Search only my subtitle languages" on: only Finnish and Swedish. 4. The app stays in English. 5. Settings reset of the audio and subtitle group clears the second and third language and the switch.
 - Status: not device tested.
+### B-257 Technical info shows the frame rate also when the stream does not announce one (T-239)
+
+- Expected: the player's technical info shows "Video: <codec> <width>×<height> <fps> fps". When the stream announces its frame rate, that number is shown. When it does not (typical live channels), the app measures the shown frames per second and shows it with "≈" in front (e.g. "≈ 50 fps"), rounded to a common rate. While paused, buffering or right after a seek, and during the first seconds, it shows "?".
+- Marker: `FpsMeasure.measure(samples)` in `app/src/main/java/com/ipvio/stream/PlayerTech.kt`
+- Marker: `TechText.fpsOrMeasured(vf.frameRate, measured)` in `app/src/main/java/com/ipvio/stream/PlayerTech.kt`
+- Test steps (**not device tested**): 1. Settings: turn on technical info. 2. Play a live channel: within about 3 s the Video line shows "≈ 25 fps" or "≈ 50 fps" instead of "?". 3. Play a movie that announces its rate: the plain number (e.g. "24 fps") shows, no "≈". 4. Pause: the number falls back to "?" and returns after resuming. 5. Switch channels: no stale number from the previous channel.
+- Status: not device tested.

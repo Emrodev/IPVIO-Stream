@@ -16,6 +16,25 @@ class Round17Test {
         assertTrue(TechText.kbps(4_500_000).startsWith("4"))
     }
 
+    // T-239
+    @Test fun fps_measuredFromRenderedFrames() {
+        assertEquals(50f, FpsMeasure.measure(listOf(0L to 0L, 100L to 2000L)), 0.001f)
+        assertEquals(25f, FpsMeasure.measure(listOf(0L to 0L, 74L to 3000L)), 0.001f)
+        assertEquals(59.94f, FpsMeasure.measure(listOf(0L to 0L, 120L to 2000L)), 0.001f)
+        assertEquals(0f, FpsMeasure.measure(listOf(0L to 0L)), 0f)
+        assertEquals(0f, FpsMeasure.measure(listOf(0L to 0L, 20L to 1000L)), 0f)
+        assertEquals(0f, FpsMeasure.measure(listOf(50L to 0L, 50L to 3000L)), 0f)
+        assertEquals(0f, FpsMeasure.measure(listOf(90L to 0L, 10L to 3000L)), 0f)
+        assertEquals(17f, FpsMeasure.snap(17.2f), 0f)
+    }
+
+    // T-239
+    @Test fun fps_declaredWinsOverMeasured() {
+        assertEquals("24", TechText.fpsOrMeasured(24f, 50f))
+        assertEquals("≈ 50", TechText.fpsOrMeasured(-1f, 50f))
+        assertEquals("?", TechText.fpsOrMeasured(-1f, 0f))
+    }
+
     // T225
     @Test fun update_neuerNurWennHoeher() {
         assertTrue(UpdateLogic.isNewer(1, 2))

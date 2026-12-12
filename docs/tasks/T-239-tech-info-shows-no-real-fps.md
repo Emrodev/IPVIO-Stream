@@ -16,7 +16,7 @@ Observed by the maintainer: the frame rate is always "?", never a number.
 
 ## Changes (proposed, after approval)
 
-- `PlayerTech.kt`: when `vf.frameRate` is not set, show a measured value. Measure from `videoDecoderCounters.renderedOutputBufferCount` over the 1 s refresh (frames shown per second), smoothed over a few samples, and mark it as measured, e.g. "≈ 50 fps (measured)".
+- `PlayerTech.kt`: when `vf.frameRate` is not set, show a measured value. Measure from `videoDecoderCounters.renderedOutputBufferCount` over the 1 s refresh (frames shown per second), smoothed over a few samples, and mark it as measured, e.g. "≈ 50 fps" (the "≈" needs no new dictionary entry).
 - `Round17Logic.kt` (or a new `*Logic.kt` without Android imports): pure function that turns two counter readings and the time span into a frame rate and rounds it to a common rate (23.976, 24, 25, 29.97, 30, 50, 59.94, 60). Returns "?" while there is no valid sample (paused, buffering, seek).
 - Reuse the same measured value for `LiveQuality` only if the maintainer wants it (separate decision, not part of this task).
 
@@ -47,8 +47,8 @@ Observed by the maintainer: the frame rate is always "?", never a number.
 
 ## Test results
 
-- Not reproduced yet. Not run: JUnit, behaviour check, device test.
+- Not reproduced on a device. JVM tests added (`Round17Test`); see report for what ran.
 
 ## Status
 
-planned. Needs maintainer approval before implementation (player area, section 5; new UI text, section 5).
+implemented, approved by the maintainer; awaiting device test.
