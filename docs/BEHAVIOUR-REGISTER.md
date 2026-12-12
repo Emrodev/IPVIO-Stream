@@ -2218,3 +2218,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `TechText.fpsOrMeasured(vf.frameRate, measured)` in `app/src/main/java/com/ipvio/stream/PlayerTech.kt`
 - Test steps (**not device tested**): 1. Settings: turn on technical info. 2. Play a live channel: within about 3 s the Video line shows "≈ 25 fps" or "≈ 50 fps" instead of "?". 3. Play a movie that announces its rate: the plain number (e.g. "24 fps") shows, no "≈". 4. Pause: the number falls back to "?" and returns after resuming. 5. Switch channels: no stale number from the previous channel.
 - Status: not device tested.
+
+### B-258 A provider movie category lists each of its titles once, also when another category has the title (T-240, issue #220)
+
+- Expected: Movies > Categories > a provider category (e.g. "4K") shows every title it holds, once per title (versions in HD and 4K and the same title in several languages count as one). A title that is also in an earlier category appears in both categories. The count in the category row equals the number of titles listed. Settings > Show and hide categories is unchanged (it counts raw entries). "All movies", Top rated and the home rows by genre keep one card per title across the playlist. Home rows by provider category are unchanged.
+- Marker: `CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group })` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `fun <T> firstPerKeyInGroup(list: List<T>, group: (T) -> String, key: (T) -> String): List<T> {` in `app/src/main/java/com/ipvio/stream/CategoryTitlesLogic.kt`
+- Test steps (**not device tested**, Phone and Fire TV): 1. Note the count of "4K" in Settings > Genres & categories > Show and hide categories > Movies. 2. Movies > Categories > "4K": the list has no title twice; titles that also sit in another category appear there too; the row count equals the number of titles listed. 3. Open one of those titles from both categories: the detail page and the source choice work. 4. Movies > All movies and the home rows: one card per title, as before. 5. Series > Categories: unchanged.
+- Status: not device tested. JVM test `CategoryTitlesLogicTest` 6/6 with kotlinc 2.0.21 (the function itself). The database mode (large playlists) is not changed yet (T-240 follow-up).

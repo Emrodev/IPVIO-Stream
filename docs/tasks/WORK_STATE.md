@@ -1,10 +1,11 @@
 ## UPDATE 2026-12-12 - T-240 4K category count, issue #220 (branch claude/issue-220-4k-count, from dev 1ff60c7)
 
-- Analysis done, plan waiting for approval (CLAUDE.md section 6: the change alters what users see). Task file `docs/tasks/T-240-4k-category-count.md`.
+- Maintainer (12 Dec): the same title must appear at most once per list. Implemented in memory (option A): `movieP` in `HomeScreen.kt` uses `CategoryTitlesLogic.firstPerKeyInGroup`, home rows keep the old rule (`movieGlobalP`). B-258 added. Task file `docs/tasks/T-240-4k-category-count.md`.
+- Open: database mode (large playlists, `BrowseDbLogic.kt` `dup` flag and `cardCounts`) still uses the whole-playlist rule. Separate task in a new session (option B).
 - Cause: the movie list keeps one entry per title and language over the whole playlist (`PlaylistLogic.firstPerKey` in `HomeScreen.kt`, also the `dup` flag of the database in `BrowseDbLogic.kt`). A title that is in an earlier category is counted only there, so "4K" shows 65 where Settings counts 619 raw entries. The 619 is the number the reporter expects.
-- Done: `CategoryTitlesLogic.kt` (pure, not used yet) and `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2). TESTING T81, CHANGELOG line. No behaviour change, no register entry yet (it is written with the approved change).
-- Open: maintainer decisions Q1 to Q4 in the task file. Device check and Gradle not run.
-- Next free: T-241, B-259, TESTING T82 (B-258 reserved for T-240). Note: the "Next free" line above, T-238 / B-256 / T79, was already stale on `dev`: T-238 and T-239 exist.
+- Done: `CategoryTitlesLogic.kt` (pure, not used yet) and `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2). TESTING T81, CHANGELOG line. Register B-258 with the change.
+- Checks: `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2); `HomeScreen.kt` syntax read with kotlinc (no parse error; Android classes not on the classpath, so no type check); behaviour-check 729 markers, 0 missing; english-check and protected-check against origin/dev clean. Not run: Gradle, device.
+- Next free: T-241, B-259, TESTING T82. Note: the "Next free" line above, T-238 / B-256 / T79, was already stale on `dev`: T-238 and T-239 exist.
 
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
 
