@@ -1,3 +1,10 @@
+## UPDATE 2026-12-12 - T-233 Genre detection finishes, taken over from PR #329 (branch claude/t-233-genre-detection-finishes)
+
+- PR #329 (fork `frod73`, "T-225", B-232, TESTING T51) taken over on a branch from `dev` at the maintainer's request: both commits cherry-picked with their author, doc conflicts resolved (both sides kept), IDs renumbered because `dev` already uses T-225, T-226, B-232 and T51: now T-233, B-253, TESTING T77; the planned follow-up "expiry by release year" has no ID yet. Code unchanged apart from the ID in comments. Task file `docs/tasks/T-233-genre-detection-finishes.md`.
+- Checks: `ClassifierLogicTest` 7/7 (kotlin-compiler-embeddable 2.0.21); syntax check of `Meta.kt`, `Store.kt`, `MetaBadge.kt`, `ClassifierLogic.kt` 0 syntax errors; behaviour-check 714 markers, 0 missing; english-check only the translation key "Genres werden erkannt"; protected-check no change; ui-check 0 over baseline. Contributor reports a local Gradle run (1533 tests) and a device run on the original branch. Not run here: Gradle, device.
+- PR #316 (EuroLeague / EuroCup feed, fork `kallle4420`) stays open: the maintainer has asked InCrowdSports for permission to use the feed. When it goes ahead it needs new IDs (T-222, B-221, T50 and `DictT222.kt` are taken in `dev`), leagues off by default and the Sports Hub consent text naming the new source.
+- Next free: T-234, B-254, TESTING T78.
+
 ## UPDATE 2026-12-12 - T-232 Sports Hub ANR with a 220k playlist (branch claude/t-232-sport-anr)
 
 - Branch from `dev`. Root cause confirmed: `SportWatch.sportChannels()` filtered all 56,590 live channels (two regexes each) inside `synchronized(this)` on the UI thread (hub game rows, Watch live, alert OK key), or waited for `prewarm()` holding the same lock. Fix: new `SigOnce` (`SportWatchLogic.kt`), filter once per list on `Dispatchers.Default`, UI gets null until ready, `resolve()` then skips channel-name hits without caching and reads `sportReady`; `ChannelPicker` uses the ready list; `SportAlertHost` remember key. Matching rules untouched. Home `ChannelNowCard` ANR: no heavy work found in code, most likely GC pressure (unverified, not changed).
