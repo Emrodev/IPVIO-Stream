@@ -101,3 +101,18 @@ Gradle (no Gradle here), Android lint, the Android compile of the changed files,
 - **Same title, different years:** the merge key contains the year (`Item.mk`). If a provider gives one title two different years in one category, it stays twice, as it does in "All movies" today. Not verified on a real playlist.
 - Q2 (option B for database mode) is open. Q1 is covered by the maintainer's request for the change. Q3 and Q4 are implemented as recommended (Auto genres global, Settings raw counts); the maintainer has not confirmed them yet.
 - Whether the reporter's playlist gives 619 distinct titles in 4K (ask for: playlist type, device, category name, and a count of distinct titles per category).
+
+## Follow-up 12 Dec: "All movies" must also show each title once
+
+**Maintainer decision:** a title is the same title when its normalized name and its year are the same. An entry without a year counts as the same title as that title's entry with a year. Remakes with two known, different years stay separate.
+
+**Found in the code (not yet changed):**
+- "All movies" (`HomeScreen.kt`, `movies = LangVersions.merge(...)`) merges by `Item.mk` = kind + lowercased title + year. The same title with another or a missing year therefore appears twice. `LangMergeLogic.grouper` only normalizes dashes and spaces.
+- The database mode has the same key (`merge_key`, `BrowseDbLogic` `MergePass`).
+- `LangVersions` is also the index of the language versions on the detail page (`versionsOf`, `others`, `inLang`). Changing its key changes which languages a title offers. That is why this needs its own careful step.
+
+**Scope for the next session:**
+1. Pure key function: normalized title + resolved year (an entry without year joins the only known year of its title; with several known years it stays on its own). Test in `CategoryTitlesLogicTest` or a new `TitleYearLogicTest`.
+2. Use it for the merge key of the movie lists (in memory first), keeping one entry per language inside each title, so detail-page language versions still work.
+3. Database mode: same key in `merge_key` or at query time; this needs approval because it touches the stored format.
+4. Device test: "All movies" and a provider category: search for the same title with a year and without a year; no title twice; remakes with different years both present; detail page language switch still works.
