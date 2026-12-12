@@ -35,6 +35,31 @@ They should be merged.
    `merge_key` column (title + year) and the `dup`/`mkid` flags written when the playlist is stored. The TMDB id of the
    provider is in the `tmdb` column; the cached TMDB ids are not in the database.
 
+## 2a. Findings in a sample playlist (maintainer's M3U, 11 Dec 2026)
+
+Anonymised; the file is not in the repository. An M3U export of an XUI panel: 5,469 live channels, 13,191 movie entries
+(10,198 distinct names), 136,713 episode lines of 3,906 series, German categories only. Attributes: `tvg-name`, `tvg-logo`,
+`group-title`, some `tvg-id`, `timeshift`. **No TMDB id**, so in M3U mode only the metadata matching (TMDB key) can merge
+different names. The same panel through the Xtream login sends `tmdb` for movies (T-076), and maybe for series (T-227d).
+
+- The "Der Pate" / "The Godfather DE" pattern does **not** occur in this list: every title is German ("Der Pate (1972)",
+  no English copy). That pair must come from another playlist or another login (unverified, asked the maintainer).
+- Movies: copies under the **same** name (genre category + "Ultra HD" + a collection + "Alle Filme (2026)") are already one
+  card on Home (`firstPerKey` by `mk` + language) and are offered as sources. 114 names differ only in the year: all
+  checked ones are remakes ("Aladdin (1992)" / "(2019)") and must stay apart (the year in `mk` does that).
+- **Name rules are not safe:** 26 movie pairs and about 70 series pairs have the form "Name" / "Name - Subtitle" with the
+  same or a neighbouring year, and almost all are different works ("Smile (2021)" / "Smile - Siehst du es auch? (2022)",
+  "Dexter" / "Dexter: New Blood", "Charmed" / "Charmed - Zauberhafte Hexen"). Only one is the same show ("Darkwing Duck" /
+  "Darkwing Duck - Der Schrecken der Bösewichte", 86 episodes each). This confirms: merge different names only by TMDB id,
+  never by a name rule.
+- Series spelling variants: "Avatar - Der Herr der Elemente" and "Avatar – Der Herr der Elemente" (hyphen against en
+  dash) have different `mk`, so two cards. "One Piece" / "ONE PIECE" already share `mk` (lower case). Added to T-227a: the
+  `mk` fallback of the identity key treats the dash variants as the same (merge key only, not ids).
+- 20 series exist twice, in "Serien" and "Serien - UHD" (HD and UHD copies, e.g. "Stranger Things" 84 lines = 2 × 42).
+  In M3U mode the parser joins them into one series. **Through the Xtream login** each is a separate provider series in
+  another category, so T-067 splits them into two series with the same name and language, and `LangMergeLogic.merge`
+  keeps both: two cards on Home. The provider series TMDB id (T-227d) merges them through T-227a; without it they stay two.
+
 ## 3. Goal
 
 A movie or series that the provider lists under different names is one card wherever T-099 already merges languages
@@ -147,7 +172,7 @@ The maintainer asked the assistant to decide and to run each subtask in its own 
 
 | ID | Content | Depends on | Register / TESTING |
 |---|---|---|---|
-| T-227a | Identity key and merge in memory mode (`TitleKeyLogic`, `LangMergeLogic`, `LangVersions`). Merges by the **provider** TMDB id only; the cached id goes through one function `trustedCachedId(...)` that returns 0 until T-227g. | – | B-240, T64 |
+| T-227a (**done**, 11 Dec 2026) | Identity key and merge in memory mode (`TitleKeyLogic`, `LangMergeLogic`, `LangVersions`). Merges by the **provider** TMDB id only; the cached id goes through one function `trustedCachedId(...)` that returns 0 until T-227g. | – | B-240, T64 |
 | T-227d | Series TMDB id from Xtream `get_series` | – | B-241, T65 |
 | T-227e | Bare end code removed for the TMDB search only (`MatchLogic.searchTitle`) | – | B-242, T66 |
 | T-227b | Detail page lists versions under another name | T-227a merged | next free then |
@@ -163,3 +188,7 @@ expects trivial conflicts in CHANGELOG, register, TESTING and WORK_STATE with th
 **T-227d done (11 Dec 2026, branch claude/t-227d-series-tmdb-id, B-241, T65, not device tested):** `XtreamLogic.Series.tmdb` (new `tmdbOf`), written on the placeholder line, read in `Models.kt` into `SeriesAcc.tmdb` (first non-zero) and `Item.tmdb`. No cache or database change: `PlaylistCacheIO` (version 7) and `CatalogWriter` already store `Item.tmdb`; `LazySeries` and `MultiLogic` use `copy`. Not verified: whether every panel sends `tmdb` in `get_series`.
 
 Analysis, plan and decisions written. T-227a, T-227d and T-227e started in their own sessions (11 Dec 2026). b, g, f wait for their dependencies. No checks run here (docs only).
+
+**T-227a done** (branch `claude/t-227a-merge-by-tmdb-id`): `TitleKeyLogic.kt` (provider key, `trustedCachedId` = 0), `LangMergeLogic.merge` / `versions` take an optional `idKey` and a `grouper` (an id-less title joins the group of a sibling with the same `mk` that has an id), `LangVersions` uses the identity key for `merge`, `others`, `inLang`, `langsOf`. Call sites unchanged. Tests: `TitleKeyLogicTest`, `LangMergeLogicTest` 26/26 with kotlinc 2.0.21. Not run: Gradle, device (B-240). Known limit: two different series without ids and the same name, one of whose language versions has an id, are grouped with that id.
+
+Speed (T-227a review): `normKey` is one pass without regex and returns the same String when nothing changes; the group of each entry is computed once per `merge` / `versions` / `LangVersions.build` call (arrays by list index). **Speed was not measured on a device** (Fire TV, 60,000+ titles): please check Home loading time.
