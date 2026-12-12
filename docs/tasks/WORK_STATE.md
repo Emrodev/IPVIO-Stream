@@ -1,3 +1,11 @@
+## UPDATE 2026-12-12 - T-240 issue #309 Stalker live channels (branch claude/issue-309-stalker-live) - analysis and plan only
+
+- Issue #309: Stalker live channels fail (connection failed, HTTP 401), movies and series play. Task file `docs/tasks/T-240-issue-309-stalker-live.md`. No app code changed, no PR, no GitHub comment.
+- Finding: T-235 (#353, merged into `dev`, not in v1.5.7) picks the stream User-Agent by the **host of the stream address**. For Stalker the matching host is the portal host, but `create_link` usually returns another host, so the stream gets the VLC value, not the MAG value. The `mac` cookie and the session token are never sent to the stream host. A reconnect reuses the short-lived address. All three are **unverified**.
+- The PlaylistStore note ("Chrome value instead of `uaFor`") concerns Xtream only and is not related to #309.
+- Plan in the task file (step 1: register hosts of resolved Stalker addresses as Stalker hosts in `PlayerUaLogic`; step 2: cookie; step 3: re-resolve on 401). Needs the maintainer's approval (player and IPTV core, CLAUDE.md sections 5 and 6) and the reporter's answers (box model, other app, 1.5.7 Diagnostics).
+- Not run: Gradle, device. Next free: T-241, B-258, TESTING T81 (B-258 reserved for step 1).
+
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
 
 - Merged into `dev`: #353 (T-235), #352 (T-236), #348 (renumbered to T-237, B-255, TESTING T78 because T-232 and B-252 were taken).
