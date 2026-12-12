@@ -244,7 +244,9 @@ object Xmltv {
                     return@launch
                 }
             } else if (use == EpgCacheLogic.Use.ONLY_CACHE) return@launch
-            if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
+            // the first load after the start also waits until the home screen shows the list (at most 30 s more):
+            // parsing the guide for tens of thousands of channels competed with building the home screen
+            if (delayMs > 0) { kotlinx.coroutines.delay(delayMs); StartupGate.awaitHome(30_000) }
             // T-096: with a stored guide on screen the download waits for a moment without keys (the XML parse is the
             // heaviest CPU work after the start). Without a guide, or with "Reload", it starts at once.
             if (!force && progs.isNotEmpty()) Calm.await()

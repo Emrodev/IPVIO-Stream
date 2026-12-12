@@ -135,7 +135,9 @@ private class HomeData(
     val topM: List<Item>, val topS: List<Item>, val byId: Map<String, Item>, val trendItems: List<Item>,
     val genresOk: Boolean,
     /** Movies/series for the home rows: without adult titles when Parental control > "never on the home pages" is on. */
-    val rowMovies: List<Item> = movies, val rowSeries: List<Item> = series
+    val rowMovies: List<Item> = movies, val rowSeries: List<Item> = series,
+    /** the "Recently added" rows, computed here in the background (on the main thread they caused an ANR). */
+    val newM: List<Item> = emptyList(), val newS: List<Item> = emptyList()
 )
 
 private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null): HomeData {
@@ -166,7 +168,9 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     return HomeData(
         live, movies, series, providerGroups(live), movieP, seriesP,
         if (ipvio) ipvioGroups(rm) else rowMP, if (ipvio) ipvioGroups(rs) else rowSP,
-        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs
+        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs,
+        // #125: same order as the full "Recently added" page (RecentSortLogic.newestFirst)
+        RecentSortLogic.newestN(rm, NEW_ROW) { it.added }, RecentSortLogic.newestN(rs, NEW_ROW) { it.added }
     )
 }
 
@@ -240,7 +244,7 @@ private fun keepLiveLists(d: HomeData, prev: HomeData?): HomeData {
     val liveP = if (d.liveP.size == prev.liveP.size && d.liveP.keys.zip(prev.liveP.keys).all { (a, b) -> a == b } &&
         d.liveP.all { (k, l) -> sameItems(l, prev.liveP[k]) }) prev.liveP else d.liveP
     if (live === d.live && liveP === d.liveP) return d
-    return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId, d.trendItems, d.genresOk, d.rowMovies, d.rowSeries)
+    return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId, d.trendItems, d.genresOk, d.rowMovies, d.rowSeries, d.newM, d.newS)
 }
 
 private fun sameItems(a: List<Item>, b: List<Item>?): Boolean {
@@ -259,6 +263,9 @@ private object AreaCache {
     }
 }
 
+/** home data builds run one at a time (see HomeScreen). */
+private object HomeBuild { val lock = kotlinx.coroutines.sync.Mutex() }
+
 /** Last result: when returning to the home screen (e.g. from the detail page) nothing has to be recomputed. */
 private object HomeCache {
     private var all: List<Item>? = null
@@ -274,7 +281,15 @@ private object HomeCache {
 
     @Synchronized fun put(all: List<Item>, order: Map<String, Int>, want: Boolean, ver: Int, trend: Set<String>, noAdult: Boolean, d: HomeData) {
         this.all = all; this.order = order; this.want = want; this.ver = ver; this.trend = trend; this.noAdult = noAdult; data = d
+        done++
     }
+
+    /** raised by every finished build. The home screen reads it, so a build that lands is shown at once. */
+    var done by mutableIntStateOf(0)
+        private set
+
+    /** newest finished build for exactly this list, whatever the other inputs were. [seen] = [done], read by the caller. */
+    @Synchronized fun lastFor(all: List<Item>, @Suppress("UNUSED_PARAMETER") seen: Int): HomeData? = if (all === this.all) data else null
 
     /** For the wait after a change: better show the previous state than an empty skeleton. */
     @Synchronized fun last(): HomeData? = data
@@ -290,6 +305,9 @@ private val EMPTY_HOME = HomeData(
     emptyList(), emptyList(), emptyList(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(),
     emptyList(), emptyList(), emptyMap(), emptyList(), false
 )
+
+/** Titles in each "Recently added" home row. */
+private const val NEW_ROW = 40
 
 // T-073: one entry per TMDB title (the best-rated copy), so the same film from several provider entries shows once
 private fun topRated(list: List<Item>): List<Item> {
@@ -341,15 +359,29 @@ fun HomeScreen(
     // Private categories (T-028) change the rows too: their version is part of the cache key
     val verP = ver * 1000 + PrivateCats.version
     val cached = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
-    // When inputs change, the previous state stays visible until the new result (produceState keeps the value)
+    // When inputs change, the previous state stays visible until the new result (produceState keeps the value).
+    // one build at a time. A newer one (the trending titles arrive a few seconds after the list) waits for the
+    // running one instead of running beside it, and every finished build is kept in HomeCache even when newer inputs
+    // arrived meanwhile, so it shows at once. Before, it was dropped and the screen waited for the second build as well.
     val dataState = produceState(cached, all, order, wantIpvio, verP, trend, noAdult) {
-        value = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
-            ?: withContext(Dispatchers.Default) { keepLiveLists(buildHome(all, wantIpvio, trend, noAdult, PlaylistStore.dbVodTotal), HomeCache.last()) }.also { HomeCache.put(all, order, wantIpvio, verP, trend, noAdult, it) }
+        value = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult) ?: withContext(Dispatchers.Default) {
+            HomeBuild.lock.lock()
+            try {
+                HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
+                    ?: keepLiveLists(buildHome(all, wantIpvio, trend, noAdult, PlaylistStore.dbVodTotal), HomeCache.last()).also { HomeCache.put(all, order, wantIpvio, verP, trend, noAdult, it) }
+            } finally {
+                HomeBuild.lock.unlock()
+            }
+        }
     }
-    // While recomputing: show the previous state, the loading skeleton only the very first time
+    // While recomputing: show the previous state, the loading skeleton only the very first time.
+    // never the result built for the empty list once the list is there (it showed "0 channels" and "no movies or
+    // series" for the whole build); the newest finished build of this list first ([HomeCache.done] recomposes on one).
     val prev = HomeCache.last()
-    val data = dataState.value ?: prev?.takeIf { it.byId.isNotEmpty() && all.isNotEmpty() } ?: EMPTY_HOME
-    val computing = dataState.value == null && prev == null && all.isNotEmpty()
+    val shown = HomeShowLogic.pick(all.isEmpty(), HomeCache.lastFor(all, HomeCache.done), dataState.value, prev) { it.byId.isEmpty() }
+    val data = shown ?: EMPTY_HOME
+    val computing = shown == null && all.isNotEmpty()
+    LaunchedEffect(data.byId.isNotEmpty()) { if (data.byId.isNotEmpty()) StartupGate.homeShown() }
     val live = data.live
     val movies = data.movies
     val series = data.series
@@ -387,8 +419,8 @@ fun HomeScreen(
     val rowMovies = data.rowMovies
     val rowSeries = data.rowSeries
     // Row lists that were built anew inside the rows on every recomposition
-    val newMovies = remember(rowMovies) { RecentSortLogic.newestN(rowMovies, 40) { it.added } }   // #125: same order as the "Neu hinzugefügt" page
-    val newSeries = remember(rowSeries) { RecentSortLogic.newestN(rowSeries, 40) { it.added } }
+    val newMovies = data.newM   // #125: same order as the "Neu hinzugefügt" page
+    val newSeries = data.newS   // built with the home data in the background
     // Movies and series in "Recently watched"; live channels get their own row ("histlive")
     val histVod = remember(histHome) { histHome.filter { it.kind != Kind.LIVE } }
     val histTop = remember(histVod) { histVod.take(30) }

@@ -25,16 +25,33 @@ object LiveGenre {
     fun matches(g: Genre, i: Item): Boolean =
         if (g.re == null) SportLogic.isSportChannel(i) else g.re.containsMatchIn(i.group) || g.re.containsMatchIn(i.title)
 
-    /** Channels per genre; empty genres are missing. */
-    fun split(live: List<Item>): LinkedHashMap<String, List<Item>> {
-        // The same list is asked again and again (every recomposition, every tab): remember the last result
-        synchronized(this) { last.firstOrNull { it.first === live }?.let { return it.second } }
-        val r = compute(live)
-        // Three results: a filtered source in Live TV no longer evicts the prepared result of all channels
-        synchronized(this) { last.add(0, live to r); while (last.size > 3) last.removeAt(last.size - 1) }
-        return r
-    }
+    /** Channels per genre; always computed off the UI thread. Concurrent callers share the cached result. */
+    suspend fun split(live: List<Item>): LinkedHashMap<String, List<Item>> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val ready = cached(live)
+            if (ready != null) {
+                ready
+            } else {
+                splitMutex.lock()
+                try {
+                    cached(live) ?: compute(live).also { result ->
+                        // Three results: a filtered source in Live TV no longer evicts the prepared result of all channels
+                        synchronized(this@LiveGenre) {
+                            last.add(0, live to result)
+                            while (last.size > 3) last.removeAt(last.size - 1)
+                        }
+                    }
+                } finally {
+                    splitMutex.unlock()
+                }
+            }
+        }
 
+    /** Quick identity lookup for Compose's initial value; never performs genre matching. */
+    fun cached(live: List<Item>): LinkedHashMap<String, List<Item>>? =
+        synchronized(this) { last.firstOrNull { it.first === live }?.second }
+
+    private val splitMutex = kotlinx.coroutines.sync.Mutex()
     private val last = ArrayList<Pair<List<Item>, LinkedHashMap<String, List<Item>>>>()
 
     private fun compute(live: List<Item>): LinkedHashMap<String, List<Item>> {

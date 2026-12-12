@@ -346,6 +346,8 @@ private fun AppContent() {
         // T-070: "Weak device" builds the index only when the search opens (saves memory); low memory in "Automatic": later
         val perf = DevicePerf.profile
         if (perf.searchOnDemand) return@LaunchedEffect
+        // after the home screen first showed the list (at most 20 s): the index of all titles competed with its build
+        StartupGate.awaitHome(20_000)
         delay(perf.searchDelayMs)   // T-069: the home rows and the first scrolling get the CPU first
         awaitListIdle()   // T-093: a running refresh brings a new list (and a new index) anyway
         Calm.await()   // T-096: not while the viewer presses keys
@@ -415,7 +417,8 @@ private fun AppContent() {
     // T-096: and only in a moment without keys (the detection itself also pauses while keys are pressed)
     LaunchedEffect(all) { kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); Calm.await(); if (!DemoMode.active) Classifier.restart(ctx, all) }
     // T-099: language versions of every title (detail page and language filter reach the versions that lists leave out)
-    LaunchedEffect(all) { if (all.isNotEmpty()) withContext(BgWork.io) { runCatching { LangVersions.build(all) } } }
+    // after the first home screen (at most 20 s): this index of all titles is not needed for the first screen
+    LaunchedEffect(all) { if (all.isNotEmpty()) { StartupGate.awaitHome(20_000); withContext(BgWork.io) { runCatching { LangVersions.build(all) } } } }
     // Private categories (T-028): ids of their titles, so history and resume can skip them
     LaunchedEffect(all) { PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
     // T-069: lists kept for the next screen visit belong to one playlist; a new list must not keep the old titles in memory.
@@ -423,6 +426,7 @@ private fun AppContent() {
     LaunchedEffect(all) {
         ScreenCaches.clear()
         if (all.isEmpty()) return@LaunchedEffect
+        StartupGate.awaitHome(20_000)   // after the first home screen (at most 20 s), so its build gets the CPU first
         delay(StartupLogic.SOURCES_INDEX_DELAY_MS)
         awaitListIdle()   // T-093
         Calm.await()   // T-096

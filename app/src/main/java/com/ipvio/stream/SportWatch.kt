@@ -99,11 +99,21 @@ object SportWatch {
     private var sportList: List<Item> = emptyList()
     private fun sportChannels(live: List<Item>): List<Item> {
         val sig = System.identityHashCode(live) * 31 + live.size
-        synchronized(this) {
-            if (sig != sportSig) { sportList = live.filter { SportLogic.isSportChannel(it) }; sportSig = sig }
-            return sportList
-        }
+        synchronized(this) { if (sig == sportSig) return sportList }
+        // filtered outside the lock, so a main-thread caller never waits for a background filter of all channels
+        val l = live.filter { SportLogic.isSportChannel(it) }
+        synchronized(this) { sportList = l; sportSig = sig }
+        return l
     }
+
+    /** The sports channels of [live] when they were already filtered for this list, else null. Never filters (main thread safe). */
+    fun sportChannelsIfReady(live: List<Item>): List<Item>? {
+        val sig = System.identityHashCode(live) * 31 + live.size
+        synchronized(this) { return if (sig == sportSig) sportList else null }
+    }
+
+    /** Sports channels of [live]. Matches every channel against a large pattern: call it off the main thread. */
+    fun sportChannelsOf(live: List<Item>): List<Item> = sportChannels(live)
 
     /** Prepares the list of sports channels in the background (otherwise the first opening of the hub filters all channels on the main thread). */
     fun prewarm(live: List<Item>) { sportChannels(live) }
@@ -184,7 +194,7 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
 /** Choose a channel by hand (sports channels first, all channels if the playlist has none). */
 @Composable
 internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> Unit, onPick: (String) -> Unit) {
-    val pool = remember(live) { live.filter { SportLogic.isSportChannel(it) }.ifEmpty { live } }
+    val pool = remember(live) { (SportWatch.sportChannelsIfReady(live) ?: live.filter { SportLogic.isSportChannel(it) }).ifEmpty { live } }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     Dialog(onDismissRequest = onClose) {
