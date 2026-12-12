@@ -1,6 +1,6 @@
 # T-240 – 4K movie category shows fewer titles than Settings (issue #220)
 
-**Status:** analysis and plan done. Waiting for the maintainer's approval (CLAUDE.md section 6: the change alters what users see). No app behaviour changed yet.
+**Status:** in-memory path implemented (`HomeScreen.kt`, B-258, device test pending). Database mode (large playlists) not changed: follow-up, see Open questions. Implemented: option A (in-memory path, in `HomeScreen.kt`) with the rule "the same title appears at most once per list". Option B (database mode) and Q3/Q4 as recommended (kept as they are) are not yet confirmed by the maintainer.
 **Branch:** `claude/issue-220-4k-count`, from `dev` (1ff60c7). No pull request.
 **Issue:** #220 "Bug: 4K movie category shows 65 titles in Categories, but 619 in Settings".
 
@@ -35,12 +35,12 @@ Approval needed before any of these changes:
 | File | Change | Reason |
 |---|---|---|
 | `app/src/main/java/com/ipvio/stream/CategoryTitlesLogic.kt` | new, pure (done) | per-category rule, no Android imports |
-| `app/src/main/java/com/ipvio/stream/HomeScreen.kt` | `movieP` from the per-category rule (line 152). Series are not changed: `seriesP` (line 153) has no cross-category drop | category lists and counts |
+| `app/src/main/java/com/ipvio/stream/HomeScreen.kt` | done: `movieP` from the per-category rule; `movieGlobalP` keeps the old rule for the home rows (`rowMP`). Series are not changed: `seriesP` has no cross-category drop | category lists and counts |
 | `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt` and `Catalog.kt` | database mode: duplicate flag per category, computed at query time from the category id (see option B) | same count and list in database mode |
-| `docs/BEHAVIOUR-REGISTER.md` | new entry B-258 with markers of the changed lines | CLAUDE.md 7a |
+| `docs/BEHAVIOUR-REGISTER.md` | done: entry B-258 with markers | CLAUDE.md 7a |
 | `docs/TESTING.md`, `CHANGELOG.md` | T81 (done), entry for the change | CLAUDE.md 7, 17 |
 
-Not changed: "All movies", home rows, Top lists, Auto genres (`ipvioGroups`), Settings counts, stored data, cache and database format, preference keys.
+Not changed: "All movies", home rows (by genre and by provider category), Top lists, Auto genres (`ipvioGroups`), Settings counts, stored data, cache and database format, preference keys, database mode (`BrowseDbLogic`, `Catalog`).
 
 ## Options
 
@@ -67,7 +67,7 @@ Not changed: "All movies", home rows, Top lists, Auto genres (`ipvioGroups`), Se
 ## Tests
 
 - **Done:** `app/src/test/java/com/ipvio/stream/CategoryTitlesLogicTest.kt`, 6 cases, including the issue case (3 titles in FR, 5 in 4K with 3 shared: old rule keeps 2 in 4K, per-category rule keeps 5). 6/6 run with kotlinc 2.0.21 and JUnit 4.13.2. `PlaylistLogic.kt` compiled with a compile-only `StalkerLogic` stub (outside the repository, scratchpad only). Not run with Gradle.
-- **After approval (option B):** a database-side test for the per-category flag, in the style of `BrowseDbLogicTest`.
+- **Database mode (follow-up):** a database-side test for the per-category flag, in the style of `BrowseDbLogicTest`.
 
 ## Risks
 
@@ -97,5 +97,7 @@ Gradle (no Gradle here), Android lint, the Android compile of the changed files,
 
 ## Open questions
 
-- Q1 to Q4 above.
+- **Database mode (large playlists) is not changed.** It still uses the whole-playlist rule (`BrowseDbLogic.kt:275`, `dup` flag), so its category counts and lists can still miss titles. No duplicates appear there. Follow-up task in a new session: per-category flag at query time (option B), with a database test.
+- **Same title, different years:** the merge key contains the year (`Item.mk`). If a provider gives one title two different years in one category, it stays twice, as it does in "All movies" today. Not verified on a real playlist.
+- Q2 (option B for database mode) is open. Q1 is covered by the maintainer's request for the change. Q3 and Q4 are implemented as recommended (Auto genres global, Settings raw counts); the maintainer has not confirmed them yet.
 - Whether the reporter's playlist gives 619 distinct titles in 4K (ask for: playlist type, device, category name, and a count of distinct titles per category).

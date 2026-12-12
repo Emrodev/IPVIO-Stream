@@ -149,7 +149,12 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     val ipvio = ipvioWanted && genresOk
     // Provider categories keep everything; private categories (T-028) are left out of "All", genres, rows and Top lists
     // T-099: inside a category the same title in several languages is shown once (categories of one language stay as they are)
-    val movieP = mergeGroups(providerGroups(moviesAll))
+    // T-240 (issue #220): a provider category lists every title it holds, once per title and language. Before, the rule ran over
+    // the whole playlist, so a title first listed in an earlier category was missing from this one (65 instead of 619 in 4K).
+    // The same title in another category is listed there too; inside one category it is still shown once (LangVersions.merge)
+    val movieP = mergeGroups(providerGroups(CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group }) { it.mk + "|" + it.lang }))
+    // Home rows by provider category keep the whole-playlist rule (unchanged by T-240)
+    val movieGlobalP = mergeGroups(providerGroups(moviesAll))
     val seriesP = mergeGroups(providerGroups(series0))
     // T-099: rows, genres, Top lists, "Popular" and "All": one card per title across languages (the app language first);
     // the other languages are on the detail page
@@ -161,7 +166,7 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     // T-099: the trending list matches by title only, so a title is taken once (also when the provider gives versions with
     // different years)
     val trendItems = HomeDbLogic.trendOf(rm, rs, trend)
-    val rowMP = if (rm === movies) movieP else providerGroups(rm)
+    val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)
     val rowSP = if (rs === series) seriesP else providerGroups(rs)
     return HomeData(
         live, movies, series, providerGroups(live), movieP, seriesP,
