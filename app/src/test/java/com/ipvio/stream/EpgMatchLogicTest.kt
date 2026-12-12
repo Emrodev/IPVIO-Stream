@@ -56,7 +56,7 @@ class EpgMatchLogicTest {
         assertTrue(r.byItem.isEmpty())
     }
 
-    // ---- T-232: decorated channel names reach the key of the plain guide name
+    // ---- T-237: decorated channel names reach the key of the plain guide name
 
     @Test fun superscriptQualityLettersAreFolded() {
         val plain = EpgMatchLogic.normName("DAZN 1")

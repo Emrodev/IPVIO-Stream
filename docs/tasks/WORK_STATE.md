@@ -1,9 +1,32 @@
-## UPDATE 2026-12-12 - T-232 decorated channel names (Sports Hub), branch claude/tender-euler-40qzo5
+## UPDATE 2026-12-12 - T-237 decorated channel names (Sports Hub), branch claude/tender-euler-40qzo5
 
-- Renumbered from T-221 (taken on `dev`): T-232, register B-252, TESTING T55. `dev` merged in.
-- Done: `EpgMatchLogic.normName` folds superscript and fullwidth letters and drops a trailing country tag; `EpgMatchLogic.RULES` in `EpgCacheLogic.channelSig`; six tests; register B-252; TESTING T55; CHANGELOG. iptv-org data left out (maintainer decision), see the task file.
-- Checks: kotlinc 2.0.21: `EpgMatchLogicTest` 11/11, `EpgCacheLogicTest` 14/14, `EpgOverrideLogicTest` 14/14. Not run: Gradle, device (B-252).
-- Next free: T-233, B-253, TESTING T56.
+- Renumbered twice (T-221, then T-232 taken on `dev`): now T-237, register B-255, TESTING T78. `dev` merged in.
+- Done: `EpgMatchLogic.normName` folds superscript and fullwidth letters and drops a trailing country tag; `EpgMatchLogic.RULES` in `EpgCacheLogic.channelSig`; six tests; register B-255; TESTING T78; CHANGELOG. iptv-org data left out (maintainer decision), see the task file.
+- Checks: kotlinc 2.0.21: `EpgMatchLogicTest` 11/11, `EpgCacheLogicTest` 14/14, `EpgOverrideLogicTest` 14/14. Not run: Gradle, device (B-255).
+- Next free: T-238, B-256, TESTING T79.
+
+## UPDATE 2026-12-12 - T-235 Playback: stalled movies reconnect, streams use the playlist identifier (branch fix/T-235-playback-stall-ua)
+
+- Branch from `dev` `06b5d43`. Approved by the maintainer (player core). Both causes behind #104/#108 reproduced first on the Android TV emulator with the mock provider (T-236, PR #352): a throttled movie stayed frozen after "Connection stalled – trying again" (no-op `prepare()` while BUFFERING), and the player sent `Dalvik/…` instead of the playlist's `VLC/3.0.21`, so VLC-only providers answered 403.
+- Fix: `StallReconnectLogic` + `reconnectStalled` in `PlayerScreen.kt` (stop, seek to position, prepare); `PlayerUaLogic` + `PlayerUaHttp` add the playlist's identifier to every Media3 request (player, DualView, LivePreview, MediaProbe, DownloadStore) and to `LiveTaps.open` (was a fixed `IPVIOStream/1.0`). Task file, B-254, PLAYER.md, CHANGELOG.
+- Checks: Gradle `testDebugUnitTest` 1,717 tests, 0 failures; `assembleDebug` OK; lint totals unchanged; behaviour-check 719 markers, 0 missing; english-check, protected-check, ui-check clean. Emulator: all acceptance criteria 1–4 passed; catch-up, next episode, PiP/split not run. Real device: not tested.
+- Also open: PR #351 (T-234 density translation), PR #352 (T-236 mock server). Follow-up candidates (not started): `PlaylistStore` line ~1576 calls `XtreamApi` with the Chrome value instead of `uaFor`.
+- Next free: T-237, B-255, TESTING T78.
+
+## UPDATE 2026-12-12 - T-233 Genre detection finishes, taken over from PR #329 (branch claude/t-233-genre-detection-finishes)
+
+- PR #329 (fork `frod73`, "T-225", B-232, TESTING T51) taken over on a branch from `dev` at the maintainer's request: both commits cherry-picked with their author, doc conflicts resolved (both sides kept), IDs renumbered because `dev` already uses T-225, T-226, B-232 and T51: now T-233, B-253, TESTING T77; the planned follow-up "expiry by release year" has no ID yet. Code unchanged apart from the ID in comments. Task file `docs/tasks/T-233-genre-detection-finishes.md`.
+- Checks: `ClassifierLogicTest` 7/7 (kotlin-compiler-embeddable 2.0.21); syntax check of `Meta.kt`, `Store.kt`, `MetaBadge.kt`, `ClassifierLogic.kt` 0 syntax errors; behaviour-check 714 markers, 0 missing; english-check only the translation key "Genres werden erkannt"; protected-check no change; ui-check 0 over baseline. Contributor reports a local Gradle run (1533 tests) and a device run on the original branch. Not run here: Gradle, device.
+- PR #316 (EuroLeague / EuroCup feed, fork `kallle4420`) stays open: the maintainer has asked InCrowdSports for permission to use the feed. When it goes ahead it needs new IDs (T-222, B-221, T50 and `DictT222.kt` are taken in `dev`), leagues off by default and the Sports Hub consent text naming the new source.
+- Next free: T-234, B-254, TESTING T78.
+
+## UPDATE 2026-12-12 - T-232 Sports Hub ANR with a 220k playlist (branch claude/t-232-sport-anr)
+
+- Branch from `dev`. Root cause confirmed: `SportWatch.sportChannels()` filtered all 56,590 live channels (two regexes each) inside `synchronized(this)` on the UI thread (hub game rows, Watch live, alert OK key), or waited for `prewarm()` holding the same lock. Fix: new `SigOnce` (`SportWatchLogic.kt`), filter once per list on `Dispatchers.Default`, UI gets null until ready, `resolve()` then skips channel-name hits without caching and reads `sportReady`; `ChannelPicker` uses the ready list; `SportAlertHost` remember key. Matching rules untouched. Home `ChannelNowCard` ANR: no heavy work found in code, most likely GC pressure (unverified, not changed).
+- Docs: task file `docs/tasks/T-232-sport-hub-anr.md`, register B-252, TESTING T76, CHANGELOG.
+- Checks: `SportWatchLogicTest` 7/7 (kotlin-compiler-embeddable 2.0.21); syntax check of the 3 changed Kotlin files 0 syntax errors; behaviour-check 709 markers, 0 missing; english-check, protected-check, ui-check: see commit. Not run: Gradle, device (B-252 steps, B-040).
+- Open: device test with the 220k and the 30k list; ANR trace of the home page still wanted; memory pressure (275 of 299 MB heap) is a separate task.
+- Next free: T-233, B-253, TESTING T77.
 
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 

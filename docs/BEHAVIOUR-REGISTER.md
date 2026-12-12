@@ -2165,7 +2165,38 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV): 1. Play a movie, show the controls: move Left and Right along the whole bar: each button grows and turns white as before, no button is skipped. 2. Play an episode with an intro marker: when "Skip intro" shows, press Up from the bar: the pill takes the cursor and grows a little; OK skips. Down: back on the bar. 3. Near the end of an episode: "Next episode" pill: same check. 4. Live channel: "Channel list" and "TV guide" still open their panels.
 - Status: not device tested. Script check `focus-check.py` 0 findings, 0 known open.
 
-### B-252 Guide matching: decorated channel names find their guide channel (T-232)
+### B-252 Sports Hub with a very large playlist: no freeze while the sports channels are found (T-232)
+
+- Expected: opening the Sports Hub, a game list, "Watch live", or pressing OK on a goal or kick-off alert never blocks the remote, also with 56,000 live channels or more. The sports channels of the playlist are filtered once per channel list in the background; until that is done (a few seconds after a new list on a slow box) a game may show no channel when its only match is a channel name, then the same channels appear as before. TV guide matches and channels you assigned by hand show at once. The matching rules, the channel order and the hits are unchanged.
+- Marker: `if (Looper.myLooper() == Looper.getMainLooper()) {` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `if (sportCh == null) { sportReady; return out.distinctBy { it.ch.id } }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `class SigOnce<T : Any> {` in `app/src/main/java/com/ipvio/stream/SportWatchLogic.kt`
+- Marker: `remember(a, SportWatch.version, SportWatch.sportReady) { SportAlerts.jumpTarget(a) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Test steps (**not device tested**, Fire TV): see `docs/tasks/T-232-sport-hub-anr.md`.
+- Status: not device tested. JVM test `SportWatchLogicTest` 7/7 (kotlinc 2.0.21).
+
+### B-253 Genre detection finishes: genres and countries in one step, no endless retries (T-233)
+
+- Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again until its miss expires. A title whose stored file is missing gets its country from the cached TMDB id, and its description still loads when it is opened. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
+- Marker: `ClassifierLogic.needsWork(states[x])` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `val m = memGet(k) ?: load(ctx, k) ?: slim[k]?.copy(extended = false) ?: return` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `fun needsWork(s: State): Boolean` in `app/src/main/java/com/ipvio/stream/ClassifierLogic.kt`
+- Test steps: 1. With a TMDB key and a large list, leave the app on the home screen (nothing playing) until the badge "Detecting genres" is gone. 2. Settings > Diagnostics: the "Genre detection end" line shows 0 without genres and 0 without country (or only titles whose request failed), and some "not found". 3. Restart the app: the "start" line shows 0 without genres and 0 without country, and no new end line with requests. 4. Movies > filter > country: the list of countries is complete. 5. Without a TMDB key: no "Genre detection" line. 6. Open a movie whose description was never loaded: the description appears.
+- Status: not device tested.
+
+### B-254 A stalled movie reconnects at the same place; streams use the playlist's identifier (T-235)
+
+- Expected: a movie, episode or catch-up show that keeps buffering for 30 s on a slow connection reconnects ("Connection stalled – trying again (1/2)") with a new request and continues at the same place, not from the start. A hard stall (no data) still reconnects after 15 s as before. Every stream request (player, picture in picture and split view, live preview, live rewind buffer and recordings, the format line on the detail page, downloads) carries the identifier the playlist was loaded with: "VLC/3.0.21 LibVLC/3.0.21" by default, "IPVIOStream/<version>" when the playlist uses "Identifier: IPVIO", the MAG box value for a Stalker portal; a stream on another host gets the VLC value.
+- Marker: `if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else reconnectStalled(player)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `StallReconnectLogic.Action.RESTART_AT_POSITION -> {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `val http = PlayerUaHttp.wrap(ctx, plainHttp)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `DefaultDataSource.Factory(app, PlayerUaHttp.wrap(http) { PlayerUaHttp.sources(app) })` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `val ua = PlayerUaLogic.forStream(url, PlayerUaHttp.sources(c), BuildConfig.VERSION_NAME)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Test steps (mock provider, `docs/testing/mock/README.md`): 1. `{"vod_stall_after_kb": 2048, "vod_trickle": true}`, play a movie: after the message the log shows a second request for the same URL and playback goes on from about the same second. 2. `{"vod_stall_after_kb": 2048}`: reconnect after 15 s with `Range: bytes=2097152-`. 3. `{"require_ua": "VLC/"}`: movie, episode, live channel, zapping, live with "Rewind live TV" on, the detail page format line and a download all work; the log shows `VLC/3.0.21 LibVLC/3.0.21`. 4. Playlist with "Identifier: IPVIO" and `{"require_ua": "IPVIOStream/"}`: live plays, the log shows `IPVIOStream/<version>`.
+- Status: emulator tested (Android TV API 34, mock provider, 12 Dec 2026); not tested on a real device.
+### B-255 Guide matching: decorated channel names find their guide channel (T-237)
 
 - Expected: a live channel without a usable tvg-id gets the programme of the guide channel with the same plain name when its name carries decoration: superscript quality letters ("DAZN 1 ᴴᴰ", "Sky Sport 1 ᵁᴴᴰ"), a trailing country or language tag in brackets or after a bar or dash ("DAZN 1 (DE)", "DAZN 1 [DE]", "DAZN 1 | DE", "DAZN 1 - DE"), or a leading tag with symbols ("⚽ DE: DAZN 1"). The Sports Hub then finds the game on that channel through its programme. Names that merely end in another word ("DAZN | Extra", "Sport (1)") and different channels ("Eurosport 2") are not merged. A name that several guide channels share is still taken only when the guide ID's country fits the channel language. Stored guide data is matched again once after the update.
 - Marker: `internal fun foldDecorative(s: String): String` in `app/src/main/java/com/ipvio/stream/EpgMatchLogic.kt`

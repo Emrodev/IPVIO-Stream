@@ -17,7 +17,7 @@ object EpgMatchLogic {
     // Quality and technical words that are not part of the channel name
     private val TECH = Regex("""\b(?:uhd|fhd|hd|sd|4k|8k|hevc|h\.?26[45]|1080[pi]?|720p?|2160p?|50fps|60fps|raw|backup|vip|multi)\b""")
     private val NON_ALNUM = Regex("""[^\p{L}\p{N}+]+""")
-    // T-232: country or language tag at the end: "(DE)", "[DE]", "| DE", "- DE" (the bar form may stand without a space before it)
+    // T-237: country or language tag at the end: "(DE)", "[DE]", "| DE", "- DE" (the bar form may stand without a space before it)
     private val TRAIL = Regex("""\s*(?:\(\s*([A-Za-z]{2,8})\s*\)|\[\s*([A-Za-z]{2,8})\s*]|\|\s*([A-Za-z]{2,8})|\s[-–]\s+([A-Za-z]{2,8}))\s*$""")
     // Abbreviations that are also English words: after a dash they are part of the name ("Studio - IT"), as in LangTagLogic
     private val WORDLIKE_DASH = setOf("IT", "US", "AT")
@@ -39,7 +39,7 @@ object EpgMatchLogic {
     }
 
     /**
-     * T-232: "DAZN 1 ᴴᴰ", "Sky Sport ᵁᴴᴰ" or fullwidth letters become plain letters. Only the blocks of modifier and superscript letters
+     * T-237: "DAZN 1 ᴴᴰ", "Sky Sport ᵁᴴᴰ" or fullwidth letters become plain letters. Only the blocks of modifier and superscript letters
      * and the fullwidth forms are folded (compatibility form NFKD); a full NFKD would also turn "™" or "½" into letters and digits.
      */
     internal fun foldDecorative(s: String): String {
@@ -54,7 +54,7 @@ object EpgMatchLogic {
     private fun isDecorative(c: Char): Boolean =
         c in '\u1D2C'..'\u1D6A' || c in '\u1D78'..'\u1DBF' || c in '\u2070'..'\u209F' || c in '\uFF01'..'\uFF5E'
 
-    /** T-232: removes one trailing country or language tag when [LangTagLogic] knows it and a name is left ("dazn 1 (de)" → "dazn 1"). */
+    /** T-237: removes one trailing country or language tag when [LangTagLogic] knows it and a name is left ("dazn 1 (de)" → "dazn 1"). */
     private fun stripTrailingTag(t: String): String {
         val m = TRAIL.find(t) ?: return t
         if (m.range.first <= 0 || t.substring(0, m.range.first).isBlank()) return t
