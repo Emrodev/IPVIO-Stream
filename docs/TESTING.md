@@ -103,6 +103,7 @@ Automatic checks:
 | T79 | Subtitle languages (T-238): language list and names, extra languages stored without duplicates, search languages with and without "only my subtitle languages" | exists (`SubLangLogicTest`); run with kotlinc, not yet with Gradle |
 | T80 | Measured frame rate (T-239): rendered frames over a span give 25/50/59.94 snapped to common rates; too short, no frames or backwards counter give nothing; declared rate wins over measured | exists (`Round17Test`, 2 new cases); not run (no Gradle here) |
 | T81 | Titles per provider category (T-240, issue #220): the same title in two categories is kept in both, duplicates are dropped inside one category only, playlist order and empty lists kept; the old whole-playlist rule is shown to lose the titles of the later category | exists (`CategoryTitlesLogicTest`, 6 cases); 6/6 run with kotlinc 2.0.21 and JUnit 4.13.2 (`PlaylistLogic` with a compile-only `StalkerLogic` stub), not yet with Gradle |
+| T82 | Movie title key (T-240 follow-up): normalized name and year are one title; a year-less entry joins the only known year; several known years keep the year-less entry apart; remakes with two years stay two; merge keeps one version per title in the preferred language | exists (`TitleYearLogicTest`, 14 cases); 14/14 run with kotlinc 2.0.21 and JUnit 4.13.2, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

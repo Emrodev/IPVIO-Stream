@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Movies (T-240 follow-up, B-259): a movie that appears twice with the same name and year, one copy with a year and one without, is one card in "All movies", in the movie categories and in the rows. Remakes with two different known years stay separate. Inside a title the version in your app language is shown. Not device tested. Database mode (large playlists) still follows the earlier rule and is a follow-up.
+
 - Categories (T-240, B-258, issue #220): a movie category such as "4K" now lists every title it holds. Before, a title that already appeared in an earlier category was listed only there, so the 4K category showed fewer titles than Settings counted. A title that is in two categories now appears in both; inside one category it still appears once. "All movies", Top rated and the home rows are unchanged. Database mode (large playlists) still has the old rule and is a follow-up. Not device tested.
 
 - Player technical info (T-239, B-257): the frame rate is no longer "?" on streams that do not announce one, which is most live channels. The app now measures the frames shown per second and shows it as "≈ 50 fps" (rounded to a common rate); it shows "?" while paused, buffering or in the first seconds. Streams that announce a rate show it as before. Not device tested

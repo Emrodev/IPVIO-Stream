@@ -1,3 +1,12 @@
+## UPDATE 2026-12-12 - T-240 follow-up: one title per name and year, steps 1 and 2 (branch claude/issue-220-4k-count, no PR)
+
+- Maintainer decision: a title is the same title when its normalized name and its year are equal; a year-less entry joins the only known year of its title; remakes with two known, different years stay separate. At most once per list, including "All movies" and provider categories.
+- Done (in memory only): `TitleYearLogic.kt` (pure key function), `TitleYearLogicTest` 14/14 (kotlinc 2.0.21, JUnit 4.13.2). `HomeScreen.kt` uses the key for `moviesAll`, `movieP` (per category) and the movie merge; `LangVersions.mergeByTitle` added. Register B-259 (B-038 marker moved), TESTING T82, CHANGELOG line, task file "Follow-up 12 Dec: result".
+- Not changed (needs approval): database mode (`merge_key`, `BrowseDbLogic`, `Catalog`), search, `LangVersions` index.
+- Open decision: detail page language list (`LangVersions.others` / `inLang`) finds other languages by `Item.mk`; a year-less copy and a copy with a year share a card but the other language may not be offered. Choose: extend the `LangVersions` index to the title key, or accept the gap.
+- Checks: `TitleYearLogicTest` 14/14; parse-level check of `HomeScreen.kt` and `LangVersions.kt` (type errors only, no Android classpath); behaviour-check: see the report. Not run: Gradle, device.
+- Next free: T-241, B-260, TESTING T83.
+
 ## UPDATE 2026-12-12 - T-240 4K category count, issue #220 (branch claude/issue-220-4k-count, from dev 1ff60c7)
 
 - Maintainer (12 Dec): the same title must appear at most once per list. Implemented in memory (option A): `movieP` in `HomeScreen.kt` uses `CategoryTitlesLogic.firstPerKeyInGroup`, home rows keep the old rule (`movieGlobalP`). B-258 added. Task file `docs/tasks/T-240-4k-category-count.md`.
