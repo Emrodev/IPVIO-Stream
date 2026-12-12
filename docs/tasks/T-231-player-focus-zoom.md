@@ -32,6 +32,6 @@ border, focus overlay) zoomed about the centre, exactly as the layer did.
 - Ran: kotlinc syntax check of `PlayerControls.kt` (0 syntax errors); `focus-check.py` 0 findings, 0 known open;
   behaviour-check; `FocusZoomLogicTest` (unchanged, covers the zoomed rectangle).
 - No new JVM test: the change is in Compose drawing and focus search, which a JVM test without Android cannot reach.
-  The script check (TESTING T72) guards it. Device steps: `docs/BEHAVIOUR-REGISTER.md` B-248.
+  The script check (TESTING T75) guards it. Device steps: `docs/BEHAVIOUR-REGISTER.md` B-251.
 - Not run: Gradle build, device.
 - Status: done, not device tested.

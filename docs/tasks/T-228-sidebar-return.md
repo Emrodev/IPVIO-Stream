@@ -1,7 +1,7 @@
 # T-228 – Right from the sidebar goes back to the element the cursor came from (focus audit A6)
 
 Approved by the maintainer on 11 Dec 2026 ("do everything, bigger tasks in their own session"). Branch
-`claude/t-228-sidebar-return`, from `claude/wonderful-tesla-y5i03c` (T-225, T-226). Numbers: register B-243, TESTING T68.
+`claude/t-228-sidebar-return`, from `claude/wonderful-tesla-y5i03c` (T-225, T-226). Numbers: register B-246, TESTING T71.
 
 ## Goal
 
@@ -94,8 +94,8 @@ icon), `HeaderFocus`, `LastFocus` / `restoreFocus`, the settings tab bar rule (B
 ## Affected files
 
 `SidebarReturnLogic.kt` (new), `Nav.kt`, `Calm.kt`, `Sidebar.kt`, `HomeScreen.kt`, `SettingsTabs.kt`, `BrowseScreen.kt`,
-`CategoriesScreen.kt`, `SearchScreen.kt`, `DownloadUi.kt`; test `SidebarReturnLogicTest.kt`; docs: this file, register B-243,
-`docs/TESTING.md` T68, `CHANGELOG.md`, `docs/quality/focus-audit-2026-12.md` (A6), `docs/tasks/WORK_STATE.md`.
+`CategoriesScreen.kt`, `SearchScreen.kt`, `DownloadUi.kt`; test `SidebarReturnLogicTest.kt`; docs: this file, register B-246,
+`docs/TESTING.md` T71, `CHANGELOG.md`, `docs/quality/focus-audit-2026-12.md` (A6), `docs/tasks/WORK_STATE.md`.
 
 ## Acceptance criteria
 
@@ -112,9 +112,9 @@ icon), `HeaderFocus`, `LastFocus` / `restoreFocus`, the settings tab bar rule (B
 ## Test results
 
 - Ran: `SidebarReturnLogicTest` 7/7 (kotlinc 2.0.21, JUnit 4.13.2); kotlinc syntax check of the 10 changed Kotlin files:
-  0 syntax errors (unresolved Android symbols only); `behaviour-check.sh` 641 markers, 0 missing (with B-243);
+  0 syntax errors (unresolved Android symbols only); `behaviour-check.sh` 641 markers, 0 missing (with B-246);
   `focus-check.py` 0 findings; `ui-check.sh` 0 over baseline; `protected-check.sh origin/dev` no change;
   `english-check.sh origin/dev` only German UI keys from T-225 / T-226.
-- Not run: Gradle build, device. Device steps: `docs/BEHAVIOUR-REGISTER.md` B-243.
+- Not run: Gradle build, device. Device steps: `docs/BEHAVIOUR-REGISTER.md` B-246.
 
 Status: done, not device tested.

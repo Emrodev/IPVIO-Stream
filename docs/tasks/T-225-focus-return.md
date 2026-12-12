@@ -34,7 +34,7 @@ chain has no `focusGroup()` / `focusTarget()` as first focus target after it. Be
 now 0 findings. Run it with the other checks before a UI change.
 
 What a static check cannot see: geometric choices (case 3), timing (case 4) and missing memory (case 2). Those need the device
-steps in B-240. Instrumented Compose UI tests (`createComposeRule`, D-pad key injection) could cover them, but they need new
+steps in B-243. Instrumented Compose UI tests (`createComposeRule`, D-pad key injection) could cover them, but they need new
 test dependencies and an emulator in CI: approval needed (CLAUDE.md section 6), not done.
 
 ## Remaining gaps (proposal for step 2, not done, needs approval)
@@ -55,5 +55,5 @@ Same pattern "the nearest element instead of the last chosen one" (from reading 
 - Ran: `FocusReturnLogicTest` 4/4 (kotlinc 2.0.21, JUnit 4.13.2); `focus-check.py` 0 findings (1 before the fix); syntax check
   of the five changed Kotlin files with kotlinc (0 syntax errors; unresolved Android symbols only); `behaviour-check.sh`,
   `ui-check.sh`, `english-check.sh`, `protected-check.sh` (see commit message).
-- Not run: Gradle build, device. Test steps: `docs/BEHAVIOUR-REGISTER.md` B-180 and B-240.
+- Not run: Gradle build, device. Test steps: `docs/BEHAVIOUR-REGISTER.md` B-180 and B-243.
 - Status: done, not device tested.
