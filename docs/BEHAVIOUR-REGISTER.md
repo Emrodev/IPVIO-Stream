@@ -88,7 +88,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 - Expected: the same film from several provider entries (e.g. "Der Pate" and "The Godfather", both TMDB 238) appears once in a
   category grid and in "Top rated". The provider's TMDB id is used when it is sent; the metadata cache is the fallback.
-  Titles without any id stay as they are. Series are not covered yet (see T-076).
+  Titles without any id stay as they are. Series are not covered yet (see T-076). The merge now also runs in the lists of B-038 (B-240, T-227a).
 - Marker: `TopRatedLogic.collapse(l, { it.tmdb }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Marker: `TopRatedLogic.keyOf(t.first.tmdb` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `(f["tmdb"] ?: f["tmdb_id"])` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
@@ -317,7 +317,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-038 The same movie or series in several languages is one card (T-099)
 
-- Expected: rows, "Popular", genres, Top lists, "All", categories and search show a movie or series once, in the app language when it exists. The other languages are on the detail page ("Source" for movies, "Language" for series); the Movies/Series language filter shows the version in the chosen language. Playback never switches the language by itself.
+- Expected: rows, "Popular", genres, Top lists, "All", categories and search show a movie or series once, in the app language when it exists. The other languages are on the detail page ("Source" for movies, "Language" for series); the Movies/Series language filter shows the version in the chosen language. Playback never switches the language by itself. Since T-227a titles with the same provider TMDB id are merged under different names too (B-240).
 - Marker: `val movies = LangVersions.merge(PrivateCats.filter(moviesAll))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val f = inLanguage(ofSource(items, k.source), k.lang)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `val sameLang = variants.filter { it.lang == lang }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
@@ -2011,6 +2011,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun isCode(word: String): Boolean = CODES.containsKey(word.uppercase())` in `app/src/main/java/com/ipvio/stream/LangTagLogic.kt`
 - Test steps (**not device tested**, needs a playlist with such titles and a TMDB key): 1. Find a movie shown as "<title> DE" in the playlist (provider name, upper case code at the end). Open its detail page after the background matching: poster, rating and overview of the right movie appear. 2. A title such as "Among Us" or a title ending in a year ("Wonder Woman 1984") still gets its old match. 3. Titles matched before this update keep their old picture until the next re-match (not a bug here).
 - Status: not device tested. JVM tests `MatchLogicTest` (12, four new) run with kotlinc 2.0.21 and scratch stubs for `Kind`. Merging with the other language version is done by T-227a / T-227g, not here.
+### B-240 The same movie or series under different names is one card (T-227a)
+
+- Expected: a movie or series that the provider lists under different names with the same TMDB id (e.g. "Der Pate" and "The Godfather", both movie 238) is one card wherever the language versions are merged (B-038): Home rows, "Popular", genres, Top lists, "All", categories, search, Movies and Series screens. The card shows the version in the app language, else the first one in playlist order; two entries with the same id in the same language also collapse to one. Only the **provider's** TMDB id is used (Xtream movies; the ids of the metadata cache are not trusted yet, T-227g; series get an id with T-227d). Hyphen, en dash and em dash in the title count as one dash (grouping key only; `Item.mk` is unchanged); no other name rule (subtitles, years). Titles without an id keep the old rule: same name and same language stay two cards (two series called "The Office", T-067); a language version without an id still merges with its siblings that have one. Every version keeps its id (history, progress, "My list", downloads). The other names are not on the detail page yet (T-227b). Memory mode only; large playlists in database mode are unchanged (T-227f). No stored data, cache format or id changes.
+- Marker: `fun trustedCachedId(cachedId: Int, exact: Boolean): Int = 0` in `app/src/main/java/com/ipvio/stream/TitleKeyLogic.kt`
+- Marker: `fun <T> grouper(list: List<T>, key: (T) -> String, idKey: (T) -> String?)` in `app/src/main/java/com/ipvio/stream/LangMergeLogic.kt`
+- Marker: `LangMergeLogic.merge(list, { it.mk }, { it.lang }, pref(), ::idKey)` in `app/src/main/java/com/ipvio/stream/LangVersions.kt`
+- Test steps (**not device tested**): 1. Xtream playlist with a film listed twice under two names and the same TMDB id (provider data; check with Settings > Diagnostics or the provider panel): after the playlist is loaded, Home rows, a category and search show one card. 2. With the app language German the German version is shown; with English the English one. 3. Open the card, play: history and "Continue watching" of the other version still resume. 4. Two films with the same name and no TMDB id: both cards stay. 5. An M3U playlist (no provider ids) looks as before. 6. A playlist above the database limit looks as before.
+- Status: not device tested. JVM tests `TitleKeyLogicTest` (6) and `LangMergeLogicTest` (12 new, 20 in all) run with kotlinc 2.0.21 (Gradle not run). Known limit: two different series without an id that share a name, where one language version has an id, are merged into the group of that id.
 
 ### B-239 Touch: long press in the player channel list, lower TV guide header without picture (T-224m)
 
