@@ -36,6 +36,9 @@ object LangTagLogic {
     fun hides(hidden: Set<String>, lang: String, kind: Kind): Boolean =
         lang in hidden || (if (kind == Kind.LIVE) NO_LIVE in hidden else NO_VOD in hidden)
 
+    /** Is [word] (any case) a known language or country code of [CODES]? Used by `MatchLogic.searchTitle` (T-227e); [CODES] itself stays private. */
+    fun isCode(word: String): Boolean = CODES.containsKey(word.uppercase())
+
     /** Abbreviation → language. Ambiguous abbreviations (IN, AL, NO, CA, SE, BE, MY) deliberately left out: "beIN Sports", "Al Jazeera" … */
     private val CODES = mapOf(
         "DE" to "de", "GER" to "de", "DEU" to "de", "AT" to "de", "CH" to "de",

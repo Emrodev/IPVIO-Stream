@@ -61,6 +61,38 @@
 - Whole-app focus review (read only): `docs/quality/focus-audit-2026-12.md`, findings A1-A6 (confirmed in code), B1-B8 (device check), C1-C3.
 - Open (step 2, needs approval): the audit's suggested order (A1-A4 + B8 first). Trailer in the cinema view: separate task (maintainer).
 - Next free: T-226, B-244, TESTING T69.
+## UPDATE 2026-12-11 - T-227d Series TMDB id from Xtream (branch claude/t-227d-series-tmdb-id)
+
+- Branch from the T-227 plan branch. Protected area (IPTV core), minimal change: no series id, `Models.clean`, `Item.mk`, cache version, database or episode change.
+- Done: `XtreamLogic.tmdbOf`, `Series.tmdb`, the series placeholder line carries `tmdb="…"`, `Models.kt` takes the first non-zero value of a series' entries into `Item.tmdb`. Cache (`PlaylistCacheIO` v7) and database (`CatalogWriter`) already store the field; `LazySeries`/`MultiLogic` copy the item. Register B-241, TESTING T65, CHANGELOG, T-227 task file.
+- Checks: `XtreamLogicTest` + new `SeriesTmdbParseTest` + `SeasonMergeParseTest` + `SeriesModLogicTest` 33/33 (kotlinc 2.0.21, pure files, stub for `IdAlias`); behaviour-check, ui-check, protected-check, english-check: see the report. Not run: Gradle, `Round21Test` (needs `LazySeries`), device (B-241 steps).
+- Open: unverified whether every panel sends `tmdb` in `get_series`; the id has no effect until T-227a. Expect trivial doc conflicts with T-227a (B-240/T64) and T-227e (B-242/T66).
+- Next free: B-243, TESTING T67 (unchanged by this task).
+## UPDATE 2026-12-11 - T-227e bare end code removed for the TMDB search (branch claude/t-227e-end-code-search)
+
+- Done: `MatchLogic.searchTitle` (so also `sameTitle` and `pick`) removes a bare upper case language code at the end ("The Godfather DE" -> "The Godfather") when the code is known (`LangTagLogic.isCode`, new accessor, `CODES` unchanged), the title has more than one word and the rest is not all upper case. Word-like codes IT/US/AT/UK/DE/ES: allowed, upper case only. `Models.clean`, `Item.mk`, `detectTagged`, ids, cache format, `MATCH_V` and `Meta.kt` untouched. Register B-242, TESTING T66, CHANGELOG, T-227 task file.
+- Checks: `MatchLogicTest` 12/12 (kotlinc 2.0.21 embedded compiler, stubs for `Kind`); behaviour-check, ui-check, protected-check, english-check: see commit message. Not run: Gradle, device (B-242 steps).
+- Open: titles matched before keep their old result (T-227g / T-226); "Stephen King's IT" is searched without "IT" (known cost). Expect trivial doc conflicts with T-227a (B-240/T64) and T-227d (B-241/T65).
+- Next free: T-228, B-243, TESTING T67.
+## UPDATE 2026-12-11 - T-227a merge by TMDB identity key, memory mode (branch claude/t-227a-merge-by-tmdb-id)
+
+- Branch from the T-227 plan branch. Done: new `TitleKeyLogic.kt` (provider TMDB key, `trustedCachedId` returns 0 until T-227g), `LangMergeLogic` (`grouper`, optional `idKey` in `merge` and `versions`), `LangVersions` (identity key for merge, others, inLang, langsOf; title-key aliases for id-less versions). `Meta.kt`, `Models.clean`, `Item.mk`, ids, cache and database untouched. Register B-240 (B-012 and B-038 pointers extended), TESTING T64, CHANGELOG, T-227 task file.
+- Checks: `TitleKeyLogicTest` + `LangMergeLogicTest` 26/26 (kotlinc 2.0.21, with a one-line `LangTagLogic` stub); `LangVersions.kt` could not be compiled alone (needs `Item`), read only. behaviour-check, ui-check, protected-check, english-check: see commit message. Not run: Gradle, device (B-240 steps).
+- Speed: normKey without regex, group computed once per call; **not measured on a device**.
+- Open: detail page shows other names only with T-227b; database mode T-227f; cached ids T-227g. Other parallel sessions use B-241/T65 (T-227d) and B-242/T66 (T-227e): expect trivial doc conflicts.
+- Next free: B-243, TESTING T67 (after the parallel sessions).
+
+## UPDATE 2026-12-11 - T-227 merge titles under different names: analysis and plan (branch claude/vibrant-ride-7je3ep)
+
+- Request: "Der Pate" and "The Godfather DE" (and series under two names) still show as two cards. Docs only, nothing implemented.
+- Renumbered from T-225 to T-227: T-225 is PR #329 (genre detection finishes), T-226 is PR #332 (rolling cache refresh, plan). Both are dependencies (section 4a of the task file); #329 also uses B-232, which `dev` already has.
+- Done: `docs/tasks/T-227-merge-titles-across-names.md` (what T-099 and T-076 already merge, six causes, merge by TMDB identity key, subtasks T-227a to T-227f, wrong-match options A/B, limits, tests, device steps, questions Q1 to Q5).
+- Key facts: the TMDB merge (T-076) only runs in the category preview and "Top rated"; series get no provider TMDB id; a bare end code ("… DE") is not removed for the TMDB search; `Models.clean` must not change (series ids `s_` + cleaned title).
+- Checks: none (docs only). Not run: Gradle, device.
+- Decided (maintainer delegated, section 7 of the task file): option B (`exact` flag, T-227g after #329), no re-match wave, database mode later. T-227c folded into T-227g.
+- Started in own sessions (Sonnet, medium): T-227a (B-240, T64), T-227d (B-241, T65), T-227e (B-242, T66). Waiting: T-227b (after a), T-227g (after #329 and a), T-227f (after device test).
+- Next free: T-228, B-243, TESTING T67.
+
 ## UPDATE 2026-12-11 - T-224m Player V8 and V11 on touch (branch claude/t-224m-player-v8-v11)
 
 - Branch from `origin/dev` (all T-224 PRs #318 to #328 and #330 merged). Protected area (player), scope of the approved T-224h plan (audit V1 to V11). `PlayerScreen.kt` not changed.
