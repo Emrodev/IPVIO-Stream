@@ -1,3 +1,10 @@
+## UPDATE 2026-12-12 - T-240 plan for issue #336, cinema view trailer (branch claude/plan-336-cinema-trailer)
+
+- Plan only, no code changed. Task file `docs/tasks/T-240-cinema-trailer.md`: analysis, options (A recommended: trailer only after the detail is opened), files, acceptance criteria, risks, open questions.
+- Blocked on maintainer: approval (visible change, CLAUDE.md section 6) and answers to the questions in the task file (section 8).
+- Unverified: the issue's source file `docs/tasks/ISSUE-DRAFTS-2026-12-11.md` is not in the repository; device behaviour, focus, memory and the hole with the picture were not checked.
+- Next free: T-241, B-258, TESTING T81. (The previous "Next free: T-238" line was stale: T-238 and T-239 were already taken on `dev`.) T-240, B-258 and TESTING T81 are reserved for this task when it is implemented.
+
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
 
 - Merged into `dev`: #353 (T-235), #352 (T-236), #348 (renumbered to T-237, B-255, TESTING T78 because T-232 and B-252 were taken).
