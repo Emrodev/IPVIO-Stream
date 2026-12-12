@@ -218,8 +218,11 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelStyle = TextStyle(fontSize = spx(19), fontWeight = FontWeight.Bold)
-    val longestLabelDp = remember(textMeasurer, density, Design.k) {
-        val px = (MENU_LABELS + "Handy-Suche").maxOf { textMeasurer.measure(it, labelStyle, maxLines = 1).size.width }
+    // Issue #331: right-to-left languages show translated labels, so their translations are measured (see SidebarWidthLogic)
+    val langCode = Lang.code()
+    val longestLabelDp = remember(textMeasurer, density, Design.k, langCode) {
+        val labels = SidebarWidthLogic.labelsToMeasure(MENU_LABELS + "Handy-Suche", langCode) { Lang.tr(it) }
+        val px = labels.maxOf { textMeasurer.measure(it, labelStyle, maxLines = 1).size.width }
         with(density) { px.toDp().value }
     }
     LaunchedEffect(longestLabelDp, Design.k) {

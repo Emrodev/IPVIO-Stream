@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sidebar (T-232, B-252, issue #331): with the app language set to Arabic or Hebrew, the open sidebar is sized from the translated menu labels instead of the German ones, so it is no longer wider than its entries need. English, German and the other languages keep their width. Not compiled or device tested
+
 - Cursor (T-231, B-251, protected area, approved): the round player buttons and the skip pill ("Skip intro", "Next episode") zoom inside their focus node like the rest of the app (T-229), so the remote moves between them by their real size; the look is unchanged. `focus-check.py` has no known open zoom any more.
 - Cursor (integration of T-225 to T-230): deleting the last downloaded episode of a series closes its list without the cursor flashing in the sidebar; in the Downloads tab the Back key now closes an open series on TV as well as on touch (one handler, B-244, replaces the touch-only one of B-238). Focus register entries are B-243 to B-250, tests T67 to T74.
 - Cursor (T-227, B-245): deleting or removing something no longer drops the cursor into the sidebar. "Delete" in Downloads (also the last episode of a series) and in Settings > Profiles, "Remove list" for MDBList lists and "Delete VPN configuration" first move the cursor to the next row (else the previous one, else the nearest button); "Remove from favorites" on the last favourite card and long OK on the last "Continue watching" card move it to the card before. Download and profile rows keep their "Really? OK to confirm" state with their own row. Not device tested.

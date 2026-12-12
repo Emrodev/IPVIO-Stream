@@ -2164,3 +2164,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `# T-231: the player buttons (PRoundButton, PSkipPill) use focusZoom now; nothing is open` in `.claude/scripts/focus-check.py`
 - Test steps (**not device tested**, Fire TV): 1. Play a movie, show the controls: move Left and Right along the whole bar: each button grows and turns white as before, no button is skipped. 2. Play an episode with an intro marker: when "Skip intro" shows, press Up from the bar: the pill takes the cursor and grows a little; OK skips. Down: back on the bar. 3. Near the end of an episode: "Next episode" pill: same check. 4. Live channel: "Channel list" and "TV guide" still open their panels.
 - Status: not device tested. Script check `focus-check.py` 0 findings, 0 known open.
+
+### B-252 Sidebar: open width fits the translated labels in Arabic and Hebrew (issue #331, T-232)
+
+- Expected: with the app language set to Arabic or Hebrew, the open sidebar ("always with text" or expanded on focus) is as wide as its longest translated entry, not as wide as the German keys. All labels are fully visible and the content next to the bar keeps its margin. English, German and the other languages: width unchanged.
+- Marker: `fun labelsToMeasure(` in `app/src/main/java/com/ipvio/stream/SidebarWidthLogic.kt`
+- Marker: `SidebarWidthLogic.labelsToMeasure(MENU_LABELS` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Settings > Language: set Arabic. Move Left from the content into the sidebar: the bar is narrower than in the screenshot of issue #331 and all entries, including the phone search at the bottom, are readable without cut-off. 2. Same with Hebrew. 3. Settings > View: "Always with text" on: the content starts right after the bar, no overlap. 4. Set English and then German: the sidebar width is the same as before this change (compare with the previous build).
+- Status: not device tested. JVM test `SidebarWidthLogicTest` 7/7 run with kotlinc 2.0.21 (Gradle distribution). The Compose measurement and the font difference are **unverified** on device.

@@ -1,3 +1,11 @@
+## UPDATE 2026-12-12 - T-232 Sidebar width in Arabic and Hebrew (issue #331, branch `claude/issue-331-rtl-sidebar` from `dev`, no pull request)
+
+- Cause: the open width is measured from the German keys in `MENU_LABELS` (plus "Handy-Suche"), but `Text` shows the translated labels. Arabic labels are shorter, so the bar stays as wide as the German ones (open risk of T-209). Maintainer decision (12 Dec 2026): measure the translated labels for right-to-left languages only; other languages unchanged.
+- Changed: `SidebarWidthLogic.kt` (`isRtl`, `labelsToMeasure`), `Sidebar.kt` (measures through it, key includes the language), `SidebarWidthLogicTest.kt` (+3 tests), CHANGELOG, `docs/BEHAVIOUR-REGISTER.md` B-252, `docs/TESTING.md` T76, `docs/tasks/T-232-sidebar-width-rtl.md`.
+- Checks: `SidebarWidthLogicTest` 7/7 (kotlinc 2.0.21 from the Gradle distribution, JUnit 4.13.2); behaviour-check 705 markers, 0 missing; ui-check 0 over baseline; english-check origin/dev: 1 CODE finding, the existing key "Handy-Suche" (translation key, not new); protected-check origin/dev no change. Not run: Gradle, Compose compile of `Sidebar.kt`, device.
+- Open: device test of B-252 in Arabic and Hebrew (steps in the register); font used by the measurer differs from the drawn text (**unverified**).
+- Next free: T-233, B-253, TESTING T77.
+
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 
 - Maintainer approved the protected-area change (player). `PRoundButton` and `PSkipPill` in `PlayerControls.kt` use `focusZoom` instead of a `graphicsLayer` zoom before `clickable`; `PlayerScreen.kt` untouched. `focus-check.py` lost its two `KNOWN_OPEN` entries.
