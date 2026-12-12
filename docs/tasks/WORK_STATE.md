@@ -1,3 +1,10 @@
+## UPDATE 2026-12-11 - T-227d Series TMDB id from Xtream (branch claude/t-227d-series-tmdb-id)
+
+- Branch from the T-227 plan branch. Protected area (IPTV core), minimal change: no series id, `Models.clean`, `Item.mk`, cache version, database or episode change.
+- Done: `XtreamLogic.tmdbOf`, `Series.tmdb`, the series placeholder line carries `tmdb="…"`, `Models.kt` takes the first non-zero value of a series' entries into `Item.tmdb`. Cache (`PlaylistCacheIO` v7) and database (`CatalogWriter`) already store the field; `LazySeries`/`MultiLogic` copy the item. Register B-241, TESTING T65, CHANGELOG, T-227 task file.
+- Checks: `XtreamLogicTest` + new `SeriesTmdbParseTest` + `SeasonMergeParseTest` + `SeriesModLogicTest` 33/33 (kotlinc 2.0.21, pure files, stub for `IdAlias`); behaviour-check, ui-check, protected-check, english-check: see the report. Not run: Gradle, `Round21Test` (needs `LazySeries`), device (B-241 steps).
+- Open: unverified whether every panel sends `tmdb` in `get_series`; the id has no effect until T-227a. Expect trivial doc conflicts with T-227a (B-240/T64) and T-227e (B-242/T66).
+- Next free: B-243, TESTING T67 (unchanged by this task).
 ## UPDATE 2026-12-11 - T-227e bare end code removed for the TMDB search (branch claude/t-227e-end-code-search)
 
 - Done: `MatchLogic.searchTitle` (so also `sameTitle` and `pick`) removes a bare upper case language code at the end ("The Godfather DE" -> "The Godfather") when the code is known (`LangTagLogic.isCode`, new accessor, `CODES` unchanged), the title has more than one word and the rest is not all upper case. Word-like codes IT/US/AT/UK/DE/ES: allowed, upper case only. `Models.clean`, `Item.mk`, `detectTagged`, ids, cache format, `MATCH_V` and `Meta.kt` untouched. Register B-242, TESTING T66, CHANGELOG, T-227 task file.
