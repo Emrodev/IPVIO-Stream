@@ -1791,7 +1791,6 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     // Stored list broken or incomplete (e.g. a cut-off download): forget everything stored and download it again
     if (PlaylistStore.lists.isNotEmpty()) {
         ConfirmPill("Playlist komplett neu laden") { scope.launch { PlaylistStore.reloadFromScratch(ctx) } }
-        PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }
         Hint("Verwirft alles, was für die aktive Playlist gespeichert ist, und lädt sie neu vom Anbieter. Hilft, wenn Kategorien oder Sender fehlen. Name, Backup-Server und Sprachauswahl bleiben erhalten.")
     }
     if (phoneEdit) PhoneEditDialog { phoneEdit = false }

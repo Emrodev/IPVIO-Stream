@@ -75,6 +75,8 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
     var mode by remember(url) { mutableStateOf(orig.mode) }
     var shown by remember(url) { mutableStateOf(orig.shown) }
     var refresh by remember(url) { mutableStateOf(orig.refresh) }
+    // Kennung (user agent) of this playlist: a draft, stored with "Apply", used at the next load
+    var uaIpvio by remember(url) { mutableStateOf(PlaylistStore.nativeUa(ctx, url)) }
     // T-210: end date, kept beside the draft above (own state, own "Apply" check)
     val expiryOrig = remember(url) { PlaylistExpiry.get(ctx, url) }
     var expiry by remember(url) { mutableStateOf(expiryOrig) }
@@ -119,6 +121,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     Field(id2, { id2 = it; addressErr = null }, "Device ID 2 (optional)")
                 }
                 StatusLine(addressErr, color = DS.Error, fontSize = 15.sp)
+                if (stalker == null) ListButton(Lang.tr(if (uaIpvio) "Kennung: IPVIO" else "Kennung: VLC"), Modifier.fillMaxWidth(), chevron = false) { uaIpvio = !uaIpvio }
                 SelectRow("Inhalt der Playlist", PlaylistMode.labels[mode], PlaylistMode.labels, mode, active = mode != PlaylistMode.ALL) { mode = it }
                 // T-051 (23 Nov 2026): can be switched on again; the section menus load playlists the same way
                 if (!isActive) {
@@ -188,6 +191,12 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     }
                     // Switched on: loaded in a scope that outlives this window (stored copy first, otherwise the server)
                     if (ch.shown && shown) PlaylistStore.showAsync(ctx, listOf(index))
+                    // Kennung: stored before a new address is set, so the new address takes it over
+                    val uaChanged = stalker == null && uaIpvio != PlaylistStore.nativeUa(ctx, url)
+                    if (uaChanged) {
+                        PlaylistStore.setNativeUa(ctx, url, uaIpvio)
+                        if (isActive && !addressChanged) scope.launch { PlaylistStore.load(ctx, url, false) }
+                    }
                     // T-082: new main server: checked and loaded in the background, the settings above move with it
                     if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)
                     onClose()
