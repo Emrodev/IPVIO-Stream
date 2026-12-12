@@ -185,6 +185,8 @@ expects trivial conflicts in CHANGELOG, register, TESTING and WORK_STATE with th
 
 ## 8. Status
 
+**T-227e done (11 Dec 2026, branch `claude/t-227e-end-code-search`)**: `MatchLogic.searchTitle` removes a bare upper case end code (`LangTagLogic.isCode`, new accessor; `CODES` unchanged). Word-like codes (IT, US, AT, UK, DE, ES) are allowed in upper case only; "Stephen King's IT" is a known cost. B-242, T66, `MatchLogicTest` 12/12 (kotlinc 2.0.21). Not run: Gradle, device. Old cache entries keep their result until T-227g / T-226.
+
 Analysis, plan and decisions written. T-227a, T-227d and T-227e started in their own sessions (11 Dec 2026). b, g, f wait for their dependencies. No checks run here (docs only).
 
 **T-227a done** (branch `claude/t-227a-merge-by-tmdb-id`): `TitleKeyLogic.kt` (provider key, `trustedCachedId` = 0), `LangMergeLogic.merge` / `versions` take an optional `idKey` and a `grouper` (an id-less title joins the group of a sibling with the same `mk` that has an id), `LangVersions` uses the identity key for `merge`, `others`, `inLang`, `langsOf`. Call sites unchanged. Tests: `TitleKeyLogicTest`, `LangMergeLogicTest` 26/26 with kotlinc 2.0.21. Not run: Gradle, device (B-240). Known limit: two different series without ids and the same name, one of whose language versions has an id, are grouped with that id.
