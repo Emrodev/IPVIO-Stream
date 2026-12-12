@@ -121,7 +121,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     Field(id2, { id2 = it; addressErr = null }, "Device ID 2 (optional)")
                 }
                 StatusLine(addressErr, color = DS.Error, fontSize = 15.sp)
-                if (stalker == null) ListButton(Lang.tr(if (uaIpvio) "Kennung: IPVIO" else "Kennung: VLC"), Modifier.fillMaxWidth(), chevron = false) { uaIpvio = !uaIpvio }
+                if (stalker == null) ListButton(Lang.tr(if (uaIpvio) "User agent: IPVIO" else "User agent: VLC"), Modifier.fillMaxWidth(), chevron = false) { uaIpvio = !uaIpvio }
                 SelectRow("Inhalt der Playlist", PlaylistMode.labels[mode], PlaylistMode.labels, mode, active = mode != PlaylistMode.ALL) { mode = it }
                 // T-051 (23 Nov 2026): can be switched on again; the section menus load playlists the same way
                 if (!isActive) {

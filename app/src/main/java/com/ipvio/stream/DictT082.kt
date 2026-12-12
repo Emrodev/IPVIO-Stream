@@ -5,6 +5,8 @@ package com.ipvio.stream
 // the other columns repeat the English text until they are translated (drafts).
 val DictT082 = """
 Mit Handy bearbeiten¦Edit with phone¦Edit with phone¦Edit with phone¦Edit with phone¦Edit with phone¦Edit with phone¦Edit with phone¦Edit with phone
+User agent: VLC¦User agent: VLC¦User agent: VLC¦User agent: VLC¦User agent: VLC¦User agent: VLC¦User agent: VLC¦User agent: VLC¦User agent: VLC
+User agent: IPVIO¦User agent: IPVIO¦User agent: IPVIO¦User agent: IPVIO¦User agent: IPVIO¦User agent: IPVIO¦User agent: IPVIO¦User agent: IPVIO¦User agent: IPVIO
 Adresse der Playlist¦Playlist address¦Playlist address¦Playlist address¦Playlist address¦Playlist address¦Playlist address¦Playlist address¦Playlist address
 Adresse ist ungültig. Beginnt mit http:// oder https://.¦Address is not valid. It must start with http:// or https://.¦Address is not valid. It must start with http:// or https://.¦Address is not valid. It must start with http:// or https://.¦Address is not valid. It must start with http:// or https://.¦Address is not valid. It must start with http:// or https://.¦Address is not valid. It must start with http:// or https://.¦Address is not valid. It must start with http:// or https://.¦Address is not valid. It must start with http:// or https://.
 Diese Playlist gibt es nicht mehr.¦This playlist no longer exists.¦This playlist no longer exists.¦This playlist no longer exists.¦This playlist no longer exists.¦This playlist no longer exists.¦This playlist no longer exists.¦This playlist no longer exists.¦This playlist no longer exists.
