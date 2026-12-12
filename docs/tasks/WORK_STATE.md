@@ -1,3 +1,12 @@
+## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
+
+- Merged into `dev`: #353 (T-235), #352 (T-236), #348 (renumbered to T-237, B-255, TESTING T78 because T-232 and B-252 were taken).
+- #351 (T-234, fork `browanoncoder`) taken over on branch `claude/vibrant-cerf-qkkdba`: commit cherry-picked with its author, CHANGELOG conflict resolved (both lines kept). Code unchanged. Fork branches cannot be pushed from here.
+- On hold at the maintainer's request: #316 (EuroLeague / EuroCup) until the maintainer has an answer on the feed permission; #257 (performance off the main thread) until the user answers. #257 conflicts with the T-232 and T-225 changes in `SportWatch.kt`.
+- #310 (T-221, subtitle languages, fork `kallle4420`): to be taken over next; T-221 is taken on `dev`, so it needs new IDs.
+- Checks: behaviour-check 722 markers, 0 missing; english-check clean. Not run: Gradle, device.
+- Next free: T-238, B-256, TESTING T79.
+
 ## UPDATE 2026-12-12 - T-237 decorated channel names (Sports Hub), branch claude/tender-euler-40qzo5
 
 - Renumbered twice (T-221, then T-232 taken on `dev`): now T-237, register B-255, TESTING T78. `dev` merged in.
