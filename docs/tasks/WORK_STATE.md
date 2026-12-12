@@ -1,3 +1,10 @@
+## UPDATE 2026-12-12 - T-221 decorated channel names (Sports Hub), plan only
+
+- Branch `claude/tender-euler-40qzo5` from `main` (1.5.7). Task file `docs/tasks/T-221-epg-name-matching-decorated-channels.md`: plan for `EpgMatchLogic.normName` (NFKD folding, trailing country tag) and the alias-table idea. **No code changed.**
+- Waiting for the maintainer: 3 to 5 exact failing channel names, approval of the `normName` change, approval of the alias approach.
+- Checks: none run (kotlinc not installed, Gradle cannot run). Key table in the task is unverified.
+- Note: this branch is based on `main`; `dev` may already use T-221 (the last entry above on `dev` says next free T-221). Renumber when merging if needed.
+
 ## UPDATE 2026-12-10 - T-218 to T-220 (settings tabs, phone API keys, banner shade)
 
 - Done: T-218 settings tab row scrolls at once (B-217); T-219 API keys on the phone remote under Setup (B-218, SECURITY item 18); T-220 reading shade behind the banner text (B-219, DESIGN.md 4.6). Branch `claude/laughing-cori-nz4cc2` from `dev` after PR #303.
