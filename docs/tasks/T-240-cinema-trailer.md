@@ -89,15 +89,25 @@ The cinema view should play the trailer of the selected title, or the maintainer
 - `docs/tasks/T-032-trailer-playback.md` and `docs/tasks/T-107-home-first-view-and-calm-trailer.md`: trailer decisions to keep consistent.
 - `docs/DESIGN.md`: only if the trailer area needs a new layout rule. `ui-check.sh` must show no new hard-coded colours or radii.
 
-## 8. Open questions for the maintainer
+## 8. Maintainer decisions and open questions
 
-1. **Should the cinema view play trailers at all?** This is the issue's open decision.
-2. **Option A or B?** A: only after the detail is opened (recommended). B: automatically in the info-only preview too, as the issue's wording suggests.
-3. **Which setting controls it?** The existing "Trailer automatisch abspielen" (default on), or a new toggle? A new toggle adds UI text, which needs your German wording (protected area).
-4. **Touch:** keep "no automatic trailer on phone and tablet" (D6)?
-5. **Place:** should the trailer play in the picture area behind the header (like the detail page), or fill the screen like the home screen (T-107)?
-6. **Manual button:** is the "Trailer" button in the open cinema detail (already present, A5) the expected behaviour, or did the reporter not see it? Which device did the reporter use?
-7. **Source:** can you provide `docs/tasks/ISSUE-DRAFTS-2026-12-11.md` or the original report? It is not in the repository.
+**Decided (maintainer reply, 12 Dec 2026):**
+
+1. **Cinema view plays trailers:** yes.
+2. **Option B:** automatic trailer after the same 2 s delay in the info-only preview too (no buttons; the trailer is the visible element).
+5. **Place:** full screen, like the home screen (T-107): centred, not cut, largest 16:9 picture that fits. This replaces the picture-area proposal in option A. Impact on the layout and on the picture hole (A7) must be planned again before implementation.
+
+**Unclear, needs one more answer:**
+
+4. The reply "würde ich auch aktivieren" is ambiguous. It may mean the automatic trailer should also run on phone and tablet, which would reverse decision D6 (`docs/tasks/T-224g-detail.md`, B-233). Until answered, touch keeps D6 (no automatic trailer on touch).
+
+**Still open:**
+
+3. Setting: the existing "Trailer automatisch abspielen" controls the cinema view too (planned default), or a separate toggle? A toggle needs German UI text decided by the maintainer.
+6. Is the "Trailer" button in the open cinema detail the expected behaviour, and which device did the reporter use?
+7. Source: `docs/tasks/ISSUE-DRAFTS-2026-12-11.md` is still not in the repository.
+
+**Status:** decisions recorded. Implementation not started; it was outside the plan-only request. Next step after answer on question 4: revise sections 3 to 6 for full-screen autoplay in the info preview, then implement.
 
 ## 9. Noticed, not in scope
 
