@@ -108,10 +108,12 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     // Own HTTP settings: follows redirects even from http to https (many IPTV servers do that)
     // and gives up after 10 s connect time or 15 s read time instead of waiting forever.
     val player = remember {
-        val http = DefaultHttpDataSource.Factory()
+        val plainHttp = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(10_000)
             .setReadTimeoutMs(15_000)
+        // T-235 (#104, #108): each request carries its playlist's User-Agent instead of the Android default (PlayerUaHttp)
+        val http = PlayerUaHttp.wrap(ctx, plainHttp)
         // W-005/W-007: renderers wrapped for the subtitle and audio delay (no change while both are 0)
         ExoPlayer.Builder(ctx, PlayerSync.wrap(SoftAudio.factory(ctx)))
             .setLoadControl(Mem.loadControl(ctx))
@@ -679,7 +681,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         wdTries++; bufSince = nowT
                         val wdMax = PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)
                         msg = if (cur.live) "Verbindung hängt – neuer Versuch ($wdTries)" else "Verbindung hängt – neuer Versuch ($wdTries/$wdMax)"
-                        if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else player.prepare()
+                        if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else reconnectStalled(player)
                     }
                 } else {
                     bufSince = 0L
@@ -1981,6 +1983,22 @@ private fun ScrubCard(target: () -> Long, start: () -> Long, turbo: () -> Int, m
             Text(fmtDelta(delta), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, style = TNUM, maxLines = 1)
             val lv = turbo()
             if (lv > 0) Text("Schnell " + "»".repeat(lv), color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * T-235 (#104, #108): reconnect a stalled movie, episode or catch-up show. prepare() does nothing unless the player is
+ * IDLE, so a player stuck in buffering is stopped first and continues at the same position (StallReconnectLogic).
+ */
+private fun reconnectStalled(player: ExoPlayer) {
+    when (StallReconnectLogic.action(idle = player.playbackState == Player.STATE_IDLE)) {
+        StallReconnectLogic.Action.PREPARE -> player.prepare()
+        StallReconnectLogic.Action.RESTART_AT_POSITION -> {
+            val at = StallReconnectLogic.resumeAt(player.currentPosition)
+            player.stop()
+            player.seekTo(at)
+            player.prepare()
         }
     }
 }

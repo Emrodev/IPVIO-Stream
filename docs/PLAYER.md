@@ -39,7 +39,15 @@ certificate mismatches).
   handler and runs only if the same stream still plays (T-222). After the last retry: the link may be marked as broken
   (`DeadLinks`), another source is tried (`switchSource`), or the error text shows.
 - Stuck buffering (5-second tick): buffering longer than 10 s (live) or 30 s (movies) reconnects; live without limit, movies
-  and episodes up to `PlaybackTuningLogic.watchdogTries` (normal 2).
+  and episodes up to `PlaybackTuningLogic.watchdogTries` (normal 2). Movies, episodes and catch-up reconnect through
+  `reconnectStalled` (T-235): Media3 ignores `prepare()` unless the player is IDLE, so a buffering player is stopped and
+  prepared again at its position (`StallReconnectLogic`). A hard stall (no data at all) is caught earlier by the 15 s read
+  timeout and Media3's own load retry, which continues with a Range request.
+- User-Agent (T-235): every Media3 HTTP request (player, PiP/split, live preview, media probe, downloads) goes through
+  `PlayerUaHttp.wrap`, which adds the identifier of the playlist on the same host (`PlayerUaLogic`): the VLC value, the app
+  identifier when the playlist opted in (#90), the MAG value for a Stalker portal, else the VLC value. The live buffer
+  (`LiveTaps.open`) uses the same value. The HTTP factories must not set their own User-Agent, because that would win over
+  the header.
 - Server-ended live stream: reconnect after 0.8 s (only for the same stream); at most 30 ends in a row, the count restarts
   after a minute of clean playback.
 - Stutter (rebuffering in the middle of playback, `StallLogic`): too many raise the automatic buffer for the next start.
