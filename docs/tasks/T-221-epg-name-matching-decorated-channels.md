@@ -4,7 +4,7 @@
 The maintainer reports (12 Dec 2026): in the Sports Hub many live games cannot be linked to their broadcaster channel. Playlist names carry decoration, for example "DAZN 1 ᴴᴰ", "DAZN 1 (DE)", "DAZN 1 | DE", "⚽ DE: DAZN 1". Make such names reach the same comparison key as the plain guide name "DAZN 1".
 
 ## Status
-**PLAN ONLY. Waiting for the maintainer's approval and for 3 to 5 exact failing channel names. No code has been changed.**
+**Implemented (12 Dec 2026).** The maintainer answered "do whatever it takes" and has no failing channel names, so the rules follow the four examples in the report. Steps 1 and 2 below are done; the alias table is **not** started (see "Alias table"). Not device tested.
 
 ## Analysis (code reading only, not run, not device tested)
 - Games find a channel through the guide programmes of the channels (`SportWatch.resolve`, `SportData.channelsFor` / `matchesAt`, register B-040). A channel without a guide programme can never match a game by programme text, so the root cause sits one step earlier: the channel gets no guide data.
@@ -62,6 +62,17 @@ Recommendation: do the normName change first, measure with the maintainer's exam
 2. Approval to change `normName` as above.
 3. Approval of the alias-table approach, and whether a hand-written sports alias list is enough.
 
+## Implemented
+- `EpgMatchLogic.normName`: `foldDecorative` folds only the Unicode blocks of modifier letters (U+1D2C to U+1D6A, U+1D78 to U+1DBF), superscripts and subscripts (U+2070 to U+209F) and fullwidth forms with NFKD. A full NFKD was rejected: it turns "™" into "tm" and changes other symbols. `stripTrailingTag` removes one trailing "(xx)", "[xx]", "| xx" or "- xx" when `LangTagLogic.detect` knows the tag and a name is left; "IT", "US", "AT" after a dash stay in the name (as in `LangTagLogic`).
+- `EpgMatchLogic.RULES` (new, 2) is mixed into `EpgCacheLogic.channelSig`. Reason: the stored guide is keyed on the channel set only, so without it a stored guide would keep the old matches until it expires. The effect is one reload of the guide after the update, no data loss.
+- Characterisation before the change (kotlinc run): "DAZN 1 ᴴᴰ" gave `dazn1ᴴᴰ`, "(DE)", "| DE", "[DE]", "- DE" gave `dazn1de`; "⚽ DE: DAZN 1" already gave `dazn1`.
+- Tests: six new cases in `EpgMatchLogicTest`. Docs: register B-220, TESTING T49, CHANGELOG.
+
 ## Checks run
-- None on code (no code changed). `kotlinc` is not installed here; Gradle cannot run. The key table above comes from reading the regexes and is **unverified**.
+- Compiled with kotlinc 2.0.21 (compiler downloaded to the scratchpad, not added to the repository) against the real sources `EpgMatchLogic`, `LangTagLogic`, `ParseFastLogic`, `EpgCacheLogic`, `EpgOverrideLogic`, `CatchupLogic` plus a scratch stub for `Kind` and `ParentalLogic`. JUnit 4.13.2: `EpgMatchLogicTest` 11/11, `EpgCacheLogicTest` 14/14, `EpgOverrideLogicTest` 14/14 passed.
+- `behaviour-check.sh`: 514 markers, 0 missing (517 markers after the new register entry).
+- Not run: Gradle, device. CI on the branch is the first Gradle run.
+
+## Checks planned in the first draft (kept for the record)
+- First draft: none. The key table above was later confirmed by the kotlinc run (see "Implemented").
 - `behaviour-check.sh` not run (no code change). Register entries touched once implemented: B-040 (games find their channel), the EPG matching entry from T-067 (to be looked up), plus a new entry.

@@ -70,6 +70,7 @@ Automatic checks:
 | T46 | Header room for the genre card (T-217): reserved width, gap between buttons and card for several header paddings, never negative | exists (`HeaderRoomLogicTest`); 3/3 run with kotlinc 2.0.21, not yet with Gradle |
 | T47 | API keys from the phone remote (T-219): stored keys kept unless sent, blank and unknown fields ignored, code prefilled on the keys page, Setup row on the remote page | exists (`PhoneImportTest`, CI only; `RemoteLogicTest` 20/20 run with kotlinc 2.0.21) |
 | T48 | Banner reading shade (T-220): darkest at the left, never darker to the right, gone before the right edge, covers the text zone | exists (`BillboardLogicTest`); 21/21 run with kotlinc 2.0.21, not yet with Gradle |
+| T49 | Decorated channel names (T-221): superscript letters folded, trailing country tag dropped only for known tags, English words after a dash kept, "Eurosport 2" stays apart, two guide countries still need a language, trademark sign stays out | exists (`EpgMatchLogicTest`, 6 new cases); 11/11 in that class run with kotlinc 2.0.21 (with stubs for `Kind` and `ParentalLogic`), not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

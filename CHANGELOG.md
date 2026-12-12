@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- TV guide and Sports Hub (T-221, B-220): channels whose names carry decoration, such as "DAZN 1 ᴴᴰ", "DAZN 1 (DE)" or "DAZN 1 | DE", now find the programme of the guide channel "DAZN 1" when the channel has no usable tvg-id, so the Sports Hub can link more games to their broadcaster. The stored guide is matched once again after the update. Not device tested; the maintainer had no failing channel names, so the rules come from the examples in the report
+
 ## 1.5.7 (versionCode 23)
 
 - Docs: README screenshots updated with new images of the home screen, movies, series, TV guide, sports hub, search, settings, design, and the phone remote.

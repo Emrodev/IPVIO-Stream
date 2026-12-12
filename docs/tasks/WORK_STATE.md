@@ -1,8 +1,9 @@
 ## UPDATE 2026-12-12 - T-221 decorated channel names (Sports Hub), plan only
 
 - Branch `claude/tender-euler-40qzo5` from `main` (1.5.7). Task file `docs/tasks/T-221-epg-name-matching-decorated-channels.md`: plan for `EpgMatchLogic.normName` (NFKD folding, trailing country tag) and the alias-table idea. **No code changed.**
-- Waiting for the maintainer: 3 to 5 exact failing channel names, approval of the `normName` change, approval of the alias approach.
-- Checks: none run (kotlinc not installed, Gradle cannot run). Key table in the task is unverified.
+- Maintainer answered "do whatever it takes", has no failing channel names. Implemented `normName` folding of superscript letters and trailing country tag, `EpgMatchLogic.RULES` in `channelSig`, six tests, register B-220, TESTING T49, CHANGELOG. Alias table (iptv-org data) NOT done: licence unverified, host unreachable, no failing examples to justify it.
+- Checks: kotlinc 2.0.21 downloaded to the scratchpad; `EpgMatchLogicTest` 11/11, `EpgCacheLogicTest` 14/14, `EpgOverrideLogicTest` 14/14. behaviour-check 514 markers, 0 missing. Not run: Gradle, device (B-220).
+- Next: device test B-220; if a channel still fails, get its exact name and guide name; then decide on a hand-written sports alias list.
 - Note: this branch is based on `main`; `dev` may already use T-221 (the last entry above on `dev` says next free T-221). Renumber when merging if needed.
 
 ## UPDATE 2026-12-10 - T-218 to T-220 (settings tabs, phone API keys, banner shade)
