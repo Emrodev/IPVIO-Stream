@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings > Diagnostics: the "Screen" line ("… dp · density 2.00") is shown in the chosen language again; since the density value was added after the word, it stayed German in every language (T-234). Tested on a device with the mock server
 - Sports Hub on very large playlists (T-232, B-252): fixes an "App not responding" freeze with about 56,000 live channels. The sports channels of the playlist were filtered on the screen thread the first time the hub, a game list, "Watch live" or an alert needed them, and the screen could wait for the same filter running in the background. The filter now runs once per channel list in the background and the screen never waits for it; channels, order and matching rules are unchanged. In the first seconds after a new list, a game whose only match is a channel name shows its channel a moment later. Not device tested.
 - Cursor (T-231, B-251, protected area, approved): the round player buttons and the skip pill ("Skip intro", "Next episode") zoom inside their focus node like the rest of the app (T-229), so the remote moves between them by their real size; the look is unchanged. `focus-check.py` has no known open zoom any more.
 - Cursor (integration of T-225 to T-230): deleting the last downloaded episode of a series closes its list without the cursor flashing in the sidebar; in the Downloads tab the Back key now closes an open series on TV as well as on touch (one handler, B-244, replaces the touch-only one of B-238). Focus register entries are B-243 to B-250, tests T67 to T74.
