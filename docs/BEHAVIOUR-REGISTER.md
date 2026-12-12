@@ -2204,3 +2204,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `EpgMatchLogic.RULES` in `app/src/main/java/com/ipvio/stream/EpgCacheLogic.kt`
 - Test steps (**not device tested**, TV and Fire TV, needs a playlist without tvg-ids or with wrong ones and a guide address): 1. Settings > Live TV: set a guide address, load the playlist. 2. Open the TV guide on a channel named like "DAZN 1 (DE)" or "DAZN 1 ᴴᴰ": it shows the programme of "DAZN 1" (before: empty). 3. Open the Sports Hub with a game that DAZN shows: the game offers that channel. 4. A channel such as "Eurosport 2" still shows its own programme, not that of "Eurosport". 5. Update from the previous version with a stored guide: the guide reloads once, nothing is lost.
 - Status: not device tested. JVM tests `EpgMatchLogicTest` and `EpgCacheLogicTest` and `EpgOverrideLogicTest` run with kotlinc 2.0.21 (11 + 14 + 14 cases, all passed); Gradle not run. Related: B-040 (games find their channel on every channel).
+### B-256 Subtitle languages chosen freely, apart from the app language (T-238)
+
+- Expected: Settings > sound and subtitles: "Subtitle language" lists every language of the subtitle services, named in the app language; "Second subtitle language" and "Third subtitle language" add more in order; "Search only my subtitle languages" leaves the app language and English out of the subtitle search. The app language does not change. The rows show also when subtitles are off.
+- Marker: `AppSettings.subSearchLangs()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `SubLangLogic.named(Lang.locale())` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
+- Test steps (**not device tested**): 1. App language English, subtitle language Finnish, second Swedish. 2. Play a movie > Audio & subtitles > search subtitles: Finnish results first, then Swedish, then English. 3. Switch "Search only my subtitle languages" on: only Finnish and Swedish. 4. The app stays in English. 5. Settings reset of the audio and subtitle group clears the second and third language and the switch.
+- Status: not device tested.

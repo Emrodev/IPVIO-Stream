@@ -100,6 +100,7 @@ Automatic checks:
 | T54 | Home shell on touch (T-224d): Back steps (Movies/Series to Home, Home warns once then quits within 2.5 s, quits at once without confirm exit, at most two gestures), calm trailer never on touch and unchanged on TV | exists (`HomeTouchLogicTest`, `BillboardLogicTest`); 27/27 run with kotlinc 2.0.21, not yet with Gradle |
 | T78 | Decorated channel names (T-237): superscript letters folded, trailing country tag dropped only for known tags, English words after a dash kept, "Eurosport 2" stays apart, two guide countries still need a language, trademark sign stays out | exists (`EpgMatchLogicTest`, 6 new cases); 11/11 in that class run with kotlinc 2.0.21 (with stubs for `Kind` and `ParentalLogic`), not yet with Gradle |
 | T53 | First start on touch (T-224c): no extra density on any class, "Cancel" / "Back" buttons and scrolling loading column and choice header on touch only (TV unchanged) | exists (`FirstStartTouchLogicTest`); 4/4 run with kotlinc 2.0.21, not yet with Gradle |
+| T79 | Subtitle languages (T-238): language list and names, extra languages stored without duplicates, search languages with and without "only my subtitle languages" | exists (`SubLangLogicTest`); run with kotlinc, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
