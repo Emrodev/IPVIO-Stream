@@ -45,7 +45,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -77,7 +76,8 @@ fun PRoundButton(
     Box(
         modifier
             .focusProperties { canFocus = enabled }
-            .graphicsLayer { scaleX = sc; scaleY = sc }
+            // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
+            .focusZoom { sc }
             .size(maxOf(size, touchMin()))   // T-224h (V17): at least 48 real dp on touch, 0.dp on TV = unchanged
             .clip(CircleShape)
             .background(if (f) Color.White else PT.BtnBg)
@@ -124,7 +124,8 @@ fun PSkipPill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) 
     val shape = RoundedCornerShape(DS.RadiusPillPercent)
     Row(
         modifier
-            .graphicsLayer { scaleX = sc; scaleY = sc }
+            // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
+            .focusZoom { sc }
             .height(touchHeight(38.dp)).clip(shape)   // T-224h (V17)
             // C15: glass token of the theme (was a fixed black); used by the skip and next-episode pills
             .background(if (f) DS.FocusFill else Tok.Glass)

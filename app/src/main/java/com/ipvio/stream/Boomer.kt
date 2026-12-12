@@ -42,7 +42,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -380,7 +379,7 @@ internal fun BoomerTile(title: String, logo: String?, k: Float, modifier: Modifi
     val hl = Boomer.COLORS[Boomer.color]
     val bw = dpx(Boomer.THICK_PX[Boomer.thick] * k)
     var m = modifier.width(dpx(420 * Boomer.SIZE_K[Boomer.tileSize] * k)).fillMaxHeight().padding(vertical = dpx(14 * k))
-        .graphicsLayer { scaleX = s; scaleY = s }
+        .focusZoom { s }
         .clip(shape).background(Tok.Card)
         .border(bw, if (on) hl else Color.Transparent, shape)
     if (interactive) m = m.onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
@@ -466,7 +465,7 @@ internal fun BoomerPage(ctx: Context, onExit: () -> Unit) {
     // OK press can land on the "back" button at the top and throw you out of this page
     val firstReq = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(step) {
-        if (step == 0) { delay(200); runCatching { firstReq.requestFocus() } }
+        if (step == 0) focusSoon(FocusSwapLogic.waitMs(200)) { runCatching { firstReq.requestFocus() }.getOrDefault(false) }   // T-230 (C2)
     }
     when (step) {
         1 -> PinPad("PIN eingeben", "Der Boomer Mode ist mit deiner Kindersicherungs-PIN geschützt.", err,
@@ -662,7 +661,7 @@ private fun BoomerPicker(ctx: Context, vod: Boolean, onClose: () -> Unit) {
         }
     }
     val doneReq = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { doneReq.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { doneReq.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().background(Bg).padding(horizontal = dpx(48), vertical = dpx(32)),

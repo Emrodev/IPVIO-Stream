@@ -61,7 +61,7 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
     val multi = remember(all) { all?.let { EpgOverrideLogic.mixesSources(it) } == true }
     val current = Xmltv.manualFor(ch)
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { first.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     // T-224e (L7): on touch the scrim closes the picker and the card swallows taps
     Box(modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)).touchScrim { close() }, contentAlignment = Alignment.Center) {
         Column(

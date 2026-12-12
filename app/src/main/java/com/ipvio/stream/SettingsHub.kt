@@ -26,7 +26,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -198,12 +197,22 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
         FocusScrollMode.edgeOnly = true
         onDispose { FocusScrollMode.edgeOnly = false }
     }
-    BackHandler(enabled = page >= 0) { page = -1 }
+    // T-230 (audit B1): opening or closing a page replaces the element under the cursor. The focus waits on an invisible
+    // anchor of the hub during the swap (FocusPark.kt), so it no longer falls into the sidebar for a frame.
+    val park = rememberFocusPark()
+    fun go(p: Int) {
+        if (FocusSwapLogic.swapParks(page, p)) park.park()
+        page = p
+    }
+    BackHandler(enabled = page >= 0) { go(-1) }
     LaunchedEffect(page) {
-        runCatching { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
+        park.land(fallback = { (if (page < 0) cardFocus[SettingsGroups.FIRST] else backFocus).requestFocus() }) { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
     }
 
     // No verticalScroll of its own: the settings tab sits in a LazyColumn that scrolls itself.
+    // T-230: the box only holds the focus anchor (size 0) next to the column; the layout is unchanged
+    Box {
+    FocusParkAnchor(park)
     Column(Modifier.padding(horizontal = DS.PageX, vertical = dpx(20)), verticalArrangement = Arrangement.spacedBy(dpx(18))) {
         if (page < 0) {
             // Neutral tiles with an accent icon, calm font, white focus (B-119)
@@ -221,13 +230,13 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 val itemHits = SETTING_HITS.filter { it.label.contains(q, ignoreCase = true) || it.words.contains(q, ignoreCase = true) }
                 itemHits.forEach { h ->
                     // both parts are translated on their own (the joined text is no dictionary key)
-                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; page = h.page }
+                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; go(h.page) }
                 }
                 if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
                 hits.chunked(5).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
                         row.forEach { idx ->
-                            SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                            SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
                         }
                         repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -240,23 +249,23 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
                             SectionTitle(heading)
                             indices.forEach { idx ->
-                                SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; page = idx }
+                                SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; go(idx) }
                             }
                         }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
                     SettingsGroups.FOOTER.forEach { idx ->
-                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; page = idx }
+                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
                     }
                     // empty columns in between, so Donate stands alone at the right edge, under "System"
                     repeat(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { Spacer(Modifier.weight(1f)) }
-                    SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; page = SettingsGroups.DONATE }
+                    SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; go(SettingsGroups.DONATE) }
                 }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
-                SettingsBack(Modifier.focusRequester(backFocus)) { page = -1 }
+                SettingsBack(Modifier.focusRequester(backFocus)) { go(-1) }
                 // Typeset: page title = hub title size (38 sp); harden: one line with an ellipsis for long titles
                 Text(CATS[page].title, color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -288,14 +297,14 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 6 -> AudioPage(ctx)
                 7 -> FilterPage(ctx)
                 8 -> LivePage(ctx)
-                9 -> PlaylistPage(ctx, onAdd, reload) { page = 7 }
-                10 -> ProfilesPage(ctx) { page = -1 }
+                9 -> PlaylistPage(ctx, onAdd, reload) { go(7) }
+                10 -> ProfilesPage(ctx) { go(-1) }
                 11 -> ApiKeysPage(ctx)
-                12 -> ParentalPage(ctx) { page = -1 }
+                12 -> ParentalPage(ctx) { go(-1) }
                 13 -> StoragePage(ctx)
                 14 -> DiagPage(ctx)
                 15 -> ListImportPage(ctx)
-                16 -> BoomerPage(ctx) { page = -1 }
+                16 -> BoomerPage(ctx) { go(-1) }
                 SettingsNav.HOME -> HomeLayoutPage(ctx)
                 SettingsNav.SPORT -> SportSettingsPage(ctx)
                 19 -> AboutPage(ctx)
@@ -315,6 +324,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             }
         }
     }
+    }
 }
 
 /**
@@ -329,7 +339,7 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
     val ink = if (f) DS.FocusInk else Color.White
     // Polish: a destructive tile keeps the red outline at rest (as the confirm buttons), so it is not taken for a normal setting
     Row(
-        modifier.height(dpx(84)).graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
+        modifier.height(dpx(84)).focusZoom { s }.clip(shape)
             .background(if (f) DS.FocusFill else DS.Overlay1)
             .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else if (danger) DS.Error else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -399,7 +409,7 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
     // Focus like all buttons: white surface, dark text. Selected (without focus): lighter surface, light border and check mark.
     Row(
         // Polish: 48 dp touch height (Android minimum), was 46 dp
-        modifier.graphicsLayer { scaleX = sc; scaleY = sc }.height(48.dp).clip(shape)
+        modifier.focusZoom { sc }.height(48.dp).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) DS.Overlay3 else Surf)
             .border(DS.Border, if (f) DS.FocusFill else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
             .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
@@ -430,7 +440,7 @@ private fun Swatch(rgb: Int, selected: Boolean, onFocus: ((Boolean) -> Unit)? = 
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             // Polish: 48 dp touch size (Android minimum), was 44 dp
-            Modifier.graphicsLayer { scaleX = sc; scaleY = sc }.size(48.dp).clip(CircleShape).background(col)
+            Modifier.focusZoom { sc }.size(48.dp).clip(CircleShape).background(col)
                 .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else Color.White.copy(alpha = 0.27f), CircleShape)
                 .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
                 .clickable(onClick = onClick),
@@ -481,10 +491,11 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
  * [danger] (default) shows the action with a red outline at rest; pass false for actions that remove nothing.
  */
 @Composable
-internal fun ConfirmPill(label: String, danger: Boolean = true, onConfirm: () -> Unit) {
+internal fun ConfirmPill(label: String, danger: Boolean = true, modifier: Modifier = Modifier, onConfirm: () -> Unit) {
     var armed by remember { mutableStateOf(false) }
     LaunchedEffect(armed) { if (armed) { kotlinx.coroutines.delay(4000); armed = false } }
-    PillButton(if (armed) "Wirklich? OK zum Bestätigen" else label, light = armed, danger = danger) {
+    // T-227: [modifier] lets a list put a focus target on the button (FocusRemove)
+    PillButton(if (armed) "Wirklich? OK zum Bestätigen" else label, modifier, light = armed, danger = danger) {
         if (armed) { armed = false; onConfirm() } else armed = true
     }
 }
@@ -1866,7 +1877,11 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     // "Switch" to a profile with a PIN asks for that PIN first
     var enterFor by remember { mutableIntStateOf(-1) }
     var enterMsg by remember { mutableStateOf<String?>(null) }
-    Profiles.list.toList().forEach { p ->
+    // T-227 (audit A5): "Delete" first moves the cursor to "Rename" of the next profile (else the previous one); keyed rows, so
+    // the cursor does not stay on the slot of the removed profile
+    val profileFocus = rememberFocusRemove()
+    val profileKeys = Profiles.list.map { it.id.toString() }
+    Profiles.list.toList().forEach { p -> androidx.compose.runtime.key(p.id) {
         val isActive = p.id == Profiles.active
         // Layout: the name on its own line, the actions underneath (scrolls sideways when they do not fit, e.g. on a phone)
         Column(
@@ -1884,14 +1899,17 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!isActive) SmallPill("Wechseln") { if (Parental.hasPinFor(ctx, p.id)) { enterFor = p.id; enterMsg = null } else Profiles.switchTo(ctx, p.id) }
-                SmallPill("Umbenennen") { editing = p.id; name = p.name }
+                SmallPill("Umbenennen", profileFocus.target(p.id.toString())) { editing = p.id; name = p.name }
                 SmallPill(if (Parental.hasPinFor(ctx, p.id)) "PIN ändern" else "PIN hinzufügen") {
                     pinFor = p.id; pinStep = if (Parental.hasPinFor(ctx, p.id)) 0 else 1; firstPin = null; pinMsg = null
                 }
-                if (!isActive && p.id != 0) ConfirmPill("Löschen") { Profiles.remove(ctx, p.id) }
+                if (!isActive && p.id != 0) ConfirmPill("Löschen") {
+                    profileFocus.before(profileKeys, p.id.toString())
+                    Profiles.remove(ctx, p.id)
+                }
             }
         }
-    }
+    } }
     if (editing >= 0) {
         Field(name, { name = it }, "Name des Profils")
         PillButton("Name speichern", light = true) { Profiles.rename(ctx, editing, name); editing = -1 }
@@ -2053,19 +2071,27 @@ private fun MdbListListsSection(ctx: Context) {
     SectionTitle("MDBList-Listen")
     Field(input, { input = it; msg = "" }, "Listenadresse oder Listen-ID")
     Hint("Adresse einer öffentlichen Liste von mdblist.com (z. B. mdblist.com/lists/name/liste) oder ihre Nummer. Jede Liste erscheint unter Filme und Serien als Kategorie „MDBList · Name“ mit den Titeln, die in deiner Playlist sind. Bis zu 10 Listen, Aktualisierung einmal am Tag.")
+    // T-227 (audit A5): "Remove list" first moves the cursor to the button of the next list (else the previous one, else
+    // "Add list"), otherwise it fell into the sidebar
+    val listFocus = rememberFocusRemove()
+    val addList = remember { FocusRequester() }
+    val listKeys = refs.map { it.key }
     // One state per list (key), so a removal does not hand the "confirm" state to the next row
     for (r in refs) androidx.compose.runtime.key(r.key) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(raw = true, text = MdbListListsLogic.categoryTitle(r), color = Tok.TextHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
-            ConfirmPill("Liste entfernen") { MdbListLists.remove(ctx, r); msg = "" }
+            ConfirmPill("Liste entfernen", modifier = listFocus.target(r.key)) {
+                listFocus.before(listKeys, r.key) { addList.takeFocus() }
+                MdbListLists.remove(ctx, r); msg = ""
+            }
         }
     }
     val shown = msg.ifBlank { MdbListLists.status }
     if (shown.isNotBlank()) Text(shown, color = if (shown == "Liste hinzugefügt" || shown == "Listen aktualisiert") Accent2 else DS.Warning, fontSize = 16.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Always shown (a button that disappears loses the TV focus); an empty field does nothing
-        PillButton(if (adding) "Bitte warten …" else "Liste hinzufügen", icon = AIcon.Plus) {
+        PillButton(if (adding) "Bitte warten …" else "Liste hinzufügen", Modifier.focusRequester(addList), icon = AIcon.Plus) {
             if (adding || input.isBlank()) return@PillButton
             adding = true
             scope.launch {
@@ -2165,7 +2191,7 @@ private fun ResetAllPage(ctx: Context) {
 @Composable
 private fun ResetAllDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
     val cancelFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { cancelFocus.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { cancelFocus.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onCancel,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)

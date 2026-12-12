@@ -233,7 +233,8 @@ fun ViewLivePanel(ctx: Context, goTab: (Int) -> Unit, closeCats: () -> Unit, onD
         // No dimming: the app behind must look exactly as it will
         (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
         val fm = LocalFocusManager.current
-        LaunchedEffect(Unit) { delay(250); runCatching { fm.moveFocus(FocusDirection.Next) } }
+        // T-230 (audit B3): the first control of the bar as soon as it is laid out (before: after a fixed 250 ms)
+        LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(250)) { runCatching { fm.moveFocus(FocusDirection.Next) }.getOrDefault(false) } }
         Box(Modifier.fillMaxSize(), contentAlignment = if (ViewLive.atTop) Alignment.TopCenter else Alignment.BottomCenter) {
             Column(
                 Modifier.fillMaxWidth().background(Tok.GlassStrong).padding(horizontal = 24.dp, vertical = 8.dp),

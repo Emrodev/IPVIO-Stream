@@ -179,7 +179,7 @@ fun PlaylistLoadingOverlay() {
 @Composable
 private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { first.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     val shape = RoundedCornerShape(DS.RadiusPanel)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(20.dp),
@@ -223,7 +223,7 @@ private fun LangPicker(ask: PlaylistStore.LangAsk) {
 private fun LangIntro(ask: PlaylistStore.LangAsk, onSelect: () -> Unit) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { first.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     // Back: first a hint, the second time cancel (details stay saved)
     var lastBack by remember { mutableLongStateOf(0L) }
     BackHandler {
@@ -275,7 +275,7 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
     var shown by remember(ask) { mutableStateOf(ask.preselect) }
     val fits = ask.fits(shown)
     val go = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(150); runCatching { go.requestFocus() } }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { go.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     BackHandler { onBack() }
     Column(
         Modifier.widthIn(max = 1000.dp).fillMaxHeight().padding(horizontal = DS.PageX, vertical = DS.PageY),

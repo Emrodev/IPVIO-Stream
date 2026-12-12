@@ -11,7 +11,11 @@ import kotlinx.coroutines.delay
 object Calm {
     @Volatile private var lastKeyMs = 0L
 
-    fun onKey() { lastKeyMs = SystemClock.uptimeMillis() }
+    /** T-228: number of key presses so far; tells the sidebar which key press moved the cursor ([ReturnMemory]). */
+    @Volatile var keyCount = 0L
+        private set
+
+    fun onKey() { lastKeyMs = SystemClock.uptimeMillis(); keyCount++ }
 
     fun isCalm(quietMs: Long): Boolean = CalmLogic.isCalm(SystemClock.uptimeMillis(), lastKeyMs, quietMs)
 

@@ -876,7 +876,7 @@ fun HomeScreen(
                 else -> CompositionLocalProvider(
                     LocalCardGrid provides grid, LocalScrollTop provides { states[tab].scrollToItem(0) },
                     androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides (if (bbTab) pivotSpec else SmoothSpec)
-                ) { LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmA() }.onGloballyPositioned { listTop[0] = it.positionInRoot().y }.drawWithContent {
+                ) { LazyColumn(Modifier.returnLevel().fillMaxSize().graphicsLayer { alpha = 1f - calmA() }.onGloballyPositioned { listTop[0] = it.positionInRoot().y }.drawWithContent {
                     // While the info is at the top (also while fading out): everything above the selected row is gone, the big picture always.
                     val ct = if (bbTab && bbA() > 0.01f) {
                         val li = states[tab].layoutInfo
@@ -1154,6 +1154,11 @@ private fun ItemsRow(
 @Composable
 private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entry, Item) -> Unit) {
     val ctx = LocalContext.current
+    // T-227 (audit B4): the row has no keys, so after a removal the next card moves into the focused slot; only the last card
+    // loses its slot: move the cursor to the card before it first (the only card: to the row below, else above)
+    val cardFocus = rememberFocusRemove(slotKeeps = true)
+    val fm = androidx.compose.ui.platform.LocalFocusManager.current
+    val ids = list.map { it.second.id }
     Column {
         val g = LocalCardGrid.current
         Row(Modifier.padding(start = dpx(29), top = dpx(26), end = dpx(28)), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
@@ -1180,12 +1185,15 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
                 }
                 // Long OK (and, T-224a, a long press on touch) removes the title from "Continue watching"
                 val remove: () -> Unit = {
+                    cardFocus.before(ids, item.id) {
+                        fm.moveAway(androidx.compose.ui.focus.FocusDirection.Down, androidx.compose.ui.focus.FocusDirection.Up)
+                    }
                     WatchStore.remove(ctx, e.itemId)
                     AppToast.show(ctx, Lang.tr("Aus „Weiterschauen“ entfernt"))
                 }
                 WideCard(
                     item, sub, if (e.dur > 0) (e.pos.toFloat() / e.dur).coerceIn(0f, 1f) else 0f,
-                    Modifier.width(g.wide).restoreFocus(item.id).favKeys(remove), onLong = remove
+                    Modifier.width(g.wide).restoreFocus(item.id).then(cardFocus.target(item.id)).favKeys(remove), onLong = remove
                 ) { onResume(e, item) }
             }
         }
@@ -1201,7 +1209,7 @@ private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifi
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "wideFb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     val img = m?.backdrop ?: m?.poster ?: item.logo
-    Column(modifier.graphicsLayer { scaleX = sc; scaleY = sc }.billboardFocus(item) { f = it }.tapOrHold(onLong, onClick)) {
+    Column(modifier.focusZoom { sc }.billboardFocus(item) { f = it }.tapOrHold(onLong, onClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
                 .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))
