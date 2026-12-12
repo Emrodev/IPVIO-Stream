@@ -1,3 +1,10 @@
+## UPDATE 2026-12-12 - T-232 UI texts without an English row, and a check (issue #284, branch claude/issue-284-untranslated)
+
+- From `dev` (72576b3). The two labels of the issue already had rows (T-181). New `untranslated-check.py` (+ allow-list) found 35 candidates, 21 need a row: added in `DictT232.kt` (English only; other languages fall back to English), registered in `Lang.kt`. 14 allow-listed (proper names, character lists, code strings; six diagnostic texts wait for Q1 to Q3). Register B-252, TESTING T76, CHANGELOG, task file `docs/tasks/T-232-untranslated-texts.md` (findings table).
+- Checks: `DictT232Test` 5/5 (kotlinc 2.0.21); check script 0 findings; behaviour-check 705 markers, 0 missing; protected-check no change; ui-check 0 over baseline; english-check clean. Not run: Gradle, device.
+- Open: Q1 Stalker notes, Q2 resume log, Q3 subtitle search error text (task file); translations of the 21 rows into the other languages; CI step for the check (needs approval); device test of B-252.
+- Next free: T-233, B-253, TESTING T77.
+
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 
 - Maintainer approved the protected-area change (player). `PRoundButton` and `PSkipPill` in `PlayerControls.kt` use `focusZoom` instead of a `graphicsLayer` zoom before `clickable`; `PlayerScreen.kt` untouched. `focus-check.py` lost its two `KNOWN_OPEN` entries.
