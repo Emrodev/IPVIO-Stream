@@ -20,7 +20,8 @@ class Round17Test {
     @Test fun fps_measuredFromRenderedFrames() {
         assertEquals(50f, FpsMeasure.measure(listOf(0L to 0L, 100L to 2000L)), 0.001f)
         assertEquals(25f, FpsMeasure.measure(listOf(0L to 0L, 74L to 3000L)), 0.001f)
-        assertEquals(59.94f, FpsMeasure.measure(listOf(0L to 0L, 120L to 2000L)), 0.001f)
+        assertEquals(60f, FpsMeasure.measure(listOf(0L to 0L, 120L to 2000L)), 0.001f)
+        assertEquals(59.94f, FpsMeasure.measure(listOf(0L to 0L, 1199L to 20000L)), 0.001f)
         assertEquals(0f, FpsMeasure.measure(listOf(0L to 0L)), 0f)
         assertEquals(0f, FpsMeasure.measure(listOf(0L to 0L, 20L to 1000L)), 0f)
         assertEquals(0f, FpsMeasure.measure(listOf(50L to 0L, 50L to 3000L)), 0f)
