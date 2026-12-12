@@ -57,4 +57,45 @@ class ClassifierLogicTest {
             ClassifierLogic.line("start", c)
         )
     }
+
+    @Test
+    fun entryWhoseDetailsRequestFoundNothingIsNotAskedAgain() {
+        val s = ClassifierLogic.state(hasMeta = true, missed = false, countriesEmpty = true, countryUnavailable = true)
+        assertEquals(State.COUNTRY_UNAVAILABLE, s)
+        assertFalse(ClassifierLogic.needsWork(s))
+    }
+
+    @Test
+    fun markerIsIgnoredOnceTheEntryHasACountry() {
+        val s = ClassifierLogic.state(hasMeta = true, missed = false, countriesEmpty = false, countryUnavailable = true)
+        assertEquals(State.DONE, s)
+    }
+
+    @Test
+    fun onlyADefiniteNothingIsMarked() {
+        assertTrue(ClassifierLogic.lookupFailed(404, unusableBody = false))
+        assertTrue(ClassifierLogic.lookupFailed(200, unusableBody = true))
+        assertFalse(ClassifierLogic.lookupFailed(200, unusableBody = false))
+        // no connection, rate limit and server errors are retried at the next start
+        assertFalse(ClassifierLogic.lookupFailed(0, unusableBody = true))
+        assertFalse(ClassifierLogic.lookupFailed(429, unusableBody = true))
+        assertFalse(ClassifierLogic.lookupFailed(503, unusableBody = true))
+    }
+
+    @Test
+    fun unavailableCountsAreReportedOnlyWhenThereAreSome() {
+        val c = ClassifierLogic.counts(listOf(State.DONE, State.COUNTRY_UNAVAILABLE, State.NO_COUNTRY))
+        assertEquals(1, c.countryUnavailable)
+        assertEquals(1, c.noCountry)
+        assertEquals(
+            "Genre detection end: 3 titles, 1 done, 0 without genres, 1 without country, 0 not found, 1 country unavailable",
+            ClassifierLogic.line("end", c)
+        )
+    }
+
+    @Test
+    fun unavailableTitlesAreNotWorkedOnWhileNoCountryOnesAre() {
+        val states = listOf(State.COUNTRY_UNAVAILABLE, State.NO_COUNTRY, State.NEW, State.DONE)
+        assertEquals(2, states.count { ClassifierLogic.needsWork(it) })
+    }
 }

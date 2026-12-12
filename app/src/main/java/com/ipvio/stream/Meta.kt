@@ -77,6 +77,11 @@ object MetaRepo {
     }
     private val slim = ConcurrentHashMap<String, Meta>()
     private val misses: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /**
+     * T-225: titles whose details request got a definite "nothing" (404, empty body): not asked again before MATCH_V is
+     * raised or the entry expires. Stored as one extra key "cm" in the slim index line (older readers ignore it).
+     */
+    private val noDetails: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private fun slimOf(m: Meta) = m.copy(overview = null, trailerKey = null, imdbId = null)
     private fun memGet(k: String): Meta? = synchronized(mem) { mem[k] }
@@ -130,6 +135,7 @@ object MetaRepo {
                             uiLang = j.optString("ui", "de"), checked = j.optBoolean("chk")
                         )
                         slimTs[k] = ts
+                        if (j.optInt("cm") >= MATCH_V) noDetails.add(k)
                     } catch (e: Exception) {
                     }
                 }
@@ -159,6 +165,7 @@ object MetaRepo {
                     j.put("ext", m.extended); j.put("imdb", m.imdbRating); j.put("rt", m.rtRating)
                     j.put("gids", m.genreIds.joinToString(",")); j.put("lang", m.lang); j.put("votes", m.votes)
                     j.put("countries", m.countries.joinToString(",")); j.put("ui", m.uiLang); j.put("chk", m.checked)
+                    if (k in noDetails) j.put("cm", MATCH_V)
                     w.write(k); w.write("\t"); w.write(j.toString()); w.write("\n")
                 }
                 for (k in misses) {
@@ -249,6 +256,8 @@ object MetaRepo {
         memGet(k) ?: slim[k] ?: (if (!enabled() || k in misses) provMem["P|$k"] else null)   // provider info only without a TMDB hit
     }
     fun missed(i: Item): Boolean = key(i) in misses
+    /** T-225: the details request found nothing for this title and the marker is current (see [noDetails]). */
+    fun countryUnavailable(i: Item): Boolean = key(i) in noDetails
 
     /**
      * T-108 (E19): every title key ([Item.mk]) [cached] can give metadata for (working memory, the slim index, provider info).
@@ -275,6 +284,20 @@ object MetaRepo {
 
     private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
         gate.withPermit { httpGet(url) }
+    }
+
+    /** T-225: like [get], but with the HTTP code (0 = no connection), so a definite 404 differs from a network failure. */
+    private suspend fun getWithCode(url: String): Pair<Int, String?> = withContext(Dispatchers.IO) {
+        gate.withPermit {
+            try {
+                tmdbRequests.incrementAndGet()
+                client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                    r.code to (if (r.isSuccessful) r.body?.string() else null)
+                }
+            } catch (e: Exception) {
+                0 to null
+            }
+        }
     }
 
     private suspend fun getNow(url: String): String? = withContext(Dispatchers.IO) { httpGet(url) }
@@ -419,6 +442,7 @@ object MetaRepo {
             val best = (cands.filter { y != null && it.year == y }.ifEmpty { cands }).maxByOrNull { it.votes } ?: return null
             val all = candidates(r, tv)
             val m = metaOf(r.getJSONObject(all.indexOfFirst { it.id == best.id }), tv)
+            noDetails.remove(key(i))   // T-225: another TMDB id, so the "no details" marker of the old one no longer applies
             memPut(key(i), m)
             save(ctx, key(i), m)
             m
@@ -431,8 +455,9 @@ object MetaRepo {
         val k = key(i)
         // Take the full entry, so the description stays on the device. T-225: when its file is missing or expired, the slim
         // entry (same TMDB id) is used; before, such a title returned here and came up again at every start, for ever.
-        // The slim entry has no description: marked as not extended, so opening the title still loads it.
-        val m = memGet(k) ?: load(ctx, k) ?: slim[k]?.copy(extended = false) ?: return
+        val full = memGet(k) ?: load(ctx, k)
+        val fromSlim = full == null
+        val m = full ?: slim[k] ?: return
         if (m.tmdbId <= 0) return
         if (m.countries.isNotEmpty()) {
             // Country is already on the device but missing in the slim cache: add it there (otherwise the title would come up again at every start)
@@ -440,17 +465,39 @@ object MetaRepo {
             return
         }
         val type = if (m.isTv) "tv" else "movie"
-        val body = get("https://api.themoviedb.org/3/$type/${m.tmdbId}?api_key=${Config.TMDB_KEY}&language=${Lang.tmdb()}") ?: return
+        // No "&language=": the answer is only country codes (iso_3166_1 / origin_country), the same in every language.
+        val (code, body) = getWithCode("https://api.themoviedb.org/3/$type/${m.tmdbId}?api_key=${Config.TMDB_KEY}")
+        var list: List<String>? = null
         try {
-            val o = JSONObject(body)
-            val list = ArrayList<String>()
-            if (m.isTv) o.optJSONArray("origin_country")?.let { a -> for (x in 0 until a.length()) list.add(a.getString(x)) }
-            else o.optJSONArray("production_countries")?.let { a -> for (x in 0 until a.length()) list.add(a.getJSONObject(x).getString("iso_3166_1")) }
-            val nm = m.copy(countries = if (list.isEmpty()) listOf("--") else list)
-            memPut(k, nm)
-            save(ctx, k, nm)
+            if (!body.isNullOrBlank()) {
+                val o = JSONObject(body)
+                val l = ArrayList<String>()
+                if (m.isTv) o.optJSONArray("origin_country")?.let { a -> for (x in 0 until a.length()) l.add(a.getString(x)) }
+                else o.optJSONArray("production_countries")?.let { a -> for (x in 0 until a.length()) l.add(a.getJSONObject(x).getString("iso_3166_1")) }
+                list = l
+            }
         } catch (e: Exception) {
         }
+        if (list == null) {
+            // T-225: a definite "nothing" (404, empty or unreadable body) is marked, so the title is not asked at every
+            // start for ever; a network failure or 429/5xx is not (retried at the next start).
+            if (ClassifierLogic.lookupFailed(code, unusableBody = true)) {
+                if (slim[k] == null) { slim[k] = slimOf(m); slimTs.putIfAbsent(k, System.currentTimeMillis()) }
+                noDetails.add(k); dirty = true
+            }
+            return
+        }
+        noDetails.remove(k)
+        val countries = if (list.isEmpty()) listOf("--") else list
+        if (fromSlim) {
+            // The slim copy has no description, trailer or IMDb id. Writing it over the full file with save() could drop
+            // them, so only the country goes into the slim index; the per-title file is not touched.
+            slim[k] = m.copy(countries = countries); dirty = true
+            return
+        }
+        val nm = m.copy(countries = countries)
+        memPut(k, nm)
+        save(ctx, k, nm)
     }
 
     /**

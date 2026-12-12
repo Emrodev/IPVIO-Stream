@@ -25,7 +25,8 @@ Files are under `app/src/main/java/com/ipvio/stream/`.
 |---|---|
 | `Store.kt` (`Classifier.run`) | Each title is finished in one step: `basic` and then `fillCountry` for the same title, inside the same batch. Remove the separate "Länder" (countries) pass, which only started after the whole first pass and rarely got to run. Series need no extra request, because the search result already carries `origin_country` (`Meta.kt:386`). |
 | `Meta.kt` (`basic`) | When TMDB returns results but none matches (`MatchLogic.pick(...) ?: return null`, `Meta.kt:350`), store the title as "not found" in the existing miss format (`tmdbId -1`, `v = MATCH_V`, `ts`). Today such a title is searched again on every pass and on every card. A later `MATCH_V` raise retries it automatically. |
-| `Meta.kt` (`fillCountry`) | When the per-title file is missing or expired (`memGet ?: load ?: return`, `Meta.kt:422`), use the slim entry's `tmdbId` and still make the details call. Do not write "--" without asking: that would store "no country" for titles that have one. The slim copy has no description, so it is marked as not extended (`extended = false`); otherwise opening the title would never load its description (found in review). Today such titles are retried on every start, forever. Send `&language=${Lang.tmdb()}` on the details call. |
+| `Meta.kt` (`fillCountry`) | When the per-title file is missing or expired (`memGet ?: load ?: return`, `Meta.kt:422`), use the slim entry's `tmdbId` and still make the details call. Do not write "--" without asking: that would store "no country" for titles that have one. Today such titles are retried on every start, forever. **Review fix:** the slim copy has no description, trailer or IMDb id, so it is never written to the per-title file; only the country goes into the slim index (`slim[k]`, `dirty = true`), the file stays as it is. The details call has no `&language=`: the answer is country codes (`iso_3166_1`, `origin_country`), the same in every language. A definite "nothing" (404, or a 2xx answer with an empty or unreadable body) is marked (below); a network failure, 429 or 5xx is not. |
+| `Meta.kt` (`noDetails`), `ClassifierLogic.kt` | **Review fix, endless retries:** a title whose details request got a definite "nothing" stayed without country and was asked at every start. It is now marked in the slim index with one extra JSON key `cm` (value `MATCH_V`; older readers ignore it, the line format and the other keys are unchanged). `ClassifierLogic.state(..., countryUnavailable)` gives `COUNTRY_UNAVAILABLE`, which `needsWork` skips; a `MATCH_V` raise or the 30-day expiry of the slim entry retries it; a rematch (`extended`) or a stored country clears it. Transient failures set no marker, so a start without network does not mark the list. The Diagnostics line adds ", N country unavailable" only when N > 0. |
 | `Meta.kt` (`extended`) | Keep `production_countries` / `origin_country` from the details call it already makes (`Meta.kt:457`), so an opened title gets its countries at no extra cost. |
 | `MetaBadge.kt` | Remove the branch for the countries phase (the "Adding countries" label, `MetaBadge.kt:63`), which is no longer used. Keep the dictionary keys. |
 | `Store.kt` / `Diag` | One Diagnostics line after a pass: titles total, found, not found, without countries, requests sent. This provides the measurement for (b) and for pruning. |
@@ -35,7 +36,7 @@ Files are under `app/src/main/java/com/ipvio/stream/`.
 
 - Request gate (6), batch size (4 or 12) and pauses: B-035 stays true as written.
 - `BgWork.io` for `loadIndex`, `saveIndex` and `get`: not moved. They are already off the main thread, and lower priority could make covers appear later at start.
-- The cache key `Item.mk`, the per-title file names in `meta3/`, and the line format of `_slim.idx`.
+- The cache key `Item.mk`, the per-title file names in `meta3/`, and the line format of `_slim.idx` (one optional JSON key `cm` is added to a line, see `Meta.kt` (`noDetails`); existing keys and readers are unaffected).
 - The 30-day TTL. It is changed in T-226.
 - SharedPreferences names and keys, backup JSON keys, manifest components.
 - Player and IPTV core; the pause while something plays.
@@ -49,7 +50,8 @@ Files are under `app/src/main/java/com/ipvio/stream/`.
 4. A title whose search returns results but no match is stored as "not found" and is not searched again before its miss expires.
 5. A title whose per-title file is missing gets its countries through the details call. It is not retried on every start, and it is not stored as "--" unless TMDB has no country.
 6. Opening a movie stores its countries from the existing details call.
-7. Descriptions are in the app language after a details call (`language` parameter).
+7. (Removed after review.) The country request has no `language` parameter; descriptions come from `extended()`, which sends it as before.
+11. A title whose details request returns 404 or an empty answer is not asked again at the next start; a title whose request failed for network reasons is.
 8. Posters on screen load as before.
 9. Without a TMDB key, behaviour and request count are unchanged (0 requests).
 10. `.claude/scripts/behaviour-check.sh` reports no missing marker; B-035 is unchanged; a new register entry is added for "the detection finishes in one pass".
@@ -84,6 +86,13 @@ Files are under `app/src/main/java/com/ipvio/stream/`.
   - Not measured: TMDB requests of the old build (it has no counter). The retry-for-ever cases (no match, missing file) do not occur in this test cache, so their gain shows only on caches that have them.
 - Criteria 4–8 on device: not run separately.
 
+- Review fix (branch `claude/t-225-genre-detection-finishes-fix`, 12 Dec 2026): `ClassifierLogicTest` 12/12 (5 new) run with the Gradle-bundled kotlinc 2.0.21 and JUnit 4.13.2 on `ClassifierLogic.kt`. The changed `Meta.kt` and `Store.kt` were only syntax-checked; they are not compiled here (Android classes). Gradle, the unit test run in Gradle and the device were not run after the merge of `dev`.
+- Slim fallback, reasoning (no JVM test possible, `MetaRepo` needs Android): `save()` writes every field of the `Meta` it gets and the slim copy has `overview`, `trailerKey` and `imdbId` set to null. The fallback is used when `memGet` and `load` returned nothing, which includes an expired file; writing the slim copy over it would replace a file that still holds a description, trailer and IMDb id. The fix writes nothing to the file in that case. Cost: the country of such a title lives in the slim index only; a later `extended()` reads the file or TMDB as before.
+
+## Numbering after the merge of `dev`
+
+`dev` already uses B-232 and TESTING T51 (touch lists, T-224f/a), so this task's register entry is **B-252** and its test row **T76**. The task ID T-225 is also used by `T-225-focus-return.md` on `dev`, and T-226 by two files; the file names differ, the maintainer decides whether to renumber the task IDs.
+
 ## Status
 
-implemented on branch `feature/t-225-genre-detection-finishes`, not committed
+review fixes done on `claude/t-225-genre-detection-finishes-fix` (from the head of PR #329), `dev` merged in; not device tested

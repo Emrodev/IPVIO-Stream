@@ -871,7 +871,7 @@ object Classifier {
 
     private fun stateOf(i: Item): ClassifierLogic.State {
         val m = MetaRepo.cached(i)
-        return ClassifierLogic.state(m != null, MetaRepo.missed(i), m?.countries?.isEmpty() == true)
+        return ClassifierLogic.state(m != null, MetaRepo.missed(i), m?.countries?.isEmpty() == true, MetaRepo.countryUnavailable(i))
     }
 
     /** T-225: the counts in Settings > Diagnostics and in the log (tag IPVIO-META), so the effect can be measured. */

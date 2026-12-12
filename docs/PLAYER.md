@@ -100,3 +100,16 @@ package `com.ipvio.stream`; the moved declarations are `internal`.
 The other player menus and parts are in `PlayerPanels.kt` (`PChoiceList`, `TracksPanel`, `EpisodesPanel`, `SyncRows`),
 `PlayerControls.kt` (`PSimplePanel`, `PPanelRow`, control bar parts) and `SubSearchUi.kt`. What stayed in
 `PlayerScreen.kt` and why is listed in the task file (phase 3).
+
+## Touch (phone and tablet, T-224h)
+
+Everything below is guarded by `isTouch()`; TV and Fire TV keep the remote paths. Decisions are in `PlayerTouchLogic.kt` (JVM test), the pointer helpers in `PlayerTouch.kt`.
+
+- Live control bar: "Channel list" and "TV guide" buttons (the remote uses Left and Right) and, with a live buffer (`LiveTimeshift.active`), a "Pause" / "Play" button.
+- Gestures: the tap and double-tap detector is keyed on the playing item and the seek step on touch (`PlayerTouchLogic.gestureKey`), so `zap()` and the step are current. A tap on the picture closes an open panel or the channel list (`tapAction`); the guide is closed by its header button.
+- Hide timer: every pointer event (initial pass on the root, never consumed, at most every 250 ms) counts as activity (`touchInteract`).
+- Panels: `PPanelFrame` takes its maximum height in app dp (`panelMaxDp`), panels of plain rows scroll (`scroll = true`), panels with a `LazyColumn` do not. Panels, the channel list and the archive panel swallow taps (`touchSwallow`).
+- Channel list: "Categories" pill and tap selection of a category. Guide: tap on a category, horizontal drag moves the time window (`dragWindow`). Archive: tap selects channel and day.
+- Long press (T-224m): in the channel list a long press on a category, a channel and a "Recently watched" chip runs the long OK action (`tapOrHold` next to `favKeys` / `menuKeys`).
+- Guide header (T-224m): on touch no picture hole and no preview, the header height comes from `PlayerTouchLogic.guideHeaderDp` (room for at least five channel rows, never below the title row, never above the TV value of 238 dp); the show details show only when `guideShowsDetail` allows. On touch the playing picture stays shrunk behind the dark layer (unchanged `PlayerScreen.kt`).
+- Not done: short guide blocks (V12), time bubble (V16), close buttons of the error box and trailer dialog (V18), touch wording of the key hints (V20).

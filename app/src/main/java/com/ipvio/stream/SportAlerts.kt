@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -210,17 +212,25 @@ fun SportAlertHost() {
     val a = SportAlerts.current
     // T-116 (DESIGN.md 4.4): glass pill at the bottom, centred, like a toast (before: box at the top right with an accent frame)
     if (a != null) Box(Modifier.fillMaxSize().padding(bottom = 48.dp), contentAlignment = Alignment.BottomCenter) {
+        // T-224k (T1): on touch a tap on the card jumps to the game (no focus involved); TV keeps OK only
+        val touch = isTouch()
+        val canJump = androidx.compose.runtime.remember(a, SportWatch.version) { SportAlerts.jumpTarget(a) } != null
         Column(
             Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusField)).background(Tok.GlassStrong)
-                .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField)).padding(horizontal = 32.dp, vertical = 14.dp),
+                .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField))
+                .then(
+                    if (SportTouchLogic.alertTapJumps(touch, canJump)) Modifier.pointerInput(a) { detectTapGestures { SportAlerts.jump() } }
+                    else Modifier
+                )
+                .padding(horizontal = 32.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(a.title, color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             Text(raw = true, text = a.text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // T-049a: OK jumps to the game when a channel for it is known
-            if (androidx.compose.runtime.remember(a, SportWatch.version) { SportAlerts.jumpTarget(a) } != null) {
-                Text("OK: Zum Spiel", color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (canJump) {
+                Text(SportTouchLogic.alertHint(touch), color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -264,7 +274,7 @@ fun ScoreOverlayDialog(onClose: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0.25f)
         val first = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-        androidx.compose.runtime.LaunchedEffect(Unit) { delay(120); runCatching { first.requestFocus() } }
+        androidx.compose.runtime.LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(120)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(
                 Modifier.widthIn(max = 760.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(22.dp),

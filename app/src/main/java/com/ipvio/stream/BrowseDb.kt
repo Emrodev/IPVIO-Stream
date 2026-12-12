@@ -56,9 +56,9 @@ class BrowsePaged internal constructor(
     }
 
     /** Read ahead around the focus ([BrowseDbLogic.pagesFor]) and drop far pages ([BrowseDbLogic.evict]). Main thread. */
-    fun want(focus: Int) {
+    fun want(focus: Int, lastVisible: Int = focus) {
         if (broken) return
-        val wanted = BrowseDbLogic.pagesFor(focus, size)
+        val wanted = BrowseDbLogic.pagesFor(focus, size, lastFocus = lastVisible)
         for (p in wanted) {
             if (pages.containsKey(p) || !synchronized(loading) { loading.add(p) }) continue
             scope.launch {

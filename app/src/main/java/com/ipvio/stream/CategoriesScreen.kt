@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,7 +25,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -155,11 +156,15 @@ fun CategoriesScreen(
     val firstFocus = ContentFocus.req
     var inPills by remember { mutableStateOf(false) }
     var inSidebar by remember { mutableStateOf(false) }
-    BackHandler(enabled = !inPills) { runCatching { pillFocus.requestFocus() } }
-    BackHandler(enabled = inPills) { onBack() }
+    // T-224f (M5): on touch there is no focus to move to the "Source" pill, so Back leaves at once
+    BackHandler(enabled = !inPills && !isTouch()) { runCatching { pillFocus.requestFocus() } }
+    BackHandler(enabled = inPills || isTouch()) { onBack() }
     // #96: an open folder ("FR ›") — back leaves the folder first
     var folder by remember { mutableStateOf<String?>(null) }
-    BackHandler(enabled = folder != null) { folder = null }
+    // T-230 (audit B2): opening or closing a folder replaces the focused row; the focus waits on an invisible anchor of the
+    // screen meanwhile (FocusPark.kt) instead of falling into the sidebar for up to 6 frames
+    val park = rememberFocusPark()
+    BackHandler(enabled = folder != null) { park.park(); folder = null }
 
     // #96: provider categories with a shared pattern ("FR - SPORTS", "FR - AMAZON") are shown as one folder row
     // T-069: folders and the folder view are kept per category map (CatFolderCache), so the way back from a title list
@@ -177,6 +182,7 @@ fun CategoriesScreen(
             // A folder opens with its first category selected (not where the last visit ended)
             val t = req.title + "  ·  " + f.prefix
             CatMemory.sel.remove(t); CatMemory.selName.remove(t)
+            if (FocusSwapLogic.swapParks(folder, f.prefix)) park.park()
             folder = f.prefix
         } else { onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
     }
@@ -185,10 +191,9 @@ fun CategoriesScreen(
     val folderFirst = remember { booleanArrayOf(true) }
     LaunchedEffect(folder) {
         if (folderFirst[0]) { folderFirst[0] = false; return@LaunchedEffect }
-        repeat(6) {
-            withFrameNanos { }
-            if (runCatching { firstFocus.requestFocus() }.isSuccess) return@LaunchedEffect
-        }
+        // T-230: as soon as the new first row is laid out (before: 6 frames, and the loop stopped after the first try even
+        // when the row was not there yet, because runCatching { requestFocus() } succeeds without focusing)
+        park.land(fallback = { pillFocus.requestFocus() }) { firstFocus.requestFocus() }
     }
     val favVersion = VodCatFavs.version
     val entries = remember(map, az, saved, CatOrder.version, req.recent, req.watch, favVersion) {
@@ -211,6 +216,7 @@ fun CategoriesScreen(
     LaunchedEffect(Unit) { if (!restoring) runCatching { firstFocus.requestFocus() } }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
+        FocusParkAnchor(park)   // T-230: size 0, stays while the rows are swapped
         if (CatPrefs.listView) {
             bgItem?.let { MetaRepo.cached(it)?.backdrop }?.let {
                 AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.25f)
@@ -228,11 +234,12 @@ fun CategoriesScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 // The same hint as in Live TV: how to reach the menu of a category (favorite, move, private)
-                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text("OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)
+                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text(if (isTouch()) "Kategorie lange berühren = Favorit" else "OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)   // T-224f: touch wording
             }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                // T-224f (M8): on touch the pill row scrolls sideways, so the last pills are not cut off
+                Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Search (#225): the same search as the header pill of the other screens (tab 4), icon only
                     SearchIconPill { onGoTab(MenuLogic.SEARCH) }
                     // Provider categories first; the choice is saved (same setting as "Automatic genres")
@@ -430,7 +437,7 @@ private fun ListMode(
         }
     }
     Row(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
                 val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
@@ -458,7 +465,10 @@ private fun ListMode(
                     ) { if (!isFloating) onPick(e.first, all, sortFor(e.first, sort)) }
                     // Issue 19: the menu stays open while moving step by step; the row (and with it the menu) follows the category.
                     // Provider categories also get "Privat machen" (T-028); genre lists have no private option.
-                    val moves = if (onMove != null) listOf("Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben") else emptyList()
+                    val allMoves = if (onMove != null) listOf("Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben") else emptyList()
+                    // T-224f (M6): "Move with Up/Down" needs the D-pad, so it is left out on touch (the other four entries do the job)
+                    val moveKeep = LiveTouchLogic.menuIndices(allMoves.size, 0, isTouch())
+                    val moves = moveKeep.map { allMoves[it] }
                     // Favorite first (long OK on a category, like in Live TV); the selection follows the row to the top
                     val favLabel = if (onFav == null) null else if (e.first in favs) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen"
                     val head = listOfNotNull(favLabel)
@@ -471,7 +481,7 @@ private fun ListMode(
                         else if (k >= moves.size || onMove == null) { moveMenu = false; privKind?.let { privateToggle(ctx, it, e.first) } }
                         else {
                             movedName = e.first
-                            when (k) {
+                            when (moveKeep[k]) {
                                 0 -> { moveMenu = false; floating = e.first }
                                 1 -> onMove(e.first, -1)
                                 2 -> onMove(e.first, 1)
@@ -496,7 +506,7 @@ private fun ListMode(
                     contentPadding = PaddingValues(vertical = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalArrangement = Arrangement.spacedBy(gap),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title
                 ) {
                     itemsIndexed(prev) { i, item ->
                         RowPosterCard(
@@ -535,14 +545,15 @@ private fun CatListRow(
         modifier.fillMaxWidth().clip(shape)
             .then(if (onMenu != null && !floating) Modifier.favKeys(onMenu) else Modifier)
             // Floating (being moved): lifted look, so it is clear that Up/Down now move the category
-            .graphicsLayer { if (floating) { scaleX = 1.04f; scaleY = 1.04f } }
+            .focusZoom { if (floating) 1.04f else 1f }
             .background(if (floating) Accent2.copy(alpha = 0.30f) else if (f) DS.Overlay4 else if (selected) DS.Overlay2 else Color.Transparent)
             .border(DS.Border, if (f || floating) Accent2 else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .onPreviewKeyEvent { k ->
                 if (k.type == KeyEventType.KeyDown && k.key == Key.DirectionRight && k.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
             }
-            .clickable(onClick = onClick)
+            .tapOrHold(onLong = onMenu?.takeIf { !floating }, onClick = onClick)   // T-224f (M6): long press = long OK / Menu on touch
+            .touchTarget()
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
     ) {
@@ -566,7 +577,7 @@ private fun TileMode(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the tile
     ) {
         itemsIndexed(entries) { i, e ->
             CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, countOf(e.first)) { onPick(e.first, e.second, sortFor(e.first, sort)) }
@@ -590,7 +601,7 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
     val backdrop by remember(picks) { derivedStateOf { Classifier.version; picks.firstNotNullOfOrNull { MetaRepo.cached(it)?.backdrop } } }
     val tint = TILE_COLORS[(name.hashCode() and 0x7fffffff) % TILE_COLORS.size]
     Box(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }.fillMaxWidth().height(132.dp).focusGlow(f, shape).clip(shape)
+        modifier.focusZoom { s }.fillMaxWidth().height(132.dp).focusGlow(f, shape).clip(shape)
             .background(Brush.linearGradient(listOf(tint, Surf)))
             .border(DS.FocusBorder, if (f) Accent2 else DS.Overlay1, shape)
             .onFocusChanged { f = it.isFocused }

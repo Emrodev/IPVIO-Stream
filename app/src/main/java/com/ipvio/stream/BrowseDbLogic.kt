@@ -331,12 +331,28 @@ object BrowseDbLogic {
     // ------------------------------------------------------------------ pages and cache
 
     /** Pages to have in memory for the focus at [focus]: its page, the one before and the next two (read ahead). */
-    fun pagesFor(focus: Int, total: Int, page: Int = PAGE): IntRange {
+    fun pagesFor(focus: Int, total: Int, page: Int = PAGE, lastFocus: Int = focus): IntRange {
         if (total <= 0) return IntRange.EMPTY
         val last = (total - 1) / page
         val p = (focus.coerceIn(0, total - 1)) / page
-        return (p - 1).coerceAtLeast(0)..(p + 2).coerceAtMost(last)
+        // T-224f: [lastFocus] is the last visible index on touch (the visible range is read, not one focused card)
+        val q = maxOf(lastFocus, focus).coerceIn(0, total - 1) / page
+        return (p - 1).coerceAtLeast(0)..(q + 2).coerceAtMost(last)
     }
+
+    /**
+     * T-224f: the index range the list reads ahead from. TV: the focused card only (`focused..focused`, as before).
+     * Touch has no focused card while the finger scrolls, so the range is the visible one ([firstVisible]..[lastVisible]);
+     * without a laid-out list (-1) the focused card is used.
+     */
+    fun readRange(touch: Boolean, focused: Int, firstVisible: Int, lastVisible: Int, total: Int): IntRange {
+        if (!touch || total <= 0 || firstVisible < 0 || lastVisible < firstVisible) return focused..focused
+        val f = firstVisible.coerceAtMost(total - 1)
+        return f..lastVisible.coerceIn(f, total - 1)
+    }
+
+    /** T-224f: true when the end of the shown range is within [ahead] titles of the list end (Stalker "load more"). */
+    fun nearEnd(lastIndex: Int, size: Int, ahead: Int): Boolean = size > 0 && lastIndex >= size - ahead
 
     /** Pages to drop when more than [max] are kept: the farthest from the focus page first; wanted pages never. */
     fun evict(kept: Collection<Int>, focus: Int, wanted: IntRange, max: Int = MAX_PAGES, page: Int = PAGE): List<Int> {

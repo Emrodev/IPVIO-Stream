@@ -212,6 +212,9 @@ fun SearchScreen(
         }
     }
     var fieldFocused by remember { mutableStateOf(false) }
+    // T-224i (D9): device keyboard by default on touch; the app keyboard stays the TV default (setting and its key unchanged)
+    val touch = isTouch()
+    val sysKb = SearchTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, touch)
     var focusItem by remember { mutableStateOf<Item?>(null) }
     // When opening the search go straight to the search field (not when returning from a detail page: then to the chosen title).
     // Only stop when the field REALLY has the focus – the sidebar still holds it briefly when switching.
@@ -279,6 +282,8 @@ fun SearchScreen(
     val firstKey = when { rm.isNotEmpty() -> "rm"; rs.isNotEmpty() -> "rs"; liveCards.isNotEmpty() -> "rl"; sportCards.isNotEmpty() -> "sp"; pe.isNotEmpty() -> "pe"; else -> "" }   // people last, like in rowOrder: with only people hits Down must still reach them
     // Back: from a hit (or any other element) first to the input (field or app keyboard); from the input to the sidebar
     BackHandler(enabled = !inSidebar) {
+        // T-224i (M20): on touch Back leaves the search at once
+        if (SearchTouchLogic.backLeavesAtOnce(touch)) { onTab(0); return@BackHandler }
         // requestFocus returns false (no exception) when the target is not on screen: then go on to the sidebar instead of doing nothing
         val toInput = !fieldFocused && runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false)
         if (!toInput) runCatching { sideFocus.requestFocus() }
@@ -332,7 +337,7 @@ fun SearchScreen(
                 Text(Lang.tr("Suche"), color = Color.White, fontSize = skf(38), fontWeight = FontWeight.ExtraBold, raw = true)
                 Spacer(Modifier.height(sk(22)))
                 Box(Modifier.fillMaxWidth()) {
-                    if (AppSettings.systemKeyboard) {
+                    if (sysKb) {
                         // The device's own keyboard (e.g. Gboard) in a normal text field: OK or a tap opens it
                         Field(
                             SearchState.query, { SearchState.query = it.take(60) }, "Filme, Serien oder Sender suchen…",
@@ -353,7 +358,7 @@ fun SearchScreen(
                     }
                     // Clear button (X) at the right end of the field
                     if (SearchState.query.isNotEmpty()) Box(
-                        Modifier.align(Alignment.CenterEnd).padding(end = sk(14)).size(sk(48)).clip(RoundedCornerShape(sk(10)))
+                        Modifier.align(Alignment.CenterEnd).padding(end = sk(14)).size(touchHeight(sk(48))).clip(RoundedCornerShape(sk(10)))
                             .background(Surf2).clickable { SearchState.query = "" },
                         contentAlignment = Alignment.Center
                     ) { AppIcon(AIcon.Close, Color.White, size = sk(20)) }
@@ -364,7 +369,12 @@ fun SearchScreen(
                     color = Muted, fontSize = skf(19), modifier = Modifier.padding(start = sk(4)), raw = true)
                 Spacer(Modifier.height(sk(24)))
                 // Fixed area: the same height in both states, so the keyboard below never moves
-                Column(Modifier.fillMaxWidth().height(sk(290)).clipToBounds(), verticalArrangement = Arrangement.spacedBy(sk(9))) {
+                // T-224i: on touch the area takes the free height (no app keyboard below) and scrolls, so taller rows are never cut
+                Column(
+                    if (SearchTouchLogic.panelAreaScrolls(touch)) Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                    else Modifier.fillMaxWidth().height(sk(290)).clipToBounds(),
+                    verticalArrangement = Arrangement.spacedBy(sk(9))
+                ) {
                     if (SearchState.query.isNotBlank()) {
                         Text(Lang.tr("Vorschläge"), color = Muted, fontSize = skf(20), fontWeight = FontWeight.Bold, raw = true)
                         // Up to 4 rows: titles of the hits first, then completions of the word being typed
@@ -399,7 +409,8 @@ fun SearchScreen(
                             recent.forEachIndexed { i, term ->
                                 // OK searches again, long OK / menu key removes just this entry
                                 MiniChip(term, false, (if (i == 0) Modifier.focusRequester(firstHistory) else Modifier)
-                                    .menuKeys(onMenu = { AppSettings.removeSearch(ctx, term) }, onLong = { AppSettings.removeSearch(ctx, term) }), raw = true, icon = AIcon.History) {
+                                    .menuKeys(onMenu = { AppSettings.removeSearch(ctx, term) }, onLong = { AppSettings.removeSearch(ctx, term) }), raw = true, icon = AIcon.History,
+                                    onLong = { AppSettings.removeSearch(ctx, term) }) {   // T-224i (M18): long press removes one search on touch
                                     // Same as #101 above: the chips disappear after a pick, so keep focus in the search screen
                                     SearchState.query = term
                                     runCatching { ContentFocus.req.requestFocus() }
@@ -408,7 +419,7 @@ fun SearchScreen(
                             if (allRecent.size > 3) MiniChip("Alle anzeigen", false) { showAllHistory = true }
                         }
                         if (showAllHistory) Dialog(onDismissRequest = { showAllHistory = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                            Column(Modifier.width(620.dp).heightIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.width(620.dp).then(if (touch) Modifier.fillMaxHeight(0.9f) else Modifier.heightIn(max = 640.dp)).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(Lang.tr("Letzte Suchanfragen"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -422,8 +433,8 @@ fun SearchScreen(
                     }
                 }
                 // Keyboard at the bottom of the panel (maintainer, 23 Nov 2026: no empty space below it)
-                Spacer(Modifier.weight(1f))
-                if (!AppSettings.systemKeyboard) {
+                if (!SearchTouchLogic.panelAreaScrolls(touch)) Spacer(Modifier.weight(1f))
+                if (!sysKb) {
                 // Own on-screen keyboard (instead of the TV's keyboard): hits appear while typing
                 SketchKeyboard(
                     Modifier.fillMaxWidth(),
@@ -474,7 +485,7 @@ fun SearchScreen(
                 // Result rows (scroll below the tiles)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                 CompositionLocalProvider(LocalSearchFocus provides { focusItem = it }) {
-                    LazyColumn(Modifier.fillMaxWidth(), state = state, contentPadding = PaddingValues(bottom = sk(48))) {
+                    LazyColumn(Modifier.returnLevel().fillMaxWidth(), state = state, contentPadding = PaddingValues(bottom = sk(48))) {   // T-228: levels for Right from the sidebar
                 if (fl == 4) item(key = "hubbtn") {
                     Row(Modifier.padding(start = sk(64), end = sk(64), top = sk(24))) {
                         PillButton("Sports Hub öffnen", icon = AIcon.Live) { onTab(MenuLogic.SPORT) }
@@ -630,7 +641,7 @@ private fun SuggestionRow(text: String, label: String, typed: String, modifier: 
     val starts = typed.isNotEmpty() && text.startsWith(typed, ignoreCase = true)
     val ink = if (f) DS.FocusInk else Color.White
     Row(
-        modifier.fillMaxWidth().height(sk(53)).clip(shape).background(if (f) DS.FocusFill else Surf)
+        modifier.fillMaxWidth().height(touchHeight(sk(53))).clip(shape).background(if (f) DS.FocusFill else Surf)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onPick)
             .padding(horizontal = sk(16)),
@@ -657,6 +668,7 @@ private fun SearchLink(label: String, modifier: Modifier = Modifier, trailing: A
         modifier.clip(RoundedCornerShape(sk(8))).background(if (f) DS.FocusFill else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
+            .touchTarget()   // T-224i (M19)
             .padding(horizontal = sk(10), vertical = sk(4)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(6))
     ) {
@@ -673,7 +685,7 @@ private fun HeroButton(label: String, icon: AIcon, modifier: Modifier = Modifier
     val shape = RoundedCornerShape(sk(12))
     val ink = if (f) DS.FocusInk else Color.White
     Row(
-        modifier.height(sk(64)).graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
+        modifier.height(touchHeight(sk(64))).focusZoom { s }.clip(shape)
             .background(if (f) DS.FocusFill else Surf2)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
@@ -744,6 +756,7 @@ private fun SearchRow(
             }
         ) {
             LazyRow(
+                Modifier.returnLevel(),   // T-228
                 state = rowState,
                 contentPadding = PaddingValues(horizontal = sk(64), vertical = sk(16)),
                 horizontalArrangement = Arrangement.spacedBy(sk(22))
@@ -783,6 +796,7 @@ private fun HitRow(
             }
         ) {
             LazyRow(
+                Modifier.returnLevel(),   // T-228
                 state = rowState,
                 contentPadding = PaddingValues(horizontal = sk(64), vertical = sk(16)),
                 horizontalArrangement = Arrangement.spacedBy(sk(22))
@@ -807,7 +821,7 @@ private fun SportCard(c: HitCard, onClick: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(DS.RadiusCard)
     val p = c.program
     Column(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }.clip(shape).background(Surf)
+        modifier.focusZoom { s }.clip(shape).background(Surf)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
@@ -903,7 +917,7 @@ private fun KbKey(label: String, modifier: Modifier, onFocusChange: (Boolean) ->
     val shape = RoundedCornerShape(DS.RadiusField)
     Box(
         // Polish: 48 dp touch height (Android minimum), was 42 dp
-        modifier.height(48.dp).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
+        modifier.height(48.dp).focusZoom { sc }.clip(shape)
             .background(if (f) DS.FocusFill else DS.Overlay2)
             .onPreviewKeyEvent { e ->
                 if (onRight != null && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) onRight() else false
@@ -974,7 +988,7 @@ private fun SketchKey(label: String, modifier: Modifier, onFocusChange: (Boolean
     val sc by animateFloatAsState(if (f) focusScale(1.08f) else 1f, label = "kbkey")
     val shape = RoundedCornerShape(sk(10))
     Box(
-        modifier.height(sk(57)).graphicsLayer { scaleX = sc; scaleY = sc }.clip(shape)
+        modifier.height(sk(57)).focusZoom { sc }.clip(shape)
             .background(if (f) DS.FocusFill else Surf2)
             .onPreviewKeyEvent { e ->
                 if (onRight != null && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) onRight() else false
@@ -1038,18 +1052,18 @@ private fun SearchHeroInfo(item: Item?, modifier: Modifier) {
 
 /** Compact chip for the quick filters, suggestions and last searches above the keyboard (no check mark). */
 @Composable
-private fun MiniChip(label: String, selected: Boolean, modifier: Modifier = Modifier, raw: Boolean = false, icon: AIcon? = null, onClick: () -> Unit) {
+private fun MiniChip(label: String, selected: Boolean, modifier: Modifier = Modifier, raw: Boolean = false, icon: AIcon? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)   // Pill style reduced (B-132): chips are rectangles
     val ink = if (f) DS.FocusInk else Color.White
     // Sketch: last searches as chips 44 px high with a clock icon
     Row(
         // Polish: 48 dp touch height (Android minimum), was 44 dp
-        modifier.height(sk(48)).clip(shape)
+        modifier.height(touchHeight(sk(48))).clip(shape)
             .background(if (f) DS.FocusFill else if (selected) DS.Overlay3 else Surf)
             .border(DS.Border, if (f) DS.FocusFill else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
+            .tapOrHold(onLong, onClick)
             .padding(horizontal = sk(16)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(8))
     ) {
@@ -1064,6 +1078,7 @@ private fun PeopleRow(list: List<PersonRef>, first: FocusRequester?, onPerson: (
     Column(Modifier.padding(top = sk(32))) {
         Text(Lang.tr("Personen"), color = Color.White, fontSize = skf(26), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = sk(64)))
         LazyRow(
+            Modifier.returnLevel(),   // T-228
             contentPadding = PaddingValues(horizontal = sk(64), vertical = sk(16)),
             horizontalArrangement = Arrangement.spacedBy(sk(22))
         ) {
@@ -1077,7 +1092,10 @@ private fun PersonCard(p: PersonRef, w: Dp, modifier: Modifier = Modifier, onCli
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, label = "personcard")
     Column(
-        modifier.width(w).graphicsLayer { scaleX = s; scaleY = s }
+        // T-226 (audit A1): the focus search must see the real size, as in CastUi.PersonCard (T-225): zoomed with graphicsLayer
+        // first, a neighbour with a two-line name counted as "below" and Down jumped sideways in the people row. T-229: focusZoom
+        // (drawn zoom, real layout size)
+        modifier.width(w).focusZoom { s }
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
