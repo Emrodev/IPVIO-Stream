@@ -1,0 +1,101 @@
+# T-240 – 4K movie category shows fewer titles than Settings (issue #220)
+
+**Status:** analysis and plan done. Waiting for the maintainer's approval (CLAUDE.md section 6: the change alters what users see). No app behaviour changed yet.
+**Branch:** `claude/issue-220-4k-count`, from `dev` (1ff60c7). No pull request.
+**Issue:** #220 "Bug: 4K movie category shows 65 titles in Categories, but 619 in Settings".
+
+## Goal
+
+In Movies > Categories, a provider category shows the titles that Settings > Genres & categories > Show and hide categories counts for it. For the reported "4K" category: 619 titles, not 65.
+
+## Which count is right
+
+- **Settings (619)** counts every raw playlist entry of the category (`SettingsHub.kt`, `CategoryFilterSection`, from `PlaylistStore.unfilteredChannels()`). It includes HD and 4K copies of one title and titles that are also in other categories.
+- **Categories (65)** counts what the list shows: one entry per title and language, dropped over the **whole playlist**. A title is kept only in the first category that lists it (playlist order). A 4K category usually repeats titles that earlier categories already list, so most of its entries are dropped there.
+- **Reporter's evidence:** with all other categories disabled, all 619 titles become browsable; enabling all categories changes nothing. So inside the category there is no further duplicate, and the 619 are the titles the category holds. The mechanism below explains both numbers.
+- **Conclusion:** per category, a title must be counted (and listed) in every category that holds it. Duplicates are dropped only inside one category. The global rule stays right for "All movies", home rows and Top lists (one card per title, T-099).
+
+**Unverified:** the reporter's playlist is not available here. The numbers 65 and 619 are explained by the mechanism, but not checked against that data.
+
+## Cause (read from the code)
+
+1. `app/src/main/java/com/ipvio/stream/HomeScreen.kt:145`: `val moviesAll = PlaylistLogic.firstPerKey(movies0) { it.mk + "|" + it.lang }`. `firstPerKey` (`PlaylistLogic.kt:12`) runs over all movies, not per category.
+2. `HomeScreen.kt:152`: `val movieP = mergeGroups(providerGroups(moviesAll))`. The provider categories (`movieP`) are built from that list. `CatReq` gets `imported + prov` (`HomeScreen.kt` `catReqOf`).
+3. `CategoriesScreen.kt:448`: the count of a category row is `countOf(e.first) ?: ... ?: all.size`, where `all` is the category's list after step 1 and 2.
+4. **Database mode** has the same rule: `BrowseDbLogic.kt:275` sets `dup` for a movie whose title and language already appeared earlier in its merge group (merge group = title, across categories). `BrowseDbLogic.kt:178` (`cardCounts`) and the list read skip such rows, so the per-category counts are also global.
+5. Why it shows up on a 4K category: the provider lists the same titles in several categories, and the order decides which category keeps them. Ignoring other categories changes the order, so the same titles then appear in 4K (issue: "disabling all other categories makes all 619 titles browsable").
+6. Settings counts raw entries (steps 1 and 2 are not applied there), so it shows 619.
+
+No Android-specific cause. The 4K tag is not the filter: the quality words (`Models.kt` `levelOf`, `ParseFastLogic.qualityLevel`) only label the copies and do not drop titles.
+
+## Affected files (plan)
+
+Approval needed before any of these changes:
+
+| File | Change | Reason |
+|---|---|---|
+| `app/src/main/java/com/ipvio/stream/CategoryTitlesLogic.kt` | new, pure (done) | per-category rule, no Android imports |
+| `app/src/main/java/com/ipvio/stream/HomeScreen.kt` | `movieP` from the per-category rule (line 152). Series are not changed: `seriesP` (line 153) has no cross-category drop | category lists and counts |
+| `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt` and `Catalog.kt` | database mode: duplicate flag per category, computed at query time from the category id (see option B) | same count and list in database mode |
+| `docs/BEHAVIOUR-REGISTER.md` | new entry B-258 with markers of the changed lines | CLAUDE.md 7a |
+| `docs/TESTING.md`, `CHANGELOG.md` | T81 (done), entry for the change | CLAUDE.md 7, 17 |
+
+Not changed: "All movies", home rows, Top lists, Auto genres (`ipvioGroups`), Settings counts, stored data, cache and database format, preference keys.
+
+## Options
+
+- **A (in memory only):** change `movieP` and `seriesP` in `HomeScreen.kt`. Small, no storage change. Database mode keeps the old count, so the bug stays on large playlists.
+- **B (recommended):** A plus the database path. The flag is computed at query time per category, from the category id that `cardCounts` already receives. No storage format change, no database rebuild. Needs the test in `BrowseDbLogicTest`.
+- **C:** change the database write pass to store a per-category flag. Storage format change: needs approval under section 6 and a rebuild of every stored database. Not recommended.
+
+## Decisions for the maintainer
+
+- **Q1 (required):** approve the visible change: a category lists every title it holds, so some categories grow and a title can appear in several categories.
+- **Q2:** option A or B. Recommended: B, because large playlists use the database and would keep the bug.
+- **Q3:** Auto genres (`ipvioGroups`) keep the global rule (one card per title per genre). Recommended: keep it in this task.
+- **Q4:** Settings keeps raw entry counts. Recommended: keep them. A category with HD and 4K copies of one title can show fewer titles in Categories than the Settings count. Relabelling Settings is a separate task.
+
+## Acceptance criteria (after approval)
+
+- Movies > Categories > "4K" (and any category that repeats titles) shows every title it holds; the count equals the number of distinct titles in that category, per language.
+- A title in two categories appears in both; a title twice inside one category appears once.
+- "All movies", home rows and Top lists still show one card per title.
+- Settings > Show and hide categories is unchanged.
+- The same holds in database mode (option B).
+- Register entry B-258 with markers; `behaviour-check.sh` 0 missing; CHANGELOG entry; TESTING T81 plus the database test.
+
+## Tests
+
+- **Done:** `app/src/test/java/com/ipvio/stream/CategoryTitlesLogicTest.kt`, 6 cases, including the issue case (3 titles in FR, 5 in 4K with 3 shared: old rule keeps 2 in 4K, per-category rule keeps 5). 6/6 run with kotlinc 2.0.21 and JUnit 4.13.2. `PlaylistLogic.kt` compiled with a compile-only `StalkerLogic` stub (outside the repository, scratchpad only). Not run with Gradle.
+- **After approval (option B):** a database-side test for the per-category flag, in the style of `BrowseDbLogicTest`.
+
+## Risks
+
+- More titles in some categories: users may see a longer list and new counts. This is the intended fix, but it is visible, so it is approved first.
+- Database mode: wrong category id in `cardCounts` would shift counts. Test it with the database test before any device test.
+- Performance: per-category dedupe is one pass with a set of (category, key) pairs, the same cost as today. **Not measured on a device.**
+- Auto genres and "All movies" keep the old behaviour; they can still show a title once where its category shows it twice. This is intended.
+
+## Device test steps (after approval, maintainer)
+
+Use a playlist that has a 4K category repeating titles of other categories.
+
+1. Settings > Genres & categories > Show and hide categories > Movies: write down the count of the 4K category (e.g. 619).
+2. Movies > Categories (list view) > 4K: the count should now equal the number of distinct titles in that category. Titles that also appear in another category are listed here too.
+3. Open the same title from the other category: the detail page and the source choice are unchanged.
+4. Movies > All movies: each title once, as before. Home rows and "Top rated": unchanged.
+5. Settings > Show and hide categories: the numbers are the same as in step 1.
+6. Disable all other categories, then check the 4K count: it stays the same.
+7. Repeat steps 2 and 4 with a large playlist in database mode (the app uses it above a size limit).
+8. Series (unchanged by this task): Series > Categories: the counts match the earlier build.
+
+Record: playlist size, database or not, counts before and after. Mark B-258 as device tested only after these steps pass.
+
+## Not run
+
+Gradle (no Gradle here), Android lint, the Android compile of the changed files, the database test, device tests (all steps above).
+
+## Open questions
+
+- Q1 to Q4 above.
+- Whether the reporter's playlist gives 619 distinct titles in 4K (ask for: playlist type, device, category name, and a count of distinct titles per category).
