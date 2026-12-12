@@ -5,6 +5,12 @@
 - Checks: `XtreamLogicTest` + new `SeriesTmdbParseTest` + `SeasonMergeParseTest` + `SeriesModLogicTest` 33/33 (kotlinc 2.0.21, pure files, stub for `IdAlias`); behaviour-check, ui-check, protected-check, english-check: see the report. Not run: Gradle, `Round21Test` (needs `LazySeries`), device (B-241 steps).
 - Open: unverified whether every panel sends `tmdb` in `get_series`; the id has no effect until T-227a. Expect trivial doc conflicts with T-227a (B-240/T64) and T-227e (B-242/T66).
 - Next free: B-243, TESTING T67 (unchanged by this task).
+## UPDATE 2026-12-11 - T-227e bare end code removed for the TMDB search (branch claude/t-227e-end-code-search)
+
+- Done: `MatchLogic.searchTitle` (so also `sameTitle` and `pick`) removes a bare upper case language code at the end ("The Godfather DE" -> "The Godfather") when the code is known (`LangTagLogic.isCode`, new accessor, `CODES` unchanged), the title has more than one word and the rest is not all upper case. Word-like codes IT/US/AT/UK/DE/ES: allowed, upper case only. `Models.clean`, `Item.mk`, `detectTagged`, ids, cache format, `MATCH_V` and `Meta.kt` untouched. Register B-242, TESTING T66, CHANGELOG, T-227 task file.
+- Checks: `MatchLogicTest` 12/12 (kotlinc 2.0.21 embedded compiler, stubs for `Kind`); behaviour-check, ui-check, protected-check, english-check: see commit message. Not run: Gradle, device (B-242 steps).
+- Open: titles matched before keep their old result (T-227g / T-226); "Stephen King's IT" is searched without "IT" (known cost). Expect trivial doc conflicts with T-227a (B-240/T64) and T-227d (B-241/T65).
+- Next free: T-228, B-243, TESTING T67.
 ## UPDATE 2026-12-11 - T-227a merge by TMDB identity key, memory mode (branch claude/t-227a-merge-by-tmdb-id)
 
 - Branch from the T-227 plan branch. Done: new `TitleKeyLogic.kt` (provider TMDB key, `trustedCachedId` returns 0 until T-227g), `LangMergeLogic` (`grouper`, optional `idKey` in `merge` and `versions`), `LangVersions` (identity key for merge, others, inLang, langsOf; title-key aliases for id-less versions). `Meta.kt`, `Models.clean`, `Item.mk`, ids, cache and database untouched. Register B-240 (B-012 and B-038 pointers extended), TESTING T64, CHANGELOG, T-227 task file.
