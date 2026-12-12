@@ -1,3 +1,10 @@
+## UPDATE 2026-12-12 - T-232 issue #216 re-check (branch claude/issue-216-epg-order, docs only)
+
+- `dev` already fixes #216 (T-165, B-204): the guide takes the Live TV order from `CatOrder` and recomputes on `CatOrder.version`. A pure sort, no storage change. Details: `docs/tasks/T-232-issue-216-guide-order-recheck.md`.
+- Checks: behaviour-check 705 markers, 0 missing. Gradle, `GuideGroupLogicTest` and device not run. english-check and protected-check need `origin/main`, which is missing here.
+- Open: device test of B-204; maintainer question on hidden categories in the guide. No PR, no comment.
+- Next free: T-233, B-252, TESTING T76.
+
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 
 - Maintainer approved the protected-area change (player). `PRoundButton` and `PSkipPill` in `PlayerControls.kt` use `focusZoom` instead of a `graphicsLayer` zoom before `clickable`; `PlayerScreen.kt` untouched. `focus-check.py` lost its two `KNOWN_OPEN` entries.
