@@ -50,7 +50,10 @@ Guard rails already in `match`: a name that several guide channels share is only
 6. `match()`: two guide channels `dazn1.de` and `dazn1.at` with the same name; `DAZN 1 (DE)` with language `de` picks `dazn1.de`; with no language, no match.
 7. Existing four tests unchanged.
 
-## Alias table idea (plan only, not started)
+## Decision (12 Dec 2026)
+The maintainer decided to leave iptv-org out: no alias table from its data, no download, no bundling. Reasons: licence unverified, no failing examples to justify it, and it would not help games whose programme text names no teams. Reopen only with a concrete failing channel (exact playlist name and guide name); the first step then would be a small hand-written sports alias list, not iptv-org data.
+
+## Alias table idea (plan only, not started, decided against)
 A table from iptv-org/api `channels.json` (fields `id`, `name`, `alt_names`, `country`) could map alternative names to one key, for channels whose guide name differs from the playlist name beyond decoration ("DAZN 1" vs "DAZN Eins"). Open points:
 - Licence of that data: **unverified**. `iptv-org.github.io` is not reachable from this environment, so nothing was downloaded.
 - Bundling adds size and an update path: needs approval (section 6). Streams data is excluded by an earlier decision and is not part of this.
