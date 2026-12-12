@@ -1,12 +1,12 @@
-# T-225 – Genre detection: finish the pass, stop endless retries
+# T-233 – Genre detection: finish the pass, stop endless retries
 
 ## Goal
 
 Make the automatic genre and country detection (TMDB, only with a TMDB key) finish for a playlist. It must stop searching the same titles again on every start. After the pass, a refresh only sends requests for titles that are new: unchanged titles already send none today (`Store.kt:880`, `todo` is empty).
 
 This is part (a) of an agreed split, reviewed by two independent analyses on 11 Dec 2026:
-- **(a) T-225** (this task): a bug fix with no format change.
-- **(b) T-226:** expiry by release year instead of the 30-day cliff. Needs approval.
+- **(a) T-233** (this task): a bug fix with no format change.
+- **(b) follow-up task (no ID yet; first planned as T-226, which `dev` gave to the focus work):** expiry by release year instead of the 30-day cliff. Needs approval.
 - **(c)** later, only after a device run: a separate background gate, a 429 back-off, a key-set fingerprint.
 - **Pruning** of titles that left the playlist: its own task, only once `meta3/` growth has been measured.
 
@@ -36,7 +36,7 @@ Files are under `app/src/main/java/com/ipvio/stream/`.
 - Request gate (6), batch size (4 or 12) and pauses: B-035 stays true as written.
 - `BgWork.io` for `loadIndex`, `saveIndex` and `get`: not moved. They are already off the main thread, and lower priority could make covers appear later at start.
 - The cache key `Item.mk`, the per-title file names in `meta3/`, and the line format of `_slim.idx`.
-- The 30-day TTL. It is changed in T-226.
+- The 30-day TTL. It is changed in follow-up (b).
 - SharedPreferences names and keys, backup JSON keys, manifest components.
 - Player and IPTV core; the pause while something plays.
 - UI strings (no new text) and the behaviour without a TMDB key.

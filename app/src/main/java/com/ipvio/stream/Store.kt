@@ -874,7 +874,7 @@ object Classifier {
         return ClassifierLogic.state(m != null, MetaRepo.missed(i), m?.countries?.isEmpty() == true)
     }
 
-    /** T-225: the counts in Settings > Diagnostics and in the log (tag IPVIO-META), so the effect can be measured. */
+    /** T-233: the counts in Settings > Diagnostics and in the log (tag IPVIO-META), so the effect can be measured. */
     private fun note(line: String) {
         runCatching { Diag.note(line) }
         runCatching { android.util.Log.i("IPVIO-META", line) }
@@ -887,7 +887,7 @@ object Classifier {
             // Load stored results in one go (instead of one file per title): only really new titles are queried
             MetaRepo.loadIndex(ctx)
             phase = "Metadaten"
-            // T-225: one step per title (genres and countries together). New titles and titles still without a country
+            // T-233: one step per title (genres and countries together). New titles and titles still without a country
             // are worked on; before, the countries came in a second pass that rarely got to run on a large list.
             val states = items.map { stateOf(it) }
             val todo = items.filterIndexed { x, _ -> ClassifierLogic.needsWork(states[x]) }

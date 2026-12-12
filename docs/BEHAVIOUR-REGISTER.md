@@ -2175,7 +2175,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV): see `docs/tasks/T-232-sport-hub-anr.md`.
 - Status: not device tested. JVM test `SportWatchLogicTest` 7/7 (kotlinc 2.0.21).
 
-### B-232 Genre detection finishes: genres and countries in one step, no endless retries (T-225)
+### B-253 Genre detection finishes: genres and countries in one step, no endless retries (T-233)
 
 - Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again until its miss expires. A title whose stored file is missing gets its country from the cached TMDB id, and its description still loads when it is opened. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
 - Marker: `ClassifierLogic.needsWork(states[x])` in `app/src/main/java/com/ipvio/stream/Store.kt`

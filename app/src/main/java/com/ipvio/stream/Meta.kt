@@ -261,7 +261,7 @@ object MetaRepo {
         return s
     }
 
-    /** T-225: TMDB requests sent since the app started (the genre detection logs how many a pass used). */
+    /** T-233: TMDB requests sent since the app started (the genre detection logs how many a pass used). */
     val tmdbRequests = java.util.concurrent.atomic.AtomicInteger()
 
     private fun httpGet(url: String): String? = try {
@@ -351,7 +351,7 @@ object MetaRepo {
             }
             // Do not blindly take the first hit: one with the same name wins (see MatchLogic)
             val cands = candidates(results, tv)
-            // T-225: results but none of them is this title: stored as "not found" like an empty answer. Before, the title
+            // T-233: results but none of them is this title: stored as "not found" like an empty answer. Before, the title
             // was searched again at every pass and by every card that showed it. A higher MATCH_V retries it.
             val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {
                 misses.add(k); missTs[k] = System.currentTimeMillis(); dirty = true
@@ -429,7 +429,7 @@ object MetaRepo {
 
     suspend fun fillCountry(ctx: Context, i: Item) {
         val k = key(i)
-        // Take the full entry, so the description stays on the device. T-225: when its file is missing or expired, the slim
+        // Take the full entry, so the description stays on the device. T-233: when its file is missing or expired, the slim
         // entry (same TMDB id) is used; before, such a title returned here and came up again at every start, for ever.
         // The slim entry has no description: marked as not extended, so opening the title still loads it.
         val m = memGet(k) ?: load(ctx, k) ?: slim[k]?.copy(extended = false) ?: return
@@ -517,7 +517,7 @@ object MetaRepo {
                     ?.let { runCatching { JSONObject(it).str("overview") }.getOrNull() }?.takeIf { it.isNotBlank() }
             }
             val age = if (needAge) AgeRatingLogic.pick(ageByCountry(o, b.isTv), country) else b.age
-            // T-225: the countries come with this answer; kept, so an opened title needs no extra request for them
+            // T-233: the countries come with this answer; kept, so an opened title needs no extra request for them
             val countries = ArrayList<String>()
             if (b.isTv) o.optJSONArray("origin_country")?.let { a -> for (x in 0 until a.length()) countries.add(a.getString(x)) }
             else o.optJSONArray("production_countries")?.let { a -> for (x in 0 until a.length()) countries.add(a.getJSONObject(x).getString("iso_3166_1")) }
