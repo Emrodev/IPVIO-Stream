@@ -1,3 +1,10 @@
+## UPDATE 2026-12-13 (3) - CI review: planned tasks T-248 to T-257 (no code change)
+
+- Done: review of the three workflows (`build.yml`, `pr-checks.yml`, `release.yml`). Ten planned task files created in `docs/tasks/`, one per proposed check or decision. Nothing implemented, no workflow changed: each needs maintainer approval (CLAUDE.md section 6).
+- Tasks: T-248 required checks on `dev` and `main` (repository setting), T-249 behaviour and language scripts in PR checks, T-250 release-notes gate, T-251 lint baseline, T-252 mobsfscan, T-253 OSV-Scanner, T-254 ktlint and detekt, T-255 gitleaks, T-256 Dependabot and SHA pins in `build.yml`, T-257 decision on when the fast test APK is built.
+- Fast test APK: still in use (device load-time measurement, T-135; `LoadProfile.kt` turns on for `fasttest`; T-233 device test 11 Dec 2026). Not removed. Recommended option B in T-257: build only on manual start and on `dev`.
+- Checks: none run (no Gradle, no CI run). Branch protection on `dev` and `main` is **unverified**.
+- Next free task ID: T-258.
 ## UPDATE 2026-12-13 - T-244 trailer button always asks (issue #339), branch `claude/issue-339-trailer-choice`
 
 - Done: maintainer decision option A (the Trailer button always asks; "Play trailers automatically" controls only the header preview). Based on `dev`. Files: `DetailTouchLogic.kt`, `DetailScreen.kt`, `DetailTouchLogicTest.kt`, `BEHAVIOUR-REGISTER.md` (B-233 updated, B-262 new), `TESTING.md` (T81), `CHANGELOG.md`, `docs/tasks/T-244-trailer-button-always-asks.md`.
