@@ -19,6 +19,15 @@ object DriveLogic {
         return end + 1
     }
 
+    /** A 308 acknowledges a contiguous prefix. Only an explicit success response completes the file. */
+    fun acknowledged(range: String?, total: Long, sentEnd: Long): Long {
+        if (range == null) return 0L
+        require(range.matches(Regex("bytes=0-[0-9]+")))
+        val next = Math.addExact(range.substringAfter('-').toLong(), 1L)
+        require(next in 1..minOf(total, sentEnd))
+        return next
+    }
+
     /** File name of a recording in Drive: "2026-12-10 2015 Title.ts"; characters that Drive or file systems dislike are removed. */
     fun recordingName(title: String, startMs: Long, zone: TimeZone = TimeZone.getDefault()): String {
         val f = SimpleDateFormat("yyyy-MM-dd HHmm", Locale.US).apply { timeZone = zone }

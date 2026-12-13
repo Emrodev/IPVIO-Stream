@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-266 Drive recording acknowledgements
+
+- Isolated [T-266](T-266-drive-recording-upload-acknowledgements.md) from draft PR #366 on current `dev`. All 11 DriveLogic JVM tests passed, including the acknowledgement regression test. A live Drive upload remains open.
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.

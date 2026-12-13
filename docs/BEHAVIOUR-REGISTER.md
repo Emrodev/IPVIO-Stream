@@ -2318,3 +2318,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Movies > Categories > a category: long OK on a title. The panel opens and the page stays. 2. After about 2 s the trailer plays in the panel (if the title has one). 3. Play on a movie: it plays. 4. Series with no progress: Play starts episode 1 of season 1. 5. A series with progress: Play resumes at the saved episode and position. 6. Back closes the panel. 7. A short OK still opens the detail page. 8. Series: "Gesehen" opens the detail page. 9. Touch: long press opens the panel.
 - Status: not device tested. JVM test `TitlePreviewLogicTest` 5/5 run with the bundled Kotlin 2.0.21 compiler. The Compose files are not compiled here (no Android classes): the layout and the focus are **unverified**.
 
+
+### B-278 Drive recording upload waits for server completion (T-266)
+
+- Expected: a resumable upload advances only through Drive-acknowledged bytes. A repeated `308` without progress fails instead of looping forever. Progress reaches 100% only after Drive confirms completion.
+- Marker: `fun acknowledged(range: String?, total: Long, sentEnd: Long): Long` in `app/src/main/java/com/ipvio/stream/DriveLogic.kt`
+- Marker: `while (!complete)` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Test steps: upload a recording to Drive on a device. Interrupt the network during upload, restore it, and verify a single complete file in Drive. Check that the progress indicator does not show completion before Drive returns success.
+- Status: JVM regression test added; live Drive upload remains open.
