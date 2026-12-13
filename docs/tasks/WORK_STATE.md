@@ -1,3 +1,10 @@
+## UPDATE 2026-12-13 (2) - T-240 implemented (branch claude/t-240-mdblist-row, from dev)
+
+- MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page, text only, no logos (B-258, TESTING T81, CHANGELOG, DESIGN 4.2). B-207 marker moved. Task file `docs/tasks/T-240-mdblist-logos.md`.
+- Checks: `MdbListLogicTest` 28/28 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 729 markers, 0 missing; english-check, ui-check, protected-check clean. Not run: Gradle, device.
+- Open: device check of B-258 (narrow phone, row length). No wrap yet.
+- Next free: T-241, B-259, TESTING T82.
+
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
 
 - Merged into `dev`: #353 (T-235), #352 (T-236), #348 (renumbered to T-237, B-255, TESTING T78 because T-232 and B-252 were taken).
