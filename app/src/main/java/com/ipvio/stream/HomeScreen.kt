@@ -142,7 +142,7 @@ private class HomeData(
 private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null): HomeData {
     val live = ArrayList<Item>(); val movies0 = ArrayList<Item>(); val series0 = ArrayList<Item>()
     for (i in all) when (i.kind) { Kind.LIVE -> live.add(i); Kind.MOVIE -> movies0.add(i); Kind.SERIES -> series0.add(i) }
-    // T-240 follow-up (12 Dec): a title is the same title when its normalized name and year are equal (a year-less entry joins
+    // T-243 follow-up (12 Dec): a title is the same title when its normalized name and year are equal (a year-less entry joins
     // the only known year of its title). Movie lists use this key instead of Item.mk; the year is resolved over all movies.
     val titleKey = TitleYearLogic.keyFn(movies0, { it.title }, { it.year })
     // The movie lists keep one card per title and year (titleKey); the other lists keep Item.mk
@@ -155,15 +155,15 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     val ipvio = ipvioWanted && genresOk
     // Provider categories keep everything; private categories (T-028) are left out of "All", genres, rows and Top lists
     // T-099: inside a category the same title in several languages is shown once (categories of one language stay as they are)
-    // T-240 (issue #220): a provider category lists every title it holds, once per title and language. Before, the rule ran over
+    // T-243 (issue #220): a provider category lists every title it holds, once per title and language. Before, the rule ran over
     // the whole playlist, so a title first listed in an earlier category was missing from this one (65 instead of 619 in 4K).
     // The same title in another category is listed there too; inside one category it is still shown once (LangVersions.merge)
     val movieP = mergeGroups(providerGroups(CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group }) { titleKey(it) + "|" + it.lang }), mergeMovies)
-    // Home rows by provider category keep the whole-playlist rule (unchanged by T-240)
+    // Home rows by provider category keep the whole-playlist rule (unchanged by T-243)
     val movieGlobalP = mergeGroups(providerGroups(moviesAll), mergeMovies)
     val seriesP = mergeGroups(providerGroups(series0))
     // T-099: rows, genres, Top lists, "Popular" and "All": one card per title across languages (the app language first);
-    // the other languages are on the detail page. T-240 follow-up: one card per title and year (titleKey)
+    // the other languages are on the detail page. T-243 follow-up: one card per title and year (titleKey)
     val movies = mergeMovies(PrivateCats.filter(moviesAll))
     val series = LangVersions.merge(PrivateCats.filter(series0))
     // Home rows never show adult titles if wanted; categories, "All movies" and Live TV keep them (whoever looks finds them there)

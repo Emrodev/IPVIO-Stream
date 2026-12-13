@@ -3,7 +3,7 @@ package com.ipvio.stream
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** T-240 (issue #220): titles per provider category, the same title in another category is not dropped (pure, no Android). */
+/** T-243 (issue #220): titles per provider category, the same title in another category is not dropped (pure, no Android). */
 class CategoryTitlesLogicTest {
     private data class E(val group: String, val title: String, val lang: String = "en")
 

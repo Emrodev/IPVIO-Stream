@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
-/** T-240 follow-up (issue #220): one title per name and year, year-less entries join the known year (pure, no Android). */
+/** T-243 follow-up (issue #220): one title per name and year, year-less entries join the known year (pure, no Android). */
 class TitleYearLogicTest {
     private data class E(val title: String, val year: Int?, val lang: String = "en", val id: Int = 0)
 

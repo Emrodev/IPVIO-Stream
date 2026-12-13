@@ -59,7 +59,7 @@ object LangVersions {
     fun merge(list: List<Item>): List<Item> = LangMergeLogic.merge(list, { it.mk }, { it.lang }, pref(), ::idKey)
 
     /**
-     * T-240 follow-up (12 Dec): like [merge], but one entry per title by [key] (the title key of [TitleYearLogic], normalized
+     * T-243 follow-up (12 Dec): like [merge], but one entry per title by [key] (the title key of [TitleYearLogic], normalized
      * name and year) instead of [Item.mk]. The index of [others], [inLang] and [langsOf] still uses [Item.mk].
      */
     fun mergeByTitle(list: List<Item>, key: (Item) -> String): List<Item> = LangMergeLogic.merge(list, key, { it.lang }, pref(), ::idKey)

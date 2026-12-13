@@ -3,7 +3,7 @@ package com.ipvio.stream
 import java.util.IdentityHashMap
 
 /**
- * T-240 follow-up (issue #220, maintainer decision 12 Dec): when two movie entries are the same title.
+ * T-243 follow-up (issue #220, maintainer decision 12 Dec): when two movie entries are the same title.
  *
  * A title is the same title when its normalized name and its year are equal. An entry without a year joins the only
  * known year of its title. When a title has several known years (remakes), a year-less entry keeps a key of its own

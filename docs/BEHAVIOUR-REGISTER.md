@@ -2253,6 +2253,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-258 A provider movie category lists each of its titles once, also when another category has the title (T-240, issue #220)
 
+### B-261 A provider movie category lists each of its titles once, also when another category has the title (T-243, issue #220)
+
 - Expected: Movies > Categories > a provider category (e.g. "4K") shows every title it holds, once per title (versions in HD and 4K and the same title in several languages count as one). A title that is also in an earlier category appears in both categories. The count in the category row equals the number of titles listed. Settings > Show and hide categories is unchanged (it counts raw entries). "All movies", Top rated and the home rows by genre keep one card per title across the playlist. Home rows by provider category are unchanged.
 - Marker: `CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group })` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
@@ -2265,11 +2267,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Database mode (large playlists, option B): the category list, its count and the category preview use the same rule per category (first entry per title and language inside the category). "All movies" in database mode and the stored order of the whole kind keep the whole-playlist rule. No storage format change.
 - Status: not device tested. JVM test `CategoryTitlesLogicTest` 10/10 with kotlinc 2.0.21 (the rule on database numbers and on the list). `BrowseDbLogic.kt` and `BrowseDb.kt` only parse-checked here: `BrowseDbLogicTest` (CI) and the device steps are open.
 
-- Status: not device tested. JVM test `CategoryTitlesLogicTest` 6/6 with kotlinc 2.0.21 (the function itself). The database mode (large playlists) is not changed yet (T-240 follow-up).
+- Status: not device tested. JVM test `CategoryTitlesLogicTest` 6/6 with kotlinc 2.0.21 (the function itself). The database mode (large playlists) is not changed yet (T-243 follow-up).
 
-### B-259 A movie is one title when its name and year are equal; a year-less copy joins the known year (T-240 follow-up, issue #220)
+### B-262 A movie is one title when its name and year are equal; a year-less copy joins the known year (T-243 follow-up, issue #220)
 
-- Expected: "All movies", the provider categories and the home rows by genre show a movie once per title. The same title with the same year is one card, also when one copy has no year in the playlist ("Title" and "Title (2021)" are one card; the year is taken from the other copy). Remakes with two known, different years ("Dune" 1984 and "Dune" 2021) stay two cards. Names that differ only in case, spaces or dash type are the same title. Titles that differ in any other way (for example "Dune" and "Dune Part Two") stay apart. Inside one title the version in the app language is shown (the other languages are on the detail page, "Source"). Provider categories keep a title in every category that holds it (B-258). Series, Top lists and Search are unchanged by this entry.
+- Expected: "All movies", the provider categories and the home rows by genre show a movie once per title. The same title with the same year is one card, also when one copy has no year in the playlist ("Title" and "Title (2021)" are one card; the year is taken from the other copy). Remakes with two known, different years ("Dune" 1984 and "Dune" 2021) stay two cards. Names that differ only in case, spaces or dash type are the same title. Titles that differ in any other way (for example "Dune" and "Dune Part Two") stay apart. Inside one title the version in the app language is shown (the other languages are on the detail page, "Source"). Provider categories keep a title in every category that holds it (B-261). Series, Top lists and Search are unchanged by this entry.
 - Marker: `val titleKey = TitleYearLogic.keyFn(movies0, { it.title }, { it.year })` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val mergeMovies: (List<Item>) -> List<Item> = { LangVersions.mergeByTitle(it, titleKey) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val movieP = mergeGroups(providerGroups(CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group }) { titleKey(it) + "|" + it.lang }), mergeMovies)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`

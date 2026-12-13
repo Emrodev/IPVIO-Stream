@@ -96,7 +96,7 @@ object BrowseDbLogic {
      */
     fun select(r: Rows, movies: Boolean, prefLids: IntArray, order: Order, datedBelow: Int, categoryOnly: Boolean = false): IntArray {
         val n = r.size
-        // T-240 (option B): a provider category keeps the first entry per title and language inside that category only
+        // T-243 (option B): a provider category keeps the first entry per title and language inside that category only
         val keep = if (movies && categoryOnly) CategoryTitlesLogic.keepFirstPerLanguage(r.rowid, null, r.mkid, r.lid, n)
             else BooleanArray(n) { !(movies && r.dup[it]) }
         // merge groups: number of the lowest row, its language, more than one language, best preferred language
@@ -166,7 +166,7 @@ object BrowseDbLogic {
             keys[i] = (g shl 44) or (m shl 22) or i.toLong()
         }
         keys.sort()
-        // T-240 (option B): per category, the first entry per title and language (same rule as the list, see select)
+        // T-243 (option B): per category, the first entry per title and language (same rule as the list, see select)
         val keepRow = if (movies) CategoryTitlesLogic.keepFirstPerLanguage(r.rowid, grp, r.mkid, r.lid, n) else BooleanArray(n) { true }
         val out = HashMap<Int, Int>()
         var a = 0

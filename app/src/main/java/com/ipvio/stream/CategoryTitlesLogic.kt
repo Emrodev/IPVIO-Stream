@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-240 (issue #220): which entries of one provider category count as titles of that category.
+ * T-243 (issue #220): which entries of one provider category count as titles of that category.
  *
  * Pure logic, no Android imports, covered by JVM tests (`CategoryTitlesLogicTest`).
  *
@@ -22,7 +22,7 @@ object CategoryTitlesLogic {
     }
 
     /**
-     * Database rows (T-240, option B): which rows count, the same rule as [firstPerKeyInGroup] on the numbers of the database.
+     * Database rows (T-243, option B): which rows count, the same rule as [firstPerKeyInGroup] on the numbers of the database.
      * A row is kept when it has the lowest row number of its (category, merge group, language). [grp] = category of each row,
      * null when all rows are one category. [rowid] is the row number, [mkid] the merge group, [lid] the language number.
      * Only the first [n] entries are read.

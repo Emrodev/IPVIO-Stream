@@ -10,22 +10,22 @@
 - Open: device check of B-258 (narrow phone, row length). No wrap yet.
 - Next free: T-241, B-259, TESTING T82.
 
-## UPDATE 2026-12-12 - T-240 follow-up: one title per name and year, steps 1 and 2 (branch claude/issue-220-4k-count, no PR)
+## UPDATE 2026-12-12 - T-243 follow-up: one title per name and year, steps 1 and 2 (branch claude/issue-220-4k-count, no PR)
 
 - Maintainer decision: a title is the same title when its normalized name and its year are equal; a year-less entry joins the only known year of its title; remakes with two known, different years stay separate. At most once per list, including "All movies" and provider categories.
-- Done (in memory only): `TitleYearLogic.kt` (pure key function), `TitleYearLogicTest` 14/14 (kotlinc 2.0.21, JUnit 4.13.2). `HomeScreen.kt` uses the key for `moviesAll`, `movieP` (per category) and the movie merge; `LangVersions.mergeByTitle` added. Register B-259 (B-038 marker moved), TESTING T82, CHANGELOG line, task file "Follow-up 12 Dec: result".
+- Done (in memory only): `TitleYearLogic.kt` (pure key function), `TitleYearLogicTest` 14/14 (kotlinc 2.0.21, JUnit 4.13.2). `HomeScreen.kt` uses the key for `moviesAll`, `movieP` (per category) and the movie merge; `LangVersions.mergeByTitle` added. Register B-262 (B-038 marker moved), TESTING T85, CHANGELOG line, task file "Follow-up 12 Dec: result".
 - Not changed (needs approval): database mode (`merge_key`, `BrowseDbLogic`, `Catalog`), search, `LangVersions` index.
 - Open decision: detail page language list (`LangVersions.others` / `inLang`) finds other languages by `Item.mk`; a year-less copy and a copy with a year share a card but the other language may not be offered. Choose: extend the `LangVersions` index to the title key, or accept the gap.
 - Checks: `TitleYearLogicTest` 14/14; parse-level check of `HomeScreen.kt` and `LangVersions.kt` (type errors only, no Android classpath); behaviour-check: see the report. Not run: Gradle, device.
 - Next free: T-241, B-260, TESTING T83.
 
-## UPDATE 2026-12-12 - T-240 4K category count, issue #220 (branch claude/issue-220-4k-count, from dev 1ff60c7)
+## UPDATE 2026-12-12 - T-243 4K category count, issue #220 (branch claude/issue-220-4k-count, from dev 1ff60c7)
 
-- Maintainer (12 Dec): the same title must appear at most once per list. Implemented in memory (option A): `movieP` in `HomeScreen.kt` uses `CategoryTitlesLogic.firstPerKeyInGroup`, home rows keep the old rule (`movieGlobalP`). B-258 added. Task file `docs/tasks/T-240-4k-category-count.md`.
-- Option B done (maintainer approval, Q3 and Q4 as recommended): database mode uses the rule per category too (`BrowseDbLogic.select(categoryOnly)`, `cardCounts`, `BrowseDb.preview`), no storage change. Tests: `CategoryTitlesLogicTest` 10/10 (kotlinc 2.0.21, JUnit 4.13.2); `BrowseDbLogicTest` not run here. Device steps in T-240.
-- Still open: "All movies" must also show each title once (title + year rule, see T-240 follow-up), separate step.
+- Maintainer (12 Dec): the same title must appear at most once per list. Implemented in memory (option A): `movieP` in `HomeScreen.kt` uses `CategoryTitlesLogic.firstPerKeyInGroup`, home rows keep the old rule (`movieGlobalP`). B-261 added. Task file `docs/tasks/T-243-4k-category-count.md`.
+- Option B done (maintainer approval, Q3 and Q4 as recommended): database mode uses the rule per category too (`BrowseDbLogic.select(categoryOnly)`, `cardCounts`, `BrowseDb.preview`), no storage change. Tests: `CategoryTitlesLogicTest` 10/10 (kotlinc 2.0.21, JUnit 4.13.2); `BrowseDbLogicTest` not run here. Device steps in T-243.
+- Still open: "All movies" must also show each title once (title + year rule, see T-243 follow-up), separate step.
 - Cause: the movie list keeps one entry per title and language over the whole playlist (`PlaylistLogic.firstPerKey` in `HomeScreen.kt`, also the `dup` flag of the database in `BrowseDbLogic.kt`). A title that is in an earlier category is counted only there, so "4K" shows 65 where Settings counts 619 raw entries. The 619 is the number the reporter expects.
-- Done: `CategoryTitlesLogic.kt` (pure, not used yet) and `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2). TESTING T81, CHANGELOG line. Register B-258 with the change.
+- Done: `CategoryTitlesLogic.kt` (pure, not used yet) and `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2). TESTING T84, CHANGELOG line. Register B-261 with the change.
 - Checks: `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2); `HomeScreen.kt` syntax read with kotlinc (no parse error; Android classes not on the classpath, so no type check); behaviour-check 729 markers, 0 missing; english-check and protected-check against origin/dev clean. Not run: Gradle, device.
 - Next free: T-241, B-259, TESTING T82. Note: the "Next free" line above, T-238 / B-256 / T79, was already stale on `dev`: T-238 and T-239 exist.
 

@@ -1,8 +1,8 @@
-# T-240 – 4K movie category shows fewer titles than Settings (issue #220)
+# T-243 – 4K movie category shows fewer titles than Settings (issue #220)
 
 **Status:** option B implemented: the in-memory path (`HomeScreen.kt`) and the database path (`BrowseDbLogic.kt`, `BrowseDb.kt`, same rule per category, no storage format change). "All movies" and the stored order of the whole kind keep the whole-playlist rule. Device test pending. Implemented: option A (in-memory path, in `HomeScreen.kt`) with the rule "the same title appears at most once per list". Option B (database mode) and Q3/Q4 as recommended (kept as they are) are not yet confirmed by the maintainer.
 
-**Status:** in-memory path implemented (`HomeScreen.kt`, B-258, device test pending). Follow-up 12 Dec, steps 1 and 2 done in memory (`TitleYearLogic.kt`, B-259, T82); database mode still open (needs approval). Database mode (large playlists) not changed: follow-up, see Open questions. Implemented: option A (in-memory path, in `HomeScreen.kt`) with the rule "the same title appears at most once per list". Option B (database mode) and Q3/Q4 as recommended (kept as they are) are not yet confirmed by the maintainer.
+**Status:** in-memory path implemented (`HomeScreen.kt`, B-261, device test pending). Follow-up 12 Dec, steps 1 and 2 done in memory (`TitleYearLogic.kt`, B-262, T85); database mode still open (needs approval). Database mode (large playlists) not changed: follow-up, see Open questions. Implemented: option A (in-memory path, in `HomeScreen.kt`) with the rule "the same title appears at most once per list". Option B (database mode) and Q3/Q4 as recommended (kept as they are) are not yet confirmed by the maintainer.
 **Branch:** `claude/issue-220-4k-count`, from `dev` (1ff60c7). No pull request.
 **Issue:** #220 "Bug: 4K movie category shows 65 titles in Categories, but 619 in Settings".
 
@@ -39,8 +39,8 @@ Approval needed before any of these changes:
 | `app/src/main/java/com/ipvio/stream/CategoryTitlesLogic.kt` | new, pure (done) | per-category rule, no Android imports |
 | `app/src/main/java/com/ipvio/stream/HomeScreen.kt` | done: `movieP` from the per-category rule; `movieGlobalP` keeps the old rule for the home rows (`rowMP`). Series are not changed: `seriesP` has no cross-category drop | category lists and counts |
 | `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt` and `Catalog.kt` | database mode: duplicate flag per category, computed at query time from the category id (see option B) | same count and list in database mode |
-| `docs/BEHAVIOUR-REGISTER.md` | done: entry B-258 with markers | CLAUDE.md 7a |
-| `docs/TESTING.md`, `CHANGELOG.md` | T81 (done), entry for the change | CLAUDE.md 7, 17 |
+| `docs/BEHAVIOUR-REGISTER.md` | done: entry B-261 with markers | CLAUDE.md 7a |
+| `docs/TESTING.md`, `CHANGELOG.md` | T84 (done), entry for the change | CLAUDE.md 7, 17 |
 
 Not changed: "All movies", home rows (by genre and by provider category), Top lists, Auto genres (`ipvioGroups`), Settings counts, stored data, cache and database format, preference keys, database mode (`BrowseDbLogic`, `Catalog`).
 
@@ -64,7 +64,7 @@ Not changed: "All movies", home rows (by genre and by provider category), Top li
 - "All movies", home rows and Top lists still show one card per title.
 - Settings > Show and hide categories is unchanged.
 - The same holds in database mode (option B).
-- Register entry B-258 with markers; `behaviour-check.sh` 0 missing; CHANGELOG entry; TESTING T81 plus the database test.
+- Register entry B-261 with markers; `behaviour-check.sh` 0 missing; CHANGELOG entry; TESTING T84 plus the database test.
 
 ## Tests
 
@@ -91,7 +91,7 @@ Use a playlist that has a 4K category repeating titles of other categories.
 7. Repeat steps 2 and 4 with a large playlist in database mode (the app uses it above a size limit).
 8. Series (unchanged by this task): Series > Categories: the counts match the earlier build.
 
-Record: playlist size, database or not, counts before and after. Mark B-258 as device tested only after these steps pass.
+Record: playlist size, database or not, counts before and after. Mark B-261 as device tested only after these steps pass.
 
 ## Not run
 
