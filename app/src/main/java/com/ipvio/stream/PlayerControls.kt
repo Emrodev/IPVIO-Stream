@@ -314,7 +314,7 @@ fun BoxScope.POverlays(pos: () -> Long, dur: () -> Long, speed: () -> Float) {
 private fun EndTimeText(pos: () -> Long, dur: () -> Long, speed: () -> Float, modifier: Modifier = Modifier) {
     val remain = (dur() - pos()).coerceAtLeast(0L)
     OverlayText(
-        "Endet um " + hhmm(endClockSec(System.currentTimeMillis(), remain, speed())),
+        ClockLayoutLogic.endTimeText(AppSettings.endOverlayLabel, hhmm(endClockSec(System.currentTimeMillis(), remain, speed())), Lang.tr("Endet um {0}")),
         AppSettings.endOverlaySize, AppSettings.endOverlayOpacity, AppSettings.endOverlayBg, AppSettings.endOverlayBgOpacity, modifier
     )
 }
@@ -335,7 +335,7 @@ fun ClockSample(modifier: Modifier = Modifier) {
 fun PEndsAt(pos: () -> Long, dur: () -> Long, speed: () -> Float) {
     val remain = (dur() - pos()).coerceAtLeast(0L)
     Text(
-        "Endet um " + hhmm(endClockSec(System.currentTimeMillis(), remain, speed())),
+        Lang.tr("Endet um {0}").replace("{0}", hhmm(endClockSec(System.currentTimeMillis(), remain, speed()))),
         color = Muted, fontSize = 14.sp, style = TNUM, maxLines = 1
     )
 }

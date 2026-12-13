@@ -950,6 +950,8 @@ object PlaylistStore {
             t.renameTo(f)
             SpeedLog.since("S7", "stored list written", t0, list.size)   // T-108b
         } catch (e: Exception) {
+            // T-241 (#217): a list that cannot be stored is read again at every start; say so in the log (no address in it)
+            Diag.note(CacheStartLogic.miss(CacheStartLogic.WRITE_FAILED, e.javaClass.simpleName))
         }
     }
 
@@ -960,6 +962,7 @@ object PlaylistStore {
             BufferedInputStream(FileInputStream(f), 1 shl 12).use { PlaylistCacheIO.readHeader(it, url) }
         } catch (e: Exception) {
             runCatching { f.delete() }
+            Diag.note(CacheStartLogic.miss(CacheStartLogic.HEADER_UNREADABLE, e.javaClass.simpleName))   // T-241 (#217)
             null
         }
     }
@@ -970,13 +973,16 @@ object PlaylistStore {
         return try {
             BufferedInputStream(FileInputStream(f), 1 shl 16).use { PlaylistCacheIO.read(it, url, hidden, guard(askable = false)) }
         } catch (e: ParseStop) {
+            Diag.note(CacheStartLogic.miss(CacheStartLogic.READ_FAILED, "ParseStop"))   // T-241 (#217)
             null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             runCatching { f.delete() }
+            Diag.note(CacheStartLogic.miss(CacheStartLogic.READ_FAILED, e.javaClass.simpleName + ", file removed"))
             null
         } catch (e: OutOfMemoryError) {
+            Diag.note(CacheStartLogic.miss(CacheStartLogic.READ_FAILED, "OutOfMemoryError"))
             null
         }
     }
@@ -2548,6 +2554,11 @@ object PlaylistStore {
     private suspend fun fromLocal(c: Context, u: String, allowGz: Boolean, ask: Boolean, noDbStart: Boolean = false): Local {
         val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden)
         val head = readHeader(c, u)
+        // T-241 (#217): the settings that decide this start, once per start; the reason follows when the cache is not used
+        Diag.note("Start: " + CacheStartLogic.context(
+            PlaylistRefresh.effective(c, u).mode, allowGz, CatalogSwitch.dbMode, hidden,
+            ContentChoiceStore.get(c, u) != null, AppSettings.mergeSeasons, PlaylistMode.get(c, u)))
+        if (head == null && !cacheFile(c, u).exists()) Diag.note(CacheStartLogic.miss(CacheStartLogic.NO_FILE))
         var useGz = allowGz
         var skipStored = false
         // T-108g (G1): a database-mode window needs its database; the test build builds one for every stored playlist.
@@ -2561,7 +2572,7 @@ object PlaylistStore {
                     Diag.note("Database mode: database built from the stored list (no download)")
                     skipStored = true; useGz = true
                 }
-                CatalogModeLogic.Start.DOWNLOAD -> { setDbMarker(c, u, 0L); return Local.NONE }
+                CatalogModeLogic.Start.DOWNLOAD -> { Diag.note(CacheStartLogic.miss(CacheStartLogic.DB_DOWNLOAD)); setDbMarker(c, u, 0L); return Local.NONE }
             }
         }
         // T-108 (F10, S8): a database-mode window and a new language choice: the window for it comes from the database (no parse)
@@ -2582,6 +2593,11 @@ object PlaylistStore {
                     Diag.note("Start: stored list ${cached.items.size} items read in ${t1 - t0} ms, shown in ${android.os.SystemClock.elapsedRealtime() - t1} ms, translations ${Lang.loadMs} ms registered, ${Lang.prewarmMs} ms parsed in the background")
                     return Local.OK
                 }
+                if (cached != null) Diag.note(CacheStartLogic.miss(CacheStartLogic.EMPTY))   // T-241 (#217)
+            } else if (legacyTooBig) {
+                Diag.note(CacheStartLogic.miss(CacheStartLogic.LEGACY_TOO_BIG))
+            } else {
+                Diag.note(CacheStartLogic.miss(CacheStartLogic.HIDDEN_DIFFERS, CacheStartLogic.hiddenMismatch(head.hidden, hidden)))
             }
         }
         val gz = gzFile(c, u)

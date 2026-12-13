@@ -96,6 +96,9 @@ Automatic checks:
 | T75 | Player zoom inside the focus node (T-231): `.claude/scripts/focus-check.py` reports 0 findings and 0 known open zooms, so `PRoundButton` and `PSkipPill` no longer zoom before their focus node. No JVM test (Compose drawing and focus search). Device steps: B-251. | script, run in session; device not tested |
 | T76 | Sports channels off the UI thread (T-232): `SportWatchLogicTest` 7/7: one background job per live list, a result only for its own list, a new list replaces the old one, a failed job can run again, the UI never waits while another thread filters. Run with kotlinc 2.0.21 (Gradle not run). Device steps: B-252. | exists; device not tested |
 | T77 | Genre detection (T-233): which titles a pass works on (new, without country), "not found" is not searched again, an unchanged list has nothing to do, the counts line | exists (`ClassifierLogicTest`); run with Gradle |
+
+| T83 | Home "Recently added" row (T-246, #219): `RecentSortLogicTest` 11/11 (new: `homeRowN` with dates equals `newestN`; without dates one title per category in turn; `roundRobin` order and limits). Database lists `HomeDb.newest` and the row wiring: not run here (Android), device steps in B-252 |
+
 | T88 | Texts without an English row (T-247, issue #284): `DictT247Test` (7): nine columns per row, column blocks match the keys, unique keys, no German letters in the English column, placeholders equal in every language, no English copies of long texts, lookup in English, Dutch and German. Check script `.claude/scripts/untranslated-check.py` (0 findings; allow-list `untranslated-allow.txt`): reads the registered dictionary blocks and reports German-looking literals of the app code that have no English result. Not in CI yet (needs approval). Device steps: B-265. | JVM test and script run in session; CI and device not run |
 | T86 | Sidebar width in Arabic and Hebrew (T-245): `SidebarWidthLogicTest` 7/7 (3 new: RTL codes, translated labels measured for RTL only, other languages keep the keys). Device steps: B-263. | JVM test run in session; device not tested |
 | T66 | Bare end code in the TMDB search (T-227e): `MatchLogicTest` (4 new, 12 in all): "The Godfather DE", "Der Pate DE", "Dark EN", "Money Heist ES", "Mission: Impossible IT" lose the code; "Among Us", "AMONG US", "Kill Bill Vol 2", year endings, a single "DE", lower case, unknown codes and "[DE]" stay; `sameTitle` and `pick` find the exact hit. Run with kotlinc 2.0.21 (Gradle not run). Device steps: B-242 |
@@ -106,6 +109,14 @@ Automatic checks:
 | T81 | MDBList chips (T-240): chips in shown order with English labels, empty for OMDb-only sources and without ratings; the row shows IMDb, Rotten Tomatoes and MDBList ratings together | exists (`MdbListLogicTest`, 3 new cases; 28/28 run with kotlinc 2.0.21 and JUnit 4, not Gradle) |
 | T80 | Measured frame rate (T-239): rendered frames over a span give 25/50/59.94 snapped to common rates; too short, no frames or backwards counter give nothing; declared rate wins over measured | exists (`Round17Test`, 2 new cases); not run (no Gradle here) |
 | T85 | Trailer button choice (T-244, #339): the "Trailer" button always asks in the app or on YouTube, whatever the automatic trailer setting | exists (`DetailTouchLogicTest.trailerButtonAlwaysAsksInTheAppOrOnYoutube`); not yet run with Gradle |
+
+| T82 | Start log text (T-241, #217): sorted and cut tag sets, the settings line names every setting, hidden-set mismatch shows both sides, the miss line | exists (`CacheStartLogicTest`); not run (no Kotlin compiler allowed here), run with Gradle |
+
+
+
+| T84 | Titles per provider category (T-243, issue #220): the same title in two categories is kept in both, duplicates are dropped inside one category only, playlist order and empty lists kept; database rows: lowest row number per category, title and language, one category or several | exists (`CategoryTitlesLogicTest`, 10 cases); 10/10 run with kotlinc 2.0.21 and JUnit 4.13.2 (`PlaylistLogic` with a compile-only `StalkerLogic` stub), not yet with Gradle; `BrowseDbLogicTest` not run here |
+
+| T87 | Movie title key (T-243 follow-up): normalized name and year are one title; a year-less entry joins the only known year; several known years keep the year-less entry apart; remakes with two years stay two; merge keeps one version per title in the preferred language | exists (`TitleYearLogicTest`, 14 cases); 14/14 run with kotlinc 2.0.21 and JUnit 4.13.2, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

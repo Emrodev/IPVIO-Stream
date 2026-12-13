@@ -982,6 +982,9 @@ private fun PlayerPage(ctx: Context) {
                 AppSettings.setEndOverlayBg(ctx, true, bops[it])
             }
         }
+        ToggleRow("Endzeit: Text „Endet um“", "Aus = nur die Uhrzeit auf dem Bild, z. B. 21:45.", AppSettings.endOverlayLabel) {
+            AppSettings.setEndOverlayLabel(ctx, it)
+        }
     }
     }
     if (tab == 3) {

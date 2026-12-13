@@ -110,12 +110,13 @@ private fun ipvioGroups(list: List<Item>): Map<String, List<Item>> {
 }
 
 /** T-099: each category with one entry per title across languages (same map when nothing changes). */
-private fun mergeGroups(g: Map<String, List<Item>>): Map<String, List<Item>> {
+private fun mergeGroups(g: Map<String, List<Item>>, merge: (List<Item>) -> List<Item> = { LangVersions.merge(it) }): Map<String, List<Item>> {
     var changed = false
     val out = LinkedHashMap<String, List<Item>>(g.size)
-    for ((k, v) in g) { val m = LangVersions.merge(v); if (m !== v) changed = true; out[k] = m }
+    for ((k, v) in g) { val m = merge(v); if (m !== v) changed = true; out[k] = m }
     return if (changed) out else g
 }
+
 
 private fun providerGroups(list: List<Item>): Map<String, List<Item>> {
     val g = list.groupBy { it.group }
@@ -141,19 +142,29 @@ private class HomeData(
 private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null): HomeData {
     val live = ArrayList<Item>(); val movies0 = ArrayList<Item>(); val series0 = ArrayList<Item>()
     for (i in all) when (i.kind) { Kind.LIVE -> live.add(i); Kind.MOVIE -> movies0.add(i); Kind.SERIES -> series0.add(i) }
+    // T-243 follow-up (12 Dec): a title is the same title when its normalized name and year are equal (a year-less entry joins
+    // the only known year of its title). Movie lists use this key instead of Item.mk; the year is resolved over all movies.
+    val titleKey = TitleYearLogic.keyFn(movies0, { it.title }, { it.year })
+    // The movie lists keep one card per title and year (titleKey); the other lists keep Item.mk
+    val mergeMovies: (List<Item>) -> List<Item> = { LangVersions.mergeByTitle(it, titleKey) }
     // Show the same movie in several versions (HD, 4K, …) only once; the version is chosen on the detail page (source)
-    val moviesAll = PlaylistLogic.firstPerKey(movies0) { it.mk + "|" + it.lang }
+    val moviesAll = PlaylistLogic.firstPerKey(movies0) { titleKey(it) + "|" + it.lang }
     // T-108 (E19): database mode: automatic genres only when the whole playlist would allow them ([dbTotal]), not the window
     val genresOk = MetaRepo.enabled() && Classifier.supported(moviesAll.size + series0.size) &&
         HomeDbLogic.genresAllowed(moviesAll.size + series0.size, dbTotal, Classifier.MAX_TITLES)
     val ipvio = ipvioWanted && genresOk
     // Provider categories keep everything; private categories (T-028) are left out of "All", genres, rows and Top lists
     // T-099: inside a category the same title in several languages is shown once (categories of one language stay as they are)
-    val movieP = mergeGroups(providerGroups(moviesAll))
+    // T-243 (issue #220): a provider category lists every title it holds, once per title and language. Before, the rule ran over
+    // the whole playlist, so a title first listed in an earlier category was missing from this one (65 instead of 619 in 4K).
+    // The same title in another category is listed there too; inside one category it is still shown once (LangVersions.merge)
+    val movieP = mergeGroups(providerGroups(CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group }) { titleKey(it) + "|" + it.lang }), mergeMovies)
+    // Home rows by provider category keep the whole-playlist rule (unchanged by T-243)
+    val movieGlobalP = mergeGroups(providerGroups(moviesAll), mergeMovies)
     val seriesP = mergeGroups(providerGroups(series0))
     // T-099: rows, genres, Top lists, "Popular" and "All": one card per title across languages (the app language first);
-    // the other languages are on the detail page
-    val movies = LangVersions.merge(PrivateCats.filter(moviesAll))
+    // the other languages are on the detail page. T-243 follow-up: one card per title and year (titleKey)
+    val movies = mergeMovies(PrivateCats.filter(moviesAll))
     val series = LangVersions.merge(PrivateCats.filter(series0))
     // Home rows never show adult titles if wanted; categories, "All movies" and Live TV keep them (whoever looks finds them there)
     val rm = if (noAdult) movies.filterNot { ParentalLogic.isAdult(it.group, it.title) } else movies
@@ -161,7 +172,7 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     // T-099: the trending list matches by title only, so a title is taken once (also when the provider gives versions with
     // different years)
     val trendItems = HomeDbLogic.trendOf(rm, rs, trend)
-    val rowMP = if (rm === movies) movieP else providerGroups(rm)
+    val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)
     val rowSP = if (rs === series) seriesP else providerGroups(rs)
     return HomeData(
         live, movies, series, providerGroups(live), movieP, seriesP,
@@ -387,8 +398,13 @@ fun HomeScreen(
     val rowMovies = data.rowMovies
     val rowSeries = data.rowSeries
     // Row lists that were built anew inside the rows on every recomposition
-    val newMovies = remember(rowMovies) { RecentSortLogic.newestN(rowMovies, 40) { it.added } }   // #125: same order as the "Neu hinzugefügt" page
-    val newSeries = remember(rowSeries) { RecentSortLogic.newestN(rowSeries, 40) { it.added } }
+    // T-246 (#219): home row reads the database lists in the database mode (HomeDb.newest)
+    // #125 / #219: in the database mode the rows come from the database lists (the same order as the "Neu hinzugefügt" page,
+    // [HomeDb.newest]); otherwise from the in-memory list (dated: newest first; undated: spread over the categories)
+    val newMemM = remember(rowMovies) { RecentSortLogic.homeRowN(rowMovies, HomeDb.NEW_ROW, { it.added }) { it.group } }
+    val newMemS = remember(rowSeries) { RecentSortLogic.homeRowN(rowSeries, HomeDb.NEW_ROW, { it.added }) { it.group } }
+    val newMovies = dbLists?.newM ?: newMemM
+    val newSeries = dbLists?.newS ?: newMemS
     // Movies and series in "Recently watched"; live channels get their own row ("histlive")
     val histVod = remember(histHome) { histHome.filter { it.kind != Kind.LIVE } }
     val histTop = remember(histVod) { histVod.take(30) }
@@ -920,13 +936,13 @@ fun HomeScreen(
                                     // Recently watched live channels: own row with the channel card (see LiveRecentRow)
                                     "histlive" -> { if (histLiveRow.isNotEmpty()) item(key = "histlive") { LiveRecentRow(Lang.tr("Zuletzt geschaut") + " · " + Lang.tr("Live TV"), histLiveRow, onOpen) { onTab(3) } } }
                                     "newm" -> { if (rowMovies.isNotEmpty()) item(key = "newm") {
-                                        ItemsRow("Neu hinzugefügt · Filme", newMovies, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · Filme", rowMovies, SORT_NEW)) }
+                                        ItemsRow("Neu hinzugefügt · Filme", newMovies, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · Filme", rowMovies, SORT_NEW, db = BrowseDbReq(Kind.MOVIE, null))) }
                                     } }
                                     "topm" -> { if (topM.size >= 8) item(key = "topm") {
                                         ItemsRow("Top bewertet · Filme", topM, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · Filme", topM, SORT_RATING)) }
                                     } }
                                     "news" -> { if (rowSeries.isNotEmpty()) item(key = "news") {
-                                        ItemsRow("Neu hinzugefügt · Serien", newSeries, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · Serien", rowSeries, SORT_NEW)) }
+                                        ItemsRow("Neu hinzugefügt · Serien", newSeries, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · Serien", rowSeries, SORT_NEW, db = BrowseDbReq(Kind.SERIES, null))) }
                                     } }
                                     "tops" -> { if (topS.size >= 8) item(key = "tops") {
                                         ItemsRow("Top bewertet · Serien", topS, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · Serien", topS, SORT_RATING)) }
@@ -980,7 +996,7 @@ fun HomeScreen(
                                 item { EmptyHint("Keine $noun in dieser Playlist") }
                                 item { EmptyHint(CONTENT_MODE_HINT.format(if (isM) "Filme" else "Serien", "Nur Live TV")) }
                             }
-                            if (base.isNotEmpty() && (if (isM) newMovies else newSeries).isNotEmpty()) item(key = "new$tab") { ItemsRow("Neu hinzugefügt", if (isM) newMovies else newSeries, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", if (isM) rowMovies else rowSeries, SORT_NEW)) } }
+                            if (base.isNotEmpty() && (if (isM) newMovies else newSeries).isNotEmpty()) item(key = "new$tab") { ItemsRow("Neu hinzugefügt", if (isM) newMovies else newSeries, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", if (isM) rowMovies else rowSeries, SORT_NEW, db = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null))) } }
                             if (top.size >= 8) item(key = "best$tab") { ItemsRow("Top bewertet", top, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
                             groups.entries.take(12).forEach { (g, l) -> item(key = "G$tab$g") { ItemsRow(g, l, cardW, onOpen) { onBrowse(BrowseReq(g, l, SORT_NEW)) } } }
                             if (groups.size > 12) item { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }

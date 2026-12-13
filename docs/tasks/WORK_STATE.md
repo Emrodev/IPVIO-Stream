@@ -25,6 +25,33 @@
 - Open: device check of B-258 (narrow phone, row length). No wrap yet.
 - Next free: T-241, B-259, TESTING T82.
 
+## UPDATE 2026-12-12 - issue #217, task T-241 (branch claude/issue-217-playlist-cache)
+
+- Option B (diagnostics only) approved and implemented: `CacheStartLogic.kt`, log lines in `PlaylistStore.fromLocal`/`writeCache`/`readCache`/`readHeader`, test `CacheStartLogicTest`, register B-259, TESTING T82, CHANGELOG. Not compiled, not device tested. Next: maintainer's device log decides option C.
+- Earlier analysis: all fix candidates touch the protected cache area (`PlaylistStore.fromLocal`, header `hidden`). Task file `docs/tasks/T-241-issue-217-playlist-cache.md` (supersedes T-166 on `claude/issue-217`). Plan, refresh mark and cache use read correctly; unconfirmed causes: mode 0 by design, cache/header mismatch (`hidden` from `withMode` vs stored), silent cache write/read failures, database mode.
+- Waiting for: the reporter's Diagnostics log; it decides option C (a real fix).
+- Checks: behaviour-check, protected-check, english-check ran. kotlinc, JVM test, Gradle, device not run. No PR, no GitHub comment.
+- Next free: B-260, TESTING T83 (T-242 is the Plex task, not this one).
+
+## UPDATE 2026-12-12 - T-243 follow-up: one title per name and year, steps 1 and 2 (branch claude/issue-220-4k-count, no PR)
+
+- Maintainer decision: a title is the same title when its normalized name and its year are equal; a year-less entry joins the only known year of its title; remakes with two known, different years stay separate. At most once per list, including "All movies" and provider categories.
+- Done (in memory only): `TitleYearLogic.kt` (pure key function), `TitleYearLogicTest` 14/14 (kotlinc 2.0.21, JUnit 4.13.2). `HomeScreen.kt` uses the key for `moviesAll`, `movieP` (per category) and the movie merge; `LangVersions.mergeByTitle` added. Register B-262 (B-038 marker moved), TESTING T85, CHANGELOG line, task file "Follow-up 12 Dec: result".
+- Not changed (needs approval): database mode (`merge_key`, `BrowseDbLogic`, `Catalog`), search, `LangVersions` index.
+- Open decision: detail page language list (`LangVersions.others` / `inLang`) finds other languages by `Item.mk`; a year-less copy and a copy with a year share a card but the other language may not be offered. Choose: extend the `LangVersions` index to the title key, or accept the gap.
+- Checks: `TitleYearLogicTest` 14/14; parse-level check of `HomeScreen.kt` and `LangVersions.kt` (type errors only, no Android classpath); behaviour-check: see the report. Not run: Gradle, device.
+- Next free: T-241, B-260, TESTING T83.
+
+## UPDATE 2026-12-12 - T-243 4K category count, issue #220 (branch claude/issue-220-4k-count, from dev 1ff60c7)
+
+- Maintainer (12 Dec): the same title must appear at most once per list. Implemented in memory (option A): `movieP` in `HomeScreen.kt` uses `CategoryTitlesLogic.firstPerKeyInGroup`, home rows keep the old rule (`movieGlobalP`). B-261 added. Task file `docs/tasks/T-243-4k-category-count.md`.
+- Option B done (maintainer approval, Q3 and Q4 as recommended): database mode uses the rule per category too (`BrowseDbLogic.select(categoryOnly)`, `cardCounts`, `BrowseDb.preview`), no storage change. Tests: `CategoryTitlesLogicTest` 10/10 (kotlinc 2.0.21, JUnit 4.13.2); `BrowseDbLogicTest` not run here. Device steps in T-243.
+- Still open: "All movies" must also show each title once (title + year rule, see T-243 follow-up), separate step.
+- Cause: the movie list keeps one entry per title and language over the whole playlist (`PlaylistLogic.firstPerKey` in `HomeScreen.kt`, also the `dup` flag of the database in `BrowseDbLogic.kt`). A title that is in an earlier category is counted only there, so "4K" shows 65 where Settings counts 619 raw entries. The 619 is the number the reporter expects.
+- Done: `CategoryTitlesLogic.kt` (pure, not used yet) and `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2). TESTING T84, CHANGELOG line. Register B-261 with the change.
+- Checks: `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2); `HomeScreen.kt` syntax read with kotlinc (no parse error; Android classes not on the classpath, so no type check); behaviour-check 729 markers, 0 missing; english-check and protected-check against origin/dev clean. Not run: Gradle, device.
+- Next free: T-241, B-259, TESTING T82. Note: the "Next free" line above, T-238 / B-256 / T79, was already stale on `dev`: T-238 and T-239 exist.
+
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
 
 - Merged into `dev`: #353 (T-235), #352 (T-236), #348 (renumbered to T-237, B-255, TESTING T78 because T-232 and B-252 were taken).
@@ -76,6 +103,14 @@
 - From `dev` (72576b3). The two labels of the issue already had rows (T-181). New `untranslated-check.py` (+ allow-list) found 35 candidates, 21 need a row: added in `DictT247.kt` (English first; translated into the other languages on 13 Dec 2026), registered in `Lang.kt`. 14 allow-listed (proper names, character lists, code strings). Register B-265, TESTING T76, CHANGELOG, task file `docs/tasks/T-247-untranslated-texts.md` (findings table).
 - Checks: `DictT247Test` 5/5 (kotlinc 2.0.21); check script 0 findings; behaviour-check 705 markers, 0 missing; protected-check no change; ui-check 0 over baseline; english-check clean. Not run: Gradle, device.
 - Q1 to Q3 done on 13 Dec 2026 (maintainer: logs English too): Stalker notes and resume log lines English at the source, rows for the portal error with a reason and for the subtitle error. Translations into the 14 other languages added on 13 Dec 2026 (`DictT247Test` 7/7; not checked by native speakers). Open: CI step for the check (needs approval); device test of B-265.
+
+## UPDATE 2026-12-12 - T-246 issue #219 "Recently added" row (branch `claude/issue-219-recently-added` from `dev`, no PR)
+
+- Analysis first (CLAUDE.md section 6). Approved in the chat on 13 Dec 2026: option B plus round robin for undated lists. Implemented: `RecentSortLogic.homeRowN` / `roundRobin`, `HomeDb.newest`, `HomeScreen.kt` row and browse actions, 5 new JVM tests (11/11), B-264, TESTING T83, CHANGELOG. Not built (no Android SDK), not device tested. Task file `docs/tasks/T-246-issue-219-recently-added-row.md`.
+- Findings (from the code, not reproduced): (3) `RecentSortLogic.newestN` without any `added` date returns the last 40 playlist entries, i.e. the last provider category, always the same; (5) in database mode the row reads the in-memory window, while the header tab "Neu hinzugefügt" reads the database (`db = vodDb`). Which one the reporter has is unknown.
+- Options A (undated order, visible), B (database source for the row, small), C (get the facts first). Recommendation: C, then B or A. Questions for the maintainer are in the task file.
+- Stale reference fixed in this file's notes: T-167 was named for #219 in an old table, but T-167 is another task now.
+- Next free: T-241, B-259, TESTING T82.
 
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 
