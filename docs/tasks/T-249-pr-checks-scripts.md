@@ -1,6 +1,6 @@
 # T-249: Run the local check scripts in the PR checks
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** done in code, not run in GitHub yet
 **Depends on:** `.claude/scripts/*`, `docs/TESTING.md`.
 
 ## Goal
@@ -32,4 +32,6 @@ Run the existing project check scripts on every pull request, so the rules in CL
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+`pr-checks.yml` job `rule-checks`: behaviour-check (blocking), protected-check (blocking), english-check (report). The three scripts were run locally against `origin/dev` before adding them: behaviour 732 markers, 0 missing; protected no change; english report only.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).

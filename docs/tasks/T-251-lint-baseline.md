@@ -1,6 +1,6 @@
 # T-251: Lint baseline and blocking lint
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** blocked
 **Depends on:** `docs/quality/`, `docs/TESTING.md` (T2), `app/build.gradle.kts`.
 
 ## Goal
@@ -34,4 +34,6 @@ Lint runs in the release job only, and does not block (`continue-on-error: true`
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+Needs a Gradle run (`lintDebug --update-lint-baseline`) to create the baseline. Not possible in this environment. Next step: the maintainer or CI generates the baseline.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).

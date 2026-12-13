@@ -1,6 +1,6 @@
 # T-248: Required status checks on dev and main
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** not done, waiting for you
 **Depends on:** None. This task has no code change.
 
 ## Goal
@@ -31,4 +31,6 @@ Only the repository owner can change this; the assistant cannot verify or set it
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+Branch protection is **not set** on `dev` or `main` (checked with the GitHub API: "Branch not protected"). Setting it changes who can merge, so it was not done without your confirmation. Required checks after confirmation: `Build APK / build`, `PR checks / rule-checks`.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).

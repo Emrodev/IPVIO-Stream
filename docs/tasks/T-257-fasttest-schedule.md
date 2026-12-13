@@ -1,6 +1,6 @@
 # T-257: Decide when the fast test APK is built
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** done
 **Depends on:** `docs/TESTING.md`, `docs/tasks/WORK_STATE.md`.
 
 ## Goal
@@ -35,4 +35,6 @@ After the decision: the result is documented in `docs/TESTING.md` and the task f
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+Fast test build removed: `fasttest` block in `app/build.gradle.kts`, the build step and the artifact upload in `build.yml`, a CHANGELOG line. `LoadProfile.kt` still contains the string `"fasttest"` (harmless, now never true); a later clean-up can remove it.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).

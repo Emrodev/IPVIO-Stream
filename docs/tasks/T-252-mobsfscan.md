@@ -1,6 +1,6 @@
 # T-252: mobsfscan security scan in the PR checks
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** done as report only
 **Depends on:** `docs/SECURITY.md`, `docs/quality/`, `docs/TESTING.md`.
 
 ## Goal
@@ -33,4 +33,6 @@ Add the static security scanner mobsfscan (named in CLAUDE.md section 11) to pul
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+`pr-checks.yml` job `mobsfscan`, semgrep 1.172.0 and mobsfscan 1.2.0 pinned. Local run: 13 rule groups with findings, 2 of them errors (cleartext traffic in the manifest, which is the documented phone-remote HTTP; task hijacking in the manifest), 3 Kotlin files with parser warnings. Not blocking, because the existing findings would fail every pull request.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).

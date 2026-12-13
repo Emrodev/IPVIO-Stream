@@ -1,6 +1,6 @@
 # T-255: Secret scan with gitleaks
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** blocked
 **Depends on:** `docs/SECURITY.md`, `docs/TESTING.md`.
 
 ## Goal
@@ -31,4 +31,6 @@ Scan pull requests for keys or passwords that were committed by mistake. CLAUDE.
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+The gitleaks action could not be pinned: GitHub access to the gitleaks repository is not enabled in this session, so no commit SHA could be verified. Next step: pin the SHA from the GitHub UI or allow the repository.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).

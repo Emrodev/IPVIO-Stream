@@ -1,6 +1,6 @@
 # T-256: Dependabot and pin build.yml actions to commit SHAs
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** done in code (Dependabot); pins already in place
 **Depends on:** `docs/RELEASE.md` (if it mentions the action versions), `docs/TESTING.md`.
 
 ## Goal
@@ -32,4 +32,6 @@ Keep GitHub Actions and Gradle dependencies up to date with Dependabot, and pin 
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+`.github/dependabot.yml` added (weekly, `dev` as target, 5 open pull requests each). Correction: `build.yml` is **already** pinned to commit SHAs (the open item in CLAUDE.md section 12 is out of date). Only `dependabot.yml` was needed.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).

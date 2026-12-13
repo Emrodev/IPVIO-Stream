@@ -1,6 +1,6 @@
 # T-254: ktlint and detekt with a baseline
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** blocked
 **Depends on:** `docs/TESTING.md`, `docs/quality/`, `docs/TECH-DEBT.md`.
 
 ## Goal
@@ -36,4 +36,6 @@ Add the two Kotlin code checkers named in CLAUDE.md section 11. ktlint checks fo
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+Adding the ktlint and detekt Gradle plugins cannot be compiled here, so a broken build could not be ruled out. Needs a first run on CI and your approval of the new dependencies.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).

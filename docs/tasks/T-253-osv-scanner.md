@@ -1,6 +1,6 @@
 # T-253: OSV-Scanner for dependencies
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** blocked, decision needed
 **Depends on:** `docs/SECURITY.md`, `docs/quality/`, `docs/TESTING.md`.
 
 ## Goal
@@ -32,4 +32,6 @@ Check the Gradle and GitHub Actions dependencies for known vulnerabilities (OSV-
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+No lock file in the repository (`gradle.lockfile` not present), so OSV-Scanner would miss Gradle dependencies. Decide: add Gradle dependency locking (approval, section 6), or scan only the GitHub Actions.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).

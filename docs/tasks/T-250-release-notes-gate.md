@@ -1,6 +1,6 @@
 # T-250: Release job checks the release notes
 
-**Status:** planned, waiting for maintainer approval (CLAUDE.md section 6). Nothing implemented yet.
+**Status:** done in code, not run in GitHub yet
 **Depends on:** `.github/workflows/release.yml`, `docs/RELEASE.md`, `docs/release-notes/TEMPLATE.md` (reference only).
 
 ## Goal
@@ -31,4 +31,6 @@ Before a release is published, fail the release when the notes file is missing, 
 
 ## Test results
 
-Not run. No Gradle or Android SDK in the assistant environment; the test steps are for the maintainer after the workflow runs in GitHub.
+`release.yml` step "Check the release notes file" runs `check-release-notes.sh <versionName>`. Run locally for 1.5.7: no errors, joined highlights 293 of 300 characters.
+
+Not run: Gradle (no SDK here), GitHub Actions (runs after the push).
