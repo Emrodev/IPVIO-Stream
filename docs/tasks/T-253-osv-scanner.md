@@ -40,4 +40,4 @@ Not run: Gradle (no SDK here), GitHub Actions (runs after the push).
 
 Not added now. Reasons: the repository has no lock file, so OSV-Scanner would not reliably see the Gradle dependencies. Adding Gradle dependency locking would change the build (approval needed, CLAUDE.md section 6).
 
-Recommended instead: turn on Dependabot alerts in GitHub (Settings > Code security). The read-only API check could not confirm whether they are on (HTTP 403), so this is **unverified**. Revisit when a lock file exists.
+Done by the maintainer: Dependabot alerts turned on in GitHub (Settings > Code security). Dependabot security updates stay off on purpose. Revisit OSV-Scanner when a lock file exists.
