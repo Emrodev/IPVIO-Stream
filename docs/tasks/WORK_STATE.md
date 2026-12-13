@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-263 large guide performance
+
+- Isolated [T-263](T-263-guide-performance.md) from draft PR #366 on current `dev`. The EPG matching, cache and override JVM suites passed locally (40 tests, no failures); behaviour check found 760 markers, none missing. A fresh device run remains open.
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.

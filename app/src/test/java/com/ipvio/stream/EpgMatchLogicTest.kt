@@ -56,6 +56,19 @@ class EpgMatchLogicTest {
         assertTrue(r.byItem.isEmpty())
     }
 
+    @Test fun matchingIdsDoesNotReadGuideDisplayNames() {
+        val unusedNames = object : AbstractList<String>() {
+            override val size: Int get() = error("ID matches need no display names")
+            override fun get(index: Int): String = error("ID matches need no display names")
+        }
+        val result = EpgMatchLogic.match(
+            listOf(ch("exact", "Exact", "EXACT.uk"), ch("variant", "Variant", "variant.uk")),
+            mapOf("exact.uk" to unusedNames, "Variant.uk@HD" to unusedNames)
+        )
+        assertEquals(mapOf("variant.uk" to "variant.uk@hd"), result.redirect)
+        assertTrue(result.byItem.isEmpty())
+    }
+
     // ---- T-237: decorated channel names reach the key of the plain guide name
 
     @Test fun superscriptQualityLettersAreFolded() {

@@ -2318,3 +2318,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Movies > Categories > a category: long OK on a title. The panel opens and the page stays. 2. After about 2 s the trailer plays in the panel (if the title has one). 3. Play on a movie: it plays. 4. Series with no progress: Play starts episode 1 of season 1. 5. A series with progress: Play resumes at the saved episode and position. 6. Back closes the panel. 7. A short OK still opens the detail page. 8. Series: "Gesehen" opens the detail page. 9. Touch: long press opens the panel.
 - Status: not device tested. JVM test `TitlePreviewLogicTest` 5/5 run with the bundled Kotlin 2.0.21 compiler. The Compose files are not compiled here (no Android classes): the layout and the focus are **unverified**.
 
+
+### B-275 Large guide preparation and matching (T-263)
+
+- Expected: channel preparation runs on the guide worker. Exact IDs and normalized IDs keep their precedence. Display names are only indexed when a channel needs name matching. Unused programmes still count towards cancellation checks.
+- Marker: `val byNormId by lazy(LazyThreadSafetyMode.NONE)` in `app/src/main/java/com/ipvio/stream/EpgMatchLogic.kt`
+- Marker: `val chans = ArrayList<EpgMatchLogic.Channel>()` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Test steps: reload a large XMLTV guide with matching IDs, near matches, missing IDs and unrelated programmes. Check guide results and navigate while the guide loads. Confirm the cache still opens after restarting the app.
+- Status: local performance measurements and Android TV fixture were completed before isolation. The isolated branch passed 40 EPG JVM tests. A fresh device run remains open.
