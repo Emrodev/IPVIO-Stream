@@ -58,7 +58,57 @@ internal object DbMatch {
 
 /** T-108 (E19): the Top lists and the trending row of Home over the whole database (see [HomeDbLogic]). */
 internal object HomeDb {
-    class Lists(val topM: List<Item>, val topS: List<Item>, val trend: List<Item>)
+    class Lists(val topM: List<Item>, val topS: List<Item>, val trend: List<Item>, val newM: List<Item>, val newS: List<Item>)
+
+    /** Home row size of "Recently added" (HomeScreen). */
+    const val NEW_ROW = 40
+
+    /**
+     * #219: the home row "Recently added" of [kind] over the whole database, in the order of the "Recently added" page
+     * (the same database order as [BrowseDb.open] for a whole kind, sort 0). With dates: the first [NEW_ROW] shown titles
+     * in that order. Without dates: spread over the provider categories ([RecentSortLogic.roundRobin]). Filters as the
+     * in-memory row: shown languages, parental control ([noAdult]), private categories. Null without a database.
+     */
+    fun newest(kind: Kind, noAdult: Boolean): List<Item>? {
+        if (PlaylistStore.dbKey == null) return null
+        val cat = PlaylistStore.catalogNow() ?: return null
+        val hidden = PlaylistStore.hiddenNow
+        val pref = LangVersions.pref()
+        val order = BrowseDbLogic.Order.NEW
+        val ids = cat.storedOrder(kind, order, hidden, pref) ?: run {
+            val rows = BrowseDbLogic.withoutLids(cat.browseIds(kind, null), cat.lidsOf(cat.hiddenLangs(hidden)))
+            val prefLids = pref.mapNotNull { cat.langIds[it] }.toIntArray()
+            val datedBelow = (CatalogLogic.rankBase(kind, cat.count(Kind.MOVIE)) + cat.counts.dated(kind)).toInt()
+            BrowseDbLogic.select(rows, kind == Kind.MOVIE, prefLids, order, datedBelow)
+        }
+        val shown = PlaylistStore.shownFilter()
+        val priv = PrivateCats.active
+        val keep: (Item) -> Boolean = { i ->
+            shown(i) && !(noAdult && ParentalLogic.isAdult(i.group, i.title)) && !(priv && PrivateCats.filter(listOf(i)).isEmpty())
+        }
+        // Display order: dated titles first. The first kept title tells which case this list is.
+        val out = ArrayList<Item>(NEW_ROW)
+        val undated = ArrayList<Item>()
+        var dated: Boolean? = null
+        var from = 0
+        while (from < ids.size) {
+            val to = minOf(from + 500, ids.size)
+            val part = LongArray(to - from) { ids[from + it].toLong() }
+            val got = cat.cardsByRow(part)
+            for (r in part) {
+                val x = got[r] ?: continue
+                if (!keep(x)) continue
+                if (dated == null) dated = x.added > 0L
+                if (dated == true) {
+                    out.add(x)
+                    if (out.size >= NEW_ROW) return out
+                } else undated.add(x)
+            }
+            from = to
+        }
+        if (dated == true) return out
+        return RecentSortLogic.roundRobin(undated, NEW_ROW) { it.group }
+    }
 
     @Volatile private var last: Pair<Any, Lists>? = null
 
@@ -92,7 +142,10 @@ internal object HomeDb {
         val trendItems = HomeDbLogic.trendOf(rows(tg, Kind.MOVIE), rows(tg, Kind.SERIES), trend)
         Diag.note("Home (database): Top lists from ${keys.size} titles with metadata (${withMeta.size} entries), " +
             "${trendItems.size} trending titles in ${SpeedLog.now() - t0} ms")
-        return Lists(topM, topS, trendItems).also { last = key to it }
+        // #219: "Recently added" rows read the database like the "Recently added" page
+        val newM = newest(Kind.MOVIE, noAdult) ?: emptyList()
+        val newS = newest(Kind.SERIES, noAdult) ?: emptyList()
+        return Lists(topM, topS, trendItems, newM, newS).also { last = key to it }
     }
 }
 
