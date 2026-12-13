@@ -2227,3 +2227,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun chips(ratings: List<Rating>): List<Pair<String, String>> =` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
 - Test steps (**not device tested**): 1. Settings > API keys: save an MDBList key. 2. Open a movie that has Metacritic and Letterboxd ratings: IMDb, Rotten Tomatoes and the MDBList values are in one row. 3. On a phone in portrait and landscape: the row wraps or fits, no button is pushed out of view. 4. On a TV or Fire TV: moving the focus over the detail page is unchanged. 5. Remove the MDBList key: the row shows only IMDb and Rotten Tomatoes. 6. Home rows and the big picture show no MDBList values.
 - Status: not device tested. JVM tests `MdbListLogicTest` 28/28 run with kotlinc 2.0.21 (not Gradle). Compose files parse; full type check needs Gradle.
+
+### B-265 Texts without a row are English in the English UI, and a check finds new ones (T-247)
+
+- Expected: in the English UI no screen shows German text. The 23 texts found for issue #284 (catch-up page, layout hints, Genres & categories hints, end-time hints, "Account" group, "Category" dropdown, "As before (per tab)" and others, see `docs/tasks/T-247-untranslated-texts.md`) show their English rows. The German UI is unchanged. New lines of the "Continue watching" log (Settings > Diagnostics) and the Stalker notes are English in every language; lines stored earlier stay German. Every other language shows its own translation (written by the assistant, not checked by native speakers). `.claude/scripts/untranslated-check.py` reports 0 findings.
+- How: rows in `DictT247.kt`, registered by `loadT247Texts()` in `Lang.kt`; the German key is the text of the code, unchanged.
+- Marker: `loadT247Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Marker: `fun loadT247Texts() {` in `app/src/main/java/com/ipvio/stream/DictT247.kt`
+- Test steps (**not device tested**, Fire TV): set the app language to English and open the screens listed under "Device test" in the task file; none shows German. Switch to German: the texts are as before.
+- Status: not device tested. `DictT247Test` 7/7 and `untranslated-check.py` 0 findings run in the session.
+

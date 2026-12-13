@@ -612,7 +612,7 @@ object ResumeLog {
         loaded = true
         prefs(c).getString("l", null)?.split('\n')?.filter { it.isNotBlank() }?.let { lines.addAll(it) }
     }
-    /** One log line in the UI language: the time stamp stays, the message is translated (see DictO). */
+    /** One log line. New lines are written in English (T-247); lines stored by older versions are German and are still translated (see DictO). */
     fun display(line: String): String {
         val i = line.indexOf("  ")
         return if (i < 0) Lang.tr(line) else line.substring(0, i) + "  " + Lang.tr(line.substring(i + 2))
@@ -676,11 +676,11 @@ object WatchStore {
         val old = entries.firstOrNull { it.itemId == e.itemId }
         val what = e.title.take(40) + " #" + e.itemId.takeLast(4) + " " + (e.pos / 1000) + "s/" + (e.dur / 1000) + "s"
         if (!ResumeLogic.shouldSave(old != null, old?.season ?: 0, old?.ep ?: 0, e.season, e.ep, e.pos, fin)) {
-            if (e.pos > 5000) ResumeLog.add(c, "übergangen: $what")
+            if (e.pos > 5000) ResumeLog.add(c, "skipped: $what")
             return
         }
         if (e.pos > 5000 && (fin || old == null || old.season != e.season || old.ep != e.ep || e.pos - old.pos > 60_000))
-            ResumeLog.add(c, (if (fin) "fertig: " else "gemerkt: ") + what + (if (fin && next != null) "  → als Nächstes S" + next.season + "E" + next.ep else ""))
+            ResumeLog.add(c, (if (fin) "finished: " else "saved: ") + what + (if (fin && next != null) "  → next S" + next.season + "E" + next.ep else ""))
         entries.removeAll { it.itemId == e.itemId }
         if (!fin) entries.add(0, e)
         else if (next != null) entries.add(0, next.copy(pos = 0L, dur = 0L, next = true))
@@ -727,7 +727,7 @@ object WatchStore {
         var s = e.season; var n = e.ep
         if (s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { s = it.first; n = it.second }
         val ep = item.episodes.firstOrNull { it.season == s && it.num == n }
-        ResumeLog.add(c, "Fortsetzen #" + item.id.takeLast(4) + ": Eintrag S" + e.season + "E" + e.ep + (if (e.next) " (nächste)" else "") + " bei " + (e.pos / 1000) + "s → " + (if (ep != null) "spielt S" + s + "E" + n else "Folge nicht gefunden, gespeicherte Adresse"))
+        ResumeLog.add(c, "Resume #" + item.id.takeLast(4) + ": entry S" + e.season + "E" + e.ep + (if (e.next) " (next)" else "") + " at " + (e.pos / 1000) + "s → " + (if (ep != null) "plays S" + s + "E" + n else "episode not found, stored address"))
         if (ep == null) return e.title to e.url
         val pref = VariantPref.get(c, item.id)
         return (item.title + " S" + s + "E" + n) to pickVariant(ep, pref.first, pref.second, pref.third, PlaybackPrefs.cap(c)).url
