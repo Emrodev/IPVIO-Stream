@@ -1,3 +1,11 @@
+## UPDATE 2026-12-13 (3) - Plan for issue #333, two tasks, no code change (branch claude/plan-333-features, from dev)
+
+- Request 1 (recently updated series): T-241, `docs/tasks/T-241-recently-updated-series.md`. Plan: order the Home "Neue Serien" row and the TV-shows default order by the provider `last_modified` (Option A). Waiting for approval (visible change). Two problems found, not in T-241: favourite-series notices skip unopened Xtream series (`NewEpisodes.check` filters placeholders), and the "Last modified" sort may be slow (unmeasured).
+- Request 2 (movie versions): T-242, `docs/tasks/T-242-group-movie-versions.md`. Plan: stricter name rule for titles without a provider id (quality tokens removed, year required), `Item.mk` unchanged. Version picker on Play is a separate decision. Maintainer already said on the issue that merging is being improved.
+- Checks: plan files only; no code, no Gradle, no device. English-check on the new files.
+- Open: maintainer decisions listed in each plan (section 9/10 and 10 in T-241 and T-242).
+- Next free: T-243, B-259, TESTING T82.
+
 ## UPDATE 2026-12-13 (2) - T-240 implemented (branch claude/t-240-mdblist-row, from dev)
 
 - MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page, text only, no logos (B-258, TESTING T81, CHANGELOG, DESIGN 4.2). B-207 marker moved. Task file `docs/tasks/T-240-mdblist-logos.md`.
