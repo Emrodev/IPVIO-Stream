@@ -12,7 +12,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,6 +75,27 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
     LaunchedEffect(lastBack) { if (lastBack > 0) { delay(3000); lastBack = 0L } }
     val backHint = System.currentTimeMillis() - lastBack < 3000
     val kept = ContentChoiceLogic.keptSummary(cats, excluded)
+    // T-262: on a TV the choice can be made on the phone. The TV waits for the phone's "Done"; it never decides on its own.
+    val names = remember(ask) { cats.map { it.name } }
+    val latest = remember(ask) { java.util.concurrent.atomic.AtomicReference(excluded) }
+    SideEffect { latest.set(excluded) }
+    val tv = !isTouch()
+    val ip = remember { PhoneImport.localIp() }
+    val server = remember(ask) { if (tv && ip != null) PhoneImport { } else null }
+    var phoneUp by remember(ask) { mutableStateOf(false) }       // the server runs
+    var phoneOpen by remember(ask) { mutableStateOf(false) }     // the phone page was opened
+    var phoneCard by remember(ask) { mutableStateOf(false) }     // the card with address and code is shown
+    DisposableEffect(ask) {
+        server?.choice = PhoneChoiceBridge(
+            names, cats.map { it.count }, cats.map { it.lang },
+            current = { PhoneContentLogic.keepFromExcluded(names, latest.get()) },
+            opened = { Handler(Looper.getMainLooper()).post { phoneOpen = true } },
+            done = { keep -> Handler(Looper.getMainLooper()).post { ask.choose(PhoneContentLogic.excludedFromKeep(names, keep)) } }
+        )
+        phoneUp = server?.start() == true
+        if (phoneUp && !changing) phoneCard = true
+        onDispose { server?.stop() }
+    }
     Box(
         Modifier.fillMaxSize().background(Brush.radialGradient(listOf(lerp(Bg, Color.White, 0.035f), lerp(Bg, Color.Black, 0.45f)), radius = 1500f)),
         contentAlignment = Alignment.TopCenter
@@ -80,7 +106,8 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
             onNext = { step = 1 },
             onLoad = { ask.choose(excluded) },
             onAll = { ask.choose(emptySet()) },
-            onCancel = { ask.choose(null) }
+            onCancel = { ask.choose(null) },
+            onPhone = if (phoneUp) ({ phoneCard = true }) else null
         ) else ContentCategories(
             ask, excluded, keptCategories = kept.first, backHint = backHint,
             // T-224c (touch button): back to the languages when there is that step, otherwise cancel (the label says which)
@@ -88,8 +115,47 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
             onBack = { if (!changing && langRows.isNotEmpty()) step = 0 else ask.choose(null) },
             onExcluded = { excluded = it },
             onLoad = { ask.choose(excluded) },
-            onAll = { ask.choose(emptySet()) }
+            onAll = { ask.choose(emptySet()) },
+            onPhone = if (phoneUp) ({ phoneCard = true }) else null
         )
+        if (phoneCard && server != null && ip != null) PhoneChoiceCard(ip, server, phoneOpen) { phoneCard = false }
+    }
+}
+
+/**
+ * T-262: card over the content choice: address, QR code and code for the phone page. While the phone page is open the TV
+ * says so and waits; "Choose on the TV" closes the card and the TV's own screen is the fallback (the phone page stays usable).
+ */
+@Composable
+private fun PhoneChoiceCard(ip: String, server: PhoneImport, phoneOpen: Boolean, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { focus.requestFocus() }.getOrDefault(false) } }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f))
+            .onPreviewKeyEvent { ev -> if (ev.key == Key.Back) { if (ev.type == KeyEventType.KeyDown) onClose(); true } else false }
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong)
+                .border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Auf dem Handy wählen", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            QrImage("http://$ip:${server.port}/choose?code=${server.code}", 240.dp)
+            Text("Mit der Handy-Kamera scannen", color = Muted, fontSize = 16.sp)
+            Text("http://$ip:${server.port}/choose", color = Accent2, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Code", color = Muted, fontSize = 16.sp)
+                Text(server.code, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+            }
+            Text(
+                if (phoneOpen) "Dein Handy wählt gerade. Tippe dort auf „Fertig“, dann lädt die Playlist."
+                else "Handy und Fernseher müssen im selben WLAN sein. Der Fernseher wartet auf dein Handy.",
+                color = if (phoneOpen) Accent2 else Muted, fontSize = 15.sp
+            )
+            PillButton("Auf dem Fernseher wählen", Modifier.focusRequester(focus), light = true) { onClose() }
+        }
     }
 }
 
@@ -98,7 +164,7 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
 private fun ContentLanguages(
     ask: PlaylistStore.ContentAsk, rows: List<ContentChoiceLogic.LangRow>, excluded: Set<String>,
     keptCategories: Int, backHint: Boolean, onExcluded: (Set<String>) -> Unit, onNext: () -> Unit, onLoad: () -> Unit, onAll: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit, onPhone: (() -> Unit)? = null
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val go = remember { FocusRequester() }
@@ -119,6 +185,7 @@ private fun ContentLanguages(
             FocusButton("Alle auswählen") { onExcluded(excluded - rows.flatMap { langNames[it.code].orEmpty() }.toSet()) }
             FocusButton("Keine auswählen") { onExcluded(excluded + rows.flatMap { langNames[it.code].orEmpty() }) }
             FocusButton("Alles laden") { onAll() }
+            if (onPhone != null) FocusButton("Auf dem Handy wählen") { onPhone() }
             if (FirstStartTouchLogic.showBackButton(currentSizeClass())) FocusButton("Abbrechen") { onCancel() }   // T-224c
         }
         Text(
@@ -155,7 +222,8 @@ private sealed class CatTile {
 @Composable
 private fun ContentCategories(
     ask: PlaylistStore.ContentAsk, excluded: Set<String>, keptCategories: Int,
-    backHint: Boolean, backLabel: String, onBack: () -> Unit, onExcluded: (Set<String>) -> Unit, onLoad: () -> Unit, onAll: () -> Unit
+    backHint: Boolean, backLabel: String, onBack: () -> Unit, onExcluded: (Set<String>) -> Unit, onLoad: () -> Unit, onAll: () -> Unit,
+    onPhone: (() -> Unit)? = null
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
     val go = remember { FocusRequester() }
@@ -233,6 +301,7 @@ private fun ContentCategories(
             FocusButton("Alle auswählen", compact = true) { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = true)) }
             FocusButton("Keine auswählen", compact = true) { onExcluded(ContentChoiceLogic.setKept(excluded, shownNames, keep = false)) }
             FocusButton("Alles laden", compact = true) { onAll() }
+            if (onPhone != null) FocusButton("Auf dem Handy wählen", compact = true) { onPhone() }
             Text(
                 if (backHint) "Noch einmal Zurück drücken zum Abbrechen"
                 else if (keptCategories == 0) "Bitte mindestens eine Kategorie wählen."
