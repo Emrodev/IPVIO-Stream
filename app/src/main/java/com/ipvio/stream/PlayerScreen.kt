@@ -943,6 +943,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     // T-105: a small still picture of a live channel now and then (home "Live TV" cards show the last picture seen).
     // Only copies the picture on screen; playback is not touched. Not for archive (catch-up) playback.
     val stillView = remember { arrayOfNulls<PlayerView>(1) }
+    // T-270: display frame rate from the first frames' timestamps when the stream's format reports none
+    remember(player) { FrameRateProbe.install(player) { stillView[0] } }
     LaunchedEffect(cur.itemId, cur.live, cur.archive) {
         if (!cur.live || cur.archive != null) return@LaunchedEffect
         delay(LiveStillLogic.CAPTURE_FIRST_MS)
