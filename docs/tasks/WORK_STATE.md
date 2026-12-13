@@ -56,6 +56,13 @@
 - Checks: `SportWatchLogicTest` 7/7 (kotlin-compiler-embeddable 2.0.21); syntax check of the 3 changed Kotlin files 0 syntax errors; behaviour-check 709 markers, 0 missing; english-check, protected-check, ui-check: see commit. Not run: Gradle, device (B-252 steps, B-040).
 - Open: device test with the 220k and the 30k list; ANR trace of the home page still wanted; memory pressure (275 of 299 MB heap) is a separate task.
 - Next free: T-233, B-253, TESTING T77.
+## UPDATE 2026-12-12 - T-245 Sidebar width in Arabic and Hebrew (issue #331, branch `claude/issue-331-rtl-sidebar` from `dev`, no pull request)
+
+- Cause: the open width is measured from the German keys in `MENU_LABELS` (plus "Handy-Suche"), but `Text` shows the translated labels. Arabic labels are shorter, so the bar stays as wide as the German ones (open risk of T-209). Maintainer decision (12 Dec 2026): measure the translated labels for right-to-left languages only; other languages unchanged.
+- Changed: `SidebarWidthLogic.kt` (`isRtl`, `labelsToMeasure`), `Sidebar.kt` (measures through it, key includes the language), `SidebarWidthLogicTest.kt` (+3 tests), CHANGELOG, `docs/BEHAVIOUR-REGISTER.md` B-263, `docs/TESTING.md` T86, `docs/tasks/T-245-sidebar-width-rtl.md`.
+- Checks: `SidebarWidthLogicTest` 7/7 (kotlinc 2.0.21 from the Gradle distribution, JUnit 4.13.2); behaviour-check 705 markers, 0 missing; ui-check 0 over baseline; english-check origin/dev: 1 CODE finding, the existing key "Handy-Suche" (translation key, not new); protected-check origin/dev no change. Not run: Gradle, Compose compile of `Sidebar.kt`, device.
+- Open: device test of B-263 in Arabic and Hebrew (steps in the register); font used by the measurer differs from the drawn text (**unverified**).
+- IDs of this task: T-245, B-263, TESTING T86. Check origin branches before reserving the next free ones.
 
 ## UPDATE 2026-12-12 - T-247 UI texts without an English row, and a check (issue #284, branch claude/issue-284-untranslated)
 

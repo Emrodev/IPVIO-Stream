@@ -2251,3 +2251,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `CacheStartLogic.context(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps (**not device tested**): 1. Settings > Playlist > refresh: "Daily" with a set hour before now. 2. Open the app, let the list load, close it fully, open it again. 3. Settings > Diagnostics: a "Start:" settings line and a "cache:" line, no "parsed:" line. 4. Delete the playlist's stored data (or clear app data except the login) and start: "stored list not used from cache (no cache file)". 5. Change the language choice, restart: the cache is rebuilt once; the log may show "language/content set differs". 6. Mode "At every start": "parsed:" at each start is expected.
 - Status: not device tested.
+
+### B-263 Sidebar: open width fits the translated labels in Arabic and Hebrew (issue #331, T-245)
+
+- Expected: with the app language set to Arabic or Hebrew, the open sidebar ("always with text" or expanded on focus) is as wide as its longest translated entry, not as wide as the German keys. All labels are fully visible and the content next to the bar keeps its margin. English, German and the other languages: width unchanged.
+- Marker: `fun labelsToMeasure(` in `app/src/main/java/com/ipvio/stream/SidebarWidthLogic.kt`
+- Marker: `SidebarWidthLogic.labelsToMeasure(MENU_LABELS` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Settings > Language: set Arabic. Move Left from the content into the sidebar: the bar is narrower than in the screenshot of issue #331 and all entries, including the phone search at the bottom, are readable without cut-off. 2. Same with Hebrew. 3. Settings > View: "Always with text" on: the content starts right after the bar, no overlap. 4. Set English and then German: the sidebar width is the same as before this change (compare with the previous build).
+- Status: not device tested. JVM test `SidebarWidthLogicTest` 7/7 run with kotlinc 2.0.21 (Gradle distribution). The Compose measurement and the font difference are **unverified** on device.
