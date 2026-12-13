@@ -1,6 +1,6 @@
 # T-253: OSV-Scanner for dependencies
 
-**Status:** blocked, decision needed
+**Status:** deferred by decision (Claude, 13 Dec 2026)
 **Depends on:** `docs/SECURITY.md`, `docs/quality/`, `docs/TESTING.md`.
 
 ## Goal
@@ -35,3 +35,9 @@ Check the Gradle and GitHub Actions dependencies for known vulnerabilities (OSV-
 No lock file in the repository (`gradle.lockfile` not present), so OSV-Scanner would miss Gradle dependencies. Decide: add Gradle dependency locking (approval, section 6), or scan only the GitHub Actions.
 
 Not run: Gradle (no SDK here), GitHub Actions (runs after the push).
+
+## Decision
+
+Not added now. Reasons: the repository has no lock file, so OSV-Scanner would not reliably see the Gradle dependencies. Adding Gradle dependency locking would change the build (approval needed, CLAUDE.md section 6).
+
+Recommended instead: turn on Dependabot alerts in GitHub (Settings > Code security). The read-only API check could not confirm whether they are on (HTTP 403), so this is **unverified**. Revisit when a lock file exists.

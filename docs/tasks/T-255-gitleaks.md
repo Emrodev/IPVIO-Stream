@@ -1,6 +1,6 @@
 # T-255: Secret scan with gitleaks
 
-**Status:** blocked
+**Status:** superseded by GitHub secret scanning (Claude, 13 Dec 2026)
 **Depends on:** `docs/SECURITY.md`, `docs/TESTING.md`.
 
 ## Goal
@@ -34,3 +34,7 @@ Scan pull requests for keys or passwords that were committed by mistake. CLAUDE.
 The gitleaks action could not be pinned: GitHub access to the gitleaks repository is not enabled in this session, so no commit SHA could be verified. Next step: pin the SHA from the GitHub UI or allow the repository.
 
 Not run: Gradle (no SDK here), GitHub Actions (runs after the push).
+
+## Decision
+
+Not added. GitHub secret scanning and push protection are already **enabled** for this repository (read via the API: `secret_scanning` and `secret_scanning_push_protection` both "enabled"). That covers the same purpose without a new tool or a pinned action SHA that could not be verified.

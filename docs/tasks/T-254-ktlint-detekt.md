@@ -1,6 +1,6 @@
 # T-254: ktlint and detekt with a baseline
 
-**Status:** blocked
+**Status:** deferred by decision (Claude, 13 Dec 2026)
 **Depends on:** `docs/TESTING.md`, `docs/quality/`, `docs/TECH-DEBT.md`.
 
 ## Goal
@@ -39,3 +39,9 @@ Add the two Kotlin code checkers named in CLAUDE.md section 11. ktlint checks fo
 Adding the ktlint and detekt Gradle plugins cannot be compiled here, so a broken build could not be ruled out. Needs a first run on CI and your approval of the new dependencies.
 
 Not run: Gradle (no SDK here), GitHub Actions (runs after the push).
+
+## Decision
+
+Not added now. Reasons: two new Gradle plugins (approval needed, CLAUDE.md section 6), they cannot be checked on CI from here, and detekt and ktlint would likely add many findings that need a baseline first. The lint baseline (T-251) already covers Android Lint.
+
+Revisit after a first clean run of Android Lint in CI.
