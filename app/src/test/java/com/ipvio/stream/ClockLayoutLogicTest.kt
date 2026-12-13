@@ -23,7 +23,8 @@ class ClockLayoutLogicTest {
     }
 
     @Test fun endTimeText_withLabelOrTimeOnly() {
-        assertEquals("Endet um 21:45", ClockLayoutLogic.endTimeText(true, "21:45"))
-        assertEquals("21:45", ClockLayoutLogic.endTimeText(false, "21:45"))
+        assertEquals("Endet um 21:45", ClockLayoutLogic.endTimeText(true, "21:45", "Endet um {0}"))
+        assertEquals("Ends at 21:45", ClockLayoutLogic.endTimeText(true, "21:45", "Ends at {0}"))
+        assertEquals("21:45", ClockLayoutLogic.endTimeText(false, "21:45", "Endet um {0}"))
     }
 }

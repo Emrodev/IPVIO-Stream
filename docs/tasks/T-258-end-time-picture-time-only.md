@@ -27,13 +27,13 @@ On the picture, the end time can be shown without its text. Default: text on (as
 ## Risks
 
 - Not compiled here (no Gradle, no Android SDK). Text width of the shorter string: device check.
-- Open: the control-bar line still shows the label. Follow-up if the maintainer wants it there too.
-- Open: translations of the new row title and description (literal German strings, same as T-208; see `docs/tasks/TRANSLATION-QUEUE.md`).
+- Control-bar line: unchanged in behaviour (keeps "Ends at"-style text, per maintainer); its text is now translated through `Lang.tr`.
+- Translations (maintainer request, second round): `DictT258.kt` holds rows for the new texts and for the end-time texts that had none ("Endzeit im Bild", "Endzeit: Ort", "Endzeit: Schrift-Deckkraft", "Endzeit: Größe", "Endzeit: Hintergrund", "Endzeit: Hintergrund-Deckkraft", "Endzeit: Text „Endet um“", its description). The picture text and the control-bar line use the existing "Endet um {0}" row. All 15 languages written by the assistant, not checked by native speakers. `untranslated-check.py` reports 0 findings.
 
 ## Test steps (maintainer)
 
 1. Settings > Playback > "Endzeit im Bild" on. New row "End time: text" is on by default.
-2. Play a movie, hide the controls: the end time appears with its text ("Endet um hh:mm", the text is not translated yet).
+2. Play a movie, hide the controls: the end time appears with its text, in the app language (e.g. "Ends at hh:mm" in English).
 3. Switch "End time: text" off: only the time (e.g. 21:45) shows, same corner and size.
 4. Switch it on again: the text returns.
 5. Turn "Endzeit im Bild" off: the row disappears.
@@ -42,6 +42,7 @@ On the picture, the end time can be shown without its text. Default: text on (as
 
 ## Checks run
 
+- `untranslated-check.py`: 0 findings. Row format of `DictT258.kt` checked by script (9 columns in the main block).
 - Brace and syntax read of the changed Kotlin files (no compiler in this session).
 - `behaviour-check.sh`: see below.
 - Not run: Gradle, `ClockLayoutLogicTest`, device.

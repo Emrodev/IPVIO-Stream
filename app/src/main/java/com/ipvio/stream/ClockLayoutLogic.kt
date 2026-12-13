@@ -13,7 +13,7 @@ object ClockLayoutLogic {
     fun stacked(clockOn: Boolean, clockCorner: Int, endOn: Boolean, endCorner: Int): Boolean =
         clockOn && endOn && clockCorner == endCorner
 
-    /** T-258: end time text on the picture. With the label on: "Endet um hh:mm", off: "hh:mm" only. */
-    fun endTimeText(withLabel: Boolean, time: String): String =
-        if (withLabel) "Endet um $time" else time
+    /** T-258: end time text on the picture. With the label on: the translated pattern ("Endet um {0}") with the time, off: the time only. */
+    fun endTimeText(withLabel: Boolean, time: String, pattern: String): String =
+        if (withLabel) pattern.replace("{0}", time) else time
 }
