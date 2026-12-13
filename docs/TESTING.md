@@ -107,6 +107,12 @@ Automatic checks:
 | T80 | Measured frame rate (T-239): rendered frames over a span give 25/50/59.94 snapped to common rates; too short, no frames or backwards counter give nothing; declared rate wins over measured | exists (`Round17Test`, 2 new cases); not run (no Gradle here) |
 | T85 | Trailer button choice (T-244, #339): the "Trailer" button always asks in the app or on YouTube, whatever the automatic trailer setting | exists (`DetailTouchLogicTest.trailerButtonAlwaysAsksInTheAppOrOnYoutube`); not yet run with Gradle |
 
+
+
+| T84 | Titles per provider category (T-243, issue #220): the same title in two categories is kept in both, duplicates are dropped inside one category only, playlist order and empty lists kept; database rows: lowest row number per category, title and language, one category or several | exists (`CategoryTitlesLogicTest`, 10 cases); 10/10 run with kotlinc 2.0.21 and JUnit 4.13.2 (`PlaylistLogic` with a compile-only `StalkerLogic` stub), not yet with Gradle; `BrowseDbLogicTest` not run here |
+
+| T87 | Movie title key (T-243 follow-up): normalized name and year are one title; a year-less entry joins the only known year; several known years keep the year-less entry apart; remakes with two years stay two; merge keeps one version per title in the preferred language | exists (`TitleYearLogicTest`, 14 cases); 14/14 run with kotlinc 2.0.21 and JUnit 4.13.2, not yet with Gradle |
+
 Manual checks on a device or Fire TV, for each release:
 
 | # | Check | Status |

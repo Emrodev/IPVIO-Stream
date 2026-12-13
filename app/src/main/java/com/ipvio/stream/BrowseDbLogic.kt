@@ -94,9 +94,11 @@ object BrowseDbLogic {
      *   title has a date (a row is dated when its newest rank is below [datedBelow]), otherwise reverse playlist order
      *   (`RecentSortLogic.newestFirst`).
      */
-    fun select(r: Rows, movies: Boolean, prefLids: IntArray, order: Order, datedBelow: Int): IntArray {
+    fun select(r: Rows, movies: Boolean, prefLids: IntArray, order: Order, datedBelow: Int, categoryOnly: Boolean = false): IntArray {
         val n = r.size
-        val keep = BooleanArray(n) { !(movies && r.dup[it]) }
+        // T-243 (option B): a provider category keeps the first entry per title and language inside that category only
+        val keep = if (movies && categoryOnly) CategoryTitlesLogic.keepFirstPerLanguage(r.rowid, null, r.mkid, r.lid, n)
+            else BooleanArray(n) { !(movies && r.dup[it]) }
         // merge groups: number of the lowest row, its language, more than one language, best preferred language
         var maxMk = 0
         for (i in 0 until n) if (r.mkid[i] > maxMk) maxMk = r.mkid[i]
@@ -164,6 +166,8 @@ object BrowseDbLogic {
             keys[i] = (g shl 44) or (m shl 22) or i.toLong()
         }
         keys.sort()
+        // T-243 (option B): per category, the first entry per title and language (same rule as the list, see select)
+        val keepRow = if (movies) CategoryTitlesLogic.keepFirstPerLanguage(r.rowid, grp, r.mkid, r.lid, n) else BooleanArray(n) { true }
         val out = HashMap<Int, Int>()
         var a = 0
         while (a < n) {
@@ -175,7 +179,7 @@ object BrowseDbLogic {
             val mk = ((gm and ((1L shl 22) - 1))).toInt()
             for (k in a until b) {
                 val i = (keys[k] and ((1L shl 22) - 1)).toInt()
-                if (movies && r.dup[i]) continue
+                if (!keepRow[i]) continue
                 val l = r.lid[i]
                 if (kept == 0) firstLid = l else if (l != firstLid) multi = true
                 kept++
@@ -188,12 +192,12 @@ object BrowseDbLogic {
                     var chosen = if (pref != Int.MAX_VALUE) prefLids[pref] else 0
                     if (chosen == 0) for (k in a until b) {
                         val i = (keys[k] and ((1L shl 22) - 1)).toInt()
-                        if (!(movies && r.dup[i]) && r.rowid[i] == minRow) chosen = r.lid[i]
+                        if (keepRow[i] && r.rowid[i] == minRow) chosen = r.lid[i]
                     }
                     var c = 0
                     for (k in a until b) {
                         val i = (keys[k] and ((1L shl 22) - 1)).toInt()
-                        if (!(movies && r.dup[i]) && r.lid[i] == chosen) c++
+                        if (keepRow[i] && r.lid[i] == chosen) c++
                     }
                     c
                 } else kept

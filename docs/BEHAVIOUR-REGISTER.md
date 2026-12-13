@@ -318,7 +318,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-038 The same movie or series in several languages is one card (T-099)
 
 - Expected: rows, "Popular", genres, Top lists, "All", categories and search show a movie or series once, in the app language when it exists. The other languages are on the detail page ("Source" for movies, "Language" for series); the Movies/Series language filter shows the version in the chosen language. Playback never switches the language by itself. Since T-227a titles with the same provider TMDB id are merged under different names too (B-240).
-- Marker: `val movies = LangVersions.merge(PrivateCats.filter(moviesAll))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val movies = mergeMovies(PrivateCats.filter(moviesAll))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt` (movie title and year key since T-240, B-259)
 - Marker: `val f = inLanguage(ofSource(items, k.source), k.lang)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `val sameLang = variants.filter { it.lang == lang }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps: see `docs/tasks/T-099-merge-language-versions.md`.
@@ -2250,3 +2250,32 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `SidebarWidthLogic.labelsToMeasure(MENU_LABELS` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Settings > Language: set Arabic. Move Left from the content into the sidebar: the bar is narrower than in the screenshot of issue #331 and all entries, including the phone search at the bottom, are readable without cut-off. 2. Same with Hebrew. 3. Settings > View: "Always with text" on: the content starts right after the bar, no overlap. 4. Set English and then German: the sidebar width is the same as before this change (compare with the previous build).
 - Status: not device tested. JVM test `SidebarWidthLogicTest` 7/7 run with kotlinc 2.0.21 (Gradle distribution). The Compose measurement and the font difference are **unverified** on device.
+
+### B-258 A provider movie category lists each of its titles once, also when another category has the title (T-240, issue #220)
+
+### B-261 A provider movie category lists each of its titles once, also when another category has the title (T-243, issue #220)
+
+- Expected: Movies > Categories > a provider category (e.g. "4K") shows every title it holds, once per title (versions in HD and 4K and the same title in several languages count as one). A title that is also in an earlier category appears in both categories. The count in the category row equals the number of titles listed. Settings > Show and hide categories is unchanged (it counts raw entries). "All movies", Top rated and the home rows by genre keep one card per title across the playlist. Home rows by provider category are unchanged.
+- Marker: `CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group })` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `fun <T> firstPerKeyInGroup(list: List<T>, group: (T) -> String, key: (T) -> String): List<T> {` in `app/src/main/java/com/ipvio/stream/CategoryTitlesLogic.kt`
+- Marker: `fun keepFirstPerLanguage(rowid: IntArray, grp: IntArray?, mkid: IntArray, lid: IntArray, n: Int): BooleanArray {` in `app/src/main/java/com/ipvio/stream/CategoryTitlesLogic.kt`
+- Marker: `if (!keepRow[i]) continue` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
+- Marker: `categoryOnly = grp != null)` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Marker: `BrowseDbLogic.Order.PROVIDER, 0, categoryOnly = true)` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Test steps (**not device tested**, Phone and Fire TV): 1. Note the count of "4K" in Settings > Genres & categories > Show and hide categories > Movies. 2. Movies > Categories > "4K": the list has no title twice; titles that also sit in another category appear there too; the row count equals the number of titles listed. 3. Open one of those titles from both categories: the detail page and the source choice work. 4. Movies > All movies and the home rows: one card per title, as before. 5. Series > Categories: unchanged.
+- Database mode (large playlists, option B): the category list, its count and the category preview use the same rule per category (first entry per title and language inside the category). "All movies" in database mode and the stored order of the whole kind keep the whole-playlist rule. No storage format change.
+- Status: not device tested. JVM test `CategoryTitlesLogicTest` 10/10 with kotlinc 2.0.21 (the rule on database numbers and on the list). `BrowseDbLogic.kt` and `BrowseDb.kt` only parse-checked here: `BrowseDbLogicTest` (CI) and the device steps are open.
+
+- Status: not device tested. JVM test `CategoryTitlesLogicTest` 6/6 with kotlinc 2.0.21 (the function itself). The database mode (large playlists) is not changed yet (T-243 follow-up).
+
+### B-266 A movie is one title when its name and year are equal; a year-less copy joins the known year (T-243 follow-up, issue #220)
+
+- Expected: "All movies", the provider categories and the home rows by genre show a movie once per title. The same title with the same year is one card, also when one copy has no year in the playlist ("Title" and "Title (2021)" are one card; the year is taken from the other copy). Remakes with two known, different years ("Dune" 1984 and "Dune" 2021) stay two cards. Names that differ only in case, spaces or dash type are the same title. Titles that differ in any other way (for example "Dune" and "Dune Part Two") stay apart. Inside one title the version in the app language is shown (the other languages are on the detail page, "Source"). Provider categories keep a title in every category that holds it (B-261). Series, Top lists and Search are unchanged by this entry.
+- Marker: `val titleKey = TitleYearLogic.keyFn(movies0, { it.title }, { it.year })` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val mergeMovies: (List<Item>) -> List<Item> = { LangVersions.mergeByTitle(it, titleKey) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val movieP = mergeGroups(providerGroups(CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group }) { titleKey(it) + "|" + it.lang }), mergeMovies)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `fun <T> keyFn(list: List<T>, title: (T) -> String, year: (T) -> Int?): (T) -> String {` in `app/src/main/java/com/ipvio/stream/TitleYearLogic.kt`
+- Marker: `fun mergeByTitle(list: List<Item>, key: (Item) -> String): List<Item> = LangMergeLogic.merge(list, key, { it.lang }, pref(), ::idKey)` in `app/src/main/java/com/ipvio/stream/LangVersions.kt`
+- Test steps (**not device tested**, Phone and Fire TV): 1. Find a title that the playlist lists with a year in one copy and without a year in another (or search for "Dune" and look at the years). 2. Movies > All movies: the title is one card. 3. Movies > Categories > a provider category that holds both copies: the title is one card. 4. Open the card: the source list and the language choice on the detail page work as before (same year copies; a year-less copy in another language may not be offered on the detail page, see the status). 5. Remakes: two titles with the same name and different years are both shown. 6. Home rows and "Top rated": one card per title.
+- Status: not device tested. JVM test `TitleYearLogicTest` 14/14 with kotlinc 2.0.21 and JUnit 4.13.2 (the key and the merge with `LangMergeLogic`). **Open:** `LangVersions` (detail page, `others`, `inLang`, `langsOf`) still finds the other languages by `Item.mk`. A year-less copy and a copy with a year therefore share a card, but the detail page of the shown copy may not offer the other copy's language. Database mode (large playlists, `merge_key`) is not changed and needs approval.
