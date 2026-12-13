@@ -1,5 +1,14 @@
 # Behaviour register
 
+### B-279 Portable backups and resume history (T-267)
+
+- Expected: full backups containing playlist logins require a passphrase; restore with a wrong passphrase changes nothing. History and live-sync records omit provider stream URLs. Removed profiles do not reuse old IDs.
+- Marker: `fun restorePortable(` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `fun sanitizeLog(` in `app/src/main/java/com/ipvio/stream/PortableLogic.kt`
+- Marker: `put("u", "")` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: export a full backup, check it has no plaintext login, restore it on a second device using the passphrase, then try a wrong passphrase. Resume a series and check watch history and live-sync data omit the old URL. Delete a profile and create a new one.
+- Status: JVM tests passed; not device tested.
+
 This file lists user-visible behaviours that must not disappear when code changes. It is the record the maintainer asked for after a
 Left-key regression (25 Nov 2026): a change to one screen silently broke a behaviour that had worked before.
 

@@ -818,6 +818,8 @@ private fun StoragePage(ctx: Context) {
     }
     if (tab == 3) DownloadsSettings(ctx)
     if (tab == 2) {
+    var backupPassword by remember { mutableStateOf("") }
+    Field(backupPassword, { backupPassword = it.take(128) }, "Sync-Passwort (mindestens 8 Zeichen)", password = true)
     var backupMsg by remember { mutableStateOf<String?>(null) }
     PillRow {
         PillButton("Sicherung erstellen") {
@@ -850,7 +852,7 @@ private fun StoragePage(ctx: Context) {
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    val txt = Backup.exportText(ctx, true) ?: return@runCatching false
+                    val txt = Backup.exportText(ctx, true, backupPassword) ?: return@runCatching false
                     ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
                 }.getOrDefault(false)
             }
@@ -861,15 +863,16 @@ private fun StoragePage(ctx: Context) {
         if (uri != null) scope.launch {
             val n = withContext(Dispatchers.IO) {
                 runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
-                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
+                    val text = ctx.contentResolver.openInputStream(uri)?.use { PortableLogic.read(it) } ?: return@runCatching -1
+                    Backup.restorePortable(ctx, text, backupPassword)
                 }.getOrDefault(-1)
             }
-            if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
+            if (n >= 0) Profiles.restart(ctx) else backupMsg = if (n == Backup.ERR_PASSPHRASE) "Falsches Sync-Passwort. Es wurde nichts geändert." else "Keine gültige Sicherung gefunden."
         }
     }
     PillRow {
         PillButton("Sicherung mit Playlists speichern …") {
+            if (!SyncLogic.validPassphrase(backupPassword)) { backupMsg = "Das Sync-Passwort braucht mindestens 8 Zeichen."; return@PillButton }
             try { saveAsFull.launch("ipvio_backup_full.json") }
             catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl. Nutze die Übertragung im WLAN." }
         }
@@ -884,8 +887,8 @@ private fun StoragePage(ctx: Context) {
     }
     StatusLine(backupMsg, fontSize = 15.sp, modifier = Modifier.widthIn(max = 680.dp))
     Hint("„Speichern unter“ lässt dich den Ort wählen, zum Beispiel Google Drive, Downloads oder einen USB-Stick – so nimmst du die Sicherung auf ein anderes Gerät mit.")
-    Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Playlists und Zugangsdaten sind nur in „Sicherung mit Playlists“ enthalten (die Datei enthält Passwörter, gib sie nicht weiter). Beim Wiederherstellen startet die App neu. Auf einem neuen Gerät geht das gleich beim Hinzufügen der ersten Playlist.")
-    TransferSection(ctx)
+    Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Die Sicherung mit Playlists und Zugangsdaten wird mit dem Sync-Passwort verschlüsselt. Beim Wiederherstellen startet die App neu.")
+    TransferSection(ctx, backupPassword)
     }
     }
 }

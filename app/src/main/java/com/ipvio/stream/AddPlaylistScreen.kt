@@ -58,6 +58,8 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     var host by remember { mutableStateOf(pendX?.first ?: "") }
     var user by remember { mutableStateOf(pendX?.second ?: "") }
     var pass by remember { mutableStateOf(pendX?.third ?: "") }
+    var backupPassword by remember { mutableStateOf("") }
+    val currentBackupPassword = rememberUpdatedState(backupPassword)
     var showPass by remember { mutableStateOf(false) }
     // T-140: on TV the screen has two steps. Step 1 offers the phone (QR code) and the other ways; step 2 is the manual entry.
     // An interrupted entry goes straight to step 2 (its fields are filled in).
@@ -93,7 +95,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
         receiver.crash = { phoneDiagReport(ctx) }
         // Full transfer from another device (settings, history, playlists with logins): also possible from the phone page
         receiver.restore = { t ->
-            val ok = Backup.restoreText(ctx, t) >= 0
+            val ok = Backup.restorePortable(ctx, t, currentBackupPassword.value) >= 0
             if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx) }, 1500)
             ok
         }
@@ -124,11 +126,11 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
         scope.launch {
             val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
-                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
+                    val text = ctx.contentResolver.openInputStream(uri)?.use { PortableLogic.read(it) } ?: return@runCatching -1
+                    Backup.restorePortable(ctx, text, backupPassword)
                 }.getOrDefault(-1)
             }
-            if (n >= 0) Profiles.restart(ctx) else PlaylistStore.error = "Keine gültige Sicherung gefunden."
+            if (n >= 0) Profiles.restart(ctx) else PlaylistStore.error = if (n == Backup.ERR_PASSPHRASE) "Sync-Passwort falsch oder fehlt." else "Keine gültige Sicherung gefunden."
         }
     }
     // T-230 (audit B3): switching between step 1 and 2 replaces the focused button; the focus waits on an invisible anchor
@@ -224,6 +226,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                         }
                         Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
                         ListButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { park.park(); manual = true }
+                        Field(backupPassword, { backupPassword = it.take(128) }, "Sync-Passwort der Sicherung", password = true)
                         ListButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth()) {
                             try { pickBackup.launch(arrayOf("*/*")) }
                             catch (e: Exception) { needPhone(PhoneHelp.BACKUP) }
@@ -412,6 +415,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
             }
             // Second device? Take everything over in one step
             Text("Schon ein anderes Gerät mit IPVIO Stream? Spiele die Sicherung ein: Playlists, Zugangsdaten, Verlauf, Favoriten und Einstellungen sind danach sofort da.", color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
+            Field(backupPassword, { backupPassword = it.take(128) }, "Sync-Passwort der Sicherung", password = true)
             Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
                 FocusButton("Sicherung von anderem Gerät einspielen", compact = true) {
                     try { pickBackup.launch(arrayOf("*/*")) }

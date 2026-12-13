@@ -655,7 +655,9 @@ object WatchStore {
     }
 
     private fun read(c: Context): List<Entry> {
-        val s = prefs(c).getString("e", null) ?: return emptyList()
+        val stored = prefs(c).getString("e", null) ?: return emptyList()
+        val s = runCatching { PortableLogic.portable("ipvio_watch", "e", stored) }.getOrNull() ?: return emptyList()
+        if (s != stored) prefs(c).edit().putString("e", s).apply()
         val out = ArrayList<Entry>()
         try {
             val a = JSONArray(s)
@@ -720,7 +722,7 @@ object WatchStore {
 
     private fun persist(c: Context) {
         val a = JSONArray()
-        for (x in entries) a.put(JSONObject().put("i", x.itemId).put("t", x.title).put("u", x.url)
+        for (x in entries) a.put(JSONObject().put("i", x.itemId).put("t", x.title).put("u", "")
             .put("p", x.pos).put("d", x.dur).put("ts", x.ts).put("s", x.season).put("e", x.ep).put("n", x.next))
         prefs(c).edit().putString("e", a.toString()).apply()
     }

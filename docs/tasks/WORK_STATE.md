@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-267 portable data protection
+
+- Isolated full-backup encryption, resume URL minimization, restore validation, and deleted-profile cleanup from draft #366. Three portable logic JVM tests and Kotlin compilation passed. Device backup/restore and series resume checks remain open.
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.

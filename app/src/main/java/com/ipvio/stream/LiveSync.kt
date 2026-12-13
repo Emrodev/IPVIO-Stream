@@ -187,7 +187,7 @@ object LiveSync {
                 for (i in 0 until a.length()) {
                     val o = a.optJSONObject(i) ?: continue
                     val id = o.optString("i")
-                    if (id.isNotEmpty() && id !in m) m[id] = o.toString()
+                    if (id.isNotEmpty() && id !in m) m[id] = PortableLogic.resume(o)
                 }
             }
         }
@@ -200,7 +200,17 @@ object LiveSync {
         Kind.WATCH, Kind.FILE -> LiveSyncLogic.trackRecords(base, readRecords(sp, ch), now)
     }
 
-    private fun loadBase(c: Context, k: String) = LiveSyncLogic.fromJsonText(basePrefs(c).getString(k, null))
+    private fun clean(k: String, log: LiveSyncLogic.Log) =
+        if (channelOf(k)?.kind == Kind.WATCH) PortableLogic.sanitizeLog(log) else log
+
+    private fun loadBase(c: Context, k: String) = clean(k, LiveSyncLogic.fromJsonText(basePrefs(c).getString(k, null)))
+
+    fun removeProfile(c: Context, id: Int) {
+        val prefs = basePrefs(c)
+        val edit = prefs.edit()
+        for (ch in CHANNELS) edit.remove(logKey(Profiles.scopedName(ch.file, id), ch.key))
+        edit.apply()
+    }
 
     /** Brings the bases of the active profile up to date with the current lists (records local changes). */
     private fun trackActive(c: Context, now: Long) {
@@ -221,7 +231,7 @@ object LiveSync {
             if (v !is String) continue
             val ch = channelOf(k) ?: continue
             if (!catOn(c, ch.cat)) continue
-            logs.put(k, LiveSyncLogic.fromJsonText(v).let { LiveSyncLogic.toJson(it) })
+            logs.put(k, LiveSyncLogic.toJson(clean(k, LiveSyncLogic.fromJsonText(v))))
         }
         return JSONObject().put("v", FORMAT).put("kind", "live").put("at", now)
             .put("device", JSONObject().put("id", Backup.deviceId(c)).put("name", Backup.deviceName()))
@@ -242,7 +252,7 @@ object LiveSync {
         if (root.optInt("v") != FORMAT || root.optString("kind") != "live") return null
         val logs = root.optJSONObject("logs") ?: return null
         val m = HashMap<String, LiveSyncLogic.Log>()
-        for (k in logs.keys()) if (channelOf(k) != null) m[k] = LiveSyncLogic.fromJson(logs.optJSONObject(k))
+        for (k in logs.keys()) if (channelOf(k) != null) m[k] = clean(k, LiveSyncLogic.fromJson(logs.optJSONObject(k)))
         m
     }.getOrNull()
 

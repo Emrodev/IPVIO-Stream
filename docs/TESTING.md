@@ -119,6 +119,7 @@ Automatic checks:
 | T87 | Movie title key (T-243 follow-up): normalized name and year are one title; a year-less entry joins the only known year; several known years keep the year-less entry apart; remakes with two years stay two; merge keeps one version per title in the preferred language | exists (`TitleYearLogicTest`, 14 cases); 14/14 run with kotlinc 2.0.21 and JUnit 4.13.2, not yet with Gradle |
 | T89 | Stalker stream cookie (T-259, #309): `StalkerStreamLogicTest` (5: same host gets the MAC cookie, host match ignores case, other host or non-Stalker login gets none, unparseable address gets none). Device steps: B-267. | **not run** in this session (Gradle and Android SDK not available) |
 | T90 | Long OK preview popup (T-260): `TitlePreviewLogicTest` (5: first episode of regular seasons, specials after regular seasons, specials as fallback, empty list, trailer delay 2 s). Device steps: B-268. | JVM test run 5/5 with bundled Kotlin 2.0.21; Compose layout not run |
+| T97 | T-267. `PortableLogicTest`: watch URL removal, encrypted backup purpose/password, bounded file read. See B-279. | 3 JVM tests passed; device round trip pending |
 
 Manual checks on a device or Fire TV, for each release:
 
