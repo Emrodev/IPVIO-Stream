@@ -1,6 +1,6 @@
 # T-248: Required status checks on dev and main
 
-**Status:** not done in this session: the write to branch protection was refused by the GitHub proxy (HTTP 403). Maintainer step, see below.
+**Status:** done. Set by the maintainer in the GitHub settings; checked read-only via the API.
 **Depends on:** None. This task has no code change.
 
 ## Goal
@@ -38,6 +38,11 @@ Only the repository owner can change this; the assistant cannot verify or set it
 4. Disable force pushes and branch deletion.
 
 ## Test results
+
+Checked via the GitHub API (read only):
+- `dev` and `main` (classic rule): required checks `build` and `rule-checks`; administrators not enforced; force pushes and deletions disabled.
+- Ruleset "merge rule" (active, targets `dev` and `main`): deletions and force pushes blocked, pull request with 1 approval required, status check list empty (the classic rule provides the checks).
+- Still open: no test PR with a deliberately failing check has been made.
 
 Branch protection is **not set** on `dev` or `main` (checked with the GitHub API: "Branch not protected"). Setting it changes who can merge, so it was not done without your confirmation. Required checks after confirmation: `Build APK / build`, `PR checks / rule-checks`.
 
