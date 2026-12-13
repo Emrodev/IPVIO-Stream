@@ -1,3 +1,9 @@
+## UPDATE 2026-12-13 (3) - T-241 plan for issue #346, XZ compressed EPG (branch claude/plan-346-xz-epg, plan only)
+
+- Plan file `docs/tasks/T-241-xz-epg.md`. No code changed. Recommends `org.tukaani:xz` (one pure-Java jar, no transitive dependencies) with a decoder memory limit; own decoder and Commons Compress rejected. Needs the maintainer's approval (new dependency, EPG core).
+- Open: Q1 to Q6 in the task file (sample of the reporter's list, error text, decoded-size cap, library version and licence).
+- Checks: none run (plan only). Next free: T-242, B-259, TESTING T82 (B-259 and T82 reserved by T-241 at implementation).
+
 ## UPDATE 2026-12-13 (2) - T-240 implemented (branch claude/t-240-mdblist-row, from dev)
 
 - MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page, text only, no logos (B-258, TESTING T81, CHANGELOG, DESIGN 4.2). B-207 marker moved. Task file `docs/tasks/T-240-mdblist-logos.md`.
