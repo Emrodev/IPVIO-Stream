@@ -80,14 +80,24 @@ object EpgMatchLogic {
      */
     fun match(channels: List<Channel>, guide: Map<String, List<String>>, done: Set<String> = emptySet()): Result {
         if (guide.isEmpty()) return Result(emptyMap(), emptyMap())
-        val ids = HashMap<String, String>(guide.size * 2)
-        for (g in guide.keys) ids[g.lowercase()] = g.lowercase()
-        val byNormId = HashMap<String, MutableSet<String>>()
-        val byName = HashMap<String, MutableSet<String>>()
-        for ((g, names) in guide) {
-            val gl = g.lowercase()
-            normId(gl).takeIf { it.isNotEmpty() }?.let { byNormId.getOrPut(it) { HashSet() }.add(gl) }
-            for (n in names) normName(n).takeIf { it.isNotEmpty() }?.let { byName.getOrPut(it) { HashSet() }.add(gl) }
+        val ids = guide.keys.mapTo(HashSet(guide.size * 2)) { it.lowercase() }
+        // Most guide mappings are exact. Build each fallback index only if this guide needs it.
+        val byNormId by lazy(LazyThreadSafetyMode.NONE) {
+            val index = HashMap<String, MutableSet<String>>()
+            for (id in ids) {
+                normId(id).takeIf { it.isNotEmpty() }?.let { index.getOrPut(it) { HashSet() }.add(id) }
+            }
+            index
+        }
+        val byName by lazy(LazyThreadSafetyMode.NONE) {
+            val index = HashMap<String, MutableSet<String>>()
+            for ((id, names) in guide) {
+                val key = id.lowercase()
+                for (name in names) {
+                    normName(name).takeIf { it.isNotEmpty() }?.let { index.getOrPut(it) { HashSet() }.add(key) }
+                }
+            }
+            index
         }
         fun pick(cands: Set<String>?, lang: String?): String? = when {
             cands.isNullOrEmpty() -> null

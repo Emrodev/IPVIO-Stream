@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
@@ -288,6 +290,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
             horizontalArrangement = Arrangement.spacedBy(dpx(8))
         ) {
             Box(Modifier.size(dpx(40)), contentAlignment = Alignment.Center) { BrandMark(Modifier.fillMaxSize()) }
+            VpnMenuStatus(Modifier.padding(end = dpx(6)))
             Spacer(Modifier.width(dpx(18)))
             visible.forEach { id ->
                 SideItem(id, MENU_LABELS[id], id == tab, true, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier, horizontal = true) { onPick(id) }
@@ -319,7 +322,9 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
                 .padding(start = dpx(16), end = dpx(16), top = dpx(22))
         ) {
             Box(Modifier.padding(start = dpx(6)).size(dpx(48)), contentAlignment = Alignment.Center) { BrandMark(Modifier.fillMaxSize()) }
-            Spacer(Modifier.height(dpx(34)))
+            Box(Modifier.padding(start = dpx(6)).width(dpx(48)).height(dpx(34)), contentAlignment = Alignment.Center) {
+                VpnMenuStatus()
+            }
             // T-224d (H2): on touch the entries scroll (all of them are about 830 design px, a phone has about 750) and the
             // phone-search entry is left out; TV keeps the fixed column with the entry at the very bottom
             Column(
@@ -338,6 +343,25 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
             }
         }
     }
+}
+
+@Composable
+private fun VpnMenuStatus(modifier: Modifier = Modifier) {
+    val state = AppVpn.state
+    val label = when (state) {
+        AppVpn.St.OFF -> return
+        AppVpn.St.ON -> "VPN verbunden"
+        AppVpn.St.CONNECTING -> "Verbinde …"
+        AppVpn.St.DISCONNECTING -> "VPN trennen"
+        AppVpn.St.ERROR, AppVpn.St.UNKNOWN -> "Verbindung fehlgeschlagen"
+    }
+    val (icon, tint) = when (state) {
+        AppVpn.St.ON -> AIcon.Lock to DS.Success
+        AppVpn.St.CONNECTING, AppVpn.St.DISCONNECTING -> AIcon.Refresh to SidebarInk
+        else -> AIcon.Warning to DS.Warning
+    }
+    val description = Lang.tr(label)
+    AppIcon(icon, tint, modifier.semantics { contentDescription = description }, size = dpx(20))
 }
 
 /** "Phone search" button: opens the card with the QR code (see [RemoteOverlay]). */

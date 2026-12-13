@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,10 +37,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** State of the "Phone search" display (button at the bottom of the sidebar, card with QR code above everything). */
 object RemoteUi {
     var show by mutableStateOf(false)
+    var phone by mutableStateOf(false)
 }
 
 /**
@@ -50,7 +56,33 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val focus = remember { FocusRequester() }
     val ip = remember { PhoneImport.localIp() }
-    val server = remember { RemoteHub.start(ctx) }
+    val lanStart = rememberLanStart()
+    val scope = rememberCoroutineScope()
+    var secure by remember { mutableStateOf<SecureRemoteServer?>(null) }
+    var qrExpired by remember(secure) { mutableStateOf(false) }
+    LaunchedEffect(secure) {
+        val session = secure ?: return@LaunchedEffect
+        while (session.canPair) delay(1000)
+        qrExpired = true
+    }
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var browser by remember { mutableStateOf(RemoteHub.browserSession()) }
+    fun startEncrypted(replace: Boolean = false) {
+        if (ip == null || busy) return
+        lanStart {
+            busy = true
+            scope.launch {
+                secure = withContext(Dispatchers.IO) {
+                    if (replace) SecureRemoteTv.stop()
+                    runCatching { SecureRemoteTv.start(ip) }.getOrNull()
+                }
+                failed = secure == null
+                busy = false
+            }
+        }
+    }
+    LaunchedEffect(Unit) { startEncrypted() }
     fun close() { RemoteUi.show = false }
     BackHandler { close() }
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { focus.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
@@ -70,22 +102,35 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Mit dem Handy suchen", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 17.sp)
-            else if (server == null) Text("Der Server konnte nicht gestartet werden.", color = DS.Warning, fontSize = 17.sp)
-            else {
-                val addr = "http://$ip:${server.port}/r?code=${server.code}"
-                QrImage(addr, 280.dp)
-                Text("Mit der Handy-Kamera scannen", color = Muted, fontSize = 16.sp)
-                Text("http://$ip:${server.port}/r", color = Accent2, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, raw = true)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Code", color = Muted, fontSize = 16.sp)
-                    Text(server.code, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+            Text("Phone remote", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            val session = secure
+            val fallback = browser
+            when {
+                ip == null -> Text("Connect this TV to your local network.", color = DS.Warning)
+                busy -> Text("Starting encrypted remote…", color = Muted)
+                failed -> PillButton("Retry encrypted remote") { startEncrypted() }
+                session?.isPaired == true -> Text("Android phone paired", color = Accent2)
+                session?.canPair == true && !qrExpired && fallback == null -> {
+                    QrImage(session.pairing.qr(), 255.dp)
+                    Text("Open TV remote in IPVIO on your Android phone and scan this QR.", color = Muted)
                 }
-                Text(
-                    "Suche und starte Filme, Serien und Sender am Handy. Handy und Fernseher müssen im selben WLAN sein.",
-                    color = Muted, fontSize = 15.sp
-                )
+                session != null && fallback == null -> PillButton("Refresh pairing QR") { startEncrypted(replace = true) }
+                session == null -> PillButton("Start encrypted remote") { startEncrypted() }
+            }
+            if (session?.isPaired == true && !busy) {
+                PillButton("Disconnect paired phone") { SecureRemoteTv.stop(); secure = null }
+            }
+            if (fallback == null && ip != null) {
+                PillButton("Enable browser remote (unencrypted)") {
+                    lanStart { browser = RemoteHub.start(ctx) }
+                }
+            } else if (fallback != null && ip != null) {
+                val addr = "http://$ip:${fallback.port}/r"
+                Text("Browser remote uses HTTP. Use it only on a trusted network.", color = DS.Warning)
+                QrImage("$addr#code=${fallback.code}", 200.dp)
+                Text(addr, color = Accent2, fontSize = 19.sp, raw = true)
+                Text(fallback.code, color = Color.White, fontSize = 24.sp, raw = true)
+                PillButton("Turn off browser remote") { RemoteHub.stop(); browser = null }
             }
             PillButton("Schließen", Modifier.focusRequester(focus), light = true) { close() }
         }

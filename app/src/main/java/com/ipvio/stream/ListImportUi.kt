@@ -45,13 +45,13 @@ internal fun ListImportPage(ctx: Context) {
     }
     if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = DS.Warning, fontSize = 15.sp)
 
+    val lanStart = rememberLanStart()
     var serving by remember { mutableStateOf(false) }
     // Which panel the running server shows: the list upload or the Trakt sign-in (own button)
     var traktMode by remember { mutableStateOf(false) }
     val ip = remember { PhoneImport.localIp() }
     val server = remember {
-        PhoneImport { }.apply {
-            uploadDir = ImportFiles.tmpDir(ctx)
+        PhoneImport().apply {
             onList = { name, bytes -> Handler(Looper.getMainLooper()).post { ListImportApply.run(ctx, name, bytes) } }
             // Trakt sign-in (T-031): same server, address /trakt
             traktStart = { TraktSignIn.start() }
@@ -63,8 +63,8 @@ internal fun ListImportPage(ctx: Context) {
     val traktConnected = remember(serving, traktVer, TraktSync.running) { TraktAuth.isConnected(ctx) }
     DisposableEffect(Unit) { onDispose { server.stop() } }
     if (!serving) {
-        PillButton("Import im WLAN starten", icon = AIcon.Phone) { traktMode = false; serving = server.start() }
-        if (!traktConnected) PillButton("Mit Trakt verbinden", icon = AIcon.Person) { traktMode = true; serving = server.start() }
+        PillButton("Import im WLAN starten", icon = AIcon.Phone) { traktMode = false; lanStart { serving = server.start() } }
+        if (!traktConnected) PillButton("Mit Trakt verbinden", icon = AIcon.Person) { traktMode = true; lanStart { serving = server.start() } }
         else TraktSyncPanel(ctx) { traktVer++ }
     } else {
         Column(

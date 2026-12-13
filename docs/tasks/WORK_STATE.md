@@ -1,3 +1,62 @@
+## UPDATE 2026-12-13 - T-247 encrypted phone remote
+
+- See [encrypted Android phone remote](T-247-encrypted-phone-remote.md). The TV remote defaults to pinned TLS pairing. Its browser fallback requires explicit activation.
+
+## UPDATE 2026-12-13 - T-246 phone credential exposure
+
+- Restricted browser playlist editing to name and content mode. Credentials are entered in IPVIO. Encrypted playlist setup remains available. The remote QR passes its pairing code in a URL fragment and the receiver removes it from the visible URL. The phone remote still uses LAN HTTP.
+
+## UPDATE 2026-12-13 - T-245 phone browser request hardening
+
+- Pairing-protected phone routes reject cross-origin browser requests before checking the pairing code. The HTTP transport remains open in the security register.
+
+## UPDATE 2026-12-13 - T-244 encrypted playlist setup
+
+- See [encrypted playlist setup](T-244-encrypted-playlist-setup.md), B-266 and T87. The Add playlist browser page accepts encrypted setup files, with the password entered in IPVIO on both devices. Other LAN tools still use HTTP.
+
+## UPDATE 2026-12-13 - T-243 phone setup hardening
+
+- See [phone setup hardening](T-243-phone-setup-hardening.md). Six-digit pairing, synchronized lockout and write-only connection fields are implemented. Encrypted phone transport remains open.
+
+## UPDATE 2026-12-13 - T-242 IPVIO VPN kill switch
+
+- See [IPVIO VPN kill switch](T-242-ipvio-vpn-kill-switch.md), B-264 and T85. The protected HTTP and Media3 paths pass the disconnected-tunnel checks on the isolated emulator.
+- The signed test build is installed on the Android TV emulator. The HLS playback and disconnect tests passed with the saved Berlin OpenVPN profile. Release build and lint passed and the production APK is unsigned. Physical-TV and live WireGuard checks remain open. Next IDs are T-243, B-265 and T86.
+
+## UPDATE 2026-12-12 - T-241 VPN kill switch feasibility
+
+- See [VPN kill switch feasibility](T-241-vpn-kill-switch-feasibility.md). Android's lockdown exemption for the owning package was reproduced on the Android 14 TV emulator. The network-binding probe also confirmed that a request pinned to a closed tunnel fails while direct HTTP remains available. The application-level guard depends on covering the player and other stream consumers in the final playback pass. Next task ID is T-242.
+
+## UPDATE 2026-12-12 - T-239 and T-240 guide performance and crash-handler registration
+
+- See [guide performance](T-239-guide-performance.md), B-262 and T83, and [crash-handler registration](T-240-crash-handler-registration.md), B-263 and T84. Playback is deferred to the final pass. Next IDs are T-241, B-264 and T85.
+- Final checks: 1,704 unit tests passed and two skipped. Android TV smoke test passed on the signed fasttest APK. The production variant compiled and passed release lint. Its APK is unsigned because local release signing is unconfigured.
+
+## UPDATE 2026-12-12 - T-237 and T-238 playback guidance and diagnostics
+
+- See [decoder hints](T-237-playback-decoder-hints.md), B-260 and T81, and [episode diagnostic privacy](T-238-episode-diagnostic-privacy.md), B-261 and T82. Next IDs are T-239, B-262 and T83.
+
+## UPDATE 2026-12-12 - T-236 VPN reconnection, menu status and Android TV import
+
+- See [VPN checks](T-236-vpn-emulator-checks.md), B-259 and T80. Berlin OpenVPN and HLS routing measured on the Android TV emulator. Physical TV and kill switch remain open.
+
+## UPDATE 2026-12-12 - T-235 OpenVPN packet framing
+
+- See [compatibility fix](T-235-openvpn-framing.md), B-258 and T79. Next IDs are T-236, B-259 and T80.
+
+## UPDATE 2026-12-12 - T-234 VPN automation
+
+- See [VPN automation](T-234-vpn-automation.md), B-257 and T78. Next IDs are T-235, B-258 and T79.
+
+## UPDATE 2026-12-12 - T-233 OpenVPN compatibility
+
+- See [profile guide](T-233-openvpn-compatibility.md), B-256 and T77. Next IDs are T-234, B-257 and T78.
+
+## UPDATE 2026-12-12 - T-232 Built-in OpenVPN and reliability
+
+- See [task and setup](T-232-portable-data-and-openvpn.md), B-252 to B-255 and T76. Physical TV and provider tests remain open.
+- Next free IDs are T-233, B-256 and TESTING T77.
+
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 
 - Maintainer approved the protected-area change (player). `PRoundButton` and `PSkipPill` in `PlayerControls.kt` use `focusZoom` instead of a `graphicsLayer` zoom before `clickable`; `PlayerScreen.kt` untouched. `focus-check.py` lost its two `KNOWN_OPEN` entries.

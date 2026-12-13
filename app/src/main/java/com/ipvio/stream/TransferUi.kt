@@ -40,16 +40,18 @@ import kotlinx.coroutines.withContext
  * Wi-Fi: small page for the phone (download/upload backup, crash report). Google Drive: optional.
  */
 @Composable
-internal fun TransferSection(ctx: Context) {
+internal fun TransferSection(ctx: Context, password: String) {
+    val currentPassword = androidx.compose.runtime.rememberUpdatedState(password)
     SectionTitle("Auf ein anderes Gerät übertragen")
     Hint("Verlauf, Weiterschauen, Favoriten, Listen und Einstellungen mitnehmen – z. B. vom Fire TV auf das Handy. Auf Wunsch auch die Playlists mit Zugangsdaten.")
+    val lanStart = rememberLanStart()
     var serving by remember { mutableStateOf(false) }
     val ip = remember { PhoneImport.localIp() }
     val server = remember {
-        PhoneImport { }.apply {
-            backup = { pl -> Backup.exportText(ctx, pl) }
+        PhoneImport().apply {
+            backup = { pl -> Backup.exportText(ctx, pl, currentPassword.value) }
             restore = { t ->
-                val ok = Backup.restoreText(ctx, t) >= 0
+                val ok = Backup.restorePortable(ctx, t, currentPassword.value) >= 0
                 // Restart so all settings apply (after answering the phone)
                 if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx) }, 1500)
                 ok
@@ -69,7 +71,7 @@ internal fun TransferSection(ctx: Context) {
         kotlinx.coroutines.delay(50)
         runCatching { (if (serving) stopReq else startReq).requestFocus() }
     }
-    if (!serving) PillButton("Übertragung im WLAN starten", Modifier.focusRequester(startReq), icon = AIcon.Phone) { serving = server.start() }
+    if (!serving) PillButton("Übertragung im WLAN starten", Modifier.focusRequester(startReq), icon = AIcon.Phone) { lanStart { serving = server.start() } }
     else {
         Column(
             Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),

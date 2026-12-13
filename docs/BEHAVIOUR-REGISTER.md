@@ -164,7 +164,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 - Expected: "Open on phone" shows an address, a QR code and a code. The address opens the report page on the phone; after the code from the TV it shows the whole report as text to copy (T-134; before, the address opened the transfer page, which this server does not offer, and the phone said "Input incomplete or invalid.").
   The log is one focus stop: Down and Up scroll it, and at the end or the top the focus leaves the box.
-- Marker: `PhoneImport { }.apply { crash = { phoneDiagReport(ctx) } }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `PhoneImport().apply { crash = { phoneDiagReport(ctx) } }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `if (down && scroll.value >= scroll.maxValue) false` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `PhoneImportLogic.DIAG_PATH` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: Settings > Diagnostics: "Open on phone", scan the QR code on the phone (same Wi-Fi), type the code from the TV and press "Show": the whole report is there. On the TV, Down reaches the log box in a few presses and scrolls to the end.
@@ -195,12 +195,11 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-022 Playlist settings: "Edit with phone" edits all playlists on the phone (T-082)
 
 - Expected (T-085): the content modes on the phone page are English: "Live TV + movies & series", "Live TV only", "Movies & series only" (marker: `val modes = PhoneEditLogic.MODE_LABELS`).
-- Expected: the phone page also takes a Stalker portal (portal address and MAC address) and edits Stalker playlists with their own fields (28 Nov 2026).
-- Expected: "Edit with phone" appears next to "Reload active playlist" and below "Reload playlist from scratch". It shows an address and a four-digit code. On the phone the page "/edit" lists all playlists; name, address, content and backup servers can be saved with the code. Saving applies the change on the TV.
+- Expected: "Edit with phone" appears next to "Reload active playlist" and below "Reload playlist from scratch". It shows an address and a six-digit code. The browser lists playlists and edits their names and content modes. Connection details are edited on the TV.
 - Marker: `PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `"POST /edit/save" -> {` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Test steps: Settings > Playlists: "Edit with phone", scan or type the address on the phone, enter the code: all playlists are listed. Change the name and the content of one playlist and save: the TV shows the new name after a moment. A wrong code is refused.
-- Status: not device tested. Phone page texts are English only (as on the other phone pages). Stalker: the phone page sends the stored portal address; the TV shows it like any playlist.
+- Status: not device tested. Phone page texts are English only (as on the other phone pages).
 
 ### B-023 Playlist edit for Stalker portals; diagnostics lines in the log; Stalker EPG probe (T-083)
 
@@ -1421,13 +1420,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Edit an Xtream playlist: three fields with the current server, user name and password. 2. Change only the password, Apply: the list reloads, favourites and resume stay. 3. Change only the server. 4. Clear the user name, Apply: the address-invalid message, nothing changes. 5. Open Edit and Apply without touching the fields: no reload. 6. Edit an M3U link playlist: still one address field.
 - Status: not device tested. Not compiled with Gradle.
 
-### B-174 Phone page: change the login of an Xtream playlist (T-170, issue #227)
+### B-174 Phone remote playlist login changes retired (T-246)
 
-- Expected: on the phone page (`/r`) under Setup > Playlists, each Xtream playlist has a "Change login" button next to "Rename". It opens three fields: server and user name (filled with the current values) and a password field that is empty. An empty field keeps the stored value, so the password stays unchanged when the field is left empty. The password is never sent to the phone. "Save" applies the change on the TV like the TV edit dialog (B-171): the new login is checked first, favourites, history and resume stay (B-170). Nothing is reloaded when nothing changed. M3U and Stalker playlists have no such button. The phone edit page `/edit` and the routes `/r` and `/b/CODE` are unchanged; only the new API name `plcred` was added.
-- Marker: `"plcred" ->` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
-- Marker: `fun newAddress(` in `app/src/main/java/com/ipvio/stream/PhoneLoginLogic.kt`
-- Test steps (**not device tested**): 1. Open the phone page, Setup > Playlists: an Xtream playlist shows "Change login". 2. Open it, change only the password, Save: the TV reloads, favourites and resume stay. 3. Change only the user name, then only the server. 4. Save with a server without a valid address: an error toast, nothing changes. 5. M3U playlist: no button. 6. Save without a change: no reload.
-- Status: not device tested. Not compiled with Gradle.
+- Edit existing provider login details in Settings > Playlists > Edit on the TV. The phone remote still supports playlist names, switching and deletion.
 
 ### B-172 Xtream playlist: login from a JSON file (T-169, issue #226)
 
@@ -1510,11 +1505,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-186 Stalker: box model on the phone pages; the log names the reason of a failed login (T-186, issue #75)
 
-- Expected: the phone page "or Stalker portal" (add) has a box model list (default MAG250); the edit page of a Stalker playlist shows the list with the saved model selected. The chosen model is stored as `#stb=<model>` like on the TV (MAG250 is not written, so existing logins keep their key). Editing and saving without touching the list keeps the model.
+- Since T-246, choose a box model in the native Add playlist or Edit screen.
 - Expected: when a Stalker login fails, Settings > Diagnostics > Log has a line "Stalker login failed (<reason>), model <model>"; when the portal answers but sends no channels, "Stalker no channels (<reason>), model <model>". The reason is a code such as "HTTP 403" or "Authorization failed", never an address or MAC.
-- Marker: `fun modelOptions(selected: String): String` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
 - Marker: `Diag.note(StalkerModelLogic.failNote(src.model, seen))` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
-- Test steps (**not device tested**): 1. Phone page from the TV QR code: the Stalker form has a model list; pick MAG424, send; the TV shows "STB MAG424" in the add screen or the playlist edit. 2. Settings > Playlists > Edit with phone, open a Stalker playlist: the list shows its model; save unchanged, open it again: same model. 3. Add a Stalker login with a wrong MAC: Settings > Diagnostics > Log shows "Stalker login failed (…), model …" and no address.
+- Test steps (**not device tested**): Add a Stalker login with an invalid MAC. Check the diagnostic failure for the model and reason.
 - Status: not device tested.
 
 ### B-187 Choose TV guide: the picker shows which guide address a channel comes from (T-188, issue #103)
@@ -1762,14 +1756,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, TV and Fire TV): 1. Settings > "Design and color": press Right through all tabs to "Font": the row moves with each step at once and "Font" is fully visible. 2. Press Left back to "Style": same. 3. "Player" and "View" pages: same. 4. Down into the page and back up: the chosen tab gets the focus (B-180).
 - Status: not device tested. No JVM test (focus scrolling of a Composable); uses the existing `InstantSpec` of the add-playlist screen.
 
-### B-218 Phone remote: API keys under Setup (T-219)
+### B-218 Browser API key entry retired (T-246)
 
-- Expected: on the phone remote page, the Setup tab has a row "API keys". It opens the page for the TMDB, OMDb, OpenSubtitles and SubDL keys with the 4-digit code already filled in (from the remote page). "Send to TV" stores the keys on the TV; empty fields keep the stored key, keys the phone did not send stay as they are. The keys are never shown on the phone. Settings > API keys > "Enter on phone" works as before.
-- Marker: `s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys) } } }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
-- Marker: `var ky=row(L.keys,null,null,function(){location.href='/keys'})` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
-- Marker: `fun mergeKeys(stored: Map<String, String>, got: Map<String, String>)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
-- Test steps (**not device tested**, TV and phone in the same Wi-Fi): 1. Open the phone remote (QR on the TV), enter the code. 2. Setup > "API keys": the page opens, the code field is filled. 3. Paste a TMDB key only, "Send to TV": the phone shows the success message; on the TV, Settings > API keys shows the new TMDB key, OMDb and the subtitle keys are unchanged. 4. Posters and descriptions load (after a restart, as the hint says). 5. Wrong code: the phone shows "Wrong code", nothing changes.
-- Status: not device tested. JVM tests: `RemoteLogicTest` 20/20 run with kotlinc 2.0.21; the new `PhoneImportTest` cases need Android classes in their compile path and run in CI.
+- Enter API keys under Settings > API keys in IPVIO. The phone remote has no key form, and its former HTTP route does not accept keys.
 
 ### B-219 Home banner: reading shade behind the text (T-220)
 
@@ -1794,8 +1783,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-220 Player: a planned retry or live reconnect only acts on the stream that failed (T-222, F5)
 
 - Expected: after a playback error the player retries the same stream after a short pause (live: quietly, as in B-032). When the viewer zaps to another channel, picks another quality or starts another title during that pause, the planned retry does nothing: the new stream starts normally, without an extra reconnect, stall or jump to the live edge a few seconds after the zap. The same holds for the quick reconnect after the server ended a live stream. Retries for the failed stream itself are unchanged (count, pauses, texts).
-- Marker: `h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `h.postDelayed({ if (cur.url == forUrl && player.playerError === e) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `h.postDelayed({ if (cur.url == endedUrl && player.playbackState == Player.STATE_ENDED) LiveTimeshift.reconnect(player) }, 800L)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Live TV with "Rewind live TV" on: on a channel that drops now and then (or pull the network cable for 3 s), zap to another channel at once with Up/Down: the new channel plays without a stall or reconnect a few seconds later. 2. Same with the live buffer off. 3. Movie: pull the network for 5 s, the text "(1/3)" appears, plug it in: playback continues as before.
 - Status: not device tested. No JVM test (handler timing in the player); checked by reading the code.
 
@@ -2164,3 +2153,115 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `# T-231: the player buttons (PRoundButton, PSkipPill) use focusZoom now; nothing is open` in `.claude/scripts/focus-check.py`
 - Test steps (**not device tested**, Fire TV): 1. Play a movie, show the controls: move Left and Right along the whole bar: each button grows and turns white as before, no button is skipped. 2. Play an episode with an intro marker: when "Skip intro" shows, press Up from the bar: the pill takes the cursor and grows a little; OK skips. Down: back on the bar. 3. Near the end of an episode: "Next episode" pill: same check. 4. Live channel: "Channel list" and "TV guide" still open their panels.
 - Status: not device tested. Script check `focus-check.py` 0 findings, 0 known open.
+
+### B-252 Portable backups and resume history (T-232)
+
+- Expected: a settings backup and a live resume log omit stream URLs. A full export including logins requires a password. Deleting a profile clears its scoped settings and the next profile gets a fresh ID.
+- Marker: `internal object PortableLogic` in `app/src/main/java/com/ipvio/stream/PortableLogic.kt`
+- Marker: `fun resumeFromHistory(item: Item, entry: Entry)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps: resume an episode after a cold start. Export with and without playlists. Inspect the ordinary file for credentials. Reject a wrong password, restore with the right one and verify the device PIN stays local. Delete a secondary profile and add another.
+- Status: not device tested.
+
+### B-253 Phone access and encrypted VPN transfer (T-232)
+
+- Expected: on Android 17 the phone server starts only with local network permission. VPN transfer shows a dedicated upload page and accepts a password-encrypted IPVIO VPN export.
+- Marker: `internal fun rememberLanStart()` in `app/src/main/java/com/ipvio/stream/LanPermission.kt`
+- Marker: `if (feats.vpn) return` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps: deny access, try again and allow. Check raw files fail. Send an encrypted file using a wrong code, a wrong password and then the right ones. Confirm the saved profile changes only on success.
+- Status: not device tested.
+
+### B-254 One VPN inside IPVIO (T-232)
+
+- Expected: General offers WireGuard and OpenVPN. Only a disconnected VPN allows switching protocol or replacing a profile. Consent, cancellation, revocation and connection errors leave a truthful status.
+- Marker: `class OpenVpnService : VpnService()` in `app/src/main/java/com/ipvio/stream/OpenVpnService.kt`
+- Marker: `enum class Protocol(val key: String)` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Test steps: import both profiles. Deny and grant consent. Connect OpenVPN, check public address and DNS for a full tunnel, revoke permission and reconnect. Disconnect using the notification and check WireGuard still connects.
+- Status: not device tested. A real provider and Android VPN routing still need verification.
+
+### B-255 Drive acknowledgements and playback failures (T-232)
+
+- Expected: only the confirmed byte range advances a recording upload. A final incomplete response cannot mark success. A stale player retry cannot restart a different source. Audio and network failures do not teach Auto a 4K limit.
+- Marker: `fun acknowledged(range: String?, total: Long, sentEnd: Long)` in `app/src/main/java/com/ipvio/stream/DriveLogic.kt`
+- Marker: `fun learnVideoLimit(live: Boolean, videoFailure: Boolean, before: String?, after: String?)` in `app/src/main/java/com/ipvio/stream/PlaybackDiagnosisLogic.kt`
+- Test steps: interrupt and resume a recording upload and compare the completed file. Switch sources during a retry. Check diagnostics for network, unsupported audio and unsupported video samples.
+- Status: not device tested.
+
+### B-256 OpenVPN compatibility guidance (T-233)
+
+- Expected: users see a profile recommendation before import. A bare compression flag is removed with a notice. Unsupported modes explain which alternative to choose. A rejected import leaves the existing profile intact.
+- Marker: `fun inspect(text: String): Result` in `app/src/main/java/com/ipvio/stream/OpenVpnLogic.kt`
+- Marker: `Choose your provider’s Android OpenVPN profile.` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps: open General → VPN → OpenVPN. Import a verified TUN profile with a bare compress line, confirm the notice, then try a TAP profile and a profile requiring LZ4. Check the original server remains selected.
+- Status: local JVM and native checks. Full device and provider verification pending.
+
+### B-257 Optional OpenVPN credentials and connection automation (T-234)
+
+- Expected: all three options start off. Remember stores an accepted OpenVPN login on this device only. Auto-connect can start one configured VPN at launch. OpenVPN auto-reconnect only retries dropped connections. Explicit disconnect and rejected credentials stop retries.
+- Marker: `internal object VpnAutomationLogic` in `app/src/main/java/com/ipvio/stream/VpnAutomationLogic.kt`
+- Marker: `private fun runSession(active: AppVpn.Session)` in `app/src/main/java/com/ipvio/stream/OpenVpnService.kt`
+- Marker: `fun onLaunch(c: Context)` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Test steps: turn on Remember credentials, connect and relaunch with Auto-connect. Interrupt the server and restore it. Disconnect during recovery. Turn off Remember credentials, check a manual login is required and inspect a decrypted VPN export for the absence of the login. Replace the profile and check all settings reset.
+- Status: JVM tests. Full device matrix pending.
+
+### B-258 OpenVPN uncompressed framing and error status (T-235)
+
+- Expected: a server may request uncompressed framing without enabling compression. Reject compressed payload modes before creating the tunnel. A connection error uses the warning colour.
+- Marker: `target_compile_definitions(ipvio_openvpn PRIVATE NO_LZO)` in `licenses/OpenVPN3-framing.cmake`
+- Marker: `color = if (st == AppVpn.St.ERROR || st == AppVpn.St.UNKNOWN) DS.Warning else Accent2` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps: run tools/openvpn-smoke/run.sh. Connect with a provider requesting uncompressed framing. Check the tunnel stays connected. Try a test server requiring compression and verify the error identifies the server setting.
+- Status: local server tests. Physical TV verification pending.
+
+### B-259 VPN reconnection, menu status and file import fallback (T-236)
+
+- Expected: OpenVPN waits for an underlying network before spending reconnect attempts. A connection lasting at least 30 seconds replenishes the retry budget for the next drop. The non-interactive menu indicator reflects VPN status. File import tries the Android document picker, then a compatible file manager. If neither exists, it opens encrypted phone transfer.
+- Marker: `private fun hasUnderlyingNetwork(): Boolean` in `app/src/main/java/com/ipvio/stream/OpenVpnService.kt`
+- Marker: `private fun VpnMenuStatus(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `private fun vpnPickerIntent(` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps: disable both Wi-Fi and Ethernet with the VPN active, leave them off after the tunnel drops and restore the network. Check that the tunnel is validated again and the menu returns to its connected status without another login. Play a public HLS sample and check tunnel traffic. From VPN settings on a TV without a picker, choose a profile and check that the encrypted phone transfer controls appear. Test file selection on a device with a picker.
+
+### B-260 Playback errors identify the failed decoder (T-237)
+
+- Expected: if retries and automatic fallback cannot recover a known video decoder error, explain that the video decoder failed and suggest a lower resolution or H.264. A known audio decoder error suggests another audio track. Keep the error code and format details.
+- Marker: `val hint = when {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: open a 4K HEVC stream on a device with a failing decoder and verify the video hint. Repeat with an audio decoder failure and with a network error. The network error should keep its own message.
+
+### B-261 Episode diagnostic extensions are limited to known formats (T-238)
+
+- Expected: episode and season counts remain visible. Show only known video extensions from the filename. A query, fragment or unrecognised extension never appears in the diagnostic line.
+- Marker: `private val diagnosticVideoExtensions` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
+- Test steps: run `XtreamLogicTest`. Open a series and check Settings > Diagnostics for episode and season counts.
+
+### B-262 Large guide preparation and matching (T-239)
+
+- Expected: channel preparation runs on the guide worker. Exact IDs and normalized IDs keep their precedence. Display names are only indexed when a channel needs name matching. Unused programmes still count towards cancellation checks.
+- Marker: `val byNormId by lazy(LazyThreadSafetyMode.NONE)` in `app/src/main/java/com/ipvio/stream/EpgMatchLogic.kt`
+- Marker: `val chans = ArrayList<EpgMatchLogic.Channel>()` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Test steps: reload a large XMLTV guide with matching IDs, near matches, missing IDs and unrelated programmes. Check guide results and navigate while the guide loads. Confirm the cache still opens after restarting the app.
+
+### B-263 Crash-handler registration is idempotent (T-240)
+
+- Expected: recreating the main activity keeps one IPVIO crash handler for the process. It continues to save the crash type and selected stack frames and delegates to the original handler.
+- Marker: `if (installed) return` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Test steps: repeatedly call `CrashLog.install` in the same running process and verify the default handler keeps the same identity.
+
+### B-264 Optional IPVIO VPN kill switch (T-242)
+
+- Expected: protection is off by default. Changing it restarts the app before the new policy is used. On Android 13 or later with protection on, IPVIO's HTTP, DNS and Media3 sockets use its own full-tunnel VPN. Requests fail when the tunnel is missing, split or has no DNS. Playback does not fall back to a direct stream. Trailers in a WebView are unavailable while protection is on.
+- Marker: `internal object VpnTraffic` in `app/src/main/java/com/ipvio/stream/VpnTraffic.kt`
+- Marker: `internal fun streamDataSourceFactory(` in `app/src/main/java/com/ipvio/stream/StreamHttp.kt`
+- Marker: `StatusLine("IPVIO-Killswitch aktiv")` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps: with the VPN off, load a public fixture through HTTP and Media3. Enable protection, allow IPVIO to restart, and repeat without a VPN. Both paths should fail without reaching the server. Connect an eligible profile and load the fixture. Disconnect and try again. On a device with live downloads, previews or a recording, repeat while a transfer is active. Verify DNS, IPv6 and split routing, and disable protection to restore the normal protocol behaviour.
+
+### B-265 Phone pairing and saved connection details (T-243)
+
+- Expected: a six-digit code is required. Five incorrect attempts block further attempts for one minute. Saved playlist connection details do not appear in the phone editor. Since T-246, browser saves accept only the playlist name and content mode.
+- Marker: `@Synchronized private fun codeOk(given: String?)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `fun parseSave(fields: Map<String, String>, existing: List<Row>` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
+- Test steps: open phone setup, submit five wrong codes, and confirm rejection of the correct code during lockout. Restart phone setup from the TV. After pairing, verify that saved details are absent from the edit page and a rename keeps the connection working.
+
+### B-266 Encrypted playlist setup from a phone (T-244)
+
+- Expected: Add playlist accepts a typed, authenticated setup file from the phone. The password is entered in IPVIO on both devices. The browser does not request the password or playlist credentials. Plaintext playlist submissions are rejected on the setup page.
+- Marker: `internal object EncryptedPlaylistSetup` in `app/src/main/java/com/ipvio/stream/EncryptedPlaylistSetup.kt`
+- Marker: `"POST /setup" ->` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps: export a setup file in IPVIO on the phone without loading the playlist. Open Add playlist on the TV, enter the matching password and upload the file with the TV's pairing code. Verify that the list is loaded. Repeat with the wrong password, a modified file and a plaintext address, and verify that none is applied.

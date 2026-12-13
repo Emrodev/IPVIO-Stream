@@ -55,4 +55,17 @@ class EpgMatchLogicTest {
         val r = EpgMatchLogic.match(listOf(ch("2", "ZDF")), mapOf("zdf.de" to listOf("ZDF")), done = setOf("2"))
         assertTrue(r.byItem.isEmpty())
     }
+
+    @Test fun matchingIdsDoesNotReadGuideDisplayNames() {
+        val unusedNames = object : AbstractList<String>() {
+            override val size: Int get() = error("ID matches need no display names")
+            override fun get(index: Int): String = error("ID matches need no display names")
+        }
+        val result = EpgMatchLogic.match(
+            listOf(ch("exact", "Exact", "EXACT.uk"), ch("variant", "Variant", "variant.uk")),
+            mapOf("exact.uk" to unusedNames, "Variant.uk@HD" to unusedNames)
+        )
+        assertEquals(mapOf("variant.uk" to "variant.uk@hd"), result.redirect)
+        assertTrue(result.byItem.isEmpty())
+    }
 }

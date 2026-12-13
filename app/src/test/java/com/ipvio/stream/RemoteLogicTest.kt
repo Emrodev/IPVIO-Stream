@@ -179,10 +179,12 @@ class RemoteLogicTest {
             "\"st\":1,\"d\":\"67'\",\"t\":1700000000,\"w\":true,\"f\":false,\"p\":true}", j)
     }
 
-    @Test fun setupTab_hasARowForTheApiKeys() {
-        // T-219: Setup on the phone remote links the /keys page
-        val p = RemoteLogic.page(1)
-        assertTrue(p.contains("keys:'API keys'"))
-        assertTrue(p.contains("location.href='/keys'"))
+    @Test fun browserRemoteOnlyOffersNonCredentialPlaylistActions() {
+        val page = RemoteLogic.page(1)
+        assertFalse(page.contains("location.href='/keys'"))
+        assertFalse(page.contains("api('plcred'"))
+        assertFalse(page.contains("fetch('/send'"))
+        assertTrue(page.contains("api('plren'"))
+        assertTrue(page.contains("location.hash.slice(1)"))
     }
 }

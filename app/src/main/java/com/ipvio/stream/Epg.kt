@@ -182,18 +182,26 @@ object Xmltv {
         lastUrls = urls; lastItems = items
         // T-153: several own addresses, and their place before or after the playlist's guide
         val all = EpgOverrideLogic.orderUrls(urls, EpgOverrideLogic.splitUrls(customUrl(c)), ownFirst)
-        if (all.isEmpty()) { status = "Keine EPG-Adresse gefunden"; return }
-        val liveItems = items.filter { it.kind == Kind.LIVE }
-        val wanted = liveItems.mapNotNull { it.tvgId?.lowercase() }.toHashSet()
-        // T-153: guide channels chosen by hand are loaded too
-        val man = manual
-        for (it in liveItems) man[it.id]?.takeIf { v -> v != EpgOverrideLogic.NONE }?.let { v -> wanted.add(v) }
-        // T-067: channels without tvg-id are matched by name, so a list without IDs can still get the program
-        if (liveItems.isEmpty()) { status = "Playlist enthält keine Sender-IDs (tvg-id)"; return }
-        val chans = liveItems.map { EpgMatchLogic.Channel(it.id, it.title, it.tvgId, it.lang) }
-        val app = c.applicationContext
         job?.cancel()
+        if (all.isEmpty()) { status = "Keine EPG-Adresse gefunden"; return }
+        val man = manual
+        val app = c.applicationContext
         job = scope.launch {
+            // Preparing a large playlist for matching must run on the guide worker.
+            val chans = ArrayList<EpgMatchLogic.Channel>()
+            val wanted = HashSet<String>()
+            for (item in items) {
+                if (item.kind != Kind.LIVE) continue
+                chans.add(EpgMatchLogic.Channel(item.id, item.title, item.tvgId, item.lang))
+                item.tvgId?.let { wanted.add(it.lowercase()) }
+                man[item.id]?.takeIf { it != EpgOverrideLogic.NONE }?.let(wanted::add)
+            }
+            if (!isActive) return@launch
+            // Channels without tvg-id are still eligible for name matching.
+            if (chans.isEmpty()) {
+                status = "Playlist enthält keine Sender-IDs (tvg-id)"
+                return@launch
+            }
             val uk = EpgCacheLogic.urlsKey(all)
             val sig = EpgCacheLogic.channelSig(chans) * 31 + EpgOverrideLogic.sig(man)
             val file = java.io.File(app.cacheDir, EpgCacheLogic.FILE)
@@ -437,25 +445,26 @@ object Xmltv {
                     guide.clear()
                 }
                 if (ev == XmlPullParser.START_TAG && p.name == "programme") {
-                    val ch = p.getAttributeValue(null, "channel")?.lowercase()
-                    val s = parseTime(p.getAttributeValue(null, "start"))
-                    val e = parseTime(p.getAttributeValue(null, "stop"))
+                    val ch = p.getAttributeValue(null, "channel")?.lowercase()?.takeIf { it in wanted }
+                    val pd = ch?.let { past[it] } ?: 0
+                    val s = ch?.let { parseTime(p.getAttributeValue(null, "start")) }
+                    val e = ch?.let { parseTime(p.getAttributeValue(null, "stop")) }
+                    // Skip text extraction for channels, time ranges and over-limit programmes we will not store.
+                    val keep = ch != null && s != null && e != null &&
+                        e > now - (if (pd > 0) pd * 86400L else 3600L) && s < now + 129600 && epgSane(s, e) &&
+                        (out[ch]?.size ?: 0) < MAX_PER_CHANNEL + pd * 48
                     var title = ""
                     var desc = ""
                     var inner = p.next()
                     while (!(inner == XmlPullParser.END_TAG && p.name == "programme") && inner != XmlPullParser.END_DOCUMENT) {
-                        if (inner == XmlPullParser.START_TAG) {
+                        if (keep && inner == XmlPullParser.START_TAG) {
                             if (p.name == "title" && title.isEmpty()) title = p.nextText()
                             else if (p.name == "desc" && desc.isEmpty()) desc = p.nextText()
                         }
                         inner = p.next()
                     }
-                    val pd = if (ch != null) past[ch] ?: 0 else 0
-                    if (ch != null && ch in wanted && s != null && e != null &&
-                        e > now - (if (pd > 0) pd * 86400L else 3600L) && s < now + 129600 && epgSane(s, e)
-                    ) {
-                        val l = out.getOrPut(ch) { ArrayList() }
-                        if (l.size < MAX_PER_CHANNEL + pd * 48) l.add(EpgEntry(pool.of(title), shortDesc(desc), s, e))
+                    if (keep) {
+                        out.getOrPut(ch) { ArrayList() }.add(EpgEntry(pool.of(title), shortDesc(desc), s, e))
                     }
                     // Memory is getting tight: stop and keep what has been read so far (better gaps in the program than a crash)
                     // T-108 (F39): decided after a real collection (GcGate, as the playlist guards since F26): garbage counted as

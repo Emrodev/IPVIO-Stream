@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- T-248, #217. Automatic refresh follows each additional playlist’s own update plan, including Manual only.
+
+- T-247. Pair the Android IPVIO remote with a TV QR and control the TV over encrypted TLS. The original browser remote is available as an explicitly enabled HTTP option.
+
+- T-246. Enter API keys, playlist credentials and parental PINs in IPVIO. The phone browser can still rename playlists and change their content mode. Encrypted playlist setup remains available.
+
+- T-245. Pairing-protected phone routes reject cross-origin browser requests. Phone pages omit referrers on requests to other origins.
+
+- T-244, B-266. Export encrypted playlist setup on an Android phone and upload it from the TV’s Add playlist page. This page no longer accepts plaintext connection details.
+
+- T-243. Phone setup now uses six-digit codes and synchronized attempt limits. Playlist edit forms leave saved connection details on the TV.
+
+- T-242, B-264. Android 13 and later can require IPVIO's own full-tunnel VPN for playback, downloads and other internet requests. Changing the setting restarts IPVIO. It starts off.
+
+- T-240, B-263. Android activity recreation no longer adds duplicate crash handlers.
+- T-239, B-262. Large TV guides prepare channel data in the background, build fallback matching only when needed and skip unused programme text.
+
+- T-238, B-261. Xtream episode diagnostics display only recognised file extensions. Query strings, fragments and unknown extensions are excluded.
+- T-237, B-260. Decoder errors explain whether the video or audio track failed and suggest a compatible source or alternate audio track.
+- T-236, B-259. OpenVPN waits for a network before retrying and refreshes the retry budget after a stable connection. The menu shows VPN connection status. Android TV can use a compatible file manager or opens encrypted phone transfer when it has no picker.
+
+- T-235, B-258. OpenVPN accepts additional uncompressed packet formats. Connection failures now use the warning colour and explain when the server requested compression.
+
+- T-234, B-257. Optionally remember OpenVPN credentials on this device, connect at launch or retry a dropped OpenVPN session. Each setting starts off.
+
+- T-233, B-256. OpenVPN explains which provider file to choose, handles an empty compression option automatically and identifies common incompatible settings.
+
+- T-232 (B-252 to B-255, test build). Choose OpenVPN or WireGuard inside Settings → General → VPN. Each protocol has one encrypted local profile. Phone transfer uses an encrypted IPVIO file. No kill switch. A real provider and TV still need testing.
+- T-232. Full backups with playlists require a password. Resume history drops stream URLs and looks up episodes when needed. Profile deletion clears additional stores. Drive recording uploads wait for confirmation. Playback diagnostics and retry handling distinguish video failures from audio and network errors.
+
 - Cursor (T-231, B-251, protected area, approved): the round player buttons and the skip pill ("Skip intro", "Next episode") zoom inside their focus node like the rest of the app (T-229), so the remote moves between them by their real size; the look is unchanged. `focus-check.py` has no known open zoom any more.
 - Cursor (integration of T-225 to T-230): deleting the last downloaded episode of a series closes its list without the cursor flashing in the sidebar; in the Downloads tab the Back key now closes an open series on TV as well as on touch (one handler, B-244, replaces the touch-only one of B-238). Focus register entries are B-243 to B-250, tests T67 to T74.
 - Cursor (T-227, B-245): deleting or removing something no longer drops the cursor into the sidebar. "Delete" in Downloads (also the last episode of a series) and in Settings > Profiles, "Remove list" for MDBList lists and "Delete VPN configuration" first move the cursor to the next row (else the previous one, else the nearest button); "Remove from favorites" on the last favourite card and long OK on the last "Continue watching" card move it to the card before. Download and profile rows keep their "Really? OK to confirm" state with their own row. Not device tested.

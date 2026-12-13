@@ -66,7 +66,10 @@ class MainActivity : ComponentActivity() {
         MobilePrefs.applySystemBars(this)   // T-224b: full screen on phone and tablet (no-op on TV)
         // Fresh start (not just a rotated/recreated screen): "Resume last watched at start" may apply again.
         // The process often lives on after quitting; the marker flag therefore stayed set from the first start and nothing was opened any more.
-        if (savedInstanceState == null) General.startupHandled = false
+        if (savedInstanceState == null) {
+            General.startupHandled = false
+            AppVpn.onLaunch(applicationContext)
+        }
         // WorkManager sets up its database on first use: off the main thread, so the first screen is not delayed
         val app = applicationContext
         Thread({ runCatching { Updater.apply(app); DriveAutoBackup.apply(app); PlaylistExpiry.apply(app) } }, "updater-apply").start()
@@ -85,6 +88,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /** T-049a: OK on a sports alert (goal, kick-off) jumps to a channel that shows the game; every other key as usual. */
+    // Android's Activity override is required to intercept TV keys before Compose.
+    // AndroidX restricts its intermediate implementation. Pass all unhandled keys to super.
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         // T-096: background work waits while the viewer presses keys
         if (event.action == android.view.KeyEvent.ACTION_DOWN) Calm.onKey()
@@ -314,8 +320,9 @@ private fun AppContent() {
     val trail = remember { mutableStateListOf<Any>() }
     val detail = top as? Item
     val personTop = top as? PersonRef
-    fun pushTop(x: Any) { top?.let { trail.add(it) }; top = x; (x as? Item)?.let { PlaylistStore.noteOpened(it) } }   // T-108f (F4)
-    fun popTop() { top = trail.removeLastOrNull() }
+    var pendingResume by remember { mutableStateOf<Entry?>(null) }
+    fun pushTop(x: Any) { pendingResume = null; top?.let { trail.add(it) }; top = x; (x as? Item)?.let { PlaylistStore.noteOpened(it) } }   // T-108f (F4)
+    fun popTop() { pendingResume = null; top = trail.removeLastOrNull() }
     var browse by remember { mutableStateOf<BrowseState?>(null) }
     // Stalker portal: load the opened category on demand, stop when leaving
     LaunchedEffect(browse) { browse?.let { StalkerMore.attach(ctx, it) } ?: StalkerMore.detach() }
@@ -373,14 +380,15 @@ private fun AppContent() {
         if (resumeAdd) return@LaunchedEffect
         PlaylistStore.savedUrl(ctx)?.let { u ->
             // T-048b: the plan of this playlist (its own, otherwise the general one)
-            val skip = !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), System.currentTimeMillis(), General.zone())
+            val startedAt = System.currentTimeMillis()
+            val skip = !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), startedAt, General.zone())
             val ok = PlaylistStore.load(ctx, u, false, skip, startup = true)
             // T-172 (#233): a failed download with the stored list on screen must not count as today's refresh
             if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)
             // Other playlists with their own plan that is due: in the background, after the first screens
             delay(StartupLogic.OTHER_PLAYLISTS_DELAY_MS)
             Calm.await()   // T-096
-            runCatching { PlaylistStore.refreshOthersDue(ctx) }
+            runCatching { PlaylistStore.refreshOthersDue(ctx, launchStartedAt = startedAt) }
         }
     }
 
@@ -434,7 +442,7 @@ private fun AppContent() {
     fun start(item: Item, title: String, url: String, startMs: Long = 0L) {
         if (DemoMode.active) return   // sample entries have no stream address
         // #104: the placeholder of a series is no stream (the provider refuses it with 405): never start it
-        if (XtreamLogic.isPlaceholderUrl(url)) {
+        if (url.isBlank() || XtreamLogic.isPlaceholderUrl(url)) {
             Diag.note("Playback not started: the series has no loaded episode")
             AppToast.show(ctx, Lang.tr("Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen."))
             return
@@ -481,6 +489,16 @@ private fun AppContent() {
             }
         }
         playing = PlayReq(title, playUrl, item.id, item.kind == Kind.LIVE, startMs, tmdb, season, ep, alts, note)
+    }
+
+    fun resumeFromHistory(item: Item, entry: Entry) {
+        // A cold series needs the detail page's episode lookup before resolving its current address.
+        if (item.kind == Kind.SERIES && !LazySeries.loaded(item)) {
+            pendingResume = entry
+            return
+        }
+        val (title, url) = WatchStore.target(ctx, item, entry)
+        start(item, title, url, entry.pos)
     }
 
     /** EPG (sidebar/tile): start the last watched channel (otherwise the first) and show the TV guide right away. */
@@ -643,8 +661,7 @@ private fun AppContent() {
                 val e = WatchStore.entries.firstOrNull { it.itemId == last.id }
                 if (e != null) {
                     pushTop(last)
-                    val t = WatchStore.target(ctx, last, e)
-                    start(last, t.first, t.second, e.pos)
+                    resumeFromHistory(last, e)
                 }
             }
         }
@@ -692,8 +709,7 @@ private fun AppContent() {
                     LastFocus.pending = i.id
                     if (i.kind != Kind.LIVE) pushTop(i)
                     // current address from the loaded playlist instead of the stored one (providers change addresses)
-                    val t = WatchStore.target(ctx, i, e)
-                    start(i, t.first, t.second, e.pos)
+                    resumeFromHistory(i, e)
                 },
                 onBrowse = { browse = BrowseState(it) },
                 onCategories = { cats = it },
@@ -749,6 +765,11 @@ private fun AppContent() {
             d != null -> key(d.id) { Box(Modifier.fillMaxSize().screenEnter()) {
                 DetailScreen(
                     d, all, onPlay = { url, t, pos -> start(d, t, url, pos) },
+                    onEpisodesReady = { loaded ->
+                        val entry = pendingResume
+                        pendingResume = null
+                        if (entry?.itemId == loaded.id && top === d && playing == null) resumeFromHistory(loaded, entry)
+                    },
                     onPerson = { pushTop(it) }, onOpenItem = { pushTop(it) }, onBack = { popTop() }
                 )
             } }
@@ -788,8 +809,7 @@ private fun AppContent() {
                 onResume = { e, i ->
                     LastFocus.pending = i.id
                     pushTop(i)
-                    val t = WatchStore.target(ctx, i, e)
-                    start(i, t.first, t.second, e.pos)
+                    resumeFromHistory(i, e)
                 }
             )
             tab == 4 && all.isNotEmpty() -> Box(Modifier.fillMaxSize().screenEnter()) { SearchScreen(
@@ -805,6 +825,7 @@ private fun AppContent() {
             else -> {}
         }
         if (RemoteUi.show) RemoteOverlay(Modifier.align(Alignment.Center))
+        if (RemoteUi.phone) SecureRemotePhoneDialog { RemoteUi.phone = false }
         // T-153: guide channel picker of the channel menu (Live TV and player)
         EpgPickerHost()
         // W-004: not over the player or the add screen, and not at the same time as the update dialog

@@ -50,6 +50,7 @@ object DevicePerf {
 
     /** The app's image loader for the current [profile] (also used at start, see MainActivity). */
     fun imageLoader(c: Context): ImageLoader = ImageLoader.Builder(c)
+        .apply { if (VpnTraffic.enabled) callFactory { Net.base } }
         .memoryCache { MemoryCache.Builder(c).maxSizePercent(Mem.imageCachePercent(profile.imageTier)).build() }
         .allowRgb565(true)
         .bitmapFactoryMaxParallelism(profile.decoders)

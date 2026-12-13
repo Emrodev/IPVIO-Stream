@@ -8,8 +8,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.media3.common.MediaItem
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.inspector.MetadataRetriever
@@ -70,12 +68,9 @@ object MediaProbe {
 
     private suspend fun read(ctx: Context, url: String): MediaProbeLogic.Info {
         // Same HTTP settings and backup servers as the player (PlayerScreen)
-        val http = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(10_000)
-            .setReadTimeoutMs(15_000)
+        val upstream = streamDataSourceFactory(ctx, 10, 15)
         val msf = DefaultMediaSourceFactory(ctx)
-            .setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http)))
+            .setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(upstream))
         val retriever = MetadataRetriever.Builder(ctx, MediaItem.fromUri(url)).setMediaSourceFactory(msf).build()
         try {
             val groups = awaitGroups(retriever)

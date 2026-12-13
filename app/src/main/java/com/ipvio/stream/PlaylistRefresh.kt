@@ -27,9 +27,17 @@ object PlaylistRefresh {
     fun lastFor(c: Context, url: String): Long =
         if (PlaylistRefreshLogic.hasOwnPlan(get(c, url))) prefs(c).getLong("t_" + key(url), 0L) else General.lastRefresh
 
+    /** Additional playlists have separate timestamps even when they inherit the general plan. */
+    fun lastForExtra(c: Context, url: String, fallback: Long): Long =
+        prefs(c).getLong("t_" + key(url), fallback)
+
+    fun markForExtra(c: Context, url: String) {
+        prefs(c).edit().putLong("t_" + key(url), System.currentTimeMillis()).apply()
+    }
+
     fun markFor(c: Context, url: String) {
-        if (PlaylistRefreshLogic.hasOwnPlan(get(c, url))) prefs(c).edit().putLong("t_" + key(url), System.currentTimeMillis()).apply()
-        else General.markRefreshed(c)
+        markForExtra(c, url)
+        if (!PlaylistRefreshLogic.hasOwnPlan(get(c, url))) General.markRefreshed(c)
     }
 
     /** Is any of the lists refreshed by the background job? */

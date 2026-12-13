@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import okhttp3.OkHttpClient
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
 
 /**
@@ -13,6 +14,16 @@ object Net {
         .readTimeout(15, TimeUnit.SECONDS)
         // T-049f: own DNS server (Settings > General); falls back to the system DNS
         .dns(AppDns)
+        .apply {
+            if (VpnTraffic.enabled) {
+                proxy(Proxy.NO_PROXY)
+                socketFactory(VpnTraffic.socketFactory)
+                addInterceptor { chain ->
+                    VpnTraffic.requireNetwork()
+                    chain.proceed(chain.request())
+                }
+            }
+        }
         // Backup servers: if an Xtream server fails, requests go to one of the backup servers entered for it
         .addInterceptor(HostFailover.Interceptor)
         .build()
