@@ -44,6 +44,12 @@
 - Open: device test with the 220k and the 30k list; ANR trace of the home page still wanted; memory pressure (275 of 299 MB heap) is a separate task.
 - Next free: T-233, B-253, TESTING T77.
 
+## UPDATE 2026-12-12 - T-247 UI texts without an English row, and a check (issue #284, branch claude/issue-284-untranslated)
+
+- From `dev` (72576b3). The two labels of the issue already had rows (T-181). New `untranslated-check.py` (+ allow-list) found 35 candidates, 21 need a row: added in `DictT247.kt` (English first; translated into the other languages on 13 Dec 2026), registered in `Lang.kt`. 14 allow-listed (proper names, character lists, code strings). Register B-265, TESTING T76, CHANGELOG, task file `docs/tasks/T-247-untranslated-texts.md` (findings table).
+- Checks: `DictT247Test` 5/5 (kotlinc 2.0.21); check script 0 findings; behaviour-check 705 markers, 0 missing; protected-check no change; ui-check 0 over baseline; english-check clean. Not run: Gradle, device.
+- Q1 to Q3 done on 13 Dec 2026 (maintainer: logs English too): Stalker notes and resume log lines English at the source, rows for the portal error with a reason and for the subtitle error. Translations into the 14 other languages added on 13 Dec 2026 (`DictT247Test` 7/7; not checked by native speakers). Open: CI step for the check (needs approval); device test of B-265.
+
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 
 - Maintainer approved the protected-area change (player). `PRoundButton` and `PSkipPill` in `PlayerControls.kt` use `focusZoom` instead of a `graphicsLayer` zoom before `clickable`; `PlayerScreen.kt` untouched. `focus-check.py` lost its two `KNOWN_OPEN` entries.
