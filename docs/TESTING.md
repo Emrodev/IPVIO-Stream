@@ -22,7 +22,7 @@ Automatic checks:
 | # | Check | Status |
 |---|---|---|
 | T1 | All unit tests pass (`testDebugUnitTest`). 358 `@Test` in 46 files | exists; runs in `build.yml` and `release.yml` |
-| T2 | Lint without new errors against a baseline (2026-11-11: 9 errors, 203 warnings) | lint report runs in `release.yml`, not blocking; baseline file open |
+| T2 | Lint without new errors against a baseline (`app/lint-baseline.xml`, 436 existing findings) | `lintDebug` blocks in `build.yml` (pull requests) and `release.yml` on new errors (T-251) |
 | T3 | Signed release build and signature check (`apksigner verify`) | in `release.yml` |
 | T4 | `versionName` gives the release tag; an existing tag stops the release | tag check in place; check that `versionCode` increases: open |
 | T5 | Dictionary consistency (`DictConsistencyTest`) | exists; extend when languages are added (pt-BR and zh are in open PRs) |
