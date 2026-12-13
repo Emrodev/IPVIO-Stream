@@ -46,6 +46,8 @@ Andere Datei auswählen¦Choose another file
 VPN verbunden¦VPN connected
 Verbinde …¦Connecting …
 VPN aus¦VPN off
+Die Tonspur kann nicht dekodiert werden. Wenn möglich, wähle eine andere Tonspur.¦The audio track could not be decoded. Try a different audio track if one is available.
+Der Videodecoder konnte diesen Stream nicht abspielen. Versuche eine niedrigere Auflösung oder eine H.264-Quelle, falls verfügbar.¦The video decoder could not play this stream. Try a lower resolution or an H.264 source if one is available.
 VPN trennen¦Disconnect VPN
 VPN verbinden¦Connect VPN
 VPN-Konfiguration löschen¦Delete VPN configuration

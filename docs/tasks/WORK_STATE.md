@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-264 playback diagnosis
+
+- Isolated [T-264](T-264-playback-diagnosis.md) from draft PR #366 on current `dev`. The VPN transport and browser routes are outside this task. Player logic JVM tests: 22 passed locally, zero failures. Behaviour check: 760 markers, none missing. Fresh device run pending.
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.
