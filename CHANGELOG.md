@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone pairing (T-268): six digit codes, cross-site request rejection, and bounded simultaneous connections. API-key, EPG, and playlist upload routes remain available.
 - Stalker live channels (T-259, B-267, #309): a live stream on the host of a Stalker portal now gets the box's MAC cookie, as the portal's own requests do. Before, the player sent only the User-Agent and some portals answered HTTP 401. Streams on other hosts never get the cookie. Not device tested.
 - End time on the picture (T-258, B-201): the "Ends at" text in front of the end time on the picture can be switched off under "End time on screen" (new row "End time: text"). Off shows only the time, e.g. 21:45. On by default, so nothing changes for existing users. The end-time texts on the picture, in the control bar and in the settings are now translated into all app languages (they showed German before in some languages). Not device tested
 - Categories, Movies and Series (T-260, B-268): a long OK on a title in the category grid opens a preview over the grid: poster, year, runtime, genres, ratings, description, trailer after 2 seconds, and the buttons of the detail page (Play, Trailer, Favourite, My list, Watched for movies, Extern for movies, Details). Play starts the title at its resume point, or from the first episode of a series. Back closes it. Series "Watched" opens the detail page for the season or series choice. Not device tested.

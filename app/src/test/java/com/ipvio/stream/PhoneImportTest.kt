@@ -19,8 +19,30 @@ class PhoneImportTest {
         assertNull(PhoneImportLogic.toInput(emptyMap()))
     }
 
-    @Test fun codeHatVierStellen() {
-        repeat(50) { assertEquals(4, PhoneImportLogic.newCode(java.util.Random(it.toLong())).length) }
+    @Test fun pairingCodeHasSixDigits() {
+        repeat(50) { assertEquals(6, PhoneImportLogic.newCode(java.util.Random(it.toLong())).length) }
+    }
+
+    @Test fun crossOriginBrowserRequestsAreRejected() {
+        val code = mapOf("code" to "123456")
+        assertTrue(PhoneImportLogic.crossOrigin("POST", "/keys", emptyMap(), "tv.local:8765", "https://evil.example", null))
+        assertTrue(PhoneImportLogic.crossOrigin("GET", "/api/search", code, "tv.local:8765", null, "same-site"))
+        assertFalse(PhoneImportLogic.crossOrigin("POST", "/keys", emptyMap(), "tv.local:8765", "http://tv.local:8765", "same-origin"))
+        assertFalse(PhoneImportLogic.crossOrigin("GET", "/keys", emptyMap(), "tv.local:8765", null, null))
+    }
+
+    @Test fun protectedPhoneRoutesRemainAvailable() {
+        val pi = PhoneImport { }
+        pi.onKeys = { }
+        pi.onEpg = { }
+        pi.saveUpload = { _, _ -> null }
+        pi.uploadDir = java.io.File(System.getProperty("java.io.tmpdir") ?: ".")
+        assertTrue(pi.start())
+        try {
+            assertTrue(rawRequest(pi.port, "GET /keys", ByteArray(0)).startsWith("HTTP/1.1 200"))
+            assertTrue(rawRequest(pi.port, "POST /epg", "code=${pi.code}&epg=https%3A%2F%2Fguide.example".toByteArray()).startsWith("HTTP/1.1 200"))
+            assertTrue(rawRequest(pi.port, "POST /upload?code=wrong", ByteArray(0)).startsWith("HTTP/1.1 403"))
+        } finally { pi.stop() }
     }
 
     private fun post(port: Int, body: String): String {

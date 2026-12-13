@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-268 phone pairing hardening
+
+- Split phone pairing hardening from draft #366 while retaining `/keys`, `/epg`, and `/upload`. All 19 `PhoneImportTest` cases passed. Device phone pairing remains open.
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.

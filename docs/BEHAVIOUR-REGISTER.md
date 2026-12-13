@@ -1,5 +1,15 @@
 # Behaviour register
 
+### B-280 Phone pairing keeps existing setup routes (T-268)
+
+- Expected: phone pages use a six digit pairing code, reject cross-site requests, and retain API key, EPG, and playlist file entry.
+- Marker: `fun crossOrigin(` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `"GET /keys"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `"POST /epg"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `"POST /upload"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps: open each phone setup screen, enter the displayed six digit code, add API keys and an EPG URL, and upload an M3U file. A wrong code must fail and a foreign web page must not submit an action.
+- Status: 19 JVM phone-server tests passed; not device tested.
+
 This file lists user-visible behaviours that must not disappear when code changes. It is the record the maintainer asked for after a
 Left-key regression (25 Nov 2026): a change to one screen silently broke a behaviour that had worked before.
 
