@@ -30,6 +30,11 @@ class Media3ContractTest {
         assertEquals(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK, LiveCopyLogic.TRANSITION_SEEK)
     }
 
+    /** T-268: the unset time mirrored in TsSpliceLogic. */
+    @Test fun tsSpliceConstants_matchMedia3() {
+        assertEquals(C.TIME_UNSET, TsSpliceLogic.UNSET)
+    }
+
     /** MIME types and color constants mirrored in MediaProbeLogic (T-033). */
     @Test fun mediaProbeConstants_matchMedia3() {
         assertEquals(MimeTypes.VIDEO_H264, MediaProbeLogic.VIDEO_H264)

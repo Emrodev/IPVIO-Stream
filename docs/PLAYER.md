@@ -71,6 +71,17 @@ certificate mismatches).
   up to 5 s apart, while the old buffer plays); when they fail the normal error path (above) reconnects at the live edge.
   Code that reads the playlist: `currentMediaItem` and `mediaItemCount` are used only in the screen's start check (same address on
   the copy) and in `BackgroundReleaseLogic`; nothing uses the item index.
+- Continuous TS times (T-268, `TsSpliceExtractor.kt`, maths in `TsSpliceLogic.kt`): the player's `DefaultMediaSourceFactory` gets
+  `TsSpliceExtractor.Factory(CuelessMkvExtractor.Factory(), tsSplice)`, which wraps only Media3's `TsExtractor` (progressive streams;
+  HLS builds its own TS reader and is not touched). The wrapper passes the bytes through untouched and moves only the sample times of
+  audio and video (text and metadata follow the offset) through a `TsSpliceLogic.Timeline`: a time more than 1.5 s (video) or 1 s (audio)
+  back from the track's last sample, or more than 5 s ahead of the newest sample of any track, is a jump; it is moved to continue right
+  after the newest sample, with one shared offset for all tracks. It is active only when `TsSpliceSwitch.on` (the screen sets it
+  with `cur.live && cur.archive == null` next to `OnDemandLoadControl.setOnDemand`) and the connection has no length. `seek()` of the
+  extractor (a restarted load) resets the time base; a reload on a clock below 0 starts at 0. State lives in the extractor, which
+  Media3 creates per connection, so the queued copy (T-267) never shares it. Not done: the reference's packet filter that follows a
+  new program (other PIDs or codec) and `TsResend` (drops seconds a server resends after a reconnect): with the item model each
+  connection is its own item, and a drop would need state across items and a byte filter in front of every live stream (TECH-DEBT row 23).
 - Stutter (rebuffering in the middle of playback, `StallLogic`): too many raise the automatic buffer for the next start.
   Movies and episodes switch to another source when "Switch source on trouble" is on; live channels switch to another
   quality only when "Live TV: other quality on stutter" is on too (`PlaybackTuningLogic.mayFallback`), otherwise they keep
