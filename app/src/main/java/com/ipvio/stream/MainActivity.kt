@@ -11,6 +11,10 @@ import androidx.compose.foundation.background
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -303,6 +307,39 @@ private suspend fun awaitListIdle() {
 
 private val SE_RE = Regex("""S(\d+)E(\d+)""")
 
+/** T-263: live channels of a list, computed once per list object (the list is a new object after every change). */
+private val liveMemo = IdentityMemo<List<Item>, List<Item>> { l -> l.filter { it.kind == Kind.LIVE } }
+private fun liveOf(all: List<Item>): List<Item> = liveMemo.get(all)
+/** The live channels of the list shown now. For click handlers and effect bodies, not for composition (it reads the list). */
+private fun liveNow(): List<Item> = liveOf(PlaylistStore.channels)
+
+/**
+ * T-263: runs [block] with the shown channel list and again, cancelling the earlier run, whenever the list changes (or [key]
+ * changes). Replaces `LaunchedEffect(list)` for the root: the list is read inside a snapshot flow, not while composing, so a
+ * list change no longer recomposes the root and everything below it. Lists are compared with `==` like the effect key was.
+ */
+@Composable
+private fun LaunchedOnList(key: Any? = null, block: suspend CoroutineScope.(List<Item>) -> Unit) {
+    val current by rememberUpdatedState(block)
+    LaunchedEffect(key) {
+        snapshotFlow { PlaylistStore.channels }.distinctUntilChanged().collectLatest { list -> coroutineScope { current(this, list) } }
+    }
+}
+
+/**
+ * T-263: reads the channel list in its own scope. A list change recomposes only [content], not the caller. [content] gets
+ * the list and its live channels (the same object for the same list).
+ */
+@Composable
+private fun WithChannels(content: @Composable (all: List<Item>, live: List<Item>) -> Unit) {
+    val all = PlaylistStore.channels
+    content(all, liveOf(all))
+}
+
+/** T-263: the screen stays awake while a playlist loads; `loading` is read here, so its changes do not recompose the root. */
+@Composable
+private fun PlaylistKeepAwake() = KeepScreenOn("playlist", PlaylistStore.loading)
+
 /**
  * T-069b: like a Box around [content]; with [hidden] the content stays composed (state, rows, images) but is neither
  * measured, placed nor drawn. Not placed content gets no focus by D-pad and no touch, the same way Compose treats list
@@ -370,11 +407,11 @@ private fun AppContent() {
     LaunchedEffect(Unit) { runCatching { MetaRepo.loadIndex(ctx.applicationContext) } }
     // T-056: the search index is built in the background as soon as the list is there (and again after every list change),
     // so opening the search does not wait for it. Same list object as the search screen uses, so the cache is hit.
-    val searchList = PlaylistStore.channels
-    LaunchedEffect(searchList) {
+    // T-263: the list is not read while composing (that recomposed the whole tree on every list change): the effect follows list changes.
+    LaunchedOnList { searchList ->
         // T-070: "Weak device" builds the index only when the search opens (saves memory); low memory in "Automatic": later
         val perf = DevicePerf.profile
-        if (perf.searchOnDemand) return@LaunchedEffect
+        if (perf.searchOnDemand) return@LaunchedOnList
         delay(perf.searchDelayMs)   // T-069: the home rows and the first scrolling get the CPU first
         awaitListIdle()   // T-093: a running refresh brings a new list (and a new index) anyway
         Calm.await()   // T-096: not while the viewer presses keys
@@ -382,7 +419,9 @@ private fun AppContent() {
     }
     // T-031: Trakt history and watchlist into the app once the playlist is there (at most every 6 hours, needs a sign-in).
     // Waits 12 s (T-096, before 8 s) and a calm moment, so the first screens and the playlist refresh get the CPU and the network first.
-    val traktReady = searchList.isNotEmpty() && !PlaylistStore.loading
+    // T-263: a derived flag, so the root recomposes only when it flips (not on every list change)
+    val traktReady by remember { derivedStateOf { PlaylistStore.channels.isNotEmpty() && !PlaylistStore.loading } }
+    val hasChannels by remember { derivedStateOf { PlaylistStore.channels.isNotEmpty() } }
     LaunchedEffect(traktReady) {
         if (traktReady) {
             kotlinx.coroutines.delay(StartupLogic.TRAKT_DELAY_MS); Calm.await(); runCatching { TraktSync.autoSync(ctx) }
@@ -433,30 +472,30 @@ private fun AppContent() {
         wasAdding = adding
     }
 
-    val all = PlaylistStore.channels
-    val liveAll = remember(all) { all.filter { it.kind == Kind.LIVE } }
-    SideEffect { SportAlerts.liveChannels = liveAll }
+    // T-263: no root-level read of the channel list. Effects below follow list changes (LaunchedOnList), click handlers read
+    // the list when they run, and screens that need it as a parameter read it in their own scope (WithChannels).
+    LaunchedOnList { all -> SportAlerts.liveChannels = liveOf(all) }
     // Do not fall into the screensaver while downloading and parsing the playlist
-    KeepScreenOn("playlist", PlaylistStore.loading)
+    PlaylistKeepAwake()
     // Genre detection in the background; restarts cleanly with every new list (reload, language filter, parental control)
     // T-070: 30 s instead of 8 s on weak devices and with little memory (DevicePerfLogic)
     // T-093: not while a playlist load is running (its new list would restart the detection anyway)
     // T-096: and only in a moment without keys (the detection itself also pauses while keys are pressed)
-    LaunchedEffect(all) { kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); Calm.await(); if (!DemoMode.active) Classifier.restart(ctx, all) }
+    LaunchedOnList { all -> kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); Calm.await(); if (!DemoMode.active) Classifier.restart(ctx, all) }
     // T-099: language versions of every title (detail page and language filter reach the versions that lists leave out)
-    LaunchedEffect(all) { if (all.isNotEmpty()) withContext(BgWork.io) { runCatching { LangVersions.build(all) } } }
+    LaunchedOnList { all -> if (all.isNotEmpty()) withContext(BgWork.io) { runCatching { LangVersions.build(all) } } }
     // Private categories (T-028): ids of their titles, so history and resume can skip them
-    LaunchedEffect(all) { PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
+    LaunchedOnList { all -> PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
     // T-069: lists kept for the next screen visit belong to one playlist; a new list must not keep the old titles in memory.
     // T-069c: then the movie source index for Play is built for the new list in the background.
-    LaunchedEffect(all) {
+    LaunchedOnList { all ->
         ScreenCaches.clear()
-        if (all.isEmpty()) return@LaunchedEffect
+        if (all.isEmpty()) return@LaunchedOnList
         delay(StartupLogic.SOURCES_INDEX_DELAY_MS)
         awaitListIdle()   // T-093
         Calm.await()   // T-096
         // Assigned only if this list is still the current one (a list change cancels the effect, and the result is dropped)
-        val idx = withContext(BgWork.io) { runCatching { Sources.buildIndex(all) }.getOrNull() } ?: return@LaunchedEffect
+        val idx = withContext(BgWork.io) { runCatching { Sources.buildIndex(all) }.getOrNull() } ?: return@LaunchedOnList
         Sources.use(idx)
     }
 
@@ -482,7 +521,7 @@ private fun AppContent() {
             // Same movie in other qualities (own entries of the provider): choose to suit the device, the rest as fallbacks
             // T-099: the labels are built from the same list as on the detail page (with the other languages), but the
             // automatic choice and the fallbacks stay in the language of the chosen source: never another language by itself
-            val variants = Sources.asVariants(Sources.withLanguages(item, all))
+            val variants = Sources.asVariants(Sources.withLanguages(item, PlaylistStore.channels))
             val lang = variants.firstOrNull { it.url == url }?.lang ?: item.lang
             val sameLang = variants.filter { it.lang == lang }
             if (sameLang.size > 1) {
@@ -514,6 +553,7 @@ private fun AppContent() {
 
     /** EPG (sidebar/tile): start the last watched channel (otherwise the first) and show the TV guide right away. */
     fun openEpg() {
+        val liveAll = liveNow()
         val ch = History.ids.firstNotNullOfOrNull { id -> liveAll.firstOrNull { it.id == id } } ?: liveAll.firstOrNull() ?: return
         AppNav.focusTab = -1
         ZapContext.list = liveAll; ZapContext.key = "ALL"
@@ -550,18 +590,18 @@ private fun AppContent() {
     }
 
     // Reminder notification tapped: open the channel as soon as the list is loaded
-    LaunchedEffect(AppNav.openChannel, liveAll) {
-        val id = AppNav.openChannel ?: return@LaunchedEffect
-        val ch = liveAll.firstOrNull { it.id == id } ?: return@LaunchedEffect
+    LaunchedOnList(AppNav.openChannel) { all ->
+        val id = AppNav.openChannel ?: return@LaunchedOnList
+        val ch = liveOf(all).firstOrNull { it.id == id } ?: return@LaunchedOnList
         AppNav.openChannel = null
         General.startupHandled = true
         top = null; browse = null; cats = null; adding = false
         start(ch, ch.title, ch.url)
     }
     // Phone search: title the phone wants to start (movie, episode, channel), as soon as the playlist is loaded
-    LaunchedEffect(RemoteHub.playReq, all) {
-        val r = RemoteHub.playReq ?: return@LaunchedEffect
-        val it = all.firstOrNull { x -> x.id == r.id } ?: return@LaunchedEffect
+    LaunchedOnList(RemoteHub.playReq) { all ->
+        val r = RemoteHub.playReq ?: return@LaunchedOnList
+        val it = all.firstOrNull { x -> x.id == r.id } ?: return@LaunchedOnList
         RemoteHub.playReq = null
         RemoteUi.show = false
         General.startupHandled = true
@@ -584,10 +624,11 @@ private fun AppContent() {
         }
     }
     // T-160: area or shortcut from the phone remote or a colour key (RemoteNav.run)
-    LaunchedEffect(RemoteNav.request, all) {
-        val b = RemoteNav.request ?: return@LaunchedEffect
+    LaunchedOnList(RemoteNav.request) { all ->
+        val b = RemoteNav.request ?: return@LaunchedOnList
         val a = b.action
-        if (all.isEmpty()) return@LaunchedEffect
+        if (all.isEmpty()) return@LaunchedOnList
+        val liveAll = liveOf(all)
         RemoteNav.request = null
         RemoteUi.show = false
         General.startupHandled = true
@@ -626,7 +667,7 @@ private fun AppContent() {
             }
             // One category: Live TV selects it in the category column; movies and series open it like a pick on the categories page
             ColourKeyLogic.Action.CATEGORY -> {
-                val (k, name) = ColourKeyLogic.category(b) ?: return@LaunchedEffect
+                val (k, name) = ColourKeyLogic.category(b) ?: return@LaunchedOnList
                 val t = ColourKeyLogic.tabOfKind(k)
                 if (k == "l") { leave(); goTab(t); AppNav.liveSel = name }
                 else {
@@ -657,7 +698,8 @@ private fun AppContent() {
 
     // Settings "Play last channel / last movie or series at start" (once per app start).
     // What counts is what ran last: a channel or a movie / series.
-    LaunchedEffect(all.isNotEmpty()) {
+    LaunchedEffect(hasChannels) {
+        val all = PlaylistStore.channels   // T-263: read when the effect runs, not while composing
         if (all.isNotEmpty() && !General.startupHandled) {
             General.startupHandled = true
             val lastId = History.ids.firstOrNull()
@@ -697,14 +739,14 @@ private fun AppContent() {
             b != null -> "Browse"
             c != null -> "Categories"
             adding -> "Add playlist"
-            tab == 4 && all.isNotEmpty() -> "Search"
+            tab == 4 && hasChannels -> "Search"
             tab == MenuLogic.DOWNLOADS -> "Downloads"
             else -> "Tab $tab"
         }
         ScreenTimer(shownName)
         // T-069b: the home screen is drawn first and stays composed, hidden and not laid out, under a detail or person page
         // opened from it, so Back shows it at once (rows, scroll positions, images). Every other screen replaces it as before.
-        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding, Boomer.enabled, tab == 4 && all.isNotEmpty(), tab == MenuLogic.DOWNLOADS)
+        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding, Boomer.enabled, tab == 4 && hasChannels, tab == MenuLogic.DOWNLOADS)
         val pageOnTop = personTop != null || d != null
         // Checked when a page opens and again when Android reports low memory (then the hidden home screen is let go)
         val heapTight = remember(top, Mem.trimTick) { Mem.heapTight(HomeKeepLogic.HEAP_LIMIT) }
@@ -731,7 +773,7 @@ private fun AppContent() {
             ) }
         }
         when {
-            p != null -> {
+            p != null -> WithChannels { all, liveAll ->
                 // T-096: remembered. Before, every recomposition of this screen went through all channels and handed the
                 // player a new list object, so the whole player screen was recomposed with it.
                 val ctxList = ZapContext.list
@@ -774,20 +816,20 @@ private fun AppContent() {
                 }
             }
             // Round 17: every screen fades in softly (screenEnter); the player deliberately without an effect
-            personTop != null -> key(personTop.id) { Box(Modifier.fillMaxSize().screenEnter()) { PersonScreen(personTop, all, onOpen = { pushTop(it) }, onBack = { popTop() }) } }
-            d != null -> key(d.id) { Box(Modifier.fillMaxSize().screenEnter()) {
+            personTop != null -> key(personTop.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ -> PersonScreen(personTop, all, onOpen = { pushTop(it) }, onBack = { popTop() }) } } }
+            d != null -> key(d.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ ->
                 DetailScreen(
                     d, all, onPlay = { url, t, pos -> start(d, t, url, pos) },
                     onPerson = { pushTop(it) }, onOpenItem = { pushTop(it) }, onBack = { popTop() }
                 )
-            } }
-            b != null -> Box(Modifier.fillMaxSize().screenEnter()) { BrowseScreen(
+            } } }
+            b != null -> Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ -> BrowseScreen(
                 b, gridState, tab, onOpen = open,
                 onBack = { browse = null },
                 onGoTab = { if (it != MenuLogic.EPG) { browse = null; cats = null }; goTab(it) },
                 // Started from the cinema view: put the title's detail page underneath so "Back" lands there (not in the cinema view again)
                 all = all, onPlay = { i, t, url, pos -> if (i.kind != Kind.LIVE) pushTop(i); start(i, t, url, pos) }, onPerson = { pushTop(it) }
-            ) }
+            ) } }
             c != null -> Box(Modifier.fillMaxSize().screenEnter()) { CategoriesScreen(
                 c, tab,
                 onPick = { name, list, sort, genre ->
@@ -805,7 +847,7 @@ private fun AppContent() {
             ) }
             adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { adding = false } }
             // Boomer mode: very simple home screen with big channel tiles instead of the normal UI
-            Boomer.enabled -> BoomerHome(
+            Boomer.enabled -> WithChannels { all, _ -> BoomerHome(
                 all, PlaylistStore.loading,
                 onPlay = { ch, list ->
                     ZapContext.list = list; ZapContext.key = null
@@ -822,8 +864,8 @@ private fun AppContent() {
                     val t = WatchStore.target(ctx, i, e)
                     start(i, t.first, t.second, e.pos)
                 }
-            )
-            tab == 4 && all.isNotEmpty() -> Box(Modifier.fillMaxSize().screenEnter()) { SearchScreen(
+            ) }
+            tab == 4 && hasChannels -> Box(Modifier.fillMaxSize().screenEnter()) { SearchScreen(
                 tab = tab, state = states[4],
                 onOpen = open,
                 onBrowse = { browse = BrowseState(it) },
@@ -851,7 +893,7 @@ private fun AppContent() {
         remindNow?.let { r ->
             ReminderCard(r, Modifier.align(Alignment.TopCenter).padding(top = 24.dp), onClose = { remindNow = null }) {
                 remindNow = null
-                val ch = liveAll.firstOrNull { it.id == r.chId }
+                val ch = liveNow().firstOrNull { it.id == r.chId }
                 if (ch != null) { top = null; browse = null; cats = null; start(ch, ch.title, ch.url) }
             }
         }

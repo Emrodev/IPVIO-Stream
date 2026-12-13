@@ -113,6 +113,8 @@ Not checked: library freshness and known vulnerabilities (OSV-Scanner has not be
 4. A due playlist refresh starts 4 s after the list is shown and runs at background priority (`BgWork.io`). The genre detection, the search index and the movie source index wait until that load has finished (at most 2 minutes, `BgWorkLogic`), so they run once on the new list.
 5. The genre detection (`Classifier` in `Store.kt`, only with a TMDB key) works on titles that are new or still without a country, one step per title: the search (`MetaRepo.basic`) and the country details (`MetaRepo.fillCountry`) together (T-233). A title whose search finds no match is stored as "not found". An unchanged list sends no TMDB request. Each pass writes its counts to Settings > Diagnostics and to the log (tag `IPVIO-META`).
 
+**Playlist change and the root screen** (T-263): `AppContent` does not read `PlaylistStore.channels` or `PlaylistStore.loading` while composing. Background jobs that follow the list run in `LaunchedOnList` (a snapshot flow over `PlaylistStore.channels`, cancelled and restarted on a new list); screens that take the list as a parameter (player, detail, person, browse, Boomer) get it from `WithChannels`, which reads it in its own scope; the screen-awake flag is read in `PlaylistKeepAwake`. `RootListLogic.kt` holds `IdentityMemo` (the live channels, computed once per list object). The list is still read where it is shown (`HomeScreen`).
+
 TODO: playback start, playlist refresh by the user, phone import.
 
 ## 7. Deployment view
