@@ -1,3 +1,18 @@
+## UPDATE 2026-12-13 (4) - CI tasks T-248 to T-257 implemented where possible (branch claude/focused-brahmagupta-mifi73)
+
+- Done in code: T-257 fast test build removed (`app/build.gradle.kts`, `build.yml`, CHANGELOG). T-249 `pr-checks.yml` job `rule-checks` (behaviour and protected identifiers block, German-word check reports). T-250 release notes gate in `release.yml`. T-252 mobsfscan report job (pinned semgrep 1.172.0, mobsfscan 1.2.0, not blocking). T-256 `.github/dependabot.yml` (`build.yml` was already SHA-pinned).
+- Not done: T-248 (no branch protection on `dev` or `main`, confirmed via API; needs your go, required checks `Build APK / build` and `PR checks / rule-checks`), T-251 (lint baseline needs Gradle), T-253 (no lock file, decision needed), T-254 (Gradle plugins cannot be compiled here), T-255 (gitleaks action SHA not verifiable from this session).
+- Checks run locally: behaviour-check 732 markers, 0 missing; protected-check no change; check-release-notes 1.5.7 OK (293 of 300 characters); all workflow YAML parses; Gradle brace balance OK. Not run: Gradle build, unit tests, GitHub Actions runs.
+- Finding (not fixed, outside these tasks): German term "Handy-Suche" in `Sidebar.kt` (`MENU_LABELS`), reported by english-check.
+- Next free task ID: T-258.
+
+## UPDATE 2026-12-13 (3) - CI review: planned tasks T-248 to T-257 (no code change)
+
+- Done: review of the three workflows (`build.yml`, `pr-checks.yml`, `release.yml`). Ten planned task files created in `docs/tasks/`, one per proposed check or decision. Nothing implemented, no workflow changed: each needs maintainer approval (CLAUDE.md section 6).
+- Tasks: T-248 required checks on `dev` and `main` (repository setting), T-249 behaviour and language scripts in PR checks, T-250 release-notes gate, T-251 lint baseline, T-252 mobsfscan, T-253 OSV-Scanner, T-254 ktlint and detekt, T-255 gitleaks, T-256 Dependabot and SHA pins in `build.yml`, T-257 decision on when the fast test APK is built.
+- Fast test APK: still in use (device load-time measurement, T-135; `LoadProfile.kt` turns on for `fasttest`; T-233 device test 11 Dec 2026). Not removed. Recommended option B in T-257: build only on manual start and on `dev`.
+- Checks: none run (no Gradle, no CI run). Branch protection on `dev` and `main` is **unverified**.
+- Next free task ID: T-258.
 ## UPDATE 2026-12-13 - T-244 trailer button always asks (issue #339), branch `claude/issue-339-trailer-choice`
 
 - Done: maintainer decision option A (the Trailer button always asks; "Play trailers automatically" controls only the header preview). Based on `dev`. Files: `DetailTouchLogic.kt`, `DetailScreen.kt`, `DetailTouchLogicTest.kt`, `BEHAVIOUR-REGISTER.md` (B-233 updated, B-262 new), `TESTING.md` (T81), `CHANGELOG.md`, `docs/tasks/T-244-trailer-button-always-asks.md`.
