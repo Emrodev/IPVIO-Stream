@@ -127,7 +127,7 @@ internal object BrowseDb {
                 val pref = LangVersions.pref().mapNotNull { cat.langIds[it] }
                 val prefLids = (listOfNotNull(langId) + pref).toIntArray()
                 val datedBelow = (CatalogLogic.rankBase(db.kind, cat.count(Kind.MOVIE)) + cat.counts.dated(db.kind)).toInt()
-                ids = BrowseDbLogic.select(rows, db.kind == Kind.MOVIE, prefLids, order, datedBelow)
+                ids = BrowseDbLogic.select(rows, db.kind == Kind.MOVIE, prefLids, order, datedBelow, categoryOnly = grp != null)
                 if (dbMode && langId != null) ids = BrowseDbLogic.onlyLang(rows, ids, langId)
             }
             // E14: filters and TMDB sorts in one pass over the cards (database mode only)
@@ -320,7 +320,7 @@ internal object CatCounts {
         val g = cat.category(kind, name) ?: return null
         val rows = BrowseDbLogic.withoutLids(cat.browseIds(kind, g.id), cat.lidsOf(cat.hiddenLangs(PlaylistStore.hiddenNow)))
         val prefLids = LangVersions.pref().mapNotNull { cat.langIds[it] }.toIntArray()
-        val ids = BrowseDbLogic.select(rows, kind == Kind.MOVIE, prefLids, BrowseDbLogic.Order.PROVIDER, 0)
+        val ids = BrowseDbLogic.select(rows, kind == Kind.MOVIE, prefLids, BrowseDbLogic.Order.PROVIDER, 0, categoryOnly = true)
         val shown = PlaylistStore.shownFilter()
         val out = ArrayList<Item>(n)
         var end = ids.size
