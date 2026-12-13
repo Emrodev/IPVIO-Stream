@@ -1,9 +1,14 @@
-## UPDATE 2026-12-13 - T-240 trailer button always asks (issue #339), branch `claude/issue-339-trailer-choice`
+## UPDATE 2026-12-13 - T-244 trailer button always asks (issue #339), branch `claude/issue-339-trailer-choice`
 
-- Done: maintainer decision option A (the Trailer button always asks; "Play trailers automatically" controls only the header preview). Based on `dev`. Files: `DetailTouchLogic.kt`, `DetailScreen.kt`, `DetailTouchLogicTest.kt`, `BEHAVIOUR-REGISTER.md` (B-233 updated, B-258 new), `TESTING.md` (T81), `CHANGELOG.md`, `docs/tasks/T-240-trailer-button-always-asks.md`.
-- Checks: JVM test `DetailTouchLogicTest` 6/6 with local kotlinc 2.0.21 and JUnit 4.13.2. Not run: Gradle, device. Behaviour check: see the T-240 task file.
-- Open: device test of B-258 (TV and Fire TV: menu fits, focus, Back). No pull request yet.
-- Next free: T-241, B-259, TESTING T82. (The "Next free" line below is stale: T-238, B-256 and T79 were taken by the subtitle-language work, and T-239 by the frame-rate work.)
+- Done: maintainer decision option A (the Trailer button always asks; "Play trailers automatically" controls only the header preview). Based on `dev`. Files: `DetailTouchLogic.kt`, `DetailScreen.kt`, `DetailTouchLogicTest.kt`, `BEHAVIOUR-REGISTER.md` (B-233 updated, B-262 new), `TESTING.md` (T81), `CHANGELOG.md`, `docs/tasks/T-244-trailer-button-always-asks.md`.
+- Checks: JVM test `DetailTouchLogicTest` 6/6 with local kotlinc 2.0.21 and JUnit 4.13.2. Not run: Gradle, device. Behaviour check: see the T-244 task file.
+- Open: device test of B-262 (TV and Fire TV: menu fits, focus, Back). No pull request yet.
+## UPDATE 2026-12-13 (2) - T-240 implemented (branch claude/t-240-mdblist-row, from dev)
+
+- MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page, text only, no logos (B-258, TESTING T81, CHANGELOG, DESIGN 4.2). B-207 marker moved. Task file `docs/tasks/T-240-mdblist-logos.md`.
+- Checks: `MdbListLogicTest` 28/28 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 729 markers, 0 missing; english-check, ui-check, protected-check clean. Not run: Gradle, device.
+- Open: device check of B-258 (narrow phone, row length). No wrap yet.
+- Next free: T-241, B-259, TESTING T82.
 
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
 

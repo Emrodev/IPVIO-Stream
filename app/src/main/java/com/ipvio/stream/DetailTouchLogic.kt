@@ -12,7 +12,7 @@ object DetailTouchLogic {
     fun autoTrailer(touch: Boolean): Boolean = !touch
 
     /**
-     * T-240 (#339): the "Trailer" button always asks first ("Play in app" or "Open with YouTube"), on TV too. The automatic trailer
+     * T-244 (#339): the "Trailer" button always asks first ("Play in app" or "Open with YouTube"), on TV too. The automatic trailer
      * setting only controls the preview behind the header, so it no longer changes the button.
      */
     fun trailerButtonAsks(): Boolean = true

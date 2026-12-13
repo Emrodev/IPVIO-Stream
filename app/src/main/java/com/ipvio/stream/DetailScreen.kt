@@ -520,9 +520,9 @@ private fun DetailScreenFull(
                         }
                         if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (!trailerVisible) HeroMetaLine(item, meta, dots = false)
-                        // T-211 (B-207): extra ratings from MDBList (only with a key; nothing on failure)
-                        if (!trailerVisible && showActions && item.kind != Kind.LIVE) MdbListLine(meta)
+                        // T-240 (issue #338): MDBList ratings join the IMDb and Rotten Tomatoes row (T-211 phase A, B-207)
+                        val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE && !trailerVisible))
+                        if (!trailerVisible) HeroMetaLine(item, meta, dots = false, mdb = mdbChips)
                         // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
                         if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
                         // Movie started: small progress bar with remaining time
@@ -601,7 +601,7 @@ private fun DetailScreenFull(
                                 HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh) { Library.toggleFav(ctx, item.id) }
                                 if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
                                 HeroButton("Trailer", AIcon.Play, false, Modifier, bh) {
-                                    // T-240 (#339): the button always asks; the automatic trailer setting only controls the header preview
+                                    // T-244 (#339): the button always asks; the automatic trailer setting only controls the header preview
                                     if (DetailTouchLogic.trailerButtonAsks()) trailerMenu = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
                                 if (trailerMenu) OptionPopup(listOf("In der App abspielen", "Mit YouTube öffnen"), -1, { trailerMenu = false }) { i ->
@@ -1024,19 +1024,20 @@ private fun advanceResume(ctx: Context, item: Item, rk: Long) {
 }
 
 /**
- * T-211 (B-207): one line with the MDBList ratings that OMDb does not show (Metacritic, Letterboxd, Trakt ...), below the
- * meta line. Nothing is shown without a key, without an ID, while loading or when the call fails (no spinner, no error).
+ * T-211 (B-207), T-240: the MDBList ratings that OMDb does not show (Metacritic, Letterboxd, Trakt ...). They are drawn in the
+ * IMDb and Rotten Tomatoes row. Empty without a key, without an ID, when [enabled] is false, while loading or when the call
+ * fails (no spinner, no error).
  */
 @Composable
-private fun MdbListLine(meta: Meta?) {
+private fun rememberMdbRatings(meta: Meta?, enabled: Boolean): List<MdbListLogic.Rating> {
     val ctx = LocalContext.current
     MdbListApi.init(ctx)
-    if (!MdbListApi.hasKey) return
+    if (!MdbListApi.hasKey || !enabled) return emptyList()
     val imdb = meta?.imdbId
     val tmdb = meta?.tmdbId
     val tv = meta?.isTv == true
-    val line by produceState("", imdb, tmdb, tv) {
-        value = if (imdb == null && (tmdb == null || tmdb <= 0)) "" else MdbListLogic.line(MdbListApi.ratings(ctx, imdb, tmdb, tv))
+    val ratings by produceState(emptyList<MdbListLogic.Rating>(), imdb, tmdb, tv) {
+        value = if (imdb == null && (tmdb == null || tmdb <= 0)) emptyList() else MdbListApi.ratings(ctx, imdb, tmdb, tv)
     }
-    if (line.isNotEmpty()) Text(raw = true, text = line, color = Tok.TextMid, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    return ratings
 }

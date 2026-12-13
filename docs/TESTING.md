@@ -101,8 +101,9 @@ Automatic checks:
 | T78 | Decorated channel names (T-237): superscript letters folded, trailing country tag dropped only for known tags, English words after a dash kept, "Eurosport 2" stays apart, two guide countries still need a language, trademark sign stays out | exists (`EpgMatchLogicTest`, 6 new cases); 11/11 in that class run with kotlinc 2.0.21 (with stubs for `Kind` and `ParentalLogic`), not yet with Gradle |
 | T53 | First start on touch (T-224c): no extra density on any class, "Cancel" / "Back" buttons and scrolling loading column and choice header on touch only (TV unchanged) | exists (`FirstStartTouchLogicTest`); 4/4 run with kotlinc 2.0.21, not yet with Gradle |
 | T79 | Subtitle languages (T-238): language list and names, extra languages stored without duplicates, search languages with and without "only my subtitle languages" | exists (`SubLangLogicTest`); run with kotlinc, not yet with Gradle |
+| T81 | MDBList chips (T-240): chips in shown order with English labels, empty for OMDb-only sources and without ratings; the row shows IMDb, Rotten Tomatoes and MDBList ratings together | exists (`MdbListLogicTest`, 3 new cases; 28/28 run with kotlinc 2.0.21 and JUnit 4, not Gradle) |
 | T80 | Measured frame rate (T-239): rendered frames over a span give 25/50/59.94 snapped to common rates; too short, no frames or backwards counter give nothing; declared rate wins over measured | exists (`Round17Test`, 2 new cases); not run (no Gradle here) |
-| T81 | Trailer button choice (T-240, #339): the "Trailer" button always asks in the app or on YouTube, whatever the automatic trailer setting | exists (`DetailTouchLogicTest.trailerButtonAlwaysAsksInTheAppOrOnYoutube`); not yet run with Gradle |
+| T85 | Trailer button choice (T-244, #339): the "Trailer" button always asks in the app or on YouTube, whatever the automatic trailer setting | exists (`DetailTouchLogicTest.trailerButtonAlwaysAsksInTheAppOrOnYoutube`); not yet run with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

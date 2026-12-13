@@ -1,4 +1,4 @@
-# T-240: Trailer button always asks (issue #339)
+# T-244: Trailer button always asks (issue #339)
 
 **Status:** implemented on branch `claude/issue-339-trailer-choice` from `dev`. Not compiled with Gradle, not device tested. No pull request yet.
 
@@ -17,8 +17,8 @@ The "Trailer" button on the detail page (also from the cinema view) opens the ch
 - `app/src/main/java/com/ipvio/stream/DetailTouchLogic.kt`: `trailerButtonAsks()` now takes no parameters and returns `true` (the rule is pure and testable; the setting is no longer an input).
 - `app/src/main/java/com/ipvio/stream/DetailScreen.kt`: the Trailer button branch opens the choice menu via the rule; the header preview (`trailerOk`, `trailerAuto`) is unchanged.
 - `app/src/test/java/com/ipvio/stream/DetailTouchLogicTest.kt`: the old YouTube-at-once test is replaced by `trailerButtonAlwaysAsksInTheAppOrOnYoutube`.
-- `docs/BEHAVIOUR-REGISTER.md`: B-233 updated (TV part, marker); new entry B-258.
-- `docs/TESTING.md`: row T81.
+- `docs/BEHAVIOUR-REGISTER.md`: B-233 updated (TV part, marker); new entry B-262.
+- `docs/TESTING.md`: row T85.
 - `CHANGELOG.md`: entry under Unreleased.
 - `docs/tasks/WORK_STATE.md`: handoff update.
 
@@ -56,7 +56,7 @@ No change to `TrailerDialog.kt`, `TrailerLogic.kt`, `PlayerScreen.kt`, the playl
 
 ## Documentation
 
-`CHANGELOG.md` (Unreleased), `docs/BEHAVIOUR-REGISTER.md` (B-233, B-258), `docs/TESTING.md` (T81), this file.
+`CHANGELOG.md` (Unreleased), `docs/BEHAVIOUR-REGISTER.md` (B-233, B-262), `docs/TESTING.md` (T85), this file.
 
 ## Status of tests
 
@@ -64,4 +64,4 @@ No change to `TrailerDialog.kt`, `TrailerLogic.kt`, `PlayerScreen.kt`, the playl
 |---|---|
 | `DetailTouchLogicTest` (JVM, local kotlinc 2.0.21 + JUnit 4.13.2) | 6 of 6 passed |
 | Gradle unit tests / build / lint | not run |
-| Device or Fire TV | not run (B-258 "not device tested") |
+| Device or Fire TV | not run (B-262 "not device tested") |

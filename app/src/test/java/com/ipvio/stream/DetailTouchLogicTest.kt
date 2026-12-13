@@ -15,7 +15,7 @@ class DetailTouchLogicTest {
 
     @Test
     fun trailerButtonAlwaysAsksInTheAppOrOnYoutube() {
-        // T-240 (#339): independent of the automatic trailer setting and of TV or touch
+        // T-244 (#339): independent of the automatic trailer setting and of TV or touch
         assertTrue(DetailTouchLogic.trailerButtonAsks())
     }
 
