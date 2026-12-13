@@ -1,6 +1,6 @@
 # T-261: Gaps of the long OK preview popup (T-260)
 
-- **Status:** open, not started. Needs a plan review before code (CLAUDE.md section 7).
+- **Status:** item 1 (focus after Back) implemented on branch claude/t-261-preview-popup-gaps, not device tested. Items 2 and 3 are not needed (maintainer decision) and are not started.
 - **Depends on:** T-260 (merged into dev, PR #371). Register B-268.
 
 ## Goal
@@ -18,6 +18,11 @@ Close the three known gaps of the preview popup in the Movies and Series categor
 - `TitlePreview.kt`: Play, Trailer, Favourite, My list, Watched (movies), Extern (movies), Details, Back.
 - Download: `DetailScreen.kt` uses `VodDownloadButton(item, url, bh)` for movies and `startEpisodeDownload(ctx, item, ep, url)` for episodes. Both are in `DetailScreen.kt` (check visibility before reuse).
 - "Remove from Recently watched": `DetailScreen.kt` (line about `"Aus „Zuletzt geschaut“ entfernen"`), `dropResume(...)` and `WatchStore`.
+
+## Implemented (item 1)
+
+- `CategoriesScreen.kt`, `ListMode`: `returnIdx` remembers the card whose popup was opened; that card carries a `popupReturn` focus requester. Back sets `returnNow`, and a `LaunchedEffect` requests focus on it after the popup is removed.
+- No change to `restoreReq` or `firstPreview`. Register B-268 (markers updated), CHANGELOG line.
 
 ## Options (for the plan)
 

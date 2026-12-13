@@ -499,6 +499,16 @@ private fun ListMode(
         }
         // T-260: index of the title whose long OK preview is open (null = none)
         var previewIdx by remember { mutableStateOf<Int?>(null) }
+        // T-261: focus goes back to the card whose popup was closed (Back). returnIdx stays set after closing.
+        var returnIdx by remember { mutableStateOf<Int?>(null) }
+        var returnNow by remember { mutableStateOf(false) }
+        val popupReturn = remember { FocusRequester() }
+        LaunchedEffect(returnNow) {
+            if (returnNow) {
+                runCatching { popupReturn.requestFocus() }
+                returnNow = false
+            }
+        }
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp).onFocusChanged { inPreview = it.hasFocus }) {
             // Grid: 2 rows with large covers (default 5 columns = 10 titles), columns adjustable in the "View" button
             val cols = if (General.perRow > 0) General.perRow.coerceIn(3, 7) else 5
@@ -531,9 +541,10 @@ private fun ListMode(
                             }
                                 .then(if (i == restoreIdx && i != 0) Modifier.focusRequester(restoreReq) else Modifier)
                                 .then(if (i == 0) Modifier.focusRequester(firstPreview) else Modifier)
-                                .menuKeys(onMenu = { previewIdx = i }, onLong = { previewIdx = i }),   // T-260: long OK = preview popup
+                                .then(if (i == returnIdx) Modifier.focusRequester(popupReturn) else Modifier)   // T-261
+                                .menuKeys(onMenu = { previewIdx = i; returnIdx = i }, onLong = { previewIdx = i; returnIdx = i }),   // T-260: long OK = preview popup
                             overlay = if (i % cols >= cols / 2) 2 else 1,
-                            onLong = { previewIdx = i }
+                            onLong = { previewIdx = i; returnIdx = i }
                         ) { CatMemory.restore[title] = true; onOpen(item) }
                     }
                 }
@@ -543,7 +554,7 @@ private fun ListMode(
                         TitlePreview(p,
                             onPlay = { t, url, pos -> previewIdx = null; onPlay(p, t, url, pos) },
                             onOpen = { previewIdx = null; CatMemory.restore[title] = true; onOpen(p) },
-                            onClose = { previewIdx = null })
+                            onClose = { previewIdx = null; returnNow = true })
                     }
                 }
             }
