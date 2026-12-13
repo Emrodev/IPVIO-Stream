@@ -63,7 +63,7 @@ Not confirmed which case the reporter hits. No code path found that ignores the 
 
 - New `CacheStartLogic.kt` (pure text helpers, no Android) and `CacheStartLogicTest.kt`.
 - `PlaylistStore.kt`: one settings line per start in `fromLocal`; a reason line at each exit that is not the cache hit; a line when `writeCache` fails, when the header cannot be read and when the cache read fails. No decision, file name or format changed.
-- Docs: register B-258, TESTING T81, CHANGELOG.
+- Docs: register B-259, TESTING T82, CHANGELOG.
 
 ## Test results
 
