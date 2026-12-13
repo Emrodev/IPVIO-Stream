@@ -1,3 +1,10 @@
+## UPDATE 2026-12-13 (5) - smoothness and live player series T-262 to T-271 (branch claude/vesper-refactor, from dev)
+
+- Done, CI green (build.yml, unit tests + assembleDebug), not device tested: T-262 frame time "Frames:" line in Diag (B-273), T-263 calm root composition (B-277), T-267 seamless live reconnect with a queued copy (B-276), T-268 continuous live TS sample times, partial: no resend drop, no PID follow (B-278), T-269 buffer reserve after seek for on-demand (B-274), T-270 frame rate from the first frames (B-275), T-271 plan only for the playlist database (ADR 0008, Proposed).
+- In progress / open: T-264 Live group index (worker session running), T-265 held-key helper, T-266 stable lazy keys. Each in its own worker session (Sonnet, medium effort), one commit each, CI build per task.
+- Follow-ups in TECH-DEBT (rows 19 to 23). No PR; the maintainer decides after the device test.
+- Next: finish T-264 to T-266, final CI run on the branch head, report the artifact link `ipvio-stream-debug`.
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.
