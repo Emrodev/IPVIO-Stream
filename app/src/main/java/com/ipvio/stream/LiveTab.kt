@@ -69,6 +69,10 @@ object LiveHold {
     @Volatile var lastStep = 0L
 }
 
+/** T-265: held-key throttle of the Live channel list and of the Live category column (own trackers: the lists do not share timing). */
+internal val liveChanHeld = HeldKeyLogic.Tracker()
+internal val liveCatHeld = HeldKeyLogic.Tracker()
+
 /**
  * While Up/Down is held, the list jumps to the focused row at once instead of animating every step: the scroll animation of
  * one step takes longer than the pause between two held steps, so the list was animating without a break while new rows
@@ -360,10 +364,15 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             }
             LazyColumn(
                 Modifier.width(270.dp).fillMaxHeight().padding(start = 24.dp, end = 8.dp).onPreviewKeyEvent { e ->
+                    // T-265: a held Up/Down is throttled (not while a category is being moved)
+                    val code = e.nativeKeyEvent.keyCode
+                    if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveCatHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
                     // Edge wrap only when no category is being moved (a moved category uses Up/Down itself)
-                    if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount == 0 && floatingCat == null &&
+                    else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount == 0 && floatingCat == null &&
                         GuideWrapLogic.wrapTarget(catFocusIdx, names.size, e.key == Key.DirectionDown)?.let { wrapCat(it) } != null) true
-                    else false
+                    else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && floatingCat == null) {
+                        liveCatHeld.press(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis())
+                    } else false
                 },
                 state = catState, verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -612,14 +621,17 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 ) else LazyColumn(
                     state = chanState,
                     // Held Down/Up key: at most ~9 steps per second, so a weak box is not flooded with scroll animations and rebinds
+                    // T-265: the throttle is the shared held-key helper (HeldKeyLogic); the action keys above it run first
                     modifier = Modifier.onPreviewKeyEvent { e ->
+                        val code = e.nativeKeyEvent.keyCode
                         if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && e.nativeKeyEvent.repeatCount == 0 && backToCategory()) true
                         else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount == 0 &&
                             GuideWrapLogic.wrapTarget(chanFocusIdx, list.size, e.key == Key.DirectionDown)?.let { wrapChan(it) } != null) true
-                        else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount > 0) {
+                        else if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveChanHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
+                        else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp)) {
                             val now = android.os.SystemClock.uptimeMillis()
-                            LiveHold.lastRepeat = now
-                            if (now - LiveHold.lastStep < 110) true else { LiveHold.lastStep = now; false }
+                            if (e.nativeKeyEvent.repeatCount > 0) LiveHold.lastRepeat = now
+                            liveChanHeld.press(code, e.nativeKeyEvent.repeatCount, now)
                         } else false
                     },
                     verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 40.dp)

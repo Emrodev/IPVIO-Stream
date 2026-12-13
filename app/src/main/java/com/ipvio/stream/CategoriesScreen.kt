@@ -313,6 +313,9 @@ fun CategoriesScreen(
 private const val MOVE_TOP = Int.MIN_VALUE
 private const val MOVE_BOTTOM = Int.MAX_VALUE
 
+/** T-265: held-key throttle of the title grid of Movies and Series (own tracker). */
+private val catGridHeld = HeldKeyLogic.Tracker()
+
 object CatMemory {
     val sel = HashMap<String, Int>()
     /** #65: name of the selected category per list. Restored by name, because an index can point to another row after a rebuild. */
@@ -528,11 +531,16 @@ private fun ListMode(
                         RowPosterCard(
                             item, posterW,
                             Modifier.onPreviewKeyEvent { ev ->
-                                if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && i < cols) {
+                                val code = ev.nativeKeyEvent.keyCode
+                                if (ev.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { catGridHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
+                                else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && i < cols) {
                                     runCatching { pillFocus.requestFocus() }; true
                                 } else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft && i % cols == 0 && ev.nativeKeyEvent.repeatCount == 0) {
                                     backToCategory(); true
-                                } else false
+                                }
+                                // T-265: a held arrow in the grid is throttled after the actions above (Left back to the category stays as it was)
+                                else if (ev.type == KeyEventType.KeyDown && HeldKeyLogic.isDpad(code)) catGridHeld.press(code, ev.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis())
+                                else false
                             }.onFocusChanged {
                                 if (it.hasFocus) {
                                     focusedItem = item; onFocusItem(item)
