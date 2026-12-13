@@ -54,4 +54,33 @@ class CategoryTitlesLogicTest {
     @Test fun emptyList_staysEmpty() {
         assertEquals(emptyList<E>(), CategoryTitlesLogic.firstPerKeyInGroup(emptyList<E>(), byGroup, byTitle))
     }
+
+    // ---- database rows (option B): row number, category, merge group, language
+
+    @Test fun rows_sameTitleInTwoCategories_keptInBoth() {
+        // rows 1 and 2 are "FR" and "4K" of one title; row 3 is a second title in 4K
+        val keep = CategoryTitlesLogic.keepFirstPerLanguage(
+            rowid = intArrayOf(1, 2, 3), grp = intArrayOf(10, 20, 20), mkid = intArrayOf(7, 7, 8), lid = intArrayOf(1, 1, 1), n = 3)
+        assertEquals(listOf(true, true, true), keep.toList())
+    }
+
+    @Test fun rows_duplicateInsideCategory_keepsLowestRowNumber() {
+        // 4K has the title twice (HD row 5, 4K row 9) and once in English + German
+        val keep = CategoryTitlesLogic.keepFirstPerLanguage(
+            rowid = intArrayOf(9, 5, 4), grp = intArrayOf(20, 20, 20), mkid = intArrayOf(7, 7, 7), lid = intArrayOf(1, 1, 2), n = 3)
+        assertEquals(listOf(false, true, true), keep.toList())
+    }
+
+    @Test fun rows_withoutCategoryNumbers_isOneCategory() {
+        val keep = CategoryTitlesLogic.keepFirstPerLanguage(
+            rowid = intArrayOf(1, 2), grp = null, mkid = intArrayOf(7, 7), lid = intArrayOf(1, 1), n = 2)
+        assertEquals(listOf(true, false), keep.toList())
+    }
+
+    @Test fun rows_onlyTheFirstNRowsAreRead() {
+        val keep = CategoryTitlesLogic.keepFirstPerLanguage(
+            rowid = intArrayOf(1, 2, 3), grp = intArrayOf(1, 1, 1), mkid = intArrayOf(7, 7, 7), lid = intArrayOf(1, 1, 1), n = 2)
+        assertEquals(2, keep.size)
+        assertEquals(listOf(true, false), keep.toList())
+    }
 }

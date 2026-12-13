@@ -109,6 +109,8 @@ Automatic checks:
 
 | T81 | Titles per provider category (T-240, issue #220): the same title in two categories is kept in both, duplicates are dropped inside one category only, playlist order and empty lists kept; the old whole-playlist rule is shown to lose the titles of the later category | exists (`CategoryTitlesLogicTest`, 6 cases); 6/6 run with kotlinc 2.0.21 and JUnit 4.13.2 (`PlaylistLogic` with a compile-only `StalkerLogic` stub), not yet with Gradle |
 
+| T81 | Titles per provider category (T-240, issue #220): the same title in two categories is kept in both, duplicates are dropped inside one category only, playlist order and empty lists kept; database rows: lowest row number per category, title and language, one category or several | exists (`CategoryTitlesLogicTest`, 10 cases); 10/10 run with kotlinc 2.0.21 and JUnit 4.13.2 (`PlaylistLogic` with a compile-only `StalkerLogic` stub), not yet with Gradle; `BrowseDbLogicTest` not run here |
+
 Manual checks on a device or Fire TV, for each release:
 
 | # | Check | Status |

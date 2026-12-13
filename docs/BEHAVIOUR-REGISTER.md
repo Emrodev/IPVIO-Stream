@@ -2257,5 +2257,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group })` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `fun <T> firstPerKeyInGroup(list: List<T>, group: (T) -> String, key: (T) -> String): List<T> {` in `app/src/main/java/com/ipvio/stream/CategoryTitlesLogic.kt`
+- Marker: `fun keepFirstPerLanguage(rowid: IntArray, grp: IntArray?, mkid: IntArray, lid: IntArray, n: Int): BooleanArray {` in `app/src/main/java/com/ipvio/stream/CategoryTitlesLogic.kt`
+- Marker: `if (!keepRow[i]) continue` in `app/src/main/java/com/ipvio/stream/BrowseDbLogic.kt`
+- Marker: `categoryOnly = grp != null)` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Marker: `BrowseDbLogic.Order.PROVIDER, 0, categoryOnly = true)` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
 - Test steps (**not device tested**, Phone and Fire TV): 1. Note the count of "4K" in Settings > Genres & categories > Show and hide categories > Movies. 2. Movies > Categories > "4K": the list has no title twice; titles that also sit in another category appear there too; the row count equals the number of titles listed. 3. Open one of those titles from both categories: the detail page and the source choice work. 4. Movies > All movies and the home rows: one card per title, as before. 5. Series > Categories: unchanged.
-- Status: not device tested. JVM test `CategoryTitlesLogicTest` 6/6 with kotlinc 2.0.21 (the function itself). The database mode (large playlists) is not changed yet (T-240 follow-up).
+- Database mode (large playlists, option B): the category list, its count and the category preview use the same rule per category (first entry per title and language inside the category). "All movies" in database mode and the stored order of the whole kind keep the whole-playlist rule. No storage format change.
+- Status: not device tested. JVM test `CategoryTitlesLogicTest` 10/10 with kotlinc 2.0.21 (the rule on database numbers and on the list). `BrowseDbLogic.kt` and `BrowseDb.kt` only parse-checked here: `BrowseDbLogicTest` (CI) and the device steps are open.

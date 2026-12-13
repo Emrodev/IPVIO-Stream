@@ -20,4 +20,21 @@ object CategoryTitlesLogic {
         for (x in list) if (seen.add(group(x) to key(x))) out.add(x)
         return out
     }
+
+    /**
+     * Database rows (T-240, option B): which rows count, the same rule as [firstPerKeyInGroup] on the numbers of the database.
+     * A row is kept when it has the lowest row number of its (category, merge group, language). [grp] = category of each row,
+     * null when all rows are one category. [rowid] is the row number, [mkid] the merge group, [lid] the language number.
+     * Only the first [n] entries are read.
+     */
+    fun keepFirstPerLanguage(rowid: IntArray, grp: IntArray?, mkid: IntArray, lid: IntArray, n: Int): BooleanArray {
+        val first = HashMap<Triple<Int, Int, Int>, Int>(n * 2)
+        fun key(i: Int) = Triple(grp?.get(i) ?: 0, mkid[i], lid[i])
+        for (i in 0 until n) {
+            val k = key(i)
+            val f = first[k]
+            if (f == null || rowid[i] < rowid[f]) first[k] = i
+        }
+        return BooleanArray(n) { first[key(it)] == it }
+    }
 }

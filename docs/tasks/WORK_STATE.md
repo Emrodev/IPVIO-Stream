@@ -13,7 +13,8 @@
 ## UPDATE 2026-12-12 - T-240 4K category count, issue #220 (branch claude/issue-220-4k-count, from dev 1ff60c7)
 
 - Maintainer (12 Dec): the same title must appear at most once per list. Implemented in memory (option A): `movieP` in `HomeScreen.kt` uses `CategoryTitlesLogic.firstPerKeyInGroup`, home rows keep the old rule (`movieGlobalP`). B-258 added. Task file `docs/tasks/T-240-4k-category-count.md`.
-- Open: database mode (large playlists, `BrowseDbLogic.kt` `dup` flag and `cardCounts`) still uses the whole-playlist rule. Separate task in a new session (option B).
+- Option B done (maintainer approval, Q3 and Q4 as recommended): database mode uses the rule per category too (`BrowseDbLogic.select(categoryOnly)`, `cardCounts`, `BrowseDb.preview`), no storage change. Tests: `CategoryTitlesLogicTest` 10/10 (kotlinc 2.0.21, JUnit 4.13.2); `BrowseDbLogicTest` not run here. Device steps in T-240.
+- Still open: "All movies" must also show each title once (title + year rule, see T-240 follow-up), separate step.
 - Cause: the movie list keeps one entry per title and language over the whole playlist (`PlaylistLogic.firstPerKey` in `HomeScreen.kt`, also the `dup` flag of the database in `BrowseDbLogic.kt`). A title that is in an earlier category is counted only there, so "4K" shows 65 where Settings counts 619 raw entries. The 619 is the number the reporter expects.
 - Done: `CategoryTitlesLogic.kt` (pure, not used yet) and `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2). TESTING T81, CHANGELOG line. Register B-258 with the change.
 - Checks: `CategoryTitlesLogicTest` 6/6 (kotlinc 2.0.21, JUnit 4.13.2); `HomeScreen.kt` syntax read with kotlinc (no parse error; Android classes not on the classpath, so no type check); behaviour-check 729 markers, 0 missing; english-check and protected-check against origin/dev clean. Not run: Gradle, device.

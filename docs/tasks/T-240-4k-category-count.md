@@ -1,6 +1,6 @@
 # T-240 – 4K movie category shows fewer titles than Settings (issue #220)
 
-**Status:** in-memory path implemented (`HomeScreen.kt`, B-258, device test pending). Database mode (large playlists) not changed: follow-up, see Open questions. Implemented: option A (in-memory path, in `HomeScreen.kt`) with the rule "the same title appears at most once per list". Option B (database mode) and Q3/Q4 as recommended (kept as they are) are not yet confirmed by the maintainer.
+**Status:** option B implemented: the in-memory path (`HomeScreen.kt`) and the database path (`BrowseDbLogic.kt`, `BrowseDb.kt`, same rule per category, no storage format change). "All movies" and the stored order of the whole kind keep the whole-playlist rule. Device test pending. Implemented: option A (in-memory path, in `HomeScreen.kt`) with the rule "the same title appears at most once per list". Option B (database mode) and Q3/Q4 as recommended (kept as they are) are not yet confirmed by the maintainer.
 **Branch:** `claude/issue-220-4k-count`, from `dev` (1ff60c7). No pull request.
 **Issue:** #220 "Bug: 4K movie category shows 65 titles in Categories, but 619 in Settings".
 
@@ -97,7 +97,7 @@ Gradle (no Gradle here), Android lint, the Android compile of the changed files,
 
 ## Open questions
 
-- **Database mode (large playlists) is not changed.** It still uses the whole-playlist rule (`BrowseDbLogic.kt:275`, `dup` flag), so its category counts and lists can still miss titles. No duplicates appear there. Follow-up task in a new session: per-category flag at query time (option B), with a database test.
+- **Database mode, option B: done** (maintainer approval, 12 Dec). Category lists, counts and previews use the first entry per title and language inside the category (`CategoryTitlesLogic.keepFirstPerLanguage`). Still open: `BrowseDbLogicTest` in CI, and the device test of step 7 below.
 - **Same title, different years:** the merge key contains the year (`Item.mk`). If a provider gives one title two different years in one category, it stays twice, as it does in "All movies" today. Not verified on a real playlist.
 - Q2 (option B for database mode) is open. Q1 is covered by the maintainer's request for the change. Q3 and Q4 are implemented as recommended (Auto genres global, Settings raw counts); the maintainer has not confirmed them yet.
 - Whether the reporter's playlist gives 619 distinct titles in 4K (ask for: playlist type, device, category name, and a count of distinct titles per category).
