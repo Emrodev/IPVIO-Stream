@@ -21,3 +21,15 @@ Issue #216: categories reordered in Live TV show the old order in the TV guide. 
 ## Open
 - Device test of B-204 (steps are in the register). The issue stays open until the maintainer confirms.
 - Question: should hidden Live TV categories also be hidden in the guide? Not changed (visible behaviour, needs a decision).
+
+## Evidence (checked 13 Dec 2026, paths under `app/src/main/java/com/ipvio/stream/`)
+
+| Claim | Place |
+|---|---|
+| The guide builds its categories with the Live TV order | `PlayerGuide.kt:154` `guideCategories(list, all) { CatOrder.sorted(CatOrder.LIVE, it) }` |
+| The guide recomputes after an order change in Live TV | `PlayerGuide.kt:153` `remember(..., CatOrder.version)` |
+| Provider groups are sorted by that order | `PlayerGuide.kt:490` calls `GuideGroupLogic.groups(all, order)`; `GuideGroupLogic.kt:11` |
+| Same source as Live TV (mode and own order of area `live`) | `CatOrder.kt:39` `sorted`; Live TV uses the same call at `LiveTab.kt:179` |
+| `guideCategories` has only one caller, so no guide path skips the order | `PlayerGuide.kt:154` (grep over `app/src`) |
+
+Conclusion: the symptom (guide shows the old order after a reorder in Live TV) is covered for the provider groups. Remaining differences are not the reported symptom: hidden categories stay visible in the guide, and the guide has no genre/favourite-category rows that Live TV sorts in with the groups. Not device tested.
