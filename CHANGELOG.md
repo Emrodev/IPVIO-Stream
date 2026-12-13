@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Player (T-269, B-274): in a movie, an episode or a catch-up show, playback after a seek now waits until about 5 seconds are buffered (about 10 seconds after the buffer ran empty during playback), so the picture no longer runs a second and stalls again right after a seek. The wait ends earlier when the buffer's byte limit is full (high-bitrate streams on small devices). The first start, live channels, a seek while paused and the extra players are unchanged. Not device tested.
 - Docs (T-271): plan and draft decision (ADR 0008, Proposed) for making the playlist database the default for every playlist, with migration, fallback, risks and measurement points. Two follow-ups in the tech debt list (read-ahead for large movies, still frame on channel switch). No change in the app.
 - Diagnostics (T-262, B-273): the log in Settings > Diagnostics now gets a "Frames:" line for every 10-second window in which the app drew slow frames (a frame over 50 ms, or five or more over 16 ms): frame count, frames over 16 ms, frames over 50 ms and the longest frame. Smooth windows write nothing. Nothing changes on screen. Not device tested.
 - Categories (T-261, B-268): after the long OK preview of a title is closed with Back, focus returns to that title's card. Not device tested.

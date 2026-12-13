@@ -26,6 +26,12 @@ certificate mismatches).
   3 GB, tier 2 above), scaled by the buffer mode (`BufferLogic`, Settings > Player > "Network and frame rate"). The
   automatic mode raises the level after stutter and lowers it after 5 clean playbacks of 2 minutes. The byte limit grows
   with the Java heap (12 %, at most 64 MB).
+- Reserve after a seek (T-269): `Mem.loadControl` returns `OnDemandLoadControl`, a wrapper around the `DefaultLoadControl`.
+  `PlayerScreen` tells it per stream whether the stream is on demand (movie, episode, catch-up: `!cur.live || cur.archive != null`).
+  For those streams playback resumes after a seek only with 5 s buffered and after a rebuffer with 10 s (playback time,
+  scaled by the speed), capped by the byte limit (`VodBufferLogic`). Not for live, not for the first start of a stream (the
+  flag is cleared on every `prepare`) and not while paused. Not taken over from the reference: its live reserve and the larger
+  movie byte cap.
 - Preview and second picture: `PreviewBufferLogic` (`PlayerTuningLogic.kt`). Durations are fixed; on tier 0 the byte
   limit is 4 MB (preview) and 6 MB (PiP or split), multi view tiles 4 MB everywhere. Tiers 1 and 2: preview 6 MB, PiP or
   split without an own limit. PiP and split on tier 0 fill their minimum (4 s) before the byte limit counts

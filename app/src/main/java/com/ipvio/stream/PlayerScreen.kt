@@ -107,6 +107,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     CatFavs.init(ctx)
     // Own HTTP settings: follows redirects even from http to https (many IPTV servers do that)
     // and gives up after 10 s connect time or 15 s read time instead of waiting forever.
+    // T-269: told per stream whether it is on demand (movie, episode, catch-up), see OnDemandLoadControl
+    val loadControl = remember { Mem.loadControl(ctx) }
     val player = remember {
         val plainHttp = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
@@ -116,7 +118,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val http = PlayerUaHttp.wrap(ctx, plainHttp)
         // W-005/W-007: renderers wrapped for the subtitle and audio delay (no change while both are 0)
         ExoPlayer.Builder(ctx, PlayerSync.wrap(SoftAudio.factory(ctx)))
-            .setLoadControl(Mem.loadControl(ctx))
+            .setLoadControl(loadControl)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             // "tap://" = live buffer on the device (rewind, recording), everything else as before
             .setMediaSourceFactory(
@@ -907,6 +909,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
 
     LaunchedEffect(cur.url) {
+        loadControl.setOnDemand(!cur.live || cur.archive != null)
         readyOnce = false; stalls = emptyList()
         retries = 0; msg = null; boomerFail = false; buffering = true; segs = emptyList(); pos = 0; dur = 0; buffered = 0
         infoFor = ""; info = null; badges = emptyList(); nextDismissed = false

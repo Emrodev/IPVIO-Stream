@@ -120,6 +120,7 @@ Automatic checks:
 | T89 | Stalker stream cookie (T-259, #309): `StalkerStreamLogicTest` (5: same host gets the MAC cookie, host match ignores case, other host or non-Stalker login gets none, unparseable address gets none). Device steps: B-267. | **not run** in this session (Gradle and Android SDK not available) |
 | T90 | Long OK preview popup (T-260): `TitlePreviewLogicTest` (5: first episode of regular seasons, specials after regular seasons, specials as fallback, empty list, trailer delay 2 s). Device steps: B-268. | JVM test run 5/5 with bundled Kotlin 2.0.21; Compose layout not run |
 | T91 | Frame time log (T-262): `FrameStatsLogicTest` (7: window stays open under 10 s, counts over 16 ms and over 50 ms, closing frame opens the next window, smooth window not janky, janky thresholds, reset, line text). Device steps: B-273. | JVM test run 7/7 with bundled Kotlin 2.0.21; listener in `MainActivity` not compiled here |
+| T92 | Buffer reserve after a seek or rebuffer of on-demand playback (T-269): `VodBufferLogicTest` (13: 5 s after a seek, 10 s after a rebuffer, live and first start and paused need none, reserve never above the maximum buffer, byte cap own limit or 64 MB default, wait ends at the byte cap, scaled by playback speed, invalid speed). Device steps: B-274. | JVM test run 13/13 with bundled Kotlin 2.0.21; `OnDemandLoadControl` not run here |
 
 Manual checks on a device or Fire TV, for each release:
 
