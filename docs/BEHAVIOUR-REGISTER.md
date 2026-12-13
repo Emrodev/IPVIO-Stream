@@ -2269,7 +2269,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Status: not device tested. JVM test `CategoryTitlesLogicTest` 6/6 with kotlinc 2.0.21 (the function itself). The database mode (large playlists) is not changed yet (T-243 follow-up).
 
-### B-262 A movie is one title when its name and year are equal; a year-less copy joins the known year (T-243 follow-up, issue #220)
+### B-266 A movie is one title when its name and year are equal; a year-less copy joins the known year (T-243 follow-up, issue #220)
 
 - Expected: "All movies", the provider categories and the home rows by genre show a movie once per title. The same title with the same year is one card, also when one copy has no year in the playlist ("Title" and "Title (2021)" are one card; the year is taken from the other copy). Remakes with two known, different years ("Dune" 1984 and "Dune" 2021) stay two cards. Names that differ only in case, spaces or dash type are the same title. Titles that differ in any other way (for example "Dune" and "Dune Part Two") stay apart. Inside one title the version in the app language is shown (the other languages are on the detail page, "Source"). Provider categories keep a title in every category that holds it (B-261). Series, Top lists and Search are unchanged by this entry.
 - Marker: `val titleKey = TitleYearLogic.keyFn(movies0, { it.title }, { it.year })` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`

@@ -6,7 +6,7 @@
 - Detail page ratings (T-240, B-258, issue #338): the MDBList ratings (Metacritic, Letterboxd, Trakt, Roger Ebert, MyAnimeList; with your own MDBList key) are now in the same row as IMDb and Rotten Tomatoes, as text, not in a separate line below. Without a key the row is unchanged. No logos are shown. Not device tested
 
 
-- Movies (T-243 follow-up, B-262): a movie that appears twice with the same name and year, one copy with a year and one without, is one card in "All movies", in the movie categories and in the rows. Remakes with two different known years stay separate. Inside a title the version in your app language is shown. Not device tested. Database mode (large playlists) still follows the earlier rule and is a follow-up.
+- Movies (T-243 follow-up, B-266): a movie that appears twice with the same name and year, one copy with a year and one without, is one card in "All movies", in the movie categories and in the rows. Remakes with two different known years stay separate. Inside a title the version in your app language is shown. Not device tested. Database mode (large playlists) still follows the earlier rule and is a follow-up.
 
 
 - Categories (T-243, B-261, issue #220): a movie category such as "4K" now lists every title it holds, and its count matches the list. Before, a title that already appeared in an earlier category was listed only there, so the 4K category showed fewer titles than Settings counted. A title that is in two categories now appears in both; inside one category it still appears once. This applies to large playlists (database) too. "All movies", Top rated and the home rows are unchanged. Not device tested.
