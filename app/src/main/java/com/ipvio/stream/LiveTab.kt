@@ -85,8 +85,10 @@ internal suspend fun holdJump(state: LazyListState, index: Int) {
 
 /** T-069: filtered channel lists of the last visit (playlist filter, private categories); emptied by [ScreenCaches]. */
 internal object LiveListCache {
-    val live = LastResults<List<Item>>(max = 1)
-    val groups = LastResults<Map<String, List<Item>>>(max = 1)
+    // T-264: three entries (as many as the source filters of [GroupIndex]): stepping through the playlist sources and back finds the lists again
+    val live = LastResults<List<Item>>(max = 3)
+    /** T-264: the provider groups of the home data as an index; it keeps the source-filtered group maps of that list ([GroupIndex.forSources]). */
+    val groups = LastResults<GroupIndex<Item>>(max = 1)
     /** Channels by id, only built when an own channel list needs it */
     val byId = LastResults<Map<String, Item>>(max = 1)
     fun clear() { live.clear(); groups.clear(); byId.clear() }
@@ -122,18 +124,18 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     // T-069: the filtered lists come from LiveListCache, so every visit of Live TV gets the same list objects back: the genre
     // rows (LiveGenre.split, a pass with patterns over all channels) and the bundles are then found in their caches instead of
     // being computed again on the main thread each time the tab opens with a playlist filter or private categories.
-    val live = remember(liveAll, srcK, PrivateCats.version) {
+    // T-264: identity keys for the big lists: a list key is compared by content (Item is a data class), which walks every channel
+    // on every recomposition whenever a rebuilt list equals the remembered one but is another object
+    val live = remember(IdentityKey(liveAll), srcK, PrivateCats.version) {
         LiveListCache.live.get(liveAll, srcK to PrivateCats.version) { PrivateCats.filter(if (srcK.isEmpty()) liveAll else liveAll.filter { it.src in srcK }) }
     }
-    val groups = remember(groupsAll, srcK) {
-        if (srcK.isEmpty()) groupsAll else LiveListCache.groups.get(groupsAll, srcK) {
-            LinkedHashMap<String, List<Item>>().also { m ->
-                for ((g, l) in groupsAll) { val f = l.filter { it.src in srcK }; if (f.isNotEmpty()) m[g] = f }
-            }
-        }
+    // T-264: one index per group map; a playlist source filter is computed once per source set and kept (before: one entry, so
+    // stepping All > 1 > 2 > All filtered every group of every channel again)
+    val groups = remember(IdentityKey(groupsAll), srcK) {
+        if (srcK.isEmpty()) groupsAll else LiveListCache.groups.get(groupsAll) { GroupIndex.of(groupsAll) }.forSources(srcK) { it.src }
     }
     // Genres (sports, movies, documentary, kids, news, music) – detected by category and channel name
-    val genres = remember(live) { LiveGenre.split(live) }
+    val genres = remember(IdentityKey(live)) { LiveGenre.split(live) }
     val favs = remember(favsAll, srcK) { if (srcK.isEmpty()) favsAll else favsAll.filter { it.src in srcK } }
     CatFavs.init(ctx)
     ChannelLists.init(ctx)
@@ -159,10 +161,9 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val searchReq = remember { FocusRequester() }
     // First key of the on-screen keyboard shown in the search (right side)
     val kbFirst = remember { FocusRequester() }
-    val favCats = CatFavs.list.filter { it in groups && it !in HiddenCats.list }
     val myLists = ChannelLists.lists.toList()
     // Only built when an own channel list needs it (thousands of channels, not needed for opening the tab)
-    val byIdLazy = remember(live) { lazy { LiveListCache.byId.get(live) { live.associateBy { it.id } } } }
+    val byIdLazy = remember(IdentityKey(live)) { lazy { LiveListCache.byId.get(live) { live.associateBy { it.id } } } }
     // Order: favorites, own channel lists, "New channel list", all channels, categories
     // Recordings (round 20): own category as soon as there are any
     // Reading the recordings folder (also USB storage) is file I/O: done in the background, the last result shows meanwhile
@@ -172,11 +173,26 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     }
     remember { LiveSettings.init(ctx); 0 }   // #96: switch for the automatic genre categories
     // T-077: genre rows take part in the category order (they can be moved); default order unchanged: genres, favourites, providers
-    val genreKeys = LiveGenreLogic.visible(genres.keys, HiddenCats.list, LiveSettings.genres)
-    val liveOrderKeys = (genreKeys + favCats + groups.keys.toList()).distinct()
+    // T-264: the rows of the category column are built once and reused while the highlight moves (the tab recomposes for every
+    // highlighted category; sorting and de-duplicating all groups each time was the work of a held Down key). Built again when
+    // one of its inputs changes: the groups, the genre rows, the favourite / hidden categories, own lists, the order (CatOrder.version).
+    val hiddenNow = HiddenCats.list.toList()
+    val favCatsNow = CatFavs.list.toList()
+    val ownListKeys = myLists.map { ChannelListLogic.key(it) }
+    val multiPl = PlaylistStore.lists.size > 1
+    val hasRecs = recs.isNotEmpty()
+    val genresOn = LiveSettings.genres
+    val orderVer = CatOrder.version
+    val layout = remember(IdentityKey(groups), IdentityKey(genres), IdentityKey(groupsAll), hiddenNow, favCatsNow, ownListKeys, multiPl, hasRecs, genresOn, orderVer) {
+        LiveCatLayoutLogic.build(
+            genres.keys, genresOn, favCatsNow, hiddenNow, groups, groupsAll.keys, ownListKeys, multiPl, hasRecs
+        ) { CatOrder.sorted(CatOrder.LIVE, it) }
+    }
+    val liveOrderKeys = layout.orderKeys
     // Every move saves the whole own order: include hidden categories and genre rows, or they would be dropped (T-077)
-    val liveMoveKeys = (liveOrderKeys + groupsAll.keys.toList()).distinct()
-    val names = (if (PlaylistStore.lists.size > 1) listOf("PL") else emptyList()) + listOf("HOME", "GUIDE", "SEARCH", "MULTI", FAV_CAT) + (if (recs.isNotEmpty()) listOf("REC") else emptyList()) + myLists.map { ChannelListLogic.key(it) } + listOf("NEW", "ALL") + CatOrder.sorted(CatOrder.LIVE, liveOrderKeys).filter { it !in HiddenCats.list } + (if (HiddenCats.list.any { it in groups || it in genres }) listOf("HIDDEN") else emptyList())
+    // (moveKeys = liveOrderKeys + groupsAll.keys.toList(), de-duplicated: see LiveCatLayoutLogic)
+    val liveMoveKeys = layout.moveKeys
+    val names = layout.names
     val catKeys = remember(names) { val seen = HashSet<String>(); names.mapIndexed { i, n -> if (seen.add(n)) n else "$n#$i" } }
     val curList = ChannelLists.byKey(sel)
     // Own list currently being filled (OK on a channel adds it); declared early because bundling depends on it

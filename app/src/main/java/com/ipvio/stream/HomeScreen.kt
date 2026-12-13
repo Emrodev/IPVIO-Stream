@@ -118,11 +118,29 @@ private fun mergeGroups(g: Map<String, List<Item>>, merge: (List<Item>) -> List<
 }
 
 
-private fun providerGroups(list: List<Item>): Map<String, List<Item>> {
-    val g = list.groupBy { it.group }
-    val order = PlaylistStore.catOrder
-    if (order.isEmpty()) return g
-    return g.entries.sortedBy { order[it.key] ?: 1_000_000 }.associate { it.key to it.value }
+private fun providerGroups(list: List<Item>): Map<String, List<Item>> =
+    GroupIndexLogic.byGroup(list, { it.group }, PlaylistStore.catOrder)   // T-264: same result as groupBy + sort by catOrder, one pass
+
+/**
+ * T-264 (R3): the live channels of a list and their index (channels per provider group), kept for the last list. A rebuild of the
+ * home data that did not change the list or the category order (genre progress, trending, adult filter, start page switch) takes
+ * both from here instead of splitting the list and grouping every live channel again.
+ */
+private class LiveHomeIndex(val live: List<Item>, val index: GroupIndex<Item>)
+
+private object LiveHomeCache {
+    private val last = LastResults<LiveHomeIndex>(max = 1)
+
+    fun build(all: List<Item>, order: Map<String, Int>): LiveHomeIndex {
+        val live = ArrayList<Item>()
+        for (i in all) if (i.kind == Kind.LIVE) live.add(i)
+        return LiveHomeIndex(live, GroupIndex.build(live, { it.group }, order))
+    }
+
+    /** The index of [all] for [order]; the category order is compared by content, so an equal order read again is no change. */
+    fun get(all: List<Item>, order: Map<String, Int>): LiveHomeIndex = last.get(all, order) { build(all, order) }
+
+    fun clear() = last.clear()
 }
 
 /**
@@ -139,9 +157,12 @@ private class HomeData(
     val rowMovies: List<Item> = movies, val rowSeries: List<Item> = series
 )
 
-private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null): HomeData {
-    val live = ArrayList<Item>(); val movies0 = ArrayList<Item>(); val series0 = ArrayList<Item>()
-    for (i in all) when (i.kind) { Kind.LIVE -> live.add(i); Kind.MOVIE -> movies0.add(i); Kind.SERIES -> series0.add(i) }
+private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null, liveCached: Boolean = true): HomeData {
+    val movies0 = ArrayList<Item>(); val series0 = ArrayList<Item>()
+    for (i in all) when (i.kind) { Kind.MOVIE -> movies0.add(i); Kind.SERIES -> series0.add(i); Kind.LIVE -> {} }
+    // T-264: live channels and their groups come from the index of this list (see LiveHomeCache); the categories page asks without the cache
+    val liveIdx = if (liveCached) LiveHomeCache.get(all, PlaylistStore.catOrder) else LiveHomeCache.build(all, PlaylistStore.catOrder)
+    val live = liveIdx.live
     // T-243 follow-up (12 Dec): a title is the same title when its normalized name and year are equal (a year-less entry joins
     // the only known year of its title). Movie lists use this key instead of Item.mk; the year is resolved over all movies.
     val titleKey = TitleYearLogic.keyFn(movies0, { it.title }, { it.year })
@@ -175,7 +196,7 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)
     val rowSP = if (rs === series) seriesP else providerGroups(rs)
     return HomeData(
-        live, movies, series, providerGroups(live), movieP, seriesP,
+        live, movies, series, liveIdx.index.groups, movieP, seriesP,
         if (ipvio) ipvioGroups(rm) else rowMP, if (ipvio) ipvioGroups(rs) else rowSP,
         topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs
     )
@@ -225,7 +246,7 @@ internal suspend fun catReqFor(ctx: Context, tab: Int): CatReq {
         val raw = PlaylistStore.channels
         val ks = AreaSource.sources(ctx, tab)
         val all = if (ks.isEmpty()) raw else AreaCache.get(raw, tab, ks)
-        buildHome(all, AppSettings.ipvioFilter, HomeVer.trend, Parental.adultOffHome, PlaylistStore.dbVodTotal)
+        buildHome(all, AppSettings.ipvioFilter, HomeVer.trend, Parental.adultOffHome, PlaylistStore.dbVodTotal, liveCached = false)
     }
     return catReqOf(ctx, tab, data)
 }
@@ -248,13 +269,14 @@ private fun orderedGroups(g: Map<String, List<Item>>, provider: Map<String, List
 private fun keepLiveLists(d: HomeData, prev: HomeData?): HomeData {
     if (prev == null) return d
     val live = if (sameItems(d.live, prev.live)) prev.live else d.live
-    val liveP = if (d.liveP.size == prev.liveP.size && d.liveP.keys.zip(prev.liveP.keys).all { (a, b) -> a == b } &&
+    val liveP = if (d.liveP === prev.liveP) prev.liveP else if (d.liveP.size == prev.liveP.size && d.liveP.keys.zip(prev.liveP.keys).all { (a, b) -> a == b } &&
         d.liveP.all { (k, l) -> sameItems(l, prev.liveP[k]) }) prev.liveP else d.liveP
     if (live === d.live && liveP === d.liveP) return d
     return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId, d.trendItems, d.genresOk, d.rowMovies, d.rowSeries)
 }
 
 private fun sameItems(a: List<Item>, b: List<Item>?): Boolean {
+    if (a === b) return true   // T-264: the same list object (the index of an unchanged list), no pass
     if (b == null || a.size != b.size) return false
     for (i in a.indices) if (a[i] !== b[i]) return false
     return true
@@ -295,7 +317,7 @@ private object HomeCache {
 }
 
 /** T-108 (F36): see [HomeCache.clear]. */
-internal fun clearHomeCache() = HomeCache.clear()
+internal fun clearHomeCache() { HomeCache.clear(); LiveHomeCache.clear() }
 
 private val EMPTY_HOME = HomeData(
     emptyList(), emptyList(), emptyList(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(),
