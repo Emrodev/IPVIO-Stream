@@ -1,6 +1,6 @@
 # T-262: Choose groups and languages on the phone
 
-Status: in progress (step 1 done, steps 2 to 5 open)
+Status: implemented, not device tested (steps 1 to 5; step 4 limited, see below)
 Plan agreed with the maintainer (see also the plan in this chat): the TV waits on the content choice while the phone
 chooses; when the phone page opens it receives what the TV has chosen so far; "Done" on the phone sends the choice back.
 
@@ -47,3 +47,11 @@ then "Select all" keeps all shown German groups).
 ## Documentation needed
 
 Behaviour register entry, CHANGELOG line, TESTING.md row (after steps 2 to 4).
+
+## Result (13 Dec 2026)
+
+- Step 2: `/choose` (GET page, POST answer) in `PhoneImport.kt`, `PhoneChoiceBridge`, page generator `PhoneContentPage.kt`.
+- Step 3: `ContentChoiceScreen.kt`: server and bridge per question, card `PhoneChoiceCard` (QR, address, code, waiting text), buttons "Choose on the phone" on both screens. Only on a TV (touch size class does not start the server).
+- Step 4: the new page follows the remote page's look (dark navy, green accent, 44 px targets, light theme). For the existing `/r` page only the touch targets were raised to 44 px (CSS only). No restyle: it already has search, tabs and category chips, and a rewrite would break the "refactor, do not rewrite" rule. **Open:** a bigger redesign of `/r` needs its own plan.
+- Search covers group names and language codes; titles and channels are not known at this point.
+- Checks: node run of the page script; behaviour-check 764 markers, 0 missing, ui-check no new values. Not run: Gradle, JVM tests, device.
