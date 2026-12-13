@@ -26,7 +26,15 @@ val keystore = Properties().apply {
 val hasKeystore = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all { !keystore.getProperty(it).isNullOrBlank() }
 
 android {
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("licenses"))
     namespace = "com.ipvio.stream"
+    ndkVersion = "27.0.12077973"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
     compileSdk {
         version = release(37)
     }
@@ -34,6 +42,9 @@ android {
     defaultConfig {
         applicationId = "com.ipvio.stream"
         minSdk = 24
+        externalNativeBuild.cmake {
+            arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
+        }
         targetSdk = 37
         // Raise both for every release; the GitHub release tag must match versionName (e.g. tag "v1.1").
         versionCode = 23
