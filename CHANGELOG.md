@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stalker live channels (T-258, B-267, #309): a live stream on the host of a Stalker portal now gets the box's MAC cookie, as the portal's own requests do. Before, the player sent only the User-Agent and some portals answered HTTP 401. Streams on other hosts never get the cookie. Not device tested.
 - Internal (CI, T-249, T-250, T-252, T-256, T-257): the fast test APK (`fasttest`) is removed from the build, it is no longer needed. Pull requests now block on the behaviour register and on the protected identifiers, and German words in added lines are reported. mobsfscan runs as a security report that does not block yet. A release stops when its release notes file is missing or the update text is too long. Dependabot opens weekly update pull requests for GitHub Actions and Gradle into `dev`.
 - Trailer button (#339, T-244, B-262): the "Trailer" button on the detail page always asks first, "Play in app" or "Open with YouTube", also on TV with "Play trailers automatically" on. Before, YouTube opened at once on TV with that setting on. The setting now controls only the preview behind the header. Not device tested
 - Detail page ratings (T-240, B-258, issue #338): the MDBList ratings (Metacritic, Letterboxd, Trakt, Roger Ebert, MyAnimeList; with your own MDBList key) are now in the same row as IMDb and Rotten Tomatoes, as text, not in a separate line below. Without a key the row is unchanged. No logos are shown. Not device tested

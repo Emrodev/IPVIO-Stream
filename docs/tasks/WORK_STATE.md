@@ -1,3 +1,8 @@
+## UPDATE 2026-12-13 - T-258, issue #309 (branch claude/issue-309-stalker-live-headers)
+
+- Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.
+- Next free: T-259, B-268, TESTING T90.
+
 ## UPDATE 2026-12-13 (4) - CI tasks T-248 to T-257 implemented where possible (branch claude/focused-brahmagupta-mifi73)
 
 - Done in code: T-257 fast test build removed (`app/build.gradle.kts`, `build.yml`, CHANGELOG). T-249 `pr-checks.yml` job `rule-checks` (behaviour and protected identifiers block, German-word check reports). T-250 release notes gate in `release.yml`. T-252 mobsfscan report job (pinned semgrep 1.172.0, mobsfscan 1.2.0, not blocking). T-256 `.github/dependabot.yml` (`build.yml` was already SHA-pinned).
