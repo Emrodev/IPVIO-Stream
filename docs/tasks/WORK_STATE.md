@@ -1,8 +1,8 @@
-## UPDATE 2026-12-13 (3) - T-241 plan for issue #346, XZ compressed EPG (branch claude/plan-346-xz-epg, plan only)
+## UPDATE 2026-12-13 (3) - T-248 plan for issue #346, XZ compressed EPG (branch claude/plan-346-xz-epg, plan only)
 
-- Plan file `docs/tasks/T-241-xz-epg.md`. No code changed. Recommends `org.tukaani:xz` (one pure-Java jar, no transitive dependencies) with a decoder memory limit; own decoder and Commons Compress rejected. Needs the maintainer's approval (new dependency, EPG core).
+- Plan file `docs/tasks/T-248-xz-epg.md`. No code changed. Recommends `org.tukaani:xz` (one pure-Java jar, no transitive dependencies) with a decoder memory limit; own decoder and Commons Compress rejected. Needs the maintainer's approval (new dependency, EPG core).
 - Open: Q1 to Q6 in the task file (sample of the reporter's list, error text, decoded-size cap, library version and licence).
-- Checks: none run (plan only). Next free: T-242, B-259, TESTING T82 (B-259 and T82 reserved by T-241 at implementation).
+- Checks: none run (plan only). Next free: T-249, B-266, TESTING T89 (B-266 and T89 reserved by T-248 at implementation).
 
 ## UPDATE 2026-12-13 (2) - T-240 implemented (branch claude/t-240-mdblist-row, from dev)
 

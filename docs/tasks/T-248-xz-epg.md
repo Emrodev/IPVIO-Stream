@@ -1,9 +1,9 @@
-# T-241 – Support for XZ compressed EPG
+# T-248 – Support for XZ compressed EPG
 
 - **Issue:** #346 "Support for XZ compressed EPG" (reporter's example: a public IPTV list at m3upt.com/iptv; **not opened here**, unverified what exactly it serves)
 - **Status:** PLAN ONLY. No code changed. Waiting for the maintainer's approval of the dependency (CLAUDE.md section 6) and of the change in the EPG core (section 5).
 - **Branch:** `claude/plan-346-xz-epg` (from `dev`). No pull request.
-- **IDs reserved at implementation:** register B-259, `docs/TESTING.md` T82 (next free per `WORK_STATE.md`).
+- **IDs reserved at implementation:** register B-266, `docs/TESTING.md` T89 (next free per `WORK_STATE.md`).
 - **Maintainer instruction for this plan:** no further decisions are asked; recommend the option with the smallest new dependency and document the reason (section 4).
 
 ## 1. Goal
@@ -52,8 +52,8 @@ Not touched: guide parsing, matching, `EpgCacheLogic`, SharedPreferences, stored
 | `app/src/main/java/com/ipvio/stream/Epg.kt` | `Xmltv.parse`: use the detection and add the XZ branch (protected EPG core, section 5) |
 | `app/src/main/java/com/ipvio/stream/EpgCompressionLogic.kt` (new, no Android imports) | format detection, memory limit constant; testable on the JVM (section 17) |
 | `app/src/test/java/com/ipvio/stream/EpgCompressionLogicTest.kt` (new) | tests, see acceptance criteria |
-| `docs/BEHAVIOUR-REGISTER.md` | new entry B-259 with code markers and device steps (section 7a) |
-| `docs/TESTING.md` | new row T82 |
+| `docs/BEHAVIOUR-REGISTER.md` | new entry B-266 with code markers and device steps (section 7a) |
+| `docs/TESTING.md` | new row T89 |
 | `docs/ARCHITECTURE.md`, `docs/FEATURES.md` | guide line: "plain, gzip or XZ"; TODO on the EPG source stays |
 | `docs/SECURITY.md` | one line: new dependency, memory limit, untrusted input |
 | `CHANGELOG.md` | entry under Unreleased |
@@ -84,7 +84,7 @@ Tests that can run here: pure-Kotlin tests with kotlinc and JUnit plus the xz ja
 
 ## 8. Documentation needed
 
-CHANGELOG entry (English, no German UI text); register B-259 with device steps; TESTING T82; ARCHITECTURE and FEATURES wording; SECURITY line; release notes when released (say honestly: very large XZ guides may load slowly or be refused on low-memory devices).
+CHANGELOG entry (English, no German UI text); register B-266 with device steps; TESTING T89; ARCHITECTURE and FEATURES wording; SECURITY line; release notes when released (say honestly: very large XZ guides may load slowly or be refused on low-memory devices).
 
 ## 9. Open questions
 
