@@ -726,7 +726,8 @@ fun CenterFollow(state: LazyListState, cur: Int) {
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, aspect: Float = 1.5f, expand: Boolean = true, onClick: () -> Unit) {
+fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, aspect: Float = 1.5f, expand: Boolean = true,
+                  /** T-260: long press on touch (null = plain click, as before) */ onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val st = rememberMetaState(item)
     val m = st.meta
     var f by remember { mutableStateOf(false) }
@@ -826,7 +827,7 @@ fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, a
     }
     // Position only for the View settings live preview (otherwise this ran for every card on every scroll frame)
     val focusMod = (if (ViewLive.active) Modifier.onGloballyPositioned { c -> geo[0] = (c.positionInRoot().x + c.size.width / 2f) / viewW.width.coerceAtLeast(1); geo[1] = c.positionInRoot().y } else Modifier)
-        .billboardFocus(item) { f = it }.trackFocus().clickable(onClick = onClick)
+        .billboardFocus(item) { f = it }.trackFocus().tapOrHold(onLong = onLong, onClick = onClick)
     if (overlay == 0) Box(modifier.width(w).height(h).then(focusMod)) { visual(Modifier.fillMaxSize()) }
     else {
         // In the layout the card always takes only its own space (nothing shifts) and expands over it: middle to both
