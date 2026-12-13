@@ -2253,6 +2253,15 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV): set the app language to English and open the screens listed under "Device test" in the task file; none shows German. Switch to German: the texts are as before.
 - Status: not device tested. `DictT247Test` 7/7 and `untranslated-check.py` 0 findings run in the session.
 
+
+### B-259 Start explains in the log why the stored playlist was not used from the cache (T-241, #217)
+
+- Expected: at every start Settings > Diagnostics shows a line "Start: refreshMode=… skipDownload=… dbMode=… listMode=… contentChoice=… mergeSeasons=… hidden=[…]". When the stored list is used straight from the cache, the log also has the line "cache: …". When it is not, a line "Start: stored list not used from cache (<reason>)" follows: no cache file, header unreadable, language/content set differs (with both sets), old cache too big, cache could not be read, database mode download, or the stored list could not be written. The playlist address is never logged. Nothing else changes: the same files, formats and decisions as before.
+- Marker: `CacheStartLogic.miss(CacheStartLogic.HIDDEN_DIFFERS` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `CacheStartLogic.context(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**): 1. Settings > Playlist > refresh: "Daily" with a set hour before now. 2. Open the app, let the list load, close it fully, open it again. 3. Settings > Diagnostics: a "Start:" settings line and a "cache:" line, no "parsed:" line. 4. Delete the playlist's stored data (or clear app data except the login) and start: "stored list not used from cache (no cache file)". 5. Change the language choice, restart: the cache is rebuilt once; the log may show "language/content set differs". 6. Mode "At every start": "parsed:" at each start is expected.
+- Status: not device tested.
+
 ### B-263 Sidebar: open width fits the translated labels in Arabic and Hebrew (issue #331, T-245)
 
 - Expected: with the app language set to Arabic or Hebrew, the open sidebar ("always with text" or expanded on focus) is as wide as its longest translated entry, not as wide as the German keys. All labels are fully visible and the content next to the bar keeps its margin. English, German and the other languages: width unchanged.

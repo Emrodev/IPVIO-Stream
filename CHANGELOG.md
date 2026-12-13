@@ -6,6 +6,8 @@
 - Trailer button (#339, T-244, B-262): the "Trailer" button on the detail page always asks first, "Play in app" or "Open with YouTube", also on TV with "Play trailers automatically" on. Before, YouTube opened at once on TV with that setting on. The setting now controls only the preview behind the header. Not device tested
 - Detail page ratings (T-240, B-258, issue #338): the MDBList ratings (Metacritic, Letterboxd, Trakt, Roger Ebert, MyAnimeList; with your own MDBList key) are now in the same row as IMDb and Rotten Tomatoes, as text, not in a separate line below. Without a key the row is unchanged. No logos are shown. Not device tested
 
+- Playlist start (T-241, B-259, #217, protected area, approved): Settings > Diagnostics now says at every start which settings decide the load (refresh mode, database mode, language, content choice, merged seasons) and, when the stored list is not used from the cache, why (no cache file, language or content set differs, file damaged, too big, could not be written). Diagnostics only: files, formats and the refresh plan are unchanged. Not device tested
+
 
 - Movies (T-243 follow-up, B-266): a movie that appears twice with the same name and year, one copy with a year and one without, is one card in "All movies", in the movie categories and in the rows. Remakes with two different known years stay separate. Inside a title the version in your app language is shown. Not device tested. Database mode (large playlists) still follows the earlier rule and is a follow-up.
 

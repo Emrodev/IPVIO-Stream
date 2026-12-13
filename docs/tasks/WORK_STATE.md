@@ -25,6 +25,14 @@
 - Open: device check of B-258 (narrow phone, row length). No wrap yet.
 - Next free: T-241, B-259, TESTING T82.
 
+## UPDATE 2026-12-12 - issue #217, task T-241 (branch claude/issue-217-playlist-cache)
+
+- Option B (diagnostics only) approved and implemented: `CacheStartLogic.kt`, log lines in `PlaylistStore.fromLocal`/`writeCache`/`readCache`/`readHeader`, test `CacheStartLogicTest`, register B-259, TESTING T82, CHANGELOG. Not compiled, not device tested. Next: maintainer's device log decides option C.
+- Earlier analysis: all fix candidates touch the protected cache area (`PlaylistStore.fromLocal`, header `hidden`). Task file `docs/tasks/T-241-issue-217-playlist-cache.md` (supersedes T-166 on `claude/issue-217`). Plan, refresh mark and cache use read correctly; unconfirmed causes: mode 0 by design, cache/header mismatch (`hidden` from `withMode` vs stored), silent cache write/read failures, database mode.
+- Waiting for: the reporter's Diagnostics log; it decides option C (a real fix).
+- Checks: behaviour-check, protected-check, english-check ran. kotlinc, JVM test, Gradle, device not run. No PR, no GitHub comment.
+- Next free: B-260, TESTING T83 (T-242 is the Plex task, not this one).
+
 ## UPDATE 2026-12-12 - T-243 follow-up: one title per name and year, steps 1 and 2 (branch claude/issue-220-4k-count, no PR)
 
 - Maintainer decision: a title is the same title when its normalized name and its year are equal; a year-less entry joins the only known year of its title; remakes with two known, different years stay separate. At most once per list, including "All movies" and provider categories.
