@@ -1,3 +1,10 @@
+## UPDATE 2026-12-13 - T-240 trailer button always asks (issue #339), branch `claude/issue-339-trailer-choice`
+
+- Done: maintainer decision option A (the Trailer button always asks; "Play trailers automatically" controls only the header preview). Based on `dev`. Files: `DetailTouchLogic.kt`, `DetailScreen.kt`, `DetailTouchLogicTest.kt`, `BEHAVIOUR-REGISTER.md` (B-233 updated, B-258 new), `TESTING.md` (T81), `CHANGELOG.md`, `docs/tasks/T-240-trailer-button-always-asks.md`.
+- Checks: JVM test `DetailTouchLogicTest` 6/6 with local kotlinc 2.0.21 and JUnit 4.13.2. Not run: Gradle, device. Behaviour check: see the T-240 task file.
+- Open: device test of B-258 (TV and Fire TV: menu fits, focus, Back). No pull request yet.
+- Next free: T-241, B-259, TESTING T82. (The "Next free" line below is stale: T-238, B-256 and T79 were taken by the subtitle-language work, and T-239 by the frame-rate work.)
+
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
 
 - Merged into `dev`: #353 (T-235), #352 (T-236), #348 (renumbered to T-237, B-255, TESTING T78 because T-232 and B-252 were taken).

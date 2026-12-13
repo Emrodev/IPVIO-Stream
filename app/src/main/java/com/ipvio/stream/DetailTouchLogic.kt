@@ -12,10 +12,10 @@ object DetailTouchLogic {
     fun autoTrailer(touch: Boolean): Boolean = !touch
 
     /**
-     * True when the "Trailer" button first asks (in the app or YouTube). With the automatic trailer on, TV opens YouTube at once, as before.
-     * Without autoplay (setting off, or touch by D6) the user chooses.
+     * T-240 (#339): the "Trailer" button always asks first ("Play in app" or "Open with YouTube"), on TV too. The automatic trailer
+     * setting only controls the preview behind the header, so it no longer changes the button.
      */
-    fun trailerButtonAsks(autoSetting: Boolean, touch: Boolean): Boolean = !autoSetting || touch
+    fun trailerButtonAsks(): Boolean = true
 
     /** Entries of the episode menu. The same two actions as the keys; the download entry only where the keys offer it. */
     fun episodeActions(canDownload: Boolean): List<EpAction> =

@@ -14,11 +14,9 @@ class DetailTouchLogicTest {
     }
 
     @Test
-    fun trailerButtonOpensYoutubeAtOnceOnTvWithAutoplayOn() {
-        assertFalse(DetailTouchLogic.trailerButtonAsks(autoSetting = true, touch = false))
-        assertTrue(DetailTouchLogic.trailerButtonAsks(autoSetting = false, touch = false))
-        assertTrue(DetailTouchLogic.trailerButtonAsks(autoSetting = true, touch = true))
-        assertTrue(DetailTouchLogic.trailerButtonAsks(autoSetting = false, touch = true))
+    fun trailerButtonAlwaysAsksInTheAppOrOnYoutube() {
+        // T-240 (#339): independent of the automatic trailer setting and of TV or touch
+        assertTrue(DetailTouchLogic.trailerButtonAsks())
     }
 
     @Test

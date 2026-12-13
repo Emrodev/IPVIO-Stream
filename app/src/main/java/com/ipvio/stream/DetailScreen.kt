@@ -601,8 +601,8 @@ private fun DetailScreenFull(
                                 HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh) { Library.toggleFav(ctx, item.id) }
                                 if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
                                 HeroButton("Trailer", AIcon.Play, false, Modifier, bh) {
-                                    // T-032: with the automatic trailer on, YouTube opens at once; otherwise the user chooses (T-080)
-                                    if (!DetailTouchLogic.trailerButtonAsks(General.trailerPreview, touchDevice)) openTrailer(ctx, meta?.trailerKey, item.title) else trailerMenu = true
+                                    // T-240 (#339): the button always asks; the automatic trailer setting only controls the header preview
+                                    if (DetailTouchLogic.trailerButtonAsks()) trailerMenu = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
                                 if (trailerMenu) OptionPopup(listOf("In der App abspielen", "Mit YouTube öffnen"), -1, { trailerMenu = false }) { i ->
                                     trailerMenu = false
