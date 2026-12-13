@@ -1,6 +1,7 @@
 # T-260: Long OK preview popup for titles in the Movies and Series category grid (PLAN, not approved)
 
-- **Status:** plan. No code yet. Needs approval (CLAUDE.md sections 6 and 7).
+- **Status:** approved in part (trailer after 2 s, detail-page buttons, series play from episode 1 or resume point). Implemented on branch claude/t-260-category-preview-plan, not device tested. Register B-268, TESTING T90.
+- **Decisions made during implementation:** scope is the Categories grid of Movies and Series (`CategoriesScreen.kt`). Series "Gesehen" opens the detail page (the season/series choice stays there). Movie "Extern" uses the title's own address. "Herunterladen" and "Aus Zuletzt geschaut entfernen" are not in the popup yet. Focus after closing is not restored to the same card (**open**).
 - **Depends on:** nothing. Reuses `TrailerPreview` (`Billboard.kt`) and the detail data (`Meta`).
 
 ## Goal
