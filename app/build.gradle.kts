@@ -91,6 +91,8 @@ android {
 
     lint {
         disable += "UnsafeOptInUsageError"
+        // T-251: existing findings are recorded here; only new findings fail lint (CLAUDE.md section 11)
+        baseline = file("lint-baseline.xml")
     }
 }
 
