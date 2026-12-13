@@ -1,8 +1,8 @@
-# T-240 – Plex library as a source for Movies and Series (issue #298) – plan only
+# T-242 – Plex library as a source for Movies and Series (issue #298) – plan only
 
 **Status:** plan, waiting for the maintainer's approval. No code. Approval is required before implementation (CLAUDE.md section 6: authentication, secrets handling, new network code, large change to the IPTV core, visible effect on users).
 
-**ID note:** `docs/tasks/WORK_STATE.md` says "next free: T-238", but `T-238` and `T-239` already exist in `docs/tasks/`. The next free ID is T-240. Next free register entry: B-258 (B-257 is taken), TESTING: T81 (T80 is taken). Verified on `dev` at `1ff60c76`.
+**ID note:** first drafted as T-240; renumbered to T-242 because the 4K-category task (#220) holds T-240 (B-258, B-259, TESTING T81, T82) and #217 holds T-241. Checked across all remote branches on 13 Dec 2026: T-242 is not used by a task file; the branch `claude/issue-217-playlist-cache` lists T-242 only as its "next free" note. Reserved here: T-242, B-260, TESTING T83. Re-check before merging.
 
 **Issue text:** the body of #298 only contains the placeholder `@/tmp/plex-body.md`; the wish itself is the title ("Plex library as a source for Movies and Series", labels `enhancement`, `wishbox`). Scope below is derived from the title. **Unverified:** what the requester expects (Live TV is not part of Plex; remote access vs. home network only). See open questions.
 
@@ -47,39 +47,39 @@ A user can add a Plex Media Server as a source. Its movie and TV-show libraries 
 
 Each subtask is one change set; 240-1 is a precondition for all others. Dependencies: 240-1 → 240-2 → 240-3 → 240-4 → 240-5 → 240-6.
 
-### T-240-1 Verify the Plex API on a real server (no app code)
+### T-242-1 Verify the Plex API on a real server (no app code)
 - Files: this task file (results), optionally a mock under `docs/testing/mock/` (T-236 pattern, test-only).
 - Reason: every API fact above is unverified. Record the real answers (PIN, resources, sections, metadata, parts, header-only token) with fake data before code depends on them. Maintainer or a tester needs a Plex server and account; the assistant cannot reach one here.
 
-### T-240-2 Token store and sign-in (PIN flow)
+### T-242-2 Token store and sign-in (PIN flow)
 - `PlexAuth.kt` (new): PIN request, polling, save/load/sign-out, like `TraktAuth.kt`. Reason: keep token handling in one place, no plain-text fallback.
 - `PlexAuthLogic.kt` (new, no Android imports): PIN answer parsing, polling state, validation of the answer. Reason: testable on the JVM (CLAUDE.md section 17).
 - `SettingsHub.kt` or `SettingsExtra.kt` (existing Trakt rows are the model; exact file to be confirmed in analysis step): row "Plex" with Sign in / Sign out and the code display. Reason: user entry point.
 - `AppSettings`/prefs: only the new device-level file; no change to `ipvio_settings`.
 
-### T-240-3 Server and library selection
+### T-242-3 Server and library selection
 - `PlexApi.kt` (new): `resources` request, connection choice (prefer HTTPS `plex.direct`, then local HTTP, then relay), `/library/sections`. Reason: one place for network code.
 - `PlexLogic.kt` (new, pure): connection ranking, section filtering (movie and show only), placeholder address encode/decode. Reason: JVM tests.
 - `AddPlaylistScreen.kt` and `AddFlowLogic.kt`: a fourth mode next to M3U, Xtream, Stalker (`ModeTab`, phone and TV variants). Reason: the maintainer's add flow.
 - `PlaylistLogic.kt`, `PlaylistEditDialog.kt`, `PhoneEdit.kt`/`PhoneEditLogic.kt`: recognise the new source kind for edit and display (`PhoneEdit.kt:44` is the pattern). Reason: existing lists must not mis-classify the new entry.
 
-### T-240-4 Load the library into the catalogue
+### T-242-4 Load the library into the catalogue
 - `PlexApi.kt`: paged `/library/sections/{id}/all` for movies and shows, seasons and episodes on open. Reason: large libraries; same lazy rule as Stalker series.
 - `PlaylistStore.kt` (load path around line 1440, where `StalkerApi.write` is called): new branch building `Item`s. This is the IPTV core; change kept to a single additional branch, no refactor. Needs approval (section 5/6).
 - `LazySeries.kt`: episode list for `plex://…/series/…` (line 58 is the Stalker case). Reason: seasons only when a series is opened.
 - `Models.kt`/`SeriesKeyLogic.kt`: only if a new placeholder form needs a rule like `SeriesKeyLogic.kt:27`; otherwise unchanged. Reason: series detection by address.
 - `PlaylistCacheIO.kt`: unchanged format; verify that placeholders (no token) are what is cached.
 
-### T-240-5 Playback
+### T-242-5 Playback
 - `PlexApi.resolve` (new): placeholder → real part address; direct play first, no transcoding in the first version. Reason: simplest, no quality or codec decisions.
 - `PlayerScreen.kt:920`, `DualView.kt:111`, `LivePreview.kt:125`: add the Plex branch next to the Stalker one. **Protected area (player core), needs explicit approval.** Smallest possible change: one `when` per call site.
 - `PlayerUaHttp.kt`: add the `X-Plex-Token` header for the Plex host only. Reason: token in header, not in URL.
 - `PlayerUaLogic.kt`: identifier for the Plex source (`PlayerUaLogic.kt:20` and `:41` are the Stalker cases). Reason: servers log the client.
 - Subtitles and audio tracks: first version uses what the container offers; Plex external subtitle streams are a follow-up.
 
-### T-240-6 Documentation, tests and register
+### T-242-6 Documentation, tests and register
 - Tests under `app/src/test/java/com/ipvio/stream/`: `PlexAuthLogicTest`, `PlexLogicTest` (pure logic, synthetic data, no real names or tokens).
-- `docs/BEHAVIOUR-REGISTER.md` B-258 (sign-in, add source, play, sign-out), `docs/TESTING.md` T81, `docs/SECURITY.md` (token storage, backup exclusion), `docs/FEATURES.md`, `docs/PRIVACY.md` (plex.tv is contacted; what is sent), `CHANGELOG.md`, this task file, `docs/tasks/WORK_STATE.md`.
+- `docs/BEHAVIOUR-REGISTER.md` B-260 (sign-in, add source, play, sign-out), `docs/TESTING.md` T83, `docs/SECURITY.md` (token storage, backup exclusion), `docs/FEATURES.md`, `docs/PRIVACY.md` (plex.tv is contacted; what is sent), `CHANGELOG.md`, this task file, `docs/tasks/WORK_STATE.md`.
 - New UI texts: German key plus 16 languages in a new `DictT240.kt`, registered like `DictT238` (translation keys are protected; the maintainer decides wording). English labels only in repository text.
 
 ## Affected files (summary, reason in the subtasks)
@@ -106,19 +106,19 @@ Not changed: `Backup.kt` `NAMES`, existing SharedPreferences names and keys, `Se
 |---|---|---|
 | S1 | Token in plain text on a device without keystore | No fallback for this token (like Trakt and VPN); sign-in refused |
 | S2 | Token ends up in backup, transfer, Drive sync or the playlist list | Own device-level file, not in `Backup.kt` `NAMES`, not in the source string; check by search in the test steps |
-| S3 | Token in URLs, logs, diagnostics, caches (Plex default is a query parameter) | Header-only use; placeholders in caches; `Diag` redaction test; verify in T-240-1 that header-only works |
+| S3 | Token in URLs, logs, diagnostics, caches (Plex default is a query parameter) | Header-only use; placeholders in caches; `Diag` redaction test; verify in T-242-1 that header-only works |
 | S4 | Plain HTTP to a LAN server exposes the token to anyone on the network (`usesCleartextTraffic="true"` is app-wide) | Prefer HTTPS `plex.direct` connections; use HTTP only when no HTTPS connection exists and tell the user; never use the plex.tv account token over HTTP to a non-LAN address |
 | S5 | Token sent to the wrong host (redirect, relay, addresses from the resources list) | Header added only for the chosen host; ignore redirects to other hosts; validate that addresses from plex.tv are http(s) and not link-local/loopback surprises |
 | S6 | Malformed or malicious server/plex.tv answers (huge JSON, wrong types) | Size and item limits, strict parsing in the pure logic, tests with broken input (CLAUDE.md section 10 input validation) |
 | S7 | PIN flow: code shown on the TV is entered by the user on a phishing page | Show the exact address `plex.tv/link`; code valid minutes only; explain in the UI |
-| S8 | Token stays valid after the user thinks they signed out | Sign-out also calls the plex.tv "sign out" for the app's token if the API allows (verify in T-240-1); otherwise the docs tell the user to revoke the device in the Plex account |
+| S8 | Token stays valid after the user thinks they signed out | Sign-out also calls the plex.tv "sign out" for the app's token if the API allows (verify in T-242-1); otherwise the docs tell the user to revoke the device in the Plex account |
 | S9 | Server certificate on LAN HTTPS (`plex.direct` names) not trusted by the default store | Use the normal system trust; no custom trust manager, no "accept all" (do not weaken security to make it work). If a case fails, show the error |
 | S10 | Third-party data (titles, posters) shown in profiles with parental control | Reuse the existing age-rating logic; check that Plex content ratings are mapped or the source is treated as unrated (open question) |
 
 ## Other risks
 
 - Large change to the IPTV core and the player (three call sites): the smallest-change rule applies; the maintainer must approve. Regression guard: `.claude/scripts/behaviour-check.sh` plus the register entries for Movies, Series, Stalker and playback.
-- Plex API changes without notice; responses differ between server versions. Mitigation: T-240-1 on at least two server versions if possible; unknown fields ignored.
+- Plex API changes without notice; responses differ between server versions. Mitigation: T-242-1 on at least two server versions if possible; unknown fields ignored.
 - Direct play of files the device cannot decode (no transcoding in the first version). Documented limit.
 - Two kinds of "watched" (Plex server state and the app's own progress) can differ; the first version does not write back to Plex.
 - Maintainer cannot test here: the assistant has no Gradle, no device and no Plex server (CLAUDE.md section 3). All device steps go to the maintainer.
@@ -138,7 +138,7 @@ Not changed: `Backup.kt` `NAMES`, existing SharedPreferences names and keys, `Se
 
 ## Documentation needed
 
-`docs/SECURITY.md`, `docs/PRIVACY.md`, `docs/FEATURES.md`, `docs/BEHAVIOUR-REGISTER.md` (B-258), `docs/TESTING.md` (T81), `CHANGELOG.md`, `docs/tasks/WORK_STATE.md`.
+`docs/SECURITY.md`, `docs/PRIVACY.md`, `docs/FEATURES.md`, `docs/BEHAVIOUR-REGISTER.md` (B-260), `docs/TESTING.md` (T83), `CHANGELOG.md`, `docs/tasks/WORK_STATE.md`.
 
 ## Test results
 

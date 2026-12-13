@@ -1,9 +1,9 @@
-## UPDATE 2026-12-13 - T-240 Plex source, plan only (issue #298, branch claude/plan-298-plex)
+## UPDATE 2026-12-13 - T-242 Plex source, plan only (issue #298, branch claude/plan-298-plex)
 
-- Plan file `docs/tasks/T-240-plex-source.md`: analysis, options (plex.tv PIN sign-in vs token typed by hand vs local without token), token storage design, 6 subtasks, acceptance criteria, security risks, open questions. No code changed.
+- Plan file `docs/tasks/T-242-plex-source.md`: analysis, options (plex.tv PIN sign-in vs token typed by hand vs local without token), token storage design, 6 subtasks, acceptance criteria, security risks, open questions. No code changed.
 - Recommendation: plex.tv PIN sign-in, token only in a new device-level encrypted file with no plain-text fallback, never in backup, sync, caches, logs or item addresses; header-only use. Needs approval (CLAUDE.md section 6).
-- Issue #298 body is only the placeholder `@/tmp/plex-body.md`; the scope comes from the title. Plex API facts are unverified (subtask T-240-1).
-- ID note: `T-238` and `T-239` exist in `docs/tasks/` although the entries below say "next free T-238". Next free now: T-241, B-258 is reserved by T-240, TESTING T81 reserved.
+- Issue #298 body is only the placeholder `@/tmp/plex-body.md`; the scope comes from the title. Plex API facts are unverified (subtask T-242-1).
+- ID note: `T-238` and `T-239` exist in `docs/tasks/` although the entries below say "next free T-238". Next free now: T-241, B-260 is reserved by T-242, TESTING T83 reserved.
 - Checks: english-check on the new file. Not run: Gradle, device, any Plex server.
 
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
