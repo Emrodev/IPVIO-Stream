@@ -44,6 +44,14 @@
 - Open: device test with the 220k and the 30k list; ANR trace of the home page still wanted; memory pressure (275 of 299 MB heap) is a separate task.
 - Next free: T-233, B-253, TESTING T77.
 
+## UPDATE 2026-12-12 - T-246 issue #219 "Recently added" row (branch `claude/issue-219-recently-added` from `dev`, no PR)
+
+- Analysis first (CLAUDE.md section 6). Approved in the chat on 13 Dec 2026: option B plus round robin for undated lists. Implemented: `RecentSortLogic.homeRowN` / `roundRobin`, `HomeDb.newest`, `HomeScreen.kt` row and browse actions, 5 new JVM tests (11/11), B-264, TESTING T83, CHANGELOG. Not built (no Android SDK), not device tested. Task file `docs/tasks/T-246-issue-219-recently-added-row.md`.
+- Findings (from the code, not reproduced): (3) `RecentSortLogic.newestN` without any `added` date returns the last 40 playlist entries, i.e. the last provider category, always the same; (5) in database mode the row reads the in-memory window, while the header tab "Neu hinzugefügt" reads the database (`db = vodDb`). Which one the reporter has is unknown.
+- Options A (undated order, visible), B (database source for the row, small), C (get the facts first). Recommendation: C, then B or A. Questions for the maintainer are in the task file.
+- Stale reference fixed in this file's notes: T-167 was named for #219 in an old table, but T-167 is another task now.
+- Next free: T-241, B-259, TESTING T82.
+
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 
 - Maintainer approved the protected-area change (player). `PRoundButton` and `PSkipPill` in `PlayerControls.kt` use `focusZoom` instead of a `graphicsLayer` zoom before `clickable`; `PlayerScreen.kt` untouched. `focus-check.py` lost its two `KNOWN_OPEN` entries.

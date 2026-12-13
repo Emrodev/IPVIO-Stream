@@ -387,8 +387,13 @@ fun HomeScreen(
     val rowMovies = data.rowMovies
     val rowSeries = data.rowSeries
     // Row lists that were built anew inside the rows on every recomposition
-    val newMovies = remember(rowMovies) { RecentSortLogic.newestN(rowMovies, 40) { it.added } }   // #125: same order as the "Neu hinzugefügt" page
-    val newSeries = remember(rowSeries) { RecentSortLogic.newestN(rowSeries, 40) { it.added } }
+    // T-246 (#219): home row reads the database lists in the database mode (HomeDb.newest)
+    // #125 / #219: in the database mode the rows come from the database lists (the same order as the "Neu hinzugefügt" page,
+    // [HomeDb.newest]); otherwise from the in-memory list (dated: newest first; undated: spread over the categories)
+    val newMemM = remember(rowMovies) { RecentSortLogic.homeRowN(rowMovies, HomeDb.NEW_ROW, { it.added }) { it.group } }
+    val newMemS = remember(rowSeries) { RecentSortLogic.homeRowN(rowSeries, HomeDb.NEW_ROW, { it.added }) { it.group } }
+    val newMovies = dbLists?.newM ?: newMemM
+    val newSeries = dbLists?.newS ?: newMemS
     // Movies and series in "Recently watched"; live channels get their own row ("histlive")
     val histVod = remember(histHome) { histHome.filter { it.kind != Kind.LIVE } }
     val histTop = remember(histVod) { histVod.take(30) }
@@ -920,13 +925,13 @@ fun HomeScreen(
                                     // Recently watched live channels: own row with the channel card (see LiveRecentRow)
                                     "histlive" -> { if (histLiveRow.isNotEmpty()) item(key = "histlive") { LiveRecentRow(Lang.tr("Zuletzt geschaut") + " · " + Lang.tr("Live TV"), histLiveRow, onOpen) { onTab(3) } } }
                                     "newm" -> { if (rowMovies.isNotEmpty()) item(key = "newm") {
-                                        ItemsRow("Neu hinzugefügt · Filme", newMovies, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · Filme", rowMovies, SORT_NEW)) }
+                                        ItemsRow("Neu hinzugefügt · Filme", newMovies, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · Filme", rowMovies, SORT_NEW, db = BrowseDbReq(Kind.MOVIE, null))) }
                                     } }
                                     "topm" -> { if (topM.size >= 8) item(key = "topm") {
                                         ItemsRow("Top bewertet · Filme", topM, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · Filme", topM, SORT_RATING)) }
                                     } }
                                     "news" -> { if (rowSeries.isNotEmpty()) item(key = "news") {
-                                        ItemsRow("Neu hinzugefügt · Serien", newSeries, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · Serien", rowSeries, SORT_NEW)) }
+                                        ItemsRow("Neu hinzugefügt · Serien", newSeries, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · Serien", rowSeries, SORT_NEW, db = BrowseDbReq(Kind.SERIES, null))) }
                                     } }
                                     "tops" -> { if (topS.size >= 8) item(key = "tops") {
                                         ItemsRow("Top bewertet · Serien", topS, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · Serien", topS, SORT_RATING)) }
@@ -980,7 +985,7 @@ fun HomeScreen(
                                 item { EmptyHint("Keine $noun in dieser Playlist") }
                                 item { EmptyHint(CONTENT_MODE_HINT.format(if (isM) "Filme" else "Serien", "Nur Live TV")) }
                             }
-                            if (base.isNotEmpty() && (if (isM) newMovies else newSeries).isNotEmpty()) item(key = "new$tab") { ItemsRow("Neu hinzugefügt", if (isM) newMovies else newSeries, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", if (isM) rowMovies else rowSeries, SORT_NEW)) } }
+                            if (base.isNotEmpty() && (if (isM) newMovies else newSeries).isNotEmpty()) item(key = "new$tab") { ItemsRow("Neu hinzugefügt", if (isM) newMovies else newSeries, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", if (isM) rowMovies else rowSeries, SORT_NEW, db = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null))) } }
                             if (top.size >= 8) item(key = "best$tab") { ItemsRow("Top bewertet", top, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
                             groups.entries.take(12).forEach { (g, l) -> item(key = "G$tab$g") { ItemsRow(g, l, cardW, onOpen) { onBrowse(BrowseReq(g, l, SORT_NEW)) } } }
                             if (groups.size > 12) item { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
