@@ -953,7 +953,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings overview: all tiles look the same (neutral), no colour gradients. 2. Move focus across the tiles: the focused tile turns white with dark text. 3. Each tile opens its page; the page numbers are unchanged. 4. The Back button works as before.
 - Status: not device tested. Visual change; the per-area colour gradients were removed in the same change (`catColors`).
 
-### B-109 Changes found in protected player files and in Add playlist (recorded after the fact, 8 Dec 2026)
+### B-269 Changes found in protected player files and in Add playlist (recorded after the fact, 8 Dec 2026)
 
 - Found in the working tree without a register entry. The three player changes were reverted on 8 Dec 2026 (maintainer decision). Add playlist (TV) change kept, plan approval still open for it.
 - PlayerGuide (guide header): the search, now, settings and zoom pills use the compact size (`compact = true`). Found without a register entry; kept by the maintainer's decision. Approved by the maintainer on 8 Dec 2026.
@@ -1461,7 +1461,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: Settings > Player: all six tabs are in one row; Right from the first tab reaches the last one, the row scrolls. Open "Extra picture", go down into its settings, press Up: the focus is on "Extra picture", not on the tab above the focused row ("Clock on screen"). Same on Storage, Design and Color, Genres and Categories, Sports Hub. Settings > View: open "Cards", go down to "Start live preview", press Up: the focus is on "Cards", not on "Sidebar"; same from "Categories". View page (tabs switch on focus) still switches when you move along the tabs.
 - Status (T-225): the return to the open tab never worked before T-225 (the row was no focus group, so Compose ignored `onEnter`; found by `.claude/scripts/focus-check.py`). Fixed, **not device tested**.
 ### B-177 Phone remote: colour key popup on a plain press (T-165)
-### B-163 Phone remote: colour key popup on a plain press (T-165)
+### B-270 Phone remote: colour key popup on a plain press (T-165)
 ### B-175 Phone remote: colour key popup on a plain press (T-165)
 
 - Expected: on the Remote tab of the phone page a plain tap on an unassigned colour key opens the popup with "Jetzt zuweisen" at once (not only on hold). A tap on an assigned key sends it. The popup is not closed by the click that follows the tap.
@@ -1648,7 +1648,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Settings > Language & region > App language: "Українська" is listed last; choose it. 2. The settings page, the main menu and the words "Filme", "Serien", "Favoriten" read in Ukrainian; a longer text without a row reads in English. 3. Open a movie: the description comes from TMDB in Ukrainian or English, not German. 4. Choose "Automatic (device)" on a device set to Ukrainian: the app starts in Ukrainian. 5. Switch back to German: nothing changed.
 - Status: not device tested. 2,361 of 2,383 app texts are translated (DictUk1.kt to DictUk7.kt); the rest are language names and short technical labels that stay as they are, and they show English. The Ukrainian text was drafted by the assistant and needs a native speaker's review.
 
-### B-204 Playlist end date with reminders
+### B-271 Playlist end date with reminders
 
 - Expected: Settings > Playlists > Edit (the playlist window) has an "End date" block. "+1 Week", "+1 Month", "+1 Year" set the date from today, or extend the set date (an ended date is extended from today). "No date" clears it. For an Xtream login the provider's end date is offered as a button when the playlist page has already read it; it is stored only after "Apply". The date is saved with "Apply" only; Cancel drops it. The date moves with the playlist when its address is changed and is removed with the playlist. It travels with a phone transfer and with the sync backup. A daily background job sends an Android notification when a date is 7 days, 1 day or 0 days away and once after it has passed ("Playlist-Ablauf" channel). Each step is sent once; a new date starts again.
 - Marker: `ExpiryEditor(expiry, providerDay) { expiry = it }` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
@@ -2273,7 +2273,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Settings > Language: set Arabic. Move Left from the content into the sidebar: the bar is narrower than in the screenshot of issue #331 and all entries, including the phone search at the bottom, are readable without cut-off. 2. Same with Hebrew. 3. Settings > View: "Always with text" on: the content starts right after the bar, no overlap. 4. Set English and then German: the sidebar width is the same as before this change (compare with the previous build).
 - Status: not device tested. JVM test `SidebarWidthLogicTest` 7/7 run with kotlinc 2.0.21 (Gradle distribution). The Compose measurement and the font difference are **unverified** on device.
 
-### B-258 A provider movie category lists each of its titles once, also when another category has the title (T-240, issue #220)
+### B-272 A provider movie category lists each of its titles once, also when another category has the title (T-240, issue #220)
 
 ### B-261 A provider movie category lists each of its titles once, also when another category has the title (T-243, issue #220)
 
