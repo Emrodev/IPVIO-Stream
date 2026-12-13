@@ -2319,3 +2319,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Movies > Categories > a category: long OK on a title. The panel opens and the page stays. 2. After about 2 s the trailer plays in the panel (if the title has one). 3. Play on a movie: it plays. 4. Series with no progress: Play starts episode 1 of season 1. 5. A series with progress: Play resumes at the saved episode and position. 6. Back closes the panel. 7. A short OK still opens the detail page. 8. Series: "Gesehen" opens the detail page. 9. Touch: long press opens the panel.
 - Status: not device tested. JVM test `TitlePreviewLogicTest` 5/5 run with the bundled Kotlin 2.0.21 compiler. The Compose files are not compiled here (no Android classes): the layout and the focus are **unverified**.
 
+### B-273 Xtream: a reset of get.php loads the list through the API (T-262, issue #282)
+
+- Expected: an Xtream login whose get.php resets the connection before any part of the list arrives, but whose player_api.php works, loads through the API; later reloads use the API at once. A list that breaks off in the middle is retried and resumed as before. With the server unreachable the usual connection error shows.
+- Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
+- Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: 1. Add an Xtream login whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.

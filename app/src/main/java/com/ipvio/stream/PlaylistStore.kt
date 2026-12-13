@@ -1239,6 +1239,9 @@ object PlaylistStore {
     /** true if the size of the last list download was unknown (then [download] checks it for completeness). */
     @Volatile private var lastUnsized = false
 
+    /** true if the last list download has part of the list, received or kept for resume (#282, see [PlaylistLogic.apiAfterNoData]). */
+    @Volatile private var lastHasData = false
+
     private fun charsetOf(name: String?): Charset = try { Charset.forName(name ?: "UTF-8") } catch (e: Exception) { Charsets.UTF_8 }
 
     /**
@@ -1282,6 +1285,12 @@ object PlaylistStore {
         } catch (e: IncompleteDownload) {
             // get.php was cut off: the API delivers JSON, where a cut always fails instead of looking like a short list
             return apiInstead(c, u, acct, PlaylistError(MSG_INCOMPLETE))
+        } catch (e: IOException) {
+            // #282: get.php was reset (or timed out) before any part of the list arrived: try the API like after an HTTP error.
+            // A user cancel also arrives here as an IOException; apiInstead turns it into a CancellationException.
+            if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e
+            Diag.note(hostOf(u) + ": get.php delivered nothing (" + e.javaClass.simpleName + "), trying the provider's API")
+            return apiInstead(c, u, acct, e)
         }
         val head = runCatching { got.first.inputStream().use { s -> val b = ByteArray(512); val k = s.read(b); if (k > 0) String(b, 0, k, got.second) else "" } }.getOrDefault("")
         if (XtreamLogic.looksLikeM3u(head)) {
@@ -1369,7 +1378,7 @@ object PlaylistStore {
     }
 
     /** get.php failed: load via player_api.php and remember that for this login. If that fails too, the clearer error counts. */
-    private fun apiInstead(c: Context, u: String, acct: XtreamLogic.Acct, first: PlaylistError): Pair<File, Charset> {
+    private fun apiInstead(c: Context, u: String, acct: XtreamLogic.Acct, first: Exception): Pair<File, Charset> {
         if (cancelled()) throw CancellationException("abgebrochen")
         return try {
             val r = downloadApi(c, u, acct)
@@ -1458,6 +1467,7 @@ object PlaylistStore {
     }
 
     private fun downloadList(c: Context, u: String): Pair<File, Charset> {
+        lastHasData = false
         val raw = rawFile(c, u)
         val info = infoFile(c, u)
         val part = partFile(c, u)
@@ -1473,6 +1483,7 @@ object PlaylistStore {
         if (offset > 0) { offset = maxOf(0L, offset - 65_536); RandomAccessFile(part, "rw").use { it.setLength(offset) } }
         val extra = if (pi != null) LoadLogic.resumeHeaders(offset, pi.etag, pi.lastModified) else emptyMap()
         if (extra.isEmpty()) offset = 0L
+        lastHasData = offset > 0
         val rb = Request.Builder().url(u)
             .header("User-Agent", uaFor(c, u))
             .header("Accept", "*/*")
@@ -1516,6 +1527,7 @@ object PlaylistStore {
                     while (true) {
                         val k = ins.read(buf)
                         if (k < 0) break
+                        if (k > 0) lastHasData = true
                         out.write(buf, 0, k)
                         n += k
                         if (n - last >= 262_144) {

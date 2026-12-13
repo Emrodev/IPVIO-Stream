@@ -75,6 +75,19 @@ object PlaylistLogic {
         else -> e is java.io.IOException && !noSpace(e)
     }
 
+    /**
+     * #282: some Xtream providers reset the connection for get.php while player_api.php works. Is the API worth
+     * trying after [e]? Only while there is nothing of the list to resume ([hasData] false: get.php was reset before
+     * or right after the headers). A list cut off in the middle keeps the retry with resume. Not when the server
+     * cannot be reached or trusted (the API is on the same server) or the storage is full.
+     */
+    fun apiAfterNoData(e: java.io.IOException, hasData: Boolean): Boolean = when {
+        hasData || noSpace(e) -> false
+        e is java.net.UnknownHostException || e is java.net.ConnectException -> false
+        e is javax.net.ssl.SSLHandshakeException || e is javax.net.ssl.SSLPeerUnverifiedException -> false
+        else -> true
+    }
+
     /** First place inside the app in the stack trace of [e] (or its cause), e.g. "XtreamApi.kt:104". */
     fun where(e: Throwable): String? = generateSequence(e) { it.cause }.take(4)
         .flatMap { it.stackTrace.asSequence() }

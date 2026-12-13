@@ -1,3 +1,8 @@
+## UPDATE 2026-12-13 - T-262, issue #282 (branch fix/282-xtream-reset-fallback)
+
+- Xtream: a get.php that delivers nothing now loads through the API (`PlaylistLogic.apiAfterNoData`, `PlaylistStore.kt`). Task file `docs/tasks/T-262-issue-282-xtream-no-answer-fallback.md`, B-273, T91.
+- Next free: T-263, B-274, TESTING T92.
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.
