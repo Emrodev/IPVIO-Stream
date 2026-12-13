@@ -104,6 +104,8 @@ object AppSettings {
     var endOverlaySize by mutableIntStateOf(1)
     var endOverlayBg by mutableStateOf(true)
     var endOverlayBgOpacity by mutableIntStateOf(40)
+    /** T-258: "Endet um" text in front of the end time on the picture. Off = only the time. */
+    var endOverlayLabel by mutableStateOf(true)
     val menuOrder = mutableStateListOf(*MenuLogic.DEFAULT_ORDER.toTypedArray())
     val menuHidden = mutableStateListOf(*MenuLogic.parseHidden(MenuLogic.DEFAULT_HIDDEN).toTypedArray())
     val searchHistory = mutableStateListOf<String>()
@@ -168,6 +170,7 @@ object AppSettings {
         endOverlaySize = p.getInt("endov_size", 1).coerceIn(0, 2)
         endOverlayBg = p.getBoolean("endov_bg", true)
         endOverlayBgOpacity = p.getInt("endov_bg_op", 40).coerceIn(10, 100)
+        endOverlayLabel = p.getBoolean("endov_label", true)
         menuOrder.clear(); menuOrder.addAll(MenuLogic.parseOrder(p.getString("menu_order", null)))
         menuHidden.clear(); menuHidden.addAll(MenuLogic.parseHidden(p.getString("menu_hidden", MenuLogic.DEFAULT_HIDDEN)))
         // One-time (round 14): remove "EPG" from the sidebar (it only opened the TV guide, which exists in Live TV)
@@ -397,6 +400,12 @@ object AppSettings {
     fun setEndOverlayBg(c: Context, on: Boolean, opacity: Int) {
         endOverlayBg = on; endOverlayBgOpacity = opacity.coerceIn(10, 100)
         prefs(c).edit().putBoolean("endov_bg", on).putInt("endov_bg_op", endOverlayBgOpacity).apply()
+    }
+
+    /** T-258: show the "Endet um" text on the picture (on) or only the time (off). */
+    fun setEndOverlayLabel(c: Context, on: Boolean) {
+        endOverlayLabel = on
+        prefs(c).edit().putBoolean("endov_label", on).apply()
     }
 
     fun setGrid(c: Context, cols: Int, rows: Int) {

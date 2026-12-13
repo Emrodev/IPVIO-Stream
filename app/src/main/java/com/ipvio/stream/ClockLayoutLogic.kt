@@ -12,4 +12,8 @@ object ClockLayoutLogic {
     /** True when the clock and the end time are both on and share a corner: they are drawn as one column, clock first. */
     fun stacked(clockOn: Boolean, clockCorner: Int, endOn: Boolean, endCorner: Int): Boolean =
         clockOn && endOn && clockCorner == endCorner
+
+    /** T-258: end time text on the picture. With the label on: "Endet um hh:mm", off: "hh:mm" only. */
+    fun endTimeText(withLabel: Boolean, time: String): String =
+        if (withLabel) "Endet um $time" else time
 }

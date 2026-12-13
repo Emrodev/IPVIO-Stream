@@ -314,7 +314,7 @@ fun BoxScope.POverlays(pos: () -> Long, dur: () -> Long, speed: () -> Float) {
 private fun EndTimeText(pos: () -> Long, dur: () -> Long, speed: () -> Float, modifier: Modifier = Modifier) {
     val remain = (dur() - pos()).coerceAtLeast(0L)
     OverlayText(
-        "Endet um " + hhmm(endClockSec(System.currentTimeMillis(), remain, speed())),
+        ClockLayoutLogic.endTimeText(AppSettings.endOverlayLabel, hhmm(endClockSec(System.currentTimeMillis(), remain, speed()))),
         AppSettings.endOverlaySize, AppSettings.endOverlayOpacity, AppSettings.endOverlayBg, AppSettings.endOverlayBgOpacity, modifier
     )
 }
