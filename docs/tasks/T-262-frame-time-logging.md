@@ -34,4 +34,4 @@ Listener overhead (keep it allocation-free on the frame path).
 - behaviour-check: 761 markers, 0 missing. ui-check: 0 over baseline. english-check, protected-check: run against the branch base (see final report). CI: see final report.
 
 ## Device test steps (Fire TV / Android TV)
-See B-269 in `docs/BEHAVIOUR-REGISTER.md`.
+See B-273 in `docs/BEHAVIOUR-REGISTER.md`.

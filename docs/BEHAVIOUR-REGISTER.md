@@ -2319,7 +2319,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Movies > Categories > a category: long OK on a title. The panel opens and the page stays. 2. After about 2 s the trailer plays in the panel (if the title has one). 3. Play on a movie: it plays. 4. Series with no progress: Play starts episode 1 of season 1. 5. A series with progress: Play resumes at the saved episode and position. 6. Back closes the panel. 7. A short OK still opens the detail page. 8. Series: "Gesehen" opens the detail page. 9. Touch: long press opens the panel.
 - Status: not device tested. JVM test `TitlePreviewLogicTest` 5/5 run with the bundled Kotlin 2.0.21 compiler. The Compose files are not compiled here (no Android classes): the layout and the focus are **unverified**.
 
-### B-269 Frame time log: a "Frames:" line per janky 10 s window (T-262)
+### B-273 Frame time log: a "Frames:" line per janky 10 s window (T-262)
 
 - Expected: while the app is in the foreground, Settings > Diagnostics shows one line `Frames: n=<frames> >16ms=<count> >50ms=<count> max=<ms>ms` for each 10-second window that had a frame over 50 ms or five or more frames over 16 ms. A smooth window writes nothing. No visible change otherwise. The listener is removed when the app stops.
 - Marker: `if (w != null && w.janky) Diag.note(w.text)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
