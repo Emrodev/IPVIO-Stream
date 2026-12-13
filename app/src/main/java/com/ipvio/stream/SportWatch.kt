@@ -1,5 +1,7 @@
 package com.ipvio.stream
 
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +35,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Watch Live: connects an ESPN event with the channels of your playlist. ESPN delivers no streams; the channel comes only from
@@ -95,18 +101,40 @@ object SportWatch {
     private val cache = HashMap<String, Pair<Int, List<Hit>>>()
 
     // Event channels ("DAZN 3: Arsenal – Spurs") are sports channels: matching names only there keeps big playlists fast
-    private var sportSig = 0
-    private var sportList: List<Item> = emptyList()
-    private fun sportChannels(live: List<Item>): List<Item> {
-        val sig = System.identityHashCode(live) * 31 + live.size
-        synchronized(this) {
-            if (sig != sportSig) { sportList = live.filter { SportLogic.isSportChannel(it) }; sportSig = sig }
-            return sportList
+    // T-232 (ANR with 56,590 live channels): the filter never runs on the UI thread and nobody waits for a lock while it runs.
+    // The UI thread gets null until the background job is done; [sportReady] then makes the screens compute again.
+    private val sport = SigOnce<List<Item>>()
+    private val sportScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + BgWork.guard)
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** Raised (on the UI thread) when the sports channels of a live list are ready. Read by [resolve]. */
+    var sportReady by mutableIntStateOf(0)
+        private set
+
+    private fun filterSport(sig: Int, live: List<Item>): List<Item> {
+        val r = try { live.filter { SportLogic.isSportChannel(it) } } catch (e: Throwable) { sport.release(sig); throw e }
+        sport.publish(sig, r)
+        mainHandler.post { sportReady++ }
+        return r
+    }
+
+    /** Sports channels of [live]. On the UI thread: null while they are still being filtered in the background. */
+    private fun sportChannels(live: List<Item>): List<Item>? {
+        val sig = SigOnce.sigOf(System.identityHashCode(live), live.size)
+        sport.peek(sig)?.let { return it }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            if (sport.claim(sig)) sportScope.launch { filterSport(sig, live) }
+            return null
         }
+        // Other threads (phone remote): compute here, without a lock (at worst the same list is filtered twice)
+        return filterSport(sig, live)
     }
 
     /** Prepares the list of sports channels in the background (otherwise the first opening of the hub filters all channels on the main thread). */
-    fun prewarm(live: List<Item>) { sportChannels(live) }
+    fun prewarm(live: List<Item>) {
+        val sig = SigOnce.sigOf(System.identityHashCode(live), live.size)
+        if (sport.claim(sig)) filterSport(sig, live)
+    }
 
     fun resolve(g: SportData.Game, live: List<Item>): List<Hit> {
         val fixed = SportFix.map[SportFix.key(g)]
@@ -127,13 +155,20 @@ object SportWatch {
                 (multiDay && s.prog.start in g.start..g.end && g.state != 2)
             if (timeOk && showMatches(g, s.prog.title + " " + s.prog.desc, diff)) out.add(Hit(s.ch, 1, s.prog.title))
         }
-        SportData.channelsFor(g, sportChannels(live)).forEach { out.add(Hit(it, 2, "")) }
+        // T-232: without the sports channels yet (UI thread, still filtering) the channel-name hits are left out and the result
+        // is not cached; reading [sportReady] makes the screen compute it again, complete, as soon as the list is ready
+        val sportCh = sportChannels(live)
+        if (sportCh == null) { sportReady; return out.distinctBy { it.ch.id } }
+        SportData.channelsFor(g, sportCh).forEach { out.add(Hit(it, 2, "")) }
         val r = out.distinctBy { it.ch.id }
         synchronized(cache) { if (cache.size > 800) cache.clear(); cache[g.key] = sig to r }
         return r
     }
 
     fun channels(g: SportData.Game, live: List<Item>): List<Item> = resolve(g, live).map { it.ch }
+
+    /** The sports channels of [live] if they are already filtered, else null (never filters). */
+    fun readySportChannels(live: List<Item>): List<Item>? = sport.peek(SigOnce.sigOf(System.identityHashCode(live), live.size))
 }
 
 /** Watch Live page: the event, all matching channels with reason and availability, play, assign by hand. */
@@ -184,7 +219,8 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
 /** Choose a channel by hand (sports channels first, all channels if the playlist has none). */
 @Composable
 internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> Unit, onPick: (String) -> Unit) {
-    val pool = remember(live) { live.filter { SportLogic.isSportChannel(it) }.ifEmpty { live } }
+    // T-232: the sports channels already filtered in the background (same filter, same order); filters here only if not ready
+    val pool = remember(live) { (SportWatch.readySportChannels(live) ?: live.filter { SportLogic.isSportChannel(it) }).ifEmpty { live } }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     Dialog(onDismissRequest = onClose) {

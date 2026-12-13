@@ -1,4 +1,4 @@
-# T-242 – IPVIO VPN kill switch
+# T-251 – IPVIO VPN kill switch
 
 The switch is opt-in in Settings → General → VPN. Android 13 or later is required for route inspection. The selected VPN must be IPVIO's active default network. The guard checks its owner UID, DNS configuration and default routes for both IP families. An explicitly unreachable IP family is permitted when the other family is routed. Route exclusions are refused because they may allow part of the traffic to bypass the tunnel.
 
@@ -8,7 +8,7 @@ OpenVPN and WireGuard establish and maintain the tunnel normally. The rule cover
 
 ## Verification
 
-On an isolated Android 14 TV emulator, both the app's shared client and its Media3 data source reached the local HTTP fixture with protection off. With protection on after process restart and no VPN, both failed with the guard's blocked error. The fixture uses no account or VPN credentials. See B-264 and T85.
+On an isolated Android 14 TV emulator, both the app's shared client and its Media3 data source reached the local HTTP fixture with protection off. With protection on after process restart and no VPN, both failed with the guard's blocked error. The fixture uses no account or VPN credentials. See B-271 and T91.
 
 On the TV emulator with the saved Berlin OpenVPN profile, the setting restarted IPVIO and Android validated the reconnected tunnel. A public H.264 HLS sample started the H.264 and AAC decoders and the tunnel received 10.7 MB during the playback check. After a manual VPN disconnect, Media3 reported the guard's blocked error for the same source while Ethernet remained connected.
 

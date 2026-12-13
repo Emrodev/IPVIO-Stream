@@ -1,10 +1,10 @@
-# T-233 – OpenVPN profile guidance
+# T-242 – OpenVPN profile guidance
 
 ## Which file should I download?
 
 In your provider’s download area, choose **OpenVPN for Android** and download one **.ovpn** file. Try **UDP** first. If your network blocks UDP, download the **TCP client** version. Use **TUN** (routed), **no compression** and **AES-GCM** if offered. The file must contain the CA certificate and any required client certificates and key. The maximum size is 256 KiB. Enter VPN credentials issued by the provider when prompted.
 
-In IPVIO open Settings → General → VPN → OpenVPN. Choose the file. On a TV without a working file picker, follow [encrypted phone transfer](T-232-portable-data-and-openvpn.md#tv-without-a-file-picker).
+In IPVIO open Settings → General → VPN → OpenVPN. Choose the file. On a TV without a working file picker, follow [encrypted phone transfer](T-241-portable-data-and-openvpn.md#tv-without-a-file-picker).
 
 ## What happens during import?
 
@@ -14,6 +14,6 @@ In IPVIO open Settings → General → VPN → OpenVPN. Choose the file. On a TV
 
 ## Implementation and verification
 
-OpenVpnLogic checks directives outside certificate blocks. AppVpn uses the checked configuration for Core validation and encrypted storage. VpnSettings gives guidance and displays adjustments. OpenVpnService and bridge.cpp report fixed errors without forwarding provider messages. See B-256 for manual checks.
+OpenVpnLogic checks directives outside certificate blocks. AppVpn uses the checked configuration for Core validation and encrypted storage. VpnSettings gives guidance and displays adjustments. OpenVpnService and bridge.cpp report fixed errors without forwarding provider messages. See B-263 for manual checks.
 
 The original Berlin file passed parser and native validation after the bare flag was removed. Local UDP and TCP handshakes and invalid CA and name rejection passed. A local AES-128-CBC fixture showed an immediate compression failure with the bare flag and none after removal. Live provider interoperability remains unverified. New guidance is in English.

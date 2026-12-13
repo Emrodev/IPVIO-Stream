@@ -1,61 +1,112 @@
-## UPDATE 2026-12-13 - T-247 encrypted phone remote
+## UPDATE 2026-12-13 - T-257 playlist refresh and PR integration
 
-- See [encrypted Android phone remote](T-247-encrypted-phone-remote.md). The TV remote defaults to pinned TLS pairing. Its browser fallback requires explicit activation.
+- See [playlist refresh investigation and fix](T-257-issue-217-startup-playlist-refresh.md). Automatic refresh now follows each additional playlist's effective plan; the Android TV startup and background worker were verified with counted synthetic provider requests.
+- The branch is being integrated with current `dev` for one draft PR covering T-241 through T-257. Task, behaviour and test IDs were renumbered to avoid collisions. Media3 streams use both the scoped VPN transport and the per-playlist User-Agent from `dev`.
+- A separate Compose snapshot crash on one cold launch remains open. Physical TV, live WireGuard and full Android phone camera pairing remain pending.
 
-## UPDATE 2026-12-13 - T-246 phone credential exposure
+## UPDATE 2026-12-13 - T-256 encrypted phone remote
 
-- Restricted browser playlist editing to name and content mode. Credentials are entered in IPVIO. Encrypted playlist setup remains available. The remote QR passes its pairing code in a URL fragment and the receiver removes it from the visible URL. The phone remote still uses LAN HTTP.
+- See [encrypted Android phone remote](T-256-encrypted-phone-remote.md). The TV remote defaults to pinned TLS pairing. Its browser fallback requires explicit activation.
 
-## UPDATE 2026-12-13 - T-245 phone browser request hardening
+## UPDATE 2026-12-13 - T-255 phone credential exposure
 
-- Pairing-protected phone routes reject cross-origin browser requests before checking the pairing code. The HTTP transport remains open in the security register.
+- See [phone credential exposure](T-255-phone-credential-exposure.md). Restricted browser playlist editing to name and content mode. Credentials are entered in IPVIO. Encrypted playlist setup remains available. The remote QR passes its pairing code in a URL fragment and the receiver removes it from the visible URL. The optional browser remote still uses LAN HTTP.
 
-## UPDATE 2026-12-13 - T-244 encrypted playlist setup
+## UPDATE 2026-12-13 - T-254 phone browser request hardening
 
-- See [encrypted playlist setup](T-244-encrypted-playlist-setup.md), B-266 and T87. The Add playlist browser page accepts encrypted setup files, with the password entered in IPVIO on both devices. Other LAN tools still use HTTP.
+- See [phone browser request hardening](T-254-phone-browser-request-hardening.md). Pairing-protected phone routes reject cross-origin browser requests before checking the pairing code. The HTTP transport remains open in the security register.
 
-## UPDATE 2026-12-13 - T-243 phone setup hardening
+## UPDATE 2026-12-13 - T-253 encrypted playlist setup
 
-- See [phone setup hardening](T-243-phone-setup-hardening.md). Six-digit pairing, synchronized lockout and write-only connection fields are implemented. Encrypted phone transport remains open.
+- See [encrypted playlist setup](T-253-encrypted-playlist-setup.md), B-273 and T93. The Add playlist browser page accepts encrypted setup files, with the password entered in IPVIO on both devices. Other LAN tools still use HTTP.
 
-## UPDATE 2026-12-13 - T-242 IPVIO VPN kill switch
+## UPDATE 2026-12-13 - T-252 phone setup hardening
 
-- See [IPVIO VPN kill switch](T-242-ipvio-vpn-kill-switch.md), B-264 and T85. The protected HTTP and Media3 paths pass the disconnected-tunnel checks on the isolated emulator.
-- The signed test build is installed on the Android TV emulator. The HLS playback and disconnect tests passed with the saved Berlin OpenVPN profile. Release build and lint passed and the production APK is unsigned. Physical-TV and live WireGuard checks remain open. Next IDs are T-243, B-265 and T86.
+- See [phone setup hardening](T-252-phone-setup-hardening.md). Six-digit pairing, synchronized lockout and write-only connection fields are implemented. Encrypted phone transport remains open.
 
-## UPDATE 2026-12-12 - T-241 VPN kill switch feasibility
+## UPDATE 2026-12-13 - T-251 IPVIO VPN kill switch
 
-- See [VPN kill switch feasibility](T-241-vpn-kill-switch-feasibility.md). Android's lockdown exemption for the owning package was reproduced on the Android 14 TV emulator. The network-binding probe also confirmed that a request pinned to a closed tunnel fails while direct HTTP remains available. The application-level guard depends on covering the player and other stream consumers in the final playback pass. Next task ID is T-242.
+- See [IPVIO VPN kill switch](T-251-ipvio-vpn-kill-switch.md), B-271 and T91. The protected HTTP and Media3 paths pass the disconnected-tunnel checks on the isolated emulator.
+- The signed test build is installed on the Android TV emulator. The HLS playback and disconnect tests passed with the saved Berlin OpenVPN profile. Release build and lint passed and the production APK is unsigned. Physical-TV and live WireGuard checks remain open. Next IDs are T-252, B-272 and T92.
 
-## UPDATE 2026-12-12 - T-239 and T-240 guide performance and crash-handler registration
+## UPDATE 2026-12-12 - T-250 VPN kill switch feasibility
 
-- See [guide performance](T-239-guide-performance.md), B-262 and T83, and [crash-handler registration](T-240-crash-handler-registration.md), B-263 and T84. Playback is deferred to the final pass. Next IDs are T-241, B-264 and T85.
+- See [VPN kill switch feasibility](T-250-vpn-kill-switch-feasibility.md). Android's lockdown exemption for the owning package was reproduced on the Android 14 TV emulator. The network-binding probe also confirmed that a request pinned to a closed tunnel fails while direct HTTP remains available. The application-level guard depends on covering the player and other stream consumers in the final playback pass. Next task ID is T-251.
+
+## UPDATE 2026-12-12 - T-248 and T-249 guide performance and crash-handler registration
+
+- See [guide performance](T-248-guide-performance.md), B-269 and T89, and [crash-handler registration](T-249-crash-handler-registration.md), B-270 and T90. Playback is deferred to the final pass. Next IDs are T-250, B-271 and T91.
 - Final checks: 1,704 unit tests passed and two skipped. Android TV smoke test passed on the signed fasttest APK. The production variant compiled and passed release lint. Its APK is unsigned because local release signing is unconfigured.
 
-## UPDATE 2026-12-12 - T-237 and T-238 playback guidance and diagnostics
+## UPDATE 2026-12-12 - T-246 and T-247 playback guidance and diagnostics
 
-- See [decoder hints](T-237-playback-decoder-hints.md), B-260 and T81, and [episode diagnostic privacy](T-238-episode-diagnostic-privacy.md), B-261 and T82. Next IDs are T-239, B-262 and T83.
+- See [decoder hints](T-246-playback-decoder-hints.md), B-267 and T87, and [episode diagnostic privacy](T-247-episode-diagnostic-privacy.md), B-268 and T88. Next IDs are T-248, B-269 and T89.
 
-## UPDATE 2026-12-12 - T-236 VPN reconnection, menu status and Android TV import
+## UPDATE 2026-12-12 - T-245 VPN reconnection, menu status and Android TV import
 
-- See [VPN checks](T-236-vpn-emulator-checks.md), B-259 and T80. Berlin OpenVPN and HLS routing measured on the Android TV emulator. Physical TV and kill switch remain open.
+- See [VPN checks](T-245-vpn-emulator-checks.md), B-266 and T86. Berlin OpenVPN and HLS routing measured on the Android TV emulator. Physical TV and kill switch remain open.
 
-## UPDATE 2026-12-12 - T-235 OpenVPN packet framing
+## UPDATE 2026-12-12 - T-244 OpenVPN packet framing
 
-- See [compatibility fix](T-235-openvpn-framing.md), B-258 and T79. Next IDs are T-236, B-259 and T80.
+- See [compatibility fix](T-244-openvpn-framing.md), B-265 and T85. Next IDs are T-245, B-266 and T86.
 
-## UPDATE 2026-12-12 - T-234 VPN automation
+## UPDATE 2026-12-12 - T-243 VPN automation
 
-- See [VPN automation](T-234-vpn-automation.md), B-257 and T78. Next IDs are T-235, B-258 and T79.
+- See [VPN automation](T-243-vpn-automation.md), B-264 and T84. Next IDs are T-244, B-265 and T85.
 
-## UPDATE 2026-12-12 - T-233 OpenVPN compatibility
+## UPDATE 2026-12-12 - T-242 OpenVPN compatibility
 
-- See [profile guide](T-233-openvpn-compatibility.md), B-256 and T77. Next IDs are T-234, B-257 and T78.
+- See [profile guide](T-242-openvpn-compatibility.md), B-263 and T83. Next IDs are T-243, B-264 and T84.
 
-## UPDATE 2026-12-12 - T-232 Built-in OpenVPN and reliability
+## UPDATE 2026-12-12 - T-241 Built-in OpenVPN and reliability
 
-- See [task and setup](T-232-portable-data-and-openvpn.md), B-252 to B-255 and T76. Physical TV and provider tests remain open.
-- Next free IDs are T-233, B-256 and TESTING T77.
+- See [task and setup](T-241-portable-data-and-openvpn.md), B-259 to B-262 and T82. Physical TV and provider tests remain open.
+- Next free IDs are T-242, B-263 and TESTING T83.
+## UPDATE 2026-12-13 (2) - T-240 implemented (branch claude/t-240-mdblist-row, from dev)
+
+- MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page, text only, no logos (B-258, TESTING T81, CHANGELOG, DESIGN 4.2). B-207 marker moved. Task file `docs/tasks/T-240-mdblist-logos.md`.
+- Checks: `MdbListLogicTest` 28/28 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 729 markers, 0 missing; english-check, ui-check, protected-check clean. Not run: Gradle, device.
+- Open: device check of B-258 (narrow phone, row length). No wrap yet.
+- Next free: T-241, B-259, TESTING T82.
+
+## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
+
+- Merged into `dev`: #353 (T-235), #352 (T-236), #348 (renumbered to T-237, B-255, TESTING T78 because T-232 and B-252 were taken).
+- #351 (T-234, fork `browanoncoder`) taken over on branch `claude/vibrant-cerf-qkkdba`: commit cherry-picked with its author, CHANGELOG conflict resolved (both lines kept). Code unchanged. Fork branches cannot be pushed from here.
+- On hold at the maintainer's request: #316 (EuroLeague / EuroCup) until the maintainer has an answer on the feed permission; #257 (performance off the main thread) until the user answers. #257 conflicts with the T-232 and T-225 changes in `SportWatch.kt`.
+- #310 (T-221, subtitle languages, fork `kallle4420`): to be taken over next; T-221 is taken on `dev`, so it needs new IDs.
+- Checks: behaviour-check 722 markers, 0 missing; english-check clean. Not run: Gradle, device.
+- Next free: T-238, B-256, TESTING T79.
+
+## UPDATE 2026-12-12 - T-237 decorated channel names (Sports Hub), branch claude/tender-euler-40qzo5
+
+- Renumbered twice (T-221, then T-232 taken on `dev`): now T-237, register B-255, TESTING T78. `dev` merged in.
+- Done: `EpgMatchLogic.normName` folds superscript and fullwidth letters and drops a trailing country tag; `EpgMatchLogic.RULES` in `EpgCacheLogic.channelSig`; six tests; register B-255; TESTING T78; CHANGELOG. iptv-org data left out (maintainer decision), see the task file.
+- Checks: kotlinc 2.0.21: `EpgMatchLogicTest` 11/11, `EpgCacheLogicTest` 14/14, `EpgOverrideLogicTest` 14/14. Not run: Gradle, device (B-255).
+- Next free: T-238, B-256, TESTING T79.
+
+## UPDATE 2026-12-12 - T-235 Playback: stalled movies reconnect, streams use the playlist identifier (branch fix/T-235-playback-stall-ua)
+
+- Branch from `dev` `06b5d43`. Approved by the maintainer (player core). Both causes behind #104/#108 reproduced first on the Android TV emulator with the mock provider (T-236, PR #352): a throttled movie stayed frozen after "Connection stalled – trying again" (no-op `prepare()` while BUFFERING), and the player sent `Dalvik/…` instead of the playlist's `VLC/3.0.21`, so VLC-only providers answered 403.
+- Fix: `StallReconnectLogic` + `reconnectStalled` in `PlayerScreen.kt` (stop, seek to position, prepare); `PlayerUaLogic` + `PlayerUaHttp` add the playlist's identifier to every Media3 request (player, DualView, LivePreview, MediaProbe, DownloadStore) and to `LiveTaps.open` (was a fixed `IPVIOStream/1.0`). Task file, B-254, PLAYER.md, CHANGELOG.
+- Checks: Gradle `testDebugUnitTest` 1,717 tests, 0 failures; `assembleDebug` OK; lint totals unchanged; behaviour-check 719 markers, 0 missing; english-check, protected-check, ui-check clean. Emulator: all acceptance criteria 1–4 passed; catch-up, next episode, PiP/split not run. Real device: not tested.
+- Also open: PR #351 (T-234 density translation), PR #352 (T-236 mock server). Follow-up candidates (not started): `PlaylistStore` line ~1576 calls `XtreamApi` with the Chrome value instead of `uaFor`.
+- Next free: T-237, B-255, TESTING T78.
+
+## UPDATE 2026-12-12 - T-233 Genre detection finishes, taken over from PR #329 (branch claude/t-233-genre-detection-finishes)
+
+- PR #329 (fork `frod73`, "T-225", B-232, TESTING T51) taken over on a branch from `dev` at the maintainer's request: both commits cherry-picked with their author, doc conflicts resolved (both sides kept), IDs renumbered because `dev` already uses T-225, T-226, B-232 and T51: now T-233, B-253, TESTING T77; the planned follow-up "expiry by release year" has no ID yet. Code unchanged apart from the ID in comments. Task file `docs/tasks/T-233-genre-detection-finishes.md`.
+- Checks: `ClassifierLogicTest` 7/7 (kotlin-compiler-embeddable 2.0.21); syntax check of `Meta.kt`, `Store.kt`, `MetaBadge.kt`, `ClassifierLogic.kt` 0 syntax errors; behaviour-check 714 markers, 0 missing; english-check only the translation key "Genres werden erkannt"; protected-check no change; ui-check 0 over baseline. Contributor reports a local Gradle run (1533 tests) and a device run on the original branch. Not run here: Gradle, device.
+- PR #316 (EuroLeague / EuroCup feed, fork `kallle4420`) stays open: the maintainer has asked InCrowdSports for permission to use the feed. When it goes ahead it needs new IDs (T-222, B-221, T50 and `DictT222.kt` are taken in `dev`), leagues off by default and the Sports Hub consent text naming the new source.
+- Next free: T-234, B-254, TESTING T78.
+
+## UPDATE 2026-12-12 - T-232 Sports Hub ANR with a 220k playlist (branch claude/t-232-sport-anr)
+
+- Branch from `dev`. Root cause confirmed: `SportWatch.sportChannels()` filtered all 56,590 live channels (two regexes each) inside `synchronized(this)` on the UI thread (hub game rows, Watch live, alert OK key), or waited for `prewarm()` holding the same lock. Fix: new `SigOnce` (`SportWatchLogic.kt`), filter once per list on `Dispatchers.Default`, UI gets null until ready, `resolve()` then skips channel-name hits without caching and reads `sportReady`; `ChannelPicker` uses the ready list; `SportAlertHost` remember key. Matching rules untouched. Home `ChannelNowCard` ANR: no heavy work found in code, most likely GC pressure (unverified, not changed).
+- Docs: task file `docs/tasks/T-232-sport-hub-anr.md`, register B-252, TESTING T76, CHANGELOG.
+- Checks: `SportWatchLogicTest` 7/7 (kotlin-compiler-embeddable 2.0.21); syntax check of the 3 changed Kotlin files 0 syntax errors; behaviour-check 709 markers, 0 missing; english-check, protected-check, ui-check: see commit. Not run: Gradle, device (B-252 steps, B-040).
+- Open: device test with the 220k and the 30k list; ANR trace of the home page still wanted; memory pressure (275 of 299 MB heap) is a separate task.
+- Next free: T-233, B-253, TESTING T77.
 
 ## UPDATE 2026-12-11 - T-231 Player buttons zoom inside their focus node (branch claude/wonderful-tesla-y5i03c, PR #341)
 

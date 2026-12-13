@@ -674,7 +674,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         wdTries++; bufSince = nowT
                         val wdMax = PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)
                         msg = if (cur.live) "Verbindung hängt – neuer Versuch ($wdTries)" else "Verbindung hängt – neuer Versuch ($wdTries/$wdMax)"
-                        if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else player.prepare()
+                        if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else reconnectStalled(player)
                     }
                 } else {
                     bufSince = 0L
@@ -1805,7 +1805,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 )
 
                 Panel.SUBSEARCH -> SubSearchPanel(
-                    SubSearchLogic.query(cur.title, cur.tmdbId, cur.season, cur.episode, AppSettings.subLangEffective(), Lang.code()),
+                    SubSearchLogic.query(cur.title, cur.tmdbId, cur.season, cur.episode, AppSettings.subSearchLangs()),   // T-238
                     subKey(), player, panelFocus, back, { closePanel() }
                 ) { s ->
                     notice = Lang.tr("Untertitel geladen") + ": " + s.label
@@ -2015,6 +2015,22 @@ private fun ScrubCard(target: () -> Long, start: () -> Long, turbo: () -> Int, m
             Text(fmtDelta(delta), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, style = TNUM, maxLines = 1)
             val lv = turbo()
             if (lv > 0) Text("Schnell " + "»".repeat(lv), color = Accent2, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * T-235 (#104, #108): reconnect a stalled movie, episode or catch-up show. prepare() does nothing unless the player is
+ * IDLE, so a player stuck in buffering is stopped first and continues at the same position (StallReconnectLogic).
+ */
+private fun reconnectStalled(player: ExoPlayer) {
+    when (StallReconnectLogic.action(idle = player.playbackState == Player.STATE_IDLE)) {
+        StallReconnectLogic.Action.PREPARE -> player.prepare()
+        StallReconnectLogic.Action.RESTART_AT_POSITION -> {
+            val at = StallReconnectLogic.resumeAt(player.currentPosition)
+            player.stop()
+            player.seekTo(at)
+            player.prepare()
         }
     }
 }

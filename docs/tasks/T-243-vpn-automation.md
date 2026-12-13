@@ -1,4 +1,4 @@
-# T-234 – Optional VPN automation
+# T-243 – Optional VPN automation
 
 Open Settings → General → VPN and select OpenVPN. All three options start off. For a password profile, enable Remember credentials before the first successful connection.
 

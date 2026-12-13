@@ -111,6 +111,7 @@ Not checked: library freshness and known vulnerabilities (OSV-Scanner has not be
 2. The first composition (`AppContent`) loads the stored playlist (`PlaylistStore.load(..., startup = true)`, takes the read-ahead result) and, at the same time, the stored TMDB metadata index (`MetaRepo.loadIndex`, T-093). The home screen takes the index over as soon as it is in memory (`MetaRepo.indexReady`).
 3. The stored TV guide is read from the cache folder about 1.5 s after the list is shown (`Xmltv.start`, `EpgCacheLogic`, T-093). The guide file is downloaded again only when the stored copy is older than 12 h, the guide addresses or the channels changed, or the user reloads by hand.
 4. A due playlist refresh starts 4 s after the list is shown and runs at background priority (`BgWork.io`). The genre detection, the search index and the movie source index wait until that load has finished (at most 2 minutes, `BgWorkLogic`), so they run once on the new list.
+5. The genre detection (`Classifier` in `Store.kt`, only with a TMDB key) works on titles that are new or still without a country, one step per title: the search (`MetaRepo.basic`) and the country details (`MetaRepo.fillCountry`) together (T-233). A title whose search finds no match is stored as "not found". An unchanged list sends no TMDB request. Each pass writes its counts to Settings > Diagnostics and to the log (tag `IPVIO-META`).
 
 TODO: playback start, playlist refresh by the user, phone import.
 

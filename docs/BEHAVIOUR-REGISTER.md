@@ -1420,7 +1420,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Edit an Xtream playlist: three fields with the current server, user name and password. 2. Change only the password, Apply: the list reloads, favourites and resume stay. 3. Change only the server. 4. Clear the user name, Apply: the address-invalid message, nothing changes. 5. Open Edit and Apply without touching the fields: no reload. 6. Edit an M3U link playlist: still one address field.
 - Status: not device tested. Not compiled with Gradle.
 
-### B-174 Phone remote playlist login changes retired (T-246)
+### B-174 Phone remote playlist login changes retired (T-255)
 
 - Edit existing provider login details in Settings > Playlists > Edit on the TV. The phone remote still supports playlist names, switching and deletion.
 
@@ -1505,7 +1505,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-186 Stalker: box model on the phone pages; the log names the reason of a failed login (T-186, issue #75)
 
-- Since T-246, choose a box model in the native Add playlist or Edit screen.
+- Since T-255, choose a box model in the native Add playlist or Edit screen.
 - Expected: when a Stalker login fails, Settings > Diagnostics > Log has a line "Stalker login failed (<reason>), model <model>"; when the portal answers but sends no channels, "Stalker no channels (<reason>), model <model>". The reason is a code such as "HTTP 403" or "Authorization failed", never an address or MAC.
 - Marker: `Diag.note(StalkerModelLogic.failNote(src.model, seen))` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
 - Test steps (**not device tested**): Add a Stalker login with an invalid MAC. Check the diagnostic failure for the model and reason.
@@ -1663,8 +1663,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-207 Detail screen: extra MDBList ratings line (T-211 phase A)
 
-- Expected: with an MDBList key, the detail screen of a movie or series with an IMDb or TMDB ID shows one line below the meta line, e.g. "Metacritic 82 · Letterboxd 4.5 · Trakt 91%". IMDb, Rotten Tomatoes and TMDB values are never taken from MDBList (OMDb and TMDB show them). A second opening within 7 days uses the cache (no new call). Without a key, with a wrong key, without network, on an HTTP error or when the daily limit is reached, no line is shown, no error text, no spinner, and the rest of the screen is unchanged. The cinema preview without buttons and Live TV do not show the line.
-- Marker: `if (!trailerVisible && showActions && item.kind != Kind.LIVE) MdbListLine(meta)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Expected: with an MDBList key, the detail screen of a movie or series with an IMDb or TMDB ID shows the MDBList ratings in the IMDb and Rotten Tomatoes row (since T-240, see B-258), e.g. "Metacritic 82 Letterboxd 4.5 Trakt 91%". IMDb, Rotten Tomatoes and TMDB values are never taken from MDBList (OMDb and TMDB show them). A second opening within 7 days uses the cache (no new call). Without a key, with a wrong key, without network, on an HTTP error or when the daily limit is reached, no line is shown, no error text, no spinner, and the rest of the screen is unchanged. The cinema preview without buttons and Live TV do not show the line.
+- Marker: `val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE && !trailerVisible))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `val HIDDEN: Set<String> = setOf("imdb", "tomatoes", "popcorn", "tmdb")` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
 - Marker: `const val CACHE_MS = 7L * 24 * 60 * 60 * 1000` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
 - Test steps: see `docs/tasks/T-211-mdblist-integration.md` (phase A, steps 2 to 5 and 7).
@@ -1756,7 +1756,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, TV and Fire TV): 1. Settings > "Design and color": press Right through all tabs to "Font": the row moves with each step at once and "Font" is fully visible. 2. Press Left back to "Style": same. 3. "Player" and "View" pages: same. 4. Down into the page and back up: the chosen tab gets the focus (B-180).
 - Status: not device tested. No JVM test (focus scrolling of a Composable); uses the existing `InstantSpec` of the add-playlist screen.
 
-### B-218 Browser API key entry retired (T-246)
+### B-218 Browser API key entry retired (T-255)
 
 - Enter API keys under Settings > API keys in IPVIO. The phone remote has no key form, and its former HTTP route does not accept keys.
 
@@ -2154,7 +2154,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV): 1. Play a movie, show the controls: move Left and Right along the whole bar: each button grows and turns white as before, no button is skipped. 2. Play an episode with an intro marker: when "Skip intro" shows, press Up from the bar: the pill takes the cursor and grows a little; OK skips. Down: back on the bar. 3. Near the end of an episode: "Next episode" pill: same check. 4. Live channel: "Channel list" and "TV guide" still open their panels.
 - Status: not device tested. Script check `focus-check.py` 0 findings, 0 known open.
 
-### B-252 Portable backups and resume history (T-232)
+### B-259 Portable backups and resume history (T-241)
 
 - Expected: a settings backup and a live resume log omit stream URLs. A full export including logins requires a password. Deleting a profile clears its scoped settings and the next profile gets a fresh ID.
 - Marker: `internal object PortableLogic` in `app/src/main/java/com/ipvio/stream/PortableLogic.kt`
@@ -2162,7 +2162,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: resume an episode after a cold start. Export with and without playlists. Inspect the ordinary file for credentials. Reject a wrong password, restore with the right one and verify the device PIN stays local. Delete a secondary profile and add another.
 - Status: not device tested.
 
-### B-253 Phone access and encrypted VPN transfer (T-232)
+### B-260 Phone access and encrypted VPN transfer (T-241)
 
 - Expected: on Android 17 the phone server starts only with local network permission. VPN transfer shows a dedicated upload page and accepts a password-encrypted IPVIO VPN export.
 - Marker: `internal fun rememberLanStart()` in `app/src/main/java/com/ipvio/stream/LanPermission.kt`
@@ -2170,7 +2170,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: deny access, try again and allow. Check raw files fail. Send an encrypted file using a wrong code, a wrong password and then the right ones. Confirm the saved profile changes only on success.
 - Status: not device tested.
 
-### B-254 One VPN inside IPVIO (T-232)
+### B-261 One VPN inside IPVIO (T-241)
 
 - Expected: General offers WireGuard and OpenVPN. Only a disconnected VPN allows switching protocol or replacing a profile. Consent, cancellation, revocation and connection errors leave a truthful status.
 - Marker: `class OpenVpnService : VpnService()` in `app/src/main/java/com/ipvio/stream/OpenVpnService.kt`
@@ -2178,7 +2178,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: import both profiles. Deny and grant consent. Connect OpenVPN, check public address and DNS for a full tunnel, revoke permission and reconnect. Disconnect using the notification and check WireGuard still connects.
 - Status: not device tested. A real provider and Android VPN routing still need verification.
 
-### B-255 Drive acknowledgements and playback failures (T-232)
+### B-262 Drive acknowledgements and playback failures (T-241)
 
 - Expected: only the confirmed byte range advances a recording upload. A final incomplete response cannot mark success. A stale player retry cannot restart a different source. Audio and network failures do not teach Auto a 4K limit.
 - Marker: `fun acknowledged(range: String?, total: Long, sentEnd: Long)` in `app/src/main/java/com/ipvio/stream/DriveLogic.kt`
@@ -2186,7 +2186,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: interrupt and resume a recording upload and compare the completed file. Switch sources during a retry. Check diagnostics for network, unsupported audio and unsupported video samples.
 - Status: not device tested.
 
-### B-256 OpenVPN compatibility guidance (T-233)
+### B-263 OpenVPN compatibility guidance (T-242)
 
 - Expected: users see a profile recommendation before import. A bare compression flag is removed with a notice. Unsupported modes explain which alternative to choose. A rejected import leaves the existing profile intact.
 - Marker: `fun inspect(text: String): Result` in `app/src/main/java/com/ipvio/stream/OpenVpnLogic.kt`
@@ -2194,7 +2194,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: open General → VPN → OpenVPN. Import a verified TUN profile with a bare compress line, confirm the notice, then try a TAP profile and a profile requiring LZ4. Check the original server remains selected.
 - Status: local JVM and native checks. Full device and provider verification pending.
 
-### B-257 Optional OpenVPN credentials and connection automation (T-234)
+### B-264 Optional OpenVPN credentials and connection automation (T-243)
 
 - Expected: all three options start off. Remember stores an accepted OpenVPN login on this device only. Auto-connect can start one configured VPN at launch. OpenVPN auto-reconnect only retries dropped connections. Explicit disconnect and rejected credentials stop retries.
 - Marker: `internal object VpnAutomationLogic` in `app/src/main/java/com/ipvio/stream/VpnAutomationLogic.kt`
@@ -2203,7 +2203,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: turn on Remember credentials, connect and relaunch with Auto-connect. Interrupt the server and restore it. Disconnect during recovery. Turn off Remember credentials, check a manual login is required and inspect a decrypted VPN export for the absence of the login. Replace the profile and check all settings reset.
 - Status: JVM tests. Full device matrix pending.
 
-### B-258 OpenVPN uncompressed framing and error status (T-235)
+### B-265 OpenVPN uncompressed framing and error status (T-244)
 
 - Expected: a server may request uncompressed framing without enabling compression. Reject compressed payload modes before creating the tunnel. A connection error uses the warning colour.
 - Marker: `target_compile_definitions(ipvio_openvpn PRIVATE NO_LZO)` in `licenses/OpenVPN3-framing.cmake`
@@ -2211,7 +2211,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps: run tools/openvpn-smoke/run.sh. Connect with a provider requesting uncompressed framing. Check the tunnel stays connected. Try a test server requiring compression and verify the error identifies the server setting.
 - Status: local server tests. Physical TV verification pending.
 
-### B-259 VPN reconnection, menu status and file import fallback (T-236)
+### B-266 VPN reconnection, menu status and file import fallback (T-245)
 
 - Expected: OpenVPN waits for an underlying network before spending reconnect attempts. A connection lasting at least 30 seconds replenishes the retry budget for the next drop. The non-interactive menu indicator reflects VPN status. File import tries the Android document picker, then a compatible file manager. If neither exists, it opens encrypted phone transfer.
 - Marker: `private fun hasUnderlyingNetwork(): Boolean` in `app/src/main/java/com/ipvio/stream/OpenVpnService.kt`
@@ -2219,32 +2219,32 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `private fun vpnPickerIntent(` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
 - Test steps: disable both Wi-Fi and Ethernet with the VPN active, leave them off after the tunnel drops and restore the network. Check that the tunnel is validated again and the menu returns to its connected status without another login. Play a public HLS sample and check tunnel traffic. From VPN settings on a TV without a picker, choose a profile and check that the encrypted phone transfer controls appear. Test file selection on a device with a picker.
 
-### B-260 Playback errors identify the failed decoder (T-237)
+### B-267 Playback errors identify the failed decoder (T-246)
 
 - Expected: if retries and automatic fallback cannot recover a known video decoder error, explain that the video decoder failed and suggest a lower resolution or H.264. A known audio decoder error suggests another audio track. Keep the error code and format details.
 - Marker: `val hint = when {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: open a 4K HEVC stream on a device with a failing decoder and verify the video hint. Repeat with an audio decoder failure and with a network error. The network error should keep its own message.
 
-### B-261 Episode diagnostic extensions are limited to known formats (T-238)
+### B-268 Episode diagnostic extensions are limited to known formats (T-247)
 
 - Expected: episode and season counts remain visible. Show only known video extensions from the filename. A query, fragment or unrecognised extension never appears in the diagnostic line.
 - Marker: `private val diagnosticVideoExtensions` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
 - Test steps: run `XtreamLogicTest`. Open a series and check Settings > Diagnostics for episode and season counts.
 
-### B-262 Large guide preparation and matching (T-239)
+### B-269 Large guide preparation and matching (T-248)
 
 - Expected: channel preparation runs on the guide worker. Exact IDs and normalized IDs keep their precedence. Display names are only indexed when a channel needs name matching. Unused programmes still count towards cancellation checks.
 - Marker: `val byNormId by lazy(LazyThreadSafetyMode.NONE)` in `app/src/main/java/com/ipvio/stream/EpgMatchLogic.kt`
 - Marker: `val chans = ArrayList<EpgMatchLogic.Channel>()` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Test steps: reload a large XMLTV guide with matching IDs, near matches, missing IDs and unrelated programmes. Check guide results and navigate while the guide loads. Confirm the cache still opens after restarting the app.
 
-### B-263 Crash-handler registration is idempotent (T-240)
+### B-270 Crash-handler registration is idempotent (T-249)
 
 - Expected: recreating the main activity keeps one IPVIO crash handler for the process. It continues to save the crash type and selected stack frames and delegates to the original handler.
 - Marker: `if (installed) return` in `app/src/main/java/com/ipvio/stream/Mem.kt`
 - Test steps: repeatedly call `CrashLog.install` in the same running process and verify the default handler keeps the same identity.
 
-### B-264 Optional IPVIO VPN kill switch (T-242)
+### B-271 Optional IPVIO VPN kill switch (T-251)
 
 - Expected: protection is off by default. Changing it restarts the app before the new policy is used. On Android 13 or later with protection on, IPVIO's HTTP, DNS and Media3 sockets use its own full-tunnel VPN. Requests fail when the tunnel is missing, split or has no DNS. Playback does not fall back to a direct stream. Trailers in a WebView are unavailable while protection is on.
 - Marker: `internal object VpnTraffic` in `app/src/main/java/com/ipvio/stream/VpnTraffic.kt`
@@ -2252,16 +2252,78 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `StatusLine("IPVIO-Killswitch aktiv")` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
 - Test steps: with the VPN off, load a public fixture through HTTP and Media3. Enable protection, allow IPVIO to restart, and repeat without a VPN. Both paths should fail without reaching the server. Connect an eligible profile and load the fixture. Disconnect and try again. On a device with live downloads, previews or a recording, repeat while a transfer is active. Verify DNS, IPv6 and split routing, and disable protection to restore the normal protocol behaviour.
 
-### B-265 Phone pairing and saved connection details (T-243)
+### B-272 Phone pairing and saved connection details (T-252)
 
-- Expected: a six-digit code is required. Five incorrect attempts block further attempts for one minute. Saved playlist connection details do not appear in the phone editor. Since T-246, browser saves accept only the playlist name and content mode.
+- Expected: a six-digit code is required. Five incorrect attempts block further attempts for one minute. Saved playlist connection details do not appear in the phone editor. Since T-255, browser saves accept only the playlist name and content mode.
 - Marker: `@Synchronized private fun codeOk(given: String?)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Marker: `fun parseSave(fields: Map<String, String>, existing: List<Row>` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
 - Test steps: open phone setup, submit five wrong codes, and confirm rejection of the correct code during lockout. Restart phone setup from the TV. After pairing, verify that saved details are absent from the edit page and a rename keeps the connection working.
 
-### B-266 Encrypted playlist setup from a phone (T-244)
+### B-273 Encrypted playlist setup from a phone (T-253)
 
 - Expected: Add playlist accepts a typed, authenticated setup file from the phone. The password is entered in IPVIO on both devices. The browser does not request the password or playlist credentials. Plaintext playlist submissions are rejected on the setup page.
 - Marker: `internal object EncryptedPlaylistSetup` in `app/src/main/java/com/ipvio/stream/EncryptedPlaylistSetup.kt`
 - Marker: `"POST /setup" ->` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Test steps: export a setup file in IPVIO on the phone without loading the playlist. Open Add playlist on the TV, enter the matching password and upload the file with the TV's pairing code. Verify that the list is loaded. Repeat with the wrong password, a modified file and a plaintext address, and verify that none is applied.
+### B-252 Sports Hub with a very large playlist: no freeze while the sports channels are found (T-232)
+
+- Expected: opening the Sports Hub, a game list, "Watch live", or pressing OK on a goal or kick-off alert never blocks the remote, also with 56,000 live channels or more. The sports channels of the playlist are filtered once per channel list in the background; until that is done (a few seconds after a new list on a slow box) a game may show no channel when its only match is a channel name, then the same channels appear as before. TV guide matches and channels you assigned by hand show at once. The matching rules, the channel order and the hits are unchanged.
+- Marker: `if (Looper.myLooper() == Looper.getMainLooper()) {` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `if (sportCh == null) { sportReady; return out.distinctBy { it.ch.id } }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `class SigOnce<T : Any> {` in `app/src/main/java/com/ipvio/stream/SportWatchLogic.kt`
+- Marker: `remember(a, SportWatch.version, SportWatch.sportReady) { SportAlerts.jumpTarget(a) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Test steps (**not device tested**, Fire TV): see `docs/tasks/T-232-sport-hub-anr.md`.
+- Status: not device tested. JVM test `SportWatchLogicTest` 7/7 (kotlinc 2.0.21).
+
+### B-253 Genre detection finishes: genres and countries in one step, no endless retries (T-233)
+
+- Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again until its miss expires. A title whose stored file is missing gets its country from the cached TMDB id, and its description still loads when it is opened. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
+- Marker: `ClassifierLogic.needsWork(states[x])` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `val m = memGet(k) ?: load(ctx, k) ?: slim[k]?.copy(extended = false) ?: return` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `fun needsWork(s: State): Boolean` in `app/src/main/java/com/ipvio/stream/ClassifierLogic.kt`
+- Test steps: 1. With a TMDB key and a large list, leave the app on the home screen (nothing playing) until the badge "Detecting genres" is gone. 2. Settings > Diagnostics: the "Genre detection end" line shows 0 without genres and 0 without country (or only titles whose request failed), and some "not found". 3. Restart the app: the "start" line shows 0 without genres and 0 without country, and no new end line with requests. 4. Movies > filter > country: the list of countries is complete. 5. Without a TMDB key: no "Genre detection" line. 6. Open a movie whose description was never loaded: the description appears.
+- Status: not device tested.
+
+### B-254 A stalled movie reconnects at the same place; streams use the playlist's identifier (T-235)
+
+- Expected: a movie, episode or catch-up show that keeps buffering for 30 s on a slow connection reconnects ("Connection stalled – trying again (1/2)") with a new request and continues at the same place, not from the start. A hard stall (no data) still reconnects after 15 s as before. Every stream request (player, picture in picture and split view, live preview, live rewind buffer and recordings, the format line on the detail page, downloads) carries the identifier the playlist was loaded with: "VLC/3.0.21 LibVLC/3.0.21" by default, "IPVIOStream/<version>" when the playlist uses "Identifier: IPVIO", the MAG box value for a Stalker portal; a stream on another host gets the VLC value.
+- Marker: `if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else reconnectStalled(player)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `StallReconnectLogic.Action.RESTART_AT_POSITION -> {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `val withUa = if (dynamicUa) PlayerUaHttp.wrap(base) { PlayerUaHttp.sources(context) } else PlayerUaHttp.wrap(context, base)` in `app/src/main/java/com/ipvio/stream/StreamHttp.kt`
+- Marker: `val upstream = streamDataSourceFactory(app, 15, 30, dynamicUa = true)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `val ua = PlayerUaLogic.forStream(url, PlayerUaHttp.sources(c), BuildConfig.VERSION_NAME)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Test steps (mock provider, `docs/testing/mock/README.md`): 1. `{"vod_stall_after_kb": 2048, "vod_trickle": true}`, play a movie: after the message the log shows a second request for the same URL and playback goes on from about the same second. 2. `{"vod_stall_after_kb": 2048}`: reconnect after 15 s with `Range: bytes=2097152-`. 3. `{"require_ua": "VLC/"}`: movie, episode, live channel, zapping, live with "Rewind live TV" on, the detail page format line and a download all work; the log shows `VLC/3.0.21 LibVLC/3.0.21`. 4. Playlist with "Identifier: IPVIO" and `{"require_ua": "IPVIOStream/"}`: live plays, the log shows `IPVIOStream/<version>`.
+- Status: emulator tested (Android TV API 34, mock provider, 12 Dec 2026); not tested on a real device.
+### B-255 Guide matching: decorated channel names find their guide channel (T-237)
+
+- Expected: a live channel without a usable tvg-id gets the programme of the guide channel with the same plain name when its name carries decoration: superscript quality letters ("DAZN 1 ᴴᴰ", "Sky Sport 1 ᵁᴴᴰ"), a trailing country or language tag in brackets or after a bar or dash ("DAZN 1 (DE)", "DAZN 1 [DE]", "DAZN 1 | DE", "DAZN 1 - DE"), or a leading tag with symbols ("⚽ DE: DAZN 1"). The Sports Hub then finds the game on that channel through its programme. Names that merely end in another word ("DAZN | Extra", "Sport (1)") and different channels ("Eurosport 2") are not merged. A name that several guide channels share is still taken only when the guide ID's country fits the channel language. Stored guide data is matched again once after the update.
+- Marker: `internal fun foldDecorative(s: String): String` in `app/src/main/java/com/ipvio/stream/EpgMatchLogic.kt`
+- Marker: `private fun stripTrailingTag(t: String): String` in `app/src/main/java/com/ipvio/stream/EpgMatchLogic.kt`
+- Marker: `EpgMatchLogic.RULES` in `app/src/main/java/com/ipvio/stream/EpgCacheLogic.kt`
+- Test steps (**not device tested**, TV and Fire TV, needs a playlist without tvg-ids or with wrong ones and a guide address): 1. Settings > Live TV: set a guide address, load the playlist. 2. Open the TV guide on a channel named like "DAZN 1 (DE)" or "DAZN 1 ᴴᴰ": it shows the programme of "DAZN 1" (before: empty). 3. Open the Sports Hub with a game that DAZN shows: the game offers that channel. 4. A channel such as "Eurosport 2" still shows its own programme, not that of "Eurosport". 5. Update from the previous version with a stored guide: the guide reloads once, nothing is lost.
+- Status: not device tested. JVM tests `EpgMatchLogicTest` and `EpgCacheLogicTest` and `EpgOverrideLogicTest` run with kotlinc 2.0.21 (11 + 14 + 14 cases, all passed); Gradle not run. Related: B-040 (games find their channel on every channel).
+### B-256 Subtitle languages chosen freely, apart from the app language (T-238)
+
+- Expected: Settings > sound and subtitles: "Subtitle language" lists every language of the subtitle services, named in the app language; "Second subtitle language" and "Third subtitle language" add more in order; "Search only my subtitle languages" leaves the app language and English out of the subtitle search. The app language does not change. The rows show also when subtitles are off.
+- Marker: `AppSettings.subSearchLangs()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `SubLangLogic.named(Lang.locale())` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
+- Test steps (**not device tested**): 1. App language English, subtitle language Finnish, second Swedish. 2. Play a movie > Audio & subtitles > search subtitles: Finnish results first, then Swedish, then English. 3. Switch "Search only my subtitle languages" on: only Finnish and Swedish. 4. The app stays in English. 5. Settings reset of the audio and subtitle group clears the second and third language and the switch.
+- Status: not device tested.
+### B-257 Technical info shows the frame rate also when the stream does not announce one (T-239)
+
+- Expected: the player's technical info shows "Video: <codec> <width>×<height> <fps> fps". When the stream announces its frame rate, that number is shown. When it does not (typical live channels), the app measures the shown frames per second and shows it with "≈" in front (e.g. "≈ 50 fps"), rounded to a common rate. While paused, buffering or right after a seek, and during the first seconds, it shows "?".
+- Marker: `FpsMeasure.measure(samples)` in `app/src/main/java/com/ipvio/stream/PlayerTech.kt`
+- Marker: `TechText.fpsOrMeasured(vf.frameRate, measured)` in `app/src/main/java/com/ipvio/stream/PlayerTech.kt`
+- Test steps (**not device tested**): 1. Settings: turn on technical info. 2. Play a live channel: within about 3 s the Video line shows "≈ 25 fps" or "≈ 50 fps" instead of "?". 3. Play a movie that announces its rate: the plain number (e.g. "24 fps") shows, no "≈". 4. Pause: the number falls back to "?" and returns after resuming. 5. Switch channels: no stale number from the previous channel.
+- Status: not device tested.
+
+### B-258 MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page (T-240, issue #338)
+
+- Expected: on the detail page, with an MDBList key, the MDBList ratings (Metacritic, Letterboxd, Trakt, Roger Ebert, MyAnimeList, in that order) are in the same row as IMDb and Rotten Tomatoes, after a divider, as text with English labels, e.g. "IMDb 7.1 | tomato icon 92% | Metacritic 75 Letterboxd 4.0 Trakt 78%". No logos. The ratings are not focusable on TV. Without a key, while loading or on a failed call the row shows only IMDb and Rotten Tomatoes, as before. Home cards and the big picture do not show MDBList ratings.
+- Marker: `ScoreRow(m, 17, mdb)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `mdb: List<Pair<String, String>> = emptyList()` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `fun chips(ratings: List<Rating>): List<Pair<String, String>> =` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
+- Test steps (**not device tested**): 1. Settings > API keys: save an MDBList key. 2. Open a movie that has Metacritic and Letterboxd ratings: IMDb, Rotten Tomatoes and the MDBList values are in one row. 3. On a phone in portrait and landscape: the row wraps or fits, no button is pushed out of view. 4. On a TV or Fire TV: moving the focus over the detail page is unchanged. 5. Remove the MDBList key: the row shows only IMDb and Rotten Tomatoes. 6. Home rows and the big picture show no MDBList values.
+- Status: not device tested. JVM tests `MdbListLogicTest` 28/28 run with kotlinc 2.0.21 (not Gradle). Compose files parse; full type check needs Gradle.

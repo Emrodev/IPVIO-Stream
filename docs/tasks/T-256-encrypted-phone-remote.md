@@ -1,4 +1,4 @@
-# T-247 – Encrypted Android phone remote
+# T-256 – Encrypted Android phone remote
 
 Open the phone remote from the TV sidebar. On an Android phone running IPVIO, open Settings → General → TV remote and scan the TV’s QR. TV remote is also available on the phone’s first-run screen. The phone can read a QR from a picture. The native remote provides the D-pad, OK, Back, play/pause, channel keys, Mute, Guide and Live TV.
 

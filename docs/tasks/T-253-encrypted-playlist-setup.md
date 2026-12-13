@@ -1,4 +1,4 @@
-# T-244 – Encrypted playlist setup from an Android phone
+# T-253 – Encrypted playlist setup from an Android phone
 
 In IPVIO on the phone, open Add playlist, choose manual entry, fill in one M3U address, Xtream login, or Stalker portal, and export the encrypted setup file. The export accepts a separate transfer password of at least 16 characters. It does not load the source on the phone.
 

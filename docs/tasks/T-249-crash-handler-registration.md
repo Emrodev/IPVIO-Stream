@@ -1,4 +1,4 @@
-# T-240 – Crash-handler registration
+# T-249 – Crash-handler registration
 
 Recreating MainActivity used to wrap the current process handler again. Each wrapper saved the same crash record and called the previous wrapper. CrashLog now installs one synchronized handler per process and delegates to the handler that was in place before IPVIO registered.
 

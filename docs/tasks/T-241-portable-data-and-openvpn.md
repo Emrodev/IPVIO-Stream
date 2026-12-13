@@ -1,4 +1,4 @@
-# T-232 – Portable data, reliable playback and built-in OpenVPN
+# T-241 – Portable data, reliable playback and built-in OpenVPN
 
 The goal is to keep provider credentials out of resume history, make recovery safer and connect to a provider directly from IPVIO. This work starts from dev at 72576b33. It is an unreleased test build.
 
@@ -7,7 +7,7 @@ The goal is to keep provider credentials out of resume history, make recovery sa
 1. Install the fasttest APK alongside the regular app. It has a separate data directory and shares the test application ID with other test builds.
 2. In Settings → General → VPN, select OpenVPN. Pick the provider's self-contained `.ovpn` file from the device. Use a provider you trust.
 3. For password profiles, enter the provider's VPN username and password. Choose Connect and approve Android’s VPN prompt. Use Disconnect before replacing a profile or switching to WireGuard.
-4. Verify the provider's expected egress address and DNS on the device. A connected status alone cannot verify which traffic the provider routes. There is no kill switch. [Automatic start and remembered logins](T-234-vpn-automation.md) are optional. Traffic can leave outside the tunnel if it drops.
+4. Verify the provider's expected egress address and DNS on the device. A connected status alone cannot verify which traffic the provider routes. There is no kill switch. [Automatic start and remembered logins](T-243-vpn-automation.md) are optional. Traffic can leave outside the tunnel if it drops.
 
 The initial scope is one saved profile per protocol. Use UDP or TCP with a routed TUN interface, up to 256 KiB. Include the provider’s CA inline with `remote-cert-tls server` or `verify-x509-name`. Use the provider’s exact certificate identity where offered. The server role alone trusts any server certificate signed by that CA. Use the private CA supplied for that VPN. Fingerprint-only profiles are unsupported. If needed, use an inline client certificate and an unencrypted client key. External files, TAP, scripts, locked private keys and interactive challenge flows are unsupported. Some pushed options, including DNS over HTTPS or TLS and excluded routes on older Android versions, can fail the connection. Credentials entered for OpenVPN are session-only unless Remember credentials is enabled. The provider file itself may contain a private key. Keep the original file safe.
 
@@ -33,7 +33,7 @@ OpenVPN 3 Core 3.11.8 can pass a null hostname when using a VPN-specific certifi
 
 ## Acceptance and verification
 
-Run the debug JVM tests, build debug and fasttest, verify APK signatures, and follow B-252 through B-255 in the behaviour register. Check both bundled protocols on a TV before release. Verify consent denial, login failure, revocation, disconnect during connection, routing, DNS, a network change and resuming a series after restart. Also test a legacy backup and a partial Drive upload.
+Run the debug JVM tests, build debug and fasttest, verify APK signatures, and follow B-259 through B-262 in the behaviour register. Check both bundled protocols on a TV before release. Verify consent denial, login failure, revocation, disconnect during connection, routing, DNS, a network change and resuming a series after restart. Also test a legacy backup and a partial Drive upload.
 
 ### Local results
 

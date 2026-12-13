@@ -1,4 +1,4 @@
-# T-239 – Large TV guide performance
+# T-248 – Large TV guide performance
 
 The guide worker now prepares the visible live channels in one pass. XMLTV exact matching uses a set of IDs and builds normalized ID and display-name indexes on demand. The XML parser skips timestamps and text where the channel cannot use the programme, and skips text for time ranges and entries beyond the per-channel limit.
 

@@ -214,7 +214,7 @@ fun SportAlertHost() {
     if (a != null) Box(Modifier.fillMaxSize().padding(bottom = 48.dp), contentAlignment = Alignment.BottomCenter) {
         // T-224k (T1): on touch a tap on the card jumps to the game (no focus involved); TV keeps OK only
         val touch = isTouch()
-        val canJump = androidx.compose.runtime.remember(a, SportWatch.version) { SportAlerts.jumpTarget(a) } != null
+        val canJump = androidx.compose.runtime.remember(a, SportWatch.version, SportWatch.sportReady) { SportAlerts.jumpTarget(a) } != null
         Column(
             Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusField)).background(Tok.GlassStrong)
                 .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField))

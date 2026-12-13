@@ -1,4 +1,4 @@
-# T-243 – Phone setup hardening
+# T-252 – Phone setup hardening
 
 Phone setup, remote control and local transfers use a six-digit session code. Verification uses a synchronized attempt counter and a monotonic one-minute lock. Starting a new session on the TV resets the counter.
 

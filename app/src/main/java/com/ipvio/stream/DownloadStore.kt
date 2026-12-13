@@ -188,7 +188,7 @@ object DownloadStore {
         val dir = folder(app).apply { mkdirs() }
         val cache = SimpleCache(dir, NoOpCacheEvictor(), db)
         store = cache
-        val upstream = streamDataSourceFactory(app, 15, 30)
+        val upstream = streamDataSourceFactory(app, 15, 30, dynamicUa = true)
         val m = DownloadManager(app, db, cache, upstream, Executors.newFixedThreadPool(2).also { pool = it })
         // One download at a time: a slow connection gets the full bandwidth and the progress stays readable
         m.setMaxParallelDownloads(1)

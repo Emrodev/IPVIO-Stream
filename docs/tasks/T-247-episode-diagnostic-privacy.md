@@ -1,5 +1,5 @@
-# T-238 – Episode diagnostic privacy
+# T-247 – Episode diagnostic privacy
 
 Episode diagnostics formerly printed up to five characters from any suffix after the final dot. A URL query, fragment or provider-defined suffix could influence the resulting text. XtreamLogic now reads the filename and recognises only known video extensions. Counts and request behavior are unchanged.
 
-XtreamLogicTest covers valid extensions, queries, fragments, extensionless URLs and unknown suffixes. See B-261 and T82.
+XtreamLogicTest covers valid extensions, queries, fragments, extensionless URLs and unknown suffixes. See B-268 and T88.

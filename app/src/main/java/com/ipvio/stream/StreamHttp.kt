@@ -24,12 +24,13 @@ private fun streamHttpFactory(connectSec: Long, readSec: Long): HttpDataSource.F
             .setReadTimeoutMs((readSec * 1000).toInt())
     }
 
-internal fun streamDataSourceFactory(context: Context, connectSec: Long, readSec: Long): DataSource.Factory {
+internal fun streamDataSourceFactory(context: Context, connectSec: Long, readSec: Long, dynamicUa: Boolean = false): DataSource.Factory {
     val base = DefaultDataSource.Factory(context, streamHttpFactory(connectSec, readSec))
-    if (!VpnTraffic.enabled) return base
+    val withUa = if (dynamicUa) PlayerUaHttp.wrap(base) { PlayerUaHttp.sources(context) } else PlayerUaHttp.wrap(context, base)
+    if (!VpnTraffic.enabled) return withUa
     val packageName = context.packageName
     return DataSource.Factory {
-        val source = base.createDataSource()
+        val source = withUa.createDataSource()
         object : DataSource by source {
             override fun open(dataSpec: DataSpec): Long {
                 if (!protectedStreamUri(dataSpec.uri, packageName)) throw VpnTrafficBlockedException()

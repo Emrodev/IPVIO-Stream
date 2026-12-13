@@ -1,4 +1,4 @@
-# T-248 – Investigate playlist re-reads on launch (#217)
+# T-257 – Investigate playlist re-reads on launch (#217)
 
 [GitHub issue #217](https://github.com/Emrodev/IPVIO-Stream/issues/217) reports a complete playlist re-read on each launch. The issue does not identify the provider, refresh plan, device, or whether the app downloaded the file.
 

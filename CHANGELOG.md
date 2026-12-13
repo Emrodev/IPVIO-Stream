@@ -2,35 +2,42 @@
 
 ## Unreleased
 
-- T-248, #217. Automatic refresh follows each additional playlist’s own update plan, including Manual only.
+- T-257, #217. Automatic refresh follows each additional playlist’s own update plan, including Manual only.
 
-- T-247. Pair the Android IPVIO remote with a TV QR and control the TV over encrypted TLS. The original browser remote is available as an explicitly enabled HTTP option.
+- T-256. Pair the Android IPVIO remote with a TV QR and control the TV over encrypted TLS. The original browser remote is available as an explicitly enabled HTTP option.
 
-- T-246. Enter API keys, playlist credentials and parental PINs in IPVIO. The phone browser can still rename playlists and change their content mode. Encrypted playlist setup remains available.
+- T-255. Enter API keys, playlist credentials and parental PINs in IPVIO. The phone browser can still rename playlists and change their content mode. Encrypted playlist setup remains available.
 
-- T-245. Pairing-protected phone routes reject cross-origin browser requests. Phone pages omit referrers on requests to other origins.
+- T-254. Pairing-protected phone routes reject cross-origin browser requests. Phone pages omit referrers on requests to other origins.
 
-- T-244, B-266. Export encrypted playlist setup on an Android phone and upload it from the TV’s Add playlist page. This page no longer accepts plaintext connection details.
+- T-253, B-273. Export encrypted playlist setup on an Android phone and upload it from the TV’s Add playlist page. This page no longer accepts plaintext connection details.
 
-- T-243. Phone setup now uses six-digit codes and synchronized attempt limits. Playlist edit forms leave saved connection details on the TV.
+- T-252. Phone setup now uses six-digit codes and synchronized attempt limits. Playlist edit forms leave saved connection details on the TV.
 
-- T-242, B-264. Android 13 and later can require IPVIO's own full-tunnel VPN for playback, downloads and other internet requests. Changing the setting restarts IPVIO. It starts off.
+- T-251, B-271. Android 13 and later can require IPVIO's own full-tunnel VPN for playback, downloads and other internet requests. Changing the setting restarts IPVIO. It starts off.
 
-- T-240, B-263. Android activity recreation no longer adds duplicate crash handlers.
-- T-239, B-262. Large TV guides prepare channel data in the background, build fallback matching only when needed and skip unused programme text.
+- T-249, B-270. Android activity recreation no longer adds duplicate crash handlers.
+- T-248, B-269. Large TV guides prepare channel data in the background, build fallback matching only when needed and skip unused programme text.
 
-- T-238, B-261. Xtream episode diagnostics display only recognised file extensions. Query strings, fragments and unknown extensions are excluded.
-- T-237, B-260. Decoder errors explain whether the video or audio track failed and suggest a compatible source or alternate audio track.
-- T-236, B-259. OpenVPN waits for a network before retrying and refreshes the retry budget after a stable connection. The menu shows VPN connection status. Android TV can use a compatible file manager or opens encrypted phone transfer when it has no picker.
+- T-247, B-268. Xtream episode diagnostics display only recognised file extensions. Query strings, fragments and unknown extensions are excluded.
+- T-246, B-267. Decoder errors explain whether the video or audio track failed and suggest a compatible source or alternate audio track.
+- T-245, B-266. OpenVPN waits for a network before retrying and refreshes the retry budget after a stable connection. The menu shows VPN connection status. Android TV can use a compatible file manager or opens encrypted phone transfer when it has no picker.
 
-- T-235, B-258. OpenVPN accepts additional uncompressed packet formats. Connection failures now use the warning colour and explain when the server requested compression.
+- T-244, B-265. OpenVPN accepts additional uncompressed packet formats. Connection failures now use the warning colour and explain when the server requested compression.
 
-- T-234, B-257. Optionally remember OpenVPN credentials on this device, connect at launch or retry a dropped OpenVPN session. Each setting starts off.
+- T-243, B-264. Optionally remember OpenVPN credentials on this device, connect at launch or retry a dropped OpenVPN session. Each setting starts off.
 
-- T-233, B-256. OpenVPN explains which provider file to choose, handles an empty compression option automatically and identifies common incompatible settings.
+- T-242, B-263. OpenVPN explains which provider file to choose, handles an empty compression option automatically and identifies common incompatible settings.
 
-- T-232 (B-252 to B-255, test build). Choose OpenVPN or WireGuard inside Settings → General → VPN. Each protocol has one encrypted local profile. Phone transfer uses an encrypted IPVIO file. No kill switch. A real provider and TV still need testing.
-- T-232. Full backups with playlists require a password. Resume history drops stream URLs and looks up episodes when needed. Profile deletion clears additional stores. Drive recording uploads wait for confirmation. Playback diagnostics and retry handling distinguish video failures from audio and network errors.
+- T-241 (B-259 to B-262, test build). Choose OpenVPN or WireGuard inside Settings → General → VPN. Each protocol has one encrypted local profile. Phone transfer uses an encrypted IPVIO file. No kill switch. A real provider and TV still need testing.
+- T-241. Full backups with playlists require a password. Resume history drops stream URLs and looks up episodes when needed. Profile deletion clears additional stores. Drive recording uploads wait for confirmation. Playback diagnostics and retry handling distinguish video failures from audio and network errors.
+- Detail page ratings (T-240, B-258, issue #338): the MDBList ratings (Metacritic, Letterboxd, Trakt, Roger Ebert, MyAnimeList; with your own MDBList key) are now in the same row as IMDb and Rotten Tomatoes, as text, not in a separate line below. Without a key the row is unchanged. No logos are shown. Not device tested
+- Player technical info (T-239, B-257): the frame rate is no longer "?" on streams that do not announce one, which is most live channels. The app now measures the frames shown per second and shows it as "≈ 50 fps" (rounded to a common rate); it shows "?" while paused, buffering or in the first seconds. Streams that announce a rate show it as before. Not device tested
+- Playback (T-235, B-254, #104, #108, protected area, approved): a movie or episode that stalls on a slow connection really reconnects now. "Connection stalled – trying again" used to send no new request, so the picture stayed frozen; now the player reconnects and continues at the same place. Streams are also requested with the same identifier the playlist was loaded with ("Identifier: VLC" by default, "Identifier: IPVIO" when the playlist uses it, the box identifier for Stalker portals) instead of the Android default. Providers that accept only that identifier no longer refuse every stream with "Access denied (403)". This covers the player, picture in picture and split view, the live preview, the live rewind buffer and recordings, the format line on the detail page and downloads. Tested on the Android TV emulator with the mock provider (T-236); not tested on a real device.
+- Automatic genres (T-233, B-253), only with your own TMDB key: the detection now finishes. Genres and countries are fetched in one step per title instead of a second countries pass that rarely got to run on large lists; a title whose search finds no match is stored as "not found" instead of being searched again at every start; a title whose stored file is missing gets its country without being retried for ever; opening a movie also stores its countries. Settings > Diagnostics shows the counts and the TMDB requests of each pass
+- Settings > Diagnostics: the "Screen" line ("… dp · density 2.00") is shown in the chosen language again; since the density value was added after the word, it stayed German in every language (T-234). Tested on a device with the mock server
+- Sports Hub on very large playlists (T-232, B-252): fixes an "App not responding" freeze with about 56,000 live channels. The sports channels of the playlist were filtered on the screen thread the first time the hub, a game list, "Watch live" or an alert needed them, and the screen could wait for the same filter running in the background. The filter now runs once per channel list in the background and the screen never waits for it; channels, order and matching rules are unchanged. In the first seconds after a new list, a game whose only match is a channel name shows its channel a moment later. Not device tested.
+- TV guide and Sports Hub (T-237, B-255): channels whose names carry decoration, such as "DAZN 1 ᴴᴰ", "DAZN 1 (DE)" or "DAZN 1 | DE", now find the programme of the guide channel "DAZN 1" when the channel has no usable tvg-id, so the Sports Hub can link more games to their broadcaster. The stored guide is matched once again after the update. Not device tested
 
 - Cursor (T-231, B-251, protected area, approved): the round player buttons and the skip pill ("Skip intro", "Next episode") zoom inside their focus node like the rest of the app (T-229), so the remote moves between them by their real size; the look is unchanged. `focus-check.py` has no known open zoom any more.
 - Cursor (integration of T-225 to T-230): deleting the last downloaded episode of a series closes its list without the cursor flashing in the sidebar; in the Downloads tab the Back key now closes an open series on TV as well as on touch (one handler, B-244, replaces the touch-only one of B-238). Focus register entries are B-243 to B-250, tests T67 to T74.
@@ -64,6 +71,7 @@
 - Docs: README title image replaced with the current home screen; new screenshots of the phone remote search, automatic genres, the movie detail page, the person page and the cinema-mode category view.
 - Translations (T-223): about 700 texts that were still shown in German or in English in some languages now have a translation in Türkçe, Bosanski, Hrvatski, Srpski, Español, Français, Italiano, Nederlands, Arabic, Polski, Chinese, Português, Hebrew and Ukrainian. Drafts, native review open. Not device tested
 - Docs (T-221): README updated to the current app. MDBList is in the API keys table, with steps to get a key, the list settings and the privacy note; the app has 16 languages (new "Languages" section, was "10"); the phone key row names the four keys it covers; the Dict layout note and known limitations (Ukrainian, native review) are current. No change in the app
+- Subtitle languages (T-238, B-256): "Subtitle language" offers every language of the subtitle services (e.g. Finnish, Swedish), apart from the app language; a "Second subtitle language" and "Third subtitle language"; "Search only my subtitle languages" leaves out the app language and English. The app language does not change. New texts translated into all app languages (native review open). Not compiled with Gradle or device tested
 
 ## 1.5.7 (versionCode 23)
 

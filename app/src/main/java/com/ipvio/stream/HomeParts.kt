@@ -125,7 +125,7 @@ fun smallBackdrop(url: String): String = DevicePerfLogic.smallBackdrop(url, Devi
 
 /** "2016 | Abenteuer | 1h 47min | ★ 7.6" as in the design draft. */
 @Composable
-fun HeroMetaLine(item: Item, m: Meta?, dots: Boolean = false) {
+fun HeroMetaLine(item: Item, m: Meta?, dots: Boolean = false, mdb: List<Pair<String, String>> = emptyList()) {
     val parts = ArrayList<Pair<String, Boolean>>()   // text, raw (do not translate)
     // Image 1: „2016 | Abenteuer | 1h 47min | ★ 7.6“; image 2: „Drama · 2023 · 2 Staffeln“
     if (dots) m?.genres?.firstOrNull()?.let { parts.add(it to true) }
@@ -142,9 +142,10 @@ fun HeroMetaLine(item: Item, m: Meta?, dots: Boolean = false) {
             }
             Text(p, color = Tok.TextMid, fontSize = spx(if (dots) 15 else 16), raw = raw, maxLines = 1)
         }
-        if (!dots && m != null && (m.imdbRating != null || m.rtRating != null || m.rating != null)) {
+        // T-240 (issue #338): MDBList ratings sit in the same row as IMDb and Rotten Tomatoes (detail screen only)
+        if (!dots && m != null && (m.imdbRating != null || m.rtRating != null || m.rating != null || mdb.isNotEmpty())) {
             if (parts.isNotEmpty()) Box(Modifier.width(1.dp).height(dpx(16)).background(Color.White.copy(alpha = 0.4f)))
-            ScoreRow(m, 17)
+            ScoreRow(m, 17, mdb)
         }
     }
 }
@@ -162,7 +163,7 @@ fun seriesCountText(item: Item): String {
  * [sp] = font size in design pixels.
  */
 @Composable
-fun ScoreRow(m: Meta, sp: Int) {
+fun ScoreRow(m: Meta, sp: Int, mdb: List<Pair<String, String>> = emptyList()) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(sp * 0.6f))) {
         m.imdbRating?.let {
             Text(raw = true, text = "IMDb $it", color = Color.White, fontSize = spx(sp), fontWeight = FontWeight.Bold, maxLines = 1)
@@ -178,6 +179,10 @@ fun ScoreRow(m: Meta, sp: Int) {
                 AppIcon(AIcon.Star, AccentMark, size = dpx(sp * 1.1f))
                 Text(raw = true, text = String.format("%.1f", r), color = AccentMark, fontSize = spx(sp), fontWeight = FontWeight.SemiBold)
             }
+        }
+        // T-240: MDBList ratings as text, English labels (brand names), no logos
+        mdb.forEach { (label, value) ->
+            Text(raw = true, text = "$label $value", color = Tok.TextHi, fontSize = spx(sp - 2), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

@@ -234,7 +234,7 @@ internal object AppVpn {
                         check(up == Tunnel.State.UP)
                         state = St.ON
                     } else {
-                        // Apply compatibility handling to profiles saved before T-233 as well.
+                        // Apply compatibility handling to profiles saved before T-242 as well.
                         val result = OpenVpnLogic.inspect(conf)
                         if (result is OpenVpnLogic.Rejected) {
                             message = result.reason
