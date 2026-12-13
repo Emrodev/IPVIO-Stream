@@ -92,6 +92,17 @@ class XtreamLogicTest {
     }
 
     @Test
+    fun episodeNote_ignoresQueryFragmentAndUnknownSuffixes() {
+        val urls = listOf(
+            "https://srv.invalid/series/user/pass/1.MKV?token=a.fakevalue",
+            "https://srv.invalid/series/user/pass/2.mp4#value.other",
+            "https://srv.invalid/series/user/pass/no-extension",
+            "https://srv.invalid/series/user/pass/3.secret"
+        )
+        assertEquals("Series episodes: 4 in 1 season(s), file type mkv, mp4, ?", XtreamLogic.episodeNote(urls, 1))
+    }
+
+    @Test
     fun episodeFailNote_carriesOnlyTheReason() {
         assertEquals("Series episodes failed (HTTP 405)", XtreamLogic.episodeFailNote("HTTP 405"))
     }

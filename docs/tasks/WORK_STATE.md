@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-262 episode diagnostic privacy
+
+- Isolated Xtream episode diagnostic privacy from draft PR #366 on current `dev`. The browser routes and VPN changes are outside this task. All 15 `XtreamLogicTest` cases passed locally; behaviour check found 760 markers, none missing. See [T-262](T-262-episode-diagnostic-privacy.md).
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.

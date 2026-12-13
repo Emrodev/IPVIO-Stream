@@ -120,6 +120,8 @@ Automatic checks:
 | T89 | Stalker stream cookie (T-259, #309): `StalkerStreamLogicTest` (5: same host gets the MAC cookie, host match ignores case, other host or non-Stalker login gets none, unparseable address gets none). Device steps: B-267. | **not run** in this session (Gradle and Android SDK not available) |
 | T90 | Long OK preview popup (T-260): `TitlePreviewLogicTest` (5: first episode of regular seasons, specials after regular seasons, specials as fallback, empty list, trailer delay 2 s). Device steps: B-268. | JVM test run 5/5 with bundled Kotlin 2.0.21; Compose layout not run |
 
+| T92 | T-262. Xtream episode diagnostics recognise known filename extensions and hide query strings, fragments, and unknown suffixes. See B-274. | 15 `XtreamLogicTest` cases passed locally; device pending |
+
 Manual checks on a device or Fire TV, for each release:
 
 | # | Check | Status |
