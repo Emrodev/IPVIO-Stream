@@ -2243,3 +2243,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Fire TV): set the app language to English and open the screens listed under "Device test" in the task file; none shows German. Switch to German: the texts are as before.
 - Status: not device tested. `DictT247Test` 7/7 and `untranslated-check.py` 0 findings run in the session.
 
+### B-263 Sidebar: open width fits the translated labels in Arabic and Hebrew (issue #331, T-245)
+
+- Expected: with the app language set to Arabic or Hebrew, the open sidebar ("always with text" or expanded on focus) is as wide as its longest translated entry, not as wide as the German keys. All labels are fully visible and the content next to the bar keeps its margin. English, German and the other languages: width unchanged.
+- Marker: `fun labelsToMeasure(` in `app/src/main/java/com/ipvio/stream/SidebarWidthLogic.kt`
+- Marker: `SidebarWidthLogic.labelsToMeasure(MENU_LABELS` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Settings > Language: set Arabic. Move Left from the content into the sidebar: the bar is narrower than in the screenshot of issue #331 and all entries, including the phone search at the bottom, are readable without cut-off. 2. Same with Hebrew. 3. Settings > View: "Always with text" on: the content starts right after the bar, no overlap. 4. Set English and then German: the sidebar width is the same as before this change (compare with the previous build).
+- Status: not device tested. JVM test `SidebarWidthLogicTest` 7/7 run with kotlinc 2.0.21 (Gradle distribution). The Compose measurement and the font difference are **unverified** on device.
