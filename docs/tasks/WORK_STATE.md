@@ -1,3 +1,8 @@
+## UPDATE 2026-12-13 - T-244 trailer button always asks (issue #339), branch `claude/issue-339-trailer-choice`
+
+- Done: maintainer decision option A (the Trailer button always asks; "Play trailers automatically" controls only the header preview). Based on `dev`. Files: `DetailTouchLogic.kt`, `DetailScreen.kt`, `DetailTouchLogicTest.kt`, `BEHAVIOUR-REGISTER.md` (B-233 updated, B-262 new), `TESTING.md` (T81), `CHANGELOG.md`, `docs/tasks/T-244-trailer-button-always-asks.md`.
+- Checks: JVM test `DetailTouchLogicTest` 6/6 with local kotlinc 2.0.21 and JUnit 4.13.2. Not run: Gradle, device. Behaviour check: see the T-244 task file.
+- Open: device test of B-262 (TV and Fire TV: menu fits, focus, Back). No pull request yet.
 ## UPDATE 2026-12-13 (2) - T-240 implemented (branch claude/t-240-mdblist-row, from dev)
 
 - MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page, text only, no logos (B-258, TESTING T81, CHANGELOG, DESIGN 4.2). B-207 marker moved. Task file `docs/tasks/T-240-mdblist-logos.md`.
@@ -43,6 +48,19 @@
 - Checks: `SportWatchLogicTest` 7/7 (kotlin-compiler-embeddable 2.0.21); syntax check of the 3 changed Kotlin files 0 syntax errors; behaviour-check 709 markers, 0 missing; english-check, protected-check, ui-check: see commit. Not run: Gradle, device (B-252 steps, B-040).
 - Open: device test with the 220k and the 30k list; ANR trace of the home page still wanted; memory pressure (275 of 299 MB heap) is a separate task.
 - Next free: T-233, B-253, TESTING T77.
+## UPDATE 2026-12-12 - T-245 Sidebar width in Arabic and Hebrew (issue #331, branch `claude/issue-331-rtl-sidebar` from `dev`, no pull request)
+
+- Cause: the open width is measured from the German keys in `MENU_LABELS` (plus "Handy-Suche"), but `Text` shows the translated labels. Arabic labels are shorter, so the bar stays as wide as the German ones (open risk of T-209). Maintainer decision (12 Dec 2026): measure the translated labels for right-to-left languages only; other languages unchanged.
+- Changed: `SidebarWidthLogic.kt` (`isRtl`, `labelsToMeasure`), `Sidebar.kt` (measures through it, key includes the language), `SidebarWidthLogicTest.kt` (+3 tests), CHANGELOG, `docs/BEHAVIOUR-REGISTER.md` B-263, `docs/TESTING.md` T86, `docs/tasks/T-245-sidebar-width-rtl.md`.
+- Checks: `SidebarWidthLogicTest` 7/7 (kotlinc 2.0.21 from the Gradle distribution, JUnit 4.13.2); behaviour-check 705 markers, 0 missing; ui-check 0 over baseline; english-check origin/dev: 1 CODE finding, the existing key "Handy-Suche" (translation key, not new); protected-check origin/dev no change. Not run: Gradle, Compose compile of `Sidebar.kt`, device.
+- Open: device test of B-263 in Arabic and Hebrew (steps in the register); font used by the measurer differs from the drawn text (**unverified**).
+- IDs of this task: T-245, B-263, TESTING T86. Check origin branches before reserving the next free ones.
+
+## UPDATE 2026-12-12 - T-247 UI texts without an English row, and a check (issue #284, branch claude/issue-284-untranslated)
+
+- From `dev` (72576b3). The two labels of the issue already had rows (T-181). New `untranslated-check.py` (+ allow-list) found 35 candidates, 21 need a row: added in `DictT247.kt` (English first; translated into the other languages on 13 Dec 2026), registered in `Lang.kt`. 14 allow-listed (proper names, character lists, code strings). Register B-265, TESTING T76, CHANGELOG, task file `docs/tasks/T-247-untranslated-texts.md` (findings table).
+- Checks: `DictT247Test` 5/5 (kotlinc 2.0.21); check script 0 findings; behaviour-check 705 markers, 0 missing; protected-check no change; ui-check 0 over baseline; english-check clean. Not run: Gradle, device.
+- Q1 to Q3 done on 13 Dec 2026 (maintainer: logs English too): Stalker notes and resume log lines English at the source, rows for the portal error with a reason and for the subtitle error. Translations into the 14 other languages added on 13 Dec 2026 (`DictT247Test` 7/7; not checked by native speakers). Open: CI step for the check (needs approval); device test of B-265.
 
 ## UPDATE 2026-12-12 - T-246 issue #219 "Recently added" row (branch `claude/issue-219-recently-added` from `dev`, no PR)
 
