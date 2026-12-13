@@ -2318,3 +2318,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Movies > Categories > a category: long OK on a title. The panel opens and the page stays. 2. After about 2 s the trailer plays in the panel (if the title has one). 3. Play on a movie: it plays. 4. Series with no progress: Play starts episode 1 of season 1. 5. A series with progress: Play resumes at the saved episode and position. 6. Back closes the panel. 7. A short OK still opens the detail page. 8. Series: "Gesehen" opens the detail page. 9. Touch: long press opens the panel.
 - Status: not device tested. JVM test `TitlePreviewLogicTest` 5/5 run with the bundled Kotlin 2.0.21 compiler. The Compose files are not compiled here (no Android classes): the layout and the focus are **unverified**.
 
+
+### B-277 Crash-handler registration is idempotent (T-265)
+
+- Expected: recreating the main activity keeps one IPVIO crash handler for the process. It saves the crash type and selected stack frames once and delegates to the original handler.
+- Marker: `private var installed = false` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `if (installed) return` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Test steps: install the handler repeatedly in one process, recreate MainActivity, and confirm the default handler identity stays the same. Cause one controlled crash in an isolated test build and confirm one saved record and delegation.
+- Status: earlier emulator probe passed; isolated branch device run pending.

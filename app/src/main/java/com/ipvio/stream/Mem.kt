@@ -100,8 +100,11 @@ object ScreenCaches {
  */
 object CrashLog {
     private const val PREFS = "ipvio_crash"
+    private var installed = false
 
+    @Synchronized
     fun install(ctx: Context) {
+        if (installed) return
         val app = ctx.applicationContext
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
@@ -115,6 +118,7 @@ object CrashLog {
             }
             prev?.uncaughtException(t, e)
         }
+        installed = true
     }
 
     fun last(ctx: Context): Pair<String, Long>? {
