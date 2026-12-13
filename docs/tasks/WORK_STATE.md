@@ -5,7 +5,8 @@
 - Open for the maintainer: D1 layout (recommended: second row under IMDb/RT), D2 logos (recommended: text only now; logos need a licence or permission), D3 TV focus of the chips, and whether the MDBList API returns logo fields (**unverified**, schema not read).
 - `WORK_STATE` was stale: `docs/tasks/T-239-*` exists, so the next free task ID is T-240 (not T-238). Register ends at B-257, `TESTING.md` at T80; IDs are taken at implementation.
 - Checks: none (docs only). Not run: Gradle, device, `behaviour-check.sh` (no code change).
-- Next step: maintainer decides D1 to D3; then implementation in a separate branch from `dev`.
+- Maintainer decided (in `docs/tasks/T-240-mdblist-logos.md` section 0): D1 option A (one row with IMDb, RT and MDBList), D2 no logos (text only, no licence work), D3 ratings not focusable on TV, no schema read, no brackets.
+- Next step: implementation of T-240 (not started), in a branch from `dev`, after the maintainer's go.
 
 ## UPDATE 2026-12-12 - PR triage: merged, taken over, on hold
 

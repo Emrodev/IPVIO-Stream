@@ -2,7 +2,15 @@
 
 - **Issue:** #338 "MDBList ratings with logos, placed next to IMDb and Rotten Tomatoes" (type: enhancement, design decision)
 - **Source:** `docs/tasks/ISSUE-DRAFTS-2026-12-11.md`, item 4 (file not present in the repository, **unverified**)
-- **Status:** PLAN ONLY. No code changed. Waiting for maintainer decisions D1 to D3 (section 8). CLAUDE.md section 6: visible change on the detail page needs approval.
+- **Status:** PLAN, DECIDED by the maintainer. No code changed yet. Implementation not started. CLAUDE.md section 6: the visible change on the detail page is approved by the maintainer's decisions below.
+
+## 0. Maintainer decisions (decided)
+
+- **D1 layout: Option A.** IMDb, Rotten Tomatoes and the MDBList ratings are in the same row (not a second row). Needs wrapping on narrow screens and a device check.
+- **D2 logos: no logos.** No licence or permission is obtained. If the MDBList API returns no logos, no logos are shown. Text only. Option L1 applies; L2 to L4 are dropped.
+- **D3 TV focus: no.** The ratings are not focusable.
+- **Q4 (API schema): not required.** The schema is not read for this task. With text only it is not needed.
+- **Q5 brackets: no change.** The app keeps its plain style, no brackets.
 - **Branch:** `claude/plan-338-mdblist-logos` (from `dev`). No pull request.
 - **Depends on:** T-211 (MDBList integration, phases A and B, in `dev`), T-214 (IMDb rating as text), T-208/T-215 only as design references.
 - **IDs:** T-240 is the next free task ID (`docs/tasks/` ends at T-239). `WORK_STATE.md` still says T-238, which is stale. Register and test-list IDs are not reserved yet: at the time of planning the register ends at B-257 and `docs/TESTING.md` at T80; they are taken when the implementation starts.
@@ -69,13 +77,13 @@ Not touched (protected, CLAUDE.md section 5): SharedPreferences names and keys (
 
 ## 5. Acceptance criteria
 
-1. With an MDBList key and a title that has ratings, the detail page shows the MDBList ratings in the chosen place (option B: a second row under IMDb and Rotten Tomatoes).
+1. With an MDBList key and a title that has ratings, the detail page shows IMDb, Rotten Tomatoes and the MDBList ratings in one row (option A, decision D1).
 2. Order is fixed: Metacritic, Letterboxd, Trakt, Roger Ebert, MyAnimeList, then any other shown source. IMDb and RT are never repeated from MDBList (`HIDDEN` unchanged).
 3. Values keep their format: Trakt with `%`, others as they are now. A value outside 0 to 100 is still skipped (existing rule).
 4. No key, no ID, a failed call or still loading: the row is empty and nothing else moves (no spinner, no error).
 5. With option L1 no logo file, no new network host and no new permission is added (checked in the diff).
 6. The chips wrap on a phone and do not push the action buttons out of view (device check, `uiFactor` 0.72).
-7. Focus and touch: the row is not focusable on TV (text only, as now) unless the maintainer asks otherwise (**to be decided**, see section 8).
+7. Focus and touch: the ratings are not focusable on TV (decision D3).
 8. `behaviour-check.sh` finds all markers; the new register entry has device steps and is marked **not device tested** until a device run.
 9. JVM tests for the chip logic pass in CI (`MdbListLogicTest`). Report which checks ran.
 
