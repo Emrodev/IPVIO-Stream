@@ -1,3 +1,9 @@
+## UPDATE 2026-12-13 (3) - T-241 DRM lines, issue #347 (branch claude/issue-347-drm, from dev), partly done
+
+- Finding: the app has no DRM code at all; the parser drops `#KODIPROP` and `#EXTVLCOPT` lines. Done: pure `DrmPropLogic.kt` + `DrmPropLogicTest` (18). Not wired (parser, `Item`/cache, `PlayerStream.openStream` are protected / storage): open steps and the unverified Media3 ClearKey path are in `docs/tasks/T-241-drm-kodiprop.md`. No dependency, no PR, no GitHub comment.
+- Checks: `DrmPropLogicTest` 18/18 (kotlinc 2.0.21, not Gradle). Not run: Gradle, device.
+- Next free: T-242, B-259 (no register entry: no behaviour changed), TESTING T83.
+
 ## UPDATE 2026-12-13 (2) - T-240 implemented (branch claude/t-240-mdblist-row, from dev)
 
 - MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page, text only, no logos (B-258, TESTING T81, CHANGELOG, DESIGN 4.2). B-207 marker moved. Task file `docs/tasks/T-240-mdblist-logos.md`.
