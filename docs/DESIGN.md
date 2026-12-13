@@ -156,6 +156,7 @@ These rules apply to every focusable element.
 |---|---|
 | Kicker (small label above banner and detail titles: kind, New, quality) | text only, in colour 2 (`Accent2`), no bar in front (T-213) |
 | Meta line under a title | text with dividers ("2019 \| 2 h 4 min \| 16+"), the year in accent |
+| Rating row on the detail page | IMDb, Rotten Tomatoes and the optional MDBList ratings in one row, all as text with their English brand labels (T-240); no brand logos |
 | Section header | see 2.2 |
 | Settings groups | heading plus one line of explanation |
 | Key hints | grey text at the bottom with dividers |

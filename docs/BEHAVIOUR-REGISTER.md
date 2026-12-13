@@ -1669,8 +1669,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-207 Detail screen: extra MDBList ratings line (T-211 phase A)
 
-- Expected: with an MDBList key, the detail screen of a movie or series with an IMDb or TMDB ID shows one line below the meta line, e.g. "Metacritic 82 · Letterboxd 4.5 · Trakt 91%". IMDb, Rotten Tomatoes and TMDB values are never taken from MDBList (OMDb and TMDB show them). A second opening within 7 days uses the cache (no new call). Without a key, with a wrong key, without network, on an HTTP error or when the daily limit is reached, no line is shown, no error text, no spinner, and the rest of the screen is unchanged. The cinema preview without buttons and Live TV do not show the line.
-- Marker: `if (!trailerVisible && showActions && item.kind != Kind.LIVE) MdbListLine(meta)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Expected: with an MDBList key, the detail screen of a movie or series with an IMDb or TMDB ID shows the MDBList ratings in the IMDb and Rotten Tomatoes row (since T-240, see B-258), e.g. "Metacritic 82 Letterboxd 4.5 Trakt 91%". IMDb, Rotten Tomatoes and TMDB values are never taken from MDBList (OMDb and TMDB show them). A second opening within 7 days uses the cache (no new call). Without a key, with a wrong key, without network, on an HTTP error or when the daily limit is reached, no line is shown, no error text, no spinner, and the rest of the screen is unchanged. The cinema preview without buttons and Live TV do not show the line.
+- Marker: `val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE && !trailerVisible))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `val HIDDEN: Set<String> = setOf("imdb", "tomatoes", "popcorn", "tmdb")` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
 - Marker: `const val CACHE_MS = 7L * 24 * 60 * 60 * 1000` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
 - Test steps: see `docs/tasks/T-211-mdblist-integration.md` (phase A, steps 2 to 5 and 7).
@@ -2218,3 +2218,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `TechText.fpsOrMeasured(vf.frameRate, measured)` in `app/src/main/java/com/ipvio/stream/PlayerTech.kt`
 - Test steps (**not device tested**): 1. Settings: turn on technical info. 2. Play a live channel: within about 3 s the Video line shows "≈ 25 fps" or "≈ 50 fps" instead of "?". 3. Play a movie that announces its rate: the plain number (e.g. "24 fps") shows, no "≈". 4. Pause: the number falls back to "?" and returns after resuming. 5. Switch channels: no stale number from the previous channel.
 - Status: not device tested.
+
+### B-258 MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page (T-240, issue #338)
+
+- Expected: on the detail page, with an MDBList key, the MDBList ratings (Metacritic, Letterboxd, Trakt, Roger Ebert, MyAnimeList, in that order) are in the same row as IMDb and Rotten Tomatoes, after a divider, as text with English labels, e.g. "IMDb 7.1 | tomato icon 92% | Metacritic 75 Letterboxd 4.0 Trakt 78%". No logos. The ratings are not focusable on TV. Without a key, while loading or on a failed call the row shows only IMDb and Rotten Tomatoes, as before. Home cards and the big picture do not show MDBList ratings.
+- Marker: `ScoreRow(m, 17, mdb)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `mdb: List<Pair<String, String>> = emptyList()` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `fun chips(ratings: List<Rating>): List<Pair<String, String>> =` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
+- Test steps (**not device tested**): 1. Settings > API keys: save an MDBList key. 2. Open a movie that has Metacritic and Letterboxd ratings: IMDb, Rotten Tomatoes and the MDBList values are in one row. 3. On a phone in portrait and landscape: the row wraps or fits, no button is pushed out of view. 4. On a TV or Fire TV: moving the focus over the detail page is unchanged. 5. Remove the MDBList key: the row shows only IMDb and Rotten Tomatoes. 6. Home rows and the big picture show no MDBList values.
+- Status: not device tested. JVM tests `MdbListLogicTest` 28/28 run with kotlinc 2.0.21 (not Gradle). Compose files parse; full type check needs Gradle.
