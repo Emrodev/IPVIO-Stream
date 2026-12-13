@@ -1,3 +1,8 @@
+## UPDATE 2026-12-13 - T-261 secondary playlist refresh
+
+- See [T-261](T-261-issue-217-secondary-refresh.md). This is separate from T-241's cache diagnostics on `dev`: it fixes a reproduced automatic secondary download after a main playlist refresh. The isolated patch is based on `dev` at `58605b7e`. Local JVM suite: 1,792 passed, two skipped, zero failures. Behaviour check: 761 markers, none missing. Fresh device run remains open.
+
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.

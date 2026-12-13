@@ -41,6 +41,21 @@ class PlaylistRefreshLogicTest {
         assertTrue(PlaylistRefreshLogic.otherDue(Spec(3), 0L, now, utc))
         assertFalse(PlaylistRefreshLogic.otherDue(Spec(2), now, now, utc))
     }
+    @Test fun shownExtraRespectsItsOwnPlanBeforeTheGeneralPlan() {
+        val hourly = UpdatePlan(1, intervalH = 1)
+        assertFalse(PlaylistRefreshLogic.otherDue(Spec(4), 0L, now, utc, inheritedPlan = hourly))
+        assertTrue(PlaylistRefreshLogic.otherDue(Spec(), 0L, now, utc, inheritedPlan = hourly))
+        assertFalse(PlaylistRefreshLogic.otherDue(Spec(), now, now, utc, inheritedPlan = hourly))
+    }
+
+    @Test fun atLaunchExtrasAreSkippedByTheWorkerAndAfterReceivingAnInitialCopy() {
+        val atStart = Spec(0)
+        val start = now - 5_000
+        assertTrue(PlaylistRefreshLogic.otherDue(atStart, start - 1, now, utc, launchStartedAt = start))
+        assertFalse(PlaylistRefreshLogic.otherDue(atStart, start, now, utc, launchStartedAt = start))
+        assertFalse(PlaylistRefreshLogic.otherDue(atStart, 0L, now, utc))
+    }
+
     @Test fun onlyScheduledModesNeedTheJob() {
         assertEquals(listOf(false, false, true, true, true, false), listOf(GENERAL, 0, 1, 2, 3, 4).map { PlaylistRefreshLogic.needsJob(Spec(it)) })
     }

@@ -39,10 +39,17 @@ object PlaylistRefreshLogic {
     /** Does the background job have to wake up for this list? (every X hours, daily, weekly) */
     fun needsJob(s: Spec) = s.mode in 1..3
 
-    /**
-     * A list that is not the main list is refreshed only by its own plan. Without one (general setting) nothing happens,
-     * as before. "By hand only" never refreshes.
-     */
-    fun otherDue(s: Spec, lastMs: Long, nowMs: Long, zone: TimeZone): Boolean =
-        hasOwnPlan(s) && SettingsLogic.refreshDue(plan(s, UpdatePlan(4)), lastMs, nowMs, zone)
+    /** Additional shown lists inherit the general plan. Other lists need their own plan. */
+    fun otherDue(
+        spec: Spec, lastMs: Long, nowMs: Long, zone: TimeZone,
+        inheritedPlan: UpdatePlan? = null, launchStartedAt: Long? = null,
+    ): Boolean {
+        val effective = if (hasOwnPlan(spec)) plan(spec, UpdatePlan(4)) else inheritedPlan ?: return false
+        return automaticDue(effective, lastMs, nowMs, zone, launchStartedAt)
+    }
+
+    /** At-start playlists run only in the launch pass and only if they haven't already been loaded in it. */
+    fun automaticDue(plan: UpdatePlan, lastMs: Long, nowMs: Long, zone: TimeZone, launchStartedAt: Long?): Boolean =
+        if (plan.mode == 0) launchStartedAt != null && lastMs < launchStartedAt
+        else SettingsLogic.refreshDue(plan, lastMs, nowMs, zone)
 }

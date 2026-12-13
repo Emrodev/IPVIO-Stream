@@ -2318,3 +2318,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Movies > Categories > a category: long OK on a title. The panel opens and the page stays. 2. After about 2 s the trailer plays in the panel (if the title has one). 3. Play on a movie: it plays. 4. Series with no progress: Play starts episode 1 of season 1. 5. A series with progress: Play resumes at the saved episode and position. 6. Back closes the panel. 7. A short OK still opens the detail page. 8. Series: "Gesehen" opens the detail page. 9. Touch: long press opens the panel.
 - Status: not device tested. JVM test `TitlePreviewLogicTest` 5/5 run with the bundled Kotlin 2.0.21 compiler. The Compose files are not compiled here (no Android classes): the layout and the focus are **unverified**.
 
+### B-273 Secondary playlists follow their own automatic refresh plans (T-261, #217)
+
+- Expected: a due main playlist refresh does not download an already-cached secondary playlist set to Manual only. A shown secondary playlist with an inherited plan refreshes when its own effective plan is due. Explicit Reload and missing-cache recovery still work.
+- Marker: `fun lastForExtra(c: Context, url: String, fallback: Long): Long =` in `app/src/main/java/com/ipvio/stream/PlaylistRefresh.kt`
+- Marker: `loadExtras(c, network = !startup && !scheduled)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `suspend fun refreshOthersDue(c: Context, launchStartedAt: Long? = null)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (Android TV or Fire TV): 1. Load and cache two playlists, keep the second shown, set its plan to Manual only and the main to At every app start. 2. Restart IPVIO and count provider requests: the main refreshes once, the second is not fetched. 3. Reload the second by hand: it is fetched once. 4. Set the main to an overdue scheduled plan and trigger the background worker: only the main refreshes. 5. Set the second to its own due scheduled plan: it refreshes once.
+- Status: synthetic Android TV fixture passed before integration with current `dev`; the integrated JVM suite passed locally. A fresh device run and physical device check remain open.
