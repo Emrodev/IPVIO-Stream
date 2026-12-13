@@ -1168,11 +1168,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-201 Clock and end time on the picture: own switch, corner and style each (T-208)
 
-- Expected: with the controls hidden, the clock (own settings) and the end time (own settings: switch, corner, opacity, size, background; default bottom right) show on the picture, each only when its switch is on. In the same corner they stack in one column, clock first. The control-bar line "Endet um" is unchanged.
+- Expected: with the controls hidden, the clock (own settings) and the end time (own settings: switch, corner, opacity, size, background; default bottom right) show on the picture, each only when its switch is on. In the same corner they stack in one column, clock first. The control-bar line "Endet um" is unchanged The "Ends at" text in front of the end time can be switched off (T-258, row "End time: text" under "Endzeit im Bild"): then only the time shows. Default on. All end-time texts (picture, control bar, settings) are translated (T-258).
 - Marker: `fun BoxScope.POverlays(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `fun stacked(` in `app/src/main/java/com/ipvio/stream/ClockLayoutLogic.kt`
 - Marker: `14 -> openPanel(Panel.ENDOV, Panel.MENU)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `"endov_on"` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `fun endTimeText(` in `app/src/main/java/com/ipvio/stream/ClockLayoutLogic.kt`
+- Marker: `"endov_label"` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `fun loadT258Texts(` in `app/src/main/java/com/ipvio/stream/DictT258.kt`
 - Test steps: see `docs/tasks/T-208-end-time-on-picture.md`, device test steps 1–10.
 - Status: implemented, not compiled, **not device tested**.
 
