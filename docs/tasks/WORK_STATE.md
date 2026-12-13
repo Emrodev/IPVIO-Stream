@@ -1,3 +1,9 @@
+## UPDATE 2026-12-13 (3) - T-241 issue #204 re-check, documentation only (branch claude/issue-204-update, from dev)
+
+- Cause of the Mi Box update failure still unconfirmed; the reporter has not answered since the 10 Dec request. T-180 diagnostics are in 1.5.7. No code changed; candidates and next steps per log result are in `docs/tasks/T-241-issue-204-recheck.md`. CHANGELOG one line.
+- Checks: none needed (no code). Not run: Gradle, device.
+- Next free: T-242 (B-259, TESTING T82 unchanged).
+
 ## UPDATE 2026-12-13 (2) - T-240 implemented (branch claude/t-240-mdblist-row, from dev)
 
 - MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page, text only, no logos (B-258, TESTING T81, CHANGELOG, DESIGN 4.2). B-207 marker moved. Task file `docs/tasks/T-240-mdblist-logos.md`.

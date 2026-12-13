@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Issue #204 (T-241): documentation only. The cause of the failed update on a Mi Box is still unconfirmed and waiting for the reporter; no change in the app.
+
 - Detail page ratings (T-240, B-258, issue #338): the MDBList ratings (Metacritic, Letterboxd, Trakt, Roger Ebert, MyAnimeList; with your own MDBList key) are now in the same row as IMDb and Rotten Tomatoes, as text, not in a separate line below. Without a key the row is unchanged. No logos are shown. Not device tested
 - Player technical info (T-239, B-257): the frame rate is no longer "?" on streams that do not announce one, which is most live channels. The app now measures the frames shown per second and shows it as "≈ 50 fps" (rounded to a common rate); it shows "?" while paused, buffering or in the first seconds. Streams that announce a rate show it as before. Not device tested
 - Playback (T-235, B-254, #104, #108, protected area, approved): a movie or episode that stalls on a slow connection really reconnects now. "Connection stalled – trying again" used to send no new request, so the picture stayed frozen; now the player reconnects and continues at the same place. Streams are also requested with the same identifier the playlist was loaded with ("Identifier: VLC" by default, "Identifier: IPVIO" when the playlist uses it, the box identifier for Stalker portals) instead of the Android default. Providers that accept only that identifier no longer refuse every stream with "Access denied (403)". This covers the player, picture in picture and split view, the live preview, the live rewind buffer and recordings, the format line on the detail page and downloads. Tested on the Android TV emulator with the mock provider (T-236); not tested on a real device.
