@@ -106,6 +106,8 @@ Automatic checks:
 | T80 | Measured frame rate (T-239): rendered frames over a span give 25/50/59.94 snapped to common rates; too short, no frames or backwards counter give nothing; declared rate wins over measured | exists (`Round17Test`, 2 new cases); not run (no Gradle here) |
 | T85 | Trailer button choice (T-244, #339): the "Trailer" button always asks in the app or on YouTube, whatever the automatic trailer setting | exists (`DetailTouchLogicTest.trailerButtonAlwaysAsksInTheAppOrOnYoutube`); not yet run with Gradle |
 
+| T81 | Start log text (T-241, #217): sorted and cut tag sets, the settings line names every setting, hidden-set mismatch shows both sides, the miss line | exists (`CacheStartLogicTest`); not run (no Kotlin compiler allowed here), run with Gradle |
+
 Manual checks on a device or Fire TV, for each release:
 
 | # | Check | Status |

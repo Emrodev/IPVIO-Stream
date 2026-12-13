@@ -1,6 +1,6 @@
 # T-241: Whole playlist is re-read on every app start (issue #217)
 
-**Status:** analysed, stopped before implementation. Every fix candidate touches the protected cache area (CLAUDE.md sections 5 and 6) and the cause is not confirmed. Needs the maintainer's decision.
+**Status:** option B (diagnostics only) approved by the maintainer and implemented, not compiled, not device tested. The cause stays unconfirmed until the maintainer's device log shows which case it is. Option C (a real fix) needs that log first.
 **Issue:** #217. Expected: the stored playlist is used at start and refreshed only on request or by the configured plan.
 **Supersedes:** the analysis in T-166 (branch `claude/issue-217`, plan only). That file is not on `dev`; this task keeps its findings and adds the points marked NEW.
 **Checked on:** `origin/dev`. Nothing built or run (no Android SDK, no device).
@@ -59,6 +59,13 @@ Not confirmed which case the reporter hits. No code path found that ignores the 
 4. If a `stored list` or `parsed` line appears instead, copy the log lines and report the setting from step 1, the database mode switch, the language choice, the content choice and "merge seasons".
 5. Mode "at every start": a `parsed` line at each start is expected.
 
+## Implemented (option B)
+
+- New `CacheStartLogic.kt` (pure text helpers, no Android) and `CacheStartLogicTest.kt`.
+- `PlaylistStore.kt`: one settings line per start in `fromLocal`; a reason line at each exit that is not the cache hit; a line when `writeCache` fails, when the header cannot be read and when the cache read fails. No decision, file name or format changed.
+- Docs: register B-258, TESTING T81, CHANGELOG.
+
 ## Test results
 
-- Code read on `origin/dev`. No build, no JVM test, no device test. No code changed.
+- Run: `behaviour-check.sh`, `protected-check.sh`, `english-check.sh` (see WORK_STATE).
+- Not run: kotlinc syntax check and the JVM test (the Kotlin compiler download was refused by the permission check, so nothing was compiled), Gradle, device.
