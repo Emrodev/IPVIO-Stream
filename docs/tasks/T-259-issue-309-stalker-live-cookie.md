@@ -1,4 +1,4 @@
-# T-258: Stalker live channels do not play (issue #309)
+# T-259: Stalker live channels do not play (issue #309)
 
 - **Status:** code done, not device tested, JVM test not run in this session.
 - **Branch:** claude/issue-309-stalker-live-headers (from dev)

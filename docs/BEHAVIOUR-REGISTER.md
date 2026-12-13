@@ -1168,11 +1168,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-201 Clock and end time on the picture: own switch, corner and style each (T-208)
 
-- Expected: with the controls hidden, the clock (own settings) and the end time (own settings: switch, corner, opacity, size, background; default bottom right) show on the picture, each only when its switch is on. In the same corner they stack in one column, clock first. The control-bar line "Endet um" is unchanged.
+- Expected: with the controls hidden, the clock (own settings) and the end time (own settings: switch, corner, opacity, size, background; default bottom right) show on the picture, each only when its switch is on. In the same corner they stack in one column, clock first. The control-bar line "Endet um" is unchanged The "Ends at" text in front of the end time can be switched off (T-258, row "End time: text" under "Endzeit im Bild"): then only the time shows. Default on. All end-time texts (picture, control bar, settings) are translated (T-258).
 - Marker: `fun BoxScope.POverlays(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `fun stacked(` in `app/src/main/java/com/ipvio/stream/ClockLayoutLogic.kt`
 - Marker: `14 -> openPanel(Panel.ENDOV, Panel.MENU)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `"endov_on"` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `fun endTimeText(` in `app/src/main/java/com/ipvio/stream/ClockLayoutLogic.kt`
+- Marker: `"endov_label"` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `fun loadT258Texts(` in `app/src/main/java/com/ipvio/stream/DictT258.kt`
 - Test steps: see `docs/tasks/T-208-end-time-on-picture.md`, device test steps 1–10.
 - Status: implemented, not compiled, **not device tested**.
 
@@ -2299,7 +2302,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**, Phone and Fire TV): 1. Find a title that the playlist lists with a year in one copy and without a year in another (or search for "Dune" and look at the years). 2. Movies > All movies: the title is one card. 3. Movies > Categories > a provider category that holds both copies: the title is one card. 4. Open the card: the source list and the language choice on the detail page work as before (same year copies; a year-less copy in another language may not be offered on the detail page, see the status). 5. Remakes: two titles with the same name and different years are both shown. 6. Home rows and "Top rated": one card per title.
 - Status: not device tested. JVM test `TitleYearLogicTest` 14/14 with kotlinc 2.0.21 and JUnit 4.13.2 (the key and the merge with `LangMergeLogic`). **Open:** `LangVersions` (detail page, `others`, `inLang`, `langsOf`) still finds the other languages by `Item.mk`. A year-less copy and a copy with a year therefore share a card, but the detail page of the shown copy may not offer the other copy's language. Database mode (large playlists, `merge_key`) is not changed and needs approval.
 
-### B-267 Stalker live streams on the portal host carry the MAC cookie (T-258, #309)
+### B-267 Stalker live streams on the portal host carry the MAC cookie (T-259, #309)
 
 - Expected: a live channel of a Stalker login plays when the portal's stream server needs the same cookie as its own requests. Streams on the portal's host get `Cookie: mac=…` with the login's MAC; streams on any other host (CDNs, backup servers) get no cookie. Movies, series and Xtream playlists: unchanged, since they are on other hosts or already carry their own values. A header set by the caller is kept.
 - Marker: `StalkerStreamLogic.cookieFor(spec.uri.toString()` in `app/src/main/java/com/ipvio/stream/PlayerUaHttp.kt`

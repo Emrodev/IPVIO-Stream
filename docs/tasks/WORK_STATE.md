@@ -1,4 +1,4 @@
-## UPDATE 2026-12-13 - T-258, issue #309 (branch claude/issue-309-stalker-live-headers)
+## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.
 - Next free: T-259, B-268, TESTING T90.
