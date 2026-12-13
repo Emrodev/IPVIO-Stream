@@ -55,7 +55,22 @@ certificate mismatches).
   (`LiveTaps.open`) uses the same value. The HTTP factories must not set their own User-Agent, because that would win over
   the header.
 - Server-ended live stream: reconnect after 0.8 s (only for the same stream); at most 30 ends in a row, the count restarts
-  after a minute of clean playback.
+  after a minute of clean playback. This is the fallback of the queued copy below (T-267).
+- Seamless live reconnect (T-267, `LiveCopy.kt`, rules in `LiveCopyLogic.kt`): while a live plain-stream channel plays
+  (`cur.live`, no archive, no `LiveTimeshift.active`, no Stalker portal address, content type "other", Media3 `isCurrentMediaItemLive`),
+  a copy of the current `MediaItem` is added as the next playlist item once the player is READY. When the server ends the connection
+  ExoPlayer plays out the buffer and moves to the copy (no `STATE_ENDED`, no decoder reset); `onMediaItemTransition` (AUTO or SEEK)
+  removes the finished item and queues a new copy. One connection at a time: `MediaPeriodQueue.shouldLoadNextMediaPeriod` loads the
+  next period only when the loading one is fully buffered with a known duration, and a live stream gets its duration at its end
+  (`ProgressiveMediaPeriod.onLoadCompleted`), so the copy connects after the old connection closed. `setMediaItem` (zap, quality
+  change, rewind, recording, `openStream`) replaces the whole playlist and so discards an unopened copy. If the player buffers at the end of an item with
+  nothing loading and a copy waiting for 2.5 s, `seekToNextMediaItem` moves on by hand. Three moves within 30 s stop new copies
+  (`LiveCopyLogic.tooFast`), so a provider that ends every stream after seconds is not hammered; the old path takes over.
+  The copy is not queued for HLS or DASH, for movies, episodes or catch-up, for an active live buffer, or for Stalker portals
+  (their stream address is valid only briefly). Retries of the copy's connection come from `IptvLoadErrorPolicy` (6 tries,
+  up to 5 s apart, while the old buffer plays); when they fail the normal error path (above) reconnects at the live edge.
+  Code that reads the playlist: `currentMediaItem` and `mediaItemCount` are used only in the screen's start check (same address on
+  the copy) and in `BackgroundReleaseLogic`; nothing uses the item index.
 - Stutter (rebuffering in the middle of playback, `StallLogic`): too many raise the automatic buffer for the next start.
   Movies and episodes switch to another source when "Switch source on trouble" is on; live channels switch to another
   quality only when "Live TV: other quality on stutter" is on too (`PlaybackTuningLogic.mayFallback`), otherwise they keep

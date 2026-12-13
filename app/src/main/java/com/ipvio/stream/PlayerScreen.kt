@@ -816,6 +816,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             }
         }
         player.addListener(l)
+        // T-267: a copy of the playing live channel waits as the next item, so a server-side end continues without a gap
+        val liveCopy = LiveCopy(player, h) { LiveCopyLogic.Channel(cur.live, cur.archive != null, StalkerLogic.isItem(cur.url)) }
+        player.addListener(liveCopy)
         applyTrackPrefs()
         h.postDelayed(tick, 5000)
         AppNav.playing = true
@@ -829,6 +832,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             if (!cur.live && cur.archive == null) DetailReturn.set(cur.itemId, cur.season, cur.episode)
             saveProgress()
             h.removeCallbacksAndMessages(null)
+            liveCopy.release()
+            player.removeListener(liveCopy)
             player.removeListener(l)
             // Stop first: the sound ends at once, even if the release takes a moment (T-051)
             runCatching { player.stop() }

@@ -46,6 +46,7 @@ Planned split order (P5, each with tests and approval): `SettingsHub`, `LiveTab`
 | 18 | Still frame on channel switch | keep the last picture visible while the next channel starts (reference VesperTV `ZapFrameCache`); a visible change, needs maintainer approval | later (approval needed) |
 | 19 | Buffer reserve after a seek not measured | T-269: the 5 s / 10 s reserve and the 64 MB default byte cap (largest memory tier) are taken from the reference and **not measured** on a device. Tune the constants in `VodBufferLogic.kt` if the wait feels too long on slow lines. The reference's larger movie byte cap (up to 256 MB) was not taken over. | after the device test |
 | 20 | Probed frame rate not shown | the frame rate probe (T-270) knows the rate after 0.3 s, but the technical info overlay still shows the slower counter estimate (leading "≈", `FpsMeasure`) for streams without a declared rate; showing the probe value is a small visible change, needs approval | later (approval needed) |
+| 21 | Queued live copy: open retries and Stalker | the reference retries the copy's first open in its data source (0/0.5/1/2/3/3 s) and splices nothing; IPVIO relies on `IptvLoadErrorPolicy` for this. Stalker portal channels get no copy (short-lived address). A device log decides whether either is needed (T-267) | after the device test |
 
 ## Resolved since the audit
 
