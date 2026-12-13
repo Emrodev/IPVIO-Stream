@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Docs (T-271): plan and draft decision (ADR 0008, Proposed) for making the playlist database the default for every playlist, with migration, fallback, risks and measurement points. Two follow-ups in the tech debt list (read-ahead for large movies, still frame on channel switch). No change in the app.
+- Diagnostics (T-262, B-269): the log in Settings > Diagnostics now gets a "Frames:" line for every 10-second window in which the app drew slow frames (a frame over 50 ms, or five or more over 16 ms): frame count, frames over 16 ms, frames over 50 ms and the longest frame. Smooth windows write nothing. Nothing changes on screen. Not device tested.
 - Categories (T-261, B-268): after the long OK preview of a title is closed with Back, focus returns to that title's card. Not device tested.
 - Stalker live channels (T-259, B-267, #309): a live stream on the host of a Stalker portal now gets the box's MAC cookie, as the portal's own requests do. Before, the player sent only the User-Agent and some portals answered HTTP 401. Streams on other hosts never get the cookie. Not device tested.
 - End time on the picture (T-258, B-201): the "Ends at" text in front of the end time on the picture can be switched off under "End time on screen" (new row "End time: text"). Off shows only the time, e.g. 21:45. On by default, so nothing changes for existing users. The end-time texts on the picture, in the control bar and in the settings are now translated into all app languages (they showed German before in some languages). Not device tested

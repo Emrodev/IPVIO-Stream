@@ -118,15 +118,44 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
     }
 
+    private val frameStats = FrameStats()
+    private var frameListener: android.view.Window.OnFrameMetricsAvailableListener? = null
+    private val frameThread by lazy { android.os.HandlerThread("frame-stats").apply { start() } }
+
+    /** T-262: one `Frames:` line per janky 10 s window in the Diagnostics log (API 24+, no new dependency). */
+    private fun startFrameLog() {
+        if (frameListener != null) return
+        val l = android.view.Window.OnFrameMetricsAvailableListener { _, m, _ ->
+            val w = frameStats.add(
+                m.getMetric(android.view.FrameMetrics.TOTAL_DURATION),
+                android.os.SystemClock.elapsedRealtime()
+            )
+            if (w != null && w.janky) Diag.note(w.text)
+        }
+        runCatching {
+            window.addOnFrameMetricsAvailableListener(l, android.os.Handler(frameThread.looper))
+            frameListener = l
+        }
+    }
+
+    private fun stopFrameLog() {
+        val l = frameListener ?: return
+        frameListener = null
+        runCatching { window.removeOnFrameMetricsAvailableListener(l) }
+        android.os.Handler(frameThread.looper).post { frameStats.reset() }   // stats belong to the frame thread
+    }
+
     override fun onStart() {
         super.onStart()
         Reminders.foreground = true
+        startFrameLog()
         // W-010b: fetch changes from the other devices (only once AppContent has started the live sync)
         LiveSync.onForeground()
     }
 
     override fun onStop() {
         Reminders.foreground = false
+        stopFrameLog()
         // W-010b: upload pending changes when leaving the app
         LiveSync.onBackground()
         super.onStop()
