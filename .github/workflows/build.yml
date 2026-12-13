@@ -20,6 +20,9 @@ jobs:
         run: chmod +x gradlew
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
+      # Lint blocks on new errors only (T-251, baseline in app/lint-baseline.xml)
+      - name: Lint (blocks on new errors)
+        run: ./gradlew --no-daemon lintDebug
       - name: Build debug APK
         env:
           # Trakt sign-in (T-031): the public client ID is built in, so the debug APK can sign in too

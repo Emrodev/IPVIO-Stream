@@ -1,6 +1,6 @@
 # T-251: Lint baseline and blocking lint
 
-**Status:** blocked
+**Status:** done in code, lint runs in CI and blocks on new errors (first CI run pending).
 **Depends on:** `docs/quality/`, `docs/TESTING.md` (T2), `app/build.gradle.kts`.
 
 ## Goal
@@ -34,6 +34,8 @@ Lint runs in the release job only, and does not block (`continue-on-error: true`
 
 ## Test results
 
-Needs a Gradle run (`lintDebug --update-lint-baseline`) to create the baseline. Not possible in this environment. Next step: the maintainer or CI generates the baseline.
-
-Not run: Gradle (no SDK here), GitHub Actions (runs after the push).
+- `updateLintBaseline` (AGP 9.4.1, JDK 25, Android SDK 37.0 installed in this session): build successful. `app/lint-baseline.xml` holds 436 existing findings (`<issue` tags).
+- `lintDebug` against the baseline: build successful. The report contains 1 new hint, no new errors or warnings.
+- `app/build.gradle.kts`: `lint { baseline = file("lint-baseline.xml") }`.
+- `release.yml`: `continue-on-error` removed from the lint step; `build.yml`: lint step added for pull requests.
+- Not run yet: the GitHub run of the lint step on PR #368 (pending first run).

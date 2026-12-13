@@ -28,10 +28,8 @@ jobs:
         run: chmod +x gradlew
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
-      # Not blocking yet: no lint baseline file exists (docs/quality/baseline-2026-11-11.md has 9 errors).
-      # Turn this into a gate after lint-baseline.xml is committed.
-      - name: Lint report (not blocking)
-        continue-on-error: true
+      # Blocking since T-251: app/lint-baseline.xml holds the existing findings; only new errors fail.
+      - name: Lint (blocks on new errors)
         run: ./gradlew --no-daemon lintDebug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
