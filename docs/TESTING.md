@@ -111,7 +111,7 @@ Automatic checks:
 
 | T84 | Titles per provider category (T-243, issue #220): the same title in two categories is kept in both, duplicates are dropped inside one category only, playlist order and empty lists kept; database rows: lowest row number per category, title and language, one category or several | exists (`CategoryTitlesLogicTest`, 10 cases); 10/10 run with kotlinc 2.0.21 and JUnit 4.13.2 (`PlaylistLogic` with a compile-only `StalkerLogic` stub), not yet with Gradle; `BrowseDbLogicTest` not run here |
 
-| T86 | Movie title key (T-243 follow-up): normalized name and year are one title; a year-less entry joins the only known year; several known years keep the year-less entry apart; remakes with two years stay two; merge keeps one version per title in the preferred language | exists (`TitleYearLogicTest`, 14 cases); 14/14 run with kotlinc 2.0.21 and JUnit 4.13.2, not yet with Gradle |
+| T87 | Movie title key (T-243 follow-up): normalized name and year are one title; a year-less entry joins the only known year; several known years keep the year-less entry apart; remakes with two years stay two; merge keeps one version per title in the preferred language | exists (`TitleYearLogicTest`, 14 cases); 14/14 run with kotlinc 2.0.21 and JUnit 4.13.2, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
