@@ -55,3 +55,7 @@ Left/Right/Back entries checked against the change (kept): B-001, B-002, B-003, 
 ## Review fix R-13 (review of 14 Dec 2026)
 
 - Fixed: `HeldKeyLogic.Tracker.isRepeat` (read-only, same rule as `press`) replaces `repeatCount == 0` in the two edge-wrap conditions of `LiveTab` (channel list, category column). Left back to the category stays on `repeatCount == 0`. `HeldKeyLogicTest` 17/17. Device step: B-280 step 5a. R-19 (instant hold jump for such remotes) is not done: it changes how the list scrolls (see the review file).
+
+## Review fix R-19
+
+- \`LiveTab\` sets \`LiveHold.lastRepeat\` from \`isRepeat\` instead of \`repeatCount > 0\`, so remotes that fake a hold get the instant hold jump. Device step: B-280 step 5b.

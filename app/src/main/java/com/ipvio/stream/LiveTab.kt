@@ -630,7 +630,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         else if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveChanHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
                         else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp)) {
                             val now = android.os.SystemClock.uptimeMillis()
-                            if (e.nativeKeyEvent.repeatCount > 0) LiveHold.lastRepeat = now
+                            if (liveChanHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, now)) LiveHold.lastRepeat = now   // R-19: also remotes that send a held key as new presses
                             liveChanHeld.press(code, e.nativeKeyEvent.repeatCount, now)
                         } else false
                     },

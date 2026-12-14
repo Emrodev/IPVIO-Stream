@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV (R-19, B-279, B-280): on remotes that send a held Up/Down as new presses, the channel list now jumps row by row without a scroll animation while the key is held, as it already did for other remotes. Not device tested.
 - Frame rate on live channels (R-20, B-275): the frame rate probe now measures only at normal playback speed; at 1.25x or 2x it stands down and takes back its rate, as Media3 asks the display for rate times speed and the probe knows only the content rate. Not device tested.
 - Live TV (R-18, B-278): a stream with broken timestamps no longer fills Settings > Diagnostics with one line per timestamp jump; the first three jumps of a connection get a line and the rest one summary line. Nothing else changes. Not device tested.
 - Xtream loading (R-17, B-283): a category request that the provider answers with a refused login or subscription (401, 403) or a missing address (404, 410, 451) is no longer asked again; each category used to cost three refused requests with pauses before the load failed. Other failures, also the provider's own codes for refused parallel requests, are still asked again up to two times. Not device tested.

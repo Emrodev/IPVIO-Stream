@@ -225,7 +225,7 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-19 – improvement – Fake-repeat remotes do not get the instant hold jump
 
-- **Status: skipped (14 Dec 2026). It turns off the scroll animation of the list for remotes that fake a hold, which is a visible change in how the list moves; not covered by the approval for improvements without a visible change. The `isRepeat` helper it needs exists now (R-13), so it is a one-line change once the maintainer agrees.**
+- **Status: fixed (14 Dec 2026, after the maintainer said the scroll animation is not important). `LiveHold.lastRepeat` is set when `HeldKeyLogic.Tracker.isRepeat` says so. No new test: `isRepeat` is covered by `HeldKeyLogicTest` (R-13).**
 
 - File: `app/src/main/java/com/ipvio/stream/LiveTab.kt:633`
 - What is wrong: `LiveHold.lastRepeat` is set only for `repeatCount > 0`, so on remotes that send a held key as new presses the list still animates each step (the reason `holdJump` exists).
