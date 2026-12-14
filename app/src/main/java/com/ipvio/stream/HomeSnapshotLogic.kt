@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-277: the home snapshot. A small file next to the stored list (`pl_<key>.home`, per profile) holds the entries the home
+ * T-285c: the home snapshot. A small file next to the stored list (`pl_<key>.home`, per profile) holds the entries the home
  * page showed last time: the big picture's candidates, the rows, the live channels of the live rows and the titles of the
  * personal rows. At a cold start it is read before the stored list, so the home page shows its rows at the first frame; the
  * full list replaces it a moment later. Only the home page (tab 0) uses it, and only until the start-up load returned.
@@ -20,7 +20,7 @@ object HomeSnapshotLogic {
     /** The snapshot is written this long after the home rows changed (the rows settle first: Top lists, database lists). */
     const val WRITE_DELAY_MS = 5_000L
 
-    /** T-281: the rows built from the snapshot wait at most this long for the stored cover index (then they are shown without it). */
+    /** T-285g: the rows built from the snapshot wait at most this long for the stored cover index (then they are shown without it). */
     const val INDEX_WAIT_MS = 300L
 
     /** File name of the snapshot: profile 0 keeps the plain name, other profiles get the suffix `_p<id>` (as [Profiles]). */

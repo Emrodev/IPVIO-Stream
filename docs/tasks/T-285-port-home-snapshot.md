@@ -42,13 +42,28 @@ From the PR: `HomeScreen.kt`, `HomeSnapshotLogic.kt` (new), `MainActivity.kt`, `
 
 CHANGELOG (one line: Home snapshot taken over, renumbered), register, TESTING, ARCHITECTURE (start-up section), WORK_STATE.
 
+## Changes (14 Dec 2026)
+
+- Merge commit `35c677be` takes the PR #385 head `1c7e8ce0` (shallow clone deepened first, merge base `4fdd07d5`). Conflicts: `HomeScreen.kt` (5 hunks), `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md`. `PlaylistStore.kt` and `MainActivity.kt` merged without conflict and were read.
+- `HomeScreen.kt` resolution: `buildHome` keeps this branch's `liveCached` and the live index (`LiveHomeCache`, T-264) and gets the PR's `partial` as an extra parameter; the skeleton line uses `StartupLogic.showSkeleton` (the old rule is part of it); the genre rows, the category rows and the favourite-category rows keep this branch's lazy keys and `contentType` (T-266, R-16) and take the PR's `snapOpen` / `snapBrowse` and the `!data.partial` guard for the genre rows. No list-size dependent work was added to composition: `LiveHomeCache` is built in `buildHome`, which runs on `Dispatchers.Default`.
+- Renumbering in a second commit, only lines the PR added: T-275 to T-281 became T-285a to T-285g, B-281 to B-287 became B-287 to B-293, TESTING T99 to T105 became T112 to T118 (110 lines in 26 files, task files renamed with `git mv`). This branch's T-277 to T-281, B-281 to B-286 and T100 to T111 are unchanged.
+- Step 4 (read by code, not run): `PlaylistStore.preread` reads the snapshot (`readHomeSnapshot`) before it starts the stored-list task; `setItems` clears `homeSnap` for every non-empty list, and `windowFromDb` reaches it through `show` and `rebuild`; `MainActivity` also calls `dropHomeSnap()` in the `finally` of the start-up load. `migrateLater` leaves the shown list as it is, so it does not touch the snapshot. **Not device tested.**
+
 ## Test results
 
-Not started.
+- JVM: `HomeSnapshotLogicTest`, `StartKeysLogicTest`, `TrendingLogicTest`, `StartupLogicTest` 54/54 with the Kotlin 2.0.21 compiler and JUnit 4.13.2 from the Gradle installation (`DevicePerfLogic.kt` compiled with them). Not Gradle.
+- behaviour-check: 849 markers, 0 missing. protected-check: no change. english-check against `e0cad4ba`: 0 new German terms (3 CODE hits are existing German UI keys "Meine Sender" and "Meine Liste" in lines the PR rewrote with `snapOpen`; 1 KEY). ui-check: 0 over baseline.
+- CI `build.yml` (all unit tests and `assembleDebug`): see the line below, filled in after the run.
+- Not run: Gradle locally, device tests.
+
+## Left for the maintainer
+
+- Pull request #385 itself stays open and untouched; closing it, or not, is the maintainer's decision. Its commits are now in this branch, so it would show as already contained after the work is merged to `dev`.
+- The partial phase (clicks wait, categories do nothing) lasts until the whole list is read: about 17 s with 220,394 titles on the test TV until T-287 and T-288.
 
 ## Status
 
-Planned. Needs the maintainer's go (new cache files `pl_<key>.home` per profile and `trending_v1.txt`, ADR 0009).
+Merged and renumbered on `claude/vesper-refactor`; CI result and device test open. The maintainer's go for the new cache files `pl_<key>.home` and `trending_v1.txt` was passed on in the session brief.
 
 ## Handoff (paste into a new session: Sonnet, effort medium)
 

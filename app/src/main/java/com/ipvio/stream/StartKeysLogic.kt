@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-281: which remote keys count as "the viewer has started using the app" at a start. Until the first such key the sidebar
+ * T-285g: which remote keys count as "the viewer has started using the app" at a start. Until the first such key the sidebar
  * does not open by itself (the first focus can land in it before the big picture is there) and the start-up step may move
  * the focus to "Watch now"; after it the viewer's choice always wins. Volume, media and colour keys do not count: they move
  * nothing on the screen. Pure logic, no Android imports (key codes as in android.view.KeyEvent).

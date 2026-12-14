@@ -42,7 +42,7 @@ class StartupLogicTest {
         assertFalse(StartupLogic.shouldMarkRefreshed(loadReturned = false, skipped = false, refreshError = null))
     }
 
-    // T-275: a saved playlist shows the skeleton from the first frame, never "No channels yet"
+    // T-285a: a saved playlist shows the skeleton from the first frame, never "No channels yet"
     @Test fun savedPlaylistIsPendingFromTheFirstFrame() {
         assertTrue(StartupLogic.startupPending(hasSaved = true, resumeAdd = false))
     }
@@ -80,7 +80,7 @@ class StartupLogicTest {
         assertTrue(StartupLogic.showSkeleton(loading = false, startupPending = false, hasError = false, empty = false, computing = true))
     }
 
-    // T-276: rows built from the empty list before the start-up load count as still computing
+    // T-285b: rows built from the empty list before the start-up load count as still computing
     @Test fun rowsBuiltFromTheEmptyListCountAsComputing() {
         assertTrue(StartupLogic.homeComputing(listEmpty = false, rowsEmpty = true))
     }

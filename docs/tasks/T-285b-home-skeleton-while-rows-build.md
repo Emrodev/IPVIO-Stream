@@ -1,4 +1,4 @@
-# T-276 – Home: skeleton while the rows are built, not the "no movies or series" page
+# T-285b – Home: skeleton while the rows are built, not the "no movies or series" page
 
 ## Goal
 
@@ -21,7 +21,7 @@ Cause (logged and confirmed in the code by two reviews): before the stored list 
 
 ## Dependencies
 
-Builds on T-275 (same files, `StartupLogic.showSkeleton`). Both are uncommitted on branch `fix/t-259-startup-no-empty-flash`.
+Builds on T-285a (same files, `StartupLogic.showSkeleton`). Both are uncommitted on branch `fix/t-259-startup-no-empty-flash`.
 
 ## Not changed
 
@@ -40,7 +40,7 @@ Builds on T-275 (same files, `StartupLogic.showSkeleton`). Both are uncommitted 
 
 ## Documentation
 
-- `CHANGELOG.md` (Unreleased), `docs/BEHAVIOUR-REGISTER.md` B-282, `docs/TESTING.md` T100.
+- `CHANGELOG.md` (Unreleased), `docs/BEHAVIOUR-REGISTER.md` B-288, `docs/TESTING.md` T113.
 
 ## Test results
 

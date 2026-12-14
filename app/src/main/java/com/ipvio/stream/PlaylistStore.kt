@@ -71,18 +71,18 @@ object PlaylistStore {
         filteredAdult = Parental.hideAdult
         filtered = shown ?: shownOf(l); filteredFor = l; filteredVer = filterVer()
         rawChannels = l
-        if (l.isNotEmpty()) homeSnap = null   // T-277: the full list replaces the home snapshot
+        if (l.isNotEmpty()) homeSnap = null   // T-285c: the full list replaces the home snapshot
     }
 
     /**
-     * T-277: the home snapshot read at the start ([HomeSnapshotLogic]): the entries the home page showed last time, for the home
+     * T-285c: the home snapshot read at the start ([HomeSnapshotLogic]): the entries the home page showed last time, for the home
      * page only until the full list is there. Never part of [channels].
      */
     var homeSnap by mutableStateOf<List<Item>?>(null)
         private set
-    /** T-277: the start-up load returned: the snapshot is no longer used (frees its entries also when the load failed). */
+    /** T-285c: the start-up load returned: the snapshot is no longer used (frees its entries also when the load failed). */
     fun dropHomeSnap() { homeSnap = null }
-    /** T-277: signature of the snapshot on disk (written again only when the entries change). */
+    /** T-285c: signature of the snapshot on disk (written again only when the entries change). */
     @Volatile private var homeSig = 0L
 
     /** State of the filters (parental control, "hide broken titles"): when it changes, the shown list is rebuilt. */
@@ -954,14 +954,14 @@ object PlaylistStore {
     private fun partFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".part")
     private fun infoFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".info")
     private fun tmp(f: File) = File(f.path + ".tmp")
-    /** T-277: home snapshot of the playlist in the active profile. */
+    /** T-285c: home snapshot of the playlist in the active profile. */
     private fun homeFile(c: Context, url: String) = File(c.filesDir, HomeSnapshotLogic.fileName(key(url), Profiles.active))
 
-    /** T-277: the home snapshot files of a playlist in every profile (and what a stopped write left). */
+    /** T-285c: the home snapshot files of a playlist in every profile (and what a stopped write left). */
     private fun homeFiles(c: Context, url: String): List<File> =
         c.filesDir.listFiles { _, n -> HomeSnapshotLogic.isFileOf(n, key(url)) }?.toList().orEmpty()
 
-    /** T-277: deletes the home snapshot files of a deleted profile (all playlists). */
+    /** T-285c: deletes the home snapshot files of a deleted profile (all playlists). */
     fun deleteProfileHomeFiles(c: Context, profile: Int) {
         c.filesDir.listFiles { _, n -> HomeSnapshotLogic.isProfileFile(n, profile) }?.forEach { runCatching { it.delete() } }
     }
@@ -978,11 +978,11 @@ object PlaylistStore {
         val left = CatalogDb.filesOf(EpisodeSpillDb.file(c, key(url))) + CatalogDb.filesOf(CatalogDb.tmpFile(c, key(url))) +
             SearchKeysLogic.Writer.partsOf(tmp(Catalog.keysFile(c, key(url))))
         (main + main.map { tmp(it) } + left + homeFiles(c, url)).forEach { runCatching { it.delete() } }
-        homeSnap = null; homeSig = 0L   // T-277
+        homeSnap = null; homeSig = 0L   // T-285c
     }
 
     /**
-     * T-277: writes the home snapshot of the shown playlist: [picked] = the entries of the home page (rows, big picture,
+     * T-285c: writes the home snapshot of the shown playlist: [picked] = the entries of the home page (rows, big picture,
      * personal rows), stored in the order of [all] (the shown list). Background thread. Skipped when the list changed meanwhile
      * or the entries are the same as on disk. [profile] is the profile whose home page [picked] comes from: a profile switch
      * restarts the app, and the old process can still reach this write after the new profile was made active. Its rows must
@@ -1010,7 +1010,7 @@ object PlaylistStore {
     }
 
     /**
-     * T-277: reads the home snapshot of the saved playlist (list-preread thread, before the stored list). Only for one playlist
+     * T-285c: reads the home snapshot of the saved playlist (list-preread thread, before the stored list). Only for one playlist
      * shown on its own without a sublist, and only when it was written with the same language choice and content mode (both
      * are in the file's header). Parental control is applied again here. A damaged file is deleted.
      */
@@ -1109,7 +1109,7 @@ object PlaylistStore {
             val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden)
             val head = readHeader(c, u) ?: return
             if (head.hidden != hidden || head.counts.isEmpty()) return
-            readHomeSnapshot(c, u, hidden)   // T-277: before the stored list (small, read in a few ms)
+            readHomeSnapshot(c, u, hidden)   // T-285c: before the stored list (small, read in a few ms)
             val f = cacheFile(c, u)
             val task = java.util.concurrent.FutureTask<PlaylistCacheIO.Cached?> { readCache(c, u, hidden) }
             pre = Pre(u, hidden, stampOf(f), task)

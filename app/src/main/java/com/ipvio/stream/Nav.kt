@@ -87,14 +87,14 @@ object DetailReturn {
 
 object HomeFlags {
     var heroDone = false
-    /** T-278: the start-up time of the first big picture was logged (once per app process). */
+    /** T-285d: the start-up time of the first big picture was logged (once per app process). */
     var heroTimed = false
-    /** T-278: the start-up time of the trending titles was logged (once per app process). */
+    /** T-285d: the start-up time of the trending titles was logged (once per app process). */
     var trendTimed = false
 }
 
 /**
- * T-281: the viewer pressed a D-pad, OK or Back key since the start ([StartKeysLogic]). Compose state, so the sidebar opens
+ * T-285g: the viewer pressed a D-pad, OK or Back key since the start ([StartKeysLogic]). Compose state, so the sidebar opens
  * at the first such key. Set by `MainActivity.dispatchKeyEvent`; reset when the start-up profile picker closes (its OK press
  * does not count as using the home page).
  */

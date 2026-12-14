@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-279: the stored trending list (TMDB, the week's trending movies and series as normalised titles). Kept on the device so the
+ * T-285e: the stored trending list (TMDB, the week's trending movies and series as normalised titles). Kept on the device so the
  * big picture and the trending row have it at the start instead of waiting for six network requests at every start. Pure
  * logic without Android imports (JVM tests).
  */
@@ -50,7 +50,7 @@ object TrendingLogic {
         if (!sameTab || shown.isEmpty() || !candidates.toHashSet().containsAll(shown)) emptyList() else shown.take(HERO_MAX)
 
     /**
-     * T-280: the first titles of the big picture, picked while the home rows are composed: the first [max] candidates (in
+     * T-285f: the first titles of the big picture, picked while the home rows are composed: the first [max] candidates (in
      * their order) for which [hasPicture] is true. The caller passes a memory-only check (the stored index), so the pick costs
      * no file read and no network and the picture is drawn in the same frame as the rows. The lookup afterwards takes the same
      * titles first, so the picture does not change when it ends.

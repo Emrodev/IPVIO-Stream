@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (7) - T-285 pull request #385 taken over, renumbered (branch claude/vesper-refactor)
+
+- Done in code, not device tested: merge commit of the PR head `1c7e8ce0` (home snapshot `pl_<key>.home`, `trending_v1.txt`, calm start, held click, skeleton rule) with conflict fixes in `HomeScreen.kt` and four docs, then a renumbering commit: T-275 to T-281 are T-285a to T-285g, B-281 to B-287 are B-287 to B-293, TESTING T99 to T105 are T112 to T118. Details, the `HomeScreen.kt` resolution and the read-through of `PlaylistStore.homeSnap`: `docs/tasks/T-285-port-home-snapshot.md`.
+- Checks that ran: 54 JVM tests of the four PR test classes (kotlinc 2.0.21, JUnit 4.13.2, not Gradle); behaviour-check 849 markers, 0 missing; protected-check no change; english-check 0 new German terms; ui-check 0 over baseline. CI result is in the task file. Not run: device tests.
+- Open: device test of B-287 to B-293 (steps in the register), PR #385 stays open (maintainer decides), next task T-286.
+- Next free: T-291, B-294, TESTING T119.
+
 ## UPDATE 2026-12-14 (6) - T-284 plan: database-first start, usable within 2 s (branch claude/vesper-refactor)
 
 - Source: maintainer's Fire TV measurement of 14 Dec 2026 (start to first titles 17.9 s old / 18.3 s new, Home visible 34.6 / 38.0 s, Search first open 10.5 / 10.6 s) and the goal "usable within 2 s".

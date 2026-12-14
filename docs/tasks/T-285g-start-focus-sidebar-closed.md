@@ -1,4 +1,4 @@
-# T-281 – Start-up focus: sidebar closed until the first key
+# T-285g – Start-up focus: sidebar closed until the first key
 
 ## Goal
 
@@ -18,7 +18,7 @@ the maintainer ("yes do step 3"). Reviewed by two agents (correctness, viewer fl
 - `HomeScreen.kt`:
   - start-up focus effect keyed on the big picture as drawn (`heroItems`, read through `rememberUpdatedState`), first try
     after the next frame, stops for good at the first start key (`heroDone`), not on touch; the 3 s / `inSidebar` rule is gone;
-  - T-280 follow-up: the rows built from the home snapshot wait at most `HomeSnapshotLogic.INDEX_WAIT_MS` (0.3 s) for the
+  - T-285f follow-up: the rows built from the home snapshot wait at most `HomeSnapshotLogic.INDEX_WAIT_MS` (0.3 s) for the
     stored cover index.
 - `HomeSnapshotLogic.kt`: `INDEX_WAIT_MS`.
 - Tests: `StartKeysLogicTest` (2), `HomeSnapshotLogicTest` (+1).
@@ -31,7 +31,7 @@ start-up picker, gate the dark shade too, `rememberUpdatedState` for the effect,
 focus on touch, content description, first try after a frame. Not taken: a focus target on tab 0 when there is no big
 picture (an existing gap, unchanged; open item), parking the focus on a skeleton placeholder (rejected by both).
 
-## Found while testing (T-280 race)
+## Found while testing (T-285f race)
 
 On the TV the cached rows were built 30–60 ms before the stored cover index was ready in about half of the starts; then
 the early big picture was empty and the first frame of the rows kept the screen busy for about 0.7 s, so the picture came
@@ -56,7 +56,7 @@ Playlist sources, player, EPG, preference names and keys, files and formats, bac
 
 ## Documentation
 
-CHANGELOG (T-281), BEHAVIOUR-REGISTER B-287 (and the calm-key marker of an older entry), TESTING T105.
+CHANGELOG (T-285g), BEHAVIOUR-REGISTER B-293 (and the calm-key marker of an older entry), TESTING T118.
 
 ## Test results
 

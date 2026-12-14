@@ -1,9 +1,9 @@
-# T-280 – Big picture in the same frame as the first home rows
+# T-285f – Big picture in the same frame as the first home rows
 
 ## Goal
 
 At a cold start the big picture appeared about 0.4–0.6 s after the cached home rows and pushed them down. It should be drawn
-in the same frame as the rows. Follow-up of T-279; approved by the maintainer ("Yes, try it").
+in the same frame as the rows. Follow-up of T-285e; approved by the maintainer ("Yes, try it").
 
 ## Cause (measured)
 
@@ -17,7 +17,7 @@ cancelled the lookup, so the picture was only found by the next run, after the b
 - `HomeScreen.kt`:
   - `heroSeed`: while the big picture's list is empty, the titles the stored cover index has a backdrop for are picked
     during composition (memory only) and drawn (`heroItems`). The header, the hero item and the hint use `heroItems`.
-  - The lookup's first pass no longer suspends; the full-entry read of the first title (T-278, description) moves after it.
+  - The lookup's first pass no longer suspends; the full-entry read of the first title (T-285d, description) moves after it.
 - `app/src/test/.../TrendingLogicTest.kt`: 3 tests.
 
 ## Not changed
@@ -39,7 +39,7 @@ focus effect at start-up still keys on the lookup's list (plan step 3 covers foc
 
 ## Documentation
 
-CHANGELOG (T-280), BEHAVIOUR-REGISTER B-286, TESTING T104.
+CHANGELOG (T-285f), BEHAVIOUR-REGISTER B-292, TESTING T117.
 
 ## Test results
 

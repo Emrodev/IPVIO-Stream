@@ -213,7 +213,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     var focusIn by remember { mutableStateOf(false) }   // = the sidebar has focus
     val pos = SidebarPrefs.pos
     // While the View live preview is open the app is only looked at: the bar does not open by itself (only "always with text" does)
-    // T-281: and not before the first D-pad, OK or Back key since the start: the first focus can land here before the big
+    // T-285g: and not before the first D-pad, OK or Back key since the start: the first focus can land here before the big
     // picture is there, and the bar opened and closed again by itself (the focused entry is still shown filled white)
     val opened = focusIn && StartKeys.pressed && !ViewLive.active
     val expanded = opened || SidebarPrefs.labels
@@ -388,7 +388,7 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
                 else SolidColor(Color.Transparent)
             )
             .onFocusChanged { fRaw = it.isFocused }
-            // T-281: the closed bar shows only the icon; screen readers still read the entry's name
+            // T-285g: the closed bar shows only the icon; screen readers still read the entry's name
             .then(if (expanded) Modifier else Modifier.semantics { contentDescription = Lang.tr(label) })
             .clickable(onClick = onClick)
             .padding(start = dpx(17), end = if (horizontal) dpx(17) else 0.dp),

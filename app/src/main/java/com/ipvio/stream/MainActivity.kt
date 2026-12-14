@@ -57,14 +57,14 @@ class MainActivity : ComponentActivity() {
         AppDns.init(this)   // T-049f: before the first connection
         // T-047: read the stored playlist while the first screen is built (not with the profile picker: the profile is not chosen yet)
         if (!pick) Thread({ runCatching { PlaylistStore.preread(applicationContext) } }, "list-preread").start()
-        // T-278: the stored covers, backdrops and ratings (TMDB index, the same file for every profile) are read next to the
+        // T-285d: the stored covers, backdrops and ratings (TMDB index, the same file for every profile) are read next to the
         // list. Read later (in the first screen), the cached home rows came before them: every card then waited 250 ms and read
         // its own file, and the big picture searched title by title. The objects with screen state that the reading touches are
         // created here on the main thread first (state created on another thread during the first frame can crash it). Low
         // thread priority: the list read and the first frame come first on weak TVs.
         MetaRepo.indexReady; Classifier.version; Diag.history
         Thread({
-            runCatching { Trending.loadStored(applicationContext) }   // T-279: small file, at normal priority: before the first screen
+            runCatching { Trending.loadStored(applicationContext) }   // T-285e: small file, at normal priority: before the first screen
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
             runCatching { kotlinx.coroutines.runBlocking { MetaRepo.loadIndex(applicationContext) } }
         }, "meta-index").start()
@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
         // T-224b: on phone and tablet keep content out of the camera cut-out (zero padding when there is none; TV: no padding at all)
         val touch = SystemBarsLogic.immersive(SizeClassLogic.of(MobilePrefs.isMobile(this), resources.configuration.smallestScreenWidthDp))
-        // T-275: read the saved playlists before the first frame. The list is Compose state filled by "list-preread" (above): a
+        // T-285a: read the saved playlists before the first frame. The list is Compose state filled by "list-preread" (above): a
         // first frame whose snapshot was taken before that thread finished saw no playlist and opened "Add playlist".
         if (!pick) PlaylistStore.savedUrl(this)
         setContent {
@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
     /** T-049a: OK on a sports alert (goal, kick-off) jumps to a channel that shows the game; every other key as usual. */
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         // T-096: background work waits while the viewer presses keys
-        if (event.action == android.view.KeyEvent.ACTION_DOWN) { Calm.onKey(); StartKeys.onKey(event.keyCode) }   // T-281: first key opens the sidebar
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) { Calm.onKey(); StartKeys.onKey(event.keyCode) }   // T-285g: first key opens the sidebar
         // T-160c: colour keys run the shortcut chosen in Settings (press and hold); keys without an action pass on as before
         val colour = RemoteNav.colourOf(event.keyCode)
         if (colour >= 0) {
@@ -389,7 +389,7 @@ private fun AppContent() {
     // Interrupted in the middle of adding last time (crash, power loss): the add screen automatically continues loading
     val resumeAdd = remember { PlaylistStore.pending(ctx)?.autoResume == true }
     var adding by remember { mutableStateOf(PlaylistStore.savedUrl(ctx) == null || resumeAdd) }
-    // T-275: true from the first frame until the start-up load returns (cleared on every way out of the effect below)
+    // T-285a: true from the first frame until the start-up load returns (cleared on every way out of the effect below)
     var startupPending by remember { mutableStateOf(StartupLogic.startupPending(PlaylistStore.savedUrl(ctx) != null, resumeAdd)) }
     // Top detail page (Item or PersonRef) plus back stack, so Back retraces Movie → Person → Movie
     var top by remember { mutableStateOf<Any?>(null) }
@@ -457,7 +457,7 @@ private fun AppContent() {
     }
 
     LaunchedEffect(Unit) {
-        // T-275: every way out (no saved playlist, resumed add, early return of load, error, cancel) ends the pending start
+        // T-285a: every way out (no saved playlist, resumed add, early return of load, error, cancel) ends the pending start
         try { withContext(Dispatchers.IO) { General.cleanupLegacy(ctx) } } catch (e: Throwable) { startupPending = false; throw e }
         if (resumeAdd) { startupPending = false; return@LaunchedEffect }
         val saved = PlaylistStore.savedUrl(ctx)

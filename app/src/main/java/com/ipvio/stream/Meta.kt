@@ -140,7 +140,7 @@ object MetaRepo {
             // T-093: new version first, so a screen that reacts to [indexReady] already sees it
             if (slim.isNotEmpty()) Classifier.version++
             indexReady = true
-            SpeedLog.since("S1", "stored covers read", t0, slim.size)   // T-278
+            SpeedLog.since("S1", "stored covers read", t0, slim.size)   // T-285d
             SpeedLog.sinceStart("S1", "stored covers ready", slim.size)
         }
     }

@@ -1,8 +1,8 @@
-# T-278 – Start-up timing lines and the stored covers read at launch
+# T-285d – Start-up timing lines and the stored covers read at launch
 
 ## Goal
 
-Steps 1–2 of the agreed start-up plan (after T-277): measure the start-up steps, and have the stored covers, backdrops and
+Steps 1–2 of the agreed start-up plan (after T-285c): measure the start-up steps, and have the stored covers, backdrops and
 ratings (the TMDB index `meta3/_slim.idx`) in memory before the cached home rows are drawn, so the cards no longer wait for
 them and the big picture does not look up titles one file at a time.
 
@@ -39,7 +39,7 @@ phone-remote routes, UI strings.
 
 ## Documentation
 
-`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` (B-284), `docs/TESTING.md` (T102), this file.
+`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` (B-290), `docs/TESTING.md` (T115), this file.
 
 ## Test results
 
