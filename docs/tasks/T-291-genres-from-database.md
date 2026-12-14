@@ -92,10 +92,17 @@ Automatic genres and the genre rows work for lists with more than 60,000 movies 
 - Tests: `HomeDbLogicTest` 3 new (limit rule; database groups equal the memory groups of the detected titles for movies and series, adult filter on and off, 8 generated lists, group order included; empty without detected titles), run 3/3 with kotlinc 2.0.21 and JUnit 4.13.2 against a scratch `Item` stub. CI: `build.yml` run 49402054316 on `c05c3156` green (compiles the `HomeDb` / `HomeScreen` wiring and runs all unit tests). Check scripts: behaviour-check 878 markers, 0 missing; protected-check no change; english-check no German word; ui-check 0 over baseline.
 - Measurement for the Fire TV session (G1): the Diagnostics line "Home (database): Top lists from ..." (time of the combined read; compare with the time before this change), time from Home to the first genre row, the heap after the genre rows.
 
+## T-291d done (14 Dec 2026)
+
+- `AutoGenresOff` (`CategoriesScreen.kt`): for a database list above `Classifier.MAX_TITLES` with a TMDB key (`HomeDbLogic.genresFromDatabase`) the page shows the existing heading "Genres werden erkannt" (already translated) and a new text: genres are detected first for the newest titles and the user's titles (about `ClassifierLogic.GENRE_TARGET`), in the background, appearing gradually. Everything else (memory mode, up to 60,000, no key) is unchanged.
+- One new German key with translations in all 15 columns: `DictF` (en, tr, bs, hr, sr, es, fr, it), `DictNl3`, `DictAr2`, `DictPl2`, `DictZh`, `DictPt3`, `DictHe3`, `DictUk4`. Translation check of `/pre-release-check` (section 2): all new texts translated. Quality not reviewed by a native speaker.
+- Register B-299, TESTING T125, CHANGELOG. Text only, so no JVM test; the rule itself is covered by `HomeDbLogicTest`.
+- Checks: behaviour-check 878 markers, 0 missing; protected-check no change; english-check shows only the German UI keys (as always for keys); ui-check 0 over baseline.
+
 ## Test results
 
 Plan and T-291a, T-291b see above; T-291c: JVM tests as listed there; CI see above.
 
 ## Status
 
-T-291a done. T-291b done in code (CI green, not device tested). T-291c done in code (not device tested; CI green). T-291d planned.
+T-291a done. T-291b done in code (CI green, not device tested). T-291c done in code (not device tested; CI green). T-291d done in code (text, not device tested).

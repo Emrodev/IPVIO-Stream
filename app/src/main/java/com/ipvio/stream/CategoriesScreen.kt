@@ -711,8 +711,15 @@ private fun AutoGenresOff() {
         Modifier.widthIn(max = 720.dp).clip(shape).background(Surf).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Automatische Genres sind für diese Auswahl ausgeschaltet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = Muted, fontSize = 15.sp, lineHeight = 21.sp)
+        // T-291d: a database list above the limit has genres for the newest titles (T-291b/c); the page only waits for the first ones
+        val bigDb = MetaRepo.enabled() && HomeDbLogic.genresFromDatabase(PlaylistStore.dbVodTotal, Classifier.MAX_TITLES)
+        Text(if (bigDb) "Genres werden erkannt" else "Automatische Genres sind für diese Auswahl ausgeschaltet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        if (bigDb) Text(
+            "Deine Bibliothek hat " + nf.format(PlaylistStore.dbVodTotal ?: n) + " Filme und Serien. Bei so großen Bibliotheken erkennt die App Genres zuerst für die neuesten Titel und deine eigenen Titel (rund " +
+                nf.format(ClassifierLogic.GENRE_TARGET) + "). Das läuft im Hintergrund, die Genres erscheinen nach und nach.",
+            color = Muted, fontSize = 15.sp, lineHeight = 21.sp
+        )
+        else if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = Muted, fontSize = 15.sp, lineHeight = 21.sp)
         else Text(
             "Deine Bibliothek hat " + nf.format(n) + " Filme und Serien – die Grenze für automatische Genres liegt bei " + nf.format(Classifier.MAX_TITLES) +
                 ". Blende in Einstellungen > Playlists > „Sprachen der Inhalte“ die Sprachen aus, die du nicht brauchst. Danach werden die Genres im Hintergrund erkannt.",

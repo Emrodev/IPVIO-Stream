@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (16) - T-291d text of the Auto genres page above 60,000 (branch claude/vesper-refactor)
+
+- Done in code, not device tested: for a database list above 60,000 movies and series the "Auto genres" page says "Detecting genres" and that genres come first for the newest titles and the user's titles (about 6,000), not "limit 60,000". One new German key, translated in all 15 columns (8 dictionary files). Register B-299, TESTING T125.
+- Checks: translation check of pre-release-check (section 2) passes; behaviour-check, protected-check, ui-check clean; english-check shows only German UI keys.
+- Open: device test of B-299; native-speaker review of the new translations.
+- Next free: T-292, B-300, TESTING T126.
+
 ## UPDATE 2026-12-14 (15) - T-291c genre groups from the database above 60,000 (branch claude/vesper-refactor)
 
 - Done in code, not device tested: for a database list with more than 60,000 movies and series the genre rows of Home / Movies / Series and the "Auto genres" page are built in the background from `MetaRepo.knownKeys()` -> `Catalog.byMks` -> the Top lists' filters -> `GenreLogic.groupsOfDetected` (`HomeDb.lists` with `genres`, `HomeDb.genres`, `HomeData.genresDb`); titles without a genre are left out; lists up to 60,000 unchanged. Register B-298, TESTING T124. The text of `AutoGenresOff` still names the old limit for these lists: left for T-291d (noted in the task file).
