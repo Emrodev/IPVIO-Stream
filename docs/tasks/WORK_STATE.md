@@ -1,3 +1,11 @@
+## UPDATE 2026-12-14 - T-275a and T-275b IPVIO Discover engine and settings store (branch claude/t-275ab-discover-logic, from dev 4fdd07d)
+
+- Done, not visible, not wired in: `DiscoverLogic.kt` (mood table, filters, weighted score, variety, explanation keys, item ids only), `DiscoverPrefsLogic.kt` and `DiscoverStore.kt` (per-profile `ipvio_discover`, switches, liked / disliked / moods / history of 50, reset and clear). Tests `DiscoverLogicTest`, `DiscoverPrefsLogicTest`. TESTING T106, CHANGELOG, task file `docs/tasks/T-275ab-discover-logic-and-store.md` (the plan file is still only on `claude/upbeat-darwin-bldxit`).
+- Checks: 31/31 JVM tests with kotlinc 2.0.21 and JUnit 4.13.2; `DiscoverStore.kt` type-checked against stubs; behaviour-check 759 markers, 0 missing; protected-check origin/dev: only the new name `ipvio_discover` added; english-check origin/dev clean. Not run: Gradle, device.
+- Open: strict "two per main genre" can give fewer than five results; `ipvio_discover` not yet in `Profiles.SCOPED` (profile delete); D3 reading still to be confirmed. See the task file.
+- Next: T-275c only after `claude/vesper-refactor` is in `dev`. No pull request yet (on request).
+- Next free: T-277 (T-276 is on `claude/serene-lamport-jxs5wk`), B-286, TESTING T107.
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.

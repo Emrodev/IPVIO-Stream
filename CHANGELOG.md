@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal (T-275a, T-275b): IPVIO Discover groundwork, not visible and not called by the app yet. `DiscoverLogic` picks five titles of the own playlist from a mood, the time and the type (mood to TMDB genre table for movies and series, filters, weighted score, at most two titles per main genre, explanation keys; output is playlist item ids only). `DiscoverStore` and `DiscoverPrefsLogic` hold the Discover switches and the learned profile in a new per-profile preferences file `ipvio_discover`; with learning off nothing is written, switching Discover off keeps the data. Not in the backup yet (T-275h).
 - Categories (T-261, B-268): after the long OK preview of a title is closed with Back, focus returns to that title's card. Not device tested.
 - Stalker live channels (T-259, B-267, #309): a live stream on the host of a Stalker portal now gets the box's MAC cookie, as the portal's own requests do. Before, the player sent only the User-Agent and some portals answered HTTP 401. Streams on other hosts never get the cookie. Not device tested.
 - End time on the picture (T-258, B-201): the "Ends at" text in front of the end time on the picture can be switched off under "End time on screen" (new row "End time: text"). Off shows only the time, e.g. 21:45. On by default, so nothing changes for existing users. The end-time texts on the picture, in the control bar and in the settings are now translated into all app languages (they showed German before in some languages). Not device tested
