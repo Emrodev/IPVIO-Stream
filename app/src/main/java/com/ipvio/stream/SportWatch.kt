@@ -119,27 +119,67 @@ object SportWatch {
         return r
     }
 
+    /**
+     * T-278: the sports channels of [live] off the UI thread: the stored result, or one filter pass at a time (many game rows
+     * resolving in the background at once must not each filter every channel). The UI thread never takes [sportLock].
+     */
+    private fun sportOffMain(sig: Int, live: List<Item>): List<Item> =
+        sport.peek(sig) ?: synchronized(sportLock) { sport.peek(sig) ?: filterSport(sig, live) }
+
+    private val sportLock = Any()
+
     /** Sports channels of [live]. On the UI thread: null while they are still being filtered in the background. */
     private fun sportChannels(live: List<Item>): List<Item>? {
         val sig = SigOnce.sigOf(System.identityHashCode(live), live.size)
         sport.peek(sig)?.let { return it }
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            if (sport.claim(sig)) sportScope.launch { filterSport(sig, live) }
+            if (sport.claim(sig)) sportScope.launch { sportOffMain(sig, live) }
             return null
         }
-        // Other threads (phone remote): compute here, without a lock (at worst the same list is filtered twice)
-        return filterSport(sig, live)
+        // Other threads (phone remote, background jobs): here, one pass at a time
+        return sportOffMain(sig, live)
     }
 
     /** Prepares the list of sports channels in the background (otherwise the first opening of the hub filters all channels on the main thread). */
     fun prewarm(live: List<Item>) {
         val sig = SigOnce.sigOf(System.identityHashCode(live), live.size)
-        if (sport.claim(sig)) filterSport(sig, live)
+        if (sport.claim(sig)) sportOffMain(sig, live)
+    }
+
+    /** Signature of a stored result: the list (identity and size), the guide version and the hand-picked channel. */
+    private fun hitSig(g: SportData.Game, live: List<Item>, fixed: String?): Int =
+        ((System.identityHashCode(live) * 31 + live.size) * 31 + version) * 31 + (fixed?.hashCode() ?: 0)
+
+    /** Raised (on the UI thread) when a background [resolve] for [hitsShown] has stored its result. */
+    var hitsReady by mutableIntStateOf(0)
+        private set
+    /** Games whose hits are being computed for [hitsShown] (key and signature); guarded by [cache]. */
+    private val resolving = HashSet<String>()
+
+    /**
+     * T-279 (ANR 02, 04, 06): the hits of [g] for a screen while composing. The stored result when it belongs to this list,
+     * guide version and hand-picked channel; otherwise null, and [resolve] runs once in the background (the guide shows and
+     * every sports channel's name are compared with the game there). [hitsReady] makes the screen read again.
+     */
+    fun hitsShown(g: SportData.Game, live: List<Item>): List<Hit>? {
+        @Suppress("UNUSED_VARIABLE") val tick = hitsReady
+        val sig = hitSig(g, live, SportFix.map[SportFix.key(g)])
+        synchronized(cache) {
+            cache[g.key]?.let { if (it.first == sig) return it.second }
+            if (!resolving.add(g.key + "#" + sig)) return null
+        }
+        sportScope.launch {
+            try { resolve(g, live) } finally {
+                synchronized(cache) { resolving.remove(g.key + "#" + sig) }
+                mainHandler.post { hitsReady++ }
+            }
+        }
+        return null
     }
 
     fun resolve(g: SportData.Game, live: List<Item>): List<Hit> {
         val fixed = SportFix.map[SportFix.key(g)]
-        val sig = ((System.identityHashCode(live) * 31 + live.size) * 31 + version) * 31 + (fixed?.hashCode() ?: 0)
+        val sig = hitSig(g, live, fixed)
         synchronized(cache) { cache[g.key]?.let { if (it.first == sig) return it.second } }
         val out = ArrayList<Hit>()
         if (fixed != null) live.firstOrNull { it.id == fixed }?.let { out.add(Hit(it, 0, "")) }
@@ -172,10 +212,8 @@ object SportWatch {
      * T-278: the sports channels of [live] for a caller off the UI thread (a screen's background job): the stored result, or
      * filtered here and stored for every other screen. Never call it while composing; use [readySportChannels] there.
      */
-    fun sportChannelsInBackground(live: List<Item>): List<Item> {
-        val sig = SigOnce.sigOf(System.identityHashCode(live), live.size)
-        return sport.peek(sig) ?: filterSport(sig, live)
-    }
+    fun sportChannelsInBackground(live: List<Item>): List<Item> =
+        sportOffMain(SigOnce.sigOf(System.identityHashCode(live), live.size), live)
 
     /** The sports channels of [live] if they are already filtered, else null (never filters). */
     fun readySportChannels(live: List<Item>): List<Item>? = sport.peek(SigOnce.sigOf(System.identityHashCode(live), live.size))
@@ -187,7 +225,10 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
     val ctx = LocalContext.current
     SportFix.init(ctx)
     val g = SportFeed.latest[g0.key] ?: g0
-    val hits = SportWatch.resolve(g, hub.live)
+    // T-279 (ANR 02, 04, 06): resolve ran on every recomposition of this page; now once per game, list, guide version and
+    // hand-picked channel in the background (SportWatch.hitsShown). Until then the hub's loading text shows.
+    val hitsOrNull = SportWatch.hitsShown(g, hub.live)
+    val hits = hitsOrNull.orEmpty()
     var pick by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
     HubPageFrame("Live ansehen", g.groupName, { hub.nav.pop() }, first, rawTitle = false) {
@@ -200,7 +241,8 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
                 FilterPill("Mehr Infos", false, Modifier.trackFocus(), aicon = AIcon.Info) { hub.nav.open(HubPage.Match(g)) }
             }
         }
-        if (hits.isEmpty()) HubEmpty(
+        if (hitsOrNull == null) HubLoading()
+        else if (hits.isEmpty()) HubEmpty(
             AIcon.Live, "Kein passender Sender gefunden",
             "ESPN liefert keine Streams. Gesucht wird in deinem TV-Guide und in deinen Sendernamen. Du kannst den Sender auch selbst zuordnen; die App merkt sich das für dieses Spiel."
         ) else LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = dpx(30)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {

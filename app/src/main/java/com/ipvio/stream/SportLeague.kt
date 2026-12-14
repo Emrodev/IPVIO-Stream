@@ -530,7 +530,7 @@ internal fun HubFavorites(feed: SportFeed.State, hub: HubCtx) {
         }
         if (liveNow.isNotEmpty()) {
             item(key = "lt") { HubSectionTitle("Jetzt live") }
-            items(liveNow, key = { "l" + it.key }) { g -> MatchRow(g, hub.chans(g).isNotEmpty()) { hub.open(g) } }
+            items(liveNow, key = { "l" + it.key }) { g -> MatchRow(g, hub.chansShown(g).isNotEmpty()) { hub.open(g) } }
         }
         item(key = "nt") { HubSectionTitle("Als Nächstes") }
         if (around == null && next.isEmpty()) item(key = "nl") { HubLoading("Lade Spiele …") }
@@ -555,7 +555,7 @@ internal fun UpcomingRow(g: SportData.Game, hub: HubCtx) {
             TeamName(g.away, 0, Modifier.weight(1f), logoSize = 26)
         }
         Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(dpx(180)), textAlign = TextAlign.End)
-        if (hub.chans(g).isNotEmpty()) AppIcon(AIcon.Play, Accent2, size = dpx(18))
+        if (hub.chansShown(g).isNotEmpty()) AppIcon(AIcon.Play, Accent2, size = dpx(18))
     }
 }
 
@@ -610,7 +610,7 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx) {
                     item(key = "tt") { HubSectionTitle(if (team) "Heute" else "Aktuell") }
                     if (games == null) item(key = "tl") { HubLoading() }
                     else if (today.isEmpty()) item(key = "te") { Text(if (team) "Heute keine Spiele." else "Gerade keine Ereignisse.", color = Muted, fontSize = spx(15), modifier = Modifier.padding(start = dpx(12))) }
-                    items(today.take(20), key = { "g" + it.key }) { g -> MatchRow(g, hub.chans(g).isNotEmpty()) { hub.open(g) } }
+                    items(today.take(20), key = { "g" + it.key }) { g -> MatchRow(g, hub.chansShown(g).isNotEmpty()) { hub.open(g) } }
                     standings.orEmpty().firstOrNull()?.let { grp ->
                         item(key = "st") { HubSectionTitle("Tabelle", action = "Alle zeigen") { tab = "Tabelle" } }
                         standingsItems(SportStandings.Group(grp.name, grp.cols, grp.rows.take(5)), null, onTeam)
@@ -633,7 +633,7 @@ private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, up
     list.forEach { g ->
         val d = dayLabel(g.start)
         if (d != lastDay) { lastDay = d; item(key = "d$d") { Text(raw = true, text = d, color = Accent2, fontSize = spx(16), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = dpx(12), top = dpx(10))) } }
-        item(key = "g" + g.key) { MatchRow(g, hub.chans(g).isNotEmpty(), timeFirst = true) { hub.open(g) } }
+        item(key = "g" + g.key) { MatchRow(g, hub.chansShown(g).isNotEmpty(), timeFirst = true) { hub.open(g) } }
     }
 }
 

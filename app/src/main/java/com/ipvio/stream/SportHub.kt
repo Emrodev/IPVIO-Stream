@@ -82,7 +82,10 @@ object SportFeed {
 
 /** What the tabs and pages of the hub need: page stack, channels, play, change tab. */
 class HubCtx(val nav: HubNav, val live: List<Item>, private val onPlay: (Item, List<Item>) -> Unit, val goTab: (Int, String?) -> Unit) {
+    /** The channels of [g], computed here if needed: for actions (OK) and background jobs, not while composing. */
     fun chans(g: SportData.Game): List<Item> = SportWatch.channels(g, live)
+    /** T-279: the channels of [g] while composing: stored ones, or empty while they are computed in the background. */
+    fun chansShown(g: SportData.Game): List<Item> = SportWatch.hitsShown(g, live)?.map { it.ch }.orEmpty()
     /** Remember the open pages (Match Center, Watch Live …): Back from the player returns to exactly there. */
     fun play(ch: Item, list: List<Item>) { HubMemory.keep = nav.stack.toList(); nav.clear(); onPlay(ch, list) }
     /** Watch Live: start the best channel directly, otherwise show the Watch Live page (assign by hand). */
@@ -358,7 +361,7 @@ private fun HubOverview(feed: SportFeed.State, hub: HubCtx, onRetry: () -> Unit)
 @Composable
 private fun FeaturedPanel(g: SportData.Game, hub: HubCtx) {
     val shape = RoundedCornerShape(DS.RadiusL)
-    val chans = hub.chans(g)
+    val chans = hub.chansShown(g)   // T-279: never resolved while composing
     val l = SportData.leagueOf(g)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(featuredBrush(g)).border(1.dp, Tok.Line, shape).padding(dpx(22)),
@@ -385,7 +388,7 @@ private fun LazyListScope.groupedGames(games: List<SportData.Game>, hub: HubCtx,
     games.groupBy { it.groupName }.forEach { (name, list) ->
         val l = SportData.leagueOf(list.first())
         item(key = "h$name") { CompetitionHeader(name, l?.let { SportData.leagueLogos[it.path] }, list.count { it.state == 1 }, list.size) }
-        items(list, key = { "g" + it.key }) { g -> MatchRow(g, hub.chans(g).isNotEmpty(), timeFirst) { hub.select(g) } }
+        items(list, key = { "g" + it.key }) { g -> MatchRow(g, hub.chansShown(g).isNotEmpty(), timeFirst) { hub.select(g) } }
     }
 }
 
@@ -426,7 +429,7 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, sportReq
                     val next = games.filter { it.state == 0 && statusKind(it) == 0 && sportMatch(it, sport) }.sortedBy { it.start }.take(10)
                     if (next.isNotEmpty()) {
                         item(key = "nt") { HubSectionTitle("Als Nächstes") }
-                        items(next, key = { "n" + it.key }) { g -> MatchRow(g, hub.chans(g).isNotEmpty(), timeFirst = true) { hub.select(g) } }
+                        items(next, key = { "n" + it.key }) { g -> MatchRow(g, hub.chansShown(g).isNotEmpty(), timeFirst = true) { hub.select(g) } }
                     }
                 }
                 else -> groupedGames(shown, hub, false)
