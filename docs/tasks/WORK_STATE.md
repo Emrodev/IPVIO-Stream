@@ -1,6 +1,6 @@
 ## UPDATE 2026-12-14 (13) - T-291a genre grouping in GenreLogic (branch claude/vesper-refactor)
 
-- Done: `GenreLogic.kt` (`groups`, `groupsOfDetected`), `ipvioGroups` calls it, `GenreLogicTest` 6/6 (kotlinc + JUnit, includes the memory-equals-database test). No visible change. Maintainer's answers recorded in `docs/tasks/T-291-genres-from-database.md`.
+- Done (CI run 49398693517 on e514ddc6 green): `GenreLogic.kt` (`groups`, `groupsOfDetected`), `ipvioGroups` calls it, `GenreLogicTest` 6/6 (kotlinc + JUnit, includes the memory-equals-database test). No visible change. Maintainer's answers recorded in `docs/tasks/T-291-genres-from-database.md`.
 - Open: T-291b to T-291d after gate G1 (maintainer's go).
 - Next free: T-292, B-297, TESTING T123.
 

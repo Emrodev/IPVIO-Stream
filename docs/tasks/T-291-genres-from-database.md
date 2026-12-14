@@ -70,7 +70,7 @@ Automatic genres and the genre rows work for lists with more than 60,000 movies 
 ## T-291a done (14 Dec 2026)
 
 - New `GenreLogic.kt` (pure, generic over the title type): `groups` is the rule `ipvioGroups` had (Anime, Animation first, then by size, "Sonstige" last), `groupsOfDetected` is the same without undetected titles (for T-291c). `ipvioGroups` in `HomeScreen.kt` now calls `GenreLogic.groups`; its result is unchanged, so no visible change and no register entry (B-261/B-262-style genre entries are untouched; the markers still exist).
-- `GenreLogicTest` 6/6 with kotlinc 2.0.21 and JUnit 4.13.2: groups, order, list order kept, the equality test (2,000 generated titles: memory path equals the database path of complete groups of the detected titles, also the key order), undetected titles left out, empty list. The `HomeScreen` call is compiled by CI.
+- `GenreLogicTest` 6/6 with kotlinc 2.0.21 and JUnit 4.13.2: groups, order, list order kept, the equality test (2,000 generated titles: memory path equals the database path of complete groups of the detected titles, also the key order), undetected titles left out, empty list. The `HomeScreen` call is compiled by CI: `build.yml` run 49398693517 on `e514ddc6` green.
 - Next: T-291b (needs the maintainer's go and the G1 measurement).
 
 ## Test results
