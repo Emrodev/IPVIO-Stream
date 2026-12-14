@@ -1,3 +1,27 @@
+## UPDATE 2026-12-14 (19) - List for the maintainer: device tests and measurements (T-291d, T-289, T-290; branch claude/vesper-refactor)
+
+CI `build.yml` green for every commit: T-291d `41f79250` (run 49404384008), T-289 `720160b3` (run 49405746937) and its follow-up `54a9f83b` (run 49406609829), T-290 `df1c4c8a` (run 49407375836). Nothing below is device tested.
+
+**Register entries that need a device test** (steps in `docs/BEHAVIOUR-REGISTER.md`):
+
+| Entry | Subject |
+|---|---|
+| B-261, B-262 | genres / earlier start entries named by the maintainer (T-243, T-272 line; steps in the register) |
+| B-282 | start window (T-272 / T-288 line) |
+| B-295 | Home clicks, "Show all" and categories from the database (T-287) |
+| B-296 | small start window above 60,000 titles (T-288) |
+| B-297 | genre detection target (T-291b); read the Diagnostics lines "Genre detection target" and "Genre detection end" |
+| B-298 | genre groups from the database (T-291c) |
+| B-299 (new) | text of the "Auto genres" page above 60,000 (T-291d); also read the 15 translations (native speakers) |
+| B-300 (new) | Live TV from the database over the home snapshot (T-289) |
+| B-301 (new) | Search right after the start (T-290) |
+
+**Measurements** (median of 5 cold starts, bench build, same playlist; protocol in T-284):
+
+- U1: first Home rows (Diagnostics line "U1"). U2: first detail page ("U2", and "U2a" for the database lookup of a click). U3: first Live TV channels ("U3"; new line "U3a" = time of the database read of the live channels). U4: first search hits ("U4", with "S4 search"). S1: start to first titles ("S1").
+- Also: "Home (database): Top lists from ..." time (T-291c: lists and genres in one read), time from Home to the first genre row, heap after the genre rows, "Genre detection target" / "end" lines (TMDB requests and seconds, the request rate and daily limit are unverified).
+- Open questions the numbers answer: does `Catalog.live` read 56,600 channels in under 2 s (U3a)? Does the Live TV hand-over to the stored list keep the focus? Does the first Search open still take seconds, and where (S6 trace, if needed)?
+
 ## UPDATE 2026-12-14 (18) - T-290 Search usable right after the start (branch claude/vesper-refactor)
 
 - Done in code, not device tested: the Search tab opens as soon as the playlist database is readable (before: after the stored list), movie and series hits come from the database without waiting for the live index (live hits follow), the list without private categories is made in the background. Register B-301, TESTING T127. Also in this stretch: the T-289 follow-up (wait for `dbKey`). The S6 trace was not available, the cause of 10.5 s stays unverified. Live channels in the database search were not done (keys file holds movies and series only; a change would be a storage change). Details: `docs/tasks/T-290-search-from-db.md`.
