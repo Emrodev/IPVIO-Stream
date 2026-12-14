@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 - T-262 smart categories (Anime, Kids, Animation): plan only (branch claude/serene-lamport-jxs5wk)
+
+- Done: analysis and plan `docs/tasks/T-262-smart-categories-PLAN.md` (subtasks T-262a to T-262i, decisions D1 to D9). No code changed.
+- Key findings: reuse `MetaRepo` and the existing `Classifier` pass; genre, language and country are already cached, so most results need no new TMDB request; keywords and studios only for candidates; no Room in the project (plain SQLite, ADR 0007).
+- Waiting for: maintainer approval and decisions D1 to D9.
+- Next free: T-263, B-269, TESTING T91, ADR 0008.
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.
