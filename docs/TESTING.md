@@ -148,6 +148,7 @@ Automatic checks:
 | T118 | Keys that end the start-up phase (D-pad, OK, Back count; volume, media, colour keys do not) and the cached rows' wait limit for the cover index (T-285g) | exists (`StartKeysLogicTest`, `HomeSnapshotLogicTest`) |
 | T119 | Start timing lines U1 to U4 and the slow-read line (T-286): `SpeedMilestoneTest` (5: text of the four lines, unknown point, negative time, slow-read rule, line text). Device steps: B-294 | JVM test run 5/5 with kotlinc 2.0.21; `SpeedLog`, `Catalog`, `CatCounts` wiring not run here |
 | T120 | Home clicks over the snapshot (T-287): `HomeSnapshotLogicTest` (7 new: route of a click with and without the full list and the database, lookup outcome, "Show all" only from the database, categories need the database). Device steps: B-295 | JVM test run 25/25 with kotlinc 2.0.21; `HomeScreen`, `PlaylistStore`, `DetailScreen` wiring not run here |
+| T121 | Small start window (T-288): `CatalogModeLogicTest` (5 new: whole window only up to 60,000 movies and series, unknown total keeps the old rule, budgets of a small and a big list, live channels and user references stay, write rule and Diagnostics lines). Device steps: B-296 | pure rules run with kotlinc 2.0.21 against a stub (4 of the 5 tests); the `Window` test, `PlaylistStore` wiring and the background write not run here |
 
 Manual checks on a device or Fire TV, for each release:
 

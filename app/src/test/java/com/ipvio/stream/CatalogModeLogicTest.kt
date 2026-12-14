@@ -187,4 +187,63 @@ class CatalogModeLogicTest {
         assertFalse(CatalogModeLogic.skipCheck(wantAsk = false, dbAllowed = true, gz = true, size = 563_000_000L, budget = budget))
         assertFalse(CatalogModeLogic.skipCheck(wantAsk = false, dbAllowed = true, gz = false, size = 563_000_000L, budget = 0L))
     }
+
+    // T-288: the small start window for lists of more than 60,000 movies and series
+
+    @Test
+    fun wholeWindowOnlyUpToTheLimit() {
+        assertTrue(CatalogModeLogic.wholeWindow(holdsAll = true, vodTotal = 60_000))
+        assertFalse(CatalogModeLogic.wholeWindow(holdsAll = true, vodTotal = 60_001))
+        assertFalse(CatalogModeLogic.wholeWindow(holdsAll = true, vodTotal = 242_000))
+        assertTrue(CatalogModeLogic.wholeWindow(holdsAll = true, vodTotal = 0))
+    }
+
+    @Test
+    fun wholeWindowKeepsTheOldRuleWhenTheTotalIsUnknown() {
+        assertTrue(CatalogModeLogic.wholeWindow(holdsAll = true, vodTotal = null))
+        assertFalse(CatalogModeLogic.wholeWindow(holdsAll = false, vodTotal = null))
+        assertFalse(CatalogModeLogic.wholeWindow(holdsAll = false, vodTotal = 100))
+    }
+
+    @Test
+    fun smallListKeepsTheWholeBudgetAndBigListTheSmallOne() {
+        val budget = 100_000_000L
+        val heap = 512L * 1024 * 1024
+        val whole = CatalogModeLogic.windowBudgetFor(CatalogModeLogic.wholeWindow(true, 50_000), budget, heap)
+        val small = CatalogModeLogic.windowBudgetFor(CatalogModeLogic.wholeWindow(true, 220_000), budget, heap)
+        assertEquals(budget * CatalogModeLogic.WHOLE_FACTOR, whole)
+        assertEquals(CatalogModeLogic.windowBudget(budget, heap), small)
+        assertTrue(small < whole)
+    }
+
+    @Test
+    fun smallWindowKeepsLiveChannelsAndEveryUserReference() {
+        // the small budget (a fraction of the memory budget) still keeps every live channel and every reference
+        val w = CatalogModeLogic.Window(budget = 1_000L, refs = setOf("m7", "s_3"))
+        val all = ArrayList<Item>()
+        for (i in 0 until 500) all.add(live(i))
+        for (i in 0 until 5_000) all.add(movie(i, added = i.toLong() + 1))
+        for (i in 0 until 5_000) all.add(series(i))
+        all.forEach { w.offer(it) }
+        val kept = w.items().map { it.id }.toSet()
+        assertEquals(500, kept.count { it.startsWith("l") })
+        assertTrue("m7" in kept)
+        assertTrue("s_3" in kept)
+        assertTrue(kept.size < all.size)
+    }
+
+    @Test
+    fun smallWindowIsWrittenOnlyWhenClearlySmaller() {
+        assertTrue(CatalogModeLogic.smallWindowWorthWriting(stored = 220_000, small = 70_000))
+        assertFalse(CatalogModeLogic.smallWindowWorthWriting(stored = 100_000, small = 95_000))
+        assertFalse(CatalogModeLogic.smallWindowWorthWriting(stored = 100_000, small = 0))
+        assertFalse(CatalogModeLogic.smallWindowWorthWriting(stored = 100_000, small = 100_000))
+    }
+
+    @Test
+    fun startAndSmallWindowLinesAreNumbersOnly() {
+        assertEquals("Start: window of 70000 titles read in 5100 ms", CatalogModeLogic.startWindowLine(70_000, 5_100))
+        assertEquals("Database mode: small start window stored, 70000 titles (before 220394), 242000 rows read in 3000 ms",
+            CatalogModeLogic.smallWindowLine(220_394, 70_000, 242_000, 3_000))
+    }
 }

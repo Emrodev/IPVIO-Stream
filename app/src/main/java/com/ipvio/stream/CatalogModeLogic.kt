@@ -61,6 +61,29 @@ object CatalogModeLogic {
         else -> rawBytes in 0..(budget / RAW_TO_HEAP)
     }
 
+    /**
+     * T-288 (ADR 0009): a list with more movies and series than this (the real counts of the shown languages, the same limit as
+     * the automatic genres, `Classifier.MAX_TITLES`) no longer keeps every title in the window: the start reads the small window.
+     * Up to this many the whole window stays as in T-272 (P2). May be lowered after a measurement on the Fire TV.
+     */
+    const val SMALL_START_LIMIT = 60_000
+
+    /**
+     * T-288: does the window hold every title? Only for a list that fits memory ([holdsAll]) and has at most [SMALL_START_LIMIT]
+     * movies and series. [vodTotal] unknown (a playlist that was never loaded): as before ([holdsAll] decides).
+     */
+    fun wholeWindow(holdsAll: Boolean, vodTotal: Int?): Boolean = holdsAll && (vodTotal == null || vodTotal <= SMALL_START_LIMIT)
+
+    /** T-288: the stored window is rewritten in the background only when the small one is clearly smaller (at least 10 % fewer titles). */
+    fun smallWindowWorthWriting(stored: Int, small: Int): Boolean = small > 0 && small < stored - stored / 10
+
+    /** T-288: one numbers-only Diagnostics line after the stored window was replaced by the small one. */
+    fun smallWindowLine(before: Int, kept: Int, read: Int, ms: Long): String =
+        "Database mode: small start window stored, $kept titles (before $before), $read rows read in $ms ms"
+
+    /** T-288: the start read the stored window: its size and the read time (numbers only). */
+    fun startWindowLine(items: Int, readMs: Long): String = "Start: window of $items titles read in $readMs ms"
+
     /** T-272 (P2): the window budget of a database-mode load: the whole list when it fits ([holdsAll]), else [windowBudget]'s. */
     fun windowBudgetFor(holdsAll: Boolean, budget: Long, maxHeap: Long): Long =
         if (holdsAll) budget * WHOLE_FACTOR else windowBudget(budget, maxHeap)

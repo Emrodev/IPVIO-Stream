@@ -78,6 +78,33 @@ Push this analysis, report to the orchestrating session and **stop**. The mainta
 
 **Stopped here as the task says.** Step 2 starts only on the maintainer's answers to 1 to 5.
 
+## Maintainer's decisions (14 Dec 2026)
+
+1. GO for the small start window for database-mode lists with more than 60,000 movies and series (the limit of `dbVodTotal` / `Classifier.MAX_TITLES`). Lists up to 60,000 keep the whole window (T-272 P2, `holdsAll`).
+2. Genres: no change here; follow-up task T-291 (plan first).
+3. The 60,000 limit is the threshold; both paths exist, only the condition is new. May be lowered after a Fire TV measurement.
+4. Existing users: option (a), the small window is written in the background after the first start; the shown list is not replaced.
+5. Device tests not before step 2, but mandatory before anything goes to `dev`: T-243 (B-261, B-262), T-272 (B-282) and B-296, together with gate G0 and G1.
+
+## Changes (step 2)
+
+- `CatalogModeLogic.kt`: `SMALL_START_LIMIT`, `wholeWindow`, `smallWindowWorthWriting`, `smallWindowLine`, `startWindowLine` (pure).
+- `PlaylistStore.kt`: `windowBudgetFor(bytes, hidden, vodTotal)` and the parse path use `wholeWindow` with the playlist's stored real counts (`vodTotalOf`, key `cnt_<key>`, existing); unknown counts keep the old rule. `windowFromDb` passes the counts. `shrinkStoredLater` (after `Start.STORED` with a valid database): 45 s delay, calm, not playing, no load running, one try per run per playlist; `Catalog.window` with the small budget, `writeCache` only when at least 10 % fewer titles; the shown list is not replaced. Diagnostics "Start: window of N titles read in X ms".
+- Not changed: file format, file names, preference keys, dependencies, `Catalog.kt`, screens, genres.
+- First load of a new playlist (counts unknown): whole window as before; the next start shrinks it.
+
+## Test results
+
+- Pure rules (limit, unknown total, budgets, write rule, lines): 5 tests ran with kotlinc 2.0.21 and JUnit 4.13.2 against a stub extracted from `CatalogModeLogic.kt` (the real file needs Android-dependent `Models.kt` here). The `Window` test (`smallWindowKeepsLiveChannelsAndEveryUserReference`) and the wiring are compiled and run by CI only.
+- behaviour-check, protected-check, english-check: see below. CI: see below.
+- Not run: device tests.
+
+## Risks left
+
+- A title outside the small window (old movie) is read from the database when a screen needs it: Browse, search, detail, favourites sync (`syncRefs`) do it already for lists that do not fit memory (T-108); on a list that fitted memory before this is new for those screens. Device steps in B-296.
+- The background write runs once per start until the stored window is small; a failed write leaves the old file (`writeCache` writes a temporary file first, same as every other write).
+- `vodTotalOf` uses the counts of the last load; after a language change the counts are of the shown languages (as `dbVodTotal`).
+
 ## Step 2: implementation (after the decision)
 
 - Window budget for the start in the database mode without `WHOLE_FACTOR`; the user's references always stay (favorites, My list, history, resume points, imported lists).
@@ -104,7 +131,7 @@ Step 1 is analysis only; no code, no test, no CI run.
 
 ## Status
 
-Step 1 (analysis) done, waiting for the maintainer's decisions 1 to 5. Step 2 not started.
+Step 2 implemented (CI result below), not device tested.
 
 ## Handoff (paste into a new session: Sonnet, effort medium)
 

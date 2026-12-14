@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (11) - T-288 small start window for lists of more than 60,000 movies and series (branch claude/vesper-refactor)
+
+- Done in code, not device tested: `CatalogModeLogic.wholeWindow` (limit 60,000, unknown total keeps the old rule) decides the window budget in the parse path and in `windowBudgetFor`; `PlaylistStore.shrinkStoredLater` writes the small window to the stored list in the background 45 s after the first start (calm, not playing, no load, once per run), the shown list is not replaced. Diagnostics lines "Start: window of N titles read in X ms" and "Database mode: small start window stored ...". Register B-296 (B-282 updated), TESTING T121, follow-up plan T-291 (genres from the database). Details: `docs/tasks/T-288-small-start-window.md`.
+- Checks that ran: the pure rules with kotlinc + JUnit against a stub (4 of 5 new tests; the `Window` test needs the real `Models.kt`: CI). Not run: device tests.
+- Open: device tests B-261, B-262, B-282, B-296 and gates G0 and G1 (maintainer's Fire TV session); T-289 and T-290 are re-planned after G1; T-291 needs a plan.
+- Next free: T-292, B-297, TESTING T122.
+
 ## UPDATE 2026-12-14 (10) - T-288 step 1 analysis, stopped for the maintainer's decision (branch claude/vesper-refactor)
 
 - Analysis only, no code change: per-screen table (most screens already read the database since T-108 E13 to E29), three visible differences for lists that fit memory (genre rows up to 60,000 titles, provider rows of the Movies and Series tabs, the T-243 duplicate rule without device test), recommended path for existing users (small window written in the background after the first start, next start fast). Details and the five decisions: `docs/tasks/T-288-small-start-window.md`.
