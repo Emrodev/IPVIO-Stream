@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (10) - T-288 step 1 analysis, stopped for the maintainer's decision (branch claude/vesper-refactor)
+
+- Analysis only, no code change: per-screen table (most screens already read the database since T-108 E13 to E29), three visible differences for lists that fit memory (genre rows up to 60,000 titles, provider rows of the Movies and Series tabs, the T-243 duplicate rule without device test), recommended path for existing users (small window written in the background after the first start, next start fast). Details and the five decisions: `docs/tasks/T-288-small-start-window.md`.
+- Checks: none needed (docs only). Backup and the Movies/Series tab rows are marked unverified in the table.
+- Open: the maintainer's answers to decisions 1 to 5; then step 2.
+- Next free: T-291, B-296, TESTING T121.
+
 ## UPDATE 2026-12-14 (9) - T-287 Home clicks, "Show all" and categories from the database (branch claude/vesper-refactor)
 
 - Done in code, not device tested: the database is readable before the stored list is shown (`PlaylistStore.enterEarlyDb`, taken back by `leaveEarlyDb` when no list comes), a click on a snapshot row looks the title up by id in the database (parental control, language choice, private categories applied; held as before when not found), "Show all" on database lists and the categories page open over the snapshot, the detail page reads language versions when the database key arrives. Register B-295, TESTING T120, timing line `U2a`. Gate G0 skipped by the maintainer's decision. Details and risks: `docs/tasks/T-287-home-clicks-from-db.md`.
