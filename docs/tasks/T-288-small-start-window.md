@@ -117,7 +117,7 @@ A device that ran that build stored about 5,000 movies and series plus the live 
 ## Test results
 
 - JVM: 8 pure rules (limit, unknown total, budgets of a whole, a small and a not-fitting list, `startVodLimit` 5,000, `shrinkStored`, `growStored`, Diagnostics lines) ran with kotlinc 2.0.21 and JUnit 4.13.2 against a stub extracted from `CatalogModeLogic.kt` (the real file needs the Android-dependent `Models.kt` for the `Window` tests). `DatabaseDefaultLogicTest` is back to its state before `87e272c9` (its whole-window tests apply again). The `Window` tests and the wiring are compiled and run by CI only.
-- behaviour-check, protected-check, english-check and CI: see below.
+- behaviour-check 870 markers, 0 missing; protected-check no change; english-check no new German term. CI `build.yml` (all unit tests and `assembleDebug`) run 49397059628 on `0bd9f389`: green.
 - Not run: device tests.
 
 ## Status
