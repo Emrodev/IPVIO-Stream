@@ -100,4 +100,22 @@ class XtreamWorkersLogicTest {
     @Test fun withPermit_noGateRunsAtOnce() {
         assertEquals(7, XtreamWorkersLogic.withPermit(null) { 7 })
     }
+
+    @Test fun retry_permanentAnswersAreNotAskedAgain() {
+        for (code in listOf(401, 403, 404, 410, 451)) {
+            assertFalse("code=$code", XtreamWorkersLogic.retry(1, 0, code))
+        }
+    }
+
+    @Test fun retry_otherAnswersStayRetried() {
+        for (code in listOf(0, 429, 458, 500, 502, 503, 509, 512, 884, 885)) {
+            assertTrue("code=$code", XtreamWorkersLogic.retry(1, 0, code))
+            assertTrue("code=$code", XtreamWorkersLogic.retry(2, 0, code))
+            assertFalse("code=$code", XtreamWorkersLogic.retry(3, 0, code))
+        }
+    }
+
+    @Test fun retry_stillNotAfterEntriesArrived() {
+        assertFalse(XtreamWorkersLogic.retry(1, 5, 503))
+    }
 }

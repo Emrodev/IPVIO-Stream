@@ -39,3 +39,7 @@ Read `max_connections` from the `user_info` already fetched in `XtreamApi.verify
 ## Review fix R-15 (review of 14 Dec 2026)
 
 - Confirmed in code: only `stream()` took a permit; `text()` (category lists, login check) ran outside the gate. Fixed: `XtreamWorkersLogic.withPermit(gate)` is used by `text()` and `stream()`; no thread holds a permit while it calls `text()` (checked: the category calls run before `stream`, not inside its callback), so no deadlock. `XtreamWorkersLogicTest` 12/12 (3 new, real threads). Device step: B-283 step 6.
+
+## Review fix R-17 (review of 14 Dec 2026)
+
+- Fixed: `PlaylistError` got an optional `status` (HTTP code, default 0); `XtreamApi` sets it for non-successful answers; `XtreamWorkersLogic.retry(failures, delivered, status)` stops for 401, 403, 404, 410, 451 (same set as `isPermanentHttp`). `XtreamWorkersLogicTest` 15/15. Device step: B-283 step 7.

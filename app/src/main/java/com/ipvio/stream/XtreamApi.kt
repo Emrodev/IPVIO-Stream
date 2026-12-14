@@ -59,7 +59,7 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
 
     private fun textNow(url: String): String {
         client.newCall(req(url)).execute().use { r ->
-            if (!r.isSuccessful) throw PlaylistError(PlaylistLogic.httpError(r.code))
+            if (!r.isSuccessful) throw PlaylistError(PlaylistLogic.httpError(r.code), status = r.code)
             return r.body?.string() ?: ""
         }
     }
@@ -159,7 +159,7 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
 
     private fun streamNow(url: String, each: (Map<String, String>) -> Unit): Boolean {
         client.newCall(req(url)).execute().use { r ->
-            if (!r.isSuccessful) throw PlaylistError(PlaylistLogic.httpError(r.code))
+            if (!r.isSuccessful) throw PlaylistError(PlaylistLogic.httpError(r.code), status = r.code)
             val body = r.body ?: return false
             JsonReader(body.charStream()).use { jr ->
                 jr.isLenient = true
@@ -316,7 +316,8 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
 
     /**
      * T-273: one category request. A failed request (network error, error code, answer without a list) is asked again at most
-     * [XtreamWorkersLogic.MAX_RETRIES] times, after a short pause, and only while no entry of it has been delivered yet.
+     * [XtreamWorkersLogic.MAX_RETRIES] times, after a short pause, and only while no entry of it has been delivered yet. R-17: not
+     * after an answer that will not change (401, 403, 404, 410, 451: login, subscription or address are wrong).
      * Returns false when the last answer was no list; throws when the last attempt failed.
      */
     private fun ask(url: String, each: (Map<String, String>) -> Unit): Boolean {
@@ -335,7 +336,7 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
             } catch (e: PlaylistError) {
                 failures++
                 refused.incrementAndGet()
-                if (!XtreamWorkersLogic.retry(failures, delivered)) throw e
+                if (!XtreamWorkersLogic.retry(failures, delivered, e.status)) throw e
             }
             Thread.sleep(XtreamWorkersLogic.backoffMs(failures))
             check()

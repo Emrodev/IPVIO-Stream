@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Xtream loading (R-17, B-283): a category request that the provider answers with a refused login or subscription (401, 403) or a missing address (404, 410, 451) is no longer asked again; each category used to cost three refused requests with pauses before the load failed. Other failures, also the provider's own codes for refused parallel requests, are still asked again up to two times. Not device tested.
 - Home (R-16, B-281): the Favourites page shows a favourite live category once even when the stored list holds its name twice; before, the repeated row key would have made the list throw. No change for a normal list. Not device tested.
 - Xtream loading (R-15, B-283): the login check and the category list requests now also count against the connection limit of the account (they ran outside the limit before), so an account with one or two connections never gets more requests at once than it allows. Not device tested.
 - Xtream loading (R-14, B-284): when the provider refuses the login or delivers no channel list during a streamed load, the error is shown at once; before, the whole load ran a second time through the file path, with a second round of failed logins. Other failures (network, parse, storage) still fall back to the file path. Not device tested.

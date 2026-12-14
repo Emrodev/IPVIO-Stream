@@ -47,6 +47,16 @@ object XtreamWorkersLogic {
      */
     fun retry(failures: Int, delivered: Int): Boolean = failures in 1..MAX_RETRIES && delivered == 0
 
+    /**
+     * R-17: [retry] for a failure that carries an HTTP [status] (0 = none, a network error or an answer without a list). An answer
+     * that will not change is not asked again: 401, 403 (login or subscription refused), 404, 410 (address gone), 451. Other codes
+     * stay retried, also 429 and the provider's own codes (884, 885, ...) for refused parallel requests. Same set as `isPermanentHttp`.
+     */
+    fun retry(failures: Int, delivered: Int, status: Int): Boolean = retry(failures, delivered) && !permanentStatus(status)
+
+    /** HTTP answers where a repeat brings nothing (the same set as `isPermanentHttp` of the player). */
+    fun permanentStatus(status: Int): Boolean = status == 401 || status == 403 || status == 404 || status == 410 || status == 451
+
     /** Pause before the next attempt after [failures] failed attempts (1-based), in milliseconds. */
     fun backoffMs(failures: Int): Long = if (failures <= 1) 400L else 1200L
 

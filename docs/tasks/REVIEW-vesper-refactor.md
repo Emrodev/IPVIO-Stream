@@ -202,6 +202,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-17 – risk – T-273 retries answers that will not change
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/XtreamApi.kt:321-341`, `app/src/main/java/com/ipvio/stream/XtreamWorkersLogic.kt:33`
 - What is wrong: `ask` retries every `PlaylistError` twice, also a refused login (401, 403) and a missing address (404). Each category then needs three answers before the load fails, with 0.4 and 1.2 s pauses, and the provider sees three refused requests per category.
 - Fix (smallest): retry only I/O errors, 5xx and 429; pass a permanent HTTP answer on at once (`isPermanentHttp`).
