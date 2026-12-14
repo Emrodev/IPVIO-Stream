@@ -33,13 +33,36 @@ Protected area (player and IPTV core). Parental control and private categories m
 
 Task file, CHANGELOG, register, TESTING, WORK_STATE.
 
+## Analysis (14 Dec 2026, code at `41f79250`; the maintainer's go covers step 2, gate G1 was skipped)
+
+1. **Measurement:** none (G1 skipped, the Fire TV measurement is made at the end). By the estimate of T-288 the stored list of a list above 60,000 titles is read in about 4 to 5 s, so the live part is **not** in memory within 2 s (**unverified**; the task is done on that estimate and the maintainer measures U3 at the end).
+2. **Over the snapshot today:** `HomeSnapshotLogic.computing` is true on every tab but Home while `data.partial`, so Live TV shows the skeleton until the stored list is shown. `LiveTab` takes `liveAll` and `groupsAll` from the home data; the focus state (`sel`, `hot`, rows) is remembered per composition, the channel rows of a normal group are keyed by position, not by list object.
+3. **What the database gives:** `Catalog.live(hidden)` (T-108d) returns every live channel in playlist order, with the same addresses; its probe compares it with the in-memory list ("same as list: yes"). The grouping is the code of the in-memory path (`LiveHomeCache.build`, `GroupIndex.build`, order by `catOrder`). A click on a snapshot row already resolves by id in the database (T-287), so a channel click needs no new path. `PlayerScreen.kt` does not read `PlaylistStore.channels` (grep); it plays from `PlayReq` and `ZapContext.list`. **Not read here (unverified):** the guide matching (`Epg*`) and Sports Hub need the stored list and arrive with it.
+4. **Chosen change (smallest):** over the snapshot, on the Live TV tab only, read the live channels once from the database in the background (`PlaylistStore.earlyLive`), build the index with `LiveHomeCache.build`, give them to `LiveTab` and do not show the skeleton for that tab (`HomeSnapshotLogic.computing(..., liveEarly)`). Favorites come from the same channels. The stored list replaces them when it arrives (same order, so the position stays). Everything else (the other tabs, the player, zapping code, `LiveTab` itself) is unchanged. No change to `PlayerScreen.kt`, `LiveTab.kt`, `Live.kt`, `LiveLogic.kt`. The existing behaviour is the fallback: `earlyLive` returns null when the database cannot serve the language choice or the heap is tight (`CatalogLiveLogic.fits`), then the skeleton stays as before.
+
+## Changes (step 2)
+
+- `HomeSnapshotLogic`: `LIVE_TAB`, `liveEarlyWanted`, `computing(..., liveEarly)`.
+- `PlaylistStore.earlyLive(c)`.
+- `HomeScreen`: `LiveEarly`, state `liveEarly`, the Live TV branch; Diagnostics line `U3a` (time of the database read, number of channels).
+- Register B-300, TESTING T126, CHANGELOG.
+
+## Known limits (named, not hidden)
+
+- Not device tested: the time of `Catalog.live` for 56,600 channels on the Fire TV is unmeasured (the `U3a` line gives it); if it is above 2 s the gain is smaller than the goal.
+- Memory: the early list is a second copy of the channels until the stored list replaces it (one query, guarded by `CatalogLiveLogic.fits` / `enoughHeap`).
+- Hand-over: the list objects change (equal content, same order); `LiveTab` rebuilds its filtered list once (as on every first open). A visible jump is **unverified**; device step 5 of B-300.
+- Channels added to an own list while the early list is on screen: own lists resolve by id against the list at hand; they resolve again against the stored list when it arrives.
+
 ## Test results
 
-Not started.
+- `HomeSnapshotLogicTest` 29/29 (4 new) with kotlinc 2.0.21 and JUnit 4.13.2. Acceptance 1 (same groups, order, channels): the grouping code is the in-memory code and the channel list equals the stored one by the T-108d probe; no new equality test over a database stub was written (no Android-free database access).
+- CI: see Status.
 
 ## Status
 
-Planned. Depends on gate G1; may be dropped after G1.
+Done in code, not device tested. CI: see WORK_STATE.
+
 
 ## Handoff (paste into a new session: Sonnet, effort medium)
 

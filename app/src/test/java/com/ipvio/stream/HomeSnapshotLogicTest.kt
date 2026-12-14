@@ -155,4 +155,27 @@ class HomeSnapshotLogicTest {
         assertFalse(HomeSnapshotLogic.categoriesAllowed(partial = true, dbReady = false))
         assertTrue(HomeSnapshotLogic.categoriesAllowed(partial = false, dbReady = false))
     }
+
+    // T-289: Live TV over the snapshot
+
+    @Test fun liveTabIsNotComputingOverTheSnapshotOnceItsChannelsAreRead() {
+        assertTrue(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = 3))
+        assertFalse(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = 3, liveEarly = true))
+    }
+
+    @Test fun otherTabsStayOnTheSkeletonEvenWithEarlyLiveChannels() {
+        for (tab in listOf(1, 2, 4, 5)) assertTrue(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = tab, liveEarly = true))
+    }
+
+    @Test fun earlyLiveChangesNothingOnceTheFullListIsThere() {
+        assertFalse(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = false, tab = 3, liveEarly = true))
+        assertTrue(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = true, partial = false, tab = 3, liveEarly = true))
+    }
+
+    @Test fun earlyLiveIsReadOnlyOnTheLiveTabOverTheSnapshotWithADatabase() {
+        assertTrue(HomeSnapshotLogic.liveEarlyWanted(partial = true, tab = 3, dbReady = true))
+        assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = true, tab = 3, dbReady = false))
+        assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = true, tab = 0, dbReady = true))
+        assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = false, tab = 3, dbReady = true))
+    }
 }

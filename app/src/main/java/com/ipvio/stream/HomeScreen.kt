@@ -117,6 +117,9 @@ private fun providerGroups(list: List<Item>): Map<String, List<Item>> =
  */
 private class LiveHomeIndex(val live: List<Item>, val index: GroupIndex<Item>)
 
+/** T-289: the live channels read from the database over the home snapshot, with their index and a lookup by id (built in the background). */
+private class LiveEarly(val idx: LiveHomeIndex, val byId: Map<String, Item>)
+
 private object LiveHomeCache {
     private val last = LastResults<LiveHomeIndex>(max = 1)
 
@@ -424,7 +427,18 @@ fun HomeScreen(
     // T-285b: also while the rows on screen were built from the empty list before the start-up load (kept by produceState until
     // the real rows are built). Before, the page showed only "Customize home" and the no-movies hint for about a second.
     // T-285c: on the other tabs also while the rows still come from the home snapshot
-    val computing = HomeSnapshotLogic.computing(listEmpty = all.isEmpty(), rowsEmpty = data.byId.isEmpty(), partial = data.partial, tab = tab)
+    // T-289: Live TV over the snapshot: the channels come from the playlist database at once (one query), not after the stored list.
+    // Null while they are read, when no database is readable, or when the heap is tight: Live TV then waits for the list as before.
+    val liveEarly by produceState<LiveEarly?>(null, data.partial, tab) {
+        if (!HomeSnapshotLogic.liveEarlyWanted(data.partial, tab, PlaylistStore.dbKey != null)) { value = null; return@produceState }
+        if (value != null) return@produceState
+        val t0 = SpeedLog.now()
+        value = withContext(BgWork.io) {
+            runCatching { PlaylistStore.earlyLive(ctx)?.let { l -> LiveEarly(LiveHomeCache.build(l, PlaylistStore.catOrder), l.associateBy { it.id }) } }.getOrNull()
+        }
+        value?.let { SpeedLog.since("U3a", "live channels read from the database", t0, it.idx.live.size, "channels") }
+    }
+    val computing = HomeSnapshotLogic.computing(listEmpty = all.isEmpty(), rowsEmpty = data.byId.isEmpty(), partial = data.partial, tab = tab, liveEarly = liveEarly != null)
     // T-286: U1, the first rows (from the snapshot or the whole list) are on screen; once per app process
     LaunchedEffect(computing, data.byId.isEmpty()) {
         if (!computing && data.byId.isNotEmpty()) SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
@@ -1053,7 +1067,14 @@ fun HomeScreen(
                         }
                     }
                 }
-                tab == 3 -> LiveTab(live, liveP, favLive, snapOpen, snapPlay)
+                tab == 3 -> {
+                    // T-289: over the snapshot the channels of the database; the same order as the stored list, so the hand-over keeps the position
+                    val early = liveEarly?.takeIf { data.partial }
+                    if (early != null) {
+                        val favEarly = Library.favs.mapNotNull { early.byId[it] }
+                        LiveTab(early.idx.live, early.idx.index.groups, favEarly, snapOpen, snapPlay)
+                    } else LiveTab(live, liveP, favLive, snapOpen, snapPlay)
+                }
                 tab == MenuLogic.ARCHIVE -> ArchivePage(live) { c, e, l -> ZapContext.list = l; ZapContext.key = null; AppNav.archiveShow = c.id to e; snapOpen(c) }
                 tab == MenuLogic.SPORT -> SportHub(live) { ch, l -> ZapContext.list = l; ZapContext.key = null; snapOpen(ch) }
                 // The selected row stays in the lower half (PivotSpec); rows above are hidden so that at the top

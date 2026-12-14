@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (17) - T-289 Live TV from the database over the home snapshot (branch claude/vesper-refactor)
+
+- Done in code, not device tested: on the Live TV tab over the home snapshot the channels are read once from the playlist database (`PlaylistStore.earlyLive` = `Catalog.live`, T-108d), grouped by the in-memory code and given to the unchanged `LiveTab`; no skeleton for that tab (`HomeSnapshotLogic.computing(..., liveEarly)`); the stored list replaces them with the same order. Fallback = the old skeleton when no database / tight heap. Register B-300, TESTING T126, Diagnostics line `U3a`. No change to `PlayerScreen.kt` or `LiveTab.kt`. Details and limits: `docs/tasks/T-289-live-tv-from-db.md`.
+- Checks: `HomeSnapshotLogicTest` 29/29 (kotlinc + JUnit); behaviour-check 882 markers, 0 missing; protected-check, english-check, ui-check clean. CI: see below.
+- Open: device test of B-300; measure U3 and `U3a` (time of the database read for 56,600 channels, unverified); focus on hand-over unverified; guide/Sports Hub arrive with the stored list.
+- Next free: T-292, B-301, TESTING T127.
+
 ## UPDATE 2026-12-14 (16) - T-291d text of the Auto genres page above 60,000 (branch claude/vesper-refactor)
 
 - Done in code, not device tested: for a database list above 60,000 movies and series the "Auto genres" page says "Detecting genres" and that genres come first for the newest titles and the user's titles (about 6,000), not "limit 60,000". One new German key, translated in all 15 columns (8 dictionary files). Register B-299, TESTING T125.

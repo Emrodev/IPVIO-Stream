@@ -85,8 +85,17 @@ object HomeSnapshotLogic {
      * The skeleton shows while the home rows are built ([StartupLogic.homeComputing]) and on the other tabs while the rows on
      * screen still come from the snapshot (they hold only part of the playlist).
      */
-    fun computing(listEmpty: Boolean, rowsEmpty: Boolean, partial: Boolean, tab: Int): Boolean =
-        StartupLogic.homeComputing(listEmpty, rowsEmpty) || (partial && tab != 0)
+    fun computing(listEmpty: Boolean, rowsEmpty: Boolean, partial: Boolean, tab: Int, liveEarly: Boolean = false): Boolean =
+        StartupLogic.homeComputing(listEmpty, rowsEmpty) || (partial && tab != 0 && !(tab == LIVE_TAB && liveEarly))
+
+    /** The Live TV tab of the menu (T-289). */
+    const val LIVE_TAB = 3
+
+    /**
+     * T-289: Live TV reads its channels from the playlist database (the same list the start would read) while only the home
+     * snapshot is there: only on the Live TV tab, only over the snapshot, only when the database is readable.
+     */
+    fun liveEarlyWanted(partial: Boolean, tab: Int, dbReady: Boolean): Boolean = partial && tab == LIVE_TAB && dbReady
 
     /** What the user chose on a snapshot row: it runs once the full list is there (by id; nothing when the title is gone). */
     enum class Action { OPEN, PLAY, RESUME }

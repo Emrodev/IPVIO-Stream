@@ -2865,6 +2865,14 @@ object PlaylistStore {
         Diag.note("Start: database readable before the stored list (home clicks, Show all)")
     }
 
+    /**
+     * T-289: every live channel in playlist order, read from the playlist database (one query, the same channels, order and
+     * addresses as the stored list, T-108d), for Live TV while only the home snapshot is on screen. Null when no database is
+     * readable, the language choice differs or the heap is too tight (the caller keeps waiting for the stored list). Background
+     * thread only.
+     */
+    fun earlyLive(c: Context): List<Item>? = catalog(c)?.live(shownHidden)?.items
+
     private fun leaveEarlyDb() {
         if (!dbEarly) return
         dbEarly = false
