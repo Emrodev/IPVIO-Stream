@@ -4,6 +4,7 @@
 - Key findings: no Room in the project (plain SQLite in `CatalogDb.kt`); runtime only in extended TMDB metadata; genre detection (`Classifier`) already is the playlist analysis; "Because you watched" already matches TMDB similar titles to playlist items.
 - Waiting for: maintainer decisions D1 to D6 (storage, key rule, default, menu when off, backup, start scope).
 - Checks: english-check only. Not run: Gradle, JVM tests, device.
+- 14 Dec: plan checked against `claude/vesper-refactor` (not yet in `dev`): database default (T-272) changes the pool source and the metadata coverage of large lists; plan section 2a. Model advice: Opus for the post-merge check, T-275c and T-275e to g; Sonnet for a, b, d, dictionaries, docs.
 - Next free: T-276, B-286, TESTING T106 (re-check origin branches before use).
 
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)

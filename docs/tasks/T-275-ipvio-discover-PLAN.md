@@ -28,6 +28,15 @@ A user with a TMDB key picks a mood, the time they have and movies, series or bo
 | Playback | Every play path ends in `start(item, title, item.url, pos)` in `MainActivity.kt`; the stream is the playlist `Item`. TMDB IDs never reach the player today | `MainActivity.kt:690` |
 | Setup | First start: add playlist (`AddPlaylistScreen.kt`) then content choice (`ContentChoiceScreen.kt`, T-109). No general onboarding screen | |
 
+### 2a. Check against `claude/vesper-refactor` (14 Dec 2026, head a0ef9fa2, not yet merged into `dev`)
+
+- Vesper does not touch `Meta.kt`, `Store.kt` (`Classifier`, `Library`, `History`), `Credits*.kt`, `HomeDb.kt`, `MenuLogic.kt`, `Sidebar.kt`, `SettingsHub.kt`, `Backup.kt`, `Profiles.kt`, `Lang.kt`, the setup screens or `docs/DESIGN.md`. Sections 4, 5 (score), 6 and 7 stay valid.
+- **Changed premise:** T-272 (ADR 0008) makes the database the default for every playlist (`CatalogModeLogic.useDatabase(everyPlaylist = true)`). A list that fits the memory budget keeps every title in the in-memory window (`holdsAll`); a larger list keeps only a window (newest titles plus everything the user refers to).
+- **Consequence 1 (pool):** the Discover pool must not read `PlaylistStore.channels`. It starts from the TMDB slim index (`MetaRepo`, keyed by `Item.mk`) and resolves each entry to a playlist item through `DbMatch.lookup()` (database) or `LibMatch` (memory), the way "Because you watched" does. Entries without a playlist item are dropped, so the "only titles in the playlist" rule holds in both modes.
+- **Consequence 2 (coverage):** `Classifier.restart` gets the in-memory list (`MainActivity.kt` `LaunchedOnList`). On a list larger than the memory budget the genre detection therefore covers only the window titles plus titles whose detail page was opened. Discover shows this coverage honestly. Running the genre detection over the whole database is **out of scope** (own task, touches the IPTV core, needs approval).
+- Touch points that Vesper changes and that T-275e/f use: `MainActivity.kt` (route, `start`), `HomeScreen.kt` (only read as the model). Re-read both on `dev` right before T-275e.
+- Vesper must be in `dev` before T-275c starts; T-275a and T-275b do not depend on it.
+
 ## 3. Conflicts with the wish, and what I recommend
 
 1. **"Use SQLite/Room."** Room is a new dependency and a new Gradle plugin (CLAUDE.md section 6, approval; `build.yml`/`release.yml` untouched but the build changes). The data is small: a few hundred signals and one cached result per profile. **Recommendation:** no Room. Keep the profile in a small per-profile SharedPreferences file (`ipvio_discover`, same pattern as every other user file, works with profiles and, if approved, with backup) and the cached candidate pool as a file under `filesDir`. If a real database is wanted later, use plain `SQLiteOpenHelper` like `CatalogDb.kt` (no new dependency). See decision D1.
@@ -69,7 +78,7 @@ A user with a TMDB key picks a mood, the time they have and movies, series or bo
 - **Explanation:** built from the strongest score part ("Because you liked similar action movies", "Fits your 90 minutes", "Highly rated thriller"). All texts through the dictionaries.
 - **Output:** `Item` IDs only. TMDB IDs are inputs for matching, never for playback.
 
-Data flow (all off the main thread, cancellable): slim index entries of the playlist titles → candidate pool per profile and playlist (built once, stored as a file, rebuilt only when the playlist signature or the metadata version changes) → scoring per request (in memory, `Dispatchers.Default`) → top 30 get the detail call if runtime is missing → five results. "More like this" uses `CreditsRepo.credits(...).similar` + `DbMatch`/`LibMatch`, the same path as "Because you watched".
+Data flow (all off the main thread, cancellable): slim index entries (`MetaRepo`) resolved to playlist items via `DbMatch.lookup()` / `LibMatch` (section 2a) → candidate pool per profile and playlist (built once, stored as a file, rebuilt only when the playlist signature or the metadata version changes) → scoring per request (in memory, `Dispatchers.Default`) → top 30 get the detail call if runtime is missing → five results. "More like this" uses `CreditsRepo.credits(...).similar` + `DbMatch`/`LibMatch`, the same path as "Because you watched".
 
 ## 6. Settings (one source, three places)
 
@@ -95,7 +104,7 @@ Places: (1) setup, a step after the content choice for new users only; (2) Setti
 |---|---|---|---|
 | T-275a | `DiscoverLogic.kt` (mood table, filters, score, diversity, explanation) + JVM tests | – | no |
 | T-275b | `DiscoverStore.kt` settings and profile (per profile), reset and clear, + `DiscoverPrefsLogic` tests | D1 | no |
-| T-275c | Candidate pool: read slim index, build and cache per playlist, runtime top-up, cancel; gate on the main switch | a, b | no |
+| T-275c | Candidate pool: read slim index, resolve to playlist items (database and memory mode, section 2a), build and cache per playlist, runtime top-up, cancel; gate on the main switch | a, b, Vesper in `dev` | no |
 | T-275d | Settings group "Discover" (toggles, reset, clear) + dictionary rows (15 languages) | b | yes |
 | T-275e | Menu area 13 "Discover" (`MenuLogic.COUNT` 14, hidden by default), screen shell, no-key and off states | d | yes |
 | T-275f | Picker and results screen, actions (Play, More like this, Not interested, My list, Next) | a, c, e | yes |
@@ -124,7 +133,7 @@ Order: a → b → c → d → e → f → g → h. Every visible step gets: Imp
 ## 10. Risks
 
 - **Performance on large lists:** the pool build reads up to 60,000 slim entries. Mitigation: build once per playlist signature on `BgWork.io`, store it, only score in memory; skip when the main switch is off.
-- **Thin metadata:** with the genre detection unfinished or above its 60,000 limit, Discover has few candidates. Shown honestly as coverage, not hidden.
+- **Thin metadata:** with the genre detection unfinished, above its 60,000 limit, or (database default, section 2a) limited to the window of a large list, Discover has few candidates. Shown honestly as coverage, not hidden.
 - **TMDB rate:** runtime top-up adds up to 30 detail calls per request, cached; "More like this" one call per title, cached.
 - **Menu ID 13:** a new area in `MenuLogic` touches stored menu orders (`parseOrder` handles it; covered by a test).
 - **Strings:** about 60 new UI texts in 15 languages; translations not checked by native speakers.
