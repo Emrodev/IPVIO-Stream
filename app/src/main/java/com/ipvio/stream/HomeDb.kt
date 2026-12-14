@@ -162,7 +162,7 @@ internal object DbCats {
         val adult = Parental.hideAdult
         val hidden = PlaylistStore.hiddenNow
         val cards = CatCounts.get(cat, kind)
-        if (cards == null) CatCounts.prefetch(c, 0L)
+        if (cards == null) CatCounts.prefetch(c, 0L, afterHome = false)
         return cat.categories(kind).mapNotNull { g ->
             val n = if (cards != null) cards[g.id] ?: 0 else cat.count(g, hidden)
             val probe = CatPlaceholder.of(kind, g.name)

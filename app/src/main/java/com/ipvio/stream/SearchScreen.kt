@@ -170,6 +170,7 @@ fun SearchScreen(
     val scope = rememberCoroutineScope()
     // Private categories (T-028) are not searchable; they stay reachable through their own category
     val all = PlaylistStore.channels.let { PrivateCats.visible(it) }
+    val openedAt = remember { SpeedLog.now() }   // T-286: U4 counts from the moment the search was opened
     // Build the index in the background; searches also run in the background and only after a short typing pause
     // With very large playlists memory can run out while the index is built: then free the image cache and try once more,
     // and if it still does not fit, the search stays empty instead of the app crashing.
@@ -258,6 +259,7 @@ fun SearchScreen(
                 Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l)
             }
                 .also { SpeedLog.since("S4", "search", t0, it.first.size + it.second.size + it.third.size, "hits") }   // T-108b, no search text
+                .also { if (it.first.isNotEmpty() || it.second.isNotEmpty() || it.third.isNotEmpty()) SpeedLog.milestone("U4", it.first.size + it.second.size + it.third.size, "hits", openedAt) }
         }
     }
     val searching = q.length >= 2 && found.first != q

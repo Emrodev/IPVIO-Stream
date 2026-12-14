@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (8) - T-286 timing lines U1 to U4, category counts after Home (branch claude/vesper-refactor)
+
+- Done in code, not device tested: Diagnostics lines U1 (first Home rows), U2 (detail page), U3 (Live TV channels), U4 (search hits), once per process; category counts start after Home's database lists (`CatCounts.homeDone`, upper wait 20 s; the categories page still starts them at once); line "Speed D1" for a slow screen read while a background read runs. Register B-294, TESTING T119. No second connection added: the queue question is unverified (reasons in `docs/tasks/T-286-start-timing-and-db-queue.md`).
+- Checks that ran: `SpeedMilestoneTest` 5/5 and `SpeedLogicTest` 4/4 (kotlinc + JUnit, not Gradle). CI result in the task file. Not run: device tests.
+- Open: gate G0 (the maintainer measures U1 to U4 and S1, reads the D1 lines), then T-287.
+- Next free: T-291, B-295, TESTING T120.
+
 ## UPDATE 2026-12-14 (7) - T-285 pull request #385 taken over, renumbered (branch claude/vesper-refactor)
 
 - Done in code, not device tested: merge commit of the PR head `1c7e8ce0` (home snapshot `pl_<key>.home`, `trending_v1.txt`, calm start, held click, skeleton rule) with conflict fixes in `HomeScreen.kt` and four docs, then a renumbering commit: T-275 to T-281 are T-285a to T-285g, B-281 to B-287 are B-287 to B-293, TESTING T99 to T105 are T112 to T118. Details, the `HomeScreen.kt` resolution and the read-through of `PlaylistStore.homeSnap`: `docs/tasks/T-285-port-home-snapshot.md`.

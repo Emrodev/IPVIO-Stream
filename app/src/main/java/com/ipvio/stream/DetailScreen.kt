@@ -95,6 +95,9 @@ fun DetailScreen(
     onRestoreOpen: (() -> Unit)? = null
 ) {
     val ctx = LocalContext.current
+    // T-286: U2, the detail page is drawn (once per app process); counted from the moment it was opened
+    val openedAt = remember { SpeedLog.now() }
+    LaunchedEffect(Unit) { if (!embedded) SpeedLog.milestone("U2", t0 = openedAt) }
     // Detail page of a movie or series, also when embedded in the category list: no focus centring, the page does not
     // jump while moving (see SmoothSpec). Embedded, the list above moves only as far as needed (issue #241, T-161)
     DisposableEffect(embedded) {

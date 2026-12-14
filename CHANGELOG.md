@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Start-up measurement (T-286, B-294): Settings > Diagnostics > Log gets timing lines for the first Home rows (U1), the first detail page (U2), the first Live TV channels (U3) and the first search hits (U4), once per app start, numbers only. The card counts of the categories page now start after Home's database lists are there (before: a fixed 8 s after the list), so they no longer run beside the Home rows; the numbers on the categories page do not change. A slow database read of a screen while the counts run is logged. Not device tested.
 - Start-up (T-285): the work of pull request #385 (home snapshot, stored trending titles, calm start, listed below as T-285a to T-285g) is taken into this line of work, renumbered, and combined with the background work of T-263 to T-283. Not device tested.
 - Docs (T-284): plan and draft decision (ADR 0009, Proposed) for a database-first start that makes the app usable within 2 s with very large playlists: Home snapshot of pull request #385 taken over, start timing lines, category counts after Home, Home clicks from the database, a small start window, Live TV and Search from the database (tasks T-285 to T-290, each with a handoff for its own session). No change in the app.
 - Search right after the start with a very large playlist (T-281, B-286, ANR fix): opening Search no longer waits for the search index that is built in the background; the results appear when it is ready. Not device tested.

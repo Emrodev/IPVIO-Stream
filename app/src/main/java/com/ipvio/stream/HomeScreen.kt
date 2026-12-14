@@ -419,6 +419,10 @@ fun HomeScreen(
     // the real rows are built). Before, the page showed only "Customize home" and the no-movies hint for about a second.
     // T-285c: on the other tabs also while the rows still come from the home snapshot
     val computing = HomeSnapshotLogic.computing(listEmpty = all.isEmpty(), rowsEmpty = data.byId.isEmpty(), partial = data.partial, tab = tab)
+    // T-286: U1, the first rows (from the snapshot or the whole list) are on screen; once per app process
+    LaunchedEffect(computing, data.byId.isEmpty()) {
+        if (!computing && data.byId.isNotEmpty()) SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
+    }
     val live = data.live
     val movies = data.movies
     val series = data.series
@@ -436,8 +440,13 @@ fun HomeScreen(
     // and outside the database mode, the lists of the in-memory data)
     val dbLists by produceState(HomeDb.cached(data), data) {
         if (PlaylistStore.dbKey == null || data.byId.isEmpty() || data.partial) { value = null; return@produceState }
-        if (HomeDb.cached(data) != null) return@produceState
-        value = withContext(BgWork.io) { runCatching { HomeDb.lists(data, trend, noAdult) { topRated(it) } }.getOrNull() } ?: value
+        if (HomeDb.cached(data) != null) { CatCounts.homeDone(); return@produceState }
+        // T-286: the category counts start after the lists below finished or failed
+        try {
+            value = withContext(BgWork.io) { runCatching { HomeDb.lists(data, trend, noAdult) { topRated(it) } }.getOrNull() } ?: value
+        } finally {
+            if (this.coroutineContext[kotlinx.coroutines.Job]?.isActive != false) CatCounts.homeDone()
+        }
     }
     val topM = dbLists?.topM ?: data.topM
     val topS = dbLists?.topS ?: data.topS

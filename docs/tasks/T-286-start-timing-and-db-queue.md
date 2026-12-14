@@ -33,13 +33,22 @@ A second connection costs memory (SQLite page cache) on 1 GB devices; measure th
 
 Task file, CHANGELOG, register, TESTING, WORK_STATE. After this task the orchestrating session asks the maintainer for gate G0 (measurement).
 
+## Changes (14 Dec 2026)
+
+- `SpeedLogic.kt`: `MILESTONES`, `milestoneLine`, `slowRead`, `slowReadLine` (pure). `SpeedLog.milestone(point, count, unit, t0)`: once per process, written after the next frame (as S1). U1 counts from the process start (`HomeScreen.kt`, first rows not computing; the unit says "titles (snapshot)" when they come from the home snapshot). U2 (`DetailScreen.kt`, not embedded), U3 (`LiveTab.kt`) and U4 (`SearchScreen.kt`, first non-empty hits) count from the moment their screen was opened, because the bench knows the time of its key press.
+- Counts: `CatCounts.prefetch(c, delayMs, afterHome)`. After the 8 s delay it waits for `CatCounts.homeDone()` (called by Home's `produceState` when `HomeDb.lists` returned, failed or was cached) for at most 20 s, and logs "started after Home" or "started without Home" with the wait. `DbCats.shown` (the categories page) passes `afterHome = false`, which starts the counts at once and also ends a wait that is running. `clear()` makes a new signal for the next list. Nothing that is counted changed.
+- Queue question (step 3): the code shows one read-only `SQLiteDatabase` without WAL per catalog (`Catalog.openFile`, `OPEN_READONLY`). From memory of the Android framework source (`SQLiteConnectionPool` allows one connection without WAL; `SQLiteSession.executeForCursorWindow` takes and releases the connection for each window fill, not for the whole cursor): a read of a screen waits at most for one window fill of a long read, not for all of `cardCounts`, but both compete for the one connection, the CPU and the disk. **Unverified in this session** (no Android source here, no device). Therefore no second connection and no blocks were added (the risk, memory on 1 GB devices, is not justified before the measurement). The new Diagnostics line "Speed D1" (a screen's read over 200 ms while `cardCounts` or `storedOrder` runs, at most 20 lines) shows on the device whether this is a problem. The wait for the connection is part of the measured time; it cannot be told apart from the query time.
+- "While no foreground read is running" (step 2) is not implemented as a gate: the counts already wait for `Calm.await()` (remote not in use) and for Home; a gate on reads of the screens would need a counter in every read path. Left to the measurement.
+
 ## Test results
 
-Not started.
+- JVM: `SpeedMilestoneTest` 5/5 and the existing `SpeedLogicTest` 4/4 (kotlinc 2.0.21, JUnit 4.13.2). Not Gradle.
+- CI: see below.
+- Not run: device tests.
 
 ## Status
 
-Planned. Depends on T-285.
+Implemented, CI result below, not device tested. Next: gate G0 (maintainer's measurement), then T-287.
 
 ## Handoff (paste into a new session: Sonnet, effort medium)
 

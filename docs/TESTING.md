@@ -146,6 +146,7 @@ Automatic checks:
 | T116 | Stored trending list (file format, 7-day limit, 6 h refresh, damaged files) and which big-picture titles are kept when the candidates change (T-285e) | exists (`TrendingLogicTest`), 8/8 with Gradle |
 | T117 | First big-picture titles picked from memory while the home rows are composed: order, limit, none without pictures, kept when the full list arrives (T-285f) | exists (`TrendingLogicTest`), 3 tests, 11/11 with Gradle |
 | T118 | Keys that end the start-up phase (D-pad, OK, Back count; volume, media, colour keys do not) and the cached rows' wait limit for the cover index (T-285g) | exists (`StartKeysLogicTest`, `HomeSnapshotLogicTest`) |
+| T119 | Start timing lines U1 to U4 and the slow-read line (T-286): `SpeedMilestoneTest` (5: text of the four lines, unknown point, negative time, slow-read rule, line text). Device steps: B-294 | JVM test run 5/5 with kotlinc 2.0.21; `SpeedLog`, `Catalog`, `CatCounts` wiring not run here |
 
 Manual checks on a device or Fire TV, for each release:
 

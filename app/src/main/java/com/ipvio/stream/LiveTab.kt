@@ -116,6 +116,9 @@ private fun FocusedNowPanel(focused: State<Item?>, fallback: Item?, compact: Boo
 @Composable
 fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: List<Item>, onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit = onOpen) {
     val ctx = LocalContext.current
+    // T-286: U3, the first channels are drawn (once per app process); counted from the moment the tab was opened
+    val openedAt = remember { SpeedLog.now() }
+    LaunchedEffect(liveAll.isNotEmpty()) { if (liveAll.isNotEmpty()) SpeedLog.milestone("U3", liveAll.size, "channels", openedAt) }
     // Several playlists: switch source with one press (All → Playlist 1 → Playlist 2 → …)
     val srcNames = PlaylistStore.sourceNames
     var plOpen by remember { mutableStateOf(false) }
