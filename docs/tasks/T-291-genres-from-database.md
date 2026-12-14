@@ -82,10 +82,20 @@ Automatic genres and the genre rows work for lists with more than 60,000 movies 
 - Not done (other subtasks): genre groups from the database, `genresOk`, texts.
 - Tests: `ClassifierLogicTest` 13/13 (7 new) with kotlinc 2.0.21 and JUnit 4.13.2. CI: `build.yml` run 49400259701 on `6fb6238c` green.
 
+## T-291c done (14 Dec 2026)
+
+- `HomeDbLogic.genresFromDatabase(dbTotal, max)` (true only for a database list above `Classifier.MAX_TITLES`) and `HomeDbLogic.genreGroups` (the Top lists' steps `rows`, then `GenreLogic.groupsOfDetected`: titles without a genre left out, no "Sonstige"). `HomeDb.lists` gets the parameter `genres` and reads the groups from the same `MetaRepo.knownKeys()` -> `Catalog.byMks` -> `shownFilter` result as the Top lists (one database read for both), so the genre groups are built in the background step `dbLists` of `HomeScreen`. `HomeDb.genres(kind, noAdult)` gives the groups for the categories page when the Home lists are not at hand.
+- `buildHome`: `genresDb` (new `HomeData.genresDb`) is set for that case and `genresOk` is true for it; the in-memory `ipvioGroups` is not run over the small window for it. Home rows (`mg` / `sg`, the first three) and the Movies / Series tab rows take the database groups when `dbLists` holds non-empty ones, else the provider rows as before. `catReqOf` (categories page "Auto genres") uses the cached Home lists or `HomeDb.genres`. A genre list page is `BrowseReq(group, titles, ...)` without `db`, as before: the group's titles as a list.
+- Lists up to 60,000 are unchanged (same code path; `genresDb` false). No storage change, no new file or key, no new dependency, no UI text, no composition work that depends on the list size (the work is in the `produceState` background step and in the suspend function of the categories click).
+- **Text of the page (for T-291d, not changed):** `AutoGenresOff` (`CategoriesScreen.kt`) is shown when no genre group exists. For a list above 60,000 it still says "the limit for automatic genres is 60,000" (and counts only the titles in memory); that is wrong for these lists. The key text and its translations stay for T-291d.
+- Known limits: the groups hold every detected title, not only the 6,000 of the target (the metadata index may also hold titles of earlier detections); the movie rule is the database rule (`merge_key`, T-243), the same as the Top lists; a title without metadata is not in any group until its turn.
+- Tests: `HomeDbLogicTest` 3 new (limit rule; database groups equal the memory groups of the detected titles for movies and series, adult filter on and off, 8 generated lists, group order included; empty without detected titles), run 3/3 with kotlinc 2.0.21 and JUnit 4.13.2 against a scratch `Item` stub. Not run: the `HomeDb` / `HomeScreen` wiring (CI compiles it).
+- Measurement for the Fire TV session (G1): the Diagnostics line "Home (database): Top lists from ..." (time of the combined read; compare with the time before this change), time from Home to the first genre row, the heap after the genre rows.
+
 ## Test results
 
-Plan and T-291a, T-291b see above; plan only: no code, no test, no CI run.
+Plan and T-291a, T-291b see above; T-291c: JVM tests as listed there; CI result below when known.
 
 ## Status
 
-T-291a done. T-291b done in code (CI green, not device tested). T-291c and T-291d planned.
+T-291a done. T-291b done in code (CI green, not device tested). T-291c done in code (not device tested; CI see below). T-291d planned.

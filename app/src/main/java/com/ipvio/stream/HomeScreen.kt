@@ -145,7 +145,9 @@ private class HomeData(
     /** Movies/series for the home rows: without adult titles when Parental control > "never on the home pages" is on. */
     val rowMovies: List<Item> = movies, val rowSeries: List<Item> = series,
     /** T-285c: built from the home snapshot (part of the playlist) while the full list is not there yet. */
-    val partial: Boolean = false
+    val partial: Boolean = false,
+    /** T-291c: the genres of this list come from the database (more than 60,000 movies and series), not from [movies] / [series]. */
+    val genresDb: Boolean = false
 )
 
 private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null, liveCached: Boolean = true, partial: Boolean = false): HomeData {
@@ -162,9 +164,11 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     // Show the same movie in several versions (HD, 4K, …) only once; the version is chosen on the detail page (source)
     val moviesAll = PlaylistLogic.firstPerKey(movies0) { titleKey(it) + "|" + it.lang }
     // T-108 (E19): database mode: automatic genres only when the whole playlist would allow them ([dbTotal]), not the window
-    val genresOk = MetaRepo.enabled() && Classifier.supported(moviesAll.size + series0.size) &&
-        HomeDbLogic.genresAllowed(moviesAll.size + series0.size, dbTotal, Classifier.MAX_TITLES)
-    val ipvio = ipvioWanted && genresOk
+    // T-291c: above 60,000 titles the genres are built from the database (HomeDb.lists / HomeDb.genres), for the detected titles
+    val genresDb = MetaRepo.enabled() && HomeDbLogic.genresFromDatabase(dbTotal, Classifier.MAX_TITLES)
+    val genresOk = genresDb || (MetaRepo.enabled() && Classifier.supported(moviesAll.size + series0.size) &&
+        HomeDbLogic.genresAllowed(moviesAll.size + series0.size, dbTotal, Classifier.MAX_TITLES))
+    val ipvio = ipvioWanted && genresOk && !genresDb
     // Provider categories keep everything; private categories (T-028) are left out of "All", genres, rows and Top lists
     // T-099: inside a category the same title in several languages is shown once (categories of one language stay as they are)
     // T-243 (issue #220): a provider category lists every title it holds, once per title and language. Before, the rule ran over
@@ -189,7 +193,7 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     return HomeData(
         live, movies, series, liveIdx.index.groups, movieP, seriesP,
         if (ipvio) ipvioGroups(rm) else rowMP, if (ipvio) ipvioGroups(rs) else rowSP,
-        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs, partial
+        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs, partial, genresDb
     )
 }
 
@@ -207,7 +211,13 @@ private fun snapshotTitle(id: String): Item? {
 private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
     val vodBase = if (tab == 1) data.movies else data.series
     // T-287: over the home snapshot (a part of the playlist) neither the genres nor the imported lists are built: they would show only those titles
-    val g = if (data.genresOk && !data.partial) withContext(Dispatchers.Default) { ipvioGroups(vodBase) } else emptyMap()
+    val g: Map<String, List<Item>> = if (!data.genresOk || data.partial) emptyMap()
+    else if (data.genresDb) {
+        // T-291c: above 60,000 titles: the lists of the Home data when they hold the genres, else read now (titles without a genre are left out)
+        val kind0 = if (tab == 1) Kind.MOVIE else Kind.SERIES
+        val cached = HomeDb.cached(data)?.let { if (tab == 1) it.genM else it.genS }
+        cached ?: withContext(BgWork.io) { runCatching { HomeDb.genres(kind0, Parental.adultOffHome) }.getOrNull() } ?: emptyMap()
+    } else withContext(Dispatchers.Default) { ipvioGroups(vodBase) }
     // Own imported lists (Letterboxd, Trakt, MyAnimeList) come first, next to the genres
     val kind = if (tab == 1) Kind.MOVIE else Kind.SERIES
     val imported = if (data.partial) emptyMap() else ImportedLists.groups(ctx, kind, data.byId)
@@ -274,7 +284,7 @@ private fun keepLiveLists(d: HomeData, prev: HomeData?): HomeData {
     val liveP = if (d.liveP === prev.liveP) prev.liveP else if (d.liveP.size == prev.liveP.size && d.liveP.keys.zip(prev.liveP.keys).all { (a, b) -> a == b } &&
         d.liveP.all { (k, l) -> sameItems(l, prev.liveP[k]) }) prev.liveP else d.liveP
     if (live === d.live && liveP === d.liveP) return d
-    return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId, d.trendItems, d.genresOk, d.rowMovies, d.rowSeries, d.partial)
+    return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId, d.trendItems, d.genresOk, d.rowMovies, d.rowSeries, d.partial, d.genresDb)
 }
 
 private fun sameItems(a: List<Item>, b: List<Item>?): Boolean {
@@ -430,8 +440,8 @@ fun HomeScreen(
     CatOrder.init(ctx)
     val catVer = CatOrder.version
     val ignVer = IgnoredGroups.version
-    val movieG = remember(data.movieG, data.movieP, catVer, ignVer) { orderedGroups(data.movieG, data.movieP, CatOrder.MOVIE, Kind.MOVIE) }
-    val seriesG = remember(data.seriesG, data.seriesP, catVer, ignVer) { orderedGroups(data.seriesG, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
+    // T-291c: the genre rows of a list above 60,000 titles are the database genres below (until they are read, or while no title
+    // has a genre yet, the provider rows of the window as before); defined after dbLists
     // T-108 (E19): database mode: Top lists and trending row over the whole database (read in the background; until then,
     // and outside the database mode, the lists of the in-memory data)
     val dbLists by produceState(HomeDb.cached(data), data) {
@@ -439,11 +449,15 @@ fun HomeScreen(
         if (HomeDb.cached(data) != null) { CatCounts.homeDone(); return@produceState }
         // T-286: the category counts start after the lists below finished or failed
         try {
-            value = withContext(BgWork.io) { runCatching { HomeDb.lists(data, trend, noAdult) { topRated(it) } }.getOrNull() } ?: value
+            value = withContext(BgWork.io) { runCatching { HomeDb.lists(data, trend, noAdult, genres = data.genresDb && wantIpvio) { topRated(it) } }.getOrNull() } ?: value
         } finally {
             if (this.coroutineContext[kotlinx.coroutines.Job]?.isActive != false) CatCounts.homeDone()
         }
     }
+    val genM = dbLists?.genM?.takeIf { it.isNotEmpty() } ?: data.movieG
+    val genS = dbLists?.genS?.takeIf { it.isNotEmpty() } ?: data.seriesG
+    val movieG = remember(genM, data.movieP, catVer, ignVer) { orderedGroups(genM, data.movieP, CatOrder.MOVIE, Kind.MOVIE) }
+    val seriesG = remember(genS, data.seriesP, catVer, ignVer) { orderedGroups(genS, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
     val topM = dbLists?.topM ?: data.topM
     val topS = dbLists?.topS ?: data.topS
     val byId = data.byId
