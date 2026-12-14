@@ -1,3 +1,9 @@
+## UPDATE 2026-12-14 (13) - T-291a genre grouping in GenreLogic (branch claude/vesper-refactor)
+
+- Done: `GenreLogic.kt` (`groups`, `groupsOfDetected`), `ipvioGroups` calls it, `GenreLogicTest` 6/6 (kotlinc + JUnit, includes the memory-equals-database test). No visible change. Maintainer's answers recorded in `docs/tasks/T-291-genres-from-database.md`.
+- Open: T-291b to T-291d after gate G1 (maintainer's go).
+- Next free: T-292, B-297, TESTING T123.
+
 ## UPDATE 2026-12-14 (12) - T-291 plan: automatic genres for lists above 60,000 (branch claude/vesper-refactor)
 
 - Plan only, no code change: the genres are not in the playlist database but come from TMDB metadata per title, so reading them "from the database" means reusing `MetaRepo.knownKeys` + `Catalog.byMks` (as the Top lists do) and a bounded detection target above 60,000; shared pure `GenreLogic` with an equality test; subtasks T-291a to T-291d; no storage change planned. Four decisions for the maintainer in `docs/tasks/T-291-genres-from-database.md`.

@@ -95,23 +95,8 @@ private const val SORT_NEW = 0
 private const val SORT_RATING = 2
 private const val SORT_PLAYLIST = 8
 
-private fun ipvioGroups(list: List<Item>): Map<String, List<Item>> {
-    val map = LinkedHashMap<String, ArrayList<Item>>()
-    for (item in list) {
-        val m = MetaRepo.cached(item)
-        val cats = if (m != null) Genres.categoriesOf(m) else emptyList()
-        if (cats.isEmpty()) map.getOrPut("Sonstige") { ArrayList() }.add(item)
-        else for (c in cats) map.getOrPut(c) { ArrayList() }.add(item)
-    }
-    val prio = listOf("Anime", "Animation")
-    val sorted = map.entries.sortedWith(
-        compareBy<Map.Entry<String, ArrayList<Item>>>(
-            { if (it.key in prio) prio.indexOf(it.key) else if (it.key == "Sonstige") 1000 else 10 },
-            { -it.value.size }
-        )
-    )
-    return sorted.associate { it.key to it.value }
-}
+private fun ipvioGroups(list: List<Item>): Map<String, List<Item>> =
+    GenreLogic.groups(list) { item -> MetaRepo.cached(item)?.let { Genres.categoriesOf(it) } ?: emptyList() }   // T-291a: same rule, in GenreLogic
 
 /** T-099: each category with one entry per title across languages (same map when nothing changes). */
 private fun mergeGroups(g: Map<String, List<Item>>, merge: (List<Item>) -> List<Item> = { LangVersions.merge(it) }): Map<String, List<Item>> {

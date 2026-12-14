@@ -149,6 +149,7 @@ Automatic checks:
 | T119 | Start timing lines U1 to U4 and the slow-read line (T-286): `SpeedMilestoneTest` (5: text of the four lines, unknown point, negative time, slow-read rule, line text). Device steps: B-294 | JVM test run 5/5 with kotlinc 2.0.21; `SpeedLog`, `Catalog`, `CatCounts` wiring not run here |
 | T120 | Home clicks over the snapshot (T-287): `HomeSnapshotLogicTest` (7 new: route of a click with and without the full list and the database, lookup outcome, "Show all" only from the database, categories need the database). Device steps: B-295 | JVM test run 25/25 with kotlinc 2.0.21; `HomeScreen`, `PlaylistStore`, `DetailScreen` wiring not run here |
 | T121 | Small start window above 60,000 movies and series (T-288): `CatalogModeLogicTest` (limit, budgets of a whole, a small and a not-fitting list, `startVodLimit`, `shrinkStored`, `growStored`, Diagnostics lines, live channels and user references stay in the window). Device steps: B-296 | pure rules run with kotlinc 2.0.21 against a stub (8 tests); the `Window` test, `PlaylistStore` wiring and the background write not run here |
+| T122 | Automatic genre grouping (T-291a): `GenreLogicTest` (6: genres and "Sonstige", order Anime, Animation, size, other last; list order kept; the memory path equals the database path for a generated list of 2,000 detected titles; undetected titles left out; empty list) | JVM test run 6/6 with kotlinc 2.0.21; the `HomeScreen` call compiled by CI only |
 
 Manual checks on a device or Fire TV, for each release:
 

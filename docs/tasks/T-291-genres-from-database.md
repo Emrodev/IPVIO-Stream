@@ -63,10 +63,20 @@ Automatic genres and the genre rows work for lists with more than 60,000 movies 
 3. **UI text** of the explanation page and its translations (T-291d).
 4. Go for T-291a now (no visible change), the others after the Fire TV measurement of the genre pass (G1).
 
+## Maintainer's answers (14 Dec 2026: "recommended, all")
+
+1. Above 60,000: the newest titles only, bounded by `GENRE_TARGET` (proposal 6,000). 2. "Sonstige" is left out above 60,000. 3. The new text of the explanation page and its translations: as proposed in T-291d. 4. T-291a now; T-291b to T-291d after the Fire TV measurement of the genre pass (G1).
+
+## T-291a done (14 Dec 2026)
+
+- New `GenreLogic.kt` (pure, generic over the title type): `groups` is the rule `ipvioGroups` had (Anime, Animation first, then by size, "Sonstige" last), `groupsOfDetected` is the same without undetected titles (for T-291c). `ipvioGroups` in `HomeScreen.kt` now calls `GenreLogic.groups`; its result is unchanged, so no visible change and no register entry (B-261/B-262-style genre entries are untouched; the markers still exist).
+- `GenreLogicTest` 6/6 with kotlinc 2.0.21 and JUnit 4.13.2: groups, order, list order kept, the equality test (2,000 generated titles: memory path equals the database path of complete groups of the detected titles, also the key order), undetected titles left out, empty list. The `HomeScreen` call is compiled by CI.
+- Next: T-291b (needs the maintainer's go and the G1 measurement).
+
 ## Test results
 
 Plan only: no code, no test, no CI run.
 
 ## Status
 
-Planned: plan written (above), waiting for the maintainer's decisions 1 to 4. No code.
+T-291a done (pure logic and test, no visible change). T-291b to T-291d planned, after gate G1.
