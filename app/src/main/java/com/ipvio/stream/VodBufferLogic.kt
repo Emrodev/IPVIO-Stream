@@ -35,6 +35,13 @@ object VodBufferLogic {
         return if (maxBufferUs > 0) minOf(want, maxBufferUs) else want
     }
 
+    /**
+     * R-01: whether the stream of period [currentUid] has started playing already. [startedUid] is the period id that was
+     * recorded when playback first started (null = none yet). A new stream has a new period id, so its first start keeps the
+     * short start threshold even when the player was not idle and the load control saw no `onPrepared`.
+     */
+    fun startedFor(startedUid: Any?, currentUid: Any?): Boolean = startedUid != null && startedUid == currentUid
+
     /** Byte budget for the reserve: the buffer's own byte limit ([BufferLogic.byteLimit]), [UNLIMITED_BYTE_CAP] if it has none. */
     fun byteCap(byteLimit: Int): Long = if (byteLimit > 0) byteLimit.toLong() else UNLIMITED_BYTE_CAP
 

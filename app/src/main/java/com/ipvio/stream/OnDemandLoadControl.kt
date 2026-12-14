@@ -34,8 +34,12 @@ class OnDemandLoadControl(
     /** Written by the main thread, read by the playback thread. */
     @Volatile private var onDemand = false
 
-    /** True once the current stream has started playing; cleared by every prepare. */
-    @Volatile private var started = false
+    /**
+     * Period id of the stream that has started playing, null until the first start. R-01: `onPrepared` is not called when a
+     * new stream is opened on a player that is not idle (Media3 `ExoPlayerImpl.prepare` returns early), so "started" is
+     * decided per media period, see [VodBufferLogic.startedFor].
+     */
+    @Volatile private var startedUid: Any? = null
 
     /** Movie, episode or catch-up show (true) or live channel (false). Set before the stream is opened. */
     fun setOnDemand(on: Boolean) {
@@ -43,7 +47,7 @@ class OnDemandLoadControl(
     }
 
     override fun onPrepared(playerId: PlayerId) {
-        started = false
+        startedUid = null
         delegate.onPrepared(playerId)
     }
 
@@ -68,6 +72,8 @@ class OnDemandLoadControl(
         delegate.shouldContinuePreloading(playerId, timeline, mediaPeriodId, bufferedDurationUs)
 
     override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
+        val uid = parameters.mediaPeriodId.periodUid
+        val started = VodBufferLogic.startedFor(startedUid, uid)
         val reserve = VodBufferLogic.reserveUs(onDemand, started, parameters.playWhenReady, parameters.rebuffering, maxBufferUs)
         val allocated = if (reserve > 0L) delegate.getAllocator(parameters.playerId).totalBytesAllocated.toLong() else 0L
         val go = if (VodBufferLogic.reserveMet(reserve, parameters.bufferedDurationUs, parameters.playbackSpeed, allocated, VodBufferLogic.byteCap(byteLimit))) {
@@ -83,7 +89,7 @@ class OnDemandLoadControl(
                 )
             )
         }
-        if (go) started = true
+        if (go) startedUid = uid
         return go
     }
 }

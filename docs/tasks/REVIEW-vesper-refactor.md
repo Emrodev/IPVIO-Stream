@@ -21,6 +21,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-01 – bug – On-demand reserve also applies to the first start of the next stream
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/OnDemandLoadControl.kt:38`, `:41-48`, `:86`; `app/src/main/java/com/ipvio/stream/PlayerStream.kt:10-11`; `app/src/main/java/com/ipvio/stream/PlayerScreen.kt:920`
 - What is wrong: `started` is cleared only in `onPrepared`. Media3 calls `LoadControl.onPrepared` only from `prepareInternal`, and `ExoPlayerImpl.prepare()` returns at once unless the player is `STATE_IDLE` (Media3 1.11.1, `ExoPlayerImpl.java:588-592`). `openStream` does `setMediaItem` + `prepare()` on a player that is READY or ENDED, so `onPrepared` is not called and `started` stays `true` from the previous stream.
 - Scenario: next episode, a movie after a movie, live channel then catch-up show, source switch of a movie (`switchSource`), quality change of a movie. The first start of the new stream waits for the 5 s seek reserve (`VodBufferLogic.AFTER_SEEK_US`) instead of the 1 to 1.5 s start threshold. The task file promises "the first start of a stream keeps the short start threshold".

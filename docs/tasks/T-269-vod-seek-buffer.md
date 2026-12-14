@@ -34,3 +34,7 @@ Longer start after seek; stalls if the cap is wrong.
 
 ## Device test steps (Fire TV / Android TV)
 See B-274 in `docs/BEHAVIOUR-REGISTER.md`: seek a movie and watch for stalls afterwards; pause, seek, stay paused; start time of a movie; live zapping; a seek in a catch-up show; 4K remux on a 1 GB stick; playback speed 2x.
+
+## Review fix R-01 (review of 14 Dec 2026)
+
+- Fixed: `OnDemandLoadControl` kept `started` from the previous stream because Media3 calls `onPrepared` only for an idle player. It now remembers the period id of the started stream (`VodBufferLogic.startedFor`), so a new stream is "not started" again. `VodBufferLogicTest` 15/15 (kotlinc 2.0.21). `OnDemandLoadControl.kt` compiled only by CI. Device steps: B-274 step 5a.

@@ -81,4 +81,19 @@ class VodBufferLogicTest {
         assertFalse(VodBufferLogic.reserveMet(5_000_000L, 1_000_000L, 1f, cap - 1, cap))
         assertTrue(VodBufferLogic.reserveMet(5_000_000L, 1_000_000L, 1f, cap, cap))
     }
+
+    @Test fun startedFor_newPeriodIsNotStarted() {
+        val first = Any()
+        assertFalse(VodBufferLogic.startedFor(null, first))
+        assertTrue(VodBufferLogic.startedFor(first, first))
+        // next episode on a player that was not idle: another period id, first start keeps the short threshold
+        assertFalse(VodBufferLogic.startedFor(first, Any()))
+        assertEquals(0L, VodBufferLogic.reserveUs(true, VodBufferLogic.startedFor(first, Any()), true, false, 20_000_000L))
+        assertEquals(5_000_000L, VodBufferLogic.reserveUs(true, VodBufferLogic.startedFor(first, first), true, false, 20_000_000L))
+    }
+
+    @Test fun startedFor_equalIdsCount() {
+        assertTrue(VodBufferLogic.startedFor("p1", "p1"))
+        assertFalse(VodBufferLogic.startedFor("p1", null))
+    }
 }
