@@ -37,8 +37,53 @@ object CatalogModeLogic {
      * Database mode for this load? [allowed] = the switch ([CatalogSwitch.dbMode]), [forced] = test build, [estimate] =
      * bytes the shown languages need in memory ([LoadLogic.estimate]), [budget] = [LoadLogic.budget].
      */
-    fun useDatabase(allowed: Boolean, forced: Boolean, estimate: Long, budget: Long): Boolean =
-        allowed && (forced || estimate > budget)
+    fun useDatabase(allowed: Boolean, forced: Boolean, estimate: Long, budget: Long, everyPlaylist: Boolean = false): Boolean =
+        allowed && (forced || everyPlaylist || estimate > budget)
+
+    /**
+     * T-272 (ADR 0008): the window budget factor of a list that fits memory ([holdsAll]). Each kind's cap is
+     * `budget * factor * [WINDOW_SHARE] * share`, so the factor 5 gives every kind at least the whole [LoadLogic.budget]
+     * (the smaller share is [MOVIE_SHARE]'s rest, 0.4): nothing of such a list is left out of the window.
+     */
+    const val WHOLE_FACTOR = 5L
+
+    /** Heap bytes per byte of list text, rounded up, to judge a list whose language sizes are unknown (TITLE_BYTES / about 330 B of text). */
+    const val RAW_TO_HEAP = 3L
+
+    /**
+     * T-272 (P2): does the list fit the memory budget, so the window may hold every title (no title only in the database, the
+     * same screens and memory as the memory mode)? [estimate] = [LoadLogic.estimate] of the shown languages, or below 0 when
+     * unknown; then [rawBytes] (size of the list text, a stored `.m3u.gz` counted 12 times) is judged with [RAW_TO_HEAP].
+     */
+    fun holdsAll(estimate: Long, rawBytes: Long, budget: Long): Boolean = when {
+        budget <= 0L -> false
+        estimate >= 0L -> estimate <= budget
+        else -> rawBytes in 0..(budget / RAW_TO_HEAP)
+    }
+
+    /** T-272 (P2): the window budget of a database-mode load: the whole list when it fits ([holdsAll]), else [windowBudget]'s. */
+    fun windowBudgetFor(holdsAll: Boolean, budget: Long, maxHeap: Long): Long =
+        if (holdsAll) budget * WHOLE_FACTOR else windowBudget(budget, maxHeap)
+
+    /**
+     * T-272 (P1): the writer or the free-storage check stopped a database-mode load. A playlist that fits memory ([estimate] at
+     * most [budget], unknown = 0) goes back to the memory path (the old files are still there); one that does not fit keeps
+     * the "not enough free storage" message. The test build ([forced]) always falls back, as before.
+     */
+    fun lowStorageFallsBack(forced: Boolean, everyPlaylist: Boolean, estimate: Long, budget: Long): Boolean =
+        forced || (everyPlaylist && estimate <= budget)
+
+    /**
+     * T-272 (P3): after the stored list of a playlist in the memory mode was shown, build its database once from the stored
+     * whole list (no download). [everyPlaylist] = the database is the default, [forced] = the test build (it builds before the
+     * start instead, [start]), [marker] = the mode marker of the playlist (0 = memory mode), [gz] = the stored whole list
+     * exists, [storage] = [enoughStorage], [tried] = tried in this run already, [shownAlone] = one playlist, no sublist.
+     */
+    fun migrate(everyPlaylist: Boolean, forced: Boolean, marker: Long, gz: Boolean, storage: Boolean, tried: Boolean, shownAlone: Boolean): Boolean =
+        everyPlaylist && !forced && marker == 0L && gz && storage && !tried && shownAlone
+
+    /** T-272 (P3): Diagnostics line for a migration step (numbers only). */
+    fun migrateLine(step: String, ms: Long, titles: Int): String = "Database mode: migration $step ($titles titles, $ms ms)"
 
     /**
      * The free storage a database-mode load needs before it starts, plus a fixed reserve ([CatalogLogic.MIN_FREE_BYTES]).

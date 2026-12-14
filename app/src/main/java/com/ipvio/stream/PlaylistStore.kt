@@ -489,7 +489,13 @@ object PlaylistStore {
     fun budget(): Long = LoadLogic.budget(Runtime.getRuntime().maxMemory())
 
     /** T-132 (option B): budget of the database-mode window; small heaps keep room for the TV guide. */
-    private fun windowBudget(): Long = CatalogModeLogic.windowBudget(budget(), Runtime.getRuntime().maxMemory())
+    private fun windowBudget(): Long = windowBudgetFor(langBytes, shownHidden)
+
+    /** T-272 (P2): [windowBudget] for a list with these language sizes and choice: the whole list when it fits memory. */
+    private fun windowBudgetFor(bytes: Map<String, Long>, hidden: Set<String>): Long {
+        val est = if (bytes.isEmpty()) -1L else LoadLogic.estimate(bytes, hidden)
+        return CatalogModeLogic.windowBudgetFor(CatalogModeLogic.holdsAll(est, Long.MAX_VALUE, budget()), budget(), Runtime.getRuntime().maxMemory())
+    }
 
     /** Does this language selection fit in memory? (Estimate from the last parse; unknown = yes.) */
     fun fits(hidden: Set<String>): Boolean = LoadLogic.fits(langBytes, hidden, budget())
@@ -1704,7 +1710,11 @@ object PlaylistStore {
         // F51: at a cold start (the database is built from the stored whole list) the sizes come from the stored list's header
         val knownBytes = if (primaryUrl == url) langBytes else storedBytes.orEmpty()
         val stillTooBig = CatalogModeLogic.stillTooBig(dbMarker(c, url), knownBytes, hidden, budget)
-        var useDb = dbAllowed && (dbNow || CatalogSwitch.forced || stillTooBig)
+        // T-272 (ADR 0008): the database is the default for every playlist ([CatalogSwitch.everyPlaylist]); the memory budget decides
+        // only what the window keeps. Unknown sizes (a new playlist) = -1.
+        val knownEstimate = if (knownBytes.isEmpty()) -1L else LoadLogic.estimate(knownBytes, hidden)
+        var useDb = dbAllowed && (dbNow || stillTooBig ||
+            CatalogModeLogic.useDatabase(CatalogSwitch.dbMode, CatalogSwitch.forced, knownEstimate.coerceAtLeast(0L), budget, CatalogSwitch.everyPlaylist))
         lastBuildDb = useDb
         // F49: a language question the user asked for is asked in the database mode too
         if (CatalogModeLogic.askFirst(useDb, wantAsk, unchosen)) {
@@ -1745,7 +1755,9 @@ object PlaylistStore {
             if (!CatalogModeLogic.enoughStorage(c.filesDir.usableSpace, raw)) {
                 Diag.note("Database mode: not enough free storage (" + CatalogLogic.mb(c.filesDir.usableSpace) + " MB free, about " +
                     CatalogLogic.mb(CatalogModeLogic.neededBytes(raw)) + " MB needed)")
-                if (CatalogSwitch.forced) throw DbFailed("storage") else throw PlaylistError(PlaylistLogic.NO_SPACE)
+                // T-272 (P1): a list that fits memory goes back to the memory path (its old files are still there)
+                if (CatalogModeLogic.lowStorageFallsBack(CatalogSwitch.forced, CatalogSwitch.everyPlaylist, knownEstimate.coerceAtLeast(0L), budget)) throw DbFailed("storage")
+                else throw PlaylistError(PlaylistLogic.NO_SPACE)
             }
         }
         phase = "Titel werden eingelesen …"
@@ -1760,7 +1772,9 @@ object PlaylistStore {
         val shownBytes = if (useDb) primaryItems.sumOf { CatalogModeLogic.bytesOf(it) } else 0L
         if (useDb && shownBytes > 0L) releaseCaches(c)
         // T-132 (option B): on a small heap the window leaves room for the TV guide
-        val wb = CatalogModeLogic.windowBudget(budget, Runtime.getRuntime().maxMemory())
+        // T-272 (P2): a list that fits memory keeps every title in the window (as the memory mode did); others keep the window share
+        val holdsAll = CatalogModeLogic.holdsAll(knownEstimate, if (gz) src.length() * 12 else src.length(), budget)
+        val wb = CatalogModeLogic.windowBudgetFor(holdsAll, budget, Runtime.getRuntime().maxMemory())
         val winBudget = CatalogModeLogic.refreshBudget(wb, shownBytes)
         // T-108 (F34): while a list is shown, the parse keeps no window (it only counts); the window is chosen from the finished
         // database afterwards, when the parser's memory is free again
@@ -1837,7 +1851,7 @@ object PlaylistStore {
                 } else Catalog.report(c, key(url), force = true)
             } else if (window != null) {
                 // F50: the writer stopped for storage: the old path would end in "too big" for these lists
-                if (cw.noSpace && !CatalogSwitch.forced) throw CatalogModeLogic.noSpace()
+                if (cw.noSpace && !CatalogModeLogic.lowStorageFallsBack(CatalogSwitch.forced, CatalogSwitch.everyPlaylist, knownEstimate.coerceAtLeast(0L), budget)) throw CatalogModeLogic.noSpace()
                 throw DbFailed("database not written")
             }
         }
@@ -2566,7 +2580,11 @@ object PlaylistStore {
         val marker = dbMarker(c, u)
         if (!noDbStart && CatalogSwitch.dbMode && (marker != 0L || CatalogSwitch.forced)) {
             val gzOk = gzFile(c, u).exists()
-            when (CatalogModeLogic.start(head != null, marker != 0L, dbValid(c, u, marker), gzOk, CatalogSwitch.forced)) {
+            val tCheck = android.os.SystemClock.elapsedRealtime()
+            val valid = dbValid(c, u, marker)
+            // T-272 (P2): the database is opened here (meta, categories) so a missing or damaged file is found before the window is shown
+            if (marker != 0L) Diag.note("Start: database checked in ${android.os.SystemClock.elapsedRealtime() - tCheck} ms (" + (if (valid) "valid" else "not valid") + ")")
+            when (CatalogModeLogic.start(head != null, marker != 0L, valid, gzOk, CatalogSwitch.forced)) {
                 CatalogModeLogic.Start.STORED -> {}
                 CatalogModeLogic.Start.BUILD_FROM_STORED -> {
                     Diag.note("Database mode: database built from the stored list (no download)")
@@ -2591,6 +2609,7 @@ object PlaylistStore {
                     show(c, u, cached.items, cached.epg, cached.order, cached.counts, cached.bytes, hidden)
                     // Start-up timing for Settings > Diagnostics: reading the stored list, then building it for the screens
                     Diag.note("Start: stored list ${cached.items.size} items read in ${t1 - t0} ms, shown in ${android.os.SystemClock.elapsedRealtime() - t1} ms, translations ${Lang.loadMs} ms registered, ${Lang.prewarmMs} ms parsed in the background")
+                    if (!noDbStart && marker == 0L) migrateLater(c, u)   // T-272 (P3)
                     return Local.OK
                 }
                 if (cached != null) Diag.note(CacheStartLogic.miss(CacheStartLogic.EMPTY))   // T-241 (#217)
@@ -2628,7 +2647,7 @@ object PlaylistStore {
             val counts = cat.counts.langCounts
             if (counts.isEmpty()) return false
             val t0 = SpeedLog.now()
-            val w = cat.window(hidden, userRefs(c), windowBudget()) ?: return false
+            val w = cat.window(hidden, userRefs(c), windowBudgetFor(cat.counts.langBytes, hidden)) ?: return false
             writeCache(c, u, w.items, head.epg, head.order, counts, cat.counts.langBytes, hidden)
             prefs(c).edit().putString("cnt_" + key(u), PlaylistCountLogic.encode(PlaylistCountLogic.TypeCounts(w.total[0], w.total[1], w.total[2]))).apply()
             show(c, u, w.items, head.epg, head.order, counts, cat.counts.langBytes, hidden)
@@ -2640,6 +2659,69 @@ object PlaylistStore {
             Diag.note("Database mode: language choice not read from the database (" + e.javaClass.simpleName + "), parsed again")
             false
         }
+    }
+
+    /** T-272 (P3): playlists (by [key]) whose database was tried to build from the stored list in this run; one try per run. */
+    private val migrationTried = HashSet<Int>()
+
+    /** T-272 (P3): wait after the start before the one-time database build, so the first screens and the silent refresh come first. */
+    private const val MIGRATE_DELAY_MS = 60_000L
+
+    /**
+     * T-272 (P3, ADR 0008): the stored list of a playlist in the memory mode was shown at the start. Build its database once from
+     * the stored whole list (`pl_<key>.m3u.gz`, no download) in the background, with the storage check. The shown list is not
+     * replaced while the app runs; the next start finds the database and the window. No old file is deleted or renamed
+     * ([CatalogSwitch.CLEANUP_OLD_FILES] stays off). Does nothing when a load runs (the silent refresh builds the database
+     * itself), when several playlists or a sublist are shown, or when storage is low (the memory path stays).
+     */
+    private fun migrateLater(c: Context, u: String) {
+        if (!CatalogSwitch.everyPlaylist || CatalogSwitch.forced) return
+        val app = c.applicationContext
+        refScope.launch {
+            try {
+                delay(MIGRATE_DELAY_MS)
+                Calm.await()
+                val k = key(u)
+                val gz = gzFile(app, u)
+                val gzOk = gz.exists()
+                val storage = gzOk && CatalogModeLogic.enoughStorage(app.filesDir.usableSpace, gz.length() * 12)
+                val tried = synchronized(migrationTried) { k in migrationTried }
+                val alone = primaryUrl == u && extras.isEmpty() && sublistFilter?.enabled != true
+                if (gzOk && !storage) Diag.note("Database mode: migration skipped, not enough free storage (memory path stays)")
+                if (!CatalogModeLogic.migrate(CatalogSwitch.everyPlaylist, CatalogSwitch.forced, dbMarker(app, u), gzOk, storage, tried, alone)) return@launch
+                if (!loadLock.tryLock()) return@launch   // a load runs: it builds the database itself; the next start tries again
+                synchronized(migrationTried) { migrationTried.add(k) }
+                try {
+                    job = currentCoroutineContext()[Job]
+                    dlAbort = false
+                    if (loadStarted == 0L) loadStarted = System.currentTimeMillis()
+                    migrateFromStored(app, u, gz)
+                } finally {
+                    job = null; loadStarted = 0L; dlAbort = false
+                    loadLock.unlock()
+                }
+            } catch (e: CancellationException) {
+                // the app stops or the user cancelled: the stored list is untouched, the next start tries again
+            } catch (e: Throwable) {
+                Diag.note("Database mode: migration stopped (" + e.javaClass.simpleName + "), stored list kept")
+            }
+        }
+    }
+
+    /** T-272 (P3): [migrateLater]'s build. Same steps as [fromGz], but the shown list is left as it is. */
+    private suspend fun migrateFromStored(c: Context, u: String, gz: File) {
+        val t0 = SpeedLog.now()
+        val head = readHeader(c, u) ?: return
+        val b = build(c, u, gz, true, Charsets.UTF_8, false, null, storedBytes = head.bytes)
+        val p = b.parsed
+        if (b.db == null || p.counts.isEmpty()) {
+            Diag.note("Database mode: migration did not build a database, stored list kept")
+            return
+        }
+        writeCache(c, u, p.items, head.epg.takeIf { it.isNotEmpty() } ?: epgFor(u, p.epgUrls), head.order, p.counts, p.bytes, b.hidden)
+        afterStore(c, u, b)   // marker, real type counts; no clean-up while CLEANUP_OLD_FILES is off
+        Catchup.saveParsed(c, u, p.catchup)
+        Diag.note(CatalogModeLogic.migrateLine("done, used from the next start", SpeedLog.now() - t0, p.items.size))
     }
 
     /** The stored whole list read in again ([fromLocal]); [head] = header of the stored list (EPG addresses, category order). */

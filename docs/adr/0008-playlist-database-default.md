@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-13, task T-271, plan only). Not decided: needs the maintainer's approval for the storage change (CLAUDE.md section 6). Extends ADR 0007.
+Accepted (2026-12-13, maintainer approval for the database rebuild). Points 1 to 4 and 6 are implemented by task T-272 (packages P1 to P3 of T-271); point 5 (Xtream direct write, parallel categories) follows in T-273 and T-274. Extends ADR 0007.
 
 ## Context
 
@@ -30,3 +30,11 @@ Proposed (2026-12-13, task T-271, plan only). Not decided: needs the maintainer'
 - Rollback stays possible because the old files stay.
 - Open: exact keys for the marker (the existing `pl_db_<key>` is expected to be enough), profile sharing of a database file, the `max_connections` field of our providers (unverified).
 - Details, packages, risks and measurement points: `docs/tasks/T-271-playlist-database-plan.md`.
+
+## Implementation notes (T-272, 2026-12-14)
+
+- Mode: `CatalogSwitch.everyPlaylist` (`EVERY_PLAYLIST = true`, rollback switch) makes `CatalogModeLogic.useDatabase` true for every playlist in every build. `CatalogSwitch.DB_MODE` still switches the whole database mode off.
+- Window: a list that fits the memory budget (`CatalogModeLogic.holdsAll`, by the last known language sizes, else by the size of the list text) gets a window budget of `WHOLE_FACTOR` times the budget, so no title is left out and memory use equals the memory mode. Other lists keep the window of ADR 0007.
+- Start: unchanged for a playlist with a database (stored window, database checked first). A playlist in the memory mode starts from its stored list as before and builds its database once in the background (`PlaylistStore.migrateLater`, 60 s after the start, one try per run, only when no load runs, one playlist without a sublist is shown and `CatalogModeLogic.enoughStorage` holds). The running app keeps the shown list; the next start uses the window and the database.
+- Fallback: low storage or a writer error on a list that fits memory throws `DbFailed`, the load goes on the memory path (`CatalogModeLogic.lowStorageFallsBack`). A list that does not fit memory keeps the "not enough free storage" message.
+- Not changed: no file is deleted or renamed (`CLEANUP_OLD_FILES` off), ids, preference names and keys, backup JSON, dependencies.

@@ -1,3 +1,8 @@
+## UPDATE 2026-12-14 - T-272 playlist database as the default (branch claude/vesper-refactor)
+
+- Done in code, not device tested: P1 mode switch (`CatalogSwitch.everyPlaylist`), P2 whole-list window for lists that fit memory plus a timed database check at the start, P3 one-time background migration from the stored list (`PlaylistStore.migrateLater`). ADR 0008 Accepted. Register B-282, TESTING T100, TECH-DEBT rows 27 and 28. Details and device steps: `docs/tasks/T-272-database-default.md`.
+- Open: CI result (see task file), device test, T-273, T-274.
+
 ## UPDATE 2026-12-13 (5) - smoothness and live player series T-262 to T-271 (branch claude/vesper-refactor, from dev)
 
 - Done, CI green (build.yml, unit tests + assembleDebug), not device tested: T-262 frame time "Frames:" line in Diag (B-273), T-263 calm root composition (B-277), T-267 seamless live reconnect with a queued copy (B-276), T-268 continuous live TS sample times, partial: no resend drop, no PID follow (B-278), T-269 buffer reserve after seek for on-demand (B-274), T-270 frame rate from the first frames (B-275), T-271 plan only for the playlist database (ADR 0008, Proposed).

@@ -1,6 +1,6 @@
 # T-272: Playlist database as the default (T-271 packages P1, P2, P3)
 
-- **Status:** planned
+- **Status:** implemented 2026-12-14, CI result below, not device tested
 - **Depends on:** T-271 (plan). Before T-273, T-274.
 
 ## Goal
@@ -21,5 +21,30 @@
 - The runtime fallback to the memory path (`DbFailed`) and the rollback switch `CatalogSwitch.DB_MODE` stay.
 - Plan and facts: docs/tasks/T-271-playlist-database-plan.md, ADR docs/adr/0008-playlist-database-default.md (set to Accepted by T-272).
 
+## What was done (2026-12-14)
+
+- P1: `CatalogSwitch.everyPlaylist` (`EVERY_PLAYLIST = true`, rollback), `CatalogModeLogic.useDatabase(..., everyPlaylist)`; `PlaylistStore.buildOnce` now calls it (before it did not, it tested `forced` and `stillTooBig` inline). `DB_MODE` and the `DbFailed` fallback are unchanged. Low storage or a writer stop on a list that fits memory falls back to the memory path (`lowStorageFallsBack`); a list that does not fit keeps "not enough free storage".
+- P2: a list that fits the memory budget gets a whole-list window (`holdsAll`, `windowBudgetFor`, `WHOLE_FACTOR = 5`), so memory and screens match the memory mode. Start is unchanged: the stored window is shown and the database is checked before it (a damaged database must be found first, else the window would show without its database); the check is now timed in Diagnostics ("Start: database checked in N ms"). The list is never rebuilt from the database at start. Not done: opening the database after the first frame (would need a repair path for a window whose database is gone).
+- P3: `PlaylistStore.migrateLater` / `migrateFromStored`: after the stored list of a memory-mode playlist was shown, 60 s later (after `Calm.await`), build the database once from `pl_<key>.m3u.gz` (no download) when no load runs, one playlist without a sublist is shown, and `enoughStorage` holds; then write the window to `pl_<key>.bin`, set the marker (`afterStore`). The shown list is left alone; the next start uses window and database. One try per run (`migrationTried`). The test build keeps its own earlier path (`forced`).
+- No new SharedPreferences name or key (the existing `pl_db_<key>` marker is used), no backup change, no dependency, no file deleted or renamed. Ids unchanged: nothing in this task touches the id code (`url.hashCode()`, `"s_" + key`); the writer round trip stays covered by the T-108 tests (a new id round-trip test was not added, **not run**).
+- Screens that differ in the database mode: see TECH-DEBT row 27 (Movies duplicate rule in database Browse, category counts, Top lists on the window). Not fixed here.
+
+## Decision note
+
+- The `.bin` of a migrated playlist is rewritten (as every refresh does) and then holds the window; for a list that fits memory the window is the whole list. A rollback to an older build that has the database mode (all builds since T-108f) reads it; `.m3u.gz` stays.
+
+## Device test steps (maintainer)
+
+1. First start after the update with an existing playlist (memory mode, ideally one small and one large list), Settings > Diagnostics open: the list shows as before; "Start: stored list N items read in X ms, shown in Y ms". About a minute later: "Database mode: migration done, used from the next start (N titles, X ms)".
+2. Restart: "Start: database checked in N ms (valid)"; favourites, My list, history and Continue watching are unchanged; a resume point resumes. Compare the "Start:" times with the old build (rule 0 of T-108: nothing slower).
+3. Playlist refresh by hand: list shows, "Database mode: N live, N movies, N series; N titles in memory".
+4. Low storage: "migration skipped, not enough free storage", the list keeps working on the memory path.
+5. Check Movies "All movies" and a category against the old build (TECH-DEBT row 27).
+6. `pl_<key>.bin` and `pl_<key>.m3u.gz` are still there.
+
 ## Test results
--
+
+- `DatabaseDefaultLogicTest` 10/10: run with kotlinc 2.0.21 and JUnit 4.13.2 against the real `CatalogModeLogic.kt` with small stubs for `Item`, `Kind`, `LangTagLogic`, `CatalogLogic`, `CategoryCut`, `PlaylistError`, `PlaylistLogic`, `LoadLogic`. Not run with Gradle here. `CatalogModeLogicTest` (old) not run; its calls still compile (new parameter has a default).
+- `PlaylistStore.kt`, `CatalogDb.kt`: parse-level check only (no syntax errors; the rest are missing Android classes). Not compiled.
+- behaviour-check 798 markers, 0 missing; protected-check (against HEAD) no change; ui-check 0 over baseline; english-check no German word.
+- CI: see below.
