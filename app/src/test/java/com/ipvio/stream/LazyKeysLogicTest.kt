@@ -47,4 +47,16 @@ class LazyKeysLogicTest {
         data class It(val id: String)
         assertEquals(listOf("1", "1~#1"), LazyKeysLogic.uniqueBy(listOf(It("1"), It("1"))) { it.id })
     }
+
+    @Test fun favouriteCategoryRows_duplicateNameGivesOneRow() {
+        val rows = LazyKeysLogic.favouriteCategoryRows(listOf("Sport", "News", "Sport", "Gone"), setOf("Sport", "News"))
+        assertEquals(listOf("Sport", "News"), rows)
+        // the row keys built from the names are unique
+        assertEquals(rows.size, rows.map { "fc:$it" }.toSet().size)
+    }
+
+    @Test fun favouriteCategoryRows_emptyAndUnknown() {
+        assertEquals(emptyList<String>(), LazyKeysLogic.favouriteCategoryRows(emptyList(), setOf("a")))
+        assertEquals(emptyList<String>(), LazyKeysLogic.favouriteCategoryRows(listOf("x", "x"), setOf("a")))
+    }
 }

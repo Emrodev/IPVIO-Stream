@@ -191,6 +191,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-16 – risk – Duplicate favourite categories crash the Favourites page
 
+- **Status: fixed (defensive: the crash path is confirmed, a stored duplicate was not traced)**
+
 - File: `app/src/main/java/com/ipvio/stream/HomeScreen.kt:1054-1055`, `app/src/main/java/com/ipvio/stream/CatFavs.kt:14`, `:20`
 - What is wrong: the rows use `key = "fc:$g"` for each name in `CatFavs.list`. `CatFavs.reload` (after the live sync) reads the stored text as it is, without removing duplicates. A duplicate name gives a duplicate key and the lazy list throws. T-266 changed this key but did not make it unique. The same risk existed before (`"fc$g"`).
 - Fix (smallest): `CatFavs.list.filter { it in liveP }.distinct()` before the rows.

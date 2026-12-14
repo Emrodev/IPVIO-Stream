@@ -1050,7 +1050,7 @@ fun HomeScreen(
                                 item(key = "favsh") { RowTitle("Favoriten · Serien", null, null, onAll = null) }
                                 cardGridItems("favs", favS, if (General.cardArt == 1) CARD_LAND else CARD_POSTER, if (favLive.isEmpty() && favM.isEmpty()) ContentFocus.req else null, onOpen, reorder = favS)
                             }
-                            val favCats = CatFavs.list.filter { it in liveP }
+                            val favCats = LazyKeysLogic.favouriteCategoryRows(CatFavs.list, liveP.keys)   // R-16: each name once (it is the row key)
                             if (favCats.isNotEmpty()) favCats.forEach { g ->
                                 item(key = "fc:$g", contentType = "row") { ItemsRow(g, liveP[g].orEmpty(), cardW, onOpen) { onTab(3) } }
                             }

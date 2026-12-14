@@ -37,3 +37,7 @@ See B-281 (focus restore after Back, category memory in Movies / Series and Live
 ## Review fix R-11 (review of 14 Dec 2026)
 
 - Fixed: `CategoriesScreen` notes the key of the first title per category and calls `previewState.requestScrollToItem(0)` when it changes (`PreviewGridLogic.scrollToTop`: not under the focus, not while a restore position is waiting). `PreviewGridLogicTest` 6/6. New register entry B-285, TESTING T104. Cause confirmed in the code path; the lazy grid key behaviour is not seen on a device.
+
+## Review fix R-16 (review of 14 Dec 2026)
+
+- Confirmed in code: `CatFavs.init` and `reload` read the stored text without removing duplicates and the row key is `"fc:$g"`; whether the live sync can store a duplicate was not traced, so the fix is defensive. Fixed: `LazyKeysLogic.favouriteCategoryRows` (known names only, each once, stored order). `LazyKeysLogicTest` 10/10.

@@ -37,4 +37,11 @@ object LazyKeysLogic {
 
     /** [unique] for a list of items given a way to read their id. */
     fun <T> uniqueBy(list: List<T>, id: (T) -> String): List<String> = unique(list.map(id))
+
+    /**
+     * R-16: the favourite categories shown as rows of the Favourites page: those of [stored] that exist ([known]), each once, in
+     * stored order. The stored text is read as it is (the live sync can hand over a name twice), and a row key of the same name
+     * twice makes a lazy list throw.
+     */
+    fun favouriteCategoryRows(stored: List<String>, known: Set<String>): List<String> = stored.filter { it in known }.distinct()
 }

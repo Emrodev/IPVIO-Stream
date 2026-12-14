@@ -2407,7 +2407,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `val states = remember { statesRaw }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `val rowKeys = LazyKeysLogic.unique(rows.map { it.first })` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `val tileKeys = remember(entries) { LazyKeysLogic.unique(entries.map { it.first }) }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `val favCats = LazyKeysLogic.favouriteCategoryRows(CatFavs.list, liveP.keys)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val prevKeys = remember(prev) { LazyKeysLogic.uniqueBy(prev) { it.id } }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- (R-16) The Favourites page shows each favourite live category once, also when the stored list holds a name twice (the row key is the name; a repeated key would crash the lazy list). Not reproducible without a synced duplicate: JVM test only.
 - Test steps (**not device tested**, Fire TV and Android TV; B-001, B-002, B-003 are the entries this change touches): 1. Movies, list view: open a category, move into the grid, press Left: the same category is selected; leave the screen and come back: the category is remembered. 2. Same for Series and for Live TV (Left from the channel list lands on the same category). 3. Open a title from a row, press Back: the focus is on the same card. 4. Scroll the Home rows and the Live TV start page down and up: no crash, no jump, cards keep their place. 5. Movies / Series category tiles view and the Live TV category column: open, move categories, scroll fast: no crash. 6. Switch tabs back and forth: each tab keeps its scroll position.
 - Status: not device tested. JVM test `LazyKeysLogicTest` 8/8 run with the bundled Kotlin 2.0.21 compiler and JUnit 4.13.2. The Compose call sites are not compiled here (no Android SDK): **unverified** until CI is green.
 

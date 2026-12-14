@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home (R-16, B-281): the Favourites page shows a favourite live category once even when the stored list holds its name twice; before, the repeated row key would have made the list throw. No change for a normal list. Not device tested.
 - Xtream loading (R-15, B-283): the login check and the category list requests now also count against the connection limit of the account (they ran outside the limit before), so an account with one or two connections never gets more requests at once than it allows. Not device tested.
 - Xtream loading (R-14, B-284): when the provider refuses the login or delivers no channel list during a streamed load, the error is shown at once; before, the whole load ran a second time through the file path, with a second round of failed logins. Other failures (network, parse, storage) still fall back to the file path. Not device tested.
 - Live TV (R-13, B-280, B-003): holding Down or Up in the channel list or the category column on a remote that sends a held key as new presses no longer wraps from the last row to the first and runs on; the focus stops at the end, and only a single press wraps. Not device tested.
