@@ -1,6 +1,6 @@
 # T-266: Stable keys and contentType in lazy lists (R5)
 
-- **Status:** implemented, CI result below
+- **Status:** done (CI green, not device tested)
 - **Depends on:** T-265.
 
 ## Goal
@@ -32,3 +32,4 @@ See B-281 (focus restore after Back, category memory in Movies / Series and Live
 
 ## Test results
 - `LazyKeysLogicTest` 8/8 (bundled Kotlin 2.0.21 compiler, JUnit 4.13.2). behaviour-check 794 markers, 0 missing; protected-check no change; ui-check no new entries; english-check reports only the existing German UI keys (translation keys, text unchanged). Gradle, device: not run.
+- CI: build.yml run 49226756546 on 7a99d48 (testDebugUnitTest + assembleDebug): success.
