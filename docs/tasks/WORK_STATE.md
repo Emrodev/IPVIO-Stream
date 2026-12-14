@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (10) - T-288 small start window in the database mode (branch claude/vesper-refactor)
+
+- Done in code, not device tested: the window budget of every database-mode load is capped at `START_WINDOW_BUDGET` (live channels, newest 3,000 movies and 2,000 series, user references), `WHOLE_FACTOR` and `holdsAll` (T-272 P2) are gone; an existing stored list that is larger than that is made smaller once from the database about 45 s after a start (`PlaylistStore.shrinkStoredLater`, same file and format, shown list not replaced). Analysis of the screens that change and the recommendation (a): `docs/tasks/T-288-small-start-window.md`. Register B-296 (B-282 wording and marker updated), TESTING T121. Gates G0 and G1 skipped by the maintainer's decision; the visibility of the merge rules (T-243) was accepted.
+- Checks that ran: `DatabaseDefaultLogicTest` 9/9 (kotlinc + JUnit, stubs, not Gradle). CI result: see the task file. Not run: device tests.
+- Open: device test of B-296 and the measurement "Start: stored list N items read in X ms" on the Fire TV (estimate 4 to 5 s for about 60,000 titles); then T-289 and T-290.
+- Next free: T-291, B-297, TESTING T122.
+
 ## UPDATE 2026-12-14 (9) - T-287 Home clicks, "Show all" and categories from the database (branch claude/vesper-refactor)
 
 - Done in code, not device tested: the database is readable before the stored list is shown (`PlaylistStore.enterEarlyDb`, taken back by `leaveEarlyDb` when no list comes), a click on a snapshot row looks the title up by id in the database (parental control, language choice, private categories applied; held as before when not found), "Show all" on database lists and the categories page open over the snapshot, the detail page reads language versions when the database key arrives. Register B-295, TESTING T120, timing line `U2a`. Gate G0 skipped by the maintainer's decision. Details and risks: `docs/tasks/T-287-home-clicks-from-db.md`.

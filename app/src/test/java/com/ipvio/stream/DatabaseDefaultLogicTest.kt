@@ -5,10 +5,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-272 (ADR 0008): the database as the default for every playlist: mode choice, whole-list window, low storage, migration. */
+/** T-272 (ADR 0008): the database as the default for every playlist: mode choice, small start window (T-288), low storage, migration. */
 class DatabaseDefaultLogicTest {
     private fun movie(i: Int) = Item("m$i", Kind.MOVIE, "Movie $i", 2000, "http://h/movie/u/p/$i.mp4", null, "G", added = i.toLong() + 1)
     private fun series(i: Int) = Item("s_$i", Kind.SERIES, "Series $i", null, "", null, "S")
+    private fun live(i: Int) = Item("l$i", Kind.LIVE, "Channel $i", null, "http://h/live/u/p/$i.ts", null, "L")
 
     @Test
     fun everyPlaylistUsesTheDatabaseWhateverItsSize() {
@@ -22,49 +23,48 @@ class DatabaseDefaultLogicTest {
     }
 
     @Test
-    fun holdsAllUsesTheKnownEstimateFirst() {
-        assertTrue(CatalogModeLogic.holdsAll(estimate = 100, rawBytes = Long.MAX_VALUE, budget = 100))
-        assertFalse(CatalogModeLogic.holdsAll(estimate = 101, rawBytes = 0, budget = 100))
-        assertTrue(CatalogModeLogic.holdsAll(estimate = 0, rawBytes = Long.MAX_VALUE, budget = 100))
-        assertFalse(CatalogModeLogic.holdsAll(estimate = 1, rawBytes = 0, budget = 0))
+    fun startWindowBudgetIsCappedForEveryList() {
+        // T-288: a big heap no longer gives a list the whole budget; the cap is the small start window
+        assertEquals(CatalogModeLogic.START_WINDOW_BUDGET, CatalogModeLogic.windowBudgetFor(300_000_000L, 512_000_000L))
+        // a smaller budget stays as it is, a small heap still keeps room for the guide
+        assertEquals(100L, CatalogModeLogic.windowBudgetFor(100L, 512_000_000L))
+        assertEquals(50L, CatalogModeLogic.windowBudgetFor(100L, 268_000_000L))
     }
 
     @Test
-    fun holdsAllJudgesAnUnknownListByItsTextSize() {
-        val budget = 90_000_000L
-        assertTrue(CatalogModeLogic.holdsAll(estimate = -1, rawBytes = 30_000_000L, budget = budget))
-        assertFalse(CatalogModeLogic.holdsAll(estimate = -1, rawBytes = 30_000_001L, budget = budget))
-        // nothing known at all: never the whole list
-        assertFalse(CatalogModeLogic.holdsAll(estimate = -1, rawBytes = Long.MAX_VALUE, budget = budget))
-    }
-
-    @Test
-    fun windowBudgetIsTheWholeListOrTheUsualShare() {
-        assertEquals(500L, CatalogModeLogic.windowBudgetFor(true, 100L, 512_000_000L))
-        assertEquals(CatalogModeLogic.windowBudget(100L, 512_000_000L), CatalogModeLogic.windowBudgetFor(false, 100L, 512_000_000L))
-        assertEquals(50L, CatalogModeLogic.windowBudgetFor(false, 100L, 268_000_000L))   // small heap keeps room for the guide
-    }
-
-    @Test
-    fun wholeListWindowKeepsEveryTitleInParseOrder() {
-        // a list that fits the budget: 3 times the minimum per kind, skewed to movies, still nothing is left out
-        val budget = (CatalogModeLogic.MIN_PER_KIND * 3 + 100) * CatalogModeLogic.TITLE_BYTES
-        val w = CatalogModeLogic.Window(CatalogModeLogic.windowBudgetFor(true, budget, 512_000_000L), refs = emptySet())
-        val all = ArrayList<Item>()
-        for (i in 0 until CatalogModeLogic.MIN_PER_KIND * 3) all.add(movie(i))
-        for (i in 0 until 100) all.add(series(i))
-        all.forEach { w.offer(it) }
-        assertEquals(all.size, w.items().size)
-        assertEquals(0, w.dropped)
-        assertEquals(all.map { it.id }, w.items().map { it.id })
-    }
-
-    @Test
-    fun normalWindowStillDropsOldTitlesOfALargeList() {
-        val budget = 1_000L
-        val w = CatalogModeLogic.Window(CatalogModeLogic.windowBudgetFor(false, budget, 512_000_000L), refs = emptySet())
-        for (i in 0 until CatalogModeLogic.MIN_PER_KIND + 500) w.offer(movie(i))
+    fun startWindowKeepsTheNewestThousandsAndEveryLiveChannelAndReference() {
+        val w = CatalogModeLogic.Window(CatalogModeLogic.windowBudgetFor(300_000_000L, 512_000_000L), refs = setOf("m0", "s_0"))
+        val live = 5_000
+        for (i in 0 until live) w.offer(live(i))
+        // 20,000 movies and 10,000 series, newer ones later in the list; m0 and s0 are the oldest and user references
+        for (i in 0 until 20_000) w.offer(movie(i))
+        for (i in 0 until 10_000) w.offer(series(i))
+        val kept = w.items()
+        assertEquals(live, kept.count { it.kind == Kind.LIVE })
+        val vod = kept.count { it.kind != Kind.LIVE }
+        assertTrue("window has $vod movies and series", vod <= CatalogModeLogic.startVodLimit() + 2)
+        assertTrue(vod >= CatalogModeLogic.startVodLimit() - 2)
+        assertTrue(kept.any { it.id == "m0" })   // user references always stay
+        assertTrue(kept.any { it.id == "s_0" })
         assertTrue(w.dropped > 0)
+    }
+
+    @Test
+    fun startVodLimitIsFiveThousandWithTodaysShares() {
+        assertEquals(5_000, CatalogModeLogic.startVodLimit())
+    }
+
+    @Test
+    fun aStoredWindowIsShrunkOnlyWhenLargerThanTheStartWindowCanBe() {
+        val limit = CatalogModeLogic.startVodLimit()
+        // the maintainer's list: 56,632 live channels, 220,394 stored titles
+        assertTrue(CatalogModeLogic.shrinkStored(stored = 220_394, live = 56_632, refs = 120))
+        // exactly as large as the small window can be: not rewritten (so it happens once)
+        assertFalse(CatalogModeLogic.shrinkStored(stored = 56_632 + 120 + limit, live = 56_632, refs = 120))
+        assertTrue(CatalogModeLogic.shrinkStored(stored = 56_632 + 120 + limit + 1, live = 56_632, refs = 120))
+        // a small playlist is never rewritten, unknown live count: no rewrite
+        assertFalse(CatalogModeLogic.shrinkStored(stored = 3_000, live = 200, refs = 0))
+        assertFalse(CatalogModeLogic.shrinkStored(stored = 220_394, live = -1, refs = 0))
     }
 
     @Test

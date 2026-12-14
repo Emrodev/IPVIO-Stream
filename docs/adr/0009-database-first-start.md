@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-14). Plan and task split: [T-284](../tasks/T-284-plan-database-first-start.md). Extends ADR 0007 and ADR 0008. Each task needs the maintainer's go before it starts (CLAUDE.md section 6: IPTV core, visible effect).
+Proposed (2026-12-14). Plan and task split: [T-284](../tasks/T-284-plan-database-first-start.md). Extends ADR 0007 and ADR 0008. Decision 2 (small start window) implemented in T-288 on 14 Dec 2026, not device tested; the maintainer accepted the visibility of the database merge rules (T-243). Each task needs the maintainer's go before it starts (CLAUDE.md section 6: IPTV core, visible effect).
 
 ## Context
 

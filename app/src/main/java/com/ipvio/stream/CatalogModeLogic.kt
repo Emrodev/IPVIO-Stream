@@ -41,29 +41,35 @@ object CatalogModeLogic {
         allowed && (forced || everyPlaylist || estimate > budget)
 
     /**
-     * T-272 (ADR 0008): the window budget factor of a list that fits memory ([holdsAll]). Each kind's cap is
-     * `budget * factor * [WINDOW_SHARE] * share`, so the factor 5 gives every kind at least the whole [LoadLogic.budget]
-     * (the smaller share is [MOVIE_SHARE]'s rest, 0.4): nothing of such a list is left out of the window.
+     * T-288 (ADR 0009, decision 2): heap estimate the window of a database-mode list may use at the start, however small the list
+     * is. With [WINDOW_SHARE] and [MOVIE_SHARE] it keeps the newest 3,000 movies and 2,000 series ([MIN_PER_KIND]); live channels
+     * and the user's titles come on top. Everything else is read from the database by the screens. Before (T-272 P2) a list that
+     * fitted the memory budget kept every title, so the start read all of them (220,394 titles: 16.5 s on a Fire TV).
      */
-    const val WHOLE_FACTOR = 5L
-
-    /** Heap bytes per byte of list text, rounded up, to judge a list whose language sizes are unknown (TITLE_BYTES / about 330 B of text). */
-    const val RAW_TO_HEAP = 3L
+    const val START_WINDOW_BUDGET = 6_000_000L
 
     /**
-     * T-272 (P2): does the list fit the memory budget, so the window may hold every title (no title only in the database, the
-     * same screens and memory as the memory mode)? [estimate] = [LoadLogic.estimate] of the shown languages, or below 0 when
-     * unknown; then [rawBytes] (size of the list text, a stored `.m3u.gz` counted 12 times) is judged with [RAW_TO_HEAP].
+     * T-288: the window budget of a database-mode load: [windowBudget] (small heaps keep room for the TV guide), at most
+     * [START_WINDOW_BUDGET].
      */
-    fun holdsAll(estimate: Long, rawBytes: Long, budget: Long): Boolean = when {
-        budget <= 0L -> false
-        estimate >= 0L -> estimate <= budget
-        else -> rawBytes in 0..(budget / RAW_TO_HEAP)
-    }
+    fun windowBudgetFor(budget: Long, maxHeap: Long): Long = minOf(windowBudget(budget, maxHeap), START_WINDOW_BUDGET)
 
-    /** T-272 (P2): the window budget of a database-mode load: the whole list when it fits ([holdsAll]), else [windowBudget]'s. */
-    fun windowBudgetFor(holdsAll: Boolean, budget: Long, maxHeap: Long): Long =
-        if (holdsAll) budget * WHOLE_FACTOR else windowBudget(budget, maxHeap)
+    /** T-288: most movies and series a window of [START_WINDOW_BUDGET] keeps (user references and live channels come on top). */
+    fun startVodLimit(): Int =
+        maxOf(MIN_PER_KIND, (START_WINDOW_BUDGET * WINDOW_SHARE * MOVIE_SHARE / TITLE_BYTES).toInt()) +
+            maxOf(MIN_PER_KIND, (START_WINDOW_BUDGET * WINDOW_SHARE * (1.0 - MOVIE_SHARE) / TITLE_BYTES).toInt())
+
+    /**
+     * T-288: is a stored window ([stored] titles) of a list with [live] live channels and [refs] user references larger than a
+     * small window can be? Then it was written before the small window (or by a load that kept more) and is rewritten once in
+     * the background. Always false for the result of the rewrite, so it happens once. [live] below 0 = unknown: no rewrite.
+     */
+    fun shrinkStored(stored: Int, live: Int, refs: Int): Boolean =
+        live >= 0 && stored.toLong() > live.toLong() + refs.toLong() + startVodLimit()
+
+    /** T-288: Diagnostics line after the stored window was made smaller (numbers only). */
+    fun shrinkLine(before: Int, after: Int, ms: Long): String =
+        "Database mode: start window made smaller, $after titles stored (before $before), read from the database in $ms ms"
 
     /**
      * T-272 (P1): the writer or the free-storage check stopped a database-mode load. A playlist that fits memory ([estimate] at
