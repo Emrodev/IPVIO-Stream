@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Xtream loading (R-14, B-284): when the provider refuses the login or delivers no channel list during a streamed load, the error is shown at once; before, the whole load ran a second time through the file path, with a second round of failed logins. Other failures (network, parse, storage) still fall back to the file path. Not device tested.
 - Live TV (R-13, B-280, B-003): holding Down or Up in the channel list or the category column on a remote that sends a held key as new presses no longer wraps from the last row to the first and runs on; the focus stops at the end, and only a single press wraps. Not device tested.
 - Remote keys (R-12, B-280): a fast double press of an arrow in a Live list or a title grid (second press within about 0.1 s of the first) now gives two steps; before, the second press was taken for a held key and swallowed. A remote that fakes a hold with a long series of quick presses is still held to one step per 110 ms. Not device tested.
 - Categories (R-11, B-285): the title grid of a category goes back to its first row when new titles arrive in front of it (portal prefetch, database preview) and the focus is not in the grid; before, it could keep the old first title at the top with the new ones hidden above. Not device tested.

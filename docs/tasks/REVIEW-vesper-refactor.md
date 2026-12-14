@@ -169,6 +169,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-14 – risk – Provider errors of a streamed Xtream load run the whole load a second time
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/PlaylistStore.kt:1723-1741` (`orNull` turns every failure into the file path), `app/src/main/java/com/ipvio/stream/XtreamPipeLogic.kt:47-58`
 - What is wrong: when the producer fails with a `PlaylistError` (login refused, the provider did not deliver the channel list, no entries), the consumer gets `PipeBroken`, `orNull` reports it and returns null, and the file path loads the same list again through the API. The second attempt fails the same way: two full loads, two failed logins (some panels block an address after repeated failed logins), twice the wait.
 - Fix (smallest): in `buildStreamed`, rethrow when the failure (or the `PipeBroken` cause) is a `PlaylistError`; keep the fallback for I/O, parse and storage errors.

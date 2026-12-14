@@ -68,3 +68,7 @@ Result: the risk to playlist loading is not clear and the benefit is not measure
 4. Airplane mode in the middle of a load: "streaming stopped ..." appears, the load goes through the file and ends with a complete list or the usual error; the old list stays usable.
 5. New Xtream playlist (content question) and a refresh with the language question: loaded as before, no "streamed" line.
 6. If anything looks wrong: set `XtreamPipe.ENABLED = false` and rebuild (only rollback needed).
+
+## Review fix R-14 (review of 14 Dec 2026)
+
+- Fixed: `XtreamPipe.orNull` passes on the producer's `PlaylistError` (seen as `PipeBroken` with that cause, `XtreamPipe.isProviderError`) after `stop`; I/O, parse and storage errors and a consumer-side `PlaylistError` keep the file path. `XtreamProviderErrorTest` 5/5 (kotlinc, scratch `PlaylistError` stub). Device step: B-284 step 6.

@@ -40,9 +40,18 @@ object XtreamPipe {
     fun sizeEstimate(storedGzBytes: Long): Long = storedGzBytes.coerceAtLeast(0L) * 12L
 
     /**
+     * R-14: the provider itself refused or did not deliver (login refused, no channel list, no entries): the producer failed with a
+     * [PlaylistError], which the consumer sees as [PipeBroken] with that cause. The file path would ask the provider the same
+     * questions and fail the same way, with a second round of failed logins (some panels block an address after a few), so the
+     * error goes to the user instead of falling back. I/O, parse and storage errors keep the fallback.
+     */
+    fun isProviderError(e: Throwable): Boolean = e is PipeBroken && e.cause is PlaylistError
+
+    /**
      * Runs a streamed load. Any failure ends the attempt: [stop] frees the producer, [note] reports it (Diagnostics), the result is
      * null and the caller runs the file path. Cancel from the user passes on (after [stop]). [cancelled] is asked once: a failure
-     * that comes from a cancel is a cancel.
+     * that comes from a cancel is a cancel. A provider error ([isProviderError]) is passed on (after [stop]) as the producer's own
+     * [PlaylistError].
      */
     inline fun <T> orNull(stop: () -> Unit, cancelled: () -> Boolean, note: (Throwable) -> Unit, body: () -> T): T? {
         try {
@@ -53,6 +62,7 @@ object XtreamPipe {
         } catch (e: Throwable) {
             stop()
             if (cancelled()) throw java.util.concurrent.CancellationException("abgebrochen")
+            if (isProviderError(e)) throw e.cause!!
             note(e)
             return null
         }
