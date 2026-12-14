@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (14) - T-291b genre detection target above 60,000 (branch claude/vesper-refactor)
+
+- Done in code, not device tested: `ClassifierLogic.target` / `GENRE_TARGET = 6,000` (proposal, constant used before gate G1 on the maintainer's request); `Classifier.restart` works above 60,000 on the user's titles plus the newest others instead of returning; Diagnostics line "Genre detection target". Genres are detected but not shown (T-291c). Register B-297, TESTING T123.
+- Checks: `ClassifierLogicTest` 13/13 (kotlinc + JUnit). CI result in the task file.
+- Open: G1 measurement (target line, "end" line: requests, seconds), then T-291c and T-291d.
+- Next free: T-292, B-298, TESTING T124.
+
 ## UPDATE 2026-12-14 (13) - T-291a genre grouping in GenreLogic (branch claude/vesper-refactor)
 
 - Done (CI run 49398693517 on e514ddc6 green): `GenreLogic.kt` (`groups`, `groupsOfDetected`), `ipvioGroups` calls it, `GenreLogicTest` 6/6 (kotlinc + JUnit, includes the memory-equals-database test). No visible change. Maintainer's answers recorded in `docs/tasks/T-291-genres-from-database.md`.

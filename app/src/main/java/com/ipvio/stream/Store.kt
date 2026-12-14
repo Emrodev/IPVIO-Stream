@@ -895,8 +895,15 @@ object Classifier {
             old?.cancelAndJoin()
             if (!MetaRepo.enabled() || all.isEmpty()) return@launch
             // T-108 (E19): database mode: the whole playlist decides, not the window in memory
-            PlaylistStore.dbVodTotal?.let { if (!supported(it)) return@launch }
-            run(app, all.filter { it.kind == Kind.SERIES } + all.filter { it.kind == Kind.MOVIE })
+            // T-291b: above MAX_TITLES not every title but a bounded target (newest titles and the user's titles)
+            val vod = all.filter { it.kind == Kind.SERIES } + all.filter { it.kind == Kind.MOVIE }
+            val dbTotal = PlaylistStore.dbVodTotal
+            val items = ClassifierLogic.target(
+                vod, dbTotal, MAX_TITLES, ClassifierLogic.GENRE_TARGET, PlaylistStore.userRefIds(app),
+                { it.id }, { it.added }, { if (it.kind == Kind.SERIES) 0 else 1 })
+            if (ClassifierLogic.bounded(dbTotal, MAX_TITLES) && dbTotal != null)
+                note(ClassifierLogic.targetLine(dbTotal, items.size, MetaRepo.tmdbRequests.get()))
+            run(app, items)
         }
     }
 

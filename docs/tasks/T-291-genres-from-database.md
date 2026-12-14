@@ -73,9 +73,18 @@ Automatic genres and the genre rows work for lists with more than 60,000 movies 
 - `GenreLogicTest` 6/6 with kotlinc 2.0.21 and JUnit 4.13.2: groups, order, list order kept, the equality test (2,000 generated titles: memory path equals the database path of complete groups of the detected titles, also the key order), undetected titles left out, empty list. The `HomeScreen` call is compiled by CI: `build.yml` run 49398693517 on `e514ddc6` green.
 - Next: T-291b (needs the maintainer's go and the G1 measurement).
 
+## T-291b done (14 Dec 2026)
+
+- The maintainer asked to continue before the Fire TV measurement G1; `GENRE_TARGET` is therefore a constant with the proposed value 6,000 (`ClassifierLogic.GENRE_TARGET`). The TMDB request rate and the key's daily limit stay **unverified**; the new Diagnostics line and the existing "end" line give the numbers for G1.
+- `ClassifierLogic.target` (pure, generic): up to `MAX_TITLES` (or unknown total) the list is returned unchanged; above it the target is every title whose id is a user reference (`PlaylistStore.userRefIds`, the existing `userRefs`, only made `internal`) plus the newest 6,000 others (`added` descending, 0 last, stable), sorted per kind (series before movies as before) newest first. `Classifier.restart` no longer returns above 60,000 and passes the target to `run`; `run` is unchanged (its own `supported(items.size)` check holds for the bounded target). The target is taken from the titles in memory, which for a list above 60,000 is the small start window (T-288: newest 3,000 movies, 2,000 series, user titles), so in practice it is at most about that window; the limit 6,000 only bites if the window is larger.
+- Diagnostics line "Genre detection target: n of total titles, r TMDB requests so far" (numbers only).
+- Visible: the badge "Detecting genres" and TMDB requests now also run for these lists. Genres are stored but not shown (`genresOk` unchanged, T-291c). Register B-297.
+- Not done (other subtasks): genre groups from the database, `genresOk`, texts.
+- Tests: `ClassifierLogicTest` 13/13 (7 new) with kotlinc 2.0.21 and JUnit 4.13.2. CI: see below.
+
 ## Test results
 
-Plan only: no code, no test, no CI run.
+Plan and T-291a, T-291b see above; plan only: no code, no test, no CI run.
 
 ## Status
 

@@ -2161,6 +2161,8 @@ object PlaylistStore {
      * T-108f (F4): ids of every title the user refers to (favorites, My list, history, resume points, imported lists). The
      * database mode keeps them in memory, so every row and lookup by id finds them as before.
      */
+    internal fun userRefIds(c: Context): Set<String> = userRefs(c)
+
     private fun userRefs(c: Context): Set<String> = runCatching {
         val s = HashSet<String>()
         s.addAll(Library.favs.toList()); s.addAll(Library.watch.toList()); s.addAll(History.ids.toList())
