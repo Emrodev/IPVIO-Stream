@@ -89,13 +89,13 @@ Automatic genres and the genre rows work for lists with more than 60,000 movies 
 - Lists up to 60,000 are unchanged (same code path; `genresDb` false). No storage change, no new file or key, no new dependency, no UI text, no composition work that depends on the list size (the work is in the `produceState` background step and in the suspend function of the categories click).
 - **Text of the page (for T-291d, not changed):** `AutoGenresOff` (`CategoriesScreen.kt`) is shown when no genre group exists. For a list above 60,000 it still says "the limit for automatic genres is 60,000" (and counts only the titles in memory); that is wrong for these lists. The key text and its translations stay for T-291d.
 - Known limits: the groups hold every detected title, not only the 6,000 of the target (the metadata index may also hold titles of earlier detections); the movie rule is the database rule (`merge_key`, T-243), the same as the Top lists; a title without metadata is not in any group until its turn.
-- Tests: `HomeDbLogicTest` 3 new (limit rule; database groups equal the memory groups of the detected titles for movies and series, adult filter on and off, 8 generated lists, group order included; empty without detected titles), run 3/3 with kotlinc 2.0.21 and JUnit 4.13.2 against a scratch `Item` stub. Not run: the `HomeDb` / `HomeScreen` wiring (CI compiles it).
+- Tests: `HomeDbLogicTest` 3 new (limit rule; database groups equal the memory groups of the detected titles for movies and series, adult filter on and off, 8 generated lists, group order included; empty without detected titles), run 3/3 with kotlinc 2.0.21 and JUnit 4.13.2 against a scratch `Item` stub. CI: `build.yml` run 49402054316 on `c05c3156` green (compiles the `HomeDb` / `HomeScreen` wiring and runs all unit tests). Check scripts: behaviour-check 878 markers, 0 missing; protected-check no change; english-check no German word; ui-check 0 over baseline.
 - Measurement for the Fire TV session (G1): the Diagnostics line "Home (database): Top lists from ..." (time of the combined read; compare with the time before this change), time from Home to the first genre row, the heap after the genre rows.
 
 ## Test results
 
-Plan and T-291a, T-291b see above; T-291c: JVM tests as listed there; CI result below when known.
+Plan and T-291a, T-291b see above; T-291c: JVM tests as listed there; CI see above.
 
 ## Status
 
-T-291a done. T-291b done in code (CI green, not device tested). T-291c done in code (not device tested; CI see below). T-291d planned.
+T-291a done. T-291b done in code (CI green, not device tested). T-291c done in code (not device tested; CI green). T-291d planned.

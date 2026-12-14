@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-14 (15) - T-291c genre groups from the database above 60,000 (branch claude/vesper-refactor)
 
 - Done in code, not device tested: for a database list with more than 60,000 movies and series the genre rows of Home / Movies / Series and the "Auto genres" page are built in the background from `MetaRepo.knownKeys()` -> `Catalog.byMks` -> the Top lists' filters -> `GenreLogic.groupsOfDetected` (`HomeDb.lists` with `genres`, `HomeDb.genres`, `HomeData.genresDb`); titles without a genre are left out; lists up to 60,000 unchanged. Register B-298, TESTING T124. The text of `AutoGenresOff` still names the old limit for these lists: left for T-291d (noted in the task file).
-- Checks: `HomeDbLogicTest` 3 new run 3/3 (kotlinc + JUnit, scratch `Item` stub). CI and the check scripts: see the task file.
+- Checks: `HomeDbLogicTest` 3 new run 3/3 (kotlinc + JUnit, scratch `Item` stub). CI `build.yml` run 49402054316 on c05c3156 green; behaviour-check, protected-check, english-check, ui-check clean.
 - Open: device test of B-298; G1 measurement; T-291d (texts, translations).
 - Next free: T-292, B-299, TESTING T125.
 
