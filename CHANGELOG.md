@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Frame rate on live channels (R-09, B-275): the frame rate found for a stream is set again when the video surface is created again (back from the home screen, picture in picture); before, the TV fell back to its default mode for the rest of the stream. Not device tested.
 - Playlist database migration (R-08, B-282): when memory is too tight for a whole window, the background migration no longer stores a reduced (quarter) window as the stored list; it stops and tries again at the next start. Not device tested.
 - Playlist database migration (R-07, B-282): the one-time background migration now waits until the player is closed, and it no longer frees the screen caches (home data, search, counts) while it runs, so it does not stutter a running picture or make home rows and search rebuild. Not device tested.
 - Live TV (R-05, B-276): when the queued copy of a channel cannot open its connection (for example a provider that frees the old connection slot late answers with "max connections"), the channel now reconnects like after an end of the stream instead of showing an error, marking the channel as dead or switching source. Not device tested.

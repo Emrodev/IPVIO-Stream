@@ -39,3 +39,7 @@ See `docs/BEHAVIOUR-REGISTER.md` B-275: a 25 fps live channel without a declared
 - `FrameRateProbeLogicTest` 21/21 run with the bundled Kotlin 2.0.21 compiler and JUnit 4.13.2 (logic file and test file only).
 - Behaviour check, english check, protected check, UI check: see the commit report.
 - Not run: Gradle, device. `FrameRateProbe.kt` and the hook are compiled by CI only. CI run: see below.
+
+## Review fix R-09 (review of 14 Dec 2026)
+
+- Fixed: `FrameRateProbe` keeps `streamRate` (cleared with every probe reset) and sets it again in `onRenderedFirstFrame` (`FrameRateProbeLogic.reapply`: a rate, the setting on, Android 11+). `FrameRateProbeLogicTest` 22/22. `FrameRateProbe.kt` compiled by CI only. Device step: B-275 step 8.

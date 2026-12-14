@@ -181,4 +181,12 @@ class FrameRateProbeLogicTest {
     @Test fun gapsTextListsMilliseconds() {
         assertEquals("17.0 23.0", FrameRateProbeLogic.gapsText(longArrayOf(0, 17_000, 40_000)))
     }
+
+    @Test fun reapply_onlyWithARateAndTheSettingAndAndroid11() {
+        assertTrue(FrameRateProbeLogic.reapply(25f, autoFps = true, sdk = 30))
+        assertTrue(FrameRateProbeLogic.reapply(59.94f, autoFps = true, sdk = 34))
+        assertFalse(FrameRateProbeLogic.reapply(0f, autoFps = true, sdk = 34))
+        assertFalse(FrameRateProbeLogic.reapply(25f, autoFps = false, sdk = 34))
+        assertFalse(FrameRateProbeLogic.reapply(25f, autoFps = true, sdk = 29))
+    }
 }

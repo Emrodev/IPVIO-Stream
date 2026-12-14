@@ -114,6 +114,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-09 – risk – Frame rate set by the probe is lost when the video surface is created again
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/FrameRateProbe.kt:41-60`, `:70-77`
 - What is wrong: the probe sets the rate once per stream (`state.done`). When the `SurfaceView` gets a new surface (back from the home screen within the 8 s before the decoder release, picture-in-picture, the player view built again), Media3's `VideoFrameReleaseHelper.onSurfaceChanged` writes its own value to the new surface with `forceUpdate` (0 for a stream without a declared rate). The probe never sets its rate again, so the TV falls back to its default mode for the rest of the stream. There is no conflict otherwise: for such streams Media3's own value is 0, it does not clear on pause, and for streams with a declared rate the probe stays out.
 - Fix (smallest): remember the last rate for the current format and set it again on `onRenderedFirstFrame` (called after a new surface) when it differs from `applied`, or listen for the surface (`SurfaceHolder.Callback.surfaceCreated`).

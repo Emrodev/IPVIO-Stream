@@ -38,6 +38,9 @@ class FrameRateProbe private constructor(private val view: () -> PlayerView?) : 
     /** Rate this probe last set on the surface; main thread only. */
     private var applied = 0f
 
+    /** R-09: the rate found for the stream that plays now, 0 = none (cleared with every probe reset); main thread only. */
+    private var streamRate = 0f
+
     override fun onVideoFrameAboutToBeRendered(presentationTimeUs: Long, releaseTimeNs: Long, format: Format, mediaFormat: android.media.MediaFormat?) {
         if (resetRequested || format != lastFormat) {
             resetRequested = false
@@ -59,9 +62,14 @@ class FrameRateProbe private constructor(private val view: () -> PlayerView?) : 
         main.post { setOnSurface(fps) }
     }
 
-    override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) { resetRequested = true }
-    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) { resetRequested = true }
-    override fun onPlaybackStateChanged(playbackState: Int) { if (playbackState == Player.STATE_IDLE) resetRequested = true }
+    override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) { resetRequested = true; streamRate = 0f }
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) { resetRequested = true; streamRate = 0f }
+    override fun onPlaybackStateChanged(playbackState: Int) { if (playbackState == Player.STATE_IDLE) { resetRequested = true; streamRate = 0f } }
+
+    /** R-09: a frame was rendered for the first time on the current surface (also a new one): set the stream's rate again. */
+    override fun onRenderedFirstFrame() {
+        if (FrameRateProbeLogic.reapply(streamRate, AppSettings.autoFps, Build.VERSION.SDK_INT)) setOnSurface(streamRate)
+    }
 
     /**
      * [fps] > 0: ask for that rate. 0: the probe found none; take back a rate this probe set for an earlier stream, so the
@@ -73,7 +81,7 @@ class FrameRateProbe private constructor(private val view: () -> PlayerView?) : 
         if (fps <= 0f && applied <= 0f) return
         val surface = (view()?.videoSurfaceView as? SurfaceView)?.holder?.surface ?: return
         if (!surface.isValid) return
-        runCatching { surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }.onSuccess { applied = fps }
+        runCatching { surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }.onSuccess { applied = fps; streamRate = fps }
     }
 
     companion object {

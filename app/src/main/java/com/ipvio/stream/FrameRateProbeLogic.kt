@@ -9,6 +9,13 @@ package com.ipvio.stream
  * Idea and tolerance rule from the open-source app VesperTV (`FrameRateProbe.java`), written again for this code base.
  */
 object FrameRateProbeLogic {
+    /**
+     * R-09: whether the rate the probe found for the playing stream ([streamRate], 0 = none) is set on the surface again when the
+     * first frame is rendered. A new surface (back from the home screen, picture in picture) gets Media3's own value, 0 for a
+     * stream without a declared rate, so the TV would fall back to its default mode for the rest of the stream.
+     */
+    fun reapply(streamRate: Float, autoFps: Boolean, sdk: Int): Boolean = streamRate > 0f && autoFps && sdk >= 30
+
     /** Frames used for one estimate (15 gaps). At 50 fps this is 0.3 s of video. */
     const val FRAMES = 16
 
