@@ -1,7 +1,7 @@
 # T-276 Smart categories: Anime, Kids, Animation (PLAN)
 
-Status: **plan, waiting for maintainer approval** (CLAUDE.md section 6: new storage, visible change, sidebar, settings,
-background work). Nothing is implemented.
+Status: **plan approved** (maintainer, 14 Dec 2026: decisions D1 to D10 as recommended). Nothing is implemented yet.
+Next: T-276a. T-276e and T-276f start only after `claude/vesper-refactor` is merged into `dev`.
 
 Source: feature wish "Smart Content Classification – Anime, Kids & Animation" (priority high; focus performance,
 customization, user control).
@@ -185,7 +185,7 @@ Each subtask: own branch from `dev`, own PR, behaviour register entry, TESTING e
 
 ## 8. Decisions needed from the maintainer
 
-| # | Question | Recommendation |
+| # | Question | Recommendation (approved 14 Dec 2026) |
 |---|---|---|
 | D1 | Room (as the wish says) or plain SQLite like `CatalogDb`? | **Plain SQLite.** Room = new dependency + KSP plugin + Gradle change; the project already uses `SQLiteOpenHelper` (ADR 0007). Same safety, no build risk. |
 | D2 | Overrides per profile or device-wide? | Per profile (same `_p<ID>` rule as other profile data), because Kids marks are a family decision. |

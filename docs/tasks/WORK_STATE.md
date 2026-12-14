@@ -1,3 +1,8 @@
+## UPDATE 2026-12-14 (3) - T-276 approved
+
+- Maintainer approved the plan with D1 to D10 as recommended (plain SQLite, overrides per profile and in the backup as a new key, regular lists = Movies, Series, search, Home rows, setup row only with a TMDB key, genre chip "Anime" unchanged, anime is not Animation, 90-day refresh, Kids = Family + Animation, smart pass reads keys from the playlist database in pages).
+- Next: T-276a (`SmartCatLogic.kt` + JVM tests) in a new session, branch from `dev`.
+
 ## UPDATE 2026-12-14 (2) - T-276 plan re-checked against claude/vesper-refactor a0ef9fa2
 
 - Vesper does not touch the files the plan changes (Meta, Classifier, BrowseDb, menu, search, detail, settings, backup); the plan fits. Vesper is not merged into `dev` yet.
