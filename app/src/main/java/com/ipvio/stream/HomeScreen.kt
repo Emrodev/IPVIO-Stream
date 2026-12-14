@@ -430,8 +430,10 @@ fun HomeScreen(
     // T-289: Live TV over the snapshot: the channels come from the playlist database at once (one query), not after the stored list.
     // Null while they are read, when no database is readable, or when the heap is tight: Live TV then waits for the list as before.
     val liveEarly by produceState<LiveEarly?>(null, data.partial, tab) {
-        if (!HomeSnapshotLogic.liveEarlyWanted(data.partial, tab, PlaylistStore.dbKey != null)) { value = null; return@produceState }
+        if (!HomeSnapshotLogic.liveEarlyWanted(data.partial, tab, true)) { value = null; return@produceState }
         if (value != null) return@produceState
+        // The database check of the start takes about 0.25 s: a press on the Live TV key before it waits for the key (dbKey is state)
+        if (PlaylistStore.dbKey == null) snapshotFlow { PlaylistStore.dbKey != null }.first { it }
         val t0 = SpeedLog.now()
         value = withContext(BgWork.io) {
             runCatching { PlaylistStore.earlyLive(ctx)?.let { l -> LiveEarly(LiveHomeCache.build(l, PlaylistStore.catOrder), l.associateBy { it.id }) } }.getOrNull()

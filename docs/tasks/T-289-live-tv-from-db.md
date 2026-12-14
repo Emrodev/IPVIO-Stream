@@ -47,6 +47,8 @@ Task file, CHANGELOG, register, TESTING, WORK_STATE.
 - `HomeScreen`: `LiveEarly`, state `liveEarly`, the Live TV branch; Diagnostics line `U3a` (time of the database read, number of channels).
 - Register B-300, TESTING T126, CHANGELOG.
 
+- Follow-up commit: the read waits for `PlaylistStore.dbKey` (state, set by `enterEarlyDb` about 0.25 s after the start) instead of testing it once, so a press on the Live TV key before the database check still gets the early list.
+
 ## Known limits (named, not hidden)
 
 - Not device tested: the time of `Catalog.live` for 56,600 channels on the Fire TV is unmeasured (the `U3a` line gives it); if it is above 2 s the gain is smaller than the goal.
