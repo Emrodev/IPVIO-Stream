@@ -57,6 +57,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-04 – risk – Seconds that a provider resends after a reconnect now play again (T-268 without the resend drop)
 
+- **Status: skipped (14 Dec 2026). The only complete fix is the VesperTV `TsResend` plus a reopen-aware data source wrapper: that is the port named in R-21 (needs maintainer decision). The stop-gap of the review (do not smooth a backward jump right after a reopen) needs a reopen signal that does not exist in the extractor (Media3 retries in place on the same extractor without `seek`), and without the resend drop it would bring back the old symptom (picture still while sound plays). Dropping single samples in the extractor is not possible because the sample data is already written when the time arrives. Not changed: the repeat after a short drop stays a known gap (B-278, TECH-DEBT row 23).**
+
 - File: `app/src/main/java/com/ipvio/stream/TsSpliceLogic.kt:232-257`, `app/src/main/java/com/ipvio/stream/TsSpliceExtractor.kt:52-64`
 - What is wrong: after a dropped live connection, Media3 retries the load in place (`IptvLoadErrorPolicy`, same period, same extractor, no `seek`, so `Timeline.reset()` does not run). Many providers resend their buffer to a new connection, about 8 to 12 s back on the same clock. `TsSpliceLogic` sees a backward jump of more than 1 s and moves it forward, so the seconds already seen play again. VesperTV hit exactly this in the field (`TsResend.java` header: "the stream rewinds itself", "timestamps jumped -12.0 s on video, continued") and added the resend drop for it. The register entry B-278 and TECH-DEBT row 23 name the gap, but T-268 turns the old symptom into a repeat of content on every short drop.
 - Scenario: a live `.ts` channel, the network drops for a second (Wi-Fi), the player reconnects in place: the last 8 to 12 s play a second time, Diagnostics shows `Live TS: timestamps jumped -1x.x s`.
@@ -78,6 +80,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 - Certainty: unsure (depends on how panels count a closed connection).
 
 ### R-06 – risk – Migration repeats after every start when it keeps failing or the system ends the app
+
+- **Status: skipped (14 Dec 2026). The fix needs a new stored key (attempt counter per playlist): storage format, needs maintainer decision (section 6). The part without a key (do not run while playing) is done in R-07.**
 
 - File: `app/src/main/java/com/ipvio/stream/PlaylistStore.kt:2776`, `:2799-2804`
 - What is wrong: `migrationTried` lives in memory only. A migration that fails every time (storage, a list that does not fit beside the shown one, the system ending the app during the parse) runs again 60 s after every start: a full parse and database write on each start, and with a process kill a restart loop for the viewer.
