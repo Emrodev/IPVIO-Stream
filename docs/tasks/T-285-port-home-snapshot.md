@@ -53,7 +53,7 @@ CHANGELOG (one line: Home snapshot taken over, renumbered), register, TESTING, A
 
 - JVM: `HomeSnapshotLogicTest`, `StartKeysLogicTest`, `TrendingLogicTest`, `StartupLogicTest` 54/54 with the Kotlin 2.0.21 compiler and JUnit 4.13.2 from the Gradle installation (`DevicePerfLogic.kt` compiled with them). Not Gradle.
 - behaviour-check: 849 markers, 0 missing. protected-check: no change. english-check against `e0cad4ba`: 0 new German terms (3 CODE hits are existing German UI keys "Meine Sender" and "Meine Liste" in lines the PR rewrote with `snapOpen`; 1 KEY). ui-check: 0 over baseline.
-- CI `build.yml` (all unit tests and `assembleDebug`): see the line below, filled in after the run.
+- CI `build.yml` (all unit tests and `assembleDebug`) run 49388153229 on `e286f56a`: green.
 - Not run: Gradle locally, device tests.
 
 ## Left for the maintainer
