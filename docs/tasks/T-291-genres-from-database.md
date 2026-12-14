@@ -17,6 +17,56 @@ Automatic genres and the genre rows work for lists with more than 60,000 movies 
 - Same genre results as the in-memory path for a list that fits memory (JVM test with a generated list).
 - Depends on T-288. Own session (Sonnet, effort medium).
 
+## Plan (14 Dec 2026, read in the code at `dfc6c331`; no code changed)
+
+### What the code does today (verified)
+
+- The automatic genres are **not in the playlist database**. They come from TMDB metadata per title: `Genres.categoriesOf(MetaRepo.cached(item))` (`Store.kt`), grouped by `ipvioGroups(list)` (`HomeScreen.kt:98`); a title without metadata falls into "Sonstige". The metadata is stored per title key (`Item.mk`) in the metadata index (`Meta.kt`, `loadIndex` / `saveIndex`, in memory as `slim` / `mem`), not in `pl_<key>.db`. So "read the genres from the database" cannot mean a genre column that exists: **the playlist database has no genre data**.
+- The 60,000 limit (`Classifier.MAX_TITLES`) has two reasons, named in its KDoc: (1) `Classifier.run` asks TMDB for every title (hours, `MetaRepo.basic` + `fillCountry`, one batch after the other), (2) `ipvioGroups` and `buildHome` work on the whole in-memory list. The limit is checked in four places: `Classifier.restart` (`dbVodTotal`), `Classifier.run`, `HomeScreen.buildHome` (`genresOk`, `HomeDbLogic.genresAllowed`) and the explanation page `AutoGenresOff` (`CategoriesScreen.kt:703`).
+- The database mode already has the tool for "titles with metadata over the whole database": `MetaRepo.knownKeys()` (every title key that has metadata) and `Catalog.byMks(keys)` (every entry of those titles by `merge_key`, existing index `item_mk`), used for the Top lists (`HomeDb.lists`, E22). The Top lists run on the same rule: only titles with metadata can be in them.
+- Consequence: (2) is solvable without a storage change by the same pattern; (1) is not solved by reading from the database, because a title gets a genre only after TMDB was asked about it. For a list above 60,000 titles the detection would take hours (T-233) unless it works on a bounded set.
+
+### Design (recommended)
+
+1. **Pure logic, shared by both paths** (new `GenreLogic.kt`, no Android imports): `groups(items, categoriesOf)` = today's `ipvioGroups` (order: Anime, Animation, then by size, "Sonstige" last). `ipvioGroups` calls it. JVM test: a generated list (titles with a fake metadata map) gives the same groups through the memory call and through the database call (complete groups of the known keys, in playlist order), for a list that fits memory. This is the acceptance test of the task.
+2. **Detection target in the database mode** (`Classifier.restart` / `run`): above 60,000 not "every title", but a bounded set: the titles of the window (newest per kind + the user's titles), newest first, at most a limit (`GENRE_TARGET`, proposal 6,000; **the number of TMDB requests per title and the daily limit are unverified**, to be read from T-233's Diagnostics line "genre detection end" on the Fire TV). Lists up to 60,000 keep "every title" as today. The detection stays a background pass with the existing calm rules (`CalmLogic`, `DevicePerf`).
+3. **Genre groups from the database** (above 60,000 only): `HomeDb`-style background step: `MetaRepo.knownKeys()` → `Catalog.byMks` → filter as the in-memory list (`shownFilter`, private categories, parental control) → `GenreLogic.groups`. Result as a state like `dbLists` in `HomeScreen`; `buildHome` takes `genresOk = true` for the database mode when the pass has a target; the genre rows (`mg:` / `sg:`, first three) and the categories page "Auto genres" use the result. Titles without metadata are **left out** of the groups (no "Sonstige" over a list that was never fully detected); "Sonstige" stays as today for lists up to 60,000.
+4. **Genre list pages** (`BrowseReq` for a genre): the titles of the group as a list (bounded by the target, so by `GENRE_TARGET` plus the user's titles), no paging from the database. No change to `BrowseDb`.
+5. **Texts:** `AutoGenresOff` no longer says "limit 60,000" for the database mode; it says that genres cover the newest titles. New or changed UI texts are German keys with translations in every `Dict*.kt` (CLAUDE.md section 5 and the pre-release check): a maintainer decision.
+6. **Memory:** the group lists hold at most about `GENRE_TARGET` items (about 3.6 MB at 600 B each); the whole-list work of `ipvioGroups` over 220,000 titles never runs.
+
+### Subtasks (one session each, after approval; depend on T-288)
+
+| Id | Content | Approval |
+|---|---|---|
+| T-291a | `GenreLogic.kt` (extracted from `ipvioGroups`) and the equality test | no (no visible change) |
+| T-291b | `Classifier` target set above 60,000 (`GENRE_TARGET`), Diagnostics line with target and requests | yes (TMDB request volume) |
+| T-291c | genre groups from the database for Home rows and the categories page, `genresOk` rule | yes (visible: genres appear for large lists) |
+| T-291d | texts of `AutoGenresOff`, translations, register, CHANGELOG | yes (new UI text) |
+
+### Not needed / not planned
+
+- No storage format change, no new column, no new file, no new key: the plan uses existing data (metadata index, `item_mk`). **If a later step finds that it needs one (for example a genre column to page genre lists from the database), it stops and asks first.**
+- No change to the provider categories, to Live TV genres (T-277) or to the 60,000 rule for lists that fit memory.
+
+### Risks
+
+- The genre rows of a very large list show only the detected part (newest titles first); a title the user knows may be missing until its turn. Honest wording on the page is part of T-291d.
+- TMDB request volume: bounded by `GENRE_TARGET`; the rate and the key's daily limit are **unverified**.
+- A title is grouped by its first matching entry (`merge_key` group); movie dedupe rules differ in the database path (T-243): the equality test covers the rule that `HomeDbLogic.rows` already applies.
+- `knownKeys()` also returns provider info keys (`P|`): they carry genres of the provider, not TMDB; the in-memory path groups them the same way (`MetaRepo.cached` returns them). Same result; noted so the test covers it.
+
+### Decisions for the maintainer
+
+1. **Coverage above 60,000:** newest titles only, bounded by `GENRE_TARGET` (recommended, proposal 6,000), or every title in the background over days (not recommended: hours of TMDB requests, battery and network on a TV box).
+2. **"Sonstige":** left out above 60,000 (recommended) or shown with the undetected titles.
+3. **UI text** of the explanation page and its translations (T-291d).
+4. Go for T-291a now (no visible change), the others after the Fire TV measurement of the genre pass (G1).
+
+## Test results
+
+Plan only: no code, no test, no CI run.
+
 ## Status
 
-Planned (created from the maintainer's decision on T-288). Not started.
+Planned: plan written (above), waiting for the maintainer's decisions 1 to 4. No code.

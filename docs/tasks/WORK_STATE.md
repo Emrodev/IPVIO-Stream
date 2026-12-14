@@ -1,3 +1,9 @@
+## UPDATE 2026-12-14 (12) - T-291 plan: automatic genres for lists above 60,000 (branch claude/vesper-refactor)
+
+- Plan only, no code change: the genres are not in the playlist database but come from TMDB metadata per title, so reading them "from the database" means reusing `MetaRepo.knownKeys` + `Catalog.byMks` (as the Top lists do) and a bounded detection target above 60,000; shared pure `GenreLogic` with an equality test; subtasks T-291a to T-291d; no storage change planned. Four decisions for the maintainer in `docs/tasks/T-291-genres-from-database.md`.
+- Checks: docs only (behaviour-check, english-check). Unverified: TMDB request rate and daily limit.
+- Next free: T-292, B-297, TESTING T122.
+
 ## UPDATE 2026-12-14 (11) - T-288 small start window for lists of more than 60,000 movies and series (branch claude/vesper-refactor)
 
 - Done in code, not device tested: the small start window only for lists with more than 60,000 movies and series (`CatalogModeLogic.smallStart`, window `min(windowBudget, 6 MB)`: newest 3,000 movies and 2,000 series plus live channels and references); lists up to 60,000 keep the whole window (holdsAll). `PlaylistStore.shrinkStoredLater` rewrites the stored window once, 45 s after a start (shrinks a larger one, and gives a list up to 60,000 its whole window back after the earlier build 87e272c9). It replaces the version of commit 87e272c9 (one small window for every list) on the maintainer's instruction. Register B-296 (B-282 updated), TESTING T121, ADR 0009, ARCHITECTURE. Follow-up plan T-291 (genres from the database). Details: `docs/tasks/T-288-small-start-window.md`.
