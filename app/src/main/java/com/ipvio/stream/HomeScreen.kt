@@ -64,7 +64,7 @@ object SearchState {
 /** Titles of the big picture per area (tab) with the candidate ids they were picked from. */
 private object HeroCache {
     val byTab = HashMap<Int, Pair<List<String>, List<Item>>>()
-    /** T-263: the tab whose titles the big picture shows now (-1: none yet) */
+    /** T-279: the tab whose titles the big picture shows now (-1: none yet) */
     var shownTab = -1
 }
 
@@ -141,7 +141,7 @@ private class HomeData(
     val genresOk: Boolean,
     /** Movies/series for the home rows: without adult titles when Parental control > "never on the home pages" is on. */
     val rowMovies: List<Item> = movies, val rowSeries: List<Item> = series,
-    /** T-268: built from the home snapshot (part of the playlist) while the full list is not there yet. */
+    /** T-277: built from the home snapshot (part of the playlist) while the full list is not there yet. */
     val partial: Boolean = false
 )
 
@@ -327,7 +327,7 @@ fun HomeScreen(
     onCategories: (CatReq) -> Unit, onAdd: () -> Unit,
     // T-069b: true while a detail or person page lies on top and this screen is kept composed (not laid out, not drawn)
     hidden: Boolean = false,
-    // T-266: the start-up load of a saved playlist has not returned yet (skeleton instead of the empty state)
+    // T-275: the start-up load of a saved playlist has not returned yet (skeleton instead of the empty state)
     startupPending: Boolean = false
 ) {
     val ctx = LocalContext.current
@@ -340,7 +340,7 @@ fun HomeScreen(
         if (tab in 1..2) AreaSource.sources(ctx, tab) else emptySet()
     }
     val allShown = remember(allRaw, areaK, tab) { if (areaK.isEmpty()) allRaw else AreaCache.get(allRaw, tab, areaK) }
-    // T-268: at a cold start the home page builds its rows from the home snapshot until the full list is there
+    // T-277: at a cold start the home page builds its rows from the home snapshot until the full list is there
     val snap = PlaylistStore.homeSnap
     val useSnap = HomeSnapshotLogic.use(
         tab, allRaw.isEmpty(), startupPending, snap != null, PlaylistStore.loading && PlaylistStore.heavy,
@@ -360,7 +360,7 @@ fun HomeScreen(
     }
     // T-093: the stored metadata index is read right after the start: take it over at once, not at the next 45 s step
     LaunchedEffect(MetaRepo.indexReady) { if (MetaRepo.indexReady && ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver } }
-    // T-263: the stored trending list is there at the first frame (read at launch), so the big picture and the trending row
+    // T-279: the stored trending list is there at the first frame (read at launch), so the big picture and the trending row
     // do not wait for TMDB and do not change when it answers
     var trend by remember { mutableStateOf(HomeVer.trend.ifEmpty { Trending.known().also { HomeVer.trend = it } }) }
     LaunchedEffect(all.isNotEmpty()) {
@@ -383,7 +383,7 @@ fun HomeScreen(
     val cached = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
     // When inputs change, the previous state stays visible until the new result (produceState keeps the value)
     val dataState = produceState(cached, all, order, wantIpvio, verP, trend, noAdult) {
-        // T-265: the cached rows wait for the stored covers (read at launch, usually ready 30–60 ms later) at most 0.3 s, so
+        // T-281: the cached rows wait for the stored covers (read at launch, usually ready 30–60 ms later) at most 0.3 s, so
         // the rows, their info and the big picture come in one frame. Seen on a TV: when the rows came first, the first frame
         // of the rows kept the screen busy for about 0.7 s and the big picture came only then.
         if (all === snap && !MetaRepo.indexReady) withTimeoutOrNull(HomeSnapshotLogic.INDEX_WAIT_MS) { snapshotFlow { MetaRepo.indexReady }.first { it } }
@@ -393,9 +393,9 @@ fun HomeScreen(
     // While recomputing: show the previous state, the loading skeleton only the very first time
     val prev = HomeCache.last()
     val data = dataState.value ?: prev?.takeIf { it.byId.isNotEmpty() && all.isNotEmpty() } ?: EMPTY_HOME
-    // T-267: also while the rows on screen were built from the empty list before the start-up load (kept by produceState until
+    // T-276: also while the rows on screen were built from the empty list before the start-up load (kept by produceState until
     // the real rows are built). Before, the page showed only "Customize home" and the no-movies hint for about a second.
-    // T-268: on the other tabs also while the rows still come from the home snapshot
+    // T-277: on the other tabs also while the rows still come from the home snapshot
     val computing = HomeSnapshotLogic.computing(listEmpty = all.isEmpty(), rowsEmpty = data.byId.isEmpty(), partial = data.partial, tab = tab)
     val live = data.live
     val movies = data.movies
@@ -420,7 +420,7 @@ fun HomeScreen(
     val topM = dbLists?.topM ?: data.topM
     val topS = dbLists?.topS ?: data.topS
     val byId = data.byId
-    // T-268: a title chosen on a row of the home snapshot opens once the full list is there (looked up by id; nothing when it is
+    // T-277: a title chosen on a row of the home snapshot opens once the full list is there (looked up by id; nothing when it is
     // gone). "Show all" and the categories need the full list and do nothing until then (about 1–2 s after the first frame).
     var snapWait by remember { mutableStateOf<HomeSnapshotLogic.Pending?>(null) }
     // The chosen "Continue watching" card itself: a series can have several (next episode, other seasons)
@@ -471,7 +471,7 @@ fun HomeScreen(
     val wlVod = remember(watchHome) { watchHome.filter { it.kind != Kind.LIVE } }
     // Live TV opens faster: genres and quality bundling of all channels are prepared in the background (both keep their result)
     LaunchedEffect(live) {
-        if (live.isEmpty() || data.partial) return@LaunchedEffect   // T-268: not over the home snapshot
+        if (live.isEmpty() || data.partial) return@LaunchedEffect   // T-277: not over the home snapshot
         delay(2500)
         withContext(Dispatchers.Default) {
             runCatching { LiveGenre.split(live) }
@@ -486,7 +486,7 @@ fun HomeScreen(
     val becauseHit = HomeLookCache.because?.takeIf { it.srcIds == becauseIds && it.byId === byId }
     val because by produceState(becauseHit?.row, becauseIds, byId.size) {
         if (becauseHit != null) { value = becauseHit.row; return@produceState }
-        if (becauseSrcs.isEmpty() || data.partial) return@produceState   // T-268: matched once the full list is there
+        if (becauseSrcs.isEmpty() || data.partial) return@produceState   // T-277: matched once the full list is there
         val seen = History.ids.toSet()
         var label: Item? = null
         val found = LinkedHashMap<String, Item>()
@@ -527,7 +527,7 @@ fun HomeScreen(
             else -> (trendItems.take(8) + rowMovies.takeLast(25).reversed() + rowSeries.takeLast(15).reversed())
         }.distinctBy { it.id }
     }
-    // T-264: until the lookup below has filled the big picture, the titles the stored index has a picture for are drawn in the
+    // T-280: until the lookup below has filled the big picture, the titles the stored index has a picture for are drawn in the
     // same frame as the rows (memory only). Before, the picture came about 0.4 s after the cached rows and pushed them down.
     val heroSeed = remember(candidates, MetaRepo.indexReady) {
         if (!MetaRepo.indexReady) emptyList() else TrendingLogic.quickPick(candidates) { MetaRepo.cached(it)?.backdrop != null }
@@ -629,7 +629,7 @@ fun HomeScreen(
     // #109: after playback the list is rebuilt and briefly empty; show the last count while it loads instead of 0
     val lastLive = remember { IntArray(1) }
     if (live.isNotEmpty()) lastLive[0] = live.size
-    // T-268: the counts of the whole playlist while the rows come from the home snapshot
+    // T-277: the counts of the whole playlist while the rows come from the home snapshot
     val snapCounts = remember(data.partial) { if (data.partial) PlaylistStore.savedUrl(ctx)?.let { u -> PlaylistLogic.normalizeUrl(u)?.let { PlaylistStore.typeCounts(ctx, it) } } else null }
     val liveCount = snapCounts?.live ?: if (live.isEmpty() && PlaylistStore.loading) lastLive[0] else live.size
     // #109: the same for movies and series (their lists are rebuilt after playback as well)
@@ -661,7 +661,7 @@ fun HomeScreen(
             HeroCache.shownTab = tab
             return@LaunchedEffect
         }
-        // T-263: the pictures shown stay when they are all still candidates of the same tab (the full list replaced the cached
+        // T-279: the pictures shown stay when they are all still candidates of the same tab (the full list replaced the cached
         // rows, the trending list arrived): no switch to another title; the items are taken from the new list and missing
         // ones are looked up and appended. Otherwise the old pictures stay until the first new one is found and are then
         // replaced at once (before: cleared first, so the picture vanished and the rows moved up while it was looked up).
@@ -671,12 +671,12 @@ fun HomeScreen(
         HeroCache.shownTab = tab
         var swapped = kept.isNotEmpty() || ready.isEmpty()
         val taken = kept.mapTo(HashSet()) { it.id }
-        // T-263: two passes. First the titles the stored index knows with a backdrop (no file read, no network), so the first
+        // T-279: two passes. First the titles the stored index knows with a backdrop (no file read, no network), so the first
         // picture is there as soon as the index is (it is read at launch; waited for here at most 1.5 s); then the others
         // (file read or TMDB search), appended behind them. Before, a title of the week not looked up yet was searched at
         // TMDB before any picture showed. Without a TMDB key the info comes straight from the provider (Xtream).
         if (!MetaRepo.indexReady) withTimeoutOrNull(1_500) { snapshotFlow { MetaRepo.indexReady }.first { it } }
-        // T-264: the first pass does not suspend: a full list arriving in between (it cancels this effect) can no longer stop the
+        // T-280: the first pass does not suspend: a full list arriving in between (it cancels this effect) can no longer stop the
         // first pictures from being taken. Before, the read of the first title's full entry came first, and at a cold start the
         // full list cancelled it, so the picture was found only by the next run, about 0.4 s after the cached rows.
         var quickFirst: Item? = null
@@ -684,7 +684,7 @@ fun HomeScreen(
             if (taken.size >= TrendingLogic.HERO_MAX) break@loop
             if (c.id in taken) continue
             if (pass == 1 && quickFirst != null) {
-                // T-262: the first picture reads its full entry, so its description is there early (now after the quick pass)
+                // T-278: the first picture reads its full entry, so its description is there early (now after the quick pass)
                 MetaRepo.basic(ctx, quickFirst); quickFirst = null
             }
             val quick = MetaRepo.cached(c)?.takeIf { it.backdrop != null }
@@ -763,7 +763,7 @@ fun HomeScreen(
     val touch = isTouch()   // T-224d: no calm trailer, a short Back path and a scrolling sidebar on tablet and phone (TV unchanged)
     // App start: focus on "Watch now" instead of the sidebar. The top picture appears only once playlist and info are loaded
     // (can take a few seconds); so it retries, and the marker is set only on success.
-    // T-265: only until the viewer presses a D-pad, OK or Back key (before: for 3 s even after keys, then while the focus was
+    // T-281: only until the viewer presses a D-pad, OK or Back key (before: for 3 s even after keys, then while the focus was
     // in the sidebar): after that key nothing is moved again in this app run. Waits for the picture as drawn (also the one
     // picked from the stored covers), tries right after the next frame, and never on touch (nothing is focused there).
     val heroNow by rememberUpdatedState(heroItems)
@@ -832,7 +832,7 @@ fun HomeScreen(
 
     val resumeAll by remember(byId) { derivedStateOf { WatchStore.entries.mapNotNull { e -> byId[e.itemId]?.let { e to it } } } }
     val resumeList = remember(resumeAll, noAdult) { if (!noAdult) resumeAll else resumeAll.filterNot { ParentalLogic.isAdult(it.second.group, it.second.title) } }
-    // T-268: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed
+    // T-277: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed
     LaunchedEffect(data, dbLists, candidates, histHome, watchHome, favLiveHome, favVod, resumeList, tab) {
         if (tab != 0 || data.partial || all.isEmpty() ||
             !HomeSnapshotLogic.writeAllowed(PlaylistStore.sourceNames.size, PlaylistStore.sublistOn, areaK.isNotEmpty())) return@LaunchedEffect
@@ -1061,7 +1061,7 @@ fun HomeScreen(
                                     "tops" -> { if (topS.size >= 8) item(key = "tops") {
                                         ItemsRow("Top bewertet · Serien", topS, cardW, snapOpen) { snapBrowse(BrowseReq("Top bewertet · Serien", topS, SORT_RATING)) }
                                     } }
-                                    // T-268: genre rows need the full list (not shown from the home snapshot)
+                                    // T-277: genre rows need the full list (not shown from the home snapshot)
                                     "sg" -> if (!data.partial) { seriesG.entries.take(3).forEach { (g, l) ->
                                         item(key = "s$g") { ItemsRow("Serien · $g", l, cardW, snapOpen) { snapBrowse(BrowseReq("Serien · $g", l, SORT_NEW)) } }
                                     } }

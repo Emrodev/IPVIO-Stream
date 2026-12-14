@@ -21,7 +21,7 @@ object SpeedLog {
     }
 
     /**
-     * T-262: one line for [point] with the time since the app process started (steps of the start-up, e.g. when the stored
+     * T-278: one line for [point] with the time since the app process started (steps of the start-up, e.g. when the stored
      * covers or the first big picture were there). No line when the start time is unknown.
      */
     fun sinceStart(point: String, what: String, count: Int = -1, unit: String = "titles") {

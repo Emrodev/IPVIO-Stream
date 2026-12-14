@@ -1,4 +1,4 @@
-# T-263 – Stored trending list and a steady big picture
+# T-279 – Stored trending list and a steady big picture
 
 ## Goal
 
@@ -35,7 +35,7 @@ Playlist sources, player, EPG, preference names and keys, existing files and for
 
 ## Documentation
 
-`CHANGELOG.md`, `docs/ARCHITECTURE.md` (file list), `docs/BEHAVIOUR-REGISTER.md` (B-277), `docs/TESTING.md` (T95), this file.
+`CHANGELOG.md`, `docs/ARCHITECTURE.md` (file list), `docs/BEHAVIOUR-REGISTER.md` (B-285), `docs/TESTING.md` (T103), this file.
 
 ## Test results
 
@@ -46,7 +46,7 @@ Playlist sources, player, EPG, preference names and keys, existing files and for
   stored only when all six requests answered; 7-day limit; old titles stay until the first new one is found.
 - Smart TV Pro (Android 14, 14,124 entries), release-like build, 12 cold starts with temporary timing logs:
 
-  | Since app start | Before (T-262) | After |
+  | Since app start | Before (T-278) | After |
   |---|---|---|
   | Trending titles | 1.84–2.03 s (network) | 0.83–0.98 s (stored); first start without file 2.35 s |
   | First big picture | 1.86–2.07 s | 1.84–2.07 s |

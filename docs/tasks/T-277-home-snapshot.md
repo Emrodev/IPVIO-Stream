@@ -1,4 +1,4 @@
-# T-268 – Home snapshot: home rows before the whole list is read
+# T-277 – Home snapshot: home rows before the whole list is read
 
 ## Goal
 
@@ -42,7 +42,7 @@ Measured before (Smart TV Pro, Android 14, release-like build, playlist with 14,
 
 ## Dependencies
 
-T-266 (`startupPending`) and T-267 (`homeComputing`), same branch, uncommitted.
+T-275 (`startupPending`) and T-276 (`homeComputing`), same branch, uncommitted.
 
 ## Not changed
 
@@ -73,7 +73,7 @@ T-266 (`startupPending`) and T-267 (`homeComputing`), same branch, uncommitted.
 
 ## Documentation
 
-`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` B-275 (and the B-274 marker), `docs/TESTING.md` T93, `docs/ARCHITECTURE.md` (persistence).
+`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` B-283 (and the B-282 marker), `docs/TESTING.md` T101, `docs/ARCHITECTURE.md` (persistence).
 
 ## Test results
 
@@ -84,7 +84,7 @@ T-266 (`startupPending`) and T-267 (`homeComputing`), same branch, uncommitted.
   - 25 cold starts: no crash, full home every time.
   - 5 recorded starts:
 
-    | | Before (T-267) | With snapshot |
+    | | Before (T-276) | With snapshot |
     |---|---|---|
     | First frame | 1.1–1.5 s | 1.0–1.4 s |
     | Home rows | 2.8–3.4 s | **1.3–1.6 s** |
@@ -97,7 +97,7 @@ T-266 (`startupPending`) and T-267 (`homeComputing`), same branch, uncommitted.
   - OK pressed during the snapshot phase (4 times, timed with device log lines): the press was held and the title played once the full home was in. Every time focus was on the big picture's "Watch now", so the held PLAY path is verified; the held OPEN and RESUME paths were not reached.
   - Movies opened from the menu during the snapshot phase: skeleton until the full list was in, then the normal page.
   - Finding (existing rule, more visible now): the start-up focus step in `HomeScreen.kt` moves focus to "Watch now" when the big picture appears within the first 3 s, even after the user has moved. With snapshot rows on screen from about 1.3 s, a user who moves in that window is pulled back.
-  - Finding (existing, not caused by T-266 to T-268): after a reinstall the hourly playlist job (`UpdateWorker` → `refreshCacheOnly`) ran at process start and held the load lock; the start load returned early and the home showed "No channels yet" until the next start.
+  - Finding (existing, not caused by T-275 to T-277): after a reinstall the hourly playlist job (`UpdateWorker` → `refreshCacheOnly`) ran at process start and held the load lock; the start load returned early and the home showed "No channels yet" until the next start.
 - Second TV, remaining steps (13 Dec 2026):
   - Parental control: the list has 364 adult entries, but "Never show adult content on the home pages" was already on, so the snapshot held none (no adult title was played to put one there). With "Hide adult content" on: 6 cold starts, snapshot used each time, full list filtered to 13,760, no crash. Setting switched back off afterwards.
   - Profiles: a second profile wrote its own snapshot (296 entries; main profile 328) and each profile read only its own (3 + 2 starts).

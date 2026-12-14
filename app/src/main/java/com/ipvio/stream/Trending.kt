@@ -10,14 +10,14 @@ import org.json.JSONObject
 object Trending {
     private val client = Net.base
     @Volatile private var cache: Set<String>? = null
-    /** T-263: when [cache] was fetched (0 = never) */
+    /** T-279: when [cache] was fetched (0 = never) */
     @Volatile private var savedAt = 0L
     private const val FILE = "trending_v1.txt"
 
     fun norm(s: String): String = s.lowercase().filter { it.isLetterOrDigit() }
 
     /**
-     * T-263: reads the stored trending list (launch thread, before the first screen), so the home page has it at its first
+     * T-279: reads the stored trending list (launch thread, before the first screen), so the home page has it at its first
      * frame. A list older than [TrendingLogic.MAX_AGE_MS] or a damaged file is not used.
      */
     @Synchronized fun loadStored(c: Context) {
@@ -32,11 +32,11 @@ object Trending {
 
     private val refreshClaimed = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    /** T-263: the list in memory without waiting (empty without a TMDB key or before anything was stored or fetched). */
+    /** T-279: the list in memory without waiting (empty without a TMDB key or before anything was stored or fetched). */
     fun known(): Set<String> = if (MetaRepo.enabled()) cache ?: emptySet() else emptySet()
 
     /**
-     * T-263: true once per app process when the list in memory is old and should be fetched again in the background, for the
+     * T-279: true once per app process when the list in memory is old and should be fetched again in the background, for the
      * next start (one try per process, also when it fails).
      */
     fun claimRefresh(): Boolean = MetaRepo.enabled() && cache != null &&
@@ -54,7 +54,7 @@ object Trending {
         return cache ?: emptySet()
     }
 
-    /** T-263: fetches the list again and stores it for the next start; the running session keeps the list it has. */
+    /** T-279: fetches the list again and stores it for the next start; the running session keeps the list it has. */
     suspend fun refresh(c: Context) {
         if (MetaRepo.enabled()) fetch(c, adopt = false)
     }
