@@ -1,3 +1,12 @@
+## UPDATE 2026-12-14 (5) - ANR fixes T-277 to T-283 for very large playlists (branch claude/vesper-refactor)
+
+- Source: maintainer's Fire TV test of 14 Dec 2026 (56,632 channels, 10 ANRs). One commit per task, each with a green `build.yml` run before the next.
+- T-277 Live TV genre rows and quality bundles in the background (ANR 01, 08, 10), CI run 49319133220 green. T-278 sports channel filter in the background (Sports tab, channel picker; `SigOnce` one volatile entry), run 49320155803 green. T-279 "Watch live", game rows, featured panel and Match Center resolve channels once in the background (`SportWatch.hitsShown`, `HubCtx.chansShown`; sports filter off the UI thread one pass at a time), run 49320961833 green. T-280 parental and list filters in the background; empty list right after parental control is switched on (safe way, reason in the task file), run 49322190110 green. T-281 search index built outside the look-up lock (ANR 09 cause confirmed in the code), run 49323054197 green. T-282 ANR 07 investigated: nothing list-size dependent in `ChannelNowCard` / `CastUi`, left open (needs the deobfuscated trace). T-283 tests with 60,000 generated channels, register B-286, TECH-DEBT row 32 (flags in the database, needs approval).
+- Checks that ran: JVM tests `LiveGenreBackgroundTest`, `SportBackgroundTest`, `ParentalInterimTest`, `SearchCacheLockTest`, `SportWatchLogicTest`, `ScreenCacheLogicTest` 27/27 with kotlinc 2.0.21 and JUnit 4.13.2 (`Item` stubbed locally); CI `build.yml` (all unit tests + `assembleDebug`) green per code commit; behaviour-check (819 markers, 0 missing), english-check, protected-check (no change), ui-check (0 over baseline) per commit. Not run: device tests, no new ANR measurement.
+- Not covered by a JVM test: `SportWatch` (Android), the Compose wiring, the `PlaylistStore.channels` getter (model test only).
+- Open: device test of B-286 (steps in the register), ANR 07 and 03, `SportAlerts.jumpTarget` still resolves in `remember` (T-232 guard), no pull request.
+- Next free: T-284, B-287, TESTING T112 (T-275 Discover uses B-286+ only after a re-check; T106 is on `claude/t-275ab-discover-logic`).
+
 ## UPDATE 2026-12-14 (4) - review findings R-01 to R-26 worked through (branch claude/vesper-refactor)
 
 - Source: `docs/tasks/REVIEW-vesper-refactor.md` (each finding has a status line). One commit per finding, one `build.yml` run per code commit, each green before the next (R-02 needed a second commit: `cancelAndJoin` was not imported).
