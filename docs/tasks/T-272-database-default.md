@@ -1,6 +1,6 @@
 # T-272: Playlist database as the default (T-271 packages P1, P2, P3)
 
-- **Status:** implemented 2026-12-14, CI result below, not device tested
+- **Status:** implemented 2026-12-14, CI green, not device tested
 - **Depends on:** T-271 (plan). Before T-273, T-274.
 
 ## Goal
@@ -47,4 +47,4 @@
 - `DatabaseDefaultLogicTest` 10/10: run with kotlinc 2.0.21 and JUnit 4.13.2 against the real `CatalogModeLogic.kt` with small stubs for `Item`, `Kind`, `LangTagLogic`, `CatalogLogic`, `CategoryCut`, `PlaylistError`, `PlaylistLogic`, `LoadLogic`. Not run with Gradle here. `CatalogModeLogicTest` (old) not run; its calls still compile (new parameter has a default).
 - `PlaylistStore.kt`, `CatalogDb.kt`: parse-level check only (no syntax errors; the rest are missing Android classes). Not compiled.
 - behaviour-check 798 markers, 0 missing; protected-check (against HEAD) no change; ui-check 0 over baseline; english-check no German word.
-- CI: see below.
+- CI: build.yml run 49228835567 on 724d851 (unit tests + assembleDebug): success. https://github.com/Emrodev/IPVIO-Stream/actions/runs/49228835567
