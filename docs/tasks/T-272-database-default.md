@@ -51,4 +51,4 @@
 
 ## Review fix R-02 (review of 14 Dec 2026)
 
-- Fixed: the migration held the load lock for the whole parse and every user action that needs the lock returned at once. `PlaylistStore.yieldToMigration()` cancels the migration (`migrationJob`) and waits until it has let go of the lock; `userBusy` (lock held by a real load, not by the migration) replaces `loadLock.isLocked` in the fire-and-forget callers. Rule in `MigrationLogic.userLoadStopsMigration`, `MigrationLogicTest`. Compiled by CI only. Device steps: B-282 step 8.
+- Fixed: the migration held the load lock for the whole parse and every user action that needs the lock returned at once. `PlaylistStore.yieldToMigration()` cancels the migration (`migrationJob`, `cancel()` then `join()`) and waits until it has let go of the lock; `userBusy` (lock held by a real load, not by the migration) replaces `loadLock.isLocked` in the fire-and-forget callers. Rule in `MigrationLogic.userLoadStopsMigration`, `MigrationLogicTest`. Compiled by CI only. Device steps: B-282 step 8.

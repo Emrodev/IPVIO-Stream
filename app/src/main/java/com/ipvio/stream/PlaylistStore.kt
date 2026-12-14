@@ -425,7 +425,8 @@ object PlaylistStore {
         val j = migrationJob ?: return
         if (!MigrationLogic.userLoadStopsMigration(j.isActive, loadLock.isLocked)) return
         Diag.note("Database mode: migration stopped for a playlist action, stored list kept")
-        j.cancelAndJoin()
+        j.cancel()
+        j.join()
     }
 
     /** T-108 (F57): a load, a playlist switch or a filter change holds the load lock (the test build's read test waits). */
