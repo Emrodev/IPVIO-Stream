@@ -1,3 +1,12 @@
+## UPDATE 2026-12-14 (6) - T-284 plan: database-first start, usable within 2 s (branch claude/vesper-refactor)
+
+- Source: maintainer's Fire TV measurement of 14 Dec 2026 (start to first titles 17.9 s old / 18.3 s new, Home visible 34.6 / 38.0 s, Search first open 10.5 / 10.6 s) and the goal "usable within 2 s".
+- Cause found in the code: the database mode keeps every title of a list that fits memory in its window (`CatalogModeLogic.holdsAll`, `WHOLE_FACTOR`), so the start still reads all 220,394 titles from `pl_<key>.bin` (16.5 s). Category counts and Home database lists share one read-only connection (queueing **unverified**).
+- Plan only, no code change: ADR 0009 (Proposed), `docs/tasks/T-284-plan-database-first-start.md`, task files T-285 to T-290, each with a handoff for its own session (Sonnet, effort medium). Order: T-285 port PR #385 (renumbered), T-286 timing lines U1 to U4 and counts after Home, gate G0 (measurement), T-287 Home clicks from the database, T-288 small start window (decision needed), gate G1, T-289 Live TV and T-290 Search from the database.
+- Checks: behaviour-check, english-check, protected-check (docs only). Not run: Gradle, device.
+- The 14 Dec measurement report (`docs/quality/perf-fire-tv-<date>.md`) is not in the repository yet: it is on the maintainer's computer.
+- Next: maintainer's go on ADR 0009 and T-285; next free: T-291, B-294, TESTING T119 (after T-285 takes B-287 to B-293 and T112 to T118).
+
 ## UPDATE 2026-12-14 (5) - ANR fixes T-277 to T-283 for very large playlists (branch claude/vesper-refactor)
 
 - Source: maintainer's Fire TV test of 14 Dec 2026 (56,632 channels, 10 ANRs). One commit per task, each with a green `build.yml` run before the next.

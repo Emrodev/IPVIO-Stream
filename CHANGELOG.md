@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs (T-284): plan and draft decision (ADR 0009, Proposed) for a database-first start that makes the app usable within 2 s with very large playlists: Home snapshot of pull request #385 taken over, start timing lines, category counts after Home, Home clicks from the database, a small start window, Live TV and Search from the database (tasks T-285 to T-290, each with a handoff for its own session). No change in the app.
 - Search right after the start with a very large playlist (T-281, B-286, ANR fix): opening Search no longer waits for the search index that is built in the background; the results appear when it is ready. Not device tested.
 - Parental control with a very large playlist (T-280, B-286, ANR fix): switching parental control or "hide broken titles" re-filters the list in the background instead of while a screen draws. Right after parental control is switched on the lists are empty for a moment, so no adult title shows before the filter is done. Not device tested.
 - Sports Hub "Watch live" and game lists with a very large playlist (T-279, B-286, ANR fix): the channels of a game are matched once in the background instead of on every redraw of the page. "Watch live" shows the loading text until they are found; a game row's play icon may appear a moment later. Not device tested.
