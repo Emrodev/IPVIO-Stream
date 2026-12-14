@@ -1268,7 +1268,7 @@ object PlaylistStore {
         }
         // T-109d: a choice made before the download: only the chosen categories come through the provider's API
         if (AppSettings.chooseOnlyDownload && ContentChoiceStore.onlyChosen(c, u)) {
-            val cut = ContentChoiceStore.get(c, u)?.mapTo(HashSet()) { LoadLogic.normGroup(XtreamLogic.attr(it)) }
+            val cut = chosenCut(c, u)
             if (cut != null) {
                 try {
                     Diag.note(hostOf(u) + ": Xtream, only the chosen categories through the provider's API (" + cut.size + " left out)")
@@ -1399,29 +1399,46 @@ object PlaylistStore {
         return XtreamApi(client, if (c != null && u != null) uaFor(c, u) else UA)
     }
 
-    /** Build the list via the provider's API (see [XtreamApi]) and store it like a finished download. */
-    private fun downloadApi(c: Context, u: String, acct: XtreamLogic.Acct, cut: Set<String>? = null): Pair<File, Charset> {
-        val raw = rawFile(c, u)
-        val info = infoFile(c, u)
-        val part = partFile(c, u)
-        val pi = LoadLogic.PartInfo.decode(runCatching { info.readText() }.getOrNull())?.takeIf { it.urlHash == key(u) }
-        // (a list made for another choice is never reused: [cut] != null starts again)
-        if (cut == null && pi != null && raw.exists() && raw.length() > 0 && System.currentTimeMillis() - raw.lastModified() < RAW_MAX_AGE) {
-            return raw to Charsets.UTF_8
-        }
-        raw.delete(); part.delete()
-        bytesRead = 0L; totalBytes = -1L; downloadDone = false
-        val api = XtreamApi(client, uaFor(c, u))
-        api.onPhase = { phase = it }
-        api.check = { if (cancelled()) throw CancellationException("abgebrochen") }
-        // Shown bytes = written list + movies/series still in temporary files (fetched in parallel). Never goes backwards:
-        // when a temporary file is appended to the list, its part moves from one counter to the other.
+    /**
+     * Shown bytes = written list + movies/series still in temporary files (fetched in parallel). Never goes backwards:
+     * when a temporary file is appended to the list, its part moves from one counter to the other. Hooks the temporary-file
+     * growth of [api] and returns the callback for the bytes of the list itself.
+     */
+    private fun apiProgress(api: XtreamApi): (Long) -> Unit {
         val lock = Any()
         var listN = 0L
         var tempN = 0L
         fun show() { val v = listN + tempN; if (v > bytesRead) bytesRead = v }
         api.onTempBytes = { k -> synchronized(lock) { tempN += k; show() } }
-        val counter = CountingOut(FileOutputStream(part)) { k -> synchronized(lock) { listN = k; show() } }
+        return { k -> synchronized(lock) { listN = k; show() } }
+    }
+
+    /** The categories of a choice made before the download ([ContentChoiceStore], T-109d) that go through the API only; null = none. */
+    private fun chosenCut(c: Context, u: String): Set<String>? =
+        if (AppSettings.chooseOnlyDownload && ContentChoiceStore.onlyChosen(c, u))
+            ContentChoiceStore.get(c, u)?.mapTo(HashSet()) { LoadLogic.normGroup(XtreamLogic.attr(it)) }
+        else null
+
+    /** A finished raw list of this login is still fresh and is used again instead of a new API load (never for a [cut] choice). */
+    private fun rawReusable(c: Context, u: String, cut: Set<String>?): Boolean {
+        val raw = rawFile(c, u)
+        val pi = LoadLogic.PartInfo.decode(runCatching { infoFile(c, u).readText() }.getOrNull())?.takeIf { it.urlHash == key(u) }
+        return cut == null && pi != null && raw.exists() && raw.length() > 0 && System.currentTimeMillis() - raw.lastModified() < RAW_MAX_AGE
+    }
+
+    /** Build the list via the provider's API (see [XtreamApi]) and store it like a finished download. */
+    private fun downloadApi(c: Context, u: String, acct: XtreamLogic.Acct, cut: Set<String>? = null): Pair<File, Charset> {
+        val raw = rawFile(c, u)
+        val info = infoFile(c, u)
+        val part = partFile(c, u)
+        // (a list made for another choice is never reused: [cut] != null starts again)
+        if (rawReusable(c, u, cut)) return raw to Charsets.UTF_8
+        raw.delete(); part.delete()
+        bytesRead = 0L; totalBytes = -1L; downloadDone = false
+        val api = XtreamApi(client, uaFor(c, u))
+        api.onPhase = { phase = it }
+        api.check = { if (cancelled()) throw CancellationException("abgebrochen") }
+        val counter = CountingOut(FileOutputStream(part), apiProgress(api))
         try {
             val n = OutputStreamWriter(BufferedOutputStream(counter, 1 shl 16), Charsets.UTF_8).use { w -> api.write(acct, w, cut) }
             PlaylistDiag.log("download(api)", "entries=$n bytes=${part.length()}")
@@ -1609,6 +1626,9 @@ object PlaylistStore {
     /** T-108 (R4): the last parse attempt was in the database mode (an OutOfMemoryError there is not retried into the database). */
     @Volatile private var lastBuildDb = false
 
+    /** T-274: this load cannot take the streamed path (decided before any request): the file path runs instead. */
+    private class PipeUnfit(why: String) : RuntimeException(why)
+
     /** T-108f: the database mode could not finish (writer stopped, storage): the load goes back to the old path. */
     private class DbFailed(why: String) : RuntimeException(why)
 
@@ -1620,7 +1640,15 @@ object PlaylistStore {
         totalBytes = src.length(); bytesRead = 0L; downloadDone = false
         val fin = CountingStream(FileInputStream(src)) { bytesRead = it }
         val ins: InputStream = if (gz) GZIPInputStream(BufferedInputStream(fin, 1 shl 16), 1 shl 16) else BufferedInputStream(fin, 1 shl 16)
-        var reader: Reader = InputStreamReader(ins, if (gz) Charsets.UTF_8 else cs)
+        return readThrough(InputStreamReader(ins, if (gz) Charsets.UTF_8 else cs), teeTo, body)
+    }
+
+    /**
+     * The part of [readFile] after the file is open: [teeTo] = store compressed at the same time. T-274: also the end of a
+     * streamed load ([LinePipe.reader]), so the stored copy is made from the same text either way.
+     */
+    private fun <T> readThrough(input: Reader, teeTo: File?, body: (Reader) -> T): T {
+        var reader: Reader = input
         var w: Writer? = null
         try {
             if (teeTo != null) {
@@ -1639,6 +1667,81 @@ object PlaylistStore {
             runCatching { reader.close() }
         }
     }
+
+    /**
+     * T-274: a plain Xtream API load streams its list straight into the parse ([XtreamPipe]): the raw file and its re-read are
+     * skipped. The text lines, the stored `.m3u.gz` copy, the sizes and the database are made exactly as on the file path.
+     * Returns null when the file path has to run: the load is not eligible ([XtreamPipe.eligible]), or anything went wrong
+     * (producer or parse error, storage, memory): then the same load runs again through the file, with every retry and
+     * question of that path, so a streamed load can only be as good as the old one. A started database write is dropped
+     * first (its `.tmp` file is removed, the old database stays). Cancel passes on.
+     */
+    private suspend fun buildStreamed(c: Context, u: String, ask: Boolean, gzTmp: File, forceAsk: Boolean, questionPending: Boolean): Built? {
+        if (!XtreamPipe.ENABLED || !CatalogSwitch.dbMode || u.startsWith("file://") || StalkerLogic.parse(u) != null) return null
+        val acct = XtreamLogic.fromUrl(u) ?: return null
+        val cut = chosenCut(c, u)
+        // The same two ways into the API as [download]: categories chosen before the download, or the login marked for the API
+        val gzLen = gzFile(c, u).length()
+        if (!XtreamPipe.eligible(cut != null || useApi(c, u), questionPending, ask && (forceAsk || askRequested), rawReusable(c, u, cut), gzLen)) return null
+        val t0 = System.currentTimeMillis()
+        val api = XtreamApi(client, uaFor(c, u))
+        api.onPhase = { phase = it }
+        val entries = java.util.concurrent.atomic.AtomicInteger(-1)
+        lateinit var pipe: LinePipe
+        // The producer ends the stream only after the list is complete and checked as [downloadApi] checks it (no entries = error)
+        val producer = Thread({
+            try {
+                val w = pipe.writer
+                val n = api.write(acct, w, cut)
+                w.close()
+                if (n == 0) throw PlaylistError("Keine Sender in der Playlist gefunden.")
+                SeriesMod.save(c, key(u), acct.base, api.seriesMod)
+                PlaylistDiag.log("download(api)", "entries=$n chars=${pipe.chars} streamed")
+                entries.set(n)
+                pipe.finish()
+            } catch (e: Throwable) {
+                pipe.fail(e)
+            }
+        }, "xtream-pipe")
+        producer.isDaemon = true
+        val progress = apiProgress(api)
+        pipe = LinePipe(
+            onFirstRead = {
+                // Same start as [downloadApi]: an old unfinished raw file is dropped, the byte display starts again
+                rawFile(c, u).delete(); partFile(c, u).delete()
+                bytesRead = 0L; totalBytes = -1L; downloadDone = false
+                producer.start()
+            },
+            check = { if (cancelled()) throw CancellationException("abgebrochen") },
+            onCount = progress
+        )
+        api.check = { if (cancelled()) throw CancellationException("abgebrochen"); if (pipe.abandoned) throw IOException("the parser stopped reading") }
+        fun stop() {
+            pipe.abandon()
+            if (pipe.wasStarted) { producer.interrupt(); runCatching { producer.join(15_000) } }
+        }
+        return XtreamPipe.orNull(
+            stop = { stop() },
+            cancelled = { cancelled() },
+            note = { e ->
+                // PipeUnfit was decided before any request: nothing to report
+                if (e !is PipeUnfit) {
+                    Diag.note(XtreamPipe.fallbackNote((if (e is PipeBroken) e.cause ?: e else e).javaClass.simpleName))
+                    PlaylistDiag.log("download(api)", "streaming stopped: " + e.javaClass.simpleName)
+                }
+            }
+        ) {
+            val b = buildOnce(
+                c, u, NO_FILE, false, Charsets.UTF_8, ask, gzTmp, forceAsk, dbAllowed = true,
+                pipe = pipe, pipeSize = XtreamPipe.sizeEstimate(gzLen)
+            )
+            Diag.note(XtreamPipe.note(entries.get(), pipe.chars, System.currentTimeMillis() - t0))
+            b
+        }
+    }
+
+    /** T-274: stands in for the source file of a streamed load; reading it would fail loudly instead of reading a wrong file. */
+    private val NO_FILE = File("")
 
     /**
      * Parses a list. If no language has been chosen yet (and not deliberately "all") and the list is large for this device,
@@ -1691,8 +1794,13 @@ object PlaylistStore {
 
     private suspend fun buildOnce(
         c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean,
-        dbAllowed: Boolean = false, dbNow: Boolean = false, allLangs: Boolean = true, storedBytes: Map<String, Long>? = null
+        dbAllowed: Boolean = false, dbNow: Boolean = false, allLangs: Boolean = true, storedBytes: Map<String, Long>? = null,
+        pipe: LinePipe? = null, pipeSize: Long = 0L
     ): Built {
+        // T-274: a streamed load ([pipe], no file) never asks and never counts first: those cases keep the file path
+        // ([buildStreamed] turns [PipeUnfit] into the file path before any request was made). [rawSize] stands in for src.length().
+        if (pipe != null && ask && chooseFor == url) throw PipeUnfit("content question")
+        fun rawSize() = if (pipe != null) pipeSize else if (gz) src.length() * 12 else src.length()
         // T-109c: a playlist that was just added asks which languages and categories to load, before anything is parsed
         if (ask && chooseFor == url) {
             chooseFor = null
@@ -1717,8 +1825,9 @@ object PlaylistStore {
             CatalogModeLogic.useDatabase(CatalogSwitch.dbMode, CatalogSwitch.forced, knownEstimate.coerceAtLeast(0L), budget, CatalogSwitch.everyPlaylist))
         lastBuildDb = useDb
         // F49: a language question the user asked for is asked in the database mode too
+        if (pipe != null && CatalogModeLogic.askFirst(useDb, wantAsk, unchosen)) throw PipeUnfit("language count")
         if (CatalogModeLogic.askFirst(useDb, wantAsk, unchosen)) {
-            val size = if (gz) src.length() * 12 else src.length()
+            val size = rawSize()
             if (CatalogModeLogic.skipCheck(wantAsk, dbAllowed, gz, size, budget)) {
                 // T-134: clearly too big for memory: straight into the database mode, without the counting pass
                 Diag.note("Database mode: list of ${size / 1_000_000} MB over ${budget / 1_000_000} MB budget, language count skipped")
@@ -1749,9 +1858,10 @@ object PlaylistStore {
             }
         }
         lastBuildDb = useDb
+        if (pipe != null && !useDb) throw PipeUnfit("memory mode")
         if (useDb) {
             // T-108f (F6): free storage for the database before anything is written; too little: the old path decides
-            val raw = if (gz) src.length() * 12 else src.length()
+            val raw = rawSize()
             if (!CatalogModeLogic.enoughStorage(c.filesDir.usableSpace, raw)) {
                 Diag.note("Database mode: not enough free storage (" + CatalogLogic.mb(c.filesDir.usableSpace) + " MB free, about " +
                     CatalogLogic.mb(CatalogModeLogic.neededBytes(raw)) + " MB needed)")
@@ -1760,7 +1870,7 @@ object PlaylistStore {
                 else throw PlaylistError(PlaylistLogic.NO_SPACE)
             }
         }
-        phase = "Titel werden eingelesen …"
+        if (pipe == null) phase = "Titel werden eingelesen …"   // T-274: a streamed load keeps the phases of the download
         // T-108b: the playlist database is written while parsing (test build; T-108f: every load in the database mode).
         // The writer must stay on this thread: no suspension point between the parse and finish().
         val cw = CatalogWriter.start(c, key(url), useDb)
@@ -1773,7 +1883,7 @@ object PlaylistStore {
         if (useDb && shownBytes > 0L) releaseCaches(c)
         // T-132 (option B): on a small heap the window leaves room for the TV guide
         // T-272 (P2): a list that fits memory keeps every title in the window (as the memory mode did); others keep the window share
-        val holdsAll = CatalogModeLogic.holdsAll(knownEstimate, if (gz) src.length() * 12 else src.length(), budget)
+        val holdsAll = CatalogModeLogic.holdsAll(knownEstimate, rawSize(), budget)
         val wb = CatalogModeLogic.windowBudgetFor(holdsAll, budget, Runtime.getRuntime().maxMemory())
         val winBudget = CatalogModeLogic.refreshBudget(wb, shownBytes)
         // T-108 (F34): while a list is shown, the parse keeps no window (it only counts); the window is chosen from the finished
@@ -1807,12 +1917,13 @@ object PlaylistStore {
         val t0 = SpeedLog.now()
         val prof = LoadProfile.start("parse")   // T-135: test builds only
         val parsed = try {
-            readFile(src, gz, cs, teeTo) { r ->
+            val parse: (Reader) -> ParsedPlaylist = { r ->
                 M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill, gate, askable = ask) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill).also { ps ->
                     // #151: tells whether the provider's series names have a season marker at all
                     if (LangTagLogic.MERGE_SEASONS in hidden) Diag.note(SeasonMergeLogic.note(M3uParser.lastSeasonJoins))
                 }
             }
+            if (pipe != null) readThrough(pipe.reader, teeTo, parse) else readFile(src, gz, cs, teeTo, parse)
         } catch (e: Throwable) {
             prof?.finish()
             cw?.abort()
@@ -2826,9 +2937,12 @@ object PlaylistStore {
             try {
                 // T-109e: an Xtream login that was just added asks at once (categories from the API), while the list downloads
                 val xt = if (chooseFor == u && StalkerLogic.parse(u) == null && !u.startsWith("file://")) XtreamLogic.fromUrl(u) else null
-                val (src, cs) = if (xt != null) downloadAsking(c, u, xt) else downloadWithRetry(c, u)
                 val gzTmp = tmp(gzFile(c, u))
-                val b = build(c, u, src, false, cs, ask, gzTmp, forceAsk)
+                // T-274: a plain Xtream API load streams into the parse; null = the file path below (every question and retry is there)
+                val b = buildStreamed(c, u, ask, gzTmp, forceAsk, questionPending = xt != null) ?: run {
+                    val (src, cs) = if (xt != null) downloadAsking(c, u, xt) else downloadWithRetry(c, u)
+                    build(c, u, src, false, cs, ask, gzTmp, forceAsk)
+                }
                 val parsed = b.parsed
                 PlaylistDiag.log("parsed", PlaylistDiag.summary(parsed.items) + " languages=${parsed.counts.size} hidden=${b.hidden.sorted()}")
                 if (parsed.counts.isEmpty()) throw PlaylistError("Keine Sender in der Playlist gefunden.")

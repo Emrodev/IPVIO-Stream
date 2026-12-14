@@ -1,6 +1,6 @@
 # T-274: Xtream movies and series straight into the database (T-271 package P4)
 
-- **Status:** not implemented, abort rule applied before any code change (2026-12-14); old text path stays the only path
+- **Status:** second attempt implemented 2026-12-14 on the small design (stream the text through a pipe), JVM test run, not device tested, CI result below. First attempt (same day): abort rule, no code. Rollback: `XtreamPipe.ENABLED = false`.
 - **Depends on:** T-272, T-273 (both green).
 
 ## Goal
@@ -36,3 +36,34 @@ Result: the risk to playlist loading is not clear and the benefit is not measure
 
 - No code changed, so no test was needed or run. `behaviour-check.sh` 802 markers, 0 missing; `english-check.sh` no German word; `protected-check.sh` no change; `ui-check.sh` 0 over baseline (all run, docs-only change).
 - CI: docs-only commit; the last code commit 6c80940 (T-273) is green.
+
+## Second attempt (2026-12-14, maintainer asked to do it now): small safe design
+
+### Design as built
+- Text stays the single format. `XtreamPipeLogic.kt` (pure Kotlin): `LinePipe` (bounded queue of 64 K-character chunks between one producer thread and the parser's `Reader`), `XtreamPipe` (switch `ENABLED`, `eligible`, `sizeEstimate`, `orNull`, Diagnostics lines). No port from VesperTV, so no origin line.
+- `PlaylistStore.buildStreamed` (called first in `loadInner`, else the old `downloadAsking`/`downloadWithRetry` + `build` run unchanged): eligible only when the load would go straight to `downloadApi` (login marked for the API, or categories chosen: `chosenCut`), no content question pending (`chooseFor`), no language question requested, no fresh raw file to reuse (`rawReusable`, same rule as `downloadApi`), a stored list exists. `XtreamApi` is **not changed**: `write` already takes a `Writer`; it runs on a thread named `xtream-pipe` and writes to the pipe; the T-273 gate stays inside `XtreamApi`.
+- `buildOnce` got two parameters (`pipe`, `pipeSize`): the parse reads `readThrough(pipe.reader, ...)` (the tail of the old `readFile`, so the `.m3u.gz` tee is made from the same text; the tee file is dropped on error as before). It refuses before any request (`PipeUnfit`) when a question or counting pass would be needed (content question, `askFirst`) or when the load would not use the database. The consumer does not overwrite the download phases.
+- The producer starts with the first read (`onFirstRead`): a refusal costs no request. It ends the stream only after `write` returned, the list has entries (as `downloadApi` checks: no entries is an error, so an empty answer can never replace the database) and the series times (`SeriesMod.save`) are stored. Errors go to the consumer (`PipeBroken`) at its next read, also with chunks queued.
+- Fallback: any error other than a cancel (producer, parse, storage, memory, `DbFailed`, `AllLangsFull`, `ParseStop`) stops the producer (interrupt, join up to 15 s so the old path never runs beside it and breaks the connection limit), `buildOnce` has aborted the database writer (`.tmp` removed, old database stays), and `buildStreamed` returns null: the same load runs the old file path with all its retries and questions. Diagnostics: "Xtream: streaming stopped (...), loading through the file".
+- Sizes: `src.length()` (storage check, window size) is replaced by 12 times the stored list `pl_<key>.m3u.gz` (`sizeEstimate`; the stored list exists by the eligibility rule; same factor as the existing code uses for stored lists). Byte sizes of the language question and estimate (`Stats`) come from the same lines in the parser. The loading screen shows the bytes produced so far, no percentage (total unknown): a visible but minor change; the maintainer's rule was to avoid visible changes, so this is listed in the CHANGELOG.
+- Lone surrogates: the file path turned them into `?` (UTF-8 write, read); the pipe does the same, including a pair split between two chunks.
+- Small shared helpers extracted from `downloadApi` without a change of behaviour: `apiProgress`, `chosenCut`, `rawReusable`; `readFile` split into `readFile` + `readThrough`.
+
+### What the gain is (honest)
+- Skipped: write and re-read of the whole raw list. Not skipped: movies and series still go to temporary files (parallel download) and are copied into the pipe after the channels, so only the channel part overlaps with the parse. Gain **unmeasured**; the device steps below measure it.
+- Cost on a failure: the load runs again through the file (a second download). This includes a failure after the database was already written (for example no window fits next to a shown list).
+
+### Test results
+- `XtreamPipeTest` 15/15 (kotlinc 2.0.21, JUnit 4.13.2, org.json 20250517; the real `XtreamPipeLogic.kt`, `XtreamLogic.kt`, `Models.kt` and the other Android-free sources, scratch `IdAlias` stub without aliases). A mutation (lone low surrogate passed through) makes the test fail, so the comparison has teeth.
+  1. Round trip: same sample player_api JSON (live, movies, series; unicode names, an emoji, duplicate ids, missing id/name/category, a name with comma and quote, `category_ids` as list, hidden categories) through the old path (UTF-8 temp file, read, parser) and the new path (pipe on a thread, parser) gives equal `Item`s (all fields, order), sink order, counts, byte sizes, EPG addresses, catch-up data, equal stored text and equal gzip bytes; with languages hidden and `allLangs` both ways; with 1- and 7-character chunks and one slot; with 20,000 movies.
+  2. Pipe error mid-stream and before the first line: the parse fails with `PipeBroken` (cause kept), `XtreamPipe.orNull` returns null after stopping the producer, and the file path gives the complete list. No end of stream without `finish`. Cancel passes on. The parser stopping frees the producer. The producer starts only on the first read.
+- Not covered by the test (no Android classpath): `XtreamApi` HTTP and `android.util.JsonReader` (unchanged; the test builds the lines with the same `XtreamLogic` builders from the same JSON read with `org.json`, and reads objects like `XtreamApi.flat`), and `PlaylistStore.buildStreamed`/`buildOnce` wiring. `PlaylistStore.kt` was checked with kotlinc only for syntax (the set of type errors without the Android classpath equals the set before the change, apart from the added call sites of the same unresolved names). **Unverified** until CI and the device.
+- Checks run before the commit: `behaviour-check.sh`, `english-check.sh`, `protected-check.sh`, `ui-check.sh` (see the report).
+
+### Device test steps (maintainer)
+1. Refresh a large Xtream playlist that loads through the API (login marked for the API after a get.php failure, or with a content choice): Diagnostics shows "list streamed into the parser (no raw file)"; compare the load time and the "list read and parsed" Diag line with the previous APK; the list is complete.
+2. Language change and content choice (Settings): both still work.
+3. Favourites and resume points still match their titles.
+4. Airplane mode in the middle of a load: "streaming stopped ..." appears, the load goes through the file and ends with a complete list or the usual error; the old list stays usable.
+5. New Xtream playlist (content question) and a refresh with the language question: loaded as before, no "streamed" line.
+6. If anything looks wrong: set `XtreamPipe.ENABLED = false` and rebuild (only rollback needed).

@@ -1,3 +1,8 @@
+## UPDATE 2026-12-14 (3) - T-274 second attempt, Xtream list streamed into the parse (branch claude/vesper-refactor)
+
+- Done in code, not device tested: `XtreamPipeLogic.kt` (pipe, switch `XtreamPipe.ENABLED`), `PlaylistStore.buildStreamed` + `buildOnce` pipe parameters, helpers `apiProgress`/`chosenCut`/`rawReusable`/`readThrough`. Any streaming error falls back to the file path. Register B-284, TESTING T102, TECH-DEBT row 30, IPTV.md, CHANGELOG. `XtreamPipeTest` 15/15 (kotlinc + JUnit, not Gradle). Details and device steps: `docs/tasks/T-274-xtream-direct-db-write.md`.
+- Open: CI result (task file), device test and load-time comparison (gain unmeasured).
+
 ## UPDATE 2026-12-14 (2) - T-274 not implemented, abort rule (branch claude/vesper-refactor)
 
 - Xtream direct database write (T-271 P4) was analysed and left open: the text list is the interface of the whole load (question passes, stored `.m3u.gz`, byte estimates, fallback) and the gain is unmeasured. No code change; old path unchanged. Reasons and a smaller design: `docs/tasks/T-274-xtream-direct-db-write.md`, TECH-DEBT row 30.

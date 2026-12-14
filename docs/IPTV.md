@@ -10,3 +10,11 @@ Only the parts that were checked against the code are listed here. Everything el
 - A part that fails in parallel is asked again alone (unchanged).
 - Diagnostics: one line "Xtream: N parallel requests, max_connections M, K refused or repeated" per load. Numbers only.
 - Open: the field name `max_connections` is the standard Xtream one and **unverified** against our providers; load time not measured (TECH-DEBT row 29).
+
+## Xtream loading: list streamed into the parse (T-274)
+
+- A load that goes straight through the provider's API (login marked for the API, or categories chosen before the download), with a stored list, without a pending or requested question and without a fresh raw file to reuse, does not write `pl_<key>.m3u`: `PlaylistStore.buildStreamed` starts `XtreamApi.write` on a thread whose Writer is a `LinePipe` (`XtreamPipeLogic.kt`), and `buildOnce` reads the pipe instead of the raw file (`readThrough`, the same code as the file read: the compressed copy `pl_<key>.m3u.gz` is made from the same text). The producer starts with the first read, so a load that is turned down before the parse makes no request.
+- Same text, same result: `M3uParser`, ids, byte sizes (`Stats`), `CatalogWriter` (temporary file, rename at the end) and the connection gate of T-273 are unchanged. Lone surrogates become `?` in the pipe, as the UTF-8 file did. JVM test: `XtreamPipeTest`.
+- The end of the stream is only given after `write` returned, the list has entries and the series times are saved. Any producer or parse error, a refused start (language count, memory mode) or a database failure drops the new database file and the same load runs through the file path (`download*`, `build`) with its retries and questions. A cancel ends the load as before.
+- Sizes: `src.length()` is replaced by 12 times the stored list (`XtreamPipe.sizeEstimate`) for the storage check and the window size; the real size is not known while streaming. The loading screen shows the growing size without a percentage.
+- Movies and series are still fetched in parallel into temporary files and copied into the pipe after the channels: only the channel part overlaps with the parse. Rollback: `XtreamPipe.ENABLED = false`. Gain **not measured** (TECH-DEBT row 30).
