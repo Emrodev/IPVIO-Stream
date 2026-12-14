@@ -98,6 +98,9 @@ internal object LiveListCache {
     fun clear() { live.clear(); groups.clear(); byId.clear() }
 }
 
+/** No genre rows (yet): one shared object, so identity keys further down stay stable (T-277). */
+private val NO_GENRES: Map<String, List<Item>> = emptyMap()
+
 /** Last read recordings (session only), shown while the folder is read again in the background. */
 private object LiveRecCache {
     @Volatile var items: List<Item> = emptyList()
@@ -139,7 +142,13 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         if (srcK.isEmpty()) groupsAll else LiveListCache.groups.get(groupsAll) { GroupIndex.of(groupsAll) }.forSources(srcK) { it.src }
     }
     // Genres (sports, movies, documentary, kids, news, music) – detected by category and channel name
-    val genres = remember(IdentityKey(live)) { LiveGenre.split(live) }
+    // T-277 (ANR 01, 08, 10): the genre pass (patterns over every channel) runs in the background, never while composing.
+    // The result carries the list it was made from, so after a source or playlist change no genre row of the previous list
+    // shows; until the new one is ready the genre rows are left out (first time: no genre rows).
+    val genresFor by produceState<Pair<Any, Map<String, List<Item>>>?>(LiveGenre.cached(live)?.let { live to it }, IdentityKey(live)) {
+        value = live to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LiveGenre.split(live) }
+    }
+    val genres: Map<String, List<Item>> = ListWorkLogic.forInput(genresFor, live) ?: LiveGenre.cached(live) ?: NO_GENRES
     val favs = remember(favsAll, srcK) { if (srcK.isEmpty()) favsAll else favsAll.filter { it.src in srcK } }
     CatFavs.init(ctx)
     ChannelLists.init(ctx)
@@ -225,7 +234,15 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     }
     // Quality variants of one channel as a single row (not in favorites, own lists, recordings or while filling a list)
     val bundleOn = General.bundleLive && sel != FAV_CAT && sel != "REC" && curList == null && addTo == null
-    val bundled = remember(rawList, bundleOn) { if (bundleOn) LiveBundleLogic.bundle(rawList) else null }
+    // T-277: a small list is bundled at once; a big one (all channels, a big genre) in the background, and until it is ready
+    // the unbundled channels of the same list show. The result carries its list, so no row of the previous category stays.
+    val bundleNow = remember(IdentityKey(rawList), bundleOn) {
+        if (!bundleOn) null else if (rawList.size <= LiveBundleLogic.CACHE_MIN) LiveBundleLogic.bundle(rawList) else LiveBundleLogic.cached(rawList)
+    }
+    val bundledFor by produceState<Pair<Any, LiveBundleLogic.Result>?>(bundleNow?.let { rawList to it }, IdentityKey(rawList), bundleOn) {
+        if (bundleOn && bundleNow == null) value = rawList to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LiveBundleLogic.bundle(rawList) }
+    }
+    val bundled = if (!bundleOn) null else bundleNow ?: ListWorkLogic.forInput(bundledFor, rawList)
     val list = bundled?.list ?: rawList
     // T-230 (audit C1): stable row keys of an own channel list (the channel id; a repeated id gets "#2", "#3" ...)
     val ownKeys = remember(list, curList != null) { if (curList != null) FocusSwapLogic.uniqueKeys(list.map { it.id }) else emptyList() }
