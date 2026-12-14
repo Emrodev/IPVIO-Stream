@@ -50,7 +50,7 @@ Task file, CHANGELOG, register, TESTING, WORK_STATE.
 
 - JVM: `HomeSnapshotLogicTest` 25/25 (7 new) with kotlinc 2.0.21 and JUnit 4.13.2 (with `StartupLogic.kt`, `DevicePerfLogic.kt`), not Gradle.
 - behaviour-check 857 markers, 0 missing (before adding B-295's markers: run again after). protected-check: no change. english-check: no new German term in the added lines (the listed findings are existing). ui-check: 0 over baseline.
-- CI `build.yml`: see below.
+- CI `build.yml` (all unit tests and `assembleDebug`) run 49393136766 on `d994f897`: green.
 - Not run: device tests, Gradle locally. Register B-295 lists the steps. Not device tested: everything of this task.
 
 ## Risks left
@@ -62,7 +62,7 @@ Task file, CHANGELOG, register, TESTING, WORK_STATE.
 
 ## Status
 
-Implemented, not device tested; CI result below. Gate G0 skipped by the maintainer (they test at the end). Next task: T-288 (needs the maintainer's decision on the merge rules).
+Implemented, CI green, not device tested. Gate G0 skipped by the maintainer (they test at the end). Next task: T-288 (needs the maintainer's decision on the merge rules).
 
 ## Handoff (paste into a new session: Sonnet, effort medium)
 

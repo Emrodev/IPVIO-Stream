@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-14 (9) - T-287 Home clicks, "Show all" and categories from the database (branch claude/vesper-refactor)
 
 - Done in code, not device tested: the database is readable before the stored list is shown (`PlaylistStore.enterEarlyDb`, taken back by `leaveEarlyDb` when no list comes), a click on a snapshot row looks the title up by id in the database (parental control, language choice, private categories applied; held as before when not found), "Show all" on database lists and the categories page open over the snapshot, the detail page reads language versions when the database key arrives. Register B-295, TESTING T120, timing line `U2a`. Gate G0 skipped by the maintainer's decision. Details and risks: `docs/tasks/T-287-home-clicks-from-db.md`.
-- Checks that ran: `HomeSnapshotLogicTest` 25/25 (kotlinc + JUnit, not Gradle); behaviour-check, protected-check, english-check, ui-check. CI: see the task file. Not run: device tests.
+- Checks that ran: `HomeSnapshotLogicTest` 25/25 (kotlinc + JUnit, not Gradle); behaviour-check, protected-check, english-check, ui-check. CI `build.yml` run 49393136766 on `d994f897` green. Not run: device tests.
 - Open: device test of B-295; U2 measurement by the maintainer; then T-288 (decision on the database merge rules, T-243).
 - Next free: T-291, B-296, TESTING T121.
 
