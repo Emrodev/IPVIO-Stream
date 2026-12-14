@@ -1,9 +1,16 @@
-## UPDATE 2026-12-14 (10) - T-288 small start window in the database mode (branch claude/vesper-refactor)
+## UPDATE 2026-12-14 (11) - T-288 small start window in the database mode (branch claude/vesper-refactor)
 
-- Done in code, not device tested: the window budget of every database-mode load is capped at `START_WINDOW_BUDGET` (live channels, newest 3,000 movies and 2,000 series, user references), `WHOLE_FACTOR` and `holdsAll` (T-272 P2) are gone; an existing stored list that is larger than that is made smaller once from the database about 45 s after a start (`PlaylistStore.shrinkStoredLater`, same file and format, shown list not replaced). Analysis of the screens that change and the recommendation (a): `docs/tasks/T-288-small-start-window.md`. Register B-296 (B-282 wording and marker updated), TESTING T121. Gates G0 and G1 skipped by the maintainer's decision; the visibility of the merge rules (T-243) was accepted.
+- Done in code, not device tested: the window budget of every database-mode load is capped at `START_WINDOW_BUDGET` (live channels, newest 3,000 movies and 2,000 series, user references), `WHOLE_FACTOR` and `holdsAll` (T-272 P2) are gone; an existing stored list that is larger than that is made smaller once from the database about 45 s after a start (`PlaylistStore.shrinkStoredLater`, same file and format, shown list not replaced). Analysis (by the step 1 session, update (10)): `docs/tasks/T-288-small-start-window.md`. Genres of lists between about 5,000 and 60,000 titles now come from the window (open finding, not changed). Register B-296 (B-282 wording and marker updated), TESTING T121. Gates G0 and G1 skipped by the maintainer's decision; the visibility of the merge rules (T-243) was accepted.
 - Checks that ran: `DatabaseDefaultLogicTest` 9/9 (kotlinc + JUnit, stubs, not Gradle). CI result: see the task file. Not run: device tests.
 - Open: device test of B-296 and the measurement "Start: stored list N items read in X ms" on the Fire TV (estimate 4 to 5 s for about 60,000 titles); then T-289 and T-290.
 - Next free: T-291, B-297, TESTING T122.
+
+## UPDATE 2026-12-14 (10) - T-288 step 1 analysis, stopped for the maintainer's decision (branch claude/vesper-refactor)
+
+- Analysis only, no code change: per-screen table (most screens already read the database since T-108 E13 to E29), three visible differences for lists that fit memory (genre rows up to 60,000 titles, provider rows of the Movies and Series tabs, the T-243 duplicate rule without device test), recommended path for existing users (small window written in the background after the first start, next start fast). Details and the five decisions: `docs/tasks/T-288-small-start-window.md`.
+- Checks: none needed (docs only). Backup and the Movies/Series tab rows are marked unverified in the table.
+- Open: the maintainer's answers to decisions 1 to 5; then step 2.
+- Next free: T-291, B-296, TESTING T121.
 
 ## UPDATE 2026-12-14 (9) - T-287 Home clicks, "Show all" and categories from the database (branch claude/vesper-refactor)
 

@@ -21,48 +21,70 @@ Write into this file, before any code change:
 
 Push this analysis, report to the orchestrating session and **stop**. The maintainer decides; then a second session (or this one, on the maintainer's go) implements.
 
-## Step 1 analysis (14 Dec 2026, read in the code at `0022571d`)
+## Step 1 result: analysis (14 Dec 2026, code at `0022571d`; nothing was run, nothing changed in the app)
 
-The database paths already exist for every list that did not fit memory (T-108, ADR 0007); T-288 makes lists that fit memory use them too. What changes is only **which titles are in memory**: with the small window, a movie or series that is not among the newest titles and not a user reference is only in the database.
+### What exists already
 
-### 1 and 2: screens, same or different
+- A database-mode playlist that does **not** fit memory already starts with a small window (`CatalogModeLogic.windowBudget`: live channels, newest movies and series up to `WINDOW_SHARE`, every user reference). T-108 (E13 to E29, `docs/tasks/T-108-playlist-database.md`) moved the screens for exactly that case to the database. So the small window is not a new mode: it is the existing database mode for large lists, now also used for lists that fit memory (T-272 P2 gave those `WHOLE_FACTOR = 5`, which keeps every title).
+- The one-line change is `PlaylistStore.windowBudgetFor` (line ~527) and the parse path (line ~1989): `holdsAll` is no longer used for the start. Everything else (file format, `writeCache`, `windowFromDb`, `Catalog.window`) stays.
 
-| Screen or feature | Result with the small window | How (read in the code) |
+### Per screen or feature (read in the code or in T-108; "device" = not measured here)
+
+| Feature | With the small window | Basis |
 |---|---|---|
-| Home rows ("Newly added", rows per category) | **Different (small)**: built from the window, so a row shows the newest titles of the window | `HomeScreen.buildHome` over the window; unchanged code path of big lists |
-| Top lists, trending row | **Same or better**: read from the database | `HomeDb.lists` when `dbKey != null` |
-| Categories page | **Different**: category names and counts come from the database, the cards of a category not in the window are one placeholder card until the category is opened | `dbProvider`, `CatPlaceholder`, `CatCounts` |
-| Browse ("All movies", a category, sort, filters) | **Different (merge rule)**: ids come from the database, one card per merge group (`mkid`/`dup` from `merge_key`); memory merges by name and year (T-243, `TitleYearLogic`) | `BrowseDb.open`, `BrowseDbLogic.MERGE_PASS_SQL`; the T-243 rule is implemented in both paths per category, "All movies" keeps the whole-playlist rule in both. Remaining differences: **unverified** (not compared title by title) |
-| "Show all" on a Home row | **Different**: database list when the row has one (`BrowseReq.db`), else the rows of the window | T-287 |
-| Search hits, movies and series | **Same set, other path**: the database searches every title; the in-memory index holds only live channels | `SearchCache.targetOf`, `SearchDb` |
-| Search, live channels and programme hits | **Same** (live channels are always in the window) | |
-| Detail page, versions and languages | **Same or better**: `LangVersions` reads the database by `merge_key`; episodes of a series from the database (`LazySeries.fromDb`) | |
-| "More like this", "Because you watched", person pages | **Same**: matched over the whole database (`DbMatch.matches`, `finder`), not the window | `HomeDb.kt` |
-| Genres (Home genre rows) | **Different (small)**: built from the window; the categories page reads the database | **unverified** for the genre row with a title only in the database |
-| Favorites, My list, history, resume points, imported lists | **Same**: every reference is pinned in the window (`userRefs`, `Window.pinned`); a reference added later is adopted from the database (`syncRefs`, `adopt`) | |
-| Trakt and MDBList lists, list import | **Same**: matched over the whole database (`DbMatch.hits`; `MdbListLists`, `ListImportApply` check `dbKey`) | **unverified** on the device |
-| Phone remote pages | **Same set**: `RemoteBrowse`, `RemoteMore` answer from the database when `dbKey != null` | |
-| Backup | **Same**: references and profile files, not the window | `Backup.kt` untouched |
-| Live TV, guide, Sports Hub, zapping | **Same**: every live channel stays | |
-| Settings counts | **Same**: `dbVodTotal` and `typeCounts` give the real totals | |
+| Home rows "Newly added", Continue watching, My list, favorites, history | same (window keeps the newest per kind and every user reference) | T-108 F4, E26; `datedWindowGivesTheWholeListsNewest` |
+| Home Top lists, trending row | same (database, `HomeDb.lists`) | E22, E23 |
+| Home provider rows (first three categories), big picture candidates | window only: the rows show the newest titles of those categories, not all | E26 (**different** from today for lists that fit memory) |
+| Automatic genres and genre rows | allowed only up to 60,000 movies and series (`dbVodTotal`); above that already off in the database mode. For a list of at most 60,000 that fits memory today: genres computed from the **window** would be partial, so they would have to switch to the database rule (**different**; needs a decision) | E25 |
+| Categories page (names, counts, previews) | same (database, counts via `CatCounts`) | E16, E29 |
+| Browse "All", categories, "Newly added", sorts and filters | same (database pages) | E13, E14, E15 |
+| Merge rule: memory = one card per title and language over the whole list; per category without the cross-category drop (`CategoryTitlesLogic`, T-243); database = `dup` flag per merge group, per category at query time | counts and lists equal by design (T-243 option B, `BrowseDbLogic`), **device test of T-243 is still pending**; a difference would now show on every large list | T-243 |
+| Search (movies and series hits) | same (database keys); live channels from memory | E18 |
+| Detail: versions, other languages, sources | same (database, `sameTitle`, `versions`) | E17 |
+| "More like this", "Because you watched", person pages | same (database, `byLib`) | E24 |
+| Trakt sync, MDBList, list import | same (database in parts) | E20, E27 |
+| Phone remote pages and search | same (database); Play of a title not in memory adds it to the window first | E28 |
+| Backup | unchanged (reads user files and preferences, not the list) | **unverified**: not read again for this task |
+| Live TV, EPG matching, Sports Hub, zapping | unchanged: every live channel stays in the window | window rule |
+| Movies and Series tabs' own rows (genre rows, "Popular", groups from `movies`/`series` of `HomeData`) | built from the window: partial for lists that fit memory today (**different**: rows hold fewer titles); the "Show all" of each opens the database list | `HomeScreen.kt` `buildHome`, `groups`, `popular` rows (**unverified in detail**) |
+| `PlaylistStore.channels` readers outside these (19 files, 57 reads: `AutoTest`, `Boomer`, `ListViewSettings`, `SettingsHub`, ...) | see the E20 notes; each reads a window-sized list in the database mode already | T-108 E20 |
 
-No part is "not available until the list is read": the small window is the whole in-memory list, nothing waits for a second read.
+### Where the result differs for a list that fits memory today
 
-### 3: how existing users get the small window
+1. Automatic genre rows and genre groups (up to 60,000 titles) and the first provider rows of the Movies and Series tabs would show window content only, or be switched off.
+2. The duplicate rule: the database's per-category rule has had no device test yet (T-243).
+3. After the update, the first start still reads the old full file once (below).
 
-Recommendation **(a)**: write the small window once from the database in the background after the start. Without it, an existing user would keep the 16 s read until the next full reload (provider refresh), which can be days. The stored list is the same file and format; only fewer titles. Rules:
+### Existing users: how they get the small window
 
-- Only after a start from a valid database-mode stored list (`dbEarly`), when the stored list is larger than the small window can be (`CatalogModeLogic.shrinkStored`: stored titles > live + user references + the small window's movie and series limit). A list that is already small is never rewritten; after the rewrite the rule is false, so it happens once.
-- The list shown in this session is **not** replaced (as the migration, T-272 P3): the screens keep what they have, the next start reads the small file.
-- Waits like `migrateLater` (delay, `Calm`, not while the player is open), takes the load lock with `tryLock` (a running load writes its own window), stops when the list changed meanwhile.
+- (a) **Recommended:** at the first start after the update the stored `pl_<key>.bin` still holds the whole window, so that start reads it as today. In the background (after the list is shown, calm, not while playing; the same place as `migrateLater` / `topUpLater`) the small window is chosen from the database (`Catalog.window` with the small budget, same file format) and written with `writeCache`; the next start is fast. No new file, no key. The shown list of that session is left as it is (replacing it would re-run `show`), so there is no visible change in the first session.
+- (b) Wait for the next playlist refresh: users who do not refresh keep the slow start for weeks. Not recommended.
+- Fallback stays: a missing or invalid database keeps the full read (`dbValid`, `Start.BUILD_FROM_STORED`).
 
-### 4: memory and the T-272 rule
+### What changes in the register
 
-- T-272 P2 ("nothing of a list that fits memory is left out of the window") is **replaced**: `holdsAll`, `RAW_TO_HEAP` and `WHOLE_FACTOR` are removed; the window budget is the window budget of today (`windowBudget`, small heaps keep room for the guide) capped at `START_WINDOW_BUDGET`.
-- Register: **B-282** (database default, migration) changes its sentence about the window; the **B-281/B-282 window rows** in `docs/ARCHITECTURE.md` (start path) change the same way; the entry that holds the marker `windowBudgetFor(langBytes, shownHidden)` (line 554 of the register) gets the new marker. Entries about favorites, history, resume and category memory are not changed but their steps are part of the device test (B-296).
-- Memory falls: the window of a 220,000-title list drops from every title (about 130 MB estimate) to live channels plus about 5,000 movies and series.
+- B-282 (the T-272 P2 whole-list window): its sentence "nothing of a list that fits memory is left out of the window" is removed and replaced by the small-window rule; markers for `WHOLE_FACTOR` / `holdsAll` go or change.
+- B-261 / B-262 (T-243 rule): device test becomes mandatory first (the database rule is then the one every user sees).
+- New entry for the small window and the Diagnostics line (window size, read time).
+- Not changed: B-289 to B-295 (snapshot and T-287 read the database already).
 
-## Step 2: implementation (the maintainer gave the go on 14 Dec 2026, merge-rule visibility accepted)
+### Decisions needed from the maintainer
+
+1. **Go for the small window for lists that fit memory** (visible: the three differences above). Without it the start of a 220,000-title list stays at the full read.
+2. **Genres for lists up to 60,000 titles:** (i) keep them from the window (rows partial), (ii) read them from the database (more work, separate task), or (iii) switch them off in the database mode as above 60,000 today. Recommended: (iii) now, (ii) later.
+3. **Threshold:** small window for every database-mode list (recommended: one rule, one code path) or only above a size (two code paths, the same screens behave differently by size).
+4. **Existing users:** option (a) above.
+5. **Device test of T-243 (database rule) and T-272 before this step**, or accept the risk.
+
+## Step 2: implementation (after the decision)
+### Decisions taken for step 2 (maintainer's go, 14 Dec 2026)
+
+1. Go for the small window; the visibility of the database merge rules (T-243) is accepted.
+2. Genres: **not changed in this task.** `HomeDbLogic.genresAllowed` still judges by the playlist's real total (up to 60,000 movies and series), so a list between about 5,000 and 60,000 titles gets genre rows computed from the window (the newest titles) instead of from every title. Switching them off would remove a feature (needs approval, CLAUDE.md section 6), reading them from the database is a separate task. Open for the maintainer; the maintainer's own list (242,000 titles) is above the limit and unaffected.
+3. One rule for every database-mode list (no size threshold).
+4. Existing users: option (a), `PlaylistStore.shrinkStoredLater`.
+5. Gates G0 and G1 and the device tests of T-243 and T-272 are skipped; the maintainer tests everything at the end.
+
 
 - Window budget for the start in the database mode without `WHOLE_FACTOR`; the user's references always stay (favorites, My list, history, resume points, imported lists).
 - Same file format, same file names; only fewer titles in the file.
