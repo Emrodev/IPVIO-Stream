@@ -1,6 +1,6 @@
 # T-275: IPVIO Discover – MoodPicker and personal recommendations (PLAN, not approved)
 
-- **Status:** analysis and plan only. Nothing implemented. Waits for the maintainer's approval (CLAUDE.md sections 6 and 7: new feature, visible change, possibly a new dependency, new stored data).
+- **Status:** analysis and plan only. Nothing implemented. Decisions D1, D3, D5, D6 answered on 14 Dec 2026 (section 11); D3 reading to be confirmed. Waits for the maintainer's go to implement (CLAUDE.md sections 6 and 7: new feature, visible change, possibly a new dependency, new stored data).
 - **Source:** maintainer feature wish "IPVIO Discover – MoodPicker & Smart Discovery" (14 Dec 2026), priority high.
 - **IDs reserved for this plan:** T-275 (umbrella) and the subtasks T-275a to T-275h below. Register entries from B-286, TESTING from T106 (checked against all origin branches on 14 Dec 2026; check again before the first commit of code).
 - **Process:** Impeccable `shape` (mode **Operate**: the visitor completes a task) plus the `ui-system` skill. Visual authority is `docs/DESIGN.md`, product record is `PRODUCT.md`, path per `docs/UI-WORKFLOW.md` section 4.
@@ -138,6 +138,17 @@ Order: a → b → c → d → e → f → g → h. Every visible step gets: Imp
 - **D4 When off:** hide the menu entry (recommended default) with an option to show it dimmed / always dimmed.
 - **D5 Backup and Drive sync** of the Discover profile: yes, add `ipvio_discover` to `Backup.NAMES` (protected list) / no, local only.
 - **D6 Start scope:** all subtasks a–h, or first a–f (feature behind the menu, no setup step) and then decide on g–h after a device test.
+
+### Answers (14 Dec 2026)
+
+- **D1:** SharedPreferences `ipvio_discover` per profile plus a cache file. No Room, no new dependency.
+- **D2:** not asked; recommendation stands (any working key, including the build key).
+- **D3:** maintainer answer "both". Reading taken (**to be confirmed**): existing users who have a working TMDB key get Discover switched on after the update (menu entry visible); new users are asked in the setup step. Existing users without a key see nothing.
+- **D4:** not asked; recommendation stands (hide when off, option to show dimmed).
+- **D5:** yes. `ipvio_discover` is added to `Backup.NAMES` (protected list, approved by this answer) in T-275h.
+- **D6:** all subtasks a to h, one pull request per subtask into `dev`.
+
+Consequence of D3 for existing users: a visible change after the update (new menu entry). The release notes must say so, and the setting is in Settings > Discover.
 
 ## 12. Test results
 
