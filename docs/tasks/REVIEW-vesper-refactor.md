@@ -125,6 +125,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-10 – risk – Root list collectors compare the whole channel list twice each, eight times
 
+- **Status: skipped (14 Dec 2026). Risk unclear, no measurement. `PlaylistStore.rawChannels` is a `mutableStateOf` with structural equality, so a refresh with an equal list does not notify and no collector runs; only a changed list (or a changed filter) makes each collector compare twice. Whether `snapshotFlow` already drops equal values could not be confirmed here (no Compose sources offline), and without that guarantee removing `distinctUntilChanged()` could restart the heavy list jobs (genre detection, language index) on equal lists. Left as it is; measure with the `Frames:` line first (B-273).**
+
 - File: `app/src/main/java/com/ipvio/stream/MainActivity.kt:322-326`, callers `:415`, `:481`, `:488`, `:490`, `:492`, `:495`, and the effects keyed on `AppNav.openChannel`, `RemoteHub.playReq`, `RemoteNav.request`
 - What is wrong: each `LaunchedOnList` builds its own `snapshotFlow { PlaylistStore.channels }`, which already drops equal values with `==`, and then adds `distinctUntilChanged()` (a second `==`). A refresh that brings a new list with the same content (the common case) makes every collector walk the whole list twice on the main thread (data class `equals` per item): about 16 full passes instead of about 6 before T-263 (one per `LaunchedEffect(all)` key and `remember(all)`). On 200k items this can cost hundreds of milliseconds on a weak box.
 - Fix (smallest): drop `distinctUntilChanged()`, and share one flow for all collectors (one `snapshotFlow` in the root, `shareIn` or a single collector that fans out), so the list is compared once per change.
