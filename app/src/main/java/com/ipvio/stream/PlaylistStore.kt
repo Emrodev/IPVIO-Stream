@@ -521,8 +521,18 @@ object PlaylistStore {
     fun budget(): Long = LoadLogic.budget(Runtime.getRuntime().maxMemory())
 
     /** T-132 (option B): budget of the database-mode window; small heaps keep room for the TV guide. */
-    // T-288 (ADR 0009): the small start window for every list; before, a list that fitted memory kept every title in it
-    private fun windowBudget(): Long = CatalogModeLogic.windowBudgetFor(budget(), Runtime.getRuntime().maxMemory())
+    private fun windowBudget(): Long = windowBudgetFor(langBytes, shownHidden)
+
+    /** T-272 (P2): [windowBudget] for a list with these language sizes and choice: the whole list when it fits memory. */
+    private fun windowBudgetFor(bytes: Map<String, Long>, hidden: Set<String>, vodTotal: Int? = dbVodTotal): Long {
+        val est = if (bytes.isEmpty()) -1L else LoadLogic.estimate(bytes, hidden)
+        // T-288: a list of more than 60,000 movies and series gets the small start window, not the whole one
+        val whole = CatalogModeLogic.wholeWindow(CatalogModeLogic.holdsAll(est, Long.MAX_VALUE, budget()), vodTotal)
+        return CatalogModeLogic.windowBudgetFor(whole, budget(), Runtime.getRuntime().maxMemory(), CatalogModeLogic.smallStart(vodTotal))
+    }
+
+    /** T-288: movies and series of the playlist [u] in its real counts (stored after every load), or null when unknown. */
+    private fun vodTotalOf(c: Context, u: String): Int? = typeCounts(c, u)?.let { it.movies + it.series }
 
     /** Does this language selection fit in memory? (Estimate from the last parse; unknown = yes.) */
     fun fits(hidden: Set<String>): Boolean = LoadLogic.fits(langBytes, hidden, budget())
@@ -1203,6 +1213,53 @@ object PlaylistStore {
             }
         }
     }
+
+    /**
+     * T-288 (ADR 0009, decision 4): the stored window is brought to the size the list's rule gives, once, in the background, so
+     * the next start reads the right number of titles. A list with more than 60,000 movies and series that was stored with every
+     * title (T-272 P2) gets the small window ([CatalogModeLogic.shrinkStored]). A list of at most 60,000 that fits memory and
+     * whose stored window is clearly smaller than the whole list (written by a build that made every window small, 87e272c9)
+     * gets its whole window again ([CatalogModeLogic.growStored]). The window is chosen from the database ([Catalog.window]) and
+     * written with [writeCache] (same file, same format). In the background, after the list is shown, calm, not while playing
+     * and not during a load; the list shown in this session is not replaced. Nothing happens without a valid database.
+     */
+    private fun shrinkStoredLater(c: Context, u: String, hidden: Set<String>, storedSize: Int) {
+        val vod = vodTotalOf(c, u) ?: return
+        val live = typeCounts(c, u)?.live ?: return
+        val small = CatalogModeLogic.smallStart(vod)
+        val app = c.applicationContext
+        val need = if (small) CatalogModeLogic.shrinkStored(storedSize, live, userRefs(app).size)
+            else CatalogModeLogic.growStored(storedSize, live, vod) &&
+                CatalogModeLogic.holdsAll(if (langBytes.isEmpty()) -1L else LoadLogic.estimate(langBytes, hidden), Long.MAX_VALUE, budget())
+        if (!need || shrinkTried.contains(key(u))) return
+        refScope.launch {
+            runCatching {
+                delay(SHRINK_DELAY_MS)
+                Calm.await()
+                while (AppNav.playing) { delay(MIGRATE_PLAYING_POLL_MS); Calm.await() }
+                if (primaryUrl != u || shownHidden != hidden || loadLock.isLocked) return@launch
+                synchronized(shrinkTried) { if (!shrinkTried.add(key(u))) return@launch }
+                val cat = Catalog.get(app, key(u)) ?: return@launch
+                if (dbMarker(app, u) != cat.counts.keysStamp) return@launch
+                val t0 = SpeedLog.now()
+                val ws = cat.window(hidden, userRefs(app), windowBudgetFor(cat.counts.langBytes, hidden, vod)) { loadLock.isLocked } ?: return@launch
+                if (ws.items.isEmpty() || ws.items.size == storedSize || !loadLock.tryLock()) return@launch
+                try {
+                    if (primaryUrl != u || shownHidden != hidden || AppNav.playing) return@launch
+                    writeCache(app, u, ws.items, primaryEpg, primaryOrder, langCounts, langBytes, hidden)
+                    Diag.note(CatalogModeLogic.smallWindowLine(storedSize, ws.items.size, ws.read, SpeedLog.now() - t0))
+                } finally {
+                    loadLock.unlock()
+                }
+            }
+        }
+    }
+
+    /** T-288: playlists (by [key]) whose stored window was looked at for [shrinkStoredLater] in this run; one try per run. */
+    private val shrinkTried = HashSet<Int>()
+
+    /** T-288: wait after the start before the small window is chosen and stored (the first screens and the silent refresh come first). */
+    private const val SHRINK_DELAY_MS = 45_000L
 
     /** T-108 (F53): wait after a reload before [topUpLater] reads the whole window (the screens and the guide come first). */
     private const val TOP_UP_DELAY_MS = 30_000L
@@ -1980,8 +2037,11 @@ object PlaylistStore {
         // R-07: not for the background migration: it does not replace the shown list, so the screens keep their caches
         if (MigrationLogic.releaseCachesBeforeBuild(useDb, shownBytes, migrationJob != null)) releaseCaches(c)
         // T-132 (option B): on a small heap the window leaves room for the TV guide
-        // T-288 (ADR 0009): the small start window for every list (live channels, the newest titles, the user's titles)
-        val wb = CatalogModeLogic.windowBudgetFor(budget, Runtime.getRuntime().maxMemory())
+        // T-272 (P2): a list that fits memory keeps every title in the window (as the memory mode did); others keep the window share
+        // T-288: more than 60,000 movies and series (counts of the last load): the small window, not the whole list
+        val vodTotal = vodTotalOf(c, url)
+        val holdsAll = CatalogModeLogic.wholeWindow(CatalogModeLogic.holdsAll(knownEstimate, rawSize(), budget), vodTotal)
+        val wb = CatalogModeLogic.windowBudgetFor(holdsAll, budget, Runtime.getRuntime().maxMemory(), CatalogModeLogic.smallStart(vodTotal))
         val winBudget = CatalogModeLogic.refreshBudget(wb, shownBytes)
         // T-108 (F34): while a list is shown, the parse keeps no window (it only counts); the window is chosen from the finished
         // database afterwards, when the parser's memory is free again
@@ -2853,8 +2913,9 @@ object PlaylistStore {
                     show(c, u, cached.items, cached.epg, cached.order, cached.counts, cached.bytes, hidden)
                     // Start-up timing for Settings > Diagnostics: reading the stored list, then building it for the screens
                     Diag.note("Start: stored list ${cached.items.size} items read in ${t1 - t0} ms, shown in ${android.os.SystemClock.elapsedRealtime() - t1} ms, translations ${Lang.loadMs} ms registered, ${Lang.prewarmMs} ms parsed in the background")
+                    Diag.note(CatalogModeLogic.startWindowLine(cached.items.size, t1 - t0))   // T-288
                     if (!noDbStart && marker == 0L) migrateLater(c, u)   // T-272 (P3)
-                    if (!noDbStart && marker != 0L) shrinkStoredLater(c, u, cached.items.size, hidden)   // T-288
+                    else if (!noDbStart && marker != 0L) shrinkStoredLater(c, u, hidden, cached.items.size)   // T-288
                     return Local.OK
                 }
                 if (cached != null) Diag.note(CacheStartLogic.miss(CacheStartLogic.EMPTY))   // T-241 (#217)
@@ -2892,7 +2953,7 @@ object PlaylistStore {
             val counts = cat.counts.langCounts
             if (counts.isEmpty()) return false
             val t0 = SpeedLog.now()
-            val w = cat.window(hidden, userRefs(c), CatalogModeLogic.windowBudgetFor(budget(), Runtime.getRuntime().maxMemory())) ?: return false
+            val w = cat.window(hidden, userRefs(c), windowBudgetFor(cat.counts.langBytes, hidden, vodTotalOf(c, u))) ?: return false
             writeCache(c, u, w.items, head.epg, head.order, counts, cat.counts.langBytes, hidden)
             prefs(c).edit().putString("cnt_" + key(u), PlaylistCountLogic.encode(PlaylistCountLogic.TypeCounts(w.total[0], w.total[1], w.total[2]))).apply()
             show(c, u, w.items, head.epg, head.order, counts, cat.counts.langBytes, hidden)
@@ -2961,50 +3022,6 @@ object PlaylistStore {
                 // the app stops or the user cancelled: the stored list is untouched, the next start tries again
             } catch (e: Throwable) {
                 Diag.note("Database mode: migration stopped (" + e.javaClass.simpleName + "), stored list kept")
-            }
-        }
-    }
-
-    /** T-288: wait after the start before the stored window is made smaller (the first screens and the silent refresh come first). */
-    private const val SHRINK_DELAY_MS = 45_000L
-
-    /**
-     * T-288 (ADR 0009): the stored list of a database-mode playlist was shown at the start and holds more titles than a small
-     * window can ([CatalogModeLogic.shrinkStored]: written before T-288). Choose the small window from the database once in the
-     * background and store it as `pl_<key>.bin` (same format and name, fewer titles), so the next start reads it instead of
-     * every title. The shown list is not replaced in this session. Nothing is done when a load runs or the player is open
-     * (a load writes its own window), or when the list changed meanwhile. The result is smaller than the rule's bound, so
-     * this happens once.
-     */
-    private fun shrinkStoredLater(c: Context, u: String, stored: Int, hidden: Set<String>) {
-        val app = c.applicationContext
-        val live = typeCounts(app, u)?.live ?: -1
-        if (!CatalogModeLogic.shrinkStored(stored, live, userRefs(app).size)) return
-        refScope.launch {
-            try {
-                delay(SHRINK_DELAY_MS)
-                Calm.await()
-                while (AppNav.playing) { delay(MIGRATE_PLAYING_POLL_MS); Calm.await() }
-                if (primaryUrl != u || dbKey == null || shownHidden != hidden || loadLock.isLocked) return@launch
-                val cat = catalog(app) ?: return@launch
-                val head = readHeader(app, u) ?: return@launch
-                val t0 = SpeedLog.now()
-                val ws = cat.window(hidden, userRefs(app), windowBudget()) { loadLock.isLocked } ?: run {
-                    Diag.note("Database mode: start window not made smaller (memory tight or a load started)")
-                    return@launch
-                }
-                if (ws.items.size >= stored || ws.items.isEmpty() || !loadLock.tryLock()) return@launch
-                try {
-                    if (primaryUrl != u || shownHidden != hidden || AppNav.playing) return@launch
-                    writeCache(app, u, ws.items, head.epg, head.order, langCounts, langBytes, hidden)
-                    Diag.note(CatalogModeLogic.shrinkLine(stored, ws.items.size, SpeedLog.now() - t0))
-                } finally {
-                    loadLock.unlock()
-                }
-            } catch (e: CancellationException) {
-                // the app stops: the stored list is untouched, the next start tries again
-            } catch (e: Throwable) {
-                Diag.note("Database mode: start window not made smaller (" + e.javaClass.simpleName + "), stored list kept")
             }
         }
     }

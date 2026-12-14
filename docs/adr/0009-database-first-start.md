@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-14). Plan and task split: [T-284](../tasks/T-284-plan-database-first-start.md). Extends ADR 0007 and ADR 0008. Decision 2 (small start window) implemented in T-288 on 14 Dec 2026, not device tested; the maintainer accepted the visibility of the database merge rules (T-243). Each task needs the maintainer's go before it starts (CLAUDE.md section 6: IPTV core, visible effect).
+Proposed (2026-12-14). Plan and task split: [T-284](../tasks/T-284-plan-database-first-start.md). Extends ADR 0007 and ADR 0008. Decision 2 (small start window) implemented in T-288 on 14 Dec 2026 for lists with more than 60,000 movies and series (lists up to that keep the whole window), not device tested; the maintainer accepted the visibility of the database merge rules (T-243) and decided that device tests of T-243, T-272 and T-288 are mandatory before `dev`. Each task needs the maintainer's go before it starts (CLAUDE.md section 6: IPTV core, visible effect).
 
 ## Context
 
@@ -26,7 +26,7 @@ Proposed (2026-12-14). Plan and task split: [T-284](../tasks/T-284-plan-database
 ## Decision (proposed)
 
 1. **No screen needed in the first 2 s waits for the whole in-memory list.** Home, a title's detail page, Movies and Series categories, Live TV and Search read the database (or the Home snapshot) until the list is there.
-2. **Small start window in the database mode.** Memory keeps live channels, the newest movies and series and every title the user refers to (favorites, My list, history, resume points), as for lists that do not fit memory today. The full-list window (`WHOLE_FACTOR`) is no longer used for the start.
+2. **Small start window in the database mode** (T-288: for lists with more than 60,000 movies and series; lists up to that keep the whole window). Memory keeps live channels, the newest movies and series and every title the user refers to (favorites, My list, history, resume points), as for lists that do not fit memory today. The full-list window (`WHOLE_FACTOR`) is no longer used for the start.
 3. **Home snapshot of PR #385** is taken over into this line of work (renumbered) and its waiting clicks are resolved from the database.
 4. **Background work after the start does not block the foreground.** Category counts start after the Home database lists; foreground database reads do not queue behind long background reads.
 5. Features that really need every channel at once (guide matching over all channels, Sports Hub, programme hits in search) may arrive a few seconds after the start. Each such delay is named in the behaviour register.

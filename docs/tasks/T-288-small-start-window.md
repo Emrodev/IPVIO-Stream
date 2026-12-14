@@ -77,18 +77,15 @@ Push this analysis, report to the orchestrating session and **stop**. The mainta
 5. **Device test of T-243 (database rule) and T-272 before this step**, or accept the risk.
 
 ## Step 2: implementation (after the decision)
-### Decisions taken for step 2 (maintainer's go, 14 Dec 2026)
+### Maintainer's decisions (14 Dec 2026)
 
-1. Go for the small window; the visibility of the database merge rules (T-243) is accepted.
-2. Genres: **not changed in this task.** `HomeDbLogic.genresAllowed` still judges by the playlist's real total (up to 60,000 movies and series), so a list between about 5,000 and 60,000 titles gets genre rows computed from the window (the newest titles) instead of from every title. Switching them off would remove a feature (needs approval, CLAUDE.md section 6), reading them from the database is a separate task. Open for the maintainer; the maintainer's own list (242,000 titles) is above the limit and unaffected.
-3. One rule for every database-mode list (no size threshold).
-4. Existing users: option (a), `PlaylistStore.shrinkStoredLater`.
-5. Gates G0 and G1 and the device tests of T-243 and T-272 are skipped; the maintainer tests everything at the end.
+1. **60,000 limit.** The small start window only for database-mode lists with more than 60,000 movies and series (`dbVodTotal`, the real counts of the shown languages). Lists up to 60,000 keep the whole window as before (T-272 P2, `holdsAll`, `WHOLE_FACTOR`).
+2. **Genres unchanged in T-288.** Up to 60,000 titles they stay as today (whole window); above 60,000 they stay off as today. Follow-up task [T-291](T-291-genres-from-database.md) (plan first): automatic genres and genre rows read from the database, also above 60,000, same results as the in-memory path for a list that fits memory (JVM test). No storage format change without asking first.
+3. **Threshold:** the 60,000 limit, not one rule for every list. Both paths exist; only the condition is new. The limit may be lowered after a Fire TV measurement.
+4. **Existing users: option (a).** The first start after the update reads the old full window once; afterwards the small window is chosen from the database in the background (after the list is shown, calm, not while playing) and written with `writeCache`, same file format, no new file, no new key. The shown list of that session is not replaced. Fallback unchanged: no valid database = full read.
+5. **Device tests** are not before step 2 but mandatory before anything goes to `dev`: T-243 merge rule (B-261, B-262), T-272 (B-282) and the new small-window entry (B-296), together with the missing gate G0 measurement (U1 to U4, S1) and gate G1 after T-288.
 
-
-- Window budget for the start in the database mode without `WHOLE_FACTOR`; the user's references always stay (favorites, My list, history, resume points, imported lists).
-- Same file format, same file names; only fewer titles in the file.
-- Diagnostics line with the window size and the read time (numbers only).
+Step 2 content: the small window is `min(windowBudget, START_WINDOW_BUDGET)` for a list above the limit (newest 3,000 movies and 2,000 series; live channels and the user's references come on top); the user's references always stay; same file format and names; a Diagnostics line with the window size and the read time (numbers only).
 
 ## Acceptance criteria
 
@@ -106,20 +103,26 @@ Task file, ADR 0009 (status), ARCHITECTURE (start path), CHANGELOG, register, TE
 
 ## Changes (14 Dec 2026)
 
-- `CatalogModeLogic.kt`: `START_WINDOW_BUDGET` (6,000,000 B: newest 3,000 movies, 2,000 series), `windowBudgetFor(budget, maxHeap)` = `windowBudget` capped at it, `startVodLimit`, `shrinkStored`, `shrinkLine`. Removed `WHOLE_FACTOR`, `RAW_TO_HEAP`, `holdsAll` and the old `windowBudgetFor(holdsAll, ...)` (T-272 P2; no other user).
-- `PlaylistStore.kt`: `windowBudget()` and the build's window use the capped budget; `windowFromDb` and `topUpLater` get it through `windowBudget`; new `shrinkStoredLater` (after the stored list of a database-mode playlist was shown: rewrite `pl_<key>.bin` once from the database, after 45 s, not while a load runs or the player is open, shown list not replaced).
-- Window size and read time are in Diagnostics: the existing "Start: stored list N items read in X ms" and the new "start window made smaller" line.
-- Not changed: file names, formats, keys, manifest, dependencies, workflows, Gradle, `PlayerScreen`, the memory mode (marker 0 playlists; they build their database in the background and then use the small window from the next start).
-- Users with a quarter window: unchanged (`mayStoreWindow`).
+First done by another session (commit `87e272c9`, one small window for every list); replaced on the maintainer's instruction by this version with the 60,000 limit. Kept from `87e272c9`: `START_WINDOW_BUDGET`, `startVodLimit`, `shrinkStored`, the Diagnostics line and the test ideas; dropped: the cap for every list.
+
+- `CatalogModeLogic.kt`: `SMALL_START_LIMIT` (60,000), `smallStart(vodTotal)`, `wholeWindow(holdsAll, vodTotal)`, `smallBudget` (= `windowBudget` capped at `START_WINDOW_BUDGET`, 6,000,000 B), `windowBudgetFor(holdsAll, budget, maxHeap, small)`, `startVodLimit`, `shrinkStored`, `growStored`, `smallWindowLine`, `startWindowLine`. `holdsAll`, `WHOLE_FACTOR`, `RAW_TO_HEAP` stay.
+- `PlaylistStore.kt`: `windowBudgetFor(bytes, hidden, vodTotal)` and the parse path take the playlist's stored real counts (`vodTotalOf`, key `cnt_<key>`, existing); a list above the limit gets `smallBudget`, any other list the budget it had; unknown counts (a playlist never loaded) keep the old rule. `windowFromDb` passes the counts. `shrinkStoredLater` (after `Start.STORED` with a valid database): 45 s delay, calm, not playing, no load running, once per run and playlist; chooses the window from the database (`Catalog.window`) and writes it with `writeCache` (same file) only when it differs; the shown list is not replaced. Diagnostics "Start: window of N titles read in X ms" (every start from the stored list) and "Database mode: stored start window rewritten, N titles (before M), R rows read in X ms".
+- Not changed: file format, file names, preference keys, dependencies, workflows, Gradle, `Catalog.kt`, screens, genres, `PlayerScreen`.
+- First load of a new playlist (counts unknown): the old rule; the next start's background step shrinks it.
+
+### Lists up to 60,000 whose stored window was made small by `87e272c9` (maintainer's check 4)
+
+A device that ran that build stored about 5,000 movies and series plus the live channels for such a list. **Answer: from the database, in the background, one start later.** `shrinkStoredLater` also runs the other way: for a list of at most 60,000 that fits memory (`holdsAll`), when the stored window is below 90 % of live channels plus movies and series (`growStored`), it reads the whole window from the database and writes it with `writeCache`. The session that finds it keeps the small window shown (genre rows of that session are computed from it); from the next start the whole window is back. Without the background step it would come back only at the next playlist load (refresh), which builds the window by the rule. Not device tested; the build `87e272c9` was never released (branch only), so this affects only test devices.
 
 ## Test results
 
-- JVM: `DatabaseDefaultLogicTest` 9/9 with kotlinc 2.0.21 and JUnit 4.13.2 (`Item`, `Kind`, `LangTagLogic`, `CatalogLogic` stubbed locally; real `CatalogModeLogic.kt` and `LoadLogic.kt`), not Gradle. `CatalogModeLogicTest` was not run locally (needs more stubs); it uses no removed symbol, CI runs it.
-- Not device tested.
+- JVM: 8 pure rules (limit, unknown total, budgets of a whole, a small and a not-fitting list, `startVodLimit` 5,000, `shrinkStored`, `growStored`, Diagnostics lines) ran with kotlinc 2.0.21 and JUnit 4.13.2 against a stub extracted from `CatalogModeLogic.kt` (the real file needs the Android-dependent `Models.kt` for the `Window` tests). `DatabaseDefaultLogicTest` is back to its state before `87e272c9` (its whole-window tests apply again). The `Window` tests and the wiring are compiled and run by CI only.
+- behaviour-check, protected-check, english-check and CI: see below.
+- Not run: device tests.
 
 ## Status
 
-Implemented on the maintainer's go (14 Dec 2026), not device tested. CI result below once known.
+
 
 ## Handoff (paste into a new session: Sonnet, effort medium)
 

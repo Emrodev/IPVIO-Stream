@@ -1,9 +1,9 @@
-## UPDATE 2026-12-14 (11) - T-288 small start window in the database mode (branch claude/vesper-refactor)
+## UPDATE 2026-12-14 (11) - T-288 small start window for lists of more than 60,000 movies and series (branch claude/vesper-refactor)
 
-- Done in code, not device tested: the window budget of every database-mode load is capped at `START_WINDOW_BUDGET` (live channels, newest 3,000 movies and 2,000 series, user references), `WHOLE_FACTOR` and `holdsAll` (T-272 P2) are gone; an existing stored list that is larger than that is made smaller once from the database about 45 s after a start (`PlaylistStore.shrinkStoredLater`, same file and format, shown list not replaced). Analysis (by the step 1 session, update (10)): `docs/tasks/T-288-small-start-window.md`. Genres of lists between about 5,000 and 60,000 titles now come from the window (open finding, not changed). Register B-296 (B-282 wording and marker updated), TESTING T121. Gates G0 and G1 skipped by the maintainer's decision; the visibility of the merge rules (T-243) was accepted.
-- Checks that ran: `DatabaseDefaultLogicTest` 9/9 (kotlinc + JUnit, stubs, not Gradle). CI result: see the task file. Not run: device tests.
-- Open: device test of B-296 and the measurement "Start: stored list N items read in X ms" on the Fire TV (estimate 4 to 5 s for about 60,000 titles); then T-289 and T-290.
-- Next free: T-291, B-297, TESTING T122.
+- Done in code, not device tested: the small start window only for lists with more than 60,000 movies and series (`CatalogModeLogic.smallStart`, window `min(windowBudget, 6 MB)`: newest 3,000 movies and 2,000 series plus live channels and references); lists up to 60,000 keep the whole window (holdsAll). `PlaylistStore.shrinkStoredLater` rewrites the stored window once, 45 s after a start (shrinks a larger one, and gives a list up to 60,000 its whole window back after the earlier build 87e272c9). It replaces the version of commit 87e272c9 (one small window for every list) on the maintainer's instruction. Register B-296 (B-282 updated), TESTING T121, ADR 0009, ARCHITECTURE. Follow-up plan T-291 (genres from the database). Details: `docs/tasks/T-288-small-start-window.md`.
+- Checks that ran: 8 pure rules with kotlinc + JUnit against a stub (see the task file); behaviour-check, protected-check, english-check; CI see the task file. Not run: device tests.
+- Open: mandatory before `dev`: device tests of B-261, B-262, B-282, B-296 and the gates G0 (U1 to U4, S1) and G1 (maintainer's Fire TV session); T-289 and T-290 are re-planned after G1; T-291 needs a plan.
+- Next free: T-292, B-297, TESTING T122.
 
 ## UPDATE 2026-12-14 (10) - T-288 step 1 analysis, stopped for the maintainer's decision (branch claude/vesper-refactor)
 
