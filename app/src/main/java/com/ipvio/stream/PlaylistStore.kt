@@ -411,6 +411,23 @@ object PlaylistStore {
     private val initLock = Any()
     private val loadLock = Mutex()
 
+    /** R-02: job of a running background migration ([migrateLater]) while it holds [loadLock]; null otherwise. */
+    @Volatile private var migrationJob: Job? = null
+
+    /** R-02: a real load holds [loadLock]. The background migration holds it too but is no load: a user action stops it first. */
+    private val userBusy: Boolean get() = loadLock.isLocked && migrationJob == null
+
+    /**
+     * R-02: a user action that needs [loadLock] (switch, refresh, reload, add, change address, remove) first stops a running
+     * migration and waits until it has let go of the lock. The migration keeps the stored list and tries again at the next start.
+     */
+    private suspend fun yieldToMigration() {
+        val j = migrationJob ?: return
+        if (!MigrationLogic.userLoadStopsMigration(j.isActive, loadLock.isLocked)) return
+        Diag.note("Database mode: migration stopped for a playlist action, stored list kept")
+        j.cancelAndJoin()
+    }
+
     /** T-108 (F57): a load, a playlist switch or a filter change holds the load lock (the test build's read test waits). */
     val loadRunning: Boolean get() = loadLock.isLocked
 
@@ -723,8 +740,8 @@ object PlaylistStore {
     fun reloadActiveAsync(c: Context): Boolean {
         val app = c.applicationContext
         val u = savedUrl(app)
-        if (!HomeReloadLogic.canStart(u != null, loading || loadLock.isLocked)) return false
-        switchScope.launch { if (u != null && !loadLock.isLocked) load(app, u, false) }
+        if (!HomeReloadLogic.canStart(u != null, loading || userBusy)) return false
+        switchScope.launch { if (u != null && !userBusy) load(app, u, false) }
         return true
     }
 
@@ -2283,6 +2300,7 @@ object PlaylistStore {
     suspend fun switchTo(c: Context, i: Int, fresh: Boolean = false) {
         ensure(c)
         if (i !in lists.indices) return
+        yieldToMigration()
         if (loadLock.isLocked) return   // a load is already running: do not interfere
         if (!fresh && switchFromMemory(c, i)) return
         if (!fresh && switchKeepingList(c, i)) return
@@ -2334,6 +2352,7 @@ object PlaylistStore {
      */
     suspend fun refreshOtherNow(c: Context, i: Int): Boolean {
         ensure(c)
+        yieldToMigration()
         if (i !in lists.indices || i == active || reloadingOther != null || loadLock.isLocked) return false
         val u = lists[i].url
         reloadingOther = u
@@ -2387,6 +2406,7 @@ object PlaylistStore {
         val old = lists[i].url
         if (PlaylistLogic.normalizeUrl(old) == u) return null
         if (lists.any { PlaylistLogic.normalizeUrl(it.url) == u }) return "Diese Adresse ist schon als Playlist gespeichert."
+        yieldToMigration()
         if (loadLock.isLocked) return "Gerade wird eine Playlist geladen. Bitte gleich erneut versuchen."
         // T-170 (#227): the ids of movies and channels stay the same (favourites, history, resume): the alias is set before the new
         // list is parsed and taken back when the new address does not load
@@ -2439,13 +2459,14 @@ object PlaylistStore {
 
     fun addAsync(c: Context, url: String) {
         val app = c.applicationContext
-        switchScope.launch { if (!loadLock.isLocked) load(app, url, true) }
+        switchScope.launch { if (!userBusy) load(app, url, true) }
     }
 
     /** Delete a playlist from the phone settings, like "Delete" in Settings > Playlists: the next one is loaded if it was the main list. */
     fun removeAsync(c: Context, i: Int) {
         val app = c.applicationContext
         switchScope.launch {
+            yieldToMigration()
             if (i !in lists.indices || loadLock.isLocked) return@launch
             val wasActive = i == active
             remove(app, i)
@@ -2804,10 +2825,12 @@ object PlaylistStore {
                 synchronized(migrationTried) { migrationTried.add(k) }
                 try {
                     job = currentCoroutineContext()[Job]
+                    migrationJob = job
                     dlAbort = false
                     if (loadStarted == 0L) loadStarted = System.currentTimeMillis()
                     migrateFromStored(app, u, gz)
                 } finally {
+                    migrationJob = null
                     job = null; loadStarted = 0L; dlAbort = false
                     loadLock.unlock()
                 }
@@ -2871,6 +2894,7 @@ object PlaylistStore {
         c: Context, url: String, save: Boolean, skipNetworkWhenCached: Boolean = false,
         ask: Boolean = true, resumed: Boolean = false, startup: Boolean = false
     ): Boolean {
+        yieldToMigration()
         // T-169 (#226): a login file set for this playlist is read first; a changed login is applied (and loaded) by the address change
         if (!save && !skipNetworkWhenCached && !loadLock.isLocked && RemoteConfig.sync(c, url)) return rawChannels.isNotEmpty()
         if (!loadLock.tryLock()) return rawChannels.isNotEmpty()
@@ -3136,6 +3160,7 @@ object PlaylistStore {
     suspend fun reloadFromScratch(c: Context): Boolean {
         ensure(c)
         val u = savedUrl(c) ?: return false
+        yieldToMigration()
         if (loading || loadLock.isLocked) return false
         val files = listOf(cacheFile(c, u), gzFile(c, u), rawFile(c, u), partFile(c, u), infoFile(c, u))
         bumpGen(u)

@@ -1,0 +1,12 @@
+package com.ipvio.stream
+
+// Pure rules of the background database migration (`PlaylistStore.migrateLater`, T-272 P3). No Android, no other classes,
+// covered by MigrationLogicTest. Rules R-02 to R-08 of the review of 14 Dec 2026 (docs/tasks/REVIEW-vesper-refactor.md).
+
+object MigrationLogic {
+    /**
+     * R-02: a user action that needs the load lock stops the background migration when it runs ([running]) and holds the lock
+     * ([lockHeld]). The migration is cancellable and keeps the stored list; a real load (lock held, no migration) is never stopped.
+     */
+    fun userLoadStopsMigration(running: Boolean, lockHeld: Boolean): Boolean = running && lockHeld
+}

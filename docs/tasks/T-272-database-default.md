@@ -48,3 +48,7 @@
 - `PlaylistStore.kt`, `CatalogDb.kt`: parse-level check only (no syntax errors; the rest are missing Android classes). Not compiled.
 - behaviour-check 798 markers, 0 missing; protected-check (against HEAD) no change; ui-check 0 over baseline; english-check no German word.
 - CI: build.yml run 49228835567 on 724d851 (unit tests + assembleDebug): success. https://github.com/Emrodev/IPVIO-Stream/actions/runs/49228835567
+
+## Review fix R-02 (review of 14 Dec 2026)
+
+- Fixed: the migration held the load lock for the whole parse and every user action that needs the lock returned at once. `PlaylistStore.yieldToMigration()` cancels the migration (`migrationJob`) and waits until it has let go of the lock; `userBusy` (lock held by a real load, not by the migration) replaces `loadLock.isLocked` in the fire-and-forget callers. Rule in `MigrationLogic.userLoadStopsMigration`, `MigrationLogicTest`. Compiled by CI only. Device steps: B-282 step 8.

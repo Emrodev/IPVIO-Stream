@@ -33,6 +33,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-02 – bug – The background migration blocks playlist switch, reload and adding a playlist without any sign
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/PlaylistStore.kt:2803-2812` (lock held for the whole migration); callers that give up when the lock is held: `:2286` (`switchTo`), `:2337` (`refreshOtherNow`), `:2390` (add playlist), `:2876` (`load`), `:3139`.
 - What is wrong: `migrateLater` takes `loadLock` and keeps it for the whole parse of the stored list and the database write (minutes on a weak box with a big list). `loading` stays false, so no loading screen is shown. Every user action that needs the lock returns at once: a playlist switch does nothing, "Refresh" returns without loading, adding a playlist answers that a playlist is being loaded.
 - Scenario: start the app, wait a minute (migration starts after `MIGRATE_DELAY_MS` = 60 s and a calm moment), then switch to another playlist or press refresh in the playlist settings: nothing happens.
