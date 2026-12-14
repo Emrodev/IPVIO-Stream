@@ -1768,7 +1768,7 @@ object PlaylistStore {
      */
     private suspend fun build(
         c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean = false,
-        db: Boolean = true, storedBytes: Map<String, Long>? = null
+        db: Boolean = true, storedBytes: Map<String, Long>? = null, memoryFallback: Boolean = true
     ): Built {
         var force = forceAsk
         // T-108f: the database mode is allowed ([db] = false for further shown playlists and previews: old path only)
@@ -1784,6 +1784,8 @@ object PlaylistStore {
                 if (!ask) throw PlaylistError(MSG_TOO_BIG)
                 force = true
             } catch (e: DbFailed) {
+                // R-03: the background migration must not parse the whole list into memory beside the shown one: it stops
+                if (!MigrationLogic.dbFailureFallsBack(memoryFallback)) throw e
                 // T-108g (G2): any failure of the database mode: the same load again on the old path
                 PlaylistDiag.log("database mode", "failed, old path")
                 Diag.note("Database mode stopped (" + (e.message ?: "?") + "), old path")
@@ -2847,7 +2849,7 @@ object PlaylistStore {
     private suspend fun migrateFromStored(c: Context, u: String, gz: File) {
         val t0 = SpeedLog.now()
         val head = readHeader(c, u) ?: return
-        val b = build(c, u, gz, true, Charsets.UTF_8, false, null, storedBytes = head.bytes)
+        val b = build(c, u, gz, true, Charsets.UTF_8, false, null, storedBytes = head.bytes, memoryFallback = false)
         val p = b.parsed
         if (b.db == null || p.counts.isEmpty()) {
             Diag.note("Database mode: migration did not build a database, stored list kept")

@@ -9,4 +9,11 @@ object MigrationLogic {
      * ([lockHeld]). The migration is cancellable and keeps the stored list; a real load (lock held, no migration) is never stopped.
      */
     fun userLoadStopsMigration(running: Boolean, lockHeld: Boolean): Boolean = running && lockHeld
+
+    /**
+     * R-03: whether a failed database write ([memoryFallback] = the caller's wish) parses the same list again on the memory
+     * path. A normal load does (its result replaces the shown list); the background migration does not: the shown whole list
+     * is still in memory and the second result would be thrown away.
+     */
+    fun dbFailureFallsBack(memoryFallback: Boolean): Boolean = memoryFallback
 }

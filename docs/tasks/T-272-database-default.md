@@ -52,3 +52,7 @@
 ## Review fix R-02 (review of 14 Dec 2026)
 
 - Fixed: the migration held the load lock for the whole parse and every user action that needs the lock returned at once. `PlaylistStore.yieldToMigration()` cancels the migration (`migrationJob`, `cancel()` then `join()`) and waits until it has let go of the lock; `userBusy` (lock held by a real load, not by the migration) replaces `loadLock.isLocked` in the fire-and-forget callers. Rule in `MigrationLogic.userLoadStopsMigration`, `MigrationLogicTest`. Compiled by CI only. Device steps: B-282 step 8.
+
+## Review fix R-03 (review of 14 Dec 2026)
+
+- Fixed: `build()` got `memoryFallback` (default true); `migrateFromStored` passes false, so `DbFailed` stops the migration instead of the old memory-path parse. Rule `MigrationLogic.dbFailureFallsBack`, tests in `MigrationLogicTest` (5). Device step: B-282 step 9.

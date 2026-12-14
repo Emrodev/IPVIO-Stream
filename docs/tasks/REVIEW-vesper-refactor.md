@@ -45,6 +45,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-03 – bug – A failed migration falls back to a memory-mode parse of the whole list next to the shown list
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/PlaylistStore.kt:1768-1772` (`DbFailed` sets `dbAllowed = false` and parses again), `:2826-2830` (`migrateFromStored` throws the result away when `b.db == null`).
 - What is wrong: `migrateFromStored` uses `build()`. When the database writer stops (`DbFailed`: writer not opened, storage full while writing, `database not written`), `build()` runs the same parse again on the old memory path. During a migration that means the whole stored list is read into memory a second time beside the list that is shown, only to be discarded by `migrateFromStored` afterwards.
 - Scenario: storage runs out while the migration writes the database (the storage check is an estimate, `gz.length() * 12`), or the writer cannot be opened. Result: a long second parse, high heap use, on small boxes an `OutOfMemoryError` in the background (caught by `migrateLater`, but other allocations on the main thread can fail at the same time).

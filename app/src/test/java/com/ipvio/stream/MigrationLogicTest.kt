@@ -18,4 +18,12 @@ class MigrationLogicTest {
         assertFalse(MigrationLogic.userLoadStopsMigration(running = false, lockHeld = false))
         assertFalse(MigrationLogic.userLoadStopsMigration(running = true, lockHeld = false))
     }
+
+    @Test fun databaseFailure_normalLoadFallsBackToMemory() {
+        assertTrue(MigrationLogic.dbFailureFallsBack(memoryFallback = true))
+    }
+
+    @Test fun databaseFailure_migrationDoesNotParseAgainInMemory() {
+        assertFalse(MigrationLogic.dbFailureFallsBack(memoryFallback = false))
+    }
 }
