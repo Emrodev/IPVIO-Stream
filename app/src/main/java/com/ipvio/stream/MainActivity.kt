@@ -392,12 +392,16 @@ private fun AppContent() {
     // W-002: the start page is the movie or series area: open its categories as well
     LaunchedEffect(Unit) { if (General.vodCats && (tab == 1 || tab == 2)) AppNav.pendingVodCats = tab }
     val gridState = remember(browse) { LazyGridState() }
-    val states = listOf(
+    // T-266 (TECH-DEBT 22): one list object for the whole life of the root. A new list on every composition made HomeScreen
+    // (which takes it as a parameter) restart whenever the root recomposed. The states are still saved ones (they survive a
+    // recreated activity) and index i still belongs to the same screen as before.
+    val statesRaw = listOf(
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
         rememberLazyListState(), rememberLazyListState()
     )
+    val states = remember { statesRaw }
 
     // W-004: "What's new" once after an update to a new version
     LaunchedEffect(Unit) { runCatching { WhatsNew.check(ctx) } }

@@ -445,7 +445,7 @@ private fun ListMode(
     }
     Row(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }) { i, e ->
+            itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }, contentType = { _, _ -> "cat" }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
                 val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
                 val isFloating = floating == e.first
@@ -519,6 +519,8 @@ private fun ListMode(
             val byWidth = (maxWidth - gap * (cols - 1)) / cols
             val posterW = minOf(byWidth, ((maxHeight - gap - 48.dp) / 2f) / 1.5f)
             if (cur != null) Box(Modifier.fillMaxSize()) {
+                // T-266: unique keys (a title can be in a category twice); the index stays the focus position
+                val prevKeys = remember(prev) { LazyKeysLogic.uniqueBy(prev) { it.id } }
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                     columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
                     state = previewState,
@@ -527,7 +529,7 @@ private fun ListMode(
                     verticalArrangement = Arrangement.spacedBy(gap),
                     modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title
                 ) {
-                    itemsIndexed(prev) { i, item ->
+                    itemsIndexed(prev, key = { i, _ -> prevKeys[i] }, contentType = { _, _ -> "poster" }) { i, item ->
                         RowPosterCard(
                             item, posterW,
                             Modifier.onPreviewKeyEvent { ev ->
@@ -608,6 +610,8 @@ private fun TileMode(
     entries: List<Pair<String, List<Item>>>, sort: Int, firstFocus: FocusRequester, onPick: (String, List<Item>, Int) -> Unit,
     countOf: (String) -> Int? = { null }
 ) {
+    // T-266: unique keys (a duplicate key would crash the grid); the index stays the focus position
+    val tileKeys = remember(entries) { LazyKeysLogic.unique(entries.map { it.first }) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -615,7 +619,7 @@ private fun TileMode(
         contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
         modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the tile
     ) {
-        itemsIndexed(entries) { i, e ->
+        itemsIndexed(entries, key = { i, _ -> tileKeys[i] }, contentType = { _, _ -> "tile" }) { i, e ->
             CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, countOf(e.first)) { onPick(e.first, e.second, sortFor(e.first, sort)) }
         }
     }

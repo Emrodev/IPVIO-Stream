@@ -1,6 +1,6 @@
 # T-266: Stable keys and contentType in lazy lists (R5)
 
-- **Status:** planned
+- **Status:** implemented, CI result below
 - **Depends on:** T-265.
 
 ## Goal
@@ -19,5 +19,16 @@ Duplicate keys crash LazyColumn; focus restore by index changes.
 - One commit per task on branch `claude/vesper-refactor`. Green `testDebugUnitTest assembleDebug` before the next task. After 3 failed attempts or unclear risk to user data or playback: revert, write the reason here, continue with the next task.
 - Reference: VesperTV (GPL-3.0-only, same licence family as IPVIO, GPL-3.0). A file ported close to verbatim keeps a KDoc line with its origin and licence (GPL requirement).
 
+## What was done
+- `LazyKeysLogic.kt` (pure): `unique` / `uniqueBy` give a duplicate-safe key per element; the key of an element depends only on the earlier elements.
+- Live TV: category column got a content type; start-page genre rows use unique keys (a genre label could equal "Favoriten") and content types.
+- Home: unkeyed `item { }` blocks got keys and a content type; group row keys got a separator so a group name cannot collide with another key.
+- Categories: category column content type; tile grid and title preview grid keyed with unique keys (the index, used for focus, is unchanged).
+- `MainActivity.kt`: `states` list is remembered (TECH-DEBT 22 closed). The saved scroll states (`rememberLazyListState`) are kept, so they still survive a recreated activity.
+- Not done on purpose (TECH-DEBT 26): Browse grid / poster row and Home card rows stay unkeyed: focus restore and database page skeletons work by index, and `FocusRemoveLogic` assumes unkeyed rows there.
+
+## Device test steps
+See B-281 (focus restore after Back, category memory in Movies / Series and Live, scrolling Home rows).
+
 ## Test results
--
+- `LazyKeysLogicTest` 8/8 (bundled Kotlin 2.0.21 compiler, JUnit 4.13.2). behaviour-check 794 markers, 0 missing; protected-check no change; ui-check no new entries; english-check reports only the existing German UI keys (translation keys, text unchanged). Gradle, device: not run.

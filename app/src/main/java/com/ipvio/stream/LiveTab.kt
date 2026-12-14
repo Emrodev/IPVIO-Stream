@@ -377,7 +377,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 state = catState, verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 // Stable keys: after moving a category, focus and menu state move with the row (duplicates get an index suffix)
-                itemsIndexed(names, key = { i, n -> catKeys.getOrElse(i) { "$n#$i" } }) { i, n ->
+                itemsIndexed(names, key = { i, n -> catKeys.getOrElse(i) { "$n#$i" } }, contentType = { _, _ -> "cat" }) { i, n ->
                     val ml = ChannelLists.byKey(n)
                     // Edge wrap targets: the first and the last row must carry their focus requester whatever kind of row they are
                     // (the first row can be the playlist chooser, the last one the "hidden" row; before, only plain rows had them)
@@ -954,15 +954,17 @@ private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: Li
     if (favs.isNotEmpty()) rows.add("Favoriten" to favs.take(40))
     for ((k, l) in genres) rows.add((LiveGenre.byKey(k)?.label ?: k) to l.take(40))
     if (rows.isEmpty()) rows.add("Alle Sender" to live.take(40))
+    // T-266: row titles can repeat (a genre label equal to "Favoriten"): unique keys, a duplicate key would crash the list
+    val rowKeys = LazyKeysLogic.unique(rows.map { it.first })
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        itemsIndexed(rows, key = { _, r -> r.first }) { ri, r ->
+        itemsIndexed(rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> "row" }) { ri, r ->
             Column {
                 Text(r.first, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
                 androidx.compose.foundation.lazy.LazyRow(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    itemsIndexed(r.second, key = { i, c -> c.id + "#" + i }) { i, c ->
+                    itemsIndexed(r.second, key = { i, c -> c.id + "#" + i }, contentType = { _, _ -> "ch" }) { i, c ->
                         // W-009: in "Recently watched" a long OK removes the channel from the history (e.g. adult channels)
                         val onLong: (() -> Unit)? = if (r.second === recent) ({ removeRecent(ctx, c) }) else null
                         LiveCard(c, { onOpen(c, r.second) }, Modifier.width(260.dp).then(if (ri == 0 && i == 0) Modifier.focusRequester(firstReq) else Modifier), onLong)

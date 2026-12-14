@@ -970,10 +970,10 @@ fun HomeScreen(
                                         ItemsRow("Top bewertet · Serien", topS, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · Serien", topS, SORT_RATING)) }
                                     } }
                                     "sg" -> { seriesG.entries.take(3).forEach { (g, l) ->
-                                        item(key = "s$g") { ItemsRow("Serien · $g", l, cardW, onOpen) { onBrowse(BrowseReq("Serien · $g", l, SORT_NEW)) } }
+                                        item(key = "sg:$g", contentType = "row") { ItemsRow("Serien · $g", l, cardW, onOpen) { onBrowse(BrowseReq("Serien · $g", l, SORT_NEW)) } }
                                     } }
                                     "mg" -> { movieG.entries.take(3).forEach { (g, l) ->
-                                        item(key = "m$g") { ItemsRow("Filme · $g", l, cardW, onOpen) { onBrowse(BrowseReq("Filme · $g", l, SORT_NEW)) } }
+                                        item(key = "mg:$g", contentType = "row") { ItemsRow("Filme · $g", l, cardW, onOpen) { onBrowse(BrowseReq("Filme · $g", l, SORT_NEW)) } }
                                     } }
                                 }
                             }
@@ -984,8 +984,8 @@ fun HomeScreen(
                                 }
                             }
                             if (movies.isEmpty() && series.isEmpty()) {
-                                item { EmptyHint("Diese Playlist enthält keine Filme oder Serien. Live TV findest du links.") }
-                                item { EmptyHint(CONTENT_MODE_HINT.format("Filme oder Serien", "Nur Live TV")) }
+                                item(key = "emptyA", contentType = "hint") { EmptyHint("Diese Playlist enthält keine Filme oder Serien. Live TV findest du links.") }
+                                item(key = "emptyB", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format("Filme oder Serien", "Nur Live TV")) }
                             }
                         }
                         1, 2 -> {
@@ -1015,13 +1015,13 @@ fun HomeScreen(
                             val recent = histK
                             if (recent.isNotEmpty()) item(key = "hr$tab") { ItemsRow("Zuletzt geschaut", recent, cardW, onOpen) { onBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
                             if (base.isEmpty()) {
-                                item { EmptyHint("Keine $noun in dieser Playlist") }
-                                item { EmptyHint(CONTENT_MODE_HINT.format(if (isM) "Filme" else "Serien", "Nur Live TV")) }
+                                item(key = "empty$tab", contentType = "hint") { EmptyHint("Keine $noun in dieser Playlist") }
+                                item(key = "emptyMode$tab", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(if (isM) "Filme" else "Serien", "Nur Live TV")) }
                             }
                             if (base.isNotEmpty() && (if (isM) newMovies else newSeries).isNotEmpty()) item(key = "new$tab") { ItemsRow("Neu hinzugefügt", if (isM) newMovies else newSeries, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", if (isM) rowMovies else rowSeries, SORT_NEW, db = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null))) } }
                             if (top.size >= 8) item(key = "best$tab") { ItemsRow("Top bewertet", top, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
-                            groups.entries.take(12).forEach { (g, l) -> item(key = "G$tab$g") { ItemsRow(g, l, cardW, onOpen) { onBrowse(BrowseReq(g, l, SORT_NEW)) } } }
-                            if (groups.size > 12) item { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
+                            groups.entries.take(12).forEach { (g, l) -> item(key = "G$tab:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen) { onBrowse(BrowseReq(g, l, SORT_NEW)) } } }
+                            if (groups.size > 12) item(key = "more$tab", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
 
                         }
                         MenuLogic.FAVS -> {
@@ -1052,7 +1052,7 @@ fun HomeScreen(
                             }
                             val favCats = CatFavs.list.filter { it in liveP }
                             if (favCats.isNotEmpty()) favCats.forEach { g ->
-                                item(key = "fc$g") { ItemsRow(g, liveP[g].orEmpty(), cardW, onOpen) { onTab(3) } }
+                                item(key = "fc:$g", contentType = "row") { ItemsRow(g, liveP[g].orEmpty(), cardW, onOpen) { onTab(3) } }
                             }
                         }
                         MenuLogic.MYLIST -> {
@@ -1102,7 +1102,7 @@ fun HomeScreen(
                         }
                         else -> {
                             item(key = "settop") { header(Modifier) }
-                            item { SettingsHub(onAdd, reload) }
+                            item(key = "settings") { SettingsHub(onAdd, reload) }
                         }
                     }
                 } }
