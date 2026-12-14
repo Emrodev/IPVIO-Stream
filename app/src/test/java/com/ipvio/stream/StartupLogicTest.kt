@@ -41,4 +41,57 @@ class StartupLogicTest {
         assertFalse(StartupLogic.shouldMarkRefreshed(loadReturned = true, skipped = true, refreshError = null))
         assertFalse(StartupLogic.shouldMarkRefreshed(loadReturned = false, skipped = false, refreshError = null))
     }
+
+    // T-259: a saved playlist shows the skeleton from the first frame, never "No channels yet"
+    @Test fun savedPlaylistIsPendingFromTheFirstFrame() {
+        assertTrue(StartupLogic.startupPending(hasSaved = true, resumeAdd = false))
+    }
+    @Test fun noPlaylistOrResumedAddIsNeverPending() {
+        assertFalse(StartupLogic.startupPending(hasSaved = false, resumeAdd = false))
+        assertFalse(StartupLogic.startupPending(hasSaved = true, resumeAdd = true))
+    }
+    @Test fun pendingStartWithEmptyListShowsSkeleton() {
+        assertTrue(StartupLogic.showSkeleton(loading = false, startupPending = true, hasError = false, empty = true, computing = false))
+    }
+    @Test fun pendingStartWithListOnScreenShowsTheList() {
+        assertFalse(StartupLogic.showSkeleton(loading = false, startupPending = true, hasError = false, empty = false, computing = false))
+    }
+    @Test fun pendingStartNeverHidesAnError() {
+        assertFalse(StartupLogic.showSkeleton(loading = false, startupPending = true, hasError = true, empty = true, computing = false))
+    }
+    @Test fun afterTheStartEmptyListShowsTheEmptyState() {
+        assertFalse(StartupLogic.showSkeleton(loading = false, startupPending = false, hasError = false, empty = true, computing = false))
+    }
+    @Test fun withoutPendingStartTheOldRuleHoldsForEveryCase() {
+        for (loading in listOf(false, true)) for (error in listOf(false, true)) for (empty in listOf(false, true)) for (computing in listOf(false, true)) {
+            assertEquals((loading && empty) || computing, StartupLogic.showSkeleton(loading, startupPending = false, hasError = error, empty = empty, computing = computing))
+        }
+    }
+    @Test fun pendingStartWhileRowsAreComputedShowsSkeleton() {
+        assertTrue(StartupLogic.showSkeleton(loading = false, startupPending = true, hasError = false, empty = false, computing = true))
+    }
+    @Test fun runningLoadWithAnErrorStillShowsSkeletonAsBefore() {
+        assertTrue(StartupLogic.showSkeleton(loading = true, startupPending = true, hasError = true, empty = true, computing = false))
+    }
+    @Test fun runningLoadAndComputingKeepTheirOldRule() {
+        assertTrue(StartupLogic.showSkeleton(loading = true, startupPending = false, hasError = false, empty = true, computing = false))
+        assertTrue(StartupLogic.showSkeleton(loading = true, startupPending = false, hasError = true, empty = true, computing = false))
+        assertFalse(StartupLogic.showSkeleton(loading = true, startupPending = false, hasError = false, empty = false, computing = false))
+        assertTrue(StartupLogic.showSkeleton(loading = false, startupPending = false, hasError = false, empty = false, computing = true))
+    }
+
+    // T-260: rows built from the empty list before the start-up load count as still computing
+    @Test fun rowsBuiltFromTheEmptyListCountAsComputing() {
+        assertTrue(StartupLogic.homeComputing(listEmpty = false, rowsEmpty = true))
+    }
+    @Test fun realRowsAreNotComputing() {
+        assertFalse(StartupLogic.homeComputing(listEmpty = false, rowsEmpty = false))
+    }
+    @Test fun anEmptyListIsNotComputing() {
+        assertFalse(StartupLogic.homeComputing(listEmpty = true, rowsEmpty = true))
+    }
+    @Test fun rowsBuiltFromTheEmptyListShowTheSkeletonAfterTheStart() {
+        val computing = StartupLogic.homeComputing(listEmpty = false, rowsEmpty = true)
+        assertTrue(StartupLogic.showSkeleton(loading = false, startupPending = false, hasError = false, empty = false, computing = computing))
+    }
 }

@@ -44,6 +44,30 @@ object StartupLogic {
         if (shownFromStore && !userStarted) REFRESH_DELAY_MS else 0L
 
     /**
+     * T-259: a cold start with a saved playlist is "pending" from the first frame until its start-up load returns. Until then
+     * "loading" is not set yet (the load starts after the first frame), and the home screen showed "No channels yet" with
+     * "Add playlist" for a moment although a playlist was saved. Not pending while an interrupted add is resumed (the
+     * add screen continues that load).
+     */
+    fun startupPending(hasSaved: Boolean, resumeAdd: Boolean): Boolean = hasSaved && !resumeAdd
+
+    /**
+     * T-260: the home rows are still being built when the list has entries but the rows on screen were built from none: the
+     * first build ran on the empty list before the start-up load, and that result stays until the real rows are built. Rows
+     * built from a list always hold its entries, so this ends with the first real build. Includes the old rule (nothing built
+     * yet and nothing kept: the rows on screen are the empty placeholder).
+     */
+    fun homeComputing(listEmpty: Boolean, rowsEmpty: Boolean): Boolean = !listEmpty && rowsEmpty
+
+    /**
+     * T-259: the loading skeleton of the home screen. Before: only while a load runs with nothing on screen, or while the home
+     * rows are computed the first time. Now also while the start-up load is pending with nothing on screen; a load error is
+     * never hidden behind it.
+     */
+    fun showSkeleton(loading: Boolean, startupPending: Boolean, hasError: Boolean, empty: Boolean, computing: Boolean): Boolean =
+        ((loading || (startupPending && !hasError)) && empty) || computing
+
+    /**
      * T-172 (issue #233): whether the start counts the day as refreshed. [loadReturned] is also true when the download
      * failed and only the stored list is on screen (the load then sets [refreshError]). A successful download marks the
      * refresh itself, so the start marks only when nothing failed. [skipped] = the refresh was not due.

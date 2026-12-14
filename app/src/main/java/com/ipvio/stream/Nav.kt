@@ -87,6 +87,22 @@ object DetailReturn {
 
 object HomeFlags {
     var heroDone = false
+    /** T-262: the start-up time of the first big picture was logged (once per app process). */
+    var heroTimed = false
+    /** T-262: the start-up time of the trending titles was logged (once per app process). */
+    var trendTimed = false
+}
+
+/**
+ * T-265: the viewer pressed a D-pad, OK or Back key since the start ([StartKeysLogic]). Compose state, so the sidebar opens
+ * at the first such key. Set by `MainActivity.dispatchKeyEvent`; reset when the start-up profile picker closes (its OK press
+ * does not count as using the home page).
+ */
+object StartKeys {
+    var pressed by androidx.compose.runtime.mutableStateOf(false)
+        private set
+    fun onKey(keyCode: Int) { if (!pressed && StartKeysLogic.counts(keyCode)) pressed = true }
+    fun reset() { pressed = false }
 }
 
 object NavState {

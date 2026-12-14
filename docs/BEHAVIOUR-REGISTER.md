@@ -293,7 +293,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-035 Background work waits while the viewer presses keys (T-096)
 
 - Expected: while the viewer moves through the menus (a key within the last 3 s), the genre detection makes no TMDB requests (at most 30 s per batch, then one batch runs). The home screen takes new genre data over at most every 45 s and only after 8 s without a key, so rows do not change order while they are used. Start jobs (movie sources, search index, genres, sports alerts, Trakt, update check, other playlists) start in a fixed order and each waits for 2 s without a key (at most 60 s). With a stored guide on screen, the guide download waits the same way. On weak devices the genre detection asks 4 titles at once (before 12) with a 400 ms pause.
-- Marker: `if (event.action == android.view.KeyEvent.ACTION_DOWN) Calm.onKey()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (event.action == android.view.KeyEvent.ACTION_DOWN) { Calm.onKey(); StartKeys.onKey(event.keyCode) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `if (!force && progs.isNotEmpty()) Calm.await()` in `app/src/main/java/com/ipvio/stream/Epg.kt`
@@ -2301,3 +2301,76 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun mergeByTitle(list: List<Item>, key: (Item) -> String): List<Item> = LangMergeLogic.merge(list, key, { it.lang }, pref(), ::idKey)` in `app/src/main/java/com/ipvio/stream/LangVersions.kt`
 - Test steps (**not device tested**, Phone and Fire TV): 1. Find a title that the playlist lists with a year in one copy and without a year in another (or search for "Dune" and look at the years). 2. Movies > All movies: the title is one card. 3. Movies > Categories > a provider category that holds both copies: the title is one card. 4. Open the card: the source list and the language choice on the detail page work as before (same year copies; a year-less copy in another language may not be offered on the detail page, see the status). 5. Remakes: two titles with the same name and different years are both shown. 6. Home rows and "Top rated": one card per title.
 - Status: not device tested. JVM test `TitleYearLogicTest` 14/14 with kotlinc 2.0.21 and JUnit 4.13.2 (the key and the merge with `LangMergeLogic`). **Open:** `LangVersions` (detail page, `others`, `inLang`, `langsOf`) still finds the other languages by `Item.mk`. A year-less copy and a copy with a year therefore share a card, but the detail page of the shown copy may not offer the other copy's language. Database mode (large playlists, `merge_key`) is not changed and needs approval.
+
+### B-267 A cold start with a saved playlist never shows "No channels yet" or "Add playlist" (T-259)
+
+- Expected: with a saved playlist, a cold start goes from the window straight to the loading skeleton and then to the home screen. It never shows "No channels yet" with the "Add playlist" button, and never opens the "Add playlist" screen, for any part of a second. A load error is still shown (never hidden behind the skeleton). Without a saved playlist the app opens "Add playlist" as before; an interrupted add is still resumed on the "Add playlist" screen; when the saved list cannot be read right after a box start (secure key late), "Add playlist" opens as before.
+- Marker: `if (!pick) PlaylistStore.savedUrl(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `var startupPending by remember { mutableStateOf(StartupLogic.startupPending(PlaylistStore.savedUrl(ctx) != null, resumeAdd)) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `val ok = try { PlaylistStore.load(ctx, u, false, skip, startup = true) } finally { startupPending = false` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `StartupLogic.showSkeleton(PlaylistStore.loading, startupPending, PlaylistStore.error != null, all.isEmpty(), computing) -> SkeletonHome()` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `fun startupPending(hasSaved: Boolean, resumeAdd: Boolean): Boolean = hasSaved && !resumeAdd` in `app/src/main/java/com/ipvio/stream/StartupLogic.kt`
+- Test steps (TV): 1. With a saved playlist, force-stop the app and start it from the launcher; repeat 10 times, at least 5 of them while the TV is busy (for example with a screen recording running). 2. Each start: no "No channels yet", no "Add playlist" screen; the skeleton, then the home. 3. Settings > Playlists: delete the last playlist, restart: "Add playlist" opens. 4. Turn the network off, remove the stored copy (or use a playlist whose server is down) and restart: the error text shows, not an endless skeleton.
+- Status: steps 1–2 device tested on a Smart TV Pro (debug build, 10 recorded starts, 13 Dec 2026); steps 3–4 **not device tested**. JVM test `StartupLogicTest` 19/19.
+
+### B-268 While the home rows are built, the home shows the skeleton, never the "no movies or series" hint (T-260)
+
+- Expected: after the playlist is ready at a start, the home shows the loading skeleton until its rows are built, then the rows. It never shows a page with only "Customize home" and the hint "This playlist contains no movies or series. You'll find Live TV on the left." for a playlist that has movies or series. A playlist that really has no movies or series still shows that hint once its rows are built.
+- Marker: `StartupLogic.homeComputing(listEmpty, rowsEmpty) || (partial && tab != 0)` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt` (T-261 routes the rule through `HomeSnapshotLogic.computing`)
+- Marker: `fun homeComputing(listEmpty: Boolean, rowsEmpty: Boolean): Boolean = !listEmpty && rowsEmpty` in `app/src/main/java/com/ipvio/stream/StartupLogic.kt`
+- Test steps (TV): 1. With a saved playlist that has movies or series, force-stop the app and start it; repeat 5 times. 2. Each start: skeleton, then the home rows; no page with only "Customize home" and the no-movies hint. 3. With a Live-only playlist (or the content mode "Live TV only"): the hint shows once the home is built.
+- Status: steps 1–2 device tested on a Smart TV Pro (release-like build, 8 starts, 13 Dec 2026); step 3 **not device tested**. JVM test `StartupLogicTest` 23/23.
+
+### B-269 At a cold start the home page shows its last rows before the whole list is read (T-261)
+
+- Expected: with a saved playlist (one playlist, no sublist) the home page shows the rows of the last session about 1.5 s after launch, from a small home snapshot, instead of the loading skeleton; the whole list replaces them about 2 s later without a page change. While the rows come from the snapshot: a title chosen on a row opens once the whole list is there; "Show all" and the categories do nothing; genre rows and "Because you watched" are not shown; the other pages (Movies, Series, Live TV) show the skeleton. The snapshot is not used when the playlist was changed, deleted, has other languages or a content mode chosen, a sublist or several playlists, or while the loading screen, a language question or a load error has to be shown. Parental control applies to it.
+- Marker: `val useSnap = HomeSnapshotLogic.use(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `readHomeSnapshot(c, u, hidden)   // T-261` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun writeHomeSnapshot(c: Context, all: List<Item>, picked: List<Item>, profile: Int)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val items = if (Parental.hideAdult) Parental.filter(r.items) else r.items` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun fileName(key: Int, profile: Int): String` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
+- Marker: `runCatching { PlaylistStore.deleteProfileHomeFiles(c.applicationContext, id) }` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `if (all.isEmpty() || all !== channels || profile != Profiles.active) return` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (TV): 1. Start the app, stay on the home page for 15 s, force-stop it. 2. Start it 5 times: the home rows show without a long skeleton; no crash. 3. Right after the rows show, press OK on a movie: its page opens about 2 s later. 4. Switch parental control on (hide adult content) with an adult title on a home row, restart: the title is not shown. 5. Delete the playlist: no snapshot rows of it at the next start. 6. Profile with its own history: its own rows at its start. 7. Delete a second profile, add a new one, switch to it and restart: none of the deleted profile's rows show. 8. With two profiles whose home rows differ, stay on one profile's home page for 3 s, switch to the other at once, then restart the app twice: each profile always shows its own rows.
+- Status: steps 1–2 device tested on a Smart TV Pro (release-like build, 25 starts without a crash plus 5 recorded, 13 Dec 2026). On a second Smart TV Pro (13 Dec 2026): step 3 tested for "Watch now" (held, then played); step 4 tested only without an adult title on a home row (6 starts, no crash, list filtered); step 6 tested (each profile read only its own snapshot); step 7 tested after the fix (the new profile showed its own rows). Step 5 **not device tested**. JVM test `HomeSnapshotLogicTest` 17/17.
+
+
+### B-270 The stored covers are read at launch, before the cached home rows (T-262)
+
+- Expected: at a cold start the stored covers, backdrops and ratings are read on their own thread next to the playlist. The cards of the first home rows show their info at their first frame; the big picture takes titles it knows from them. Settings > Diagnostics > Log shows "stored covers ready", "trending titles received" and "first big picture found" with the time since the app started.
+- Marker: `}, "meta-index").start()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `MetaRepo.indexReady; Classifier.version; Diag.history` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `val quick = MetaRepo.cached(c)?.takeIf { it.backdrop != null }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (TV): 1. Start the app 10 times from cold: no crash, home page as before. 2. Settings > Diagnostics > Log: the three timing lines are there; "stored covers ready" comes before the home rows. 3. With the profile picker on: start, pick a profile, no crash.
+- Status: step 1 device tested (5 starts, Smart TV Pro, 13 Dec 2026, timing read from a test build's log); steps 2–3 **not device tested**.
+
+### B-271 Stored trending list; the big picture keeps its titles (T-263)
+
+- Expected: the trending titles ("Top 10 today" and the first titles of the big picture) come from the list stored on the device (`trending_v1.txt`, at most 7 days old) at the first frame of the home page; when it is older than 6 hours it is fetched again once per app start, 15 s after the start, not while the player is open, and used at the next start. While the app runs the trending list does not change. The big picture keeps the titles it shows when its candidate list changes (the whole list replaces the cached rows) as long as they are all still candidates of the same tab, and only adds missing ones; otherwise its old titles stay until the first new one is found. Titles the stored cover index knows are taken first (no network).
+- Marker: `fun claimRefresh(): Boolean = MetaRepo.enabled() && cache != null &&` in `app/src/main/java/com/ipvio/stream/Trending.kt`
+- Marker: `var trend by remember { mutableStateOf(HomeVer.trend.ifEmpty { Trending.known().also { HomeVer.trend = it } }) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val kept = TrendingLogic.keepHero(ready.map { it.id }, ids, HeroCache.shownTab == tab).mapNotNull { byId[it] }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `runCatching { Trending.loadStored(applicationContext) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (TV): 1. Start the app twice from cold: at the second start "trending titles received" in Settings > Diagnostics > Log is under 1 s. 2. Watch the big picture for 5 s after start: it does not change to another title or vanish before its slideshow moves on. 3. Home → Movies → Series → Home: each tab shows its own big picture. 4. Without a TMDB key: no "Top 10 today" row. 5. Start a film within 15 s of the app start: it plays without stutter.
+- Status: steps 1–2 device tested (Smart TV Pro, 13 Dec 2026, 12 cold starts, log and screenshots); steps 3–5 **not device tested**. JVM test `TrendingLogicTest` 8/8.
+
+### B-272 The big picture is drawn with the first home rows (T-264)
+
+- Expected: at a start with stored covers, the big picture is in the same frame as the first home rows (the cached rows at a cold start), with the first titles (up to 6, in candidate order) the stored cover index has a backdrop for; the rows do not move down when it appears. The lookup that follows takes the same titles first, so the picture does not change, and a full list arriving in between cannot stop the first titles from being taken.
+- Marker: `TrendingLogic.quickPick(candidates) { MetaRepo.cached(it)?.backdrop != null }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val heroItems: List<Item> = if (ready.isEmpty()) heroSeed else ready.toList()` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `fun <T> quickPick(candidates: List<T>, max: Int = HERO_MAX, hasPicture: (T) -> Boolean): List<T>` in `app/src/main/java/com/ipvio/stream/TrendingLogic.kt`
+- Test steps (TV): 1. Start the app twice from cold: the big picture is there as soon as the first rows show; the rows do not jump down. 2. Watch for 5 s: the picture keeps its title until the slideshow moves on. 3. Clear the app's data (or a new playlist without stored covers): the big picture comes later, as before, and the page works. 4. Home → Movies → Series → Home: each tab shows its own picture.
+- Status: steps 1–2 device tested (Smart TV Pro, 13 Dec 2026, 6 cold starts with timing log, screenshots at 1.2–5 s); steps 3–4 **not device tested**. JVM test `TrendingLogicTest` 11/11.
+
+### B-273 Start-up focus: the sidebar stays closed until the first key; no focus move after it (T-265)
+
+- Expected: at a start the sidebar does not open by itself: until the first D-pad, OK or Back key (volume, media and colour keys do not count; the OK on the start-up profile picker does not count) a focused sidebar entry stays in the closed bar, filled white, without the dark shade over the content. The first such key opens it as before. The start-up step moves the focus to "Watch now" as soon as the big picture is drawn (also the one picked from the stored covers), only until the first such key; after it nothing is moved again in this app run. Never on touch. "Always show labels" and the bar at the top are unchanged. The cached home rows wait at most 0.3 s for the stored covers, so rows, info and the big picture come in one frame.
+- Marker: `val opened = focusIn && StartKeys.pressed && !ViewLive.active` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `if (opened && !SidebarPrefs.labels) Box(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `if (StartKeys.pressed) { HomeFlags.heroDone = true; return@LaunchedEffect }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (hidden || tab != 0 || touch || HomeFlags.heroDone || LastFocus.pending != null) return@LaunchedEffect` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (all === snap && !MetaRepo.indexReady) withTimeoutOrNull(HomeSnapshotLogic.INDEX_WAIT_MS)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `StartKeys.reset(); picked = true` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (TV): 1. Cold start, no key: the sidebar never opens; the focus ends on "Watch now". 2. Cold start, press Up within the first second: the sidebar opens and keeps the focus (not pulled to "Watch now"). 3. Settings > sidebar "always show labels": the bar is open at the start as before. 4. With two profiles and the start-up picker: after choosing a profile the sidebar does not open by itself. 5. Back from the player to Home: the focus returns to the card as before. 6. Without a TMDB key (no big picture): the focus stays on the closed bar's Home entry, visible.
+- Status: steps 1–2 device tested (Smart TV Pro, 13 Dec 2026, 8 cold starts with log, screenshot bursts with and without a key); steps 3–6 **not device tested**. JVM tests `StartKeysLogicTest` 2/2, `HomeSnapshotLogicTest` (wait limit).

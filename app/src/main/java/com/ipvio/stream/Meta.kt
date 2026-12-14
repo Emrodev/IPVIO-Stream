@@ -101,6 +101,7 @@ object MetaRepo {
 
     private fun loadIndexLocked(c: Context) {
         if (!indexLoaded.compareAndSet(false, true)) return
+        val t0 = SpeedLog.now()
         try {
             val f = File(dir(c), "_slim.idx")
             if (!f.exists()) return
@@ -139,6 +140,8 @@ object MetaRepo {
             // T-093: new version first, so a screen that reacts to [indexReady] already sees it
             if (slim.isNotEmpty()) Classifier.version++
             indexReady = true
+            SpeedLog.since("S1", "stored covers read", t0, slim.size)   // T-262
+            SpeedLog.sinceStart("S1", "stored covers ready", slim.size)
         }
     }
 

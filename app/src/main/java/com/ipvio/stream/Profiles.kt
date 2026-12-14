@@ -153,6 +153,8 @@ object Profiles {
         if (id == 0 || id == active) return false
         if (!list.removeAll { it.id == id }) return false
         SCOPED.forEach { c.applicationContext.getSharedPreferences(scopedName(it, id), Context.MODE_PRIVATE).edit().clear().commit() }
+        // T-261: the id is given to the next new profile; its home snapshot must not show this profile's rows
+        runCatching { PlaylistStore.deleteProfileHomeFiles(c.applicationContext, id) }
         save(c)
         return true
     }

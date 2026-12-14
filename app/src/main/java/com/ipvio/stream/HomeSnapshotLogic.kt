@@ -1,0 +1,95 @@
+package com.ipvio.stream
+
+/**
+ * T-261: the home snapshot. A small file next to the stored list (`pl_<key>.home`, per profile) holds the entries the home
+ * page showed last time: the big picture's candidates, the rows, the live channels of the live rows and the titles of the
+ * personal rows. At a cold start it is read before the stored list, so the home page shows its rows at the first frame; the
+ * full list replaces it a moment later. Only the home page (tab 0) uses it, and only until the start-up load returned.
+ * Pure logic, no Android imports.
+ */
+object HomeSnapshotLogic {
+    /** Most entries the snapshot holds (rows, hero and personal rows together stay far below this). */
+    const val MAX_ITEMS = 1500
+
+    /** Entries of the personal rows (history, My list, favorites) taken into the snapshot. */
+    const val PERSONAL_ROW = 60
+
+    /** Live channels taken into the snapshot (the live rows show at most 40). */
+    const val LIVE_ROW = 40
+
+    /** The snapshot is written this long after the home rows changed (the rows settle first: Top lists, database lists). */
+    const val WRITE_DELAY_MS = 5_000L
+
+    /** T-265: the rows built from the snapshot wait at most this long for the stored cover index (then they are shown without it). */
+    const val INDEX_WAIT_MS = 300L
+
+    /** File name of the snapshot: profile 0 keeps the plain name, other profiles get the suffix `_p<id>` (as [Profiles]). */
+    fun fileName(key: Int, profile: Int): String = "pl_" + key + (if (profile == 0) "" else "_p$profile") + ".home"
+
+    /** True for the snapshot file of playlist [key] in any profile (not for another key that starts with the same digits). */
+    fun isFileOf(name: String, key: Int): Boolean = Regex("pl_" + Regex.escape(key.toString()) + "(_p\\d+)?\\.home(\\.tmp)?").matches(name)
+
+    /**
+     * True for a snapshot file of profile [profile] (any playlist). A deleted profile's id is given to the next new profile,
+     * so its files must go with it: otherwise the new profile shows the old one's personal rows at its first start.
+     * Never true for the main profile (0), which cannot be deleted.
+     */
+    fun isProfileFile(name: String, profile: Int): Boolean =
+        profile > 0 && Regex("pl_-?\\d+_p" + profile + "\\.home(\\.tmp)?").matches(name)
+
+    /**
+     * The entries to store: every [picked] entry once (first [max] ids). Entries that are not in [all] (rows read from the
+     * database in the database mode) come first, the others keep the order of [all]: the rows of the home page are built
+     * again from this list, and "newest" and the big picture read from its end.
+     */
+    fun <T> subset(all: List<T>, picked: List<T>, id: (T) -> String, max: Int = MAX_ITEMS): List<T> {
+        val want = LinkedHashMap<String, T>()
+        for (p in picked) {
+            if (want.size >= max) break
+            want.putIfAbsent(id(p), p)
+        }
+        val inList = HashSet<String>()
+        val tail = ArrayList<T>(want.size)
+        for (a in all) {
+            val k = id(a)
+            if (k in want && inList.add(k)) tail.add(a)
+        }
+        val out = ArrayList<T>(want.size)
+        for ((k, v) in want) if (k !in inList) out.add(v)
+        out.addAll(tail)
+        return out
+    }
+
+    /** Signature of the stored ids: the file is written again only when it changes. */
+    fun sig(ids: List<String>): Long {
+        var s = ids.size.toLong()
+        for (i in ids) s = s * 31 + i.hashCode()
+        return s
+    }
+
+    /**
+     * The home page shows the snapshot: on the home tab, while the start-up load of the saved playlist is pending and the
+     * list is not there yet, and not while a heavy load (loading screen), a language or content question, or an error has to
+     * be shown instead.
+     */
+    fun use(tab: Int, listEmpty: Boolean, startupPending: Boolean, hasSnap: Boolean, heavyLoading: Boolean, asking: Boolean, hasError: Boolean): Boolean =
+        tab == 0 && listEmpty && startupPending && hasSnap && !heavyLoading && !asking && !hasError
+
+    /**
+     * The snapshot is written only for one playlist shown on its own, without a sublist and without a playlist selection of
+     * the area: the start reads it for exactly that case.
+     */
+    fun writeAllowed(sources: Int, sublist: Boolean, areaFiltered: Boolean): Boolean = sources <= 1 && !sublist && !areaFiltered
+
+    /**
+     * The skeleton shows while the home rows are built ([StartupLogic.homeComputing]) and on the other tabs while the rows on
+     * screen still come from the snapshot (they hold only part of the playlist).
+     */
+    fun computing(listEmpty: Boolean, rowsEmpty: Boolean, partial: Boolean, tab: Int): Boolean =
+        StartupLogic.homeComputing(listEmpty, rowsEmpty) || (partial && tab != 0)
+
+    /** What the user chose on a snapshot row: it runs once the full list is there (by id; nothing when the title is gone). */
+    enum class Action { OPEN, PLAY, RESUME }
+
+    class Pending(val action: Action, val id: String)
+}
