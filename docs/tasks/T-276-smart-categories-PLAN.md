@@ -1,4 +1,4 @@
-# T-262 Smart categories: Anime, Kids, Animation (PLAN)
+# T-276 Smart categories: Anime, Kids, Animation (PLAN)
 
 Status: **plan, waiting for maintainer approval** (CLAUDE.md section 6: new storage, visible change, sidebar, settings,
 background work). Nothing is implemented.
@@ -27,7 +27,7 @@ never changed.
 | Title identity | `Item.mk` = `kind|title lower case|year`; stream ids come from `IdAlias` (T-170). | Classification and overrides are keyed by `mk` (survives a new playlist login and stream id changes) and store the TMDB id in its own column. Stream ids and TMDB ids stay separate. |
 | Sidebar | `MenuLogic` (ids 0..12, `COUNT = 13`, `DEFAULT_ORDER`, `DEFAULT_HIDDEN`), `Sidebar.kt` `MENU_LABELS`, Settings > Menu. `parseOrder` inserts new ids before Settings. | Three new ids (13, 14, 15). Their visibility is also gated by the smart-category switches, so existing users see nothing new until they opt in. |
 | Search | `SearchLogic.find`, `SearchScreen.kt`; database mode has its own path (`BrowseDb`, `Catalog`). | Filter is applied after the match, from an in-memory flag map. |
-| Database mode | Large playlists keep titles in `pl_<key>.db` and page from it (`BrowseDbLogic`). | Category screens and filters in database mode are a separate step (T-262h); phase 1 shows a clear "not yet for very large playlists" note instead of wrong lists. |
+| Database mode | On `dev`: large playlists keep titles in `pl_<key>.db` and page from it (`BrowseDbLogic`). On `claude/vesper-refactor` (T-272, ADR 0008, CI green, not merged into `dev` on 14 Dec): the database is the storage of **every** playlist. Table `item` has `kind` and `merge_key`; `kind` + `merge_key` is the same group as `Item.mk`. | The database path is the **main path**, not a late extra. Category lists and the "hide" filter are SQL conditions: `smartcat.db` is attached read-only (`ATTACH`) and joined on `kind` + `merge_key` (exact SQL **unverified** until written). The memory path gets the same predicate as long as the rollback switch exists. |
 | Detail page menus | `DetailScreen.kt` uses `OptionPopup` (e.g. trailer choice), touch menus via `DetailTouchLogic`. | Manual override as one more detail action that opens a small check-list popup. |
 | First start | `AddPlaylistScreen.kt`, `ContentChoiceScreen.kt` (T-109), `FirstStartTouchLogic.kt`. No TMDB key exists at first start for most users. | Setup step only offers the switch when a key is present; otherwise one line "available with a TMDB key" (D5). |
 
@@ -106,7 +106,8 @@ and filters disappear, lists look exactly as today.
 | `Meta.kt` | `fillCountry` details URL gets `&append_to_response=keywords` **only when smart categories are on**; keywords and company ids are handed to `SmartCatStore`, **not** added to `Meta` or `_slim.idx`. | No change of the protected cache format; no extra request for new titles. |
 | `Store.kt` (`Classifier.run`) | After each batch, call `SmartCatPass.onBatch(items)` (no-op when off). | Reuses batching, pauses and memory guard. |
 | `MenuLogic.kt`, `Sidebar.kt` | ids 13–15, labels, visibility gated by `SmartCatSettings`. | Sidebar entries. |
-| `BrowseScreen.kt` / `HomeScreen.kt` / `SearchLogic` call site | One filter predicate when "hide from regular" is on. | Filtering. Category screens reuse `BrowseScreen` with a fixed predicate instead of a new browser. |
+| `BrowseDbLogic.kt` / `BrowseDb.kt` / `Catalog.kt` | One extra SQL condition (category list, or "not in hidden categories") over the attached `smartcat.db`. | Filtering and category paging in the database path (main path after ADR 0008). |
+| `BrowseScreen.kt` / `HomeScreen.kt` / `SearchLogic` call site | Same predicate for the memory path (rollback path). | Filtering. Category screens reuse `BrowseScreen` with a fixed predicate instead of a new browser. |
 | `DetailScreen.kt` | One action "Categories…" (English label from the dictionary) opening a check list. | Manual override. |
 | `SettingsHub.kt` | Entry "Smart categories" and the master switch in the general settings. | Settings in two of three places. |
 | `Dict*.kt` | New strings in every UI language. | Translation rule. |
@@ -123,6 +124,7 @@ and filters disappear, lists look exactly as today.
   candidate through the existing gate (6 at a time), `CalmLogic` pauses, paused while playing.
 - **Incremental.** `rules_version` + `checked_at` per title: only new titles, titles whose TMDB id changed, or a raised
   rules version are processed. Stale after 90 days for the keyword part (D8).
+- **Database path.** Lists are filtered in SQL (attached `smartcat.db`), so no list of all titles is built in memory to filter it.
 - **Memory.** No metadata or images are loaded for classification; flags are bytes keyed by `mk`. Category screens use
   the existing lazy grids and Coil.
 - **Control.** Pause, resume, cancel in the Smart categories section; master off cancels the job immediately.
@@ -158,15 +160,19 @@ Settings > API keys.
 
 | ID | Content | Depends on | Visible |
 |---|---|---|---|
-| T-262a | `SmartCatLogic` + JVM tests (wish table, thresholds, missing data, overrides, filter) | – | no |
-| T-262b | `SmartCatStore` (SQLite) + `SmartCatSettings`, ADR 0008 | a | no |
-| T-262c | Signals: keywords on the details call, catch-up pass with consent, pause/resume/cancel | a, b | no |
-| T-262d | Settings section, intro, consent, general switch (impeccable `shape` → `onboard` → `clarify`, `/ui-system`) | b, c | yes |
-| T-262e | Sidebar entries and category screens (memory mode) | d | yes |
-| T-262f | Hide from regular lists, Home rows and search (memory mode) | e | yes |
-| T-262g | Manual override on the detail page | b, d | yes |
-| T-262h | Database mode (large playlists): category paging and filters in `BrowseDb` | e, f | yes |
-| T-262i | First-start row; backup of manual overrides (after D3, D5) | d, g | yes |
+| T-276a | `SmartCatLogic` + JVM tests (wish table, thresholds, missing data, overrides, filter) | – | no |
+| T-276b | `SmartCatStore` (SQLite) + `SmartCatSettings`, ADR 0009 | a | no |
+| T-276c | Signals: keywords on the details call, catch-up pass with consent, pause/resume/cancel | a, b | no |
+| T-276d | Settings section, intro, consent, general switch (impeccable `shape` → `onboard` → `clarify`, `/ui-system`) | b, c | yes |
+| T-276e | Sidebar entries and category screens (database path first, memory path with the same predicate) | d | yes |
+| T-276f | Hide from regular lists, Home rows and search (both paths) | e | yes |
+| T-276g | Manual override on the detail page | b, d | yes |
+| T-276h | Measurement on a large playlist: query time of the attached join, memory, request count of the catch-up | e, f | no |
+| T-276i | First-start row; backup of manual overrides (after D3, D5) | d, g | yes |
+
+Order with other work: T-276a to T-276c do not touch the playlist database and can start on `dev` now. T-276e and
+T-276f start only after `claude/vesper-refactor` (T-262 to T-274, database default) is merged into `dev`, so they are
+built on the database path that will ship and do not conflict with T-272.
 
 Each subtask: own branch from `dev`, own PR, behaviour register entry, TESTING entry, CHANGELOG line, device test steps.
 
@@ -188,13 +194,13 @@ Each subtask: own branch from `dev`, own PR, behaviour register entry, TESTING e
 
 | Criterion | Where |
 |---|---|
-| Independent classification, several per title | 3, T-262a tests |
-| Separate sidebar entries, each switchable | 6.1, T-262e |
-| Fully switchable, settings in general and in the section | 4, 6.2, 6.4, T-262d |
-| Regular search filtering customisable | 4, T-262f |
-| Manual overrides preserved | 3.4, 5.1, T-262g |
+| Independent classification, several per title | 3, T-276a tests |
+| Separate sidebar entries, each switchable | 6.1, T-276e |
+| Fully switchable, settings in general and in the section | 4, 6.2, 6.4, T-276d |
+| Regular search filtering customisable | 4, T-276f |
+| Manual overrides preserved | 3.4, 5.1, T-276g |
 | No full scan at every start | 5.3 |
-| No background analysis without consent | 6.3, T-262c |
+| No background analysis without consent | 6.3, T-276c |
 | Off stops processing | 4 |
 | Playlist unchanged | read-only use of `Item`; no playlist file written |
 | Playback unaffected | 5.3; no change in player files |
@@ -202,18 +208,18 @@ Each subtask: own branch from `dev`, own PR, behaviour register entry, TESTING e
 ## 10. Risks
 
 - TMDB keyword and company ids are **unverified** here (no network to TMDB from this session); lists must be checked
-  once with a real key before T-262c.
+  once with a real key before T-276c.
 - Wrong matches of the existing Classifier (wrong TMDB title) also give wrong categories; the override and "Exclude"
   cover this.
 - Three new sidebar ids touch the protected menu order string; `parseOrder` already handles new ids, but a test for an
   old saved order is required.
-- Database mode lists (T-262h) are the hardest step; until then large playlists get the note instead of the screens.
+- The database path depends on `claude/vesper-refactor` (ADR 0008). If that branch changes the `item` table or `merge_key`, the join of T-276e/f must follow.
 - New strings in every UI language (translation queue).
 
 ## 11. Documentation to update with each subtask
 
-`docs/FEATURES.md`, `docs/SETTINGS.md`, `docs/ARCHITECTURE.md` (building blocks, runtime), `docs/adr/0008-…`,
-`docs/BEHAVIOUR-REGISTER.md` (new entries from B-269), `docs/TESTING.md` (from T91), `docs/PRIVACY.md` (extra TMDB
+`docs/FEATURES.md`, `docs/SETTINGS.md`, `docs/ARCHITECTURE.md` (building blocks, runtime), `docs/adr/0009-…`,
+`docs/BEHAVIOUR-REGISTER.md` (new entries from B-286), `docs/TESTING.md` (from T106), `docs/PRIVACY.md` (extra TMDB
 requests with the user's key), `CHANGELOG.md`, `docs/tasks/TRANSLATION-QUEUE.md`.
 
 ## 12. Test results

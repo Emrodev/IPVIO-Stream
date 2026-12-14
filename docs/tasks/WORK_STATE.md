@@ -1,9 +1,9 @@
-## UPDATE 2026-12-14 - T-262 smart categories (Anime, Kids, Animation): plan only (branch claude/serene-lamport-jxs5wk)
+## UPDATE 2026-12-14 - T-276 smart categories (Anime, Kids, Animation): plan only (branch claude/serene-lamport-jxs5wk)
 
-- Done: analysis and plan `docs/tasks/T-262-smart-categories-PLAN.md` (subtasks T-262a to T-262i, decisions D1 to D9). No code changed.
+- Done: analysis and plan `docs/tasks/T-276-smart-categories-PLAN.md` (subtasks T-276a to T-276i, decisions D1 to D9). No code changed.
 - Key findings: reuse `MetaRepo` and the existing `Classifier` pass; genre, language and country are already cached, so most results need no new TMDB request; keywords and studios only for candidates; no Room in the project (plain SQLite, ADR 0007).
 - Waiting for: maintainer approval and decisions D1 to D9.
-- Next free: T-263, B-269, TESTING T91, ADR 0008.
+- Next free (checked over all remote branches, incl. `claude/vesper-refactor` with T-262 to T-274 and `claude/upbeat-darwin-bldxit` with T-275): T-277, B-286, TESTING T106, ADR 0009.
 
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
