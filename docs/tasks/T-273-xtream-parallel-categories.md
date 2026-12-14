@@ -1,6 +1,6 @@
 # T-273: Xtream categories in parallel up to the account limit (T-271 package P5)
 
-- **Status:** implemented 2026-12-14, not device tested, CI see below
+- **Status:** implemented 2026-12-14, not device tested, CI green
 - **Depends on:** T-272.
 
 ## Goal
@@ -27,7 +27,7 @@ Read `max_connections` from the `user_info` already fetched in `XtreamApi.verify
 - `XtreamWorkersLogicTest` 9/9: run with kotlinc 2.0.21 and JUnit 4.13.2 against the real `XtreamWorkersLogic.kt`. Not run with Gradle here.
 - `XtreamApi.kt`: not compiled here (no Android classpath), **unverified** until CI.
 - Checks: see the report below (behaviour, english, protected, ui scripts).
-- CI: see below.
+- CI: build.yml run 49229790122 on 6c80940 (unit tests + assembleDebug): success. https://github.com/Emrodev/IPVIO-Stream/actions/runs/49229790122
 
 ## Device test steps (maintainer)
 
