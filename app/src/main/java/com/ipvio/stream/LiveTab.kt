@@ -368,7 +368,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     val code = e.nativeKeyEvent.keyCode
                     if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveCatHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
                     // Edge wrap only when no category is being moved (a moved category uses Up/Down itself)
-                    else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount == 0 && floatingCat == null &&
+                    else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && !liveCatHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis()) && floatingCat == null &&
                         GuideWrapLogic.wrapTarget(catFocusIdx, names.size, e.key == Key.DirectionDown)?.let { wrapCat(it) } != null) true
                     else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && floatingCat == null) {
                         liveCatHeld.press(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis())
@@ -625,7 +625,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     modifier = Modifier.onPreviewKeyEvent { e ->
                         val code = e.nativeKeyEvent.keyCode
                         if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && e.nativeKeyEvent.repeatCount == 0 && backToCategory()) true
-                        else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount == 0 &&
+                        else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && !liveChanHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis()) &&
                             GuideWrapLogic.wrapTarget(chanFocusIdx, list.size, e.key == Key.DirectionDown)?.let { wrapChan(it) } != null) true
                         else if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveChanHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
                         else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp)) {

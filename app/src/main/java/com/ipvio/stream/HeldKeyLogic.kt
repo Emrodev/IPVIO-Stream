@@ -43,6 +43,17 @@ object HeldKeyLogic {
         }
 
         /**
+         * R-13: whether a key-down of [keyCode] at [nowMs] with [repeatCount] is a repeat of a held key: a repeat count above 0, or
+         * a press within [REPEAT_GAP_MS] of the release of the same key (remotes that send a held key as new presses). Changes
+         * nothing, so a caller can ask before [press]. The edge wrap of a list uses it: a held key stops at the end, only a
+         * single press wraps.
+         */
+        fun isRepeat(keyCode: Int, repeatCount: Int, nowMs: Long): Boolean {
+            val upAt = lastUp[keyCode]
+            return repeatCount > 0 || (upAt != null && nowMs - upAt < REPEAT_GAP_MS)
+        }
+
+        /**
          * A key-down of [keyCode] at [nowMs] with the platform's [repeatCount].
          * Returns true when the press is a throttled repeat (swallow it), false when it is let through.
          */

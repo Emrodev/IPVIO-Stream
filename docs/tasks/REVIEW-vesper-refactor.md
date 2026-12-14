@@ -158,6 +158,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-13 – risk – Edge wrap still fires on remotes that send a held arrow as new presses
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/LiveTab.kt:371-372` (category column), `:627-629` (channel list)
 - What is wrong: the wrap at the first and last row is guarded by `repeatCount == 0`. On the remotes T-265 targets (a held key arrives as new presses with `repeatCount` 0), holding Down runs to the last row and wraps to the first row and keeps going. The tracker already knows these are repeats, but the wrap is decided before it is asked.
 - Fix (smallest): add a read-only `isRepeat(keyCode, repeatCount, nowMs)` to `HeldKeyLogic.Tracker` and use `!isRepeat(...)` instead of `repeatCount == 0` in the two wrap conditions. Left back to the category stays on `repeatCount == 0` (an action key must not be lost).
@@ -211,6 +213,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 - Certainty: confirmed (path); such streams are rare.
 
 ### R-19 – improvement – Fake-repeat remotes do not get the instant hold jump
+
+- **Status: skipped (14 Dec 2026). It turns off the scroll animation of the list for remotes that fake a hold, which is a visible change in how the list moves; not covered by the approval for improvements without a visible change. The `isRepeat` helper it needs exists now (R-13), so it is a one-line change once the maintainer agrees.**
 
 - File: `app/src/main/java/com/ipvio/stream/LiveTab.kt:633`
 - What is wrong: `LiveHold.lastRepeat` is set only for `repeatCount > 0`, so on remotes that send a held key as new presses the list still animates each step (the reason `holdJump` exists).

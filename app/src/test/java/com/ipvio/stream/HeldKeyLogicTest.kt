@@ -138,4 +138,30 @@ class HeldKeyLogicTest {
         t.release(down, 10L)
         assertFalse(t.press(left, 0, 20L))
     }
+
+    @Test fun isRepeat_countAboveZeroIsARepeat() {
+        val t = HeldKeyLogic.Tracker()
+        assertTrue(t.isRepeat(down, 1, 0L))
+        assertFalse(t.isRepeat(down, 0, 0L))
+    }
+
+    @Test fun isRepeat_pressRightAfterAReleaseIsARepeat() {
+        val t = HeldKeyLogic.Tracker()
+        t.release(down, 100L)
+        assertTrue(t.isRepeat(down, 0, 150L))
+        assertTrue(t.isRepeat(down, 0, 189L))
+        assertFalse(t.isRepeat(down, 0, 190L))
+        // another key is not affected
+        assertFalse(t.isRepeat(left, 0, 150L))
+    }
+
+    @Test fun isRepeat_changesNothing() {
+        val t = HeldKeyLogic.Tracker()
+        assertFalse(t.press(down, 0, 0L))
+        t.release(down, 10L)
+        // asking does not count as the first quick re-press: the press after it still passes
+        assertTrue(t.isRepeat(down, 0, 30L))
+        assertTrue(t.isRepeat(down, 0, 31L))
+        assertFalse(t.press(down, 0, 40L))
+    }
 }
