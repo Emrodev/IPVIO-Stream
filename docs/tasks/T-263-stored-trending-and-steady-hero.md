@@ -35,7 +35,7 @@ Playlist sources, player, EPG, preference names and keys, existing files and for
 
 ## Documentation
 
-`CHANGELOG.md`, `docs/ARCHITECTURE.md` (file list), `docs/BEHAVIOUR-REGISTER.md` (B-271), `docs/TESTING.md` (T93), this file.
+`CHANGELOG.md`, `docs/ARCHITECTURE.md` (file list), `docs/BEHAVIOUR-REGISTER.md` (B-277), `docs/TESTING.md` (T95), this file.
 
 ## Test results
 

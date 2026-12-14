@@ -2,7 +2,7 @@
 
 ## Goal
 
-Steps 1–2 of the agreed start-up plan (after T-261): measure the start-up steps, and have the stored covers, backdrops and
+Steps 1–2 of the agreed start-up plan (after T-268): measure the start-up steps, and have the stored covers, backdrops and
 ratings (the TMDB index `meta3/_slim.idx`) in memory before the cached home rows are drawn, so the cards no longer wait for
 them and the big picture does not look up titles one file at a time.
 
@@ -39,7 +39,7 @@ phone-remote routes, UI strings.
 
 ## Documentation
 
-`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` (B-270), `docs/TESTING.md` (T92), this file.
+`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md` (B-276), `docs/TESTING.md` (T94), this file.
 
 ## Test results
 

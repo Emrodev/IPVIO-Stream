@@ -1,4 +1,4 @@
-# T-259 – Cold start: no "No channels yet" and no "Add playlist" when a playlist is saved
+# T-266 – Cold start: no "No channels yet" and no "Add playlist" when a playlist is saved
 
 ## Goal
 
@@ -52,7 +52,7 @@ None.
 
 ## Documentation
 
-- `CHANGELOG.md` (Unreleased), `docs/BEHAVIOUR-REGISTER.md` B-267, `docs/TESTING.md` T89.
+- `CHANGELOG.md` (Unreleased), `docs/BEHAVIOUR-REGISTER.md` B-273, `docs/TESTING.md` T91.
 
 ## Test results
 

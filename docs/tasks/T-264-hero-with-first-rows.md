@@ -39,7 +39,7 @@ focus effect at start-up still keys on the lookup's list (plan step 3 covers foc
 
 ## Documentation
 
-CHANGELOG (T-264), BEHAVIOUR-REGISTER B-272, TESTING T94.
+CHANGELOG (T-264), BEHAVIOUR-REGISTER B-278, TESTING T96.
 
 ## Test results
 

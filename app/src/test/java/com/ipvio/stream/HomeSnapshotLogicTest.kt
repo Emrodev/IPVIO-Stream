@@ -6,7 +6,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-261: the home snapshot (file names, the stored entries, when it is shown and written). */
+/** T-268: the home snapshot (file names, the stored entries, when it is shown and written). */
 class HomeSnapshotLogicTest {
     private val id: (String) -> String = { it }
 

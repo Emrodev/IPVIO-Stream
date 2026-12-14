@@ -141,7 +141,7 @@ private class HomeData(
     val genresOk: Boolean,
     /** Movies/series for the home rows: without adult titles when Parental control > "never on the home pages" is on. */
     val rowMovies: List<Item> = movies, val rowSeries: List<Item> = series,
-    /** T-261: built from the home snapshot (part of the playlist) while the full list is not there yet. */
+    /** T-268: built from the home snapshot (part of the playlist) while the full list is not there yet. */
     val partial: Boolean = false
 )
 
@@ -327,7 +327,7 @@ fun HomeScreen(
     onCategories: (CatReq) -> Unit, onAdd: () -> Unit,
     // T-069b: true while a detail or person page lies on top and this screen is kept composed (not laid out, not drawn)
     hidden: Boolean = false,
-    // T-259: the start-up load of a saved playlist has not returned yet (skeleton instead of the empty state)
+    // T-266: the start-up load of a saved playlist has not returned yet (skeleton instead of the empty state)
     startupPending: Boolean = false
 ) {
     val ctx = LocalContext.current
@@ -340,7 +340,7 @@ fun HomeScreen(
         if (tab in 1..2) AreaSource.sources(ctx, tab) else emptySet()
     }
     val allShown = remember(allRaw, areaK, tab) { if (areaK.isEmpty()) allRaw else AreaCache.get(allRaw, tab, areaK) }
-    // T-261: at a cold start the home page builds its rows from the home snapshot until the full list is there
+    // T-268: at a cold start the home page builds its rows from the home snapshot until the full list is there
     val snap = PlaylistStore.homeSnap
     val useSnap = HomeSnapshotLogic.use(
         tab, allRaw.isEmpty(), startupPending, snap != null, PlaylistStore.loading && PlaylistStore.heavy,
@@ -393,9 +393,9 @@ fun HomeScreen(
     // While recomputing: show the previous state, the loading skeleton only the very first time
     val prev = HomeCache.last()
     val data = dataState.value ?: prev?.takeIf { it.byId.isNotEmpty() && all.isNotEmpty() } ?: EMPTY_HOME
-    // T-260: also while the rows on screen were built from the empty list before the start-up load (kept by produceState until
+    // T-267: also while the rows on screen were built from the empty list before the start-up load (kept by produceState until
     // the real rows are built). Before, the page showed only "Customize home" and the no-movies hint for about a second.
-    // T-261: on the other tabs also while the rows still come from the home snapshot
+    // T-268: on the other tabs also while the rows still come from the home snapshot
     val computing = HomeSnapshotLogic.computing(listEmpty = all.isEmpty(), rowsEmpty = data.byId.isEmpty(), partial = data.partial, tab = tab)
     val live = data.live
     val movies = data.movies
@@ -420,7 +420,7 @@ fun HomeScreen(
     val topM = dbLists?.topM ?: data.topM
     val topS = dbLists?.topS ?: data.topS
     val byId = data.byId
-    // T-261: a title chosen on a row of the home snapshot opens once the full list is there (looked up by id; nothing when it is
+    // T-268: a title chosen on a row of the home snapshot opens once the full list is there (looked up by id; nothing when it is
     // gone). "Show all" and the categories need the full list and do nothing until then (about 1–2 s after the first frame).
     var snapWait by remember { mutableStateOf<HomeSnapshotLogic.Pending?>(null) }
     // The chosen "Continue watching" card itself: a series can have several (next episode, other seasons)
@@ -471,7 +471,7 @@ fun HomeScreen(
     val wlVod = remember(watchHome) { watchHome.filter { it.kind != Kind.LIVE } }
     // Live TV opens faster: genres and quality bundling of all channels are prepared in the background (both keep their result)
     LaunchedEffect(live) {
-        if (live.isEmpty() || data.partial) return@LaunchedEffect   // T-261: not over the home snapshot
+        if (live.isEmpty() || data.partial) return@LaunchedEffect   // T-268: not over the home snapshot
         delay(2500)
         withContext(Dispatchers.Default) {
             runCatching { LiveGenre.split(live) }
@@ -486,7 +486,7 @@ fun HomeScreen(
     val becauseHit = HomeLookCache.because?.takeIf { it.srcIds == becauseIds && it.byId === byId }
     val because by produceState(becauseHit?.row, becauseIds, byId.size) {
         if (becauseHit != null) { value = becauseHit.row; return@produceState }
-        if (becauseSrcs.isEmpty() || data.partial) return@produceState   // T-261: matched once the full list is there
+        if (becauseSrcs.isEmpty() || data.partial) return@produceState   // T-268: matched once the full list is there
         val seen = History.ids.toSet()
         var label: Item? = null
         val found = LinkedHashMap<String, Item>()
@@ -629,7 +629,7 @@ fun HomeScreen(
     // #109: after playback the list is rebuilt and briefly empty; show the last count while it loads instead of 0
     val lastLive = remember { IntArray(1) }
     if (live.isNotEmpty()) lastLive[0] = live.size
-    // T-261: the counts of the whole playlist while the rows come from the home snapshot
+    // T-268: the counts of the whole playlist while the rows come from the home snapshot
     val snapCounts = remember(data.partial) { if (data.partial) PlaylistStore.savedUrl(ctx)?.let { u -> PlaylistLogic.normalizeUrl(u)?.let { PlaylistStore.typeCounts(ctx, it) } } else null }
     val liveCount = snapCounts?.live ?: if (live.isEmpty() && PlaylistStore.loading) lastLive[0] else live.size
     // #109: the same for movies and series (their lists are rebuilt after playback as well)
@@ -832,7 +832,7 @@ fun HomeScreen(
 
     val resumeAll by remember(byId) { derivedStateOf { WatchStore.entries.mapNotNull { e -> byId[e.itemId]?.let { e to it } } } }
     val resumeList = remember(resumeAll, noAdult) { if (!noAdult) resumeAll else resumeAll.filterNot { ParentalLogic.isAdult(it.second.group, it.second.title) } }
-    // T-261: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed
+    // T-268: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed
     LaunchedEffect(data, dbLists, candidates, histHome, watchHome, favLiveHome, favVod, resumeList, tab) {
         if (tab != 0 || data.partial || all.isEmpty() ||
             !HomeSnapshotLogic.writeAllowed(PlaylistStore.sourceNames.size, PlaylistStore.sublistOn, areaK.isNotEmpty())) return@LaunchedEffect
@@ -1061,7 +1061,7 @@ fun HomeScreen(
                                     "tops" -> { if (topS.size >= 8) item(key = "tops") {
                                         ItemsRow("Top bewertet · Serien", topS, cardW, snapOpen) { snapBrowse(BrowseReq("Top bewertet · Serien", topS, SORT_RATING)) }
                                     } }
-                                    // T-261: genre rows need the full list (not shown from the home snapshot)
+                                    // T-268: genre rows need the full list (not shown from the home snapshot)
                                     "sg" -> if (!data.partial) { seriesG.entries.take(3).forEach { (g, l) ->
                                         item(key = "s$g") { ItemsRow("Serien · $g", l, cardW, snapOpen) { snapBrowse(BrowseReq("Serien · $g", l, SORT_NEW)) } }
                                     } }

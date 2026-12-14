@@ -56,7 +56,7 @@ Playlist sources, player, EPG, preference names and keys, files and formats, bac
 
 ## Documentation
 
-CHANGELOG (T-265), BEHAVIOUR-REGISTER B-273 (and the calm-key marker of an older entry), TESTING T95.
+CHANGELOG (T-265), BEHAVIOUR-REGISTER B-279 (and the calm-key marker of an older entry), TESTING T97.
 
 ## Test results
 

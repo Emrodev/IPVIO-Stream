@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-261: the home snapshot. A small file next to the stored list (`pl_<key>.home`, per profile) holds the entries the home
+ * T-268: the home snapshot. A small file next to the stored list (`pl_<key>.home`, per profile) holds the entries the home
  * page showed last time: the big picture's candidates, the rows, the live channels of the live rows and the titles of the
  * personal rows. At a cold start it is read before the stored list, so the home page shows its rows at the first frame; the
  * full list replaces it a moment later. Only the home page (tab 0) uses it, and only until the start-up load returned.

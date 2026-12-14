@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
         // T-224b: on phone and tablet keep content out of the camera cut-out (zero padding when there is none; TV: no padding at all)
         val touch = SystemBarsLogic.immersive(SizeClassLogic.of(MobilePrefs.isMobile(this), resources.configuration.smallestScreenWidthDp))
-        // T-259: read the saved playlists before the first frame. The list is Compose state filled by "list-preread" (above): a
+        // T-266: read the saved playlists before the first frame. The list is Compose state filled by "list-preread" (above): a
         // first frame whose snapshot was taken before that thread finished saw no playlist and opened "Add playlist".
         if (!pick) PlaylistStore.savedUrl(this)
         setContent {
@@ -323,7 +323,7 @@ private fun AppContent() {
     // Interrupted in the middle of adding last time (crash, power loss): the add screen automatically continues loading
     val resumeAdd = remember { PlaylistStore.pending(ctx)?.autoResume == true }
     var adding by remember { mutableStateOf(PlaylistStore.savedUrl(ctx) == null || resumeAdd) }
-    // T-259: true from the first frame until the start-up load returns (cleared on every way out of the effect below)
+    // T-266: true from the first frame until the start-up load returns (cleared on every way out of the effect below)
     var startupPending by remember { mutableStateOf(StartupLogic.startupPending(PlaylistStore.savedUrl(ctx) != null, resumeAdd)) }
     // Top detail page (Item or PersonRef) plus back stack, so Back retraces Movie → Person → Movie
     var top by remember { mutableStateOf<Any?>(null) }
@@ -385,7 +385,7 @@ private fun AppContent() {
     }
 
     LaunchedEffect(Unit) {
-        // T-259: every way out (no saved playlist, resumed add, early return of load, error, cancel) ends the pending start
+        // T-266: every way out (no saved playlist, resumed add, early return of load, error, cancel) ends the pending start
         try { withContext(Dispatchers.IO) { General.cleanupLegacy(ctx) } } catch (e: Throwable) { startupPending = false; throw e }
         if (resumeAdd) { startupPending = false; return@LaunchedEffect }
         val saved = PlaylistStore.savedUrl(ctx)
