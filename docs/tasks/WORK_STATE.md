@@ -1,3 +1,11 @@
+## UPDATE 2026-12-14 - T-275 IPVIO Discover (MoodPicker): analysis and plan only (branch claude/upbeat-darwin-bldxit)
+
+- Plan file `docs/tasks/T-275-ipvio-discover-PLAN.md` (Impeccable shape, mode Operate, `docs/DESIGN.md` as visual authority). Nothing implemented.
+- Key findings: no Room in the project (plain SQLite in `CatalogDb.kt`); runtime only in extended TMDB metadata; genre detection (`Classifier`) already is the playlist analysis; "Because you watched" already matches TMDB similar titles to playlist items.
+- Waiting for: maintainer decisions D1 to D6 (storage, key rule, default, menu when off, backup, start scope).
+- Checks: english-check only. Not run: Gradle, JVM tests, device.
+- Next free: T-276, B-286, TESTING T106 (re-check origin branches before use).
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.
