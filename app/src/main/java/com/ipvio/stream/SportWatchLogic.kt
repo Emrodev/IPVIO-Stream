@@ -7,14 +7,14 @@ package com.ipvio.stream
  * (ANR with 56,590 channels). No Android imports: covered by `SportWatchLogicTest`.
  */
 class SigOnce<T : Any> {
-    @Volatile private var sig = 0
-    @Volatile private var value: T? = null
+    // T-278: signature and value in one reference, so a reader on another thread never pairs a new value with an old signature
+    @Volatile private var entry: Pair<Int, T>? = null
     private var pending: Int? = null
 
     /** The result for [s], or null when it is not computed yet (or was computed for another input). */
     fun peek(s: Int): T? {
-        val v = value
-        return if (v != null && sig == s) v else null
+        val e = entry
+        return if (e != null && e.first == s) e.second else null
     }
 
     /**
@@ -29,8 +29,7 @@ class SigOnce<T : Any> {
 
     /** Stores the result for [s] (computed outside any lock) and closes the claim for [s]. */
     @Synchronized fun publish(s: Int, v: T) {
-        value = v
-        sig = s
+        entry = s to v
         if (pending == s) pending = null
     }
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sports Hub with a very large playlist (T-278, B-286, ANR fix): the sports channels are found in the background, once per playlist, instead of while the hub or the channel picker is drawn. The channel count may appear a moment later. Not device tested.
 - Live TV with a very large playlist (T-277, B-286, ANR fix): the genre rows and the merging of quality variants are computed in the background instead of while the screen is drawn, which froze Live TV on a Fire TV with 56,632 channels. Until they are ready, the genre rows appear a moment later and a long list may show its quality variants unmerged for a moment. Not device tested.
 - Live TV (R-19, B-279, B-280): on remotes that send a held Up/Down as new presses, the channel list now jumps row by row without a scroll animation while the key is held, as it already did for other remotes. Not device tested.
 - Frame rate on live channels (R-20, B-275): the frame rate probe now measures only at normal playback speed; at 1.25x or 2x it stands down and takes back its rate, as Media3 asks the display for rate times speed and the probe knows only the content rate. Not device tested.

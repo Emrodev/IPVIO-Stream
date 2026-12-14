@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -167,6 +168,15 @@ object SportWatch {
 
     fun channels(g: SportData.Game, live: List<Item>): List<Item> = resolve(g, live).map { it.ch }
 
+    /**
+     * T-278: the sports channels of [live] for a caller off the UI thread (a screen's background job): the stored result, or
+     * filtered here and stored for every other screen. Never call it while composing; use [readySportChannels] there.
+     */
+    fun sportChannelsInBackground(live: List<Item>): List<Item> {
+        val sig = SigOnce.sigOf(System.identityHashCode(live), live.size)
+        return sport.peek(sig) ?: filterSport(sig, live)
+    }
+
     /** The sports channels of [live] if they are already filtered, else null (never filters). */
     fun readySportChannels(live: List<Item>): List<Item>? = sport.peek(SigOnce.sigOf(System.identityHashCode(live), live.size))
 }
@@ -219,10 +229,15 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
 /** Choose a channel by hand (sports channels first, all channels if the playlist has none). */
 @Composable
 internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> Unit, onPick: (String) -> Unit) {
-    // T-232: the sports channels already filtered in the background (same filter, same order); filters here only if not ready
-    val pool = remember(live) { (SportWatch.readySportChannels(live) ?: live.filter { SportLogic.isSportChannel(it) }).ifEmpty { live } }
+    // T-232: the sports channels already filtered in the background (same filter, same order).
+    // T-278 (ANR): if they are not ready, they are filtered in the background too, never while composing; until then the
+    // list is empty (null) and the focus goes to the first row as soon as it is there.
+    val poolFor by produceState<Pair<Any, List<Item>>?>(SportWatch.readySportChannels(live)?.let { live to it }, IdentityKey(live)) {
+        value = live to kotlinx.coroutines.withContext(Dispatchers.Default) { SportWatch.sportChannelsInBackground(live) }
+    }
+    val pool: List<Item>? = (ListWorkLogic.forInput(poolFor, live) ?: SportWatch.readySportChannels(live))?.ifEmpty { live }
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    LaunchedEffect(pool != null) { runCatching { first.requestFocus() } }
     Dialog(onDismissRequest = onClose) {
         Column(
             Modifier.clip(RoundedCornerShape(DS.RadiusM)).background(Bg).border(1.dp, Tok.Line, RoundedCornerShape(DS.RadiusM)).padding(dpx(16)),
@@ -230,9 +245,9 @@ internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> U
         ) {
             Text("Sender zuordnen", color = Tok.TextHi, fontSize = spx(20), fontWeight = FontWeight.Bold)
             Text(raw = true, text = if (g.solo) g.title else g.home.name + " – " + g.away.name, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (pool.isEmpty()) Text("Keine Sender in der Playlist.", color = Muted, fontSize = spx(15), modifier = Modifier.focusRequester(first))
+            if (pool != null && pool.isEmpty()) Text("Keine Sender in der Playlist.", color = Muted, fontSize = spx(15), modifier = Modifier.focusRequester(first))
             LazyColumn(Modifier.height(dpx(420)).width(dpx(520)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
-                itemsIndexed(pool, key = { i, c -> c.id + "#" + i }) { i, c ->
+                itemsIndexed(pool.orEmpty(), key = { i, c -> c.id + "#" + i }) { i, c ->
                     FRow({ onPick(c.id) }, req = if (i == 0) first else null) {
                         TeamLogo(Xmltv.logoFor(c), c.title.take(2), dpx(30))
                         Text(raw = true, text = c.title, color = Color.White, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
