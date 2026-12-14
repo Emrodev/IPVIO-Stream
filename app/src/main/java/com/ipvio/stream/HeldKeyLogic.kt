@@ -11,7 +11,10 @@ package com.ipvio.stream
  *   presses with no pause between them;
  * - a repeat is let through only if the last let-through press of that key is at least [STEP_MS] old; the others are
  *   swallowed (the caller returns "handled" and the focus does not move);
- * - a press that is not a repeat is never swallowed, so a single press always moves the focus; each key has its own timing.
+ * - a press that is not a repeat is never swallowed, so a single press always moves the focus; each key has its own timing;
+ * - R-12: the first quick re-press after a let-through press always passes (a fast double tap is two steps); only the second
+ *   quick re-press in a row and the later ones are throttled, so a remote that fakes a hold with a long series is still
+ *   held to one step per [STEP_MS].
  *
  * Callers handle their action keys (e.g. Left = back to the category) before asking this object, so an action is never
  * lost to the throttle. Pure Kotlin, no Android imports: tested by `HeldKeyLogicTest`.
@@ -31,6 +34,9 @@ object HeldKeyLogic {
         private val lastPassed = HashMap<Int, Long>()
         private val lastUp = HashMap<Int, Long>()
 
+        /** Quick re-presses (no repeat count, within the gap of the last release) in a row since the last real press, per key. */
+        private val quickRun = HashMap<Int, Int>()
+
         /** A key-up of [keyCode] at [nowMs]: starts the repeat gap for a new press of the same key. */
         fun release(keyCode: Int, nowMs: Long) {
             lastUp[keyCode] = nowMs
@@ -42,9 +48,15 @@ object HeldKeyLogic {
          */
         fun press(keyCode: Int, repeatCount: Int, nowMs: Long): Boolean {
             val upAt = lastUp[keyCode]
-            val isRepeat = repeatCount > 0 || (upAt != null && nowMs - upAt < REPEAT_GAP_MS)
+            val quick = repeatCount == 0 && upAt != null && nowMs - upAt < REPEAT_GAP_MS
+            val isRepeat = repeatCount > 0 || quick
+            if (!isRepeat) quickRun[keyCode] = 0
             val passedAt = lastPassed[keyCode]
-            if (isRepeat && passedAt != null && nowMs - passedAt < STEP_MS) return true
+            if (isRepeat && passedAt != null && nowMs - passedAt < STEP_MS) {
+                // R-12: the first quick re-press in a row is a fast double tap, not a held key
+                if (!(quick && (quickRun[keyCode] ?: 0) == 0)) return true
+            }
+            if (quick) quickRun[keyCode] = (quickRun[keyCode] ?: 0) + 1
             lastPassed[keyCode] = nowMs
             return false
         }

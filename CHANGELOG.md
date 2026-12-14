@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Remote keys (R-12, B-280): a fast double press of an arrow in a Live list or a title grid (second press within about 0.1 s of the first) now gives two steps; before, the second press was taken for a held key and swallowed. A remote that fakes a hold with a long series of quick presses is still held to one step per 110 ms. Not device tested.
 - Categories (R-11, B-285): the title grid of a category goes back to its first row when new titles arrive in front of it (portal prefetch, database preview) and the focus is not in the grid; before, it could keep the old first title at the top with the new ones hidden above. Not device tested.
 - Frame rate on live channels (R-09, B-275): the frame rate found for a stream is set again when the video surface is created again (back from the home screen, picture in picture); before, the TV fell back to its default mode for the rest of the stream. Not device tested.
 - Playlist database migration (R-08, B-282): when memory is too tight for a whole window, the background migration no longer stores a reduced (quarter) window as the stored list; it stops and tries again at the next start. Not device tested.

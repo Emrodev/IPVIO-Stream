@@ -47,3 +47,7 @@ Left/Right/Back entries checked against the change (kept): B-001, B-002, B-003, 
 ## Open
 
 - Home and Browse card rows, `CatRow` Right repeats, the Movies / Series category column: not covered (TECH-DEBT 25).
+
+## Review fix R-12 (review of 14 Dec 2026)
+
+- Fixed: `HeldKeyLogic.Tracker` lets the first quick re-press (no repeat count, within 90 ms of the release) after a let-through press pass and throttles only from the second quick re-press in a row; a real press resets the run. `HeldKeyLogicTest` 14/14 (3 new, 2 changed). Device step: B-280 step 5.

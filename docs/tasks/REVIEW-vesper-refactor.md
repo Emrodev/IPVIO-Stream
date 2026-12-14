@@ -147,6 +147,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-12 – risk – A quick double press can be swallowed
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/HeldKeyLogic.kt:43-50`
 - What is wrong: a key-down within 90 ms of the key-up of the same key counts as a repeat, and a repeat within 110 ms of the last let-through press is swallowed. A fast double tap (down, up after 40 ms, down again after 60 ms) is 100 ms after the first press, so the second press is lost. The KDoc says a single press is never swallowed.
 - Fix (smallest): let the first quick re-press after a let-through press always pass, and throttle only from the second quick re-press in a row (remotes that fake a hold send a long series), or lower `REPEAT_GAP_MS` to about 40 ms.

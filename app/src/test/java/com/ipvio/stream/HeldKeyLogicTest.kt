@@ -47,8 +47,46 @@ class HeldKeyLogicTest {
         val t = HeldKeyLogic.Tracker()
         assertFalse(t.press(down, 0, 0L))
         t.release(down, 40L)
-        // Down again 40 ms after the release: the same held key, so it is throttled.
-        assertTrue(t.press(down, 0, 80L))
+        // R-12: the first quick re-press passes (fast double tap) ...
+        assertFalse(t.press(down, 0, 80L))
+        t.release(down, 90L)
+        // ... the second one in a row, 20 ms later, is the same held key and is throttled.
+        assertTrue(t.press(down, 0, 100L))
+    }
+
+    @Test fun fastDoubleTapIsTwoSteps() {
+        val t = HeldKeyLogic.Tracker()
+        assertFalse(t.press(down, 0, 0L))
+        t.release(down, 40L)
+        // down at 0, up after 40 ms, down again after 60 ms more: 100 ms after the first press, inside the step gap
+        assertFalse(t.press(down, 0, 100L))
+    }
+
+    @Test fun fakeHoldSeriesIsStillThrottled() {
+        val t = HeldKeyLogic.Tracker()
+        // a remote that fakes a hold: a new press every 33 ms with a release in between, for one second
+        var passed = 0
+        var time = 0L
+        while (time <= 1000L) {
+            if (!t.press(down, 0, time)) passed++
+            t.release(down, time + 10L)
+            time += 33L
+        }
+        assertTrue("passed=$passed", passed in 7..11)
+    }
+
+    @Test fun aRealPressResetsTheQuickRun() {
+        val t = HeldKeyLogic.Tracker()
+        assertFalse(t.press(down, 0, 0L))
+        t.release(down, 10L)
+        assertFalse(t.press(down, 0, 30L))   // first quick re-press passes
+        t.release(down, 40L)
+        assertTrue(t.press(down, 0, 60L))    // second one throttled
+        t.release(down, 70L)
+        // a press far after the release is a real press and resets the run
+        assertFalse(t.press(down, 0, 1000L))
+        t.release(down, 1010L)
+        assertFalse(t.press(down, 0, 1030L)) // first quick re-press passes again
     }
 
     @Test fun fakeRePressAfterTheStepGapIsLetThrough() {
@@ -66,11 +104,14 @@ class HeldKeyLogicTest {
         assertFalse(t.press(down, 0, 100L))
     }
 
-    @Test fun fakeRePressJustInsideNinetyMsIsThrottled() {
+    @Test fun fakeRePressJustInsideNinetyMsIsAQuickRePress() {
         val t = HeldKeyLogic.Tracker()
         assertFalse(t.press(down, 0, 0L))
         t.release(down, 10L)
-        assertTrue(t.press(down, 0, 99L))
+        // 89 ms after the release it counts as a quick re-press: the first of a run passes (R-12), the next is throttled
+        assertFalse(t.press(down, 0, 99L))
+        t.release(down, 105L)
+        assertTrue(t.press(down, 0, 130L))
     }
 
     @Test fun differentKeysAreIndependent() {
