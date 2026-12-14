@@ -119,7 +119,7 @@ Task file, ADR 0009 (status), ARCHITECTURE (start path), CHANGELOG, register, TE
 
 ## Status
 
-Implemented on the maintainer's go (14 Dec 2026), not device tested. CI result below once known.
+Implemented on the maintainer's go (14 Dec 2026), not device tested. CI `build.yml` (unit tests and `assembleDebug`) run 49395687399 on `ec6c0781`: green.
 
 ## Handoff (paste into a new session: Sonnet, effort medium)
 

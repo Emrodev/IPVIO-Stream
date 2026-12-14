@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-14 (11) - T-288 small start window in the database mode (branch claude/vesper-refactor)
 
 - Done in code, not device tested: the window budget of every database-mode load is capped at `START_WINDOW_BUDGET` (live channels, newest 3,000 movies and 2,000 series, user references), `WHOLE_FACTOR` and `holdsAll` (T-272 P2) are gone; an existing stored list that is larger than that is made smaller once from the database about 45 s after a start (`PlaylistStore.shrinkStoredLater`, same file and format, shown list not replaced). Analysis (by the step 1 session, update (10)): `docs/tasks/T-288-small-start-window.md`. Genres of lists between about 5,000 and 60,000 titles now come from the window (open finding, not changed). Register B-296 (B-282 wording and marker updated), TESTING T121. Gates G0 and G1 skipped by the maintainer's decision; the visibility of the merge rules (T-243) was accepted.
-- Checks that ran: `DatabaseDefaultLogicTest` 9/9 (kotlinc + JUnit, stubs, not Gradle). CI result: see the task file. Not run: device tests.
+- Checks that ran: `DatabaseDefaultLogicTest` 9/9 (kotlinc + JUnit, stubs, not Gradle). CI `build.yml` run 49395687399 on `ec6c0781` green. Not run: device tests.
 - Open: device test of B-296 and the measurement "Start: stored list N items read in X ms" on the Fire TV (estimate 4 to 5 s for about 60,000 titles); then T-289 and T-290.
 - Next free: T-291, B-297, TESTING T122.
 
