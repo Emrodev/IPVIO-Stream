@@ -521,6 +521,15 @@ private fun ListMode(
             if (cur != null) Box(Modifier.fillMaxSize()) {
                 // T-266: unique keys (a title can be in a category twice); the index stays the focus position
                 val prevKeys = remember(prev) { LazyKeysLogic.uniqueBy(prev) { it.id } }
+                // R-11: keys keep the first visible title in place when titles arrive in front of it (portal prefetch, database
+                // preview): go back to the first row when the first title changed and the focus is not in the grid
+                val firstKeySeen = remember(cur?.first) { arrayOfNulls<String>(1) }
+                val firstKey = prevKeys.firstOrNull()
+                LaunchedEffect(firstKey) {
+                    val before = firstKeySeen[0]
+                    firstKeySeen[0] = firstKey
+                    if (PreviewGridLogic.scrollToTop(before, firstKey, inPreview, restoreIdx)) previewState.requestScrollToItem(0)
+                }
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                     columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
                     state = previewState,

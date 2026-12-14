@@ -136,6 +136,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-11 – risk – Title grid of the category page can open scrolled down after the titles change
 
+- **Status: fixed (code path confirmed; device behaviour of the keyed grid not seen)**
+
 - File: `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt:523`, `:532` (new id keys), `:375` (`prev = fromDb ?: prev0`), `:382` (portal prefetch)
 - What is wrong: with keys, a lazy grid keeps the first visible item in place when items are inserted before it. Before T-266 the grid used index keys and stayed at the top. The grid of a category changes while it is on screen: the portal prefetch after 600 ms puts the newest titles in front (`takeLast(40).reversed()`), and in the database mode the database preview replaces the memory preview. The grid then shows the old first title at the top and the new ones above the visible area.
 - Fix (smallest): when `prev` changes while the grid has no focus, scroll it back to the top (`previewState.requestScrollToItem(0)`); keep the keys for the focused case.

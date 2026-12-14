@@ -33,3 +33,7 @@ See B-281 (focus restore after Back, category memory in Movies / Series and Live
 ## Test results
 - `LazyKeysLogicTest` 8/8 (bundled Kotlin 2.0.21 compiler, JUnit 4.13.2). behaviour-check 794 markers, 0 missing; protected-check no change; ui-check no new entries; english-check reports only the existing German UI keys (translation keys, text unchanged). Gradle, device: not run.
 - CI: build.yml run 49226756546 on 7a99d48 (testDebugUnitTest + assembleDebug): success.
+
+## Review fix R-11 (review of 14 Dec 2026)
+
+- Fixed: `CategoriesScreen` notes the key of the first title per category and calls `previewState.requestScrollToItem(0)` when it changes (`PreviewGridLogic.scrollToTop`: not under the focus, not while a restore position is waiting). `PreviewGridLogicTest` 6/6. New register entry B-285, TESTING T104. Cause confirmed in the code path; the lazy grid key behaviour is not seen on a device.
