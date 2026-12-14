@@ -268,4 +268,34 @@ class TsSpliceLogicTest {
     }
 
     @Test fun unsetConstant_isTheSameAsMedia3() = assertEquals(Long.MIN_VALUE + 1, TsSpliceLogic.UNSET)
+
+    @Test fun jumpNotes_onlyTheFirstFewGetALine() {
+        val n = TsSpliceLogic.JumpNotes(limit = 3)
+        val j = TsSpliceLogic.Jump(-12_000_000L, false)
+        val lines = (1..10).mapNotNull { n.onJump(j) }
+        assertEquals(3, lines.size)
+        assertTrue(lines[0].startsWith("Live TS: timestamps jumped -12.0 s on video"))
+    }
+
+    @Test fun jumpNotes_summaryCountsTheRestOnce() {
+        val n = TsSpliceLogic.JumpNotes(limit = 3)
+        val j = TsSpliceLogic.Jump(1_000_000L, true)
+        repeat(10) { n.onJump(j) }
+        assertEquals("Live TS: 7 more timestamp jumps smoothed over, not listed", n.summary())
+        assertNull(n.summary())
+    }
+
+    @Test fun jumpNotes_noSummaryWithinTheLimit() {
+        val n = TsSpliceLogic.JumpNotes(limit = 3)
+        repeat(3) { n.onJump(TsSpliceLogic.Jump(-2_000_000L, true)) }
+        assertNull(n.summary())
+    }
+
+    @Test fun jumpNotes_countStartsAgainAfterTheSummary() {
+        val n = TsSpliceLogic.JumpNotes(limit = 2)
+        val j = TsSpliceLogic.Jump(-2_000_000L, true)
+        repeat(5) { n.onJump(j) }
+        n.summary()
+        assertEquals(j.note(), n.onJump(j))
+    }
 }

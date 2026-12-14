@@ -29,6 +29,7 @@ import androidx.media3.extractor.ts.TsExtractor
 @OptIn(UnstableApi::class)
 class TsSpliceExtractor(private val delegate: Extractor, private val switch: TsSpliceSwitch) : Extractor {
     private val timeline = TsSpliceLogic.Timeline()
+    private val notes = TsSpliceLogic.JumpNotes()   // R-18
     private var decided = false
 
     override fun sniff(input: ExtractorInput): Boolean = delegate.sniff(input)
@@ -41,7 +42,7 @@ class TsSpliceExtractor(private val delegate: Extractor, private val switch: TsS
                 return object : TrackOutput by inner {
                     override fun sampleMetadata(timeUs: Long, flags: Int, size: Int, offset: Int, cryptoData: TrackOutput.CryptoData?) {
                         val out = timeline.map(track, timeUs)
-                        timeline.takeJump()?.let { Diag.note(it.note()) }
+                        timeline.takeJump()?.let { j -> notes.onJump(j)?.let { Diag.note(it) } }
                         inner.sampleMetadata(out, flags, size, offset, cryptoData)
                     }
                 }
@@ -59,11 +60,15 @@ class TsSpliceExtractor(private val delegate: Extractor, private val switch: TsS
 
     /** A load restarted from its start (a new connection of this item): the times start over. */
     override fun seek(position: Long, timeUs: Long) {
+        notes.summary()?.let { Diag.note(it) }
         timeline.reset()
         delegate.seek(position, timeUs)
     }
 
-    override fun release() = delegate.release()
+    override fun release() {
+        notes.summary()?.let { Diag.note(it) }
+        delegate.release()
+    }
 
     override fun getUnderlyingImplementation(): Extractor = delegate.underlyingImplementation
 

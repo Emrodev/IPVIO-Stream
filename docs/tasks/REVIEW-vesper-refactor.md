@@ -213,6 +213,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-18 – improvement – One log line per timestamp jump can flood the log
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/TsSpliceExtractor.kt:44`
 - What is wrong: a stream with broken timestamps can produce a jump on many samples; each one posts a `Diag.note` to the main thread, and each note copies the log list.
 - Fix (smallest): at most a few notes per connection, then one summary line with the count.

@@ -48,6 +48,28 @@ object TsSpliceLogic {
         private fun fmt(s: Double): String = String.format(java.util.Locale.ROOT, "%+.1f", s)
     }
 
+    /**
+     * R-18: Diagnostics lines for the jumps of one connection. A stream with broken timestamps can jump on many samples; every
+     * line is posted to the main thread and copies the log, so only the first [limit] jumps get a line and [summary] gives one line
+     * with the rest (once, then the count starts again).
+     */
+    class JumpNotes(private val limit: Int = NOTE_LIMIT) {
+        private var seen = 0
+
+        /** The line for [jump], or null once [limit] lines were given. */
+        fun onJump(jump: Jump): String? = if (++seen <= limit) jump.note() else null
+
+        /** One line for the jumps without a line since the last call, or null when there were none. */
+        fun summary(): String? {
+            val more = seen - limit
+            seen = 0
+            return if (more > 0) "Live TS: $more more timestamp jumps smoothed over, not listed" else null
+        }
+    }
+
+    /** Jumps per connection that get their own Diagnostics line. */
+    const val NOTE_LIMIT = 3
+
     /** One track of the TS reader. */
     class Track internal constructor(val audio: Boolean, val video: Boolean) {
         internal val audioOrVideo get() = audio || video

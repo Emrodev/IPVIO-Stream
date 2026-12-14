@@ -49,3 +49,7 @@ Corrupting healthy streams; A/V desync.
 
 ## Device test steps (Fire TV / Android TV)
 See B-278 in `docs/BEHAVIOUR-REGISTER.md`. Main case: a plain `.ts` live channel of a provider that switches sources or restarts encoders, for an hour with Diagnostics open at the end; plus 30 minutes of healthy channels and a movie, an episode and a catch-up show as controls.
+
+## Review fix R-18 (review of 14 Dec 2026)
+
+- Fixed: `TsSplice` jumps are logged through `TsSpliceLogic.JumpNotes` (3 lines per connection, one summary line from `seek` and `release` of the extractor). `TsSpliceLogicTest` 27/27.
