@@ -1900,7 +1900,8 @@ object PlaylistStore {
         // T-108 (F25): a reload while a list is shown: that list stays in memory until the new one is ready, so the new window
         // gets only the budget left beside it, and the caches the app can rebuild are freed first
         val shownBytes = if (useDb) primaryItems.sumOf { CatalogModeLogic.bytesOf(it) } else 0L
-        if (useDb && shownBytes > 0L) releaseCaches(c)
+        // R-07: not for the background migration: it does not replace the shown list, so the screens keep their caches
+        if (MigrationLogic.releaseCachesBeforeBuild(useDb, shownBytes, migrationJob != null)) releaseCaches(c)
         // T-132 (option B): on a small heap the window leaves room for the TV guide
         // T-272 (P2): a list that fits memory keeps every title in the window (as the memory mode did); others keep the window share
         val holdsAll = CatalogModeLogic.holdsAll(knownEstimate, rawSize(), budget)
@@ -2802,6 +2803,9 @@ object PlaylistStore {
     /** T-272 (P3): wait after the start before the one-time database build, so the first screens and the silent refresh come first. */
     private const val MIGRATE_DELAY_MS = 60_000L
 
+    /** R-07: pause between two looks at the player while the migration waits for it to close. */
+    private const val MIGRATE_PLAYING_POLL_MS = 10_000L
+
     /**
      * T-272 (P3, ADR 0008): the stored list of a playlist in the memory mode was shown at the start. Build its database once from
      * the stored whole list (`pl_<key>.m3u.gz`, no download) in the background, with the storage check. The shown list is not
@@ -2816,6 +2820,8 @@ object PlaylistStore {
             try {
                 delay(MIGRATE_DELAY_MS)
                 Calm.await()
+                // R-07: not while the player is open (a full parse and database write would stutter the picture on weak boxes)
+                while (AppNav.playing) { delay(MIGRATE_PLAYING_POLL_MS); Calm.await() }
                 val k = key(u)
                 val gz = gzFile(app, u)
                 val gzOk = gz.exists()
@@ -2825,6 +2831,11 @@ object PlaylistStore {
                 if (gzOk && !storage) Diag.note("Database mode: migration skipped, not enough free storage (memory path stays)")
                 if (!CatalogModeLogic.migrate(CatalogSwitch.everyPlaylist, CatalogSwitch.forced, dbMarker(app, u), gzOk, storage, tried, alone)) return@launch
                 if (!loadLock.tryLock()) return@launch   // a load runs: it builds the database itself; the next start tries again
+                if (AppNav.playing) {   // R-07: the player opened while the migration waited for the lock: look again later, no try used
+                    loadLock.unlock()
+                    migrateLater(c, u)
+                    return@launch
+                }
                 synchronized(migrationTried) { migrationTried.add(k) }
                 try {
                     job = currentCoroutineContext()[Job]

@@ -56,3 +56,7 @@
 ## Review fix R-03 (review of 14 Dec 2026)
 
 - Fixed: `build()` got `memoryFallback` (default true); `migrateFromStored` passes false, so `DbFailed` stops the migration instead of the old memory-path parse. Rule `MigrationLogic.dbFailureFallsBack`, tests in `MigrationLogicTest` (5). Device step: B-282 step 9.
+
+## Review fix R-07 (review of 14 Dec 2026)
+
+- Fixed: `migrateLater` waits while `AppNav.playing` (looks every 10 s, checks again after taking the lock, no try used when it backs off); `buildOnce` frees the caches before a build only when `MigrationLogic.releaseCachesBeforeBuild` says so (not for the migration). Pressure-driven frees while parsing are unchanged. `MigrationLogicTest` (8). Device step: B-282 step 10.

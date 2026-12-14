@@ -26,4 +26,17 @@ class MigrationLogicTest {
     @Test fun databaseFailure_migrationDoesNotParseAgainInMemory() {
         assertFalse(MigrationLogic.dbFailureFallsBack(memoryFallback = false))
     }
+
+    @Test fun cachesAreFreedForAReloadThatShowsAList() {
+        assertTrue(MigrationLogic.releaseCachesBeforeBuild(useDb = true, shownBytes = 1_000L, migration = false))
+    }
+
+    @Test fun cachesAreKeptDuringTheMigration() {
+        assertFalse(MigrationLogic.releaseCachesBeforeBuild(useDb = true, shownBytes = 1_000L, migration = true))
+    }
+
+    @Test fun cachesAreNotFreedWithoutADatabaseOrWithoutAShownList() {
+        assertFalse(MigrationLogic.releaseCachesBeforeBuild(useDb = false, shownBytes = 1_000L, migration = false))
+        assertFalse(MigrationLogic.releaseCachesBeforeBuild(useDb = true, shownBytes = 0L, migration = false))
+    }
 }

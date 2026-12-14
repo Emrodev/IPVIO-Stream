@@ -92,6 +92,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-07 – risk – The migration runs during playback and drops the screen caches
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/PlaylistStore.kt:2793-2794` (only `delay` and `Calm.await`), `:1882-1883` (`releaseCaches` when a list is shown)
 - What is wrong: 60 s after the start the migration parses the whole stored list and writes the database while the viewer may be watching. Because the shown list is not empty, `buildOnce` calls `releaseCaches` (home data, search index, library match, facet and count caches) and, when the first window read fails, `releaseGuide` too. On weak boxes this costs CPU and memory during playback (stutter) and makes home rows and search rebuild afterwards.
 - Fix (smallest): wait until `AppNav.playing` is false (and check again before the parse), and do not release the caches for a migration (it does not replace the shown list).

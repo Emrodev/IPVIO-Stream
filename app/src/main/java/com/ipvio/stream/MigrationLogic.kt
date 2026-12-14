@@ -16,4 +16,12 @@ object MigrationLogic {
      * is still in memory and the second result would be thrown away.
      */
     fun dbFailureFallsBack(memoryFallback: Boolean): Boolean = memoryFallback
+
+    /**
+     * R-07: whether the screen caches (home data, search index, counts) are freed before a database build starts. A reload that
+     * shows a list ([shownBytes] > 0) frees them to make room beside the shown list; the background migration ([migration]) does
+     * not replace the shown list and would only make home rows and search rebuild afterwards. The pressure-driven frees while
+     * parsing are not affected.
+     */
+    fun releaseCachesBeforeBuild(useDb: Boolean, shownBytes: Long, migration: Boolean): Boolean = useDb && shownBytes > 0L && !migration
 }

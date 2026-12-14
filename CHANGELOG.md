@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Playlist database migration (R-07, B-282): the one-time background migration now waits until the player is closed, and it no longer frees the screen caches (home data, search, counts) while it runs, so it does not stutter a running picture or make home rows and search rebuild. Not device tested.
 - Live TV (R-05, B-276): when the queued copy of a channel cannot open its connection (for example a provider that frees the old connection slot late answers with "max connections"), the channel now reconnects like after an end of the stream instead of showing an error, marking the channel as dead or switching source. Not device tested.
 - Playlist database migration (R-03, B-282): when the database write of the background migration stops (storage full, writer not opened), the stored list is no longer parsed a second time into memory beside the shown list; the migration just stops and tries again at the next start. Not device tested.
 - Playlist database migration (R-02, B-282): a playlist switch, refresh, reload, adding, removing or an address change no longer does nothing while the one-time background migration runs; the action stops the migration (it keeps the stored list and tries again at the next start) and goes ahead. Not device tested.
