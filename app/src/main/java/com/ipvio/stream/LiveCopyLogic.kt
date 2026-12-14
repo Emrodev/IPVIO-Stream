@@ -14,6 +14,23 @@ package com.ipvio.stream
  * parallel, and a zap (`setMediaItem`) throws the unopened copy away. Read in the Media3 1.11.1 sources; not device tested.
  */
 object LiveCopyLogic {
+    /** Media3 error code range of I/O errors (`PlaybackException.ERROR_CODE_IO_*`, 2000 to 2999), guarded by Media3ContractTest. */
+    const val IO_ERROR_FIRST = 2000
+    const val IO_ERROR_LAST = 2999
+
+    /**
+     * R-05: a playback error while a copy waits in the playlist ([hasNext]) of a live channel ([liveNow]) and is an I/O error comes
+     * from the copy's connection: the first item was loaded to its end before the copy opened (see above), so it cannot fail to
+     * load any more. A panel that frees the old connection slot late answers the copy with "max connections" (HTTP 403 or 429).
+     * That is a live end like [STATE_ENDED]: reconnect on the old path after a short pause. A real permanent error comes back from
+     * that reconnect without a copy and is handled as before (dead link, other source).
+     */
+    fun errorIsLiveEnd(liveNow: Boolean, hasNext: Boolean, errorCode: Int): Boolean =
+        liveNow && hasNext && errorCode in IO_ERROR_FIRST..IO_ERROR_LAST
+
+    /** Log line of [errorIsLiveEnd] (Settings > Diagnostics). */
+    fun copyErrorNote(): String = "Live: the queued copy could not open, reconnecting like after an end of the stream"
+
     /** Buffering this long at the end of a copy with nothing left to load: the player moves on to the next item itself. */
     const val STALL_MS = 2_500L
 

@@ -57,3 +57,7 @@ Second connection rejected by one-connection accounts; playlist index confusion 
 
 ## Device test steps (Fire TV / Android TV)
 See B-276 in `docs/BEHAVIOUR-REGISTER.md`. Main case: a live `.ts` channel for 30 minutes on a provider that ends streams now and then, with "Rewind live TV" off; one-connection account: ten quick Up/Down presses, then watch the provider panel for a second connection.
+
+## Review fix R-05 (review of 14 Dec 2026)
+
+- Confirmed in code (Media3 1.11.1 `ExoPlayerImplInternal.maybeThrowPeriodPrepareError`): the prepare error of the next period reaches `onPlayerError` once the renderers have read the first period to its end. Fixed: `LiveCopyLogic.errorIsLiveEnd` (live channel, a copy waits, I/O error code 2000..2999) makes `onPlayerError` count an end, log a line and reconnect after 800 ms (old path). A real permanent error comes back from that reconnect without a copy and takes the old path (dead link, other source). `LiveCopyLogicTest` 27/27, `Media3ContractTest` extended (CI only). Device step: B-276 step 8.

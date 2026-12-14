@@ -725,6 +725,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val l = object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 pError = true
+                val readyBefore = readySince   // R-05: the stable-start time, needed to count ends
                 readySince = 0L
                 val status = httpStatusOf(e)
                 Diag.report("Playback: " + e.errorCodeName + (if (status > 0) " (HTTP $status)" else ""))
@@ -736,6 +737,17 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 // and keep playing (picture and position stay). Never discard the whole source just because the audio fails.
                 if (decoder && audioFallback()) return
                 val liveNow = cur.live && cur.archive == null
+                // R-05: the queued copy of T-267 could not open (a panel that frees the old connection late): a live end, not a dead link
+                if (LiveCopyLogic.errorIsLiveEnd(liveNow, player.hasNextMediaItem(), e.errorCode)) {
+                    liveEnds = LiveRecoverLogic.nextEnds(liveEnds, readyBefore, System.currentTimeMillis())
+                    if (liveEnds <= LiveRecoverLogic.MAX_ENDS) {
+                        Diag.note(LiveCopyLogic.copyErrorNote())
+                        if (liveEnds > LiveRecoverLogic.SILENT_TRIES) msg = "Stream beendet – verbinde neu …"
+                        val endedUrl = cur.url
+                        h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)
+                        return
+                    }
+                }
                 // T-222: limit from Settings > Player > "Automatic retries" (normal = 50 live, 3 otherwise, as before)
                 val maxTries = PlaybackTuningLogic.errorRetries(PlaybackPrefs.retryLevel, liveNow)
                 if (retries < maxTries && !isPermanentHttp(status) && !decoder) {

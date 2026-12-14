@@ -67,6 +67,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-05 – risk – The queued live copy opens its connection at once; a "max connections" 403 ends the channel with an error
 
+- **Status: fixed (confirmed in code: the error of the queued copy reaches onPlayerError as a playback error; the trigger depends on the panel)**
+
 - File: `app/src/main/java/com/ipvio/stream/LiveCopy.kt:56-59`, `app/src/main/java/com/ipvio/stream/PlayerScreen.kt:741-758`, `app/src/main/java/com/ipvio/stream/PlayerLogic.kt:166`
 - What is wrong: checked against Media3 1.11.1: the copy is loaded only when the loading period is fully buffered and its duration is known (`MediaPeriodQueue.shouldLoadNextMediaPeriod`, `ProgressiveMediaPeriod.onLoadCompleted`), so there are never two connections for one channel. But the copy connects in the same moment the old connection ends. Before T-267 the reconnect came only after the buffer had played out plus 800 ms. Panels that free a connection slot with a delay answer the copy with "max connections" (often HTTP 403). The copy's open error reaches `onPlayerError` when the old item has played out; 403 counts as permanent (`isPermanentHttp`), so there is no retry: `DeadLinks.fail` may record the channel, then `switchSource` or the error text. VesperTV retries the copy's open with pauses of 0, 0.5, 1, 2, 3 and 3 s (`LiveReconnectDataSource.java`, `ATTEMPT_DELAYS_MS`) because "the provider may be restarting".
 - Scenario: account with `max_connections` 1, provider ends the stream (B-276): the picture stops with an error after the buffer instead of continuing; with "hide broken channels" the channel can disappear.

@@ -110,4 +110,29 @@ class LiveCopyLogicTest {
         assertEquals("Live: continued on the queued copy of the channel (2)", LiveCopyLogic.movedNote(2))
         assertTrue(LiveCopyLogic.stalledNote().startsWith("Live:"))
     }
+
+    @Test fun errorIsLiveEnd_onlyAnIoErrorOfAQueuedCopyOnALiveChannel() {
+        val http403 = 2004   // ERROR_CODE_IO_BAD_HTTP_STATUS
+        assertTrue(LiveCopyLogic.errorIsLiveEnd(liveNow = true, hasNext = true, errorCode = http403))
+        assertTrue(LiveCopyLogic.errorIsLiveEnd(true, true, 2001))   // network connection failed
+        // no copy waiting: the normal error path (retry, dead link, other source)
+        assertFalse(LiveCopyLogic.errorIsLiveEnd(true, false, http403))
+        // not live (movie, episode, catch-up): never
+        assertFalse(LiveCopyLogic.errorIsLiveEnd(false, true, http403))
+        // decoder and parsing errors are not a failed open
+        assertFalse(LiveCopyLogic.errorIsLiveEnd(true, true, 4001))
+        assertFalse(LiveCopyLogic.errorIsLiveEnd(true, true, 3001))
+        assertFalse(LiveCopyLogic.errorIsLiveEnd(true, true, 1000))
+    }
+
+    @Test fun errorIsLiveEnd_rangeEdges() {
+        assertTrue(LiveCopyLogic.errorIsLiveEnd(true, true, LiveCopyLogic.IO_ERROR_FIRST))
+        assertTrue(LiveCopyLogic.errorIsLiveEnd(true, true, LiveCopyLogic.IO_ERROR_LAST))
+        assertFalse(LiveCopyLogic.errorIsLiveEnd(true, true, LiveCopyLogic.IO_ERROR_FIRST - 1))
+        assertFalse(LiveCopyLogic.errorIsLiveEnd(true, true, LiveCopyLogic.IO_ERROR_LAST + 1))
+    }
+
+    @Test fun copyErrorNote_isEnglish() {
+        assertTrue(LiveCopyLogic.copyErrorNote().startsWith("Live:"))
+    }
 }
