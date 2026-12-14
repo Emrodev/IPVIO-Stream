@@ -126,6 +126,7 @@ Automatic checks:
 | T103 | Stored trending list (file format, 7-day limit, 6 h refresh, damaged files) and which big-picture titles are kept when the candidates change (T-279) | exists (`TrendingLogicTest`), 8/8 with Gradle |
 | T104 | First big-picture titles picked from memory while the home rows are composed: order, limit, none without pictures, kept when the full list arrives (T-280) | exists (`TrendingLogicTest`), 3 tests, 11/11 with Gradle |
 | T105 | Keys that end the start-up phase (D-pad, OK, Back count; volume, media, colour keys do not) and the cached rows' wait limit for the cover index (T-281) | exists (`StartKeysLogicTest`, `HomeSnapshotLogicTest`) |
+| T106 | Home snapshot during the re-parse after a profile switch: shown while the stored list is parsed again, not during a download, a question or an error (T-282) | exists (`HomeSnapshotLogicTest`), with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

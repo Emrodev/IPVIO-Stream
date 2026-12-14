@@ -344,7 +344,8 @@ fun HomeScreen(
     val snap = PlaylistStore.homeSnap
     val useSnap = HomeSnapshotLogic.use(
         tab, allRaw.isEmpty(), startupPending, snap != null, PlaylistStore.loading && PlaylistStore.heavy,
-        PlaylistStore.langAsk != null || PlaylistStore.contentAsk != null, PlaylistStore.error != null
+        PlaylistStore.langAsk != null || PlaylistStore.contentAsk != null, PlaylistStore.error != null,
+        reparsing = PlaylistStore.reparse   // T-282: after a profile switch the snapshot shows while the stored list is parsed again
     )
     val all = if (useSnap && snap != null) snap else allShown
     val order = PlaylistStore.catOrder
@@ -425,11 +426,14 @@ fun HomeScreen(
     var snapWait by remember { mutableStateOf<HomeSnapshotLogic.Pending?>(null) }
     // The chosen "Continue watching" card itself: a series can have several (next episode, other seasons)
     var snapEntry by remember { mutableStateOf<Entry?>(null) }
-    val snapOpen: (Item) -> Unit = { i -> if (data.partial) snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.OPEN, i.id) else onOpen(i) }
-    val snapPlay: (Item) -> Unit = { i -> if (data.partial) snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.PLAY, i.id) else onPlayNow(i) }
-    val snapResume: (Entry, Item) -> Unit = { e, i -> if (data.partial) { snapEntry = e; snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.RESUME, i.id) } else onResume(e, i) }
-    val snapBrowse: (BrowseReq) -> Unit = { r -> if (!data.partial) onBrowse(r) }
-    val snapCats: (CatReq) -> Unit = { r -> if (!data.partial) onCategories(r) }
+    // T-282: after a profile switch the full list can take several seconds: a press on the snapshot says so (before, nothing
+    // happened on screen until the title opened, and "Show all" and the categories did nothing without a word)
+    val stillLoading = { AppToast.show(ctx, Lang.tr("Die Playlist wird noch geladen.")) }
+    val snapOpen: (Item) -> Unit = { i -> if (data.partial) { snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.OPEN, i.id); stillLoading() } else onOpen(i) }
+    val snapPlay: (Item) -> Unit = { i -> if (data.partial) { snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.PLAY, i.id); stillLoading() } else onPlayNow(i) }
+    val snapResume: (Entry, Item) -> Unit = { e, i -> if (data.partial) { snapEntry = e; snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.RESUME, i.id); stillLoading() } else onResume(e, i) }
+    val snapBrowse: (BrowseReq) -> Unit = { r -> if (!data.partial) onBrowse(r) else stillLoading() }
+    val snapCats: (CatReq) -> Unit = { r -> if (!data.partial) onCategories(r) else stillLoading() }
     LaunchedEffect(data, snapWait) {
         val p = snapWait ?: return@LaunchedEffect
         if (data.partial) return@LaunchedEffect

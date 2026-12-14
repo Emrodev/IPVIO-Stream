@@ -306,6 +306,13 @@ object PlaylistStore {
     /** true while downloading or parsing (not during fast reading of the cache) – then show the loading screen. */
     var heavy by mutableStateOf(false)
         private set
+    /**
+     * T-282: true while the stored whole list is parsed again on the device (the stored copy was written for another language
+     * choice, e.g. by another profile). Unlike a download it ends in a few seconds, so the home page may show the profile's own
+     * home snapshot instead of the loading screen ([HomeSnapshotLogic.use]).
+     */
+    var reparse by mutableStateOf(false)
+        private set
     /** Progress for the loading screen: current step, processed bytes and total size (-1 = unknown). */
     var phase by mutableStateOf("")
         private set
@@ -1082,8 +1089,11 @@ object PlaylistStore {
             if (pending(c)?.autoResume == true) return   // the add screen continues loading instead
             val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden)
             val head = readHeader(c, u) ?: return
+            // T-277: before the stored list (small, read in a few ms). T-282: also when the stored list was written for another
+            // language choice (after a profile switch): the snapshot is per profile and checks its own language choice, and
+            // it shows while the stored whole list is parsed again
+            if (head.counts.isNotEmpty()) readHomeSnapshot(c, u, hidden)
             if (head.hidden != hidden || head.counts.isEmpty()) return
-            readHomeSnapshot(c, u, hidden)   // T-277: before the stored list (small, read in a few ms)
             val f = cacheFile(c, u)
             val task = java.util.concurrent.FutureTask<PlaylistCacheIO.Cached?> { readCache(c, u, hidden) }
             pre = Pre(u, hidden, stampOf(f), task)
@@ -2681,10 +2691,18 @@ object PlaylistStore {
             }
         }
         val gz = gzFile(c, u)
-        if (!useGz || !gz.exists()) return Local.NONE
+        // T-282: a download follows (behind the loading screen): the home snapshot does not flash up before it
+        if (!useGz || !gz.exists()) { homeSnap = null; return Local.NONE }
         heavy = true
         if (loadStarted == 0L) loadStarted = System.currentTimeMillis()
-        val r = fromGz(c, u, gz, head, ask)
+        // T-282: only the stored list written for another language choice (e.g. by another profile) is a short re-parse that
+        // may show the home snapshot; a database build or a very large old list keeps the loading screen with its progress.
+        // While the snapshot is on screen the parse runs at background priority, so scrolling the rows stays smooth
+        val switched = !skipStored && head != null && head.hidden != null && head.hidden != hidden
+        reparse = switched
+        val r = try {
+            if (switched && homeSnap != null) withContext(BgWork.io) { fromGz(c, u, gz, head, ask) } else fromGz(c, u, gz, head, ask)
+        } finally { reparse = false }
         // T-108g (G2): the database could not be built from the stored whole list: today's stored list as before
         if (r == Local.FAILED && skipStored && marker == 0L && head != null) {
             Diag.note("Database mode: not built from the stored list, stored list used")

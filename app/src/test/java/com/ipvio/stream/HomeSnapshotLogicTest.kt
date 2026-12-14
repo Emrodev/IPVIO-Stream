@@ -118,4 +118,16 @@ class HomeSnapshotLogicTest {
         // the rows must never wait long for the stored covers (a weak device reads them in seconds)
         org.junit.Assert.assertTrue(HomeSnapshotLogic.INDEX_WAIT_MS in 1..500)
     }
+
+    @Test fun snapshotShowsWhileTheStoredListIsParsedAgain() {
+        // T-282: after a profile switch the stored copy fits another language choice and is parsed again on the device
+        fun use(heavy: Boolean = true, reparse: Boolean = true, ask: Boolean = false, err: Boolean = false, pending: Boolean = true, tab: Int = 0) =
+            HomeSnapshotLogic.use(tab, listEmpty = true, startupPending = pending, hasSnap = true, heavyLoading = heavy, asking = ask, hasError = err, reparsing = reparse)
+        assertTrue("re-parse of the stored list", use())
+        assertFalse("download (loading screen stays)", use(reparse = false))
+        assertFalse("language or content question wins", use(ask = true))
+        assertFalse("load error wins", use(err = true))
+        assertFalse("start-up load returned", use(pending = false))
+        assertFalse("other tab", use(tab = 1))
+    }
 }
