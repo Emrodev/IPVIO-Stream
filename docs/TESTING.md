@@ -119,6 +119,14 @@ Automatic checks:
 | T87 | Movie title key (T-243 follow-up): normalized name and year are one title; a year-less entry joins the only known year; several known years keep the year-less entry apart; remakes with two years stay two; merge keeps one version per title in the preferred language | exists (`TitleYearLogicTest`, 14 cases); 14/14 run with kotlinc 2.0.21 and JUnit 4.13.2, not yet with Gradle |
 | T89 | Stalker stream cookie (T-259, #309): `StalkerStreamLogicTest` (5: same host gets the MAC cookie, host match ignores case, other host or non-Stalker login gets none, unparseable address gets none). Device steps: B-267. | **not run** in this session (Gradle and Android SDK not available) |
 | T90 | Long OK preview popup (T-260): `TitlePreviewLogicTest` (5: first episode of regular seasons, specials after regular seasons, specials as fallback, empty list, trailer delay 2 s). Device steps: B-268. | JVM test run 5/5 with bundled Kotlin 2.0.21; Compose layout not run |
+| T99 | Cold start with a saved playlist: pending from the first frame until the start-up load returns, skeleton instead of the empty state, an error never hidden, the old skeleton rule unchanged (T-275) | exists (`StartupLogicTest`), 23/23 with Gradle |
+| T100 | Home rows built from the empty list before the start-up load count as still computing, so the skeleton shows instead of the no-movies hint (T-276) | exists (`StartupLogicTest`), 23/23 with Gradle |
+| T101 | Home snapshot: file names per profile, the stored entries (order, cap, entries missing from the list first), when it is shown and written, and the skeleton on other tabs (T-277) | exists (`HomeSnapshotLogicTest`), 15/15 with Gradle |
+| T102 | Stored covers read at launch and the big picture's lookup order (T-278): start order and screen timing only, device test | none (device only, see `docs/tasks/T-278-start-timing-and-early-index.md`) |
+| T103 | Stored trending list (file format, 7-day limit, 6 h refresh, damaged files) and which big-picture titles are kept when the candidates change (T-279) | exists (`TrendingLogicTest`), 8/8 with Gradle |
+| T104 | First big-picture titles picked from memory while the home rows are composed: order, limit, none without pictures, kept when the full list arrives (T-280) | exists (`TrendingLogicTest`), 3 tests, 11/11 with Gradle |
+| T105 | Keys that end the start-up phase (D-pad, OK, Back count; volume, media, colour keys do not) and the cached rows' wait limit for the cover index (T-281) | exists (`StartKeysLogicTest`, `HomeSnapshotLogicTest`) |
+| T106 | Home snapshot during the re-parse after a profile switch: shown while the stored list is parsed again, not during a download, a question or an error (T-282) | exists (`HomeSnapshotLogicTest`), with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
