@@ -64,4 +64,40 @@ class XtreamWorkersLogicTest {
         assertEquals("Xtream: 1 parallel requests, max_connections 1, 0 refused or repeated", XtreamWorkersLogic.note(1, 1, 0))
         assertTrue(XtreamWorkersLogic.note(3, 0, 2).contains("max_connections unknown"))
     }
+
+    @Test fun withPermit_neverMoreThanTheGateAllows() {
+        val gate = java.util.concurrent.Semaphore(2, true)
+        val now = java.util.concurrent.atomic.AtomicInteger()
+        val most = java.util.concurrent.atomic.AtomicInteger()
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+        val done = (1..30).map {
+            pool.submit<Int> {
+                XtreamWorkersLogic.withPermit(gate) {
+                    val n = now.incrementAndGet()
+                    most.accumulateAndGet(n) { a, b -> maxOf(a, b) }
+                    Thread.sleep(2)
+                    now.decrementAndGet()
+                }
+            }
+        }
+        done.forEach { it.get() }
+        pool.shutdownNow()
+        assertTrue("most=${most.get()}", most.get() in 1..2)
+        assertEquals(2, gate.availablePermits())
+    }
+
+    @Test fun withPermit_releasesAfterAnError() {
+        val gate = java.util.concurrent.Semaphore(1)
+        try {
+            XtreamWorkersLogic.withPermit(gate) { throw IllegalStateException("x") }
+            org.junit.Assert.fail("expected the error")
+        } catch (e: IllegalStateException) {
+            // passed on
+        }
+        assertEquals(1, gate.availablePermits())
+    }
+
+    @Test fun withPermit_noGateRunsAtOnce() {
+        assertEquals(7, XtreamWorkersLogic.withPermit(null) { 7 })
+    }
 }

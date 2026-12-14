@@ -35,3 +35,7 @@ Read `max_connections` from the `user_info` already fetched in `XtreamApi.verify
 2. Same on an account with several connections: 3 (or the limit) parallel requests, complete list; compare the load time with step 1 and the old build.
 3. With a content choice (few categories per kind): all chosen titles present, same order as before.
 4. A provider without `max_connections`: "max_connections unknown", 3 requests.
+
+## Review fix R-15 (review of 14 Dec 2026)
+
+- Confirmed in code: only `stream()` took a permit; `text()` (category lists, login check) ran outside the gate. Fixed: `XtreamWorkersLogic.withPermit(gate)` is used by `text()` and `stream()`; no thread holds a permit while it calls `text()` (checked: the category calls run before `stream`, not inside its callback), so no deadlock. `XtreamWorkersLogicTest` 12/12 (3 new, real threads). Device step: B-283 step 6.

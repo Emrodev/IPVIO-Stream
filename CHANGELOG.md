@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Xtream loading (R-15, B-283): the login check and the category list requests now also count against the connection limit of the account (they ran outside the limit before), so an account with one or two connections never gets more requests at once than it allows. Not device tested.
 - Xtream loading (R-14, B-284): when the provider refuses the login or delivers no channel list during a streamed load, the error is shown at once; before, the whole load ran a second time through the file path, with a second round of failed logins. Other failures (network, parse, storage) still fall back to the file path. Not device tested.
 - Live TV (R-13, B-280, B-003): holding Down or Up in the channel list or the category column on a remote that sends a held key as new presses no longer wraps from the last row to the first and runs on; the focus stops at the end, and only a single press wraps. Not device tested.
 - Remote keys (R-12, B-280): a fast double press of an arrow in a Live list or a title grid (second press within about 0.1 s of the first) now gives two steps; before, the second press was taken for a held key and swallowed. A remote that fakes a hold with a long series of quick presses is still held to one step per 110 ms. Not device tested.

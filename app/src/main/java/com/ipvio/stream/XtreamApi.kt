@@ -54,7 +54,10 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         .header("Connection", "keep-alive")
         .build()
 
-    private fun text(url: String): String {
+    /** R-15: a text request (login check, category list) also takes a permit of the load's gate, like [stream]. */
+    private fun text(url: String): String = XtreamWorkersLogic.withPermit(gate) { textNow(url) }
+
+    private fun textNow(url: String): String {
         client.newCall(req(url)).execute().use { r ->
             if (!r.isSuccessful) throw PlaylistError(PlaylistLogic.httpError(r.code))
             return r.body?.string() ?: ""
@@ -151,9 +154,7 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
      */
     private fun stream(url: String, each: (Map<String, String>) -> Unit): Boolean {
         // T-273: never more requests at the same time than the account allows
-        val g = gate
-        g?.acquire()
-        try { return streamNow(url, each) } finally { g?.release() }
+        return XtreamWorkersLogic.withPermit(gate) { streamNow(url, each) }
     }
 
     private fun streamNow(url: String, each: (Map<String, String>) -> Unit): Boolean {

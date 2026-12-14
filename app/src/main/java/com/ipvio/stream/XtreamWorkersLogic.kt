@@ -22,6 +22,21 @@ object XtreamWorkersLogic {
         return if (d > 10_000.0) 10_000 else d.toInt()
     }
 
+    /**
+     * R-15: runs [block] while holding one permit of [gate] (null = no limit, outside a running load). Every request of a load
+     * takes a permit, the category lists included, so no more requests than the account allows run at the same time. The permit
+     * is released in `finally` (also on an interrupt or a cancel); an interrupted `acquire` holds nothing. Never call it while
+     * the same thread holds a permit.
+     */
+    inline fun <T> withPermit(gate: java.util.concurrent.Semaphore?, block: () -> T): T {
+        gate?.acquire()
+        try {
+            return block()
+        } finally {
+            gate?.release()
+        }
+    }
+
     /** Parallel requests: the account limit clamped to 1..[MAX_WORKERS]; [MAX_WORKERS] when the limit is unknown (0). */
     fun workers(maxConnections: Int): Int =
         if (maxConnections <= 0) MAX_WORKERS else maxConnections.coerceIn(1, MAX_WORKERS)

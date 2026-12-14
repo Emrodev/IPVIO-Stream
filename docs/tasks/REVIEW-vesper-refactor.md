@@ -180,6 +180,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-15 – risk – Category list requests are not limited by the connection gate
 
+- **Status: fixed (confirmed in code; whether panels count API calls as connections is unknown)**
+
 - File: `app/src/main/java/com/ipvio/stream/XtreamApi.kt:57-63` (`text`), `:109-111` (`categories`), `:150-158` (`stream` with the gate)
 - What is wrong: only `stream()` takes a permit. `categories()` (through `text()`) runs without one, and the movie and series jobs ask their category lists while the channel part holds permits. With `max_connections` 2 three requests can run at once, with 3 up to five. No deadlock: no thread waits for a future while it holds a permit, and permits are released in `finally` (also on interrupt and cancel).
 - Fix (smallest): take the same permit around the call in `text()` (it is never called while a permit is held).
