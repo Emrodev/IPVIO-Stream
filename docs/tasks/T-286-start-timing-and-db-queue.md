@@ -43,7 +43,7 @@ Task file, CHANGELOG, register, TESTING, WORK_STATE. After this task the orchest
 ## Test results
 
 - JVM: `SpeedMilestoneTest` 5/5 and the existing `SpeedLogicTest` 4/4 (kotlinc 2.0.21, JUnit 4.13.2). Not Gradle.
-- CI: see below.
+- CI `build.yml` (all unit tests and `assembleDebug`) run 49389654338 on `11615a92`: green.
 - Not run: device tests.
 
 ## Status

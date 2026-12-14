@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-14 (8) - T-286 timing lines U1 to U4, category counts after Home (branch claude/vesper-refactor)
 
 - Done in code, not device tested: Diagnostics lines U1 (first Home rows), U2 (detail page), U3 (Live TV channels), U4 (search hits), once per process; category counts start after Home's database lists (`CatCounts.homeDone`, upper wait 20 s; the categories page still starts them at once); line "Speed D1" for a slow screen read while a background read runs. Register B-294, TESTING T119. No second connection added: the queue question is unverified (reasons in `docs/tasks/T-286-start-timing-and-db-queue.md`).
-- Checks that ran: `SpeedMilestoneTest` 5/5 and `SpeedLogicTest` 4/4 (kotlinc + JUnit, not Gradle). CI result in the task file. Not run: device tests.
+- Checks that ran: `SpeedMilestoneTest` 5/5 and `SpeedLogicTest` 4/4 (kotlinc + JUnit, not Gradle). CI `build.yml` run 49389654338 green. Not run: device tests.
 - Open: gate G0 (the maintainer measures U1 to U4 and S1, reads the D1 lines), then T-287.
 - Next free: T-291, B-295, TESTING T120.
 
