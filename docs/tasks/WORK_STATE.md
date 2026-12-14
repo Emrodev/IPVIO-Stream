@@ -1,3 +1,12 @@
+## UPDATE 2026-12-14 (4) - review findings R-01 to R-26 worked through (branch claude/vesper-refactor)
+
+- Source: `docs/tasks/REVIEW-vesper-refactor.md` (each finding has a status line). One commit per finding, one `build.yml` run per code commit, each green before the next (R-02 needed a second commit: `cancelAndJoin` was not imported).
+- Fixed, not device tested: R-01 (on-demand "started" per stream, B-274), R-02 (user action stops the migration, B-282), R-03 (no memory re-parse after a failed migration, B-282), R-05 (error of the queued live copy = live end, B-276), R-07 (migration waits for the player, keeps caches, B-282), R-08 (no quarter window stored, B-282), R-09 (probed frame rate set again on a new surface, B-275), R-11 (category grid back to the first row, new B-285), R-12 (fast double press, B-280), R-13 (edge wrap only for a single press, B-280), R-14 (provider error not loaded twice, B-284), R-15 (category requests take a permit, B-283), R-16 (favourite categories once), R-17 (refused category not asked again, B-283), R-18 (limit of timestamp-jump log lines, B-278), R-20 (probe only at 1x, B-275).
+- Skipped with reason: R-04 (needs the TsResend port = R-21), R-06 (new stored key), R-10 (risk unclear, no measurement), R-19 (visible scroll change), R-21, R-22, R-23, R-24, R-25 (maintainer decision), R-26 (no device data).
+- New: `MigrationLogic.kt`, `PreviewGridLogic.kt`, tests `MigrationLogicTest`, `PreviewGridLogicTest`, `XtreamProviderErrorTest`; TESTING T103 to T105, register B-285, TECH-DEBT row 31. `PlaylistError` has an optional `status`.
+- Checks that ran: JVM tests of every changed logic file with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); behaviour-check (812 markers, 0 missing), english-check, protected-check, ui-check; CI `build.yml` (unit tests + `assembleDebug`) green per commit. Not run: device tests.
+- Open: device tests (steps in the register entries named above), the skipped findings, no pull request.
+
 ## UPDATE 2026-12-14 (3) - T-274 second attempt, Xtream list streamed into the parse (branch claude/vesper-refactor)
 
 - Done in code, not device tested: `XtreamPipeLogic.kt` (pipe, switch `XtreamPipe.ENABLED`), `PlaylistStore.buildStreamed` + `buildOnce` pipe parameters, helpers `apiProgress`/`chosenCut`/`rawReusable`/`readThrough`. Any streaming error falls back to the file path. Register B-284, TESTING T102, TECH-DEBT row 30, IPTV.md, CHANGELOG. `XtreamPipeTest` 15/15 (kotlinc + JUnit, not Gradle). Details and device steps: `docs/tasks/T-274-xtream-direct-db-write.md`.

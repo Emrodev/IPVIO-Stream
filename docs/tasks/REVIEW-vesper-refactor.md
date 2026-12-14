@@ -1,5 +1,6 @@
 # Review: branch `claude/vesper-refactor` (T-262 to T-274)
 
+- **Follow-up 14 Dec 2026:** every finding below carries a status line (fixed or skipped with the reason). Fixes are one commit each on the branch, with a green CI build each (build.yml, unit tests + assembleDebug); nothing is device tested.
 - Reviewed: `git diff dev...claude/vesper-refactor`, branch head `8999a09a` (14 Dec 2026), base `origin/dev`.
 - Scope: T-262 to T-274 as listed in `docs/tasks/`. Review only, no code change.
 - T-274 state: the code commit is on the branch (`a6ee0331`, the streamed Xtream load, plus `8999a09a` with its CI result). No sign of another session still working on it (no newer commit, task file marked done in code). Reviewed as it is.
@@ -246,6 +247,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-21 – improvement – Read errors of a live progressive stream could end the item and use the queued copy (VesperTV)
 
+- **Status: skipped (14 Dec 2026). Large change in the player core (port of `LiveReconnectDataSource` and `TsResend`), listed under "needs maintainer decision". Not done.**
+
 - File: `app/src/main/java/com/ipvio/stream/PlayerScreen.kt:114-137` (data source chain)
 - What is wrong: with T-267 a server-side end continues on the copy, but a dropped connection (read error) still restarts in place (in-place retry, resend, R-04). VesperTV wraps live progressive sources in `LiveReconnectDataSource`: a lost read ends the item cleanly, the copy takes over with a playlist boundary (it absorbs the timestamp jump), and the copy's open is retried with short pauses (R-05).
 - Fix: port `LiveReconnectDataSource.java` (and `TsResend.java`) from `third_party/video_player_android/android/src/main/java/io/flutter/plugins/videoplayer/`, only for the main player's live progressive items.
@@ -254,6 +257,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 - Certainty: likely (larger change in the player core).
 
 ### R-22 – improvement – Database writer: several rows per INSERT
+
+- **Status: skipped (14 Dec 2026). Listed under "needs maintainer decision": the gain on Android is not measured (VesperTV measured sqflite on Linux) and it changes the database write path of every playlist. Measure first with the "database written" line of `SpeedLog`.**
 
 - File: `app/src/main/java/com/ipvio/stream/CatalogWriter.kt:29-32`
 - What is wrong: one compiled INSERT per title inside a transaction. VesperTV measured about 40 % less database time with 100 rows per INSERT (`dev-notes/catalog-save-speed.md`, table "many rows per INSERT"). Their numbers are from sqflite on Linux; Android's native SQLite may gain less. Now that every playlist goes through the database (T-272), the write time counts for every refresh.
@@ -264,6 +269,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-23 – improvement – Live buffer reserve (VesperTV)
 
+- **Status: skipped (14 Dec 2026). Visible change (later picture after a zap) and possibly a new setting; listed under "needs maintainer decision".**
+
 - File: `app/src/main/java/com/ipvio/stream/OnDemandLoadControl.kt:70-88`
 - What is wrong: live channels start and restart after a stall as soon as the delegate's threshold is met. VesperTV's `OnDemandLoadControl` has a live reserve (setting "Live buffer"): live playback starts and restarts only with that much buffered, so short server dropouts play out of the cushion.
 - Fix: a live reserve in `VodBufferLogic.reserveUs`; it needs a setting or a fixed value, which is a visible change (see "needs maintainer decision").
@@ -272,6 +279,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 - Certainty: likely (benefit), cost: later picture after a zap.
 
 ### R-24 – improvement – Frozen last picture on zap (VesperTV)
+
+- **Status: skipped (14 Dec 2026). Visible design change; listed under "needs maintainer decision".**
 
 - File: player screen zap path (`PlayerScreen.kt`, `LaunchedEffect(cur.url)`)
 - What is wrong: VesperTV keeps the last picture of the old channel with a small spinner until the new channel's first frame (`ZapFrameCache.java`, `dev-notes/frozen-zap-spinner.md`). IPVIO already takes stills (`LiveStills`, PixelCopy) and could show the last one during a zap.
@@ -282,6 +291,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-25 – improvement – Read-ahead for big movie files (VesperTV)
 
+- **Status: skipped (14 Dec 2026). Large player-core change with memory and connection-count effects; listed under "needs maintainer decision".**
+
 - File: data source chain of the player (`PlayerScreen.kt:114-137`)
 - What is wrong: VesperTV downloads big movie files ahead with several connections into a memory ring outside the Java heap (`ReadAhead.java`, `ReadAheadMemory.java`, `dev-notes/read-ahead.md`) because remuxes froze when the source slowed down. IPVIO's buffer is the Java heap only (byte limit up to 64 MB).
 - Fix: large change in the player core with memory and connection-count effects (several connections conflict with single-connection accounts); see "needs maintainer decision".
@@ -290,6 +301,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 - Certainty: unsure.
 
 ### R-26 – improvement – Group counts recounted only after a quiet moment (VesperTV)
+
+- **Status: skipped (14 Dec 2026). Unsure, and the review itself says: only if the `Frames:` line (B-273) still shows janky windows in Live TV during a refresh. There is no device data yet, so there is nothing to confirm in code.**
 
 - File: `app/src/main/java/com/ipvio/stream/LiveTab.kt` (category column counts)
 - What is wrong: T-264 indexes groups once per list. VesperTV also delays the recount of group counts until 1.5 s without list changes (`dev-notes/tv-guide-speed.md`, `liveGroupCountShown`), which helps while a refresh delivers several lists in a row.
