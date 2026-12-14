@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Parental control with a very large playlist (T-280, B-286, ANR fix): switching parental control or "hide broken titles" re-filters the list in the background instead of while a screen draws. Right after parental control is switched on the lists are empty for a moment, so no adult title shows before the filter is done. Not device tested.
 - Sports Hub "Watch live" and game lists with a very large playlist (T-279, B-286, ANR fix): the channels of a game are matched once in the background instead of on every redraw of the page. "Watch live" shows the loading text until they are found; a game row's play icon may appear a moment later. Not device tested.
 - Sports Hub with a very large playlist (T-278, B-286, ANR fix): the sports channels are found in the background, once per playlist, instead of while the hub or the channel picker is drawn. The channel count may appear a moment later. Not device tested.
 - Live TV with a very large playlist (T-277, B-286, ANR fix): the genre rows and the merging of quality variants are computed in the background instead of while the screen is drawn, which froze Live TV on a Fire TV with 56,632 channels. Until they are ready, the genre rows appear a moment later and a long list may show its quality variants unmerged for a moment. Not device tested.

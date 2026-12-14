@@ -68,39 +68,42 @@ object PlaylistStore {
      */
     private fun setItems(l: List<Item>, shown: List<Item>? = null) {
         LibMatch.reset()
-        filtered = shown ?: shownOf(l); filteredFor = l; filteredVer = filterVer(); filteredBase = baseVer()
+        filteredAdult = Parental.hideAdult
+        filtered = shown ?: shownOf(l); filteredFor = l; filteredVer = filterVer()
         rawChannels = l
     }
 
     /** State of the filters (parental control, "hide broken titles"): when it changes, the shown list is rebuilt. */
     private fun filterVer(): Int = Parental.version * 10_000 + (if (DeadLinks.hide) DeadLinks.version else 0) + IgnoredGroups.version * 1_000_000
 
-    /** Filter state without the "ignore" part: a change here (e.g. parental control) is applied at once. */
-    private fun baseVer(): Int = Parental.version * 10_000 + (if (DeadLinks.hide) DeadLinks.version else 0)
-
     /** Increased when a background refilter has finished, so readers of [channels] see the new list. */
     private var refilterTick by mutableIntStateOf(0)
-    @Volatile private var filteredBase = -1
     @Volatile private var pendingVer = -1
+    @Volatile private var pendingFor: List<Item>? = null
+    /** T-280: [filtered] was made with parental control on. A list made without it is never shown while it is on. */
+    @Volatile private var filteredAdult = false
     private var refilterJob: Job? = null
     private val refilterScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + BgWork.guard)   // T-093
 
     /**
-     * Only the "ignore" filter changed (categories or bundles switched in settings): filter the whole list in the background
-     * instead of on the main thread while drawing. Until it is done, readers keep the previous list.
+     * A filter changed (parental control, hidden broken titles, ignored categories or bundles): filter the whole list in the
+     * background instead of on the main thread while drawing (T-280, ANR 05: before, only an "ignore" change went this way).
+     * Until it is done, [channels] shows what [ListWorkLogic.interim] allows.
      */
     @Synchronized private fun refilterLater(raw: List<Item>, ver: Int) {
-        if (pendingVer == ver) return
+        if (pendingVer == ver && pendingFor === raw) return
         pendingVer = ver
+        pendingFor = raw
         refilterJob?.cancel()
         refilterJob = refilterScope.launch {
+            val adult = Parental.hideAdult
             val r = shownOf(raw)
             withContext(Dispatchers.Main) {
                 if (rawChannels === raw && filterVer() == ver) {
-                    filtered = r; filteredFor = raw; filteredVer = ver; filteredBase = baseVer()
+                    filtered = r; filteredFor = raw; filteredVer = ver; filteredAdult = adult
                     refilterTick++
                 }
-                if (pendingVer == ver) pendingVer = -1
+                if (pendingVer == ver && pendingFor === raw) { pendingVer = -1; pendingFor = null }
             }
         }
     }
@@ -264,15 +267,14 @@ object PlaylistStore {
             val ver = filterVer()
             @Suppress("UNUSED_VARIABLE") val tick = refilterTick
             if (!Parental.hideAdult && !DeadLinks.hide && IgnoredGroups.isEmpty) return raw
-            if (raw === filteredFor && ver != filteredVer && baseVer() == filteredBase) {
-                // Only "ignore" changed: keep the previous list for a moment, filter in the background
-                refilterLater(raw, ver)
-                return filtered
+            // T-280 (ANR 05): a changed filter is never applied here on the main thread. The previous list stays while it is
+            // safe; right after parental control is switched on the list is empty until the filtered one is ready, so an
+            // adult title is never shown, not even for that moment (see ListWorkLogic.interim)
+            return when (ListWorkLogic.interim(raw === filteredFor, ver == filteredVer, Parental.hideAdult, filteredAdult)) {
+                ListWorkLogic.Interim.CURRENT -> filtered
+                ListWorkLogic.Interim.KEEP_PREVIOUS -> { refilterLater(raw, ver); filtered }
+                ListWorkLogic.Interim.EMPTY -> { refilterLater(raw, ver); emptyList() }
             }
-            if (raw !== filteredFor || ver != filteredVer) {
-                filtered = shownOf(raw); filteredFor = raw; filteredVer = ver; filteredBase = baseVer()
-            }
-            return filtered
         }
 
     /** All loaded entries without the "Ignore" filters, parental control and broken titles – for managing ignored groups. */

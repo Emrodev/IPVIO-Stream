@@ -137,6 +137,7 @@ Automatic checks:
 | T107 | Live genres and bundles off the UI thread (T-277): `LiveGenreBackgroundTest` (6: same genre rows as before for 60,000 generated channels, computed once and reused, `cached` does not wait for a running pass, two callers share one result, bundles the same and cached only above 300 channels, a result of another list is never used). Helper `BigLiveList`. Run with kotlinc 2.0.21 and JUnit 4.13.2 (`Item` stubbed; Gradle not run here). Device steps: B-286 |
 | T108 | Sports filter off the UI thread (T-278): `SportBackgroundTest` (3: same sports channels as the Live TV sport row for 60,000 generated channels, one pass per list and reuse, `SigOnce` never pairs a new result with an old signature, also under a concurrent writer). `SportWatchLogicTest` unchanged (7). Run with kotlinc 2.0.21 and JUnit 4.13.2 (`Item` stubbed). Device steps: B-286 |
 | T109 | "Watch live" and game rows resolve in the background (T-279): no JVM test (`SportWatch` needs `Looper`, `Handler` and Compose state); compiled by CI. Device steps: B-286 |
+| T110 | Parental and list filters in the background (T-280): `ParentalInterimTest` (3: the interim table, switching parental control on never shows an adult title of 60,000 generated channels and ends with the same list as the former synchronous filter, switching it off keeps the filtered list until the full one is ready). Run with kotlinc 2.0.21 and JUnit 4.13.2 (`Item` stubbed). Device steps: B-286 |
 
 Manual checks on a device or Fire TV, for each release:
 
