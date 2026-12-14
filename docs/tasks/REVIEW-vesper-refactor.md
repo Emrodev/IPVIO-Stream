@@ -103,6 +103,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-08 – risk – Migration may write a quarter window as the stored list
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/PlaylistStore.kt:1981-1987` (quarter budget), `:2832` (`writeCache` with the window), `:2833` (`afterStore`)
 - What is wrong: during the migration the shown whole list is still in memory, so the window read may fall back to a quarter of the budget. `migrateFromStored` still writes that window to `pl_<key>.bin` and sets the marker. If the system ends the app between `writeCache` and the marker, the next start reads the quarter list in the memory mode (titles missing until the next refresh). With the rollback switch `EVERY_PLAYLIST = false` the same happens for every migrated playlist.
 - Fix (smallest): in `migrateFromStored`, stop without writing when `b.quarter` is true (the next start tries again with more free memory).

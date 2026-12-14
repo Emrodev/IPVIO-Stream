@@ -2866,6 +2866,12 @@ object PlaylistStore {
             Diag.note("Database mode: migration did not build a database, stored list kept")
             return
         }
+        // R-08: the shown whole list is still in memory, so the window may have been read with a quarter of the budget: that
+        // window must not become the stored list (a start in the memory mode would miss titles). The next start tries again.
+        if (!MigrationLogic.mayStoreWindow(b.quarter)) {
+            Diag.note("Database mode: migration stopped, memory too tight for a whole window, stored list kept")
+            return
+        }
         writeCache(c, u, p.items, head.epg.takeIf { it.isNotEmpty() } ?: epgFor(u, p.epgUrls), head.order, p.counts, p.bytes, b.hidden)
         afterStore(c, u, b)   // marker, real type counts; no clean-up while CLEANUP_OLD_FILES is off
         Catchup.saveParsed(c, u, p.catchup)

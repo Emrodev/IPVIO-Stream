@@ -39,4 +39,12 @@ class MigrationLogicTest {
         assertFalse(MigrationLogic.releaseCachesBeforeBuild(useDb = false, shownBytes = 1_000L, migration = false))
         assertFalse(MigrationLogic.releaseCachesBeforeBuild(useDb = true, shownBytes = 0L, migration = false))
     }
+
+    @Test fun aQuarterWindowIsNotStoredByAMigration() {
+        assertFalse(MigrationLogic.mayStoreWindow(quarter = true))
+    }
+
+    @Test fun aWholeWindowIsStoredByAMigration() {
+        assertTrue(MigrationLogic.mayStoreWindow(quarter = false))
+    }
 }

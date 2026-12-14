@@ -60,3 +60,7 @@
 ## Review fix R-07 (review of 14 Dec 2026)
 
 - Fixed: `migrateLater` waits while `AppNav.playing` (looks every 10 s, checks again after taking the lock, no try used when it backs off); `buildOnce` frees the caches before a build only when `MigrationLogic.releaseCachesBeforeBuild` says so (not for the migration). Pressure-driven frees while parsing are unchanged. `MigrationLogicTest` (8). Device step: B-282 step 10.
+
+## Review fix R-08 (review of 14 Dec 2026)
+
+- Fixed: `migrateFromStored` stops before `writeCache` and the marker when `b.quarter` is true (`MigrationLogic.mayStoreWindow`). `MigrationLogicTest` (10). Device: review only (B-282 step 11).

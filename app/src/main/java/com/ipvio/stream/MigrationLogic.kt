@@ -24,4 +24,10 @@ object MigrationLogic {
      * parsing are not affected.
      */
     fun releaseCachesBeforeBuild(useDb: Boolean, shownBytes: Long, migration: Boolean): Boolean = useDb && shownBytes > 0L && !migration
+
+    /**
+     * R-08: whether the migration may write the window it has read as the stored list (`pl_<key>.bin`) and set the database marker.
+     * A quarter-budget window ([quarter]) is a reduced list: it is not stored; the stored whole list and the memory mode stay.
+     */
+    fun mayStoreWindow(quarter: Boolean): Boolean = !quarter
 }
