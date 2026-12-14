@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-14 (14) - T-291b genre detection target above 60,000 (branch claude/vesper-refactor)
 
 - Done in code, not device tested: `ClassifierLogic.target` / `GENRE_TARGET = 6,000` (proposal, constant used before gate G1 on the maintainer's request); `Classifier.restart` works above 60,000 on the user's titles plus the newest others instead of returning; Diagnostics line "Genre detection target". Genres are detected but not shown (T-291c). Register B-297, TESTING T123.
-- Checks: `ClassifierLogicTest` 13/13 (kotlinc + JUnit). CI result in the task file.
+- Checks: `ClassifierLogicTest` 13/13 (kotlinc + JUnit). CI `build.yml` run 49400259701 on 6fb6238c green.
 - Open: G1 measurement (target line, "end" line: requests, seconds), then T-291c and T-291d.
 - Next free: T-292, B-298, TESTING T124.
 

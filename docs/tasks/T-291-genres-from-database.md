@@ -80,7 +80,7 @@ Automatic genres and the genre rows work for lists with more than 60,000 movies 
 - Diagnostics line "Genre detection target: n of total titles, r TMDB requests so far" (numbers only).
 - Visible: the badge "Detecting genres" and TMDB requests now also run for these lists. Genres are stored but not shown (`genresOk` unchanged, T-291c). Register B-297.
 - Not done (other subtasks): genre groups from the database, `genresOk`, texts.
-- Tests: `ClassifierLogicTest` 13/13 (7 new) with kotlinc 2.0.21 and JUnit 4.13.2. CI: see below.
+- Tests: `ClassifierLogicTest` 13/13 (7 new) with kotlinc 2.0.21 and JUnit 4.13.2. CI: `build.yml` run 49400259701 on `6fb6238c` green.
 
 ## Test results
 
@@ -88,4 +88,4 @@ Plan and T-291a, T-291b see above; plan only: no code, no test, no CI run.
 
 ## Status
 
-T-291a done (pure logic and test, no visible change). T-291b to T-291d planned, after gate G1.
+T-291a done. T-291b done in code (CI green, not device tested). T-291c and T-291d planned.
