@@ -1,3 +1,8 @@
+## UPDATE 2026-12-14 (2) - T-274 not implemented, abort rule (branch claude/vesper-refactor)
+
+- Xtream direct database write (T-271 P4) was analysed and left open: the text list is the interface of the whole load (question passes, stored `.m3u.gz`, byte estimates, fallback) and the gain is unmeasured. No code change; old path unchanged. Reasons and a smaller design: `docs/tasks/T-274-xtream-direct-db-write.md`, TECH-DEBT row 30.
+- Open: device baseline (T-271 P8), device tests of T-272 and T-273.
+
 ## UPDATE 2026-12-14 - T-272 playlist database as the default (branch claude/vesper-refactor)
 
 - Done in code, not device tested: P1 mode switch (`CatalogSwitch.everyPlaylist`), P2 whole-list window for lists that fit memory plus a timed database check at the start, P3 one-time background migration from the stored list (`PlaylistStore.migrateLater`). ADR 0008 Accepted. Register B-282, TESTING T100, TECH-DEBT rows 27 and 28. Details and device steps: `docs/tasks/T-272-database-default.md`.
