@@ -139,6 +139,13 @@ Automatic checks:
 | T109 | "Watch live" and game rows resolve in the background (T-279): no JVM test (`SportWatch` needs `Looper`, `Handler` and Compose state); compiled by CI. Device steps: B-286 |
 | T110 | Parental and list filters in the background (T-280): `ParentalInterimTest` (3: the interim table, switching parental control on never shows an adult title of 60,000 generated channels and ends with the same list as the former synchronous filter, switching it off keeps the filtered list until the full one is ready). Run with kotlinc 2.0.21 and JUnit 4.13.2 (`Item` stubbed). Device steps: B-286 |
 | T111 | Search index lock (T-281): `SearchCacheLockTest` (2: the look-up returns at once while a slow build over 60,000 generated channels runs; two builders build once and share the result). Tests the pattern `SearchCache` uses (`LastResults` plus a build lock); `SearchCache` itself needs Compose state. Run with kotlinc 2.0.21 and JUnit 4.13.2. Device steps: B-286 |
+| T99 | Cold start with a saved playlist: pending from the first frame until the start-up load returns, skeleton instead of the empty state, an error never hidden, the old skeleton rule unchanged (T-275) | exists (`StartupLogicTest`), 23/23 with Gradle |
+| T100 | Home rows built from the empty list before the start-up load count as still computing, so the skeleton shows instead of the no-movies hint (T-276) | exists (`StartupLogicTest`), 23/23 with Gradle |
+| T101 | Home snapshot: file names per profile, the stored entries (order, cap, entries missing from the list first), when it is shown and written, and the skeleton on other tabs (T-277) | exists (`HomeSnapshotLogicTest`), 15/15 with Gradle |
+| T102 | Stored covers read at launch and the big picture's lookup order (T-278): start order and screen timing only, device test | none (device only, see `docs/tasks/T-278-start-timing-and-early-index.md`) |
+| T103 | Stored trending list (file format, 7-day limit, 6 h refresh, damaged files) and which big-picture titles are kept when the candidates change (T-279) | exists (`TrendingLogicTest`), 8/8 with Gradle |
+| T104 | First big-picture titles picked from memory while the home rows are composed: order, limit, none without pictures, kept when the full list arrives (T-280) | exists (`TrendingLogicTest`), 3 tests, 11/11 with Gradle |
+| T105 | Keys that end the start-up phase (D-pad, OK, Back count; volume, media, colour keys do not) and the cached rows' wait limit for the cover index (T-281) | exists (`StartKeysLogicTest`, `HomeSnapshotLogicTest`) |
 
 Manual checks on a device or Fire TV, for each release:
 

@@ -21,6 +21,15 @@ object SpeedLog {
     }
 
     /**
+     * T-278: one line for [point] with the time since the app process started (steps of the start-up, e.g. when the stored
+     * covers or the first big picture were there). No line when the start time is unknown.
+     */
+    fun sinceStart(point: String, what: String, count: Int = -1, unit: String = "titles") {
+        val start = runCatching { Process.getStartElapsedRealtime() }.getOrDefault(0L)
+        if (start > 0L) Diag.note(SpeedLogic.line(point, "$what (since app start)", now() - start, count, unit))
+    }
+
+    /**
      * S1: once per app process, the first frame after the first titles were handed to the screens, counted from the start
      * of the process. If Android started the process earlier for background work, the time includes that wait.
      */

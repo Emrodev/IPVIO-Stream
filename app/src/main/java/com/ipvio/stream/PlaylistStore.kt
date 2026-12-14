@@ -71,7 +71,19 @@ object PlaylistStore {
         filteredAdult = Parental.hideAdult
         filtered = shown ?: shownOf(l); filteredFor = l; filteredVer = filterVer()
         rawChannels = l
+        if (l.isNotEmpty()) homeSnap = null   // T-277: the full list replaces the home snapshot
     }
+
+    /**
+     * T-277: the home snapshot read at the start ([HomeSnapshotLogic]): the entries the home page showed last time, for the home
+     * page only until the full list is there. Never part of [channels].
+     */
+    var homeSnap by mutableStateOf<List<Item>?>(null)
+        private set
+    /** T-277: the start-up load returned: the snapshot is no longer used (frees its entries also when the load failed). */
+    fun dropHomeSnap() { homeSnap = null }
+    /** T-277: signature of the snapshot on disk (written again only when the entries change). */
+    @Volatile private var homeSig = 0L
 
     /** State of the filters (parental control, "hide broken titles"): when it changes, the shown list is rebuilt. */
     private fun filterVer(): Int = Parental.version * 10_000 + (if (DeadLinks.hide) DeadLinks.version else 0) + IgnoredGroups.version * 1_000_000
@@ -942,6 +954,17 @@ object PlaylistStore {
     private fun partFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".part")
     private fun infoFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".info")
     private fun tmp(f: File) = File(f.path + ".tmp")
+    /** T-277: home snapshot of the playlist in the active profile. */
+    private fun homeFile(c: Context, url: String) = File(c.filesDir, HomeSnapshotLogic.fileName(key(url), Profiles.active))
+
+    /** T-277: the home snapshot files of a playlist in every profile (and what a stopped write left). */
+    private fun homeFiles(c: Context, url: String): List<File> =
+        c.filesDir.listFiles { _, n -> HomeSnapshotLogic.isFileOf(n, key(url)) }?.toList().orEmpty()
+
+    /** T-277: deletes the home snapshot files of a deleted profile (all playlists). */
+    fun deleteProfileHomeFiles(c: Context, profile: Int) {
+        c.filesDir.listFiles { _, n -> HomeSnapshotLogic.isProfileFile(n, profile) }?.forEach { runCatching { it.delete() } }
+    }
 
     private fun deleteFiles(c: Context, url: String) {
         bumpGen(url)
@@ -954,7 +977,63 @@ object PlaylistStore {
         // T-108 (F52): also what a load stopped by the system left: the temporary episode storage and the key writer's parts
         val left = CatalogDb.filesOf(EpisodeSpillDb.file(c, key(url))) + CatalogDb.filesOf(CatalogDb.tmpFile(c, key(url))) +
             SearchKeysLogic.Writer.partsOf(tmp(Catalog.keysFile(c, key(url))))
-        (main + main.map { tmp(it) } + left).forEach { runCatching { it.delete() } }
+        (main + main.map { tmp(it) } + left + homeFiles(c, url)).forEach { runCatching { it.delete() } }
+        homeSnap = null; homeSig = 0L   // T-277
+    }
+
+    /**
+     * T-277: writes the home snapshot of the shown playlist: [picked] = the entries of the home page (rows, big picture,
+     * personal rows), stored in the order of [all] (the shown list). Background thread. Skipped when the list changed meanwhile
+     * or the entries are the same as on disk. [profile] is the profile whose home page [picked] comes from: a profile switch
+     * restarts the app, and the old process can still reach this write after the new profile was made active. Its rows must
+     * never land in the new profile's file, so the write is skipped when the active profile changed.
+     */
+    fun writeHomeSnapshot(c: Context, all: List<Item>, picked: List<Item>, profile: Int) {
+        val u = primaryUrl ?: return
+        if (all.isEmpty() || all !== channels || profile != Profiles.active) return
+        try {
+            val list = HomeSnapshotLogic.subset(all, picked, { it.id })
+            val s = HomeSnapshotLogic.sig(list.map { it.id })
+            if (s == homeSig || list.isEmpty()) return
+            val t0 = SpeedLog.now()
+            val f = File(c.filesDir, HomeSnapshotLogic.fileName(key(u), profile))
+            val t = tmp(f)
+            BufferedOutputStream(FileOutputStream(t), 1 shl 16).use { PlaylistCacheIO.write(it, u, list, emptyList(), catOrder, hidden = shownHidden) }
+            if (profile != Profiles.active) { t.delete(); return }
+            f.delete()
+            t.renameTo(f)
+            homeSig = s
+            SpeedLog.since("S7", "home snapshot written", t0, list.size)
+        } catch (e: Exception) {
+            Diag.note("Home snapshot not written: " + e.javaClass.simpleName)
+        }
+    }
+
+    /**
+     * T-277: reads the home snapshot of the saved playlist (list-preread thread, before the stored list). Only for one playlist
+     * shown on its own without a sublist, and only when it was written with the same language choice and content mode (both
+     * are in the file's header). Parental control is applied again here. A damaged file is deleted.
+     */
+    private fun readHomeSnapshot(c: Context, u: String, hidden: Set<String>) {
+        val f = homeFile(c, u)
+        try {
+            if (!f.exists() || extraUrls(c).isNotEmpty() || SublistStore.active(c, key(u)) != null) return
+            val t0 = SpeedLog.now()
+            val r = BufferedInputStream(FileInputStream(f), 1 shl 16).use { PlaylistCacheIO.read(it, u, hidden) } ?: return
+            if (r.hidden != hidden) return
+            // Parental control only: its state exists before this thread starts. The other filters (broken links, ignored
+            // categories) keep Compose state that the first composition creates; creating it on this thread while the first
+            // frame is composed ends the app ("state created after the snapshot was taken", seen on a TV). The snapshot is
+            // written from the filtered list, and the full list applies every filter a moment later.
+            val items = if (Parental.hideAdult) Parental.filter(r.items) else r.items
+            homeSig = HomeSnapshotLogic.sig(r.items.map { it.id })
+            if (items.isEmpty() || rawChannels.isNotEmpty()) return
+            homeSnap = items
+            if (rawChannels.isNotEmpty()) homeSnap = null   // the full list came in meanwhile
+            SpeedLog.since("S7", "home snapshot read", t0, items.size)
+        } catch (e: Throwable) {
+            runCatching { f.delete() }
+        }
     }
 
     private fun writeCache(
@@ -1030,6 +1109,7 @@ object PlaylistStore {
             val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden)
             val head = readHeader(c, u) ?: return
             if (head.hidden != hidden || head.counts.isEmpty()) return
+            readHomeSnapshot(c, u, hidden)   // T-277: before the stored list (small, read in a few ms)
             val f = cacheFile(c, u)
             val task = java.util.concurrent.FutureTask<PlaylistCacheIO.Cached?> { readCache(c, u, hidden) }
             pre = Pre(u, hidden, stampOf(f), task)
