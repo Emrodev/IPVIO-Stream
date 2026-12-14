@@ -16,11 +16,18 @@ never changed.
 
 ## 2. Analysis: what exists (checked in the code, 14 Dec 2026)
 
+Re-checked on 14 Dec 2026 against `claude/vesper-refactor` at `a0ef9fa2` (not merged into `dev` yet): that branch does not
+change `Meta.kt`, `Classifier` (`Store.kt`), `ClassifierLogic.kt`, `BrowseDb*`, `MenuLogic.kt`, `Sidebar.kt`, search,
+`DetailScreen.kt`, `SettingsHub.kt` or `Backup.kt`. It changes `CatalogDb.kt` (`CatalogSwitch.everyPlaylist`),
+`CatalogModeLogic.kt`, `PlaylistStore.kt` and `HomeScreen.kt` (home index, T-264). Task, register, test and ADR numbers
+checked over all remote branches: T-276, B-286, T106 and ADR 0009 are still free.
+
 | Topic | Finding | Consequence |
 |---|---|---|
 | TMDB integration | One client: `MetaRepo` in `Meta.kt` (search, `fillCountry` details call, `extended` for the detail page), gate `Semaphore(6)`, request counter. Key: `Config.TMDB_KEY`; release builds ship no key (`release.yml` has none), so "TMDB on" = the user's own key (`MetaRepo.enabled()`). | Reuse `MetaRepo`, no second service. Gate on `MetaRepo.enabled()`. |
 | Data already cached per title | `Meta.genreIds`, `Meta.lang` (original_language), `Meta.countries` (origin_country / production_countries), `Meta.tmdbId`, age ratings only on the detail page (`ageByCountry`). Stored in `filesDir/meta3/` and the slim index `_slim.idx`. | Genre 16 (Animation), 10762 (Kids, TV), 10751 (Family), language and country are on the device for every matched title **without a single new request**. |
 | Missing signals | Keywords and production companies are not requested and not stored. | Need `append_to_response=keywords` on the details call (no extra request for new titles) and a one-time catch-up for titles already done (see 5.3). |
+| Pass and the database window | `Classifier.restart(ctx, all)` is fed the in-memory list (`MainActivity` `LaunchedOnList`). With the database default (ADR 0008) a list that fits memory is held whole (`WHOLE_FACTOR`), but a large list keeps only the window, and genres already use only the window there (ADR 0007, documented limit). | Smart categories would inherit this limit: titles outside the window would never be classified. Decision D10. |
 | Background pass | `Classifier` in `Store.kt` ("genre detection", T-093, T-233): batches, pause while playing (`AppNav.playing`), `Calm.await`, `CalmLogic` pauses, heap guard (`Mem.heapTight`), limit 60,000 titles, restart on list change, state in `ClassifierLogic` (NEW / NOT_FOUND / NO_COUNTRY / DONE), only new titles are queried. | Smart categories ride on this pass: no own scan at start, no own scheduler. WorkManager is **not** needed (the Classifier does not use it either). |
 | Existing "Anime" genre | `Genres.categoriesOf`: Animation genre + Japanese language = genre chip "Anime", else "Animation". Used in Browse genre filter, Home rows, phone remote (`RemoteBrowse.kt`). | Keep unchanged in phase 1 (protected behaviour). Aligning it with the new score is a separate decision (D6). |
 | Database | No Room. Plain `SQLiteOpenHelper` (`CatalogDb.kt`, `Catalog.kt`, `BrowseDb`, ADR 0007 "playlist titles in SQLite"). | Store classification in its own SQLite file with `SQLiteOpenHelper`. Room would be a new dependency plus a KSP Gradle plugin (section 6); recommended: no Room (D1). |
@@ -188,6 +195,7 @@ Each subtask: own branch from `dev`, own PR, behaviour register entry, TESTING e
 | D6 | Keep the existing genre chip "Anime" (Japanese + Animation) as it is? | Keep in phase 1; align later in its own task. |
 | D7 | Is an anime also "Animation"? | No (as in the wish table). |
 | D8 | Refresh age for keywords/studios | 90 days, only for candidates. |
+| D10 | Large playlists (window only in memory): classify only the window (as genres today), or let the smart pass read the movie and series keys (`kind`, `merge_key`) from the playlist database in pages? | **Read from the database in pages** for the cache-only step (no requests, cheap); TMDB matching of titles that have no TMDB data yet stays limited to the window, as today. Otherwise large lists get incomplete categories. |
 | D9 | Kids rule for movies (Family + Animation, or age rating) | Family + Animation; age rating only when already cached (no extra request). |
 
 ## 9. Acceptance criteria (from the wish, mapped)
@@ -207,6 +215,7 @@ Each subtask: own branch from `dev`, own PR, behaviour register entry, TESTING e
 
 ## 10. Risks
 
+- Large playlists: without D10 the categories only contain titles of the memory window.
 - TMDB keyword and company ids are **unverified** here (no network to TMDB from this session); lists must be checked
   once with a real key before T-276c.
 - Wrong matches of the existing Classifier (wrong TMDB title) also give wrong categories; the override and "Exclude"

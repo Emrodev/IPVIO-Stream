@@ -1,3 +1,9 @@
+## UPDATE 2026-12-14 (2) - T-276 plan re-checked against claude/vesper-refactor a0ef9fa2
+
+- Vesper does not touch the files the plan changes (Meta, Classifier, BrowseDb, menu, search, detail, settings, backup); the plan fits. Vesper is not merged into `dev` yet.
+- New decision D10 in the plan: on large playlists the genre pass sees only the memory window; recommended: the smart pass reads movie and series keys from the playlist database in pages.
+- Numbers still free: T-277, B-286, TESTING T106, ADR 0009.
+
 ## UPDATE 2026-12-14 - T-276 smart categories (Anime, Kids, Animation): plan only (branch claude/serene-lamport-jxs5wk)
 
 - Done: analysis and plan `docs/tasks/T-276-smart-categories-PLAN.md` (subtasks T-276a to T-276i, decisions D1 to D9). No code changed.
