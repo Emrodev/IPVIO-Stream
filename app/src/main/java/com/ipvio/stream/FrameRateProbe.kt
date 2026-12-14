@@ -35,6 +35,9 @@ class FrameRateProbe private constructor(private val view: () -> PlayerView?) : 
     /** Set on the main thread (player events), read and cleared on the playback thread. */
     @Volatile private var resetRequested = true
 
+    /** R-20: playback speed, set on the main thread, read on the playback thread. */
+    @Volatile private var speed = 1f
+
     /** Rate this probe last set on the surface; main thread only. */
     private var applied = 0f
 
@@ -46,8 +49,8 @@ class FrameRateProbe private constructor(private val view: () -> PlayerView?) : 
             resetRequested = false
             lastFormat = format
             state.reset()
-            // A format that reports its rate is left to Media3 (it sets the same rate itself).
-            skip = format.frameRate > 0f
+            // A format that reports its rate is left to Media3 (it sets the same rate itself); R-20: so is another playback speed.
+            skip = !FrameRateProbeLogic.probeAllowed(format.frameRate, speed)
         }
         if (skip || state.done) return
         if (!state.onFrame(presentationTimeUs)) return
@@ -65,6 +68,15 @@ class FrameRateProbe private constructor(private val view: () -> PlayerView?) : 
     override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) { resetRequested = true; streamRate = 0f }
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) { resetRequested = true; streamRate = 0f }
     override fun onPlaybackStateChanged(playbackState: Int) { if (playbackState == Player.STATE_IDLE) { resetRequested = true; streamRate = 0f } }
+
+    /** R-20: at another speed than 1x the probe stands down and takes back a rate it set; at 1x it measures again. */
+    override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
+        if (speed == playbackParameters.speed) return
+        speed = playbackParameters.speed
+        resetRequested = true
+        streamRate = 0f
+        if (speed != 1f) setOnSurface(0f)
+    }
 
     /** R-09: a frame was rendered for the first time on the current surface (also a new one): set the stream's rate again. */
     override fun onRenderedFirstFrame() {

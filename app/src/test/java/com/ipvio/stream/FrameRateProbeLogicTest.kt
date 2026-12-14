@@ -189,4 +189,13 @@ class FrameRateProbeLogicTest {
         assertFalse(FrameRateProbeLogic.reapply(25f, autoFps = false, sdk = 34))
         assertFalse(FrameRateProbeLogic.reapply(25f, autoFps = true, sdk = 29))
     }
+
+    @Test fun probeAllowed_onlyForUndeclaredRateAtNormalSpeed() {
+        assertTrue(FrameRateProbeLogic.probeAllowed(0f, 1f))
+        assertTrue(FrameRateProbeLogic.probeAllowed(-1f, 1f))
+        assertFalse(FrameRateProbeLogic.probeAllowed(25f, 1f))
+        assertFalse(FrameRateProbeLogic.probeAllowed(0f, 1.25f))
+        assertFalse(FrameRateProbeLogic.probeAllowed(0f, 2f))
+        assertFalse(FrameRateProbeLogic.probeAllowed(0f, 0.5f))
+    }
 }

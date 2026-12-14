@@ -235,6 +235,8 @@ Most important: R-01 (movies, episodes and catch-up start later after another st
 
 ### R-20 – improvement – The frame rate probe ignores the playback speed
 
+- **Status: fixed**
+
 - File: `app/src/main/java/com/ipvio/stream/FrameRateProbe.kt:47`, `:70-77`
 - What is wrong: the probe also runs for movies and episodes whose format declares no rate. Media3 asks for `frameRate * playbackSpeed`; the probe asks for the content rate at any speed (1.25x to 2x in the speed menu).
 - Fix (smallest): skip the probe when `player.playbackParameters.speed != 1f`, or multiply as Media3 does.

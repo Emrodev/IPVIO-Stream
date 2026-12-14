@@ -43,3 +43,7 @@ See `docs/BEHAVIOUR-REGISTER.md` B-275: a 25 fps live channel without a declared
 ## Review fix R-09 (review of 14 Dec 2026)
 
 - Fixed: `FrameRateProbe` keeps `streamRate` (cleared with every probe reset) and sets it again in `onRenderedFirstFrame` (`FrameRateProbeLogic.reapply`: a rate, the setting on, Android 11+). `FrameRateProbeLogicTest` 22/22. `FrameRateProbe.kt` compiled by CI only. Device step: B-275 step 8.
+
+## Review fix R-20 (review of 14 Dec 2026)
+
+- Fixed: `FrameRateProbeLogic.probeAllowed(declaredRate, speed)`; `FrameRateProbe` follows `onPlaybackParametersChanged` (reset, rate taken back at another speed). `FrameRateProbeLogicTest` 23/23. Device step: B-275 step 9.

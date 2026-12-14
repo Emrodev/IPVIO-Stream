@@ -16,6 +16,13 @@ object FrameRateProbeLogic {
      */
     fun reapply(streamRate: Float, autoFps: Boolean, sdk: Int): Boolean = streamRate > 0f && autoFps && sdk >= 30
 
+    /**
+     * R-20: whether the probe may measure a stream: its format declares no rate ([declaredRate] <= 0) and it plays at normal speed
+     * ([speed] == 1). Media3 asks the display for rate * speed; the probe knows only the content rate, so at another speed it
+     * would ask for a rate the pictures are not shown at.
+     */
+    fun probeAllowed(declaredRate: Float, speed: Float): Boolean = declaredRate <= 0f && speed == 1f
+
     /** Frames used for one estimate (15 gaps). At 50 fps this is 0.3 s of video. */
     const val FRAMES = 16
 
