@@ -442,6 +442,8 @@ private fun AppContent() {
     // T-263: a derived flag, so the root recomposes only when it flips (not on every list change)
     val traktReady by remember { derivedStateOf { PlaylistStore.channels.isNotEmpty() && !PlaylistStore.loading } }
     val hasChannels by remember { derivedStateOf { PlaylistStore.channels.isNotEmpty() } }
+    // T-290: the Search tab also opens while only the playlist database is readable (cold start, before the stored list is shown)
+    val searchOpen by remember { derivedStateOf { SearchStartLogic.openAllowed(PlaylistStore.channels.isNotEmpty(), PlaylistStore.dbKey != null) } }
     LaunchedEffect(traktReady) {
         if (traktReady) {
             kotlinx.coroutines.delay(StartupLogic.TRAKT_DELAY_MS); Calm.await(); runCatching { TraktSync.autoSync(ctx) }
@@ -762,14 +764,14 @@ private fun AppContent() {
             b != null -> "Browse"
             c != null -> "Categories"
             adding -> "Add playlist"
-            tab == 4 && hasChannels -> "Search"
+            tab == 4 && searchOpen -> "Search"
             tab == MenuLogic.DOWNLOADS -> "Downloads"
             else -> "Tab $tab"
         }
         ScreenTimer(shownName)
         // T-069b: the home screen is drawn first and stays composed, hidden and not laid out, under a detail or person page
         // opened from it, so Back shows it at once (rows, scroll positions, images). Every other screen replaces it as before.
-        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding, Boomer.enabled, tab == 4 && hasChannels, tab == MenuLogic.DOWNLOADS)
+        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding, Boomer.enabled, tab == 4 && searchOpen, tab == MenuLogic.DOWNLOADS)
         val pageOnTop = personTop != null || d != null
         // Checked when a page opens and again when Android reports low memory (then the hidden home screen is let go)
         val heapTight = remember(top, Mem.trimTick) { Mem.heapTight(HomeKeepLogic.HEAP_LIMIT) }
@@ -889,7 +891,7 @@ private fun AppContent() {
                     start(i, t.first, t.second, e.pos)
                 }
             ) }
-            tab == 4 && hasChannels -> Box(Modifier.fillMaxSize().screenEnter()) { SearchScreen(
+            tab == 4 && searchOpen -> Box(Modifier.fillMaxSize().screenEnter()) { SearchScreen(
                 tab = tab, state = states[4],
                 onOpen = open,
                 onBrowse = { browse = BrowseState(it) },

@@ -169,7 +169,13 @@ fun SearchScreen(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     // Private categories (T-028) are not searchable; they stay reachable through their own category
-    val all = PlaylistStore.channels.let { PrivateCats.visible(it) }
+    // T-290: the list without private categories is filtered in the background when it is not cached (before: on the main thread,
+    // a pass over the whole list on the first open); until then the list is empty and the database hits come first
+    val allRaw = PlaylistStore.channels
+    val all by produceState(PrivateCats.visiblePeek(allRaw) ?: emptyList(), allRaw, PrivateCats.version) {
+        val peek = PrivateCats.visiblePeek(allRaw)
+        value = peek ?: withContext(Dispatchers.Default) { PrivateCats.visible(allRaw) }
+    }
     val openedAt = remember { SpeedLog.now() }   // T-286: U4 counts from the moment the search was opened
     // Build the index in the background; searches also run in the background and only after a short typing pause
     // With very large playlists memory can run out while the index is built: then free the image cache and try once more,
@@ -243,17 +249,21 @@ fun SearchScreen(
     val none = Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())
     // A result always belongs to exactly one input: while still searching it says "Searching …" instead of "No hits"
     val found by produceState("" to none, q, index) {
-        val idx = index ?: return@produceState
+        val idx = index
+        // T-290: in the database mode movies and series do not wait for the in-memory index of the live channels
+        if (!SearchStartLogic.canSearch(idx != null, PlaylistStore.dbKey != null)) return@produceState
         if (q.length < 2) { value = q to none; return@produceState }
-        delay(250)
+        delay(SearchStartLogic.pauseMs(value.first, q, 250))
         // Also the de-duplication of movie versions runs here in the background (for short queries it can be tens of
         // thousands of hits, before it ran on the main thread while typing)
-        value = q to withContext(Dispatchers.Default) {
+        val res = withContext(Dispatchers.Default) {
             val t0 = SpeedLog.now()
             // T-099: and one hit per movie or series across languages (the app language first)
             // T-108e (E18): database mode: movies and series from the database's search keys (memory holds the window)
             val db = SearchDb.find(ctx, q)
-            idx.find(q).let { (m0, s0, l) ->
+            if (SearchStartLogic.waitsForIndex(idx != null, db != null)) return@withContext null
+            // Without the index (T-290) only the database hits show; the live channels follow when the index is ready
+            (idx?.find(q) ?: Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())).let { (m0, s0, l) ->
                 val m = db?.first ?: m0
                 val s = db?.second ?: s0
                 Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l)
@@ -261,6 +271,7 @@ fun SearchScreen(
                 .also { SpeedLog.since("S4", "search", t0, it.first.size + it.second.size + it.third.size, "hits") }   // T-108b, no search text
                 .also { if (it.first.isNotEmpty() || it.second.isNotEmpty() || it.third.isNotEmpty()) SpeedLog.milestone("U4", it.first.size + it.second.size + it.third.size, "hits", openedAt) }
         }
+        if (res != null) value = q to res
     }
     val searching = q.length >= 2 && found.first != q
     val (rm0, rs0, rl0) = if (q.length < 2 || searching) none else found.second

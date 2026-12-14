@@ -33,13 +33,36 @@ Different hits are a visible change. Programme hits (guide) may come later than 
 
 Task file, CHANGELOG, register, TESTING, WORK_STATE.
 
+## Analysis (14 Dec 2026, code at `54a9f83b`; the maintainer's go covers step 2)
+
+1. **S6 trace:** not available. The 5 s frame of the first open is **unverified** after T-281; no claim about it. What the code shows:
+   - `MainActivity`: `tab == 4 && hasChannels`: the Search tab is not shown at all until the stored list is shown (about 4 to 5 s after T-288, 16 s before). Over the home snapshot the tab was the skeleton.
+   - `SearchScreen` `found`: `val idx = index ?: return`: even the movie and series hits (database search keys, `SearchDb.find`, 41 to 65 ms on the host, T-108) waited for the in-memory index of the live channels (`SearchCache.build`: a pass over the list, then `SearchIndex`).
+2. **`PrivateCats.visible(PlaylistStore.channels)` in composition:** with private categories (or parental) active, a cache miss filters the whole in-memory list on the main thread (`PrivateLogic.visible`); it grows with the window (62,000 titles for a list above 60,000, about 220,000 for a list that holds everything).
+3. **Live channels in the database:** the search keys (`pl_<key>.keys`, `Catalog.search`) hold movies and series only (`SearchKeysLogic.Hits(movies, series)`); live channels are found only by the in-memory index. Matching live channels in the database would need another query path with the `SearchLogic` rules (a visible risk: different hits) or a keys-file change (protected, storage format). **Not done**; the live channel hits keep the index.
+4. **Chosen change (smallest):** (a) the Search tab opens when the database is readable (`SearchStartLogic.openAllowed`); (b) movie and series hits do not wait for the index (`canSearch`, `waitsForIndex`, `pauseMs`); the live hits follow when the index is there, without a new pause; (c) the list without private categories is made in the background (`PrivateCats.visiblePeek` for the first frame). `Catalog.search`, `SearchLogic`, `SearchKeysLogic`, `SearchDb` are unchanged; the final hits are the same.
+
+## Changes (step 2)
+
+- New `SearchStartLogic.kt` (pure) and `SearchStartLogicTest` (5).
+- `SearchScreen`: `all` from `produceState`, `found` as above. `PrivateCats.visiblePeek`. `MainActivity`: `searchOpen` for the three places that tested `hasChannels` for tab 4.
+- Register B-301, TESTING T127, CHANGELOG.
+
+## Known limits (named, not hidden)
+
+- Not device tested; U4 is measured by the maintainer (`U4` line). The time of the first database query on the device is unmeasured.
+- Over the snapshot the live channel row, "Recently watched" and word suggestions need the list: they come a few seconds later. Programme hits (guide) need the list as before.
+- With private categories active and no cached list, the first frame has an empty list (index of an empty list is built once and replaced), then the filtered list.
+- Search while the list is not there and the database is not valid or in the memory mode: unchanged (the tab opens with the list).
+
 ## Test results
 
-Not started.
+- `SearchStartLogicTest` 5/5 (kotlinc 2.0.21, JUnit 4.13.2). Acceptance 1 (same hits and order): `idx.find`, `SearchDb.find` and the merge code are untouched; no new equality test. Acceptance 2: the one main-thread pass that grows with the list on the first open that the code shows (`PrivateCats.visible`) is moved to the background; other passes were already in `produceState` (T-281).
+- CI: see WORK_STATE.
 
 ## Status
 
-Planned. Depends on gate G1 and the S6 trace.
+Done in code, not device tested.
 
 ## Handoff (paste into a new session: Sonnet, effort medium)
 

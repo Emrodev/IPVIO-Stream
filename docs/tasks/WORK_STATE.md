@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (18) - T-290 Search usable right after the start (branch claude/vesper-refactor)
+
+- Done in code, not device tested: the Search tab opens as soon as the playlist database is readable (before: after the stored list), movie and series hits come from the database without waiting for the live index (live hits follow), the list without private categories is made in the background. Register B-301, TESTING T127. Also in this stretch: the T-289 follow-up (wait for `dbKey`). The S6 trace was not available, the cause of 10.5 s stays unverified. Live channels in the database search were not done (keys file holds movies and series only; a change would be a storage change). Details: `docs/tasks/T-290-search-from-db.md`.
+- Checks: `SearchStartLogicTest` 5/5 (kotlinc + JUnit); behaviour-check, protected-check, english-check, ui-check: see the report.
+- Open: device test of B-301; U4 measurement.
+- Next free: T-292, B-302, TESTING T128.
+
 ## UPDATE 2026-12-14 (17) - T-289 Live TV from the database over the home snapshot (branch claude/vesper-refactor)
 
 - Done in code, not device tested: on the Live TV tab over the home snapshot the channels are read once from the playlist database (`PlaylistStore.earlyLive` = `Catalog.live`, T-108d), grouped by the in-memory code and given to the unchanged `LiveTab`; no skeleton for that tab (`HomeSnapshotLogic.computing(..., liveEarly)`); the stored list replaces them with the same order. Fallback = the old skeleton when no database / tight heap. Register B-300, TESTING T126, Diagnostics line `U3a`. No change to `PlayerScreen.kt` or `LiveTab.kt`. Details and limits: `docs/tasks/T-289-live-tv-from-db.md`.
