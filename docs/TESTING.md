@@ -147,6 +147,7 @@ Automatic checks:
 | T117 | First big-picture titles picked from memory while the home rows are composed: order, limit, none without pictures, kept when the full list arrives (T-285f) | exists (`TrendingLogicTest`), 3 tests, 11/11 with Gradle |
 | T118 | Keys that end the start-up phase (D-pad, OK, Back count; volume, media, colour keys do not) and the cached rows' wait limit for the cover index (T-285g) | exists (`StartKeysLogicTest`, `HomeSnapshotLogicTest`) |
 | T119 | Start timing lines U1 to U4 and the slow-read line (T-286): `SpeedMilestoneTest` (5: text of the four lines, unknown point, negative time, slow-read rule, line text). Device steps: B-294 | JVM test run 5/5 with kotlinc 2.0.21; `SpeedLog`, `Catalog`, `CatCounts` wiring not run here |
+| T120 | Home clicks over the snapshot (T-287): `HomeSnapshotLogicTest` (7 new: route of a click with and without the full list and the database, lookup outcome, "Show all" only from the database, categories need the database). Device steps: B-295 | JVM test run 25/25 with kotlinc 2.0.21; `HomeScreen`, `PlaylistStore`, `DetailScreen` wiring not run here |
 
 Manual checks on a device or Fire TV, for each release:
 

@@ -32,13 +32,37 @@ A title resolved from the database can differ from the one the list would give (
 
 Task file, CHANGELOG, register, TESTING, WORK_STATE.
 
+## Findings (step 1, read in the code at `7dcee20b`)
+
+- `PlaylistStore.dbKey` is set only in `rebuild()`, i.e. after the stored list is shown, so before this task `catalog()`, `DbMatch.byId`, `LazySeries.fromDb`, `LangVersions.loadDb` and `BrowseDb.open` all saw "no database" during the 16 s read. `Catalog.get(c, key)` itself was already usable: `fromLocal` opens the database for `dbValid` about 0.25 s after the start, and `Catalog.open` keeps it.
+- Fix: `PlaylistStore.enterEarlyDb` sets `dbKey` and `shownHidden` in `fromLocal` right after the valid-database check (`Start.STORED`, marker set, header language choice equal, one playlist, no sublist, no list shown yet). `show()` / `rebuild()` set the same values again; `fromLocal` (wrapper around `fromLocalRun`) takes them back with `leaveEarlyDb` when it does not return `Local.OK`. `dbVodTotal` stays null until `rebuild()`, so the snapshot rows are built exactly as before. Nothing is stored.
+- Other readers of `dbKey` over an empty window, read in the code: `syncRefs` / `adopt` need `primaryUrl` (null then) and return; `topUpLater` runs after the list is shown; `HomeScreen` `dbLists` already returns for `data.partial`; `BrowseDb.open` uses the database, `Playback.withLanguages` and the detail page read the database on a background thread; `SearchScreen` (lines 77/81) builds its live index over the empty list and builds it again when the list arrives (**unverified on the device**); `MainActivity` phone-remote "open category" can build a category placeholder from the database. Phone-remote readers (`RemoteBrowse`, `RemoteMore`) now also answer from the database in this phase (**unverified**).
+
+## Changes (14 Dec 2026)
+
+- `PlaylistStore.kt`: `fromLocal` wrapper, `fromLocalRun` (the old body), `enterEarlyDb`, `leaveEarlyDb`, flag `dbEarly` (reset in `rebuild` and `clear`). Diagnostics line "Start: database readable before the stored list …".
+- `HomeSnapshotLogic.kt`: `Route`, `route`, `Outcome`, `afterLookup`, `browseAllowed`, `categoriesAllowed` (pure).
+- `HomeScreen.kt`: the held click is resolved in the effect: with the database it is looked up by id (`snapshotTitle` = `DbMatch.byId` + private categories) on `BgWork.io` and opened with the same `onOpen` / `onPlayNow` / `onResume` as the full list; not found or no database: held as in T-285c. A click before the database check waits for `dbKey` (`snapshotFlow`) without recomposing. `snapBrowse` opens only database lists (`BrowseReq.db != null`) over the snapshot, `snapCats` needs the database; `catReqOf` builds no genre groups and no imported lists over the snapshot. Timing line `U2a` (click to resolved title).
+- `DetailScreen.kt`: the language versions of a series are read again when `dbKey` changes (a page opened before the key was set).
+- Not changed: `Catalog.kt`, `BrowseDb.kt`, `PlayerScreen.kt`, storage, files, keys, dependencies. "Continue watching" uses the entry of the card (`snapEntry`) as in T-285c; only the `Item` comes from the database.
+
 ## Test results
 
-Not started.
+- JVM: `HomeSnapshotLogicTest` 25/25 (7 new) with kotlinc 2.0.21 and JUnit 4.13.2 (with `StartupLogic.kt`, `DevicePerfLogic.kt`), not Gradle.
+- behaviour-check 857 markers, 0 missing (before adding B-295's markers: run again after). protected-check: no change. english-check: no new German term in the added lines (the listed findings are existing). ui-check: 0 over baseline.
+- CI `build.yml`: see below.
+- Not run: device tests, Gradle locally. Register B-295 lists the steps. Not device tested: everything of this task.
+
+## Risks left
+
+- The title read from the database can differ from the one the list would give (merge rules, T-243); versions and languages may differ until the list is there. Compare step 9 of B-295.
+- "Show all" over the snapshot falls back to the snapshot rows when `BrowseDb.open` returns null (a filter the database mode does not serve, a failing page): the page then shows only the snapshot titles until reopened. Same risk for the genre filters of the page, which are built from `req.items`.
+- The categories page over the snapshot has no genre groups and no imported lists until reopened after the whole list is there.
+- If the database became invalid after the check (file replaced), `Catalog.get` returns null and the click stays held.
 
 ## Status
 
-Planned. Depends on T-286 and gate G0. Needs the maintainer's go (behaviour during the first seconds changes).
+Implemented, not device tested; CI result below. Gate G0 skipped by the maintainer (they test at the end). Next task: T-288 (needs the maintainer's decision on the merge rules).
 
 ## Handoff (paste into a new session: Sonnet, effort medium)
 

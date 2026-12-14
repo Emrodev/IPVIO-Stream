@@ -92,4 +92,41 @@ object HomeSnapshotLogic {
     enum class Action { OPEN, PLAY, RESUME }
 
     class Pending(val action: Action, val id: String)
+
+    /** T-287: where a click on a snapshot row goes. */
+    enum class Route {
+        /** The full list is there: open as before. */
+        NOW,
+        /** Only the snapshot is there and the playlist database is readable: look the title up by id in the database. */
+        DATABASE,
+        /** Only the snapshot is there and no database: keep the click until the full list is there (T-285c). */
+        HOLD
+    }
+
+    /** T-287: the route of a click ([partial] = the rows on screen come from the snapshot, [dbReady] = the database can be read). */
+    fun route(partial: Boolean, dbReady: Boolean): Route = when {
+        !partial -> Route.NOW
+        dbReady -> Route.DATABASE
+        else -> Route.HOLD
+    }
+
+    /** T-287: what happens after the database lookup of a held click. */
+    enum class Outcome {
+        /** The title was found (parental control, private categories and language choice already applied): open it. */
+        OPEN,
+        /** Not found, not shown, or the lookup failed: the click stays held for the full list (or ends with nothing there). */
+        HOLD
+    }
+
+    fun afterLookup(found: Boolean): Outcome = if (found) Outcome.OPEN else Outcome.HOLD
+
+    /**
+     * T-287: "Show all" and the other lists open on a snapshot page only when their titles come from the database: the request
+     * names a database list ([pagedFromDb]) and the database is readable. A list built from the snapshot rows would show only
+     * those rows, so it stays closed until the full list is there.
+     */
+    fun browseAllowed(partial: Boolean, dbReady: Boolean, pagedFromDb: Boolean): Boolean = !partial || (dbReady && pagedFromDb)
+
+    /** T-287: the categories page lists the categories of the database; with only the snapshot it needs the database. */
+    fun categoriesAllowed(partial: Boolean, dbReady: Boolean): Boolean = !partial || dbReady
 }

@@ -2665,6 +2665,7 @@ object PlaylistStore {
         epgUrls = epg
         catOrder = MultiLogic.mergeOrder(listOf(primaryOrder) + ex.map { it.second.order })
         // T-108f: the database serves the screens only for one playlist shown on its own without a sublist (F7)
+        dbEarly = false   // T-287: the key below is the real one
         dbKey = if (ex.isEmpty() && sublistFilter?.enabled != true && dbMarker(c, u) != 0L) key(u) else null
         dbVodTotal = if (dbKey == null) null else typeCounts(c, u)?.let { it.movies + it.series }
         setItems(vis, shownOf(vis))
@@ -2784,6 +2785,37 @@ object PlaylistStore {
      * stored whole list, read in again ([allowGz]).
      */
     private suspend fun fromLocal(c: Context, u: String, allowGz: Boolean, ask: Boolean, noDbStart: Boolean = false): Local {
+        var ok = false
+        try {
+            return fromLocalRun(c, u, allowGz, ask, noDbStart).also { ok = it == Local.OK }
+        } finally {
+            if (!ok) leaveEarlyDb()   // T-287: the stored list did not come: the database key set at the start goes again
+        }
+    }
+
+    /**
+     * T-287: the database of the saved playlist is usable while the stored list is still being read (cold start, valid
+     * database, one playlist, no sublist): [dbKey] and the language choice are set before the list is shown, so the home page's
+     * clicks, "Show all" and the detail page read the database while only the home snapshot is on screen. [show] sets the same
+     * values again; [leaveEarlyDb] takes them back when no list comes. Nothing is stored.
+     */
+    @Volatile private var dbEarly = false
+
+    private fun enterEarlyDb(c: Context, u: String, hidden: Set<String>) {
+        if (dbKey != null || rawChannels.isNotEmpty() || extraUrls(c).isNotEmpty() || SublistStore.active(c, key(u)) != null) return
+        shownHidden = hidden
+        dbKey = key(u)
+        dbEarly = true
+        Diag.note("Start: database readable before the stored list (home clicks, Show all)")
+    }
+
+    private fun leaveEarlyDb() {
+        if (!dbEarly) return
+        dbEarly = false
+        if (rawChannels.isEmpty()) { dbKey = null; shownHidden = emptySet() }
+    }
+
+    private suspend fun fromLocalRun(c: Context, u: String, allowGz: Boolean, ask: Boolean, noDbStart: Boolean): Local {
         val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden)
         val head = readHeader(c, u)
         // T-241 (#217): the settings that decide this start, once per start; the reason follows when the cache is not used
@@ -2803,7 +2835,7 @@ object PlaylistStore {
             // T-272 (P2): the database is opened here (meta, categories) so a missing or damaged file is found before the window is shown
             if (marker != 0L) Diag.note("Start: database checked in ${android.os.SystemClock.elapsedRealtime() - tCheck} ms (" + (if (valid) "valid" else "not valid") + ")")
             when (CatalogModeLogic.start(head != null, marker != 0L, valid, gzOk, CatalogSwitch.forced)) {
-                CatalogModeLogic.Start.STORED -> {}
+                CatalogModeLogic.Start.STORED -> if (marker != 0L && valid && head != null && head.hidden == hidden) enterEarlyDb(c, u, hidden)   // T-287
                 CatalogModeLogic.Start.BUILD_FROM_STORED -> {
                     Diag.note("Database mode: database built from the stored list (no download)")
                     skipStored = true; useGz = true
@@ -3295,7 +3327,7 @@ object PlaylistStore {
         extras.clear(); multi = emptySet(); primaryItems = emptyList(); primaryUrl = null
         merged = MultiLogic.Merged(emptyList(), emptySet(), emptyMap()); sourceNames = emptyList()
         lists.clear(); persist(c); setItems(emptyList()); langCounts = emptyMap(); langBytes = emptyMap()
-        dbKey = null
+        dbEarly = false; dbKey = null
         dbVodTotal = null   // T-108: no genre limit of a playlist that is gone
     }
 }

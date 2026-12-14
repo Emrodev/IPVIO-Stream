@@ -118,4 +118,41 @@ class HomeSnapshotLogicTest {
         // the rows must never wait long for the stored covers (a weak device reads them in seconds)
         org.junit.Assert.assertTrue(HomeSnapshotLogic.INDEX_WAIT_MS in 1..500)
     }
+
+    // T-287: clicks, "Show all" and categories over the snapshot
+
+    @Test fun clickOpensAtOnceWhenTheFullListIsThere() {
+        assertEquals(HomeSnapshotLogic.Route.NOW, HomeSnapshotLogic.route(partial = false, dbReady = true))
+        assertEquals(HomeSnapshotLogic.Route.NOW, HomeSnapshotLogic.route(partial = false, dbReady = false))
+    }
+
+    @Test fun clickOverTheSnapshotReadsTheDatabaseWhenItIsThere() {
+        assertEquals(HomeSnapshotLogic.Route.DATABASE, HomeSnapshotLogic.route(partial = true, dbReady = true))
+    }
+
+    @Test fun clickOverTheSnapshotIsHeldWithoutDatabase() {
+        assertEquals(HomeSnapshotLogic.Route.HOLD, HomeSnapshotLogic.route(partial = true, dbReady = false))
+    }
+
+    @Test fun foundTitleOpensAndMissingTitleStaysHeld() {
+        assertEquals(HomeSnapshotLogic.Outcome.OPEN, HomeSnapshotLogic.afterLookup(found = true))
+        assertEquals(HomeSnapshotLogic.Outcome.HOLD, HomeSnapshotLogic.afterLookup(found = false))
+    }
+
+    @Test fun showAllOverTheSnapshotOnlyFromTheDatabase() {
+        assertTrue(HomeSnapshotLogic.browseAllowed(partial = true, dbReady = true, pagedFromDb = true))
+        assertFalse(HomeSnapshotLogic.browseAllowed(partial = true, dbReady = true, pagedFromDb = false))
+        assertFalse(HomeSnapshotLogic.browseAllowed(partial = true, dbReady = false, pagedFromDb = true))
+    }
+
+    @Test fun showAllWithTheFullListIsNeverBlocked() {
+        assertTrue(HomeSnapshotLogic.browseAllowed(partial = false, dbReady = false, pagedFromDb = false))
+        assertTrue(HomeSnapshotLogic.browseAllowed(partial = false, dbReady = true, pagedFromDb = true))
+    }
+
+    @Test fun categoriesOverTheSnapshotNeedTheDatabase() {
+        assertTrue(HomeSnapshotLogic.categoriesAllowed(partial = true, dbReady = true))
+        assertFalse(HomeSnapshotLogic.categoriesAllowed(partial = true, dbReady = false))
+        assertTrue(HomeSnapshotLogic.categoriesAllowed(partial = false, dbReady = false))
+    }
 }

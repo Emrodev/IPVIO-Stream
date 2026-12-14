@@ -208,13 +208,24 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     )
 }
 
+/**
+ * T-287: the title [id] of a home snapshot row read from the playlist database while the full list is not in memory yet:
+ * the shown language choice, parental control, broken-title and ignored-category filters ([DbMatch.byId]) and the private
+ * categories apply, series come with their episodes. Null when the title is not there or not shown. Background thread only.
+ */
+private fun snapshotTitle(id: String): Item? {
+    val i = DbMatch.byId(id) ?: return null
+    return PrivateCats.filter(listOf(i)).firstOrNull()
+}
+
 /** The categories page of movies (tab 1) or series (tab 2) from the computed home data. */
 private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
     val vodBase = if (tab == 1) data.movies else data.series
-    val g = if (data.genresOk) withContext(Dispatchers.Default) { ipvioGroups(vodBase) } else emptyMap()
+    // T-287: over the home snapshot (a part of the playlist) neither the genres nor the imported lists are built: they would show only those titles
+    val g = if (data.genresOk && !data.partial) withContext(Dispatchers.Default) { ipvioGroups(vodBase) } else emptyMap()
     // Own imported lists (Letterboxd, Trakt, MyAnimeList) come first, next to the genres
     val kind = if (tab == 1) Kind.MOVIE else Kind.SERIES
-    val imported = ImportedLists.groups(ctx, kind, data.byId)
+    val imported = if (data.partial) emptyMap() else ImportedLists.groups(ctx, kind, data.byId)
     val prov0 = if (tab == 1) data.movieP else data.seriesP
     // T-108e (E16): in the database mode every category of the playlist comes from the database (memory holds the window)
     val db = if (PlaylistStore.dbKey != null) withContext(BgWork.io) { runCatching { dbProvider(ctx, kind, prov0) }.getOrNull() } else null
@@ -459,17 +470,31 @@ fun HomeScreen(
     val snapOpen: (Item) -> Unit = { i -> if (data.partial) snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.OPEN, i.id) else onOpen(i) }
     val snapPlay: (Item) -> Unit = { i -> if (data.partial) snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.PLAY, i.id) else onPlayNow(i) }
     val snapResume: (Entry, Item) -> Unit = { e, i -> if (data.partial) { snapEntry = e; snapWait = HomeSnapshotLogic.Pending(HomeSnapshotLogic.Action.RESUME, i.id) } else onResume(e, i) }
-    val snapBrowse: (BrowseReq) -> Unit = { r -> if (!data.partial) onBrowse(r) }
-    val snapCats: (CatReq) -> Unit = { r -> if (!data.partial) onCategories(r) }
+    // T-287: with only the snapshot on screen, "Show all" (a database list) and the categories open when the playlist database can be read
+    val snapBrowse: (BrowseReq) -> Unit = { r -> if (HomeSnapshotLogic.browseAllowed(data.partial, PlaylistStore.dbKey != null, r.db != null)) onBrowse(r) }
+    val snapCats: (CatReq) -> Unit = { r -> if (HomeSnapshotLogic.categoriesAllowed(data.partial, PlaylistStore.dbKey != null)) onCategories(r) }
     LaunchedEffect(data, snapWait) {
         val p = snapWait ?: return@LaunchedEffect
-        if (data.partial) return@LaunchedEffect
+        val title: Item
+        if (data.partial) {
+            // T-287: only the snapshot is there: the title is looked up by id in the playlist database (parental control, private
+            // categories and the language choice applied); not found or no database: the click stays held for the full list (T-285c)
+            // A click before the database check of the start (about 0.25 s) waits for it here; the full list arriving first cancels this
+            if (PlaylistStore.dbKey == null) snapshotFlow { PlaylistStore.dbKey != null }.first { it }
+            if (HomeSnapshotLogic.route(true, PlaylistStore.dbKey != null) != HomeSnapshotLogic.Route.DATABASE) return@LaunchedEffect
+            val t0 = SpeedLog.now()
+            val hit = withContext(BgWork.io) { runCatching { snapshotTitle(p.id) }.getOrNull() }
+            if (HomeSnapshotLogic.afterLookup(hit != null) != HomeSnapshotLogic.Outcome.OPEN || hit == null) return@LaunchedEffect
+            SpeedLog.since("U2a", "home click resolved from the database", t0)
+            title = hit
+        } else {
+            title = byId[p.id] ?: run { snapWait = null; return@LaunchedEffect }
+        }
         snapWait = null
-        val i = byId[p.id] ?: return@LaunchedEffect
         when (p.action) {
-            HomeSnapshotLogic.Action.OPEN -> onOpen(i)
-            HomeSnapshotLogic.Action.PLAY -> onPlayNow(i)
-            HomeSnapshotLogic.Action.RESUME -> snapEntry?.takeIf { it.itemId == p.id }?.let { onResume(it, i) } ?: onOpen(i)
+            HomeSnapshotLogic.Action.OPEN -> onOpen(title)
+            HomeSnapshotLogic.Action.PLAY -> onPlayNow(title)
+            HomeSnapshotLogic.Action.RESUME -> snapEntry?.takeIf { it.itemId == p.id }?.let { onResume(it, title) } ?: onOpen(title)
         }
     }
     val cardW = AppSettings.cardW

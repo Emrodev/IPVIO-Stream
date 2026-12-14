@@ -217,7 +217,8 @@ private fun DetailScreenFull(
     val movieVars: List<Variant> = remember(movieAlts) { Sources.asVariants(movieAlts) }
     // T-099: a series in other languages is its own entry of the provider; the language choice opens that version
     // T-108e (E17): database mode: the versions are read from the database first (background), then the same lookup
-    val seriesLangs by produceState(remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, item) {
+    // T-287: also read again when the database becomes readable (a page opened over the home snapshot before the list was there)
+    val seriesLangs by produceState(remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, item, PlaylistStore.dbKey) {
         if (item.kind != Kind.SERIES || PlaylistStore.dbKey == null) return@produceState
         withContext(BgWork.io) { LangVersions.loadDb(ctx, item) }
         value = LangVersions.others(item)

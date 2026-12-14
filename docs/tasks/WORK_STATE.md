@@ -1,3 +1,10 @@
+## UPDATE 2026-12-14 (9) - T-287 Home clicks, "Show all" and categories from the database (branch claude/vesper-refactor)
+
+- Done in code, not device tested: the database is readable before the stored list is shown (`PlaylistStore.enterEarlyDb`, taken back by `leaveEarlyDb` when no list comes), a click on a snapshot row looks the title up by id in the database (parental control, language choice, private categories applied; held as before when not found), "Show all" on database lists and the categories page open over the snapshot, the detail page reads language versions when the database key arrives. Register B-295, TESTING T120, timing line `U2a`. Gate G0 skipped by the maintainer's decision. Details and risks: `docs/tasks/T-287-home-clicks-from-db.md`.
+- Checks that ran: `HomeSnapshotLogicTest` 25/25 (kotlinc + JUnit, not Gradle); behaviour-check, protected-check, english-check, ui-check. CI: see the task file. Not run: device tests.
+- Open: device test of B-295; U2 measurement by the maintainer; then T-288 (decision on the database merge rules, T-243).
+- Next free: T-291, B-296, TESTING T121.
+
 ## UPDATE 2026-12-14 (8) - T-286 timing lines U1 to U4, category counts after Home (branch claude/vesper-refactor)
 
 - Done in code, not device tested: Diagnostics lines U1 (first Home rows), U2 (detail page), U3 (Live TV channels), U4 (search hits), once per process; category counts start after Home's database lists (`CatCounts.homeDone`, upper wait 20 s; the categories page still starts them at once); line "Speed D1" for a slow screen read while a background read runs. Register B-294, TESTING T119. No second connection added: the queue question is unverified (reasons in `docs/tasks/T-286-start-timing-and-db-queue.md`).
