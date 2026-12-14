@@ -1,6 +1,6 @@
 # T-273: Xtream categories in parallel up to the account limit (T-271 package P5)
 
-- **Status:** planned
+- **Status:** implemented 2026-12-14, not device tested, CI see below
 - **Depends on:** T-272.
 
 ## Goal
@@ -14,5 +14,24 @@ Read `max_connections` from the `user_info` already fetched in `XtreamApi.verify
 - The runtime fallback to the memory path (`DbFailed`) and the rollback switch `CatalogSwitch.DB_MODE` stay.
 - Plan and facts: docs/tasks/T-271-playlist-database-plan.md, ADR docs/adr/0008-playlist-database-default.md (set to Accepted by T-272).
 
+## What was done (2026-12-14)
+
+- `XtreamWorkersLogic.kt` (new, pure Kotlin): `parseMaxConnections`, `workers` (1..3, 3 unknown), `retry` (at most 2 retries, not after entries arrived), `backoffMs`, `round`, `note` (Diagnostics text).
+- `XtreamApi.kt`: `verify` stores `maxConnections`; `write` derives the worker count, a fair `Semaphore(workers)` gates every list request (`stream`), the kind pool has `workers - 1` threads (none with one connection: movies and series follow the channels, through the existing "fetch on its own" path), per-category requests run in rounds with a buffer per helper category and ordered hand-over, `ask` retries a failed category twice. "A part that fails in parallel is asked again alone" is kept. One Diagnostics line per load; no address or login data.
+- Playback check: `refreshOthersDue` returns while `AppNav.playing`; a refresh of the main list has no such check, so it can run during playback. It then uses up to the account limit in connections (unchanged from today, now at most as many as allowed). A one-connection account can drop a playing stream on such a refresh. Noted in TECH-DEBT row 29; playback not changed.
+- Reference file `lib/services/playlist_session.dart` was not available in this session; the rule follows the task text (clamp 1..3, 3 unknown). Nothing was ported, no origin line needed.
+- No new key, no storage or backup change, no dependency.
+
 ## Test results
--
+
+- `XtreamWorkersLogicTest` 9/9: run with kotlinc 2.0.21 and JUnit 4.13.2 against the real `XtreamWorkersLogic.kt`. Not run with Gradle here.
+- `XtreamApi.kt`: not compiled here (no Android classpath), **unverified** until CI.
+- Checks: see the report below (behaviour, english, protected, ui scripts).
+- CI: see below.
+
+## Device test steps (maintainer)
+
+1. Refresh an Xtream playlist on an account with one connection, Settings > Diagnostics open: "Xtream: 1 parallel requests, max_connections 1, ..." and a complete list; note the load time.
+2. Same on an account with several connections: 3 (or the limit) parallel requests, complete list; compare the load time with step 1 and the old build.
+3. With a content choice (few categories per kind): all chosen titles present, same order as before.
+4. A provider without `max_connections`: "max_connections unknown", 3 requests.
