@@ -138,6 +138,7 @@ Automatic checks:
 | T108 | Sports filter off the UI thread (T-278): `SportBackgroundTest` (3: same sports channels as the Live TV sport row for 60,000 generated channels, one pass per list and reuse, `SigOnce` never pairs a new result with an old signature, also under a concurrent writer). `SportWatchLogicTest` unchanged (7). Run with kotlinc 2.0.21 and JUnit 4.13.2 (`Item` stubbed). Device steps: B-286 |
 | T109 | "Watch live" and game rows resolve in the background (T-279): no JVM test (`SportWatch` needs `Looper`, `Handler` and Compose state); compiled by CI. Device steps: B-286 |
 | T110 | Parental and list filters in the background (T-280): `ParentalInterimTest` (3: the interim table, switching parental control on never shows an adult title of 60,000 generated channels and ends with the same list as the former synchronous filter, switching it off keeps the filtered list until the full one is ready). Run with kotlinc 2.0.21 and JUnit 4.13.2 (`Item` stubbed). Device steps: B-286 |
+| T111 | Search index lock (T-281): `SearchCacheLockTest` (2: the look-up returns at once while a slow build over 60,000 generated channels runs; two builders build once and share the result). Tests the pattern `SearchCache` uses (`LastResults` plus a build lock); `SearchCache` itself needs Compose state. Run with kotlinc 2.0.21 and JUnit 4.13.2. Device steps: B-286 |
 
 Manual checks on a device or Fire TV, for each release:
 

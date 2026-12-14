@@ -64,30 +64,39 @@ private const val S_SORT_PLAYLIST = 8
 
 /** Index of the current list – is kept when leaving and coming back. */
 internal object SearchCache {
-    private var idx: SearchIndex? = null
+    // T-281 (ANR 09): the index, the live-only list and the word suggestions are built outside any lock (LastResults builds
+    // outside its lock and locks only the look-up and the store). Before, build() and suggest() held the same lock as get()
+    // for the whole build, so get() on the main thread (SearchScreen) waited for a build of the whole list in the background.
+    private val idx = LastResults<SearchIndex>(max = 1)
     // T-108: in the database mode movies and series are searched in the database (SearchDb); the in-memory index then
     // holds only the live channels (before: every title of the window, about 2 s and several MB for 110,000 titles)
-    private var src: List<Item>? = null
-    private var live: List<Item>? = null
+    private val live = LastResults<List<Item>>(max = 1)
+    private val sug = LastResults<WordSuggest>(max = 1)
 
-    private fun targetOf(all: List<Item>): List<Item> {
-        if (PlaylistStore.dbKey == null) return all
-        live?.let { if (src === all) return it }
-        return all.filter { it.kind == Kind.LIVE }.also { src = all; live = it }
+    private fun targetOf(all: List<Item>): List<Item> =
+        if (PlaylistStore.dbKey == null) all else live.get(all) { all.filter { it.kind == Kind.LIVE } }
+
+    /** The built index for [all], or null. Never builds and never waits for a build: safe on the main thread. */
+    fun get(all: List<Item>): SearchIndex? {
+        val t = if (PlaylistStore.dbKey == null) all else live.peek(all) ?: return null
+        return idx.peek(t)
     }
 
-    @Synchronized fun get(all: List<Item>): SearchIndex? {
-        val t = if (PlaylistStore.dbKey == null) all else (if (src === all) live else null) ?: return null
-        return idx?.takeIf { it.all === t }
+    /** Builds the index for [all] (background only); a finished index for the same list is returned as it is. */
+    fun build(all: List<Item>): SearchIndex {
+        val t = targetOf(all)
+        idx.peek(t)?.let { return it }
+        // One build at a time (start-up prewarm, the search screen, the phone remote): two indexes of a very large list at once
+        // could run out of memory. get() never takes this lock.
+        return synchronized(buildLock) { idx.get(t) { SearchIndex(t) } }
     }
 
-    @Synchronized fun build(all: List<Item>): SearchIndex { val t = targetOf(all); return idx?.takeIf { it.all === t } ?: SearchIndex(t).also { idx = it } }
+    private val buildLock = Any()
 
     /** T-108: releases the index and the word suggestions (before a database-mode reload, to make room). */
-    @Synchronized fun clear() { idx = null; sug = null; src = null; live = null }
+    fun clear() { idx.clear(); sug.clear(); live.clear() }
 
-    private var sug: Pair<List<Item>, WordSuggest>? = null
-    @Synchronized fun suggest(all: List<Item>): WordSuggest = sug?.takeIf { it.first === all }?.second ?: WordSuggest(all).also { sug = all to it }
+    fun suggest(all: List<Item>): WordSuggest = sug.peek(all) ?: synchronized(buildLock) { sug.get(all) { WordSuggest(all) } }
 }
 
 /**
