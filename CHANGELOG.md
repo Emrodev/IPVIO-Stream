@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal (T-297, B-306): experiment for the Home billboard on its own layer behind the window, switched on only by the measurement bit 16 in debug and bench builds. Off by default; nothing changes for users.
 - Home billboard (T-296, B-305): fills that nothing shows are no longer painted on every frame: the window background after the first frames, the app background while the billboard picture covers the whole screen, the background behind that picture, and the colour gradient behind a loaded card picture. Nothing changes on screen.
 - Home billboard (T-295, B-304): the cross-fade between two titles' pictures and the fade of the whole billboard are drawn in one step without a buffer the size of the screen. Same length and curve; the fade no longer dips towards the background in the middle.
 - Home billboard (T-294, B-303): the background of the big preview (picture, theme background, reading shade, fade from the bottom) is made once per title in the background and drawn as one picture, at most 1280 x 720 and scaled up, instead of several full-screen layers on every frame. The Search page uses the same way. Looks the same; screenshots before and after at 1080p and 4K are asked for. A switch for measurements (debug and bench builds) brings the old way back.

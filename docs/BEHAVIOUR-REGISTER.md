@@ -2654,3 +2654,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `private fun Modifier.cardUnderlay(` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
 - Test steps (Fire TV, **not device tested**): 1. Force-stop and start: no flash of another colour, no black bars; Home shows its rows. 2. Home with the big preview: move over several titles; the billboard picture covers the whole screen, no gap at the edges (also with Settings > screen margin set, if present). 3. Move up to the slideshow and down again: the billboard fades out and in without a black frame. 4. A title with a trailer: the video shows through the hole, rows and text on top; when the trailer ends the picture returns. 5. Open Movies, Series, Live TV, Settings, Search, the player and go back: backgrounds as before. 6. Poster rows: a poster that loads late shows the gradient first, then the poster. 7. `--ei bb_mask 8` in a debug or bench build: the same look (the fills are painted again).
 - Status: **not device tested**. JVM tests in `BillboardBakeLogicTest` (rule of the root cover).
+
+### B-306 Home billboard on its own layer, experiment behind the measurement bit 16 (T-297)
+
+- Expected: only in a debug or bench build started with `--ei bb_mask 16` (or with 16 added to another mask): the billboard picture is shown by a layer behind the app window and looks the same as without the bit; a title change is a cut (no cross-fade). Without the bit nothing changes and no extra view exists. If the layer is not ready, the picture is drawn as before (no hole).
+- Marker: `fun layerShowing(` in `app/src/main/java/com/ipvio/stream/BillboardBakeLogic.kt`
+- Marker: `BillboardSurface.sync(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (Fire TV, **not device tested**, bench or debug build): 1. `--ei bb_mask 16`: Home, move over titles: the picture follows after the rest, no black or empty billboard. 2. Rest on a title with a trailer: the video shows, afterwards the picture. 3. Open a title (detail page) and go back; start a channel and go back; press Home and return to the app: the billboard is there. 4. Live channel card: box with the preview. 5. Diagnostics: `Billboard mask: 16 (own layer on)`. 6. Perfetto: sections `bb.surface` only on a title change.
+- Status: **not device tested**; experimental.

@@ -87,4 +87,16 @@ object BillboardBakeLogic {
     ): Boolean =
         fade >= 0.999f && !hole && hasPicture && (!fading || cheap) &&
             bl <= rl + 0.5f && bt <= rt + 0.5f && br >= rr - 0.5f && bb >= rb - 0.5f && rr > rl && rb > rt
+
+    /**
+     * T-297 (bit OWN_LAYER): true when the picture is on the own layer behind the window and the app draws no picture and no background there:
+     * the layer was asked for, it shows exactly the picture of the shown title, no fade between two pictures runs, the billboard is fully
+     * faded in, and the billboard covers the whole window (so the root fill, which is skipped for a full cover, cannot hide the layer).
+     */
+    fun layerShowing(own: Boolean, layerHoldsPicture: Boolean, fading: Boolean, fade: Float, coversWindow: Boolean): Boolean =
+        own && layerHoldsPicture && !fading && fade >= 0.999f && coversWindow
+
+    /** T-297: the billboard bounds (b...) contain the whole window of [winW] x [winH] pixels, half a pixel of tolerance. */
+    fun coversWindow(bl: Float, bt: Float, br: Float, bb: Float, winW: Int, winH: Int): Boolean =
+        winW > 0 && winH > 0 && bl <= 0.5f && bt <= 0.5f && br >= winW - 0.5f && bb >= winH - 0.5f
 }

@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
         BbSwitch.fromIntent(intent)
         BbSwitch.fromProperty(this, intent?.hasExtra(BillboardPerfLogic.EXTRA) == true)
         watchFirstFrames()   // T-296
-        BbSwitch.onChange = { applyWindowBackground() }   // a changed measurement mask takes effect at once
+        BbSwitch.onChange = { applyWindowBackground(); BillboardSurface.sync(this) }   // a changed measurement mask takes effect at once
         // Load settings early so colors and size are right in the very first frame.
         Profiles.init(this)
         SublistStore.clearActiveOnce(this)   // T-035: the sublist tab is gone; drop active filters once
@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
         if (!windowBgTaken) return
         val draw = BbSwitch.off(BillboardPerfLogic.DRAW_HIDDEN)
         window.setBackgroundDrawable(if (draw) windowBg else null)
+        BillboardSurface.sync(this)   // T-297: the own layer only with its bit
     }
 
     private fun watchFirstFrames() {
@@ -247,6 +248,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         ScreenAwake.detach(this)
         BbSwitch.onChange = null   // T-296
+        BillboardSurface.detach(this)   // T-297
         super.onDestroy()
     }
 

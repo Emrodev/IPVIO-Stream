@@ -160,6 +160,7 @@ Automatic checks:
 | T130 | Baked billboard picture (T-294): `BillboardBakeLogicTest` (13: bake size for 1080p, 4K, small and tiny sources and small windows, aspect ratio kept, crop equal to `ContentScale.Crop` for TopEnd and Center, crop inside the picture, cache key per pixel-changing input, gradient stops equal to those before T-294). Device steps: B-303 | JVM test run 13/13 with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); CI see task file; not device tested |
 | T131 | Billboard fades (T-295): `BillboardBakeLogicTest` (3 new: live shade share with and without a hole, fade-in of the live shades while a baked picture fades out, when alpha goes into the draw). Device steps: B-304 | JVM test run 16/16 (13 of T130 + 3) with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); CI see task file; not device tested |
 | T132 | Covered backgrounds (T-296): `BillboardBakeLogicTest` (2 new: the root fill is skipped only for a fully faded-in opaque full cover, kept for a hole, a fade, a missing picture, an inset or an empty root, half a pixel of tolerance). Device steps: B-305 | JVM test run 18/18 (16 + 2) with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); CI see task file; not device tested |
+| T133 | Own layer (T-297): `BillboardBakeLogicTest` (2 new: the layer shows only with picture, no fade, full fade-in and full-window cover; window cover rule). Device steps: B-306 | JVM test run 20/20 with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); CI see task file; not device tested |
 
 Manual checks on a device or Fire TV, for each release:
 

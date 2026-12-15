@@ -139,4 +139,20 @@ class BillboardBakeLogicTest {
         assertTrue(cover(b = listOf(0.4f, 0f, 1919.6f, 1080f)))   // half a pixel of tolerance
         assertFalse(cover(r = listOf(0f, 0f, 0f, 0f)))            // an empty root is never "covered"
     }
+
+    @Test fun ownLayerShowsOnlyWhenEverythingIsInPlace() {
+        assertTrue(BillboardBakeLogic.layerShowing(own = true, layerHoldsPicture = true, fading = false, fade = 1f, coversWindow = true))
+        assertFalse(BillboardBakeLogic.layerShowing(own = false, layerHoldsPicture = true, fading = false, fade = 1f, coversWindow = true))
+        assertFalse(BillboardBakeLogic.layerShowing(own = true, layerHoldsPicture = false, fading = false, fade = 1f, coversWindow = true))
+        assertFalse(BillboardBakeLogic.layerShowing(own = true, layerHoldsPicture = true, fading = true, fade = 1f, coversWindow = true))
+        assertFalse(BillboardBakeLogic.layerShowing(own = true, layerHoldsPicture = true, fading = false, fade = 0.9f, coversWindow = true))
+        assertFalse(BillboardBakeLogic.layerShowing(own = true, layerHoldsPicture = true, fading = false, fade = 1f, coversWindow = false))
+    }
+
+    @Test fun billboardMustCoverTheWholeWindowForTheOwnLayer() {
+        assertTrue(BillboardBakeLogic.coversWindow(0f, 0f, 1920f, 1080f, 1920, 1080))
+        assertFalse(BillboardBakeLogic.coversWindow(0f, 0f, 1900f, 1080f, 1920, 1080))
+        assertFalse(BillboardBakeLogic.coversWindow(30f, 0f, 1920f, 1080f, 1920, 1080))
+        assertFalse(BillboardBakeLogic.coversWindow(0f, 0f, 100f, 100f, 0, 0))
+    }
 }

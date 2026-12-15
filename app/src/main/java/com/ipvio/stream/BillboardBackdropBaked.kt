@@ -52,10 +52,12 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     var win by remember { mutableStateOf(IntSize.Zero) }
     val deck = remember { BakedDeck() }
     val shades = remember(bgArgb, cinema, readShade, dim) { BillboardShades(bg, cinema, readShade, dim) }
-    val fadeMs = BillboardSettleLogic.fadeMs(Look.motion, 600)
+    val fadeMs = if (BbSwitch.off(BillboardPerfLogic.OWN_LAYER)) 0 else BillboardSettleLogic.fadeMs(Look.motion, 600)
     // T-295: the cross-fade between two pictures and the fade of the whole billboard without an intermediate buffer
     // (the bit NO_CHEAP_FADE of the measurement mask brings back the layers of the old way)
     val cheap = !BbSwitch.off(BillboardPerfLogic.NO_CHEAP_FADE)
+    // T-297: own layer behind the window (bit OWN_LAYER, off by default); with it a title change is a cut
+    val own = BbSwitch.off(BillboardPerfLogic.OWN_LAYER)
 
     // The picture of the shown title: waits until the metadata is known (else the poster would be baked first, then the backdrop)
     val picItem = item?.takeIf { it.kind != Kind.LIVE }
@@ -81,6 +83,9 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     }
     // T-296: tells the root background when this picture paints the whole root opaque (the root then skips its fill, bit DRAW_HIDDEN draws it again)
     val bounds = remember { arrayOfNulls<Rect>(1) }
+    val rootView = androidx.compose.ui.platform.LocalView.current.rootView
+    val picNow = deck.cur
+    LaunchedEffect(picNow, own) { if (own) BillboardSurface.show(picNow) }
     val fadeNow = rememberUpdatedState(fade)
     val cheapNow = rememberUpdatedState(cheap)
     DisposableEffect(deck) {
@@ -100,7 +105,14 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
         modifier.then(fadeMod).then(if (BbSwitch.off(BillboardPerfLogic.DRAW_HIDDEN)) Modifier.holeBackground(bg) else Modifier)
             .onGloballyPositioned { bounds[0] = Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
             .onSizeChanged { win = it }.drawWithContent {
-            bbTrace("bb.draw") { drawBackdrop(deck, holeNow.value, cheap, shades, calmFade) }
+            bbTrace("bb.draw") {
+                val b = bounds[0]
+                val layer = own && b != null && BillboardBakeLogic.layerShowing(
+                    own, deck.cur != null && BillboardSurface.shown === deck.cur, deck.prev != null, fadeNow.value?.invoke() ?: 1f,
+                    BillboardBakeLogic.coversWindow(b.left, b.top, b.right, b.bottom, rootView.width, rootView.height)
+                )
+                drawBackdrop(deck, holeNow.value, cheap, layer, shades, calmFade)
+            }
         }
     ) {
         // Old way (cheap fade off): two layers with alpha, the cost of the old Crossfade
@@ -126,14 +138,16 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
 }
 
 /** The draw step of [BakedBackdrop]: the baked picture alone, or the live pieces (see there). */
-private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap: Boolean, shades: BillboardShades, calmFade: () -> Float) {
+private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap: Boolean, layer: Boolean, shades: BillboardShades, calmFade: () -> Float) {
     val pic = deck.cur
     val prev = deck.prev
     val fading = prev != null
     if (!hole && pic != null && (!fading || cheap)) {
         // T-295: the old picture opaque, the new one over it with the paint alpha of the fade; no layer, one pass
-        if (prev != null) drawBaked(prev, 1f)
-        drawBaked(pic, if (prev != null) deck.t.value else 1f)
+        if (!layer) {   // T-297: with the own layer showing the picture, nothing is drawn here (the place stays free)
+            if (prev != null) drawBaked(prev, 1f)
+            drawBaked(pic, if (prev != null) deck.t.value else 1f)
+        }
         drawContent()
         return
     }
