@@ -78,6 +78,7 @@ object Mem {
         runCatching { MetaRepo.trim() }
         runCatching { Epg.trim(); EpgFull.trim(); CreditsRepo.trim() }
         runCatching { ScreenCaches.clear() }
+        BillboardBake.clear()   // T-294: the baked billboard pictures (made again on the next title)
     }
 }
 

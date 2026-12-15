@@ -1,0 +1,58 @@
+package com.ipvio.stream
+
+/**
+ * T-294: rules for the baked billboard picture (picture, theme background, reading shade, fade from the bottom and darkening in
+ * one opaque bitmap). Pure logic, no Android imports, covered by JVM tests.
+ */
+object BillboardBakeLogic {
+    /** Largest baked size (the window is never baked bigger; the draw scales it up). */
+    const val MAX_W = 1280
+    const val MAX_H = 720
+
+    /** Smallest baked width for a large window: a small source picture must not make the gradients coarse. */
+    const val MIN_W = 640
+
+    /** Entries of the LRU cache (about 3.7 MB each at the largest size). */
+    const val CACHE_SIZE = 4
+
+    /** Size of the baked bitmap. */
+    data class Size(val w: Int, val h: Int)
+
+    /**
+     * Baked size for a window of [windowW] x [windowH]: the window size scaled down to at most [MAX_W] x [MAX_H], and not
+     * wider than the source picture [srcW] (0 = unknown) as long as that stays above [MIN_W]: more pixels than the source has
+     * add nothing to the picture. The aspect ratio of the window is kept.
+     */
+    fun bakeSize(windowW: Int, windowH: Int, srcW: Int): Size {
+        if (windowW <= 0 || windowH <= 0) return Size(2, 2)
+        val cap = minOf(1f, MAX_W.toFloat() / windowW, MAX_H.toFloat() / windowH)
+        val floor = minOf(cap, MIN_W.toFloat() / windowW)
+        val bySrc = if (srcW > 0) srcW.toFloat() / windowW else cap
+        val s = bySrc.coerceIn(floor, cap)
+        return Size(maxOf(2, Math.round(windowW * s)), maxOf(2, Math.round(windowH * s)))
+    }
+
+    /** Part of the source picture that stays visible (source pixels). */
+    data class Crop(val left: Int, val top: Int, val w: Int, val h: Int)
+
+    /**
+     * Same cut as `ContentScale.Crop`: the picture is scaled until it covers [dstW] x [dstH], the overhang is cut at the side given by
+     * [alignX] and [alignY] (0 = start, 0.5 = centre, 1 = end). Home uses TopEnd (1, 0), the cinema view Center (0.5, 0.5).
+     */
+    fun cropRect(srcW: Int, srcH: Int, dstW: Int, dstH: Int, alignX: Float, alignY: Float): Crop {
+        if (srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) return Crop(0, 0, maxOf(srcW, 1), maxOf(srcH, 1))
+        val scale = maxOf(dstW.toFloat() / srcW, dstH.toFloat() / srcH)
+        val vw = minOf(srcW.toFloat(), dstW / scale)
+        val vh = minOf(srcH.toFloat(), dstH / scale)
+        val left = ((srcW - vw) * alignX.coerceIn(0f, 1f)).toInt()
+        val top = ((srcH - vh) * alignY.coerceIn(0f, 1f)).toInt()
+        return Crop(left, top, minOf(srcW - left, Math.round(vw)).coerceAtLeast(1), minOf(srcH - top, Math.round(vh)).coerceAtLeast(1))
+    }
+
+    /**
+     * Key of a baked picture: everything that changes a pixel. The reading shade and darkening ([dim]) are part of the bitmap, so a
+     * title seen in Search ([dim] 0.5) and on Home do not share an entry; [bgArgb] is the theme background (a theme change bakes again).
+     */
+    fun cacheKey(url: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bgArgb: Int): String =
+        "$url|${windowW}x$windowH|${if (cinema) "c" else "k"}|${if (readShade) "s" else "-"}|${Math.round(dim * 1000)}|$bgArgb"
+}

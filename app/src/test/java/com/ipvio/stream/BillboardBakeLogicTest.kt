@@ -1,0 +1,97 @@
+package com.ipvio.stream
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BillboardBakeLogicTest {
+    @Test fun fullHdWindowIsBakedAtMostAtTheLargestSize() {
+        val s = BillboardBakeLogic.bakeSize(1920, 1080, 1280)
+        assertEquals(1280, s.w); assertEquals(720, s.h)
+        val k = BillboardBakeLogic.bakeSize(3840, 2160, 3000)
+        assertEquals(1280, k.w); assertEquals(720, k.h)
+    }
+
+    @Test fun smallSourceKeepsTheBakeNearTheSourceWidth() {
+        val s = BillboardBakeLogic.bakeSize(1920, 1080, 780)
+        assertEquals(780, s.w); assertEquals(439, s.h)
+    }
+
+    @Test fun tinySourceNeverGoesBelowTheMinimumWidth() {
+        val s = BillboardBakeLogic.bakeSize(1920, 1080, 342)
+        assertEquals(640, s.w); assertEquals(360, s.h)
+    }
+
+    @Test fun smallWindowIsNotBakedLargerThanItself() {
+        val s = BillboardBakeLogic.bakeSize(960, 540, 1280)
+        assertEquals(960, s.w); assertEquals(540, s.h)
+        val t = BillboardBakeLogic.bakeSize(400, 300, 0)
+        assertEquals(400, t.w); assertEquals(300, t.h)
+    }
+
+    @Test fun aspectRatioOfTheWindowIsKept() {
+        for ((w, h) in listOf(1920 to 1080, 2560 to 1080, 1280 to 800, 1366 to 768)) {
+            val s = BillboardBakeLogic.bakeSize(w, h, 780)
+            assertEquals(w.toDouble() / h, s.w.toDouble() / s.h, 0.01)
+            assertTrue(s.w <= BillboardBakeLogic.MAX_W && s.h <= BillboardBakeLogic.MAX_H)
+        }
+    }
+
+    @Test fun unknownWindowGivesAMinimalSize() {
+        assertEquals(BillboardBakeLogic.Size(2, 2), BillboardBakeLogic.bakeSize(0, 0, 780))
+    }
+
+    @Test fun cropOfAnEqualAspectPictureKeepsAll() {
+        val c = BillboardBakeLogic.cropRect(1280, 720, 1920, 1080, 1f, 0f)
+        assertEquals(BillboardBakeLogic.Crop(0, 0, 1280, 720), c)
+    }
+
+    @Test fun cropOfAWiderWindowCutsHeightAtTopEndAndCenter() {
+        // 16:9 picture into 2:1 window: full width, 640 of 720 rows visible
+        val top = BillboardBakeLogic.cropRect(1280, 720, 2000, 1000, 1f, 0f)
+        assertEquals(0, top.left); assertEquals(0, top.top); assertEquals(1280, top.w); assertEquals(640, top.h)
+        val mid = BillboardBakeLogic.cropRect(1280, 720, 2000, 1000, 0.5f, 0.5f)
+        assertEquals(40, mid.top); assertEquals(640, mid.h)
+    }
+
+    @Test fun cropOfANarrowerWindowCutsWidthAtTheEnd() {
+        // 16:9 picture into a 4:3 window: full height 720, 960 of 1280 columns, kept at the right edge (TopEnd)
+        val c = BillboardBakeLogic.cropRect(1280, 720, 1440, 1080, 1f, 0f)
+        assertEquals(960, c.w); assertEquals(720, c.h); assertEquals(320, c.left); assertEquals(0, c.top)
+        val mid = BillboardBakeLogic.cropRect(1280, 720, 1440, 1080, 0.5f, 0.5f)
+        assertEquals(160, mid.left)
+    }
+
+    @Test fun cropStaysInsideThePicture() {
+        for ((sw, sh) in listOf(342 to 513, 780 to 439, 1280 to 720)) for ((dw, dh) in listOf(1920 to 1080, 1280 to 800, 700 to 2000)) for (a in listOf(0f, .5f, 1f)) {
+            val c = BillboardBakeLogic.cropRect(sw, sh, dw, dh, a, a)
+            assertTrue(c.left >= 0 && c.top >= 0 && c.w >= 1 && c.h >= 1)
+            assertTrue(c.left + c.w <= sw && c.top + c.h <= sh)
+        }
+    }
+
+    @Test fun cacheKeyChangesWithEverythingThatChangesAPixel() {
+        val base = BillboardBakeLogic.cacheKey("u", 1920, 1080, true, true, 0f, -1)
+        assertEquals(base, BillboardBakeLogic.cacheKey("u", 1920, 1080, true, true, 0f, -1))
+        assertNotEquals(base, BillboardBakeLogic.cacheKey("v", 1920, 1080, true, true, 0f, -1))
+        assertNotEquals(base, BillboardBakeLogic.cacheKey("u", 1280, 720, true, true, 0f, -1))
+        assertNotEquals(base, BillboardBakeLogic.cacheKey("u", 1920, 1080, false, true, 0f, -1))
+        assertNotEquals(base, BillboardBakeLogic.cacheKey("u", 1920, 1080, true, false, 0f, -1))
+        assertNotEquals(base, BillboardBakeLogic.cacheKey("u", 1920, 1080, true, true, 0.5f, -1))
+        assertNotEquals(base, BillboardBakeLogic.cacheKey("u", 1920, 1080, true, true, 0f, -2))
+    }
+
+    @Test fun gradientStopsAreTheOnesOfBeforeT294() {
+        assertEquals(listOf(0f to 0f, 0.45f to 0f, 0.62f to 0.6f, 1f to 0.85f), BillboardLogic.verticalFade(true))
+        assertEquals(listOf(0f to 0f, 0.38f to 0f, 0.58f to 0.82f, 0.78f to 1f), BillboardLogic.verticalFade(false))
+        assertEquals(listOf(0f to 0.90f, 0.25f to 0.82f, 0.45f to 0.66f, 0.62f to 0.55f, 0.75f to 0.25f, 0.88f to 0f), BillboardLogic.READ_SHADE)
+    }
+
+    @Test fun gradientStopsRiseAndStayInRange() {
+        for (list in listOf(BillboardLogic.FADE_CINEMA, BillboardLogic.FADE_CLASSIC, BillboardLogic.READ_SHADE)) {
+            for (i in 1 until list.size) assertTrue(list[i].first > list[i - 1].first)
+            for ((p, a) in list) assertTrue(p in 0f..1f && a in 0f..1f)
+        }
+    }
+}
