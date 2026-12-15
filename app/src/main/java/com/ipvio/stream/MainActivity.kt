@@ -46,6 +46,9 @@ import coil.Coil
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // T-292: measurement mask of the billboard drawing (debug and bench builds only; a release build ignores it)
+        BbSwitch.fromIntent(intent)
+        BbSwitch.fromProperty(this, intent?.hasExtra(BillboardPerfLogic.EXTRA) == true)
         // Load settings early so colors and size are right in the very first frame.
         Profiles.init(this)
         SublistStore.clearActiveOnce(this)   // T-035: the sublist tab is gone; drop active filters once
@@ -133,6 +136,7 @@ class MainActivity : ComponentActivity() {
     /** Reminder tapped while the app is already running: open the channel. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        BbSwitch.fromIntent(intent)   // T-292
         intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
     }
 
@@ -167,6 +171,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         Reminders.foreground = true
         startFrameLog()
+        BbSwitch.logMask()   // T-292: the mask next to the `Frames:` lines
         // W-010b: fetch changes from the other devices (only once AppContent has started the live sync)
         LiveSync.onForeground()
     }

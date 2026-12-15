@@ -155,6 +155,7 @@ Automatic checks:
 | T125 | Text of the "Auto genres" page above 60,000 (T-291d): new dictionary row in 8 files, translation check of `/pre-release-check` (section 2). Device steps: B-299 | translation check run (all new texts translated); no JVM test (text only; the limit rule `genresFromDatabase` is covered by T124); not device tested |
 | T126 | Live TV from the database over the home snapshot (T-289): `HomeSnapshotLogicTest` (4 new: skeleton rule with `liveEarly`, other tabs unchanged, no change once the list is there, `liveEarlyWanted`). Device steps: B-300 | JVM test run 29/29 with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); CI see task file; not device tested |
 | T127 | Search right after the start (T-290): `SearchStartLogicTest` (5: the tab opens with the list or the database, memory mode waits for the index, database mode searches before the index, no pause when only the index arrived, waiting without hits). Device steps: B-301 | JVM test run 5/5 with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); CI see task file; not device tested |
+| T128 | Billboard measurement switch (T-292): `BillboardPerfLogicTest` (7: unreadable text gives 0, decimal numbers, unknown bits cut off, bits one by one, bit values of the measurement plan, only debug and bench builds, log text). Device step: the intent extra writes the `Billboard mask` line in the Diagnostics log | JVM test run 7/7 with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); CI see task file; not device tested |
 
 Manual checks on a device or Fire TV, for each release:
 
