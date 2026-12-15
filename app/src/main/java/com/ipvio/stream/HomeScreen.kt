@@ -963,7 +963,14 @@ fun HomeScreen(
     // (all visible rows and cards) on every move of the highlight
     LaunchedEffect(Unit) {
         // T-069d: the info follows after 280 ms of rest (before 450 ms); paging through still updates nothing
-        snapshotFlow { Billboard.focused }.collectLatest { f -> if (bbItemState.value != null) delay(280); bbItemState.value = f }
+        // T-293: the rule is in BillboardSettleLogic (300 ms; the bit NO_SETTLE of the measurement mask switches it off).
+        // bbItemState is the shown title: picture and info of the billboard read only this, trailer / calm / keys read Billboard.focused
+        snapshotFlow { Billboard.focused }.collectLatest { f ->
+            val w = BillboardSettleLogic.waitMs(bbItemState.value?.id, f?.id, !BbSwitch.off(BillboardPerfLogic.NO_SETTLE))
+            if (w == BillboardSettleLogic.NO_CHANGE) return@collectLatest
+            if (w > 0L) delay(w)
+            bbTrace("bb.switch") { bbItemState.value = f }
+        }
     }
     val bbAnim = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(bbOnState) {

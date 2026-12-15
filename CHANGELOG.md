@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home billboard (T-293, B-302): the picture and the info at the top left change to a new title when the focus has rested 300 ms on a card (before: 280 ms), the rule is now a tested logic file with a switch for measurements. Picture and info always change together.
 - Internal (T-292): measurement switch for the billboard drawing on the Home screen (bit mask by start intent or system property, debug and bench builds only, Diagnostics line `Billboard mask`). Nothing changes on screen; a release build ignores it.
 - Search right after the start (T-290, B-301): with a saved playlist in the database mode the Search tab opens as soon as the playlist database is readable and shows movie and series hits without waiting for the index of the live channels; the live channel hits are added when the list is there. The list without private categories is filtered in the background when Search opens. The final hits are the same as before. Not device tested.
 - Live TV right after the start (T-289, B-300): with a saved playlist in the database mode, opening Live TV while Home still shows its first rows shows the groups and channels at once, read from the playlist database, instead of the loading skeleton; playing and zapping inside the group work from the first channel. The guide, Sports Hub and genre rows may come a few seconds later. Other tabs keep the skeleton. Not device tested.
