@@ -128,3 +128,11 @@ class BakedDeck {
         prev = null
     }
 }
+
+/**
+ * T-296: lets the root background know that the billboard paints a rect opaque. [BakedBackdrop] sets [covers] while it is composed; the root
+ * background asks it in its draw step. The answer reads Compose states (fade, hole, pictures), so it is right for the frame being drawn.
+ */
+object BillboardCover {
+    @Volatile var covers: ((androidx.compose.ui.geometry.Rect) -> Boolean)? = null
+}

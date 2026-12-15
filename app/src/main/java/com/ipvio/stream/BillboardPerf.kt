@@ -38,10 +38,14 @@ object BbSwitch {
         }, "bb-prop").start()
     }
 
+    /** T-296: called after the mask changed (the activity puts the window background back or takes it off). */
+    var onChange: (() -> Unit)? = null
+
     private fun set(m: Int) {
         if (m == mask) return
         mask = m
         Diag.note(BillboardPerfLogic.describe(m))
+        onChange?.invoke()
     }
 
     /** One line in the log with the active mask (next to the `Frames:` lines), written at every start of the activity. */

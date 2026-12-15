@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
         // T-292: measurement mask of the billboard drawing (debug and bench builds only; a release build ignores it)
         BbSwitch.fromIntent(intent)
         BbSwitch.fromProperty(this, intent?.hasExtra(BillboardPerfLogic.EXTRA) == true)
+        watchFirstFrames()   // T-296
+        BbSwitch.onChange = { applyWindowBackground() }   // a changed measurement mask takes effect at once
         // Load settings early so colors and size are right in the very first frame.
         Profiles.init(this)
         SublistStore.clearActiveOnce(this)   // T-035: the sublist tab is gone; drop active filters once
@@ -140,6 +142,32 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
     }
 
+    // T-296: the theme's window background is painted under everything on every frame; the app paints its own background over it.
+    // It is taken off after the first frames (so no other colour shows at the start) and put back by the measurement bit DRAW_HIDDEN.
+    private var windowBg: android.graphics.drawable.Drawable? = null
+    private var windowBgTaken = false
+    private var windowFrames = 0
+
+    private fun applyWindowBackground() {
+        if (!windowBgTaken) return
+        val draw = BbSwitch.off(BillboardPerfLogic.DRAW_HIDDEN)
+        window.setBackgroundDrawable(if (draw) windowBg else null)
+    }
+
+    private fun watchFirstFrames() {
+        val decor = window.decorView
+        decor.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
+            override fun onDraw() {
+                if (++windowFrames < 3) return
+                decor.post {
+                    runCatching { decor.viewTreeObserver.removeOnDrawListener(this) }
+                    if (!windowBgTaken) { windowBg = decor.background; windowBgTaken = true }
+                    applyWindowBackground()
+                }
+            }
+        })
+    }
+
     private val frameStats = FrameStats()
     private var frameListener: android.view.Window.OnFrameMetricsAvailableListener? = null
     private val frameThread by lazy { android.os.HandlerThread("frame-stats").apply { start() } }
@@ -218,6 +246,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         ScreenAwake.detach(this)
+        BbSwitch.onChange = null   // T-296
         super.onDestroy()
     }
 
@@ -751,7 +780,7 @@ private fun AppContent() {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().holeBackground(Bg).fitScreenInset(playing == null)) {
+    BoxWithConstraints(Modifier.fillMaxSize().holeBackground(Bg, skipWhenCovered = true).fitScreenInset(playing == null)) {   // T-296: no fill while the billboard picture covers it
         val focusManager = LocalFocusManager.current
         val homeFocus = remember { BooleanArray(1) }
         // Scale of the design from the available width (see Design)

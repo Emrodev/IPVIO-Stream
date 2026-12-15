@@ -589,6 +589,12 @@ fun PosterTile(item: Item, modifier: Modifier, reorder: List<Item>? = null, onCl
     }
 }
 
+/**
+ * T-296: the colour gradient behind a card picture is only seen until the picture is there. [covered] is read while drawing (a state set by
+ * the picture's `onSuccess`), so the card is not recomposed; once the picture is loaded the gradient is no longer painted.
+ */
+private fun Modifier.cardUnderlay(brush: Brush, covered: () -> Boolean): Modifier = drawBehind { if (!covered()) drawRect(brush) }
+
 /** Landscape card (design picture 2): image, title below, genre, seasons or year and ★ rating. */
 @Composable
 fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, onClick: () -> Unit) {
@@ -604,9 +610,12 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, o
     val rowF = LocalRowFocus.current
     val dimA by animateFloatAsState(if (rowF && !f) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
     val img = m?.backdrop?.let { smallBackdrop(it) } ?: m?.poster?.let { cardPoster(it) } ?: item.logo
+    // T-296: a TMDB picture (opaque JPEG) hides the gradient under it once loaded; a provider cover or logo (maybe with transparency) does not
+    var imgOk by remember(img) { mutableStateOf(false) }
+    val opaqueImg = m?.backdrop != null || m?.poster != null
     Box(
         modifier.then(reorderMod).aspectRatio(1.3f).focusZoom { s }.focusGlow(f, shape).clip(shape)
-            .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))
+            .cardUnderlay(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2))) { imgOk && opaqueImg }
             .border(DS.Line, CardLine, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .billboardFocus(item) { f = it }
@@ -616,7 +625,7 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, o
     ) {
         if (favMenu && reorder != null) FavReorderMenu(item, reorder) { favMenu = false }
         if (img == null) ArtPlaceholder(item, Modifier.fillMaxSize(), showTitle = false)
-        else AsyncImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else AsyncImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onSuccess = { imgOk = true })
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.96f))))
         if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Warning, Modifier.align(Alignment.TopStart).padding(dpx(8)), dpx(18))
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = dpx(12), end = dpx(12), bottom = dpx(10))) {
@@ -783,10 +792,11 @@ fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, a
     // The expanded scene image draws its own frame
     // Image only. The focus sits on the poster slot (bottom), not on the wide card: otherwise Right/Left skips
     // the covered neighbor (bug "jumps 2 titles").
+    var posterOk by remember(m?.poster) { mutableStateOf(false) }   // T-296: the poster is loaded: the gradient under it is not painted
     val visual: @Composable (Modifier) -> Unit = { mod ->
     Box(
         mod.graphicsLayer { scaleX = s; scaleY = s }.focusGlow(f, shape).clip(shape)
-            .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))
+            .cardUnderlay(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2))) { posterOk && m?.poster != null }   // T-296
             .border(DS.Line, CardLine, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
     ) {
@@ -798,7 +808,7 @@ fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, a
         }
         // Placeholder lies under the image: if the image is missing or does not load, it stays visible
         if (img == null && st.done) ArtPlaceholder(item, Modifier.fillMaxSize())
-        if (img != null) AsyncImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (img != null) AsyncImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onSuccess = { posterOk = true })
         if (wide && p > 0.01f && m?.backdrop != null) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = p }) {
                 AsyncImage(cardBackdrop(m.backdrop), item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

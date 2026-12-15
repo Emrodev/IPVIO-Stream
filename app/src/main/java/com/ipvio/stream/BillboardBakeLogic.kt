@@ -74,4 +74,17 @@ object BillboardBakeLogic {
      * while nothing but one opaque baked picture is drawn, because then both give the same pixels.
      */
     fun modulateAlpha(cheap: Boolean, hole: Boolean, hasPicture: Boolean, fading: Boolean): Boolean = cheap && !hole && hasPicture && !fading
+
+    /**
+     * T-296: true when the billboard paints the whole root rect (r...) opaque in this frame, so the root background can be left out:
+     * the billboard is fully faded in ([fade] at least 0.999, nothing while it fades), no hole for a trailer, a baked picture is there
+     * (and, while two pictures fade, the fade is the one-pass way [cheap]: the old layered way blends with the background) and the
+     * billboard's bounds (b...) contain the root's (r...), with half a pixel of tolerance.
+     */
+    fun opaqueCover(
+        fade: Float, hole: Boolean, hasPicture: Boolean, fading: Boolean, cheap: Boolean,
+        bl: Float, bt: Float, br: Float, bb: Float, rl: Float, rt: Float, rr: Float, rb: Float
+    ): Boolean =
+        fade >= 0.999f && !hole && hasPicture && (!fading || cheap) &&
+            bl <= rl + 0.5f && bt <= rt + 0.5f && br >= rr - 0.5f && bb >= rb - 0.5f && rr > rl && rb > rt
 }

@@ -116,4 +116,27 @@ class BillboardBakeLogicTest {
         assertFalse(BillboardBakeLogic.modulateAlpha(cheap = true, hole = false, hasPicture = false, fading = false))
         assertFalse(BillboardBakeLogic.modulateAlpha(cheap = true, hole = false, hasPicture = true, fading = true))
     }
+
+    private fun cover(fade: Float = 1f, hole: Boolean = false, pic: Boolean = true, fading: Boolean = false, cheap: Boolean = true,
+                      b: List<Float> = listOf(0f, 0f, 1920f, 1080f), r: List<Float> = listOf(0f, 0f, 1920f, 1080f)) =
+        BillboardBakeLogic.opaqueCover(fade, hole, pic, fading, cheap, b[0], b[1], b[2], b[3], r[0], r[1], r[2], r[3])
+
+    @Test fun rootBackgroundIsSkippedOnlyForAFullyOpaqueFullCover() {
+        assertTrue(cover())
+        assertTrue(cover(fading = true))   // one-pass cross-fade: old picture opaque, new one over it
+        assertFalse(cover(fading = true, cheap = false))   // layered fade blends with the background
+        assertFalse(cover(fade = 0.5f))
+        assertFalse(cover(fade = 0.998f))
+        assertFalse(cover(hole = true))
+        assertFalse(cover(pic = false))
+    }
+
+    @Test fun rootBackgroundIsKeptWhereThePictureDoesNotReach() {
+        assertFalse(cover(b = listOf(0f, 0f, 1900f, 1080f)))      // inset at the right
+        assertFalse(cover(b = listOf(40f, 0f, 1920f, 1080f)))     // inset at the left
+        assertFalse(cover(b = listOf(0f, 0f, 1920f, 1000f)))      // not down to the bottom
+        assertTrue(cover(b = listOf(-10f, -10f, 1930f, 1090f)))   // larger than the root
+        assertTrue(cover(b = listOf(0.4f, 0f, 1919.6f, 1080f)))   // half a pixel of tolerance
+        assertFalse(cover(r = listOf(0f, 0f, 0f, 0f)))            // an empty root is never "covered"
+    }
 }
