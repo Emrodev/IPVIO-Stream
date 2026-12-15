@@ -61,3 +61,22 @@ CHANGELOG, register B-303, `docs/TESTING.md` T130.
 ## Status
 
 done in code (stage 2); CI, screenshots and device test open.
+
+## Screenshot protocol for the maintainer (before / after)
+
+Same device, same playlist, same titles, same output resolution for both builds. "Before" = the build of `6eab63ed` (head before T-292) or the new build with `--ei bb_mask 15` (all old drawing ways); "after" = mask `0`. Take each shot after the picture has rested 1 s (no fade running) and with the debug build's `adb exec-out screencap -p > name.png`. Do it at 1080p and, if the TV allows, at 4K output.
+
+| # | Shot | Setup |
+|---|---|---|
+| 1 | Movie, cinema view | Settings > View: "Big preview"; rest on a movie with a TMDB picture |
+| 2 | Movie, classic | Settings > View: "Classic" (same title) |
+| 3 | Series | rest on a series card |
+| 4 | Title without a picture | a title TMDB does not know (placeholder with initials) |
+| 5 | Live channel | rest on a card of the Live TV row, preview off (Settings > Player: "Live preview on the home screen" off) |
+| 6 | Trailer playing | rest on a title with a trailer, wait until the video shows |
+| 7 | Calm mode | same, then wait 3 s without a key |
+| 8 | Sidebar open | any title, sidebar open |
+| 9 | Search | open Search, move to a result, the darkened picture behind the panel |
+| 10 | Dark gradient detail | cinema view, title with a bright picture: look at the bottom fade and the reading shade for stripes |
+
+Compare 1:1 (zoom on the bottom fade and the left reading shade). Report: stripes in a gradient, a visibly softer picture, a different crop (top-right alignment in classic, centred in cinema), a colour edge at the screen border (window background / root fill left out, T-296). Send the pairs and I note the result here.
