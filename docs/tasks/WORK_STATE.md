@@ -5,7 +5,7 @@ Order of the maintainer: Home navigation is GPU-bound (`DrawFrame` median 41.7 m
 - Done in code, **not device tested, nothing measured**: stages 0 to 4, one commit each (`78f690bd`, `3f3f231a`, `a92aa1ba`, `007c295c`, stage 4 see the report). CI `build.yml` green on the heads of stages 1 (run 49592311967), 2 (49593893822) and 3 (49594809627); stage 0 has no run of its own (its commit was followed by stage 1 before a run was started).
 - Measurement switch: bit mask by `--ei bb_mask <n>` or `setprop debug.ipvio.bb <n>`, debug and bench builds only (`BillboardPerfLogic`, `BbSwitch`): 1 focus rest off, 2 baking off, 4 cheap fades off, 8 covered backgrounds painted, 16 own layer (not built). "All old" = 15 (31 behaves the same until T-297 exists). Plan: `docs/tasks/T-297-billboard-own-layer.md`.
 - Finding that differs from the order: a 280 ms focus rest existed already (`bbItemState`); T-293 only moved it into tested logic (300 ms). The static overdraw per frame is the lever (T-294 to T-296).
-- Open: `Hero` (slideshow) not baked (parallax and other gradients: decision), `PosterTile` card underlay, native screenshots before and after (1080p, 4K), device tests B-302 to B-305, measurement per mask.
+- Open: `Hero` (slideshow) not baked (parallax and other gradients: decision), native screenshots before and after (1080p, 4K), device tests B-302 to B-305, measurement per mask.
 - Next free: T-298, B-306, TESTING T133.
 
 ## UPDATE 2026-12-14 (19) - List for the maintainer: device tests and measurements (T-291d, T-289, T-290; branch claude/vesper-refactor)
