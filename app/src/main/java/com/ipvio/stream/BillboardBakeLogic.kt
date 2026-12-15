@@ -55,4 +55,23 @@ object BillboardBakeLogic {
      */
     fun cacheKey(url: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bgArgb: Int): String =
         "$url|${windowW}x$windowH|${if (cinema) "c" else "k"}|${if (readShade) "s" else "-"}|${Math.round(dim * 1000)}|$bgArgb"
+
+    /**
+     * T-295: share of the live shades (reading shade, fade from the bottom, darkening) that are drawn over the content, 0..1.
+     * A baked picture carries its own shades, so none are drawn over it; with a hole for the trailer, without a baked picture (live channel,
+     * placeholder, first picture still being made) they are drawn fully; while a baked picture fades out to a title without one they fade in
+     * with the progress [t] of that fade, so the sum stays the same.
+     */
+    fun liveShadeScale(hole: Boolean, hasPicture: Boolean, fading: Boolean, t: Float): Float = when {
+        hole -> 1f
+        hasPicture -> 0f
+        fading -> t.coerceIn(0f, 1f)
+        else -> 1f
+    }
+
+    /**
+     * T-295: true when the fade of the whole billboard may go into the draw as paint alpha (`ModulateAlpha`) instead of a group buffer: only
+     * while nothing but one opaque baked picture is drawn, because then both give the same pixels.
+     */
+    fun modulateAlpha(cheap: Boolean, hole: Boolean, hasPicture: Boolean, fading: Boolean): Boolean = cheap && !hole && hasPicture && !fading
 }

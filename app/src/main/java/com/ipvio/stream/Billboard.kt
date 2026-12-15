@@ -111,9 +111,10 @@ class PivotSpec(private val pivot: Float, private val list: () -> androidx.compo
  * one opaque bitmap per title ([BakedBackdrop]); the bit NO_BAKE of the measurement mask (T-292) brings back the old drawing way.
  */
 @Composable
-fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }, cinema: Boolean = false, readShade: Boolean = false) {
-    if (BbSwitch.off(BillboardPerfLogic.NO_BAKE)) LegacyBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade)
-    else BakedBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade)
+fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }, cinema: Boolean = false, readShade: Boolean = false, fade: (() -> Float)? = null) {
+    // T-295: [fade] is the fade-in and fade-out of the whole billboard (before: a graphicsLayer alpha in the caller's modifier)
+    if (BbSwitch.off(BillboardPerfLogic.NO_BAKE)) LegacyBackdrop(item, if (fade == null) modifier else modifier.graphicsLayer { alpha = fade() }, dim, trailerOn, liveOn, calmFade, cinema, readShade)
+    else BakedBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade, fade)
 }
 
 /**

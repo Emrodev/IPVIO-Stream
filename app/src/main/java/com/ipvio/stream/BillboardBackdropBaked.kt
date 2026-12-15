@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -37,7 +38,7 @@ import kotlin.math.roundToInt
  *  - the first picture is still being made (the old one stays until the new one is ready).
  */
 @Composable
-internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerOn: Boolean, liveOn: Boolean, calmFade: () -> Float, cinema: Boolean, readShade: Boolean) {
+internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerOn: Boolean, liveOn: Boolean, calmFade: () -> Float, cinema: Boolean, readShade: Boolean, fade: (() -> Float)?) {
     // While a trailer plays under the page (TrailerPreview), the background leaves a hole and the picture steps aside
     val hole = trailerOn && TrailerHole.rect != null
     val holeNow = rememberUpdatedState(hole)
@@ -48,6 +49,9 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     val deck = remember { BakedDeck() }
     val shades = remember(bgArgb, cinema, readShade, dim) { BillboardShades(bg, cinema, readShade, dim) }
     val fadeMs = BillboardSettleLogic.fadeMs(Look.motion, 600)
+    // T-295: the cross-fade between two pictures and the fade of the whole billboard without an intermediate buffer
+    // (the bit NO_CHEAP_FADE of the measurement mask brings back the layers of the old way)
+    val cheap = !BbSwitch.off(BillboardPerfLogic.NO_CHEAP_FADE)
 
     // The picture of the shown title: waits until the metadata is known (else the poster would be baked first, then the backdrop)
     val picItem = item?.takeIf { it.kind != Kind.LIVE }
@@ -64,14 +68,21 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
         deck.show(img, fadeMs)
     }
 
+    // The fade of the whole billboard: while only the opaque baked picture is drawn, alpha goes into the one draw (`ModulateAlpha`, same
+    // result as a group); with a hole, live shades, a live channel or a fade between pictures the group buffer stays
+    val fadeMod = if (fade == null) Modifier else Modifier.graphicsLayer {
+        alpha = fade()
+        compositingStrategy =
+            if (BillboardBakeLogic.modulateAlpha(cheap, holeNow.value, deck.cur != null, deck.prev != null)) CompositingStrategy.ModulateAlpha else CompositingStrategy.Auto
+    }
     Box(
-        modifier.holeBackground(bg).onSizeChanged { win = it }.drawWithContent {
-            bbTrace("bb.draw") { drawBackdrop(deck, holeNow.value, shades, calmFade) }
+        modifier.then(fadeMod).holeBackground(bg).onSizeChanged { win = it }.drawWithContent {
+            bbTrace("bb.draw") { drawBackdrop(deck, holeNow.value, cheap, shades, calmFade) }
         }
     ) {
-        // The cross-fade between two baked pictures: two layers with alpha (the cost of the old Crossfade; T-295 draws it in one step)
+        // Old way (cheap fade off): two layers with alpha, the cost of the old Crossfade
         val prev = deck.prev
-        if (prev != null) {
+        if (!cheap && prev != null) {
             BakedLayer(prev) { if (holeNow.value) 0f else 1f - deck.t.value }
             deck.cur?.let { c -> BakedLayer(c) { if (holeNow.value) 0f else deck.t.value } }
         }
@@ -92,18 +103,23 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
 }
 
 /** The draw step of [BakedBackdrop]: the baked picture alone, or the live pieces (see there). */
-private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, shades: BillboardShades, calmFade: () -> Float) {
+private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap: Boolean, shades: BillboardShades, calmFade: () -> Float) {
     val pic = deck.cur
-    val fading = deck.prev != null
-    if (!hole && pic != null && !fading) {
-        drawBaked(pic, 1f)
+    val prev = deck.prev
+    val fading = prev != null
+    if (!hole && pic != null && (!fading || cheap)) {
+        // T-295: the old picture opaque, the new one over it with the paint alpha of the fade; no layer, one pass
+        if (prev != null) drawBaked(prev, 1f)
+        drawBaked(pic, if (prev != null) deck.t.value else 1f)
         drawContent()
         return
     }
+    // a baked picture fading out to a title without one: its alpha in the same pass (the old layer did the same)
+    if (!hole && cheap && prev != null) drawBaked(prev, 1f - deck.t.value)
     drawContent()
     // live shades: not while a fade between two baked pictures runs (they carry their own shades); while a baked picture
     // fades out to a title without one, the live shades fade in
-    val s = if (!hole && pic != null) 0f else if (pic == null && fading) deck.t.value else 1f
+    val s = BillboardBakeLogic.liveShadeScale(hole, pic != null, fading, deck.t.value)
     if (s > 0f) shades.draw(this, (1f - calmFade()) * s, s)
 }
 

@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -93,5 +94,26 @@ class BillboardBakeLogicTest {
             for (i in 1 until list.size) assertTrue(list[i].first > list[i - 1].first)
             for ((p, a) in list) assertTrue(p in 0f..1f && a in 0f..1f)
         }
+    }
+
+    @Test fun liveShadesAreOnlyDrawnWhereThereIsNoBakedPicture() {
+        assertEquals(0f, BillboardBakeLogic.liveShadeScale(hole = false, hasPicture = true, fading = false, t = 1f), 0f)
+        assertEquals(0f, BillboardBakeLogic.liveShadeScale(hole = false, hasPicture = true, fading = true, t = 0.5f), 0f)
+        assertEquals(1f, BillboardBakeLogic.liveShadeScale(hole = false, hasPicture = false, fading = false, t = 1f), 0f)
+        assertEquals(1f, BillboardBakeLogic.liveShadeScale(hole = true, hasPicture = true, fading = false, t = 1f), 0f)
+        assertEquals(1f, BillboardBakeLogic.liveShadeScale(hole = true, hasPicture = false, fading = true, t = 0.2f), 0f)
+    }
+
+    @Test fun liveShadesFadeInWhileABakedPictureFadesOut() {
+        assertEquals(0.25f, BillboardBakeLogic.liveShadeScale(hole = false, hasPicture = false, fading = true, t = 0.25f), 0f)
+        assertEquals(1f, BillboardBakeLogic.liveShadeScale(hole = false, hasPicture = false, fading = true, t = 7f), 0f)
+    }
+
+    @Test fun alphaGoesIntoTheDrawOnlyForOneOpaquePicture() {
+        assertTrue(BillboardBakeLogic.modulateAlpha(cheap = true, hole = false, hasPicture = true, fading = false))
+        assertFalse(BillboardBakeLogic.modulateAlpha(cheap = false, hole = false, hasPicture = true, fading = false))
+        assertFalse(BillboardBakeLogic.modulateAlpha(cheap = true, hole = true, hasPicture = true, fading = false))
+        assertFalse(BillboardBakeLogic.modulateAlpha(cheap = true, hole = false, hasPicture = false, fading = false))
+        assertFalse(BillboardBakeLogic.modulateAlpha(cheap = true, hole = false, hasPicture = true, fading = true))
     }
 }

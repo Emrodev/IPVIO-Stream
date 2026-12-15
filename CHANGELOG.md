@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home billboard (T-295, B-304): the cross-fade between two titles' pictures and the fade of the whole billboard are drawn in one step without a buffer the size of the screen. Same length and curve; the fade no longer dips towards the background in the middle.
 - Home billboard (T-294, B-303): the background of the big preview (picture, theme background, reading shade, fade from the bottom) is made once per title in the background and drawn as one picture, at most 1280 x 720 and scaled up, instead of several full-screen layers on every frame. The Search page uses the same way. Looks the same; screenshots before and after at 1080p and 4K are asked for. A switch for measurements (debug and bench builds) brings the old way back.
 - Home billboard (T-293, B-302): the picture and the info at the top left change to a new title when the focus has rested 300 ms on a card (before: 280 ms), the rule is now a tested logic file with a switch for measurements. Picture and info always change together.
 - Internal (T-292): measurement switch for the billboard drawing on the Home screen (bit mask by start intent or system property, debug and bench builds only, Diagnostics line `Billboard mask`). Nothing changes on screen; a release build ignores it.
