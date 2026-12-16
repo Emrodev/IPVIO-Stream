@@ -30,6 +30,9 @@ object AutoTest {
     private const val TAG = "IPVIO-AUTO"
     private const val MIN = 60_000L
     @Volatile private var started = false
+    /** T-312: true from the start of a phase until its report is written; the profiler and the read tests keep out of the way. */
+    @Volatile var running = false
+        private set
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /** Called by MainActivity.onCreate; does nothing in the release build or without the extra. */
@@ -38,6 +41,7 @@ object AutoTest {
         val phase = intent?.getStringExtra(EXTRA) ?: return
         if (started) return
         started = true
+        running = true
         val app = c.applicationContext
         File(app.filesDir, "autotest-$phase.done").delete()
         scope.launch {
@@ -198,5 +202,6 @@ object AutoTest {
             File(c.filesDir, "autotest-$phase.done").writeText(if (checks.all { it.ok }) "PASS" else "FAIL")
         }
         progress(c, "phase $phase done: " + if (checks.all { it.ok }) "PASS" else "FAIL")
+        running = false   // T-312: the read tests may run now
     }
 }

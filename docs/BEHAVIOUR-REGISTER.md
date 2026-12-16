@@ -420,7 +420,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-049 Playlist database live test: test build only, numbers only (T-108d)
 
 - Expected: the release app shows and does nothing new; Live TV, EPG, zapping, the player guide, Sports Hub, live stills and Live TV genres work from the in-memory list exactly as before. The test build stores the live channel range, the EPG addresses and the catch-up details in the database and, after a load and once per app start, writes the Diagnostics line "Database live test: N channels in N ms (… ms per 1,000, range|index), …"; after a load it also says "same as list: yes" when every live channel read from the database equals the in-memory list (same order, every field), and whether the EPG addresses and catch-up details are the same. Numbers only: never an address or a channel name. The read stops (line "… not read (memory check …)") instead of risking an out-of-memory error.
-- Marker: `CatalogProbe.live(cat, live)` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `CatalogProbe.live(cat, if (waitedTest > 0) null else live)` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
 - Marker: `if (!CatalogLiveLogic.fits(n, rt.maxMemory(), used())) return null` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
 - Marker: `Catalog.report(c, key(url), force = true, live = ref)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "T-108d device test steps".
@@ -2767,3 +2767,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `frameGate.offer(` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**): 1. Start a large playlist reload and wait until it ends: Diagnostics still shows the start lines of the load, no `Frames:` line between them, at most one `Frames:` line right after. 2. Move through the menus on a weak device for 3 minutes: no more than 3 `Frames:` lines. 3. Normal device: no jank, no `Frames:` line (as before).
 - Status: **not device tested**.
+
+### B-320 Automatic test build: no stack sampling and no read tests during a phase (T-312)
+
+- Expected: test builds only (never the build for users). While an automatic test phase runs (`AutoTest.running`), the load profile writes only its counters (time, CPU, GC, heap; the line "stack samples off (automatic test), counters only") and takes no stack samples; the "Database read test", "Database live test" and "Search keys test" wait until the phase has written its report (at most 120 minutes) and then run without the comparison with the in-memory list. Outside the automatic test (manual debug use) the profile samples and the tests run as before.
+- Marker: `fun sampleStacks(` in `app/src/main/java/com/ipvio/stream/AutoTestLogic.kt`
+- Marker: `AutoTestLogic.readTestsWait(` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Test steps (**not device tested**): 1. Run the weak1 autotest (debug build): the log of phase 1 has "Profile parse: stack samples off (automatic test), counters only" and no "Profile parse, loading thread" lines; "Load stats" lines are there. 2. The three read-test lines appear only after "phase 1 done" (progress file) and not between the load and the checks. 3. Phase 2: the read tests appear after its report. 4. Debug build started by hand without `--es autotest`: profile lines with stack samples and the read tests as before.
+- Status: **not device tested**.
+

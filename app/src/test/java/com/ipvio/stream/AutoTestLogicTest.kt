@@ -71,4 +71,18 @@ class AutoTestLogicTest {
         val c = AutoTestLogic.reloadChecks(listOf("list unchanged since the last load", "Database mode: memory keeps 5 titles"))
         assertFalse(c.first { it.name.startsWith("reload: unchanged list skipped") }.ok)
     }
+
+    @Test
+    fun stackSamplesOnlyOutsideTheAutomaticTest() {
+        assertFalse(AutoTestLogic.sampleStacks(autoTestRunning = true))
+        assertTrue(AutoTestLogic.sampleStacks(autoTestRunning = false))
+    }
+
+    @Test
+    fun readTestsWaitForThePhaseButNotForever() {
+        assertFalse(AutoTestLogic.readTestsWait(autoTestRunning = false, waitedMs = 0L))
+        assertTrue(AutoTestLogic.readTestsWait(autoTestRunning = true, waitedMs = 0L))
+        assertTrue(AutoTestLogic.readTestsWait(autoTestRunning = true, waitedMs = AutoTestLogic.READ_TEST_WAIT_MAX_MS - 5_000L))
+        assertFalse(AutoTestLogic.readTestsWait(autoTestRunning = true, waitedMs = AutoTestLogic.READ_TEST_WAIT_MAX_MS))
+    }
 }

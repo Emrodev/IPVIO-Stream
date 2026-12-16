@@ -599,6 +599,9 @@ class Catalog private constructor(
                     // the competition ("first page 434–506 ms" after a reload). Test build only.
                     var waited = 0L
                     while (CatalogModeLogic.probeWaits(PlaylistStore.loadRunning, waited)) { kotlinx.coroutines.delay(1_000L); waited += 1_000L }
+                    // T-312: not during an automatic test phase (the tests took CPU, memory and time from the numbers it measures)
+                    var waitedTest = 0L
+                    while (AutoTestLogic.readTestsWait(AutoTest.running, waitedTest)) { kotlinx.coroutines.delay(5_000L); waitedTest += 5_000L }
                     Calm.await()
                     val cat = get(app, key) ?: return@launch
                     val t0 = SystemClock.elapsedRealtime()
@@ -606,7 +609,7 @@ class Catalog private constructor(
                     val countMs = SystemClock.elapsedRealtime() - t0
                     Diag.note(CatalogLogic.sizeLine(cat.file.length(), cat.keysFile.length(), rows, cat.counts) + ", counted in $countMs ms")
                     if (force) CatalogProbe.run(cat)
-                    CatalogProbe.live(cat, live)   // T-108d: live channels read and timed (R3); compared after a load
+                    CatalogProbe.live(cat, if (waitedTest > 0) null else live)   // T-312: after a wait the list may have changed, so no comparison; T-108d: live channels read and timed (R3); compared after a load
                 }.onFailure { Diag.note("Database not read: " + it.javaClass.simpleName) }
             }
         }

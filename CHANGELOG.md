@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Automatic device test, test build only (T-312, B-320): while a test phase runs, the load profile takes no stack samples (counters only) and the database read tests wait until the phase has ended. Before, the sampling took 651 s of a 2,432 s parse and the read tests took 75 s or more next to the start. No change in the build for users.
 - Diagnostics log (T-311, B-319): the "Frames:" lines are written at most once per minute and not at all while a playlist loads (the janky windows are summed into one line afterwards). Before, a long load filled the 300-line log with them and pushed its own start lines out. Needs a device test.
 - Refresh of an Xtream login (T-303 follow-up, B-312): a refresh now takes the file path when a stored list exists, so an unchanged list is skipped as intended. Before, every Xtream refresh was streamed into the parser and parsed again completely (297,008 entries, 46 minutes on the weak emulator). A changed list loads as before the streaming of T-274. Needs a device test.
 - Internal (T-306): ADR 0010 records why Xtream categories are not filled one by one in the background and under which measurement a two-step load (live channels first) would be built. Documentation only; nothing changes for users.

@@ -61,4 +61,21 @@ object AutoTestLogic {
         for (l in extra) sb.append(l).append('\n')
         return sb.toString()
     }
+
+    // ---- T-312: honest numbers in the automatic test ----
+
+    /** Longest wait of the database read tests for the end of an automatic test phase (a hung phase cannot hide them for good). */
+    const val READ_TEST_WAIT_MAX_MS = 120 * 60_000L
+
+    /**
+     * T-312: the load profile takes stack samples only outside the automatic test. In the weak1 run the sampling took 651 s of a
+     * 2,432 s parse; the counters (time, CPU, GC, heap) are cheap and stay.
+     */
+    fun sampleStacks(autoTestRunning: Boolean): Boolean = !autoTestRunning
+
+    /**
+     * T-312: the database read tests ("Database read test", "Database live test", "Search keys test") wait while an automatic
+     * test phase runs (in the weak1 run the live test alone took 75 s next to the start), but at most [READ_TEST_WAIT_MAX_MS].
+     */
+    fun readTestsWait(autoTestRunning: Boolean, waitedMs: Long): Boolean = autoTestRunning && waitedMs < READ_TEST_WAIT_MAX_MS
 }
