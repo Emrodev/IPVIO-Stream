@@ -44,6 +44,7 @@ object AutoTest {
         running = true
         val app = c.applicationContext
         for (d in outDirs(app)) File(d, "autotest-$phase.done").delete()
+        emitLogcat("autotest-$phase.done", "", append = false)   // T-319: the same "marker deleted" step for the logcat copy
         liveDump(app, phase)
         answerQuestions(app)
         scope.launch {
@@ -100,6 +101,36 @@ object AutoTest {
 
     private fun out(c: Context, name: String, text: String, append: Boolean) {
         for (d in outDirs(c)) runCatching { val f = File(d, name); if (append) f.appendText(text) else f.writeText(text) }
+        emitLogcat(name, text, append)
+    }
+
+    private var logSeq = 0
+
+    /**
+     * T-319: every file also goes to logcat (tag IPVIO-AUTO) in chunks of at most 3,000 characters ([AutoLogLogic]; web addresses are
+     * replaced there), because on the Fire TV stick the PC script could not read the files on shared storage (16 Dec 2026). The script
+     * rebuilds the files from its own logcat capture when the file path gives nothing. Numbers and log lines only.
+     */
+    @Synchronized private fun emitLogcat(name: String, text: String, append: Boolean) {
+        runCatching {
+            val id = AutoLogLogic.newId(System.currentTimeMillis(), ++logSeq)
+            for (m in AutoLogLogic.messages(if (append) 'A' else 'W', id, name, text)) Log.i(TAG, m)
+        }
+    }
+
+    /**
+     * T-319: test-build intent extras of the key test (script `weak1-autotest.ps1`), read in onCreate and onNewIntent. `autotest_home`:
+     * back to Home tab 0 with the focus on the content, by the existing path ([AppNav.homeSignal], [AppNav.focusTab]). `autotest_tab`
+     * (value = name of the key test): write the shown tab to the log; the summary marks a key test "not on Home" when it is not 0.
+     */
+    fun keyTestExtras(intent: Intent?) {
+        if (!TestBuildLogic.allowed(BuildConfig.DEBUG, BuildConfig.BUILD_TYPE) || intent == null) return
+        if (intent.getBooleanExtra(KeyTestLogic.EXTRA_HOME, false)) { AppNav.testHome = true; AppNav.homeSignal++ }
+        intent.getStringExtra(KeyTestLogic.EXTRA_TAB)?.let {
+            val line = KeyTestLogic.endLine(KeyTestLogic.safeName(it), NavState.tab)
+            Log.i(TAG, line)
+            Diag.note(line)
+        }
     }
 
     /**
