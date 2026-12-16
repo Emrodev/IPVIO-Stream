@@ -9,7 +9,7 @@ Hand-over: each session does one row and then **asks the orchestrator session to
 | 1 | T-311 | `Frames:` lines no longer fill the Diagnostics log | done | `5796bee`, CI run 49794606666 green |
 | 2 | T-312 | Test build: profiler and read tests off during the autotest load | done | `42be968`, CI run 49796423954 green (first run 49796125234 failed on a nullable thread, fixed) |
 | 3 | T-310 | Find and stop the endless animation (idle and during a load) | done | `95c0658`, CI run 49798110966 green |
-| 4 | T-308 | Xtream API entries straight into items (no M3U text in between) | done (part 1 only: unused JSON fields skipped; items straight from the API not done, see `T-308-xtream-api-fields.md`) | COMMIT |
+| 4 | T-308 | Xtream API entries straight into items (no M3U text in between) | done (part 1 only: unused JSON fields skipped; items straight from the API not done, see `T-308-xtream-api-fields.md`) | `8994af1`, CI run 49799868141 green |
 | 5 | T-309 | Fewer allocations per line in `M3uParser` | open | |
 | 6 | T-313 | Start on weak devices: screens first, background database reads later | open | |
 | 7 | PR #376 | Port: large TV guides prepared on the guide worker | open | |
