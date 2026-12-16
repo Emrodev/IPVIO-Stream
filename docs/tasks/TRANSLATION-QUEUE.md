@@ -673,3 +673,7 @@ The 2 rows of `DictT262` in `app/src/main/java/com/ipvio/stream/DictT262.kt` (En
 ## T-262c Sports Hub Live (written by the assistant, native review open)
 
 1 new row in `DictT262` (`app/src/main/java/com/ipvio/stream/DictT262.kt`), English: "No channel". Translated into tr, bs, hr, sr, es, fr, it. Missing: nl, ar, pl, zh, pt, he, uk (they show the English text).
+
+## T-262e Sports Hub Leagues and Teams (written by the assistant, native review open)
+
+1 new row in `DictT262` (`app/src/main/java/com/ipvio/stream/DictT262.kt`), English: "Other competitions". Translated into tr, bs, hr, sr, es, fr, it. Missing: nl, ar, pl, zh, pt, he, uk (they show the English text).

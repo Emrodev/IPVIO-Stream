@@ -7,9 +7,9 @@ package com.ipvio.stream
 object SportFilterLogic {
     /**
      * Tabs (stored indices, see [SportHubLogic]) that show the sport bar. Grows as the plan steps wire a tab in:
-     * step 1 Live (1) and Schedule (2), step 2 Overview (0); later steps add Leagues, Teams, Favorites, Channels, Archive.
+     * step 1 Live (1) and Schedule (2), step 2 Overview (0), step 5 Leagues (3) and Teams (4); later steps add Leagues, Teams, Favorites, Channels, Archive.
      */
-    val BAR_TABS: Set<Int> = setOf(0, 1, 2)
+    val BAR_TABS: Set<Int> = setOf(0, 1, 2, 3, 4)
 
     fun usesBar(tab: Int): Boolean = tab in BAR_TABS
 
@@ -80,4 +80,30 @@ object SportFilterLogic {
     /** Schedule order: by kick-off time, then popularity of the competition (lower first), then competition name. */
     fun <T> scheduleOrder(items: List<T>, startOf: (T) -> Long, popularityOf: (T) -> Int, groupOf: (T) -> String): List<T> =
         items.sortedWith(compareBy(startOf, popularityOf, groupOf))
+
+    /** T-262e: how many top leagues a sport without popular leagues shows in the grid (the rest become chips). */
+    const val TOP_FALLBACK = 8
+
+    /**
+     * T-262e Leagues grid: the top leagues of [items] (names in [popular], in that order) and the other competitions.
+     * A sport without any popular league shows its first [TOP_FALLBACK] leagues as top. Nothing is lost: top + other = items.
+     */
+    fun <T> splitLeagues(items: List<T>, nameOf: (T) -> String, popular: List<String>): Pair<List<T>, List<T>> {
+        val pop = popular.mapNotNull { n -> items.firstOrNull { nameOf(it) == n } }
+        val top = if (pop.isNotEmpty()) pop else items.take(TOP_FALLBACK)
+        return top to items.filter { it !in top }
+    }
+
+    /**
+     * T-262e league of the standings: the [chosen] key while it is still in [keys], otherwise the first key (null without any).
+     * Leagues of other sports drop out when the sport bar changes, so the choice must fall back.
+     */
+    fun chosenLeague(keys: List<String>, chosen: String?): String? = chosen?.takeIf { it in keys } ?: keys.firstOrNull()
+
+    /** T-262e Teams grid: teams whose name or abbreviation contains [query] (case-insensitive, blank = all), favourites first, then by name. */
+    fun <T> teamsView(items: List<T>, query: String, nameOf: (T) -> String, abbrOf: (T) -> String, isFav: (T) -> Boolean): List<T> {
+        val q = query.trim().lowercase()
+        return items.filter { q.isEmpty() || nameOf(it).lowercase().contains(q) || abbrOf(it).lowercase().contains(q) }
+            .sortedWith(compareBy({ if (isFav(it)) 0 else 1 }, { nameOf(it).lowercase() }))
+    }
 }

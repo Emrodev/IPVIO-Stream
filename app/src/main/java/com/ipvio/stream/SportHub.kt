@@ -213,8 +213,8 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             0 -> HubOverview(feed, hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }, { favOnly = it; HubMemory.favOnly = it }) { retry++ }
             1 -> HubLive(feed, hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
             2 -> HubSchedule(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
-            3 -> HubLeagues(hub)
-            4 -> HubTeams(hub)
+            3 -> HubLeagues(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
+            4 -> HubTeams(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
             5 -> HubFavorites(feed, hub)
             else -> SportTab(live, onPlay)
         }

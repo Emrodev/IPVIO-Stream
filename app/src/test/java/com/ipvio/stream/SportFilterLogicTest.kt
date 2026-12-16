@@ -22,9 +22,9 @@ class SportFilterLogicTest {
         assertEquals(listOf("soccer", "tennis"), SportFilterLogic.chips(listOf("soccer", "basketball", "tennis"), mapOf("soccer" to 2, "tennis" to 1), null))
     @Test fun chosenSportKeepsItsChipWithoutGames() =
         assertEquals(listOf("basketball", "tennis"), SportFilterLogic.chips(listOf("soccer", "basketball", "tennis"), mapOf("tennis" to 1), "basketball"))
-    @Test fun barOnOverviewLiveAndScheduleForNow() {
+    @Test fun barOnOverviewLiveScheduleLeaguesAndTeams() {
         assertTrue(SportFilterLogic.usesBar(0)); assertTrue(SportFilterLogic.usesBar(1)); assertTrue(SportFilterLogic.usesBar(2))
-        assertFalse(SportFilterLogic.usesBar(3)); assertFalse(SportFilterLogic.usesBar(6))
+        assertFalse(SportFilterLogic.usesBar(5)); assertFalse(SportFilterLogic.usesBar(6))
     }
 
     // T-262b: Overview helpers
@@ -92,5 +92,43 @@ class SportFilterLogicTest {
     @Test fun scheduleOrderByStartThenPopularityThenName() {
         val l = listOf(S(20, 1, "b"), S(10, 5, "z"), S(10, 2, "y"), S(10, 2, "a"))
         assertEquals(listOf(S(10, 2, "a"), S(10, 2, "y"), S(10, 5, "z"), S(20, 1, "b")), SportFilterLogic.scheduleOrder(l, { it.start }, { it.pop }, { it.name }))
+    }
+
+    // T-262e: Leagues grid and Teams grid
+    private val pop = listOf("Premier League", "Champions League", "Bundesliga")
+    @Test fun topLeaguesFollowPopularOrder() {
+        val (top, other) = SportFilterLogic.splitLeagues(listOf("Serie A", "Bundesliga", "Premier League", "Ligue 1"), { it }, pop)
+        assertEquals(listOf("Premier League", "Bundesliga"), top)
+        assertEquals(listOf("Serie A", "Ligue 1"), other)
+    }
+    @Test fun sportWithoutPopularLeaguesShowsFirstEightAsTop() {
+        val l = (1..11).map { "L$it" }
+        val (top, other) = SportFilterLogic.splitLeagues(l, { it }, pop)
+        assertEquals(l.take(8), top)
+        assertEquals(l.drop(8), other)
+    }
+    @Test fun splitKeepsEveryLeagueExactlyOnce() {
+        val l = listOf("a", "Bundesliga", "b", "Premier League")
+        val (top, other) = SportFilterLogic.splitLeagues(l, { it }, pop)
+        assertEquals(l.sorted(), (top + other).sorted())
+    }
+    @Test fun splitOfNothingIsEmpty() {
+        val (top, other) = SportFilterLogic.splitLeagues(emptyList<String>(), { it }, pop)
+        assertTrue(top.isEmpty() && other.isEmpty())
+    }
+    @Test fun chosenLeagueIsKeptWhileListed() = assertEquals("b", SportFilterLogic.chosenLeague(listOf("a", "b"), "b"))
+    @Test fun chosenLeagueFallsBackToFirst() = assertEquals("a", SportFilterLogic.chosenLeague(listOf("a", "b"), "z"))
+    @Test fun noChosenLeagueTakesFirst() = assertEquals("a", SportFilterLogic.chosenLeague(listOf("a", "b"), null))
+    @Test fun noLeaguesGivesNoChoice() = assertEquals(null, SportFilterLogic.chosenLeague(emptyList(), "a"))
+    private data class T(val name: String, val abbr: String, val fav: Boolean = false)
+    private val teams = listOf(T("Zulte", "ZUL"), T("Arsenal", "ARS"), T("Milan", "MIL", true), T("Bayern", "FCB", true))
+    private fun v(q: String) = SportFilterLogic.teamsView(teams, q, { it.name }, { it.abbr }, { it.fav }).map { it.name }
+    @Test fun teamsFavoritesFirstThenByName() = assertEquals(listOf("Bayern", "Milan", "Arsenal", "Zulte"), v(""))
+    @Test fun teamSearchMatchesNameIgnoringCase() = assertEquals(listOf("Arsenal"), v("arSEn"))
+    @Test fun teamSearchMatchesAbbreviation() = assertEquals(listOf("Bayern"), v("fcb"))
+    @Test fun blankSearchShowsAllTeams() = assertEquals(4, v("   ").size)
+    @Test fun searchWithoutHitGivesNothing() = assertTrue(v("xyz").isEmpty())
+    @Test fun barTabsIncludeLeaguesAndTeams() {
+        assertTrue(SportFilterLogic.usesBar(3)); assertTrue(SportFilterLogic.usesBar(4)); assertFalse(SportFilterLogic.usesBar(5))
     }
 }

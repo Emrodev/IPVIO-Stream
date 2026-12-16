@@ -391,19 +391,75 @@ object SportNews {
 
 // ───────────────────────── Tabs: Leagues, Teams, Favorites ─────────────────────────
 
-/** Leagues tab: all competitions grouped by sport; OK opens the League Center. */
+/**
+ * T-262e: one row of a tile grid with [per] equal columns (the last row is padded, so every tile keeps the same width).
+ * Used by the Leagues tab (4 per row) and the Teams tab (6 per row).
+ */
 @Composable
-internal fun HubLeagues(hub: HubCtx) {
-    LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(14))) {
-        SportData.SPORTS.forEach { s ->
-            val ls = SportData.LEAGUES.filter { it.sport == s.key }
-            if (ls.isEmpty()) return@forEach
-            item(key = "s" + s.key) {
-                HubSectionTitle(Lang.tr(s.label), raw = true)
-                Spacer(Modifier.height(dpx(8)))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(8))) {
-                    items(ls, key = { it.path }) { l ->
-                        LogoTile(l.name, SportData.leagueLogos[l.path], l.name, marked = SportHubFavs.leagues.contains(l.path)) { hub.nav.open(HubPage.League(l)) }
+private fun <T> TileRow(row: List<T>, per: Int, tile: @Composable (T, Modifier) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
+        row.forEach { tile(it, Modifier.weight(1f)) }
+        repeat(per - row.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/**
+ * Leagues tab (T-262e): left a grid of the top leagues of the chosen sport (4 per row) with the other competitions as chips below,
+ * right the standings of the chosen league with a league dropdown. OK on a tile or chip opens the League Center, OK on a table row
+ * the Team Center. Follows the sport bar and "Favorites only" (favourite leagues).
+ */
+@Composable
+internal fun HubLeagues(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester, onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit) {
+    val isFav = { l: SportData.League -> SportHubFavs.leagues.contains(l.path) }
+    val counts = SportFilterLogic.counts(SportData.LEAGUES, favOnly, { it.sport }, isFav)
+    val shown = SportFilterLogic.filter(SportData.LEAGUES, sport, favOnly, { it.sport }, isFav)
+    val (top, other) = SportFilterLogic.splitLeagues(shown, { it.name }, SportData.POPULAR)
+    val ordered = top + other
+    var chosen by remember { mutableStateOf<String?>(null) }
+    val curPath = SportFilterLogic.chosenLeague(ordered.map { it.path }, chosen)
+    val cur = ordered.firstOrNull { it.path == curPath }
+    var retry by remember { mutableStateOf(0) }
+    val groups by produceState<List<SportStandings.Group>?>(null, curPath, retry) {
+        value = null
+        if (cur != null) value = SportStandings.fetch(cur)
+    }
+    Column(Modifier.fillMaxSize()) {
+        HubSportBar(sport, counts, favOnly, sportReq, onSport, onFavOnly)
+        if (ordered.isEmpty()) {
+            LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8))) {
+                item(key = "none") { HubEmpty(AIcon.Info, "Keine Treffer", "") }
+            }
+            return@Column
+        }
+        Row(Modifier.fillMaxSize().padding(horizontal = DS.PageX), horizontalArrangement = Arrangement.spacedBy(dpx(24))) {
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(14))) {
+                SportFilterLogic.rows(top, 4).forEachIndexed { i, row ->
+                    item(key = "t$i") {
+                        TileRow(row, 4) { l, m -> LogoTile(l.name, SportData.leagueLogos[l.path], l.name, m, marked = isFav(l)) { hub.nav.open(HubPage.League(l)) } }
+                    }
+                }
+                if (other.isNotEmpty()) {
+                    item(key = "ot") { HubSectionTitle("Weitere Wettbewerbe") }
+                    item(key = "oc") {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
+                            items(other, key = { it.path }) { l -> FilterPill(l.name, isFav(l), Modifier.trackFocus(), raw = true) { hub.nav.open(HubPage.League(l)) } }
+                        }
+                    }
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                val labels = ordered.map { it.name }
+                val ci = ordered.indexOfFirst { it.path == curPath }.coerceAtLeast(0)
+                Row(Modifier.padding(vertical = dpx(8)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
+                    DropdownPill("Liga", labels[ci], labels, ci, active = true, icon = FIcon.Grid) { chosen = ordered[it].path }
+                    Text("Tabelle", color = Muted, fontSize = spx(16), fontWeight = FontWeight.SemiBold)
+                }
+                LazyColumn(contentPadding = PaddingValues(bottom = dpx(20)), verticalArrangement = Arrangement.spacedBy(dpx(2))) {
+                    val onTeam: ((SportData.Team) -> Unit)? = if (cur?.kind == SportData.KIND_TEAM) { t -> cur?.let { hub.nav.open(HubPage.Team(it, t)) } } else null
+                    when {
+                        groups == null -> item(key = "load") { HubLoading("Lade Teams …") }
+                        groups.orEmpty().isEmpty() -> item(key = "err") { HubEmpty(AIcon.Info, "Keine Tabelle verfügbar.", "Die Daten konnten nicht geladen werden. Bitte versuche es erneut.", "Erneut versuchen") { retry++ } }
+                        else -> groups.orEmpty().forEach { standingsItems(it, null, onTeam) }
                     }
                 }
             }
@@ -411,25 +467,41 @@ internal fun HubLeagues(hub: HubCtx) {
     }
 }
 
-/** Teams tab: favorite teams first, below all teams of the chosen league; OK opens the Team Center. */
+/**
+ * Teams tab (T-262e): search field and league dropdown, below a crest grid (6 per row, favourite mark, favourites first).
+ * "My teams" of all leagues stay on top while nothing is searched. Follows the sport bar (leagues of the sport) and
+ * "Favorites only" (favourite teams). OK on a crest opens the Team Center.
+ */
 @Composable
-internal fun HubTeams(hub: HubCtx) {
-    val leagues = SportLeagues.enabled().filter { it.kind == SportData.KIND_TEAM }
-    var sel by remember { mutableStateOf<SportData.League?>(null) }
-    val cur = sel ?: leagues.firstOrNull()
+internal fun HubTeams(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester, onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit) {
+    val all = SportLeagues.enabled().filter { it.kind == SportData.KIND_TEAM }
+    // The bar numbers are the leagues per sport here (the games of a sport do not apply to teams)
+    val counts = SportFilterLogic.counts(all, false, { it.sport }, { false })
+    val leagues = SportFilterLogic.filter(all, sport, false, { it.sport }, { false })
+    var sel by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    val curPath = SportFilterLogic.chosenLeague(leagues.map { it.path }, sel)
+    val cur = leagues.firstOrNull { it.path == curPath }
     var retry by remember { mutableStateOf(0) }
-    val groups by produceState<List<SportStandings.Group>?>(null, cur?.path, retry) {
+    val groups by produceState<List<SportStandings.Group>?>(null, curPath, retry) {
         value = null
         if (cur != null) value = SportStandings.fetch(cur)
     }
+    val teams = groups?.flatMap { it.rows.map { r -> r.team } }?.distinctBy { it.id + it.name }
+        ?.let { l -> SportFilterLogic.teamsView(l.filter { !favOnly || SportFavs.has(it) }, query, { it.name }, { it.abbr }, { SportFavs.has(it) }) }
+    val favs = SportHubFavs.teamList()
     Column(Modifier.fillMaxSize()) {
-        LazyRow(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(4)), horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
-            items(leagues, key = { it.path }) { l -> FilterPill(l.name, cur?.path == l.path, Modifier.trackFocus(), raw = true) { sel = l } }
+        HubSportBar(sport, counts, favOnly, sportReq, { onSport(it); sel = null }, onFavOnly)
+        Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = dpx(4)), horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalAlignment = Alignment.CenterVertically) {
+            Field(query, { query = it }, "Suche", modifier = Modifier.width(dpx(420)), height = 48.dp)
+            if (leagues.isNotEmpty()) {
+                val labels = leagues.map { it.name }
+                val ci = leagues.indexOfFirst { it.path == curPath }.coerceAtLeast(0)
+                DropdownPill("Liga", labels[ci], labels, ci, active = true, icon = FIcon.Grid) { sel = leagues[it].path }
+            }
         }
-        val teams = groups?.flatMap { it.rows.map { r -> r.team } }?.distinctBy { it.id + it.name }?.sortedBy { it.name }
-        val favs = SportHubFavs.teamList()
         LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
-            if (favs.isNotEmpty()) item(key = "fav") {
+            if (favs.isNotEmpty() && query.isBlank()) item(key = "fav") {
                 HubSectionTitle("Meine Teams")
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(8))) {
                     items(favs, key = { it.key }) { f ->
@@ -444,12 +516,11 @@ internal fun HubTeams(hub: HubCtx) {
             when {
                 cur == null -> item(key = "none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Ligen schaltest du im Reiter „Sender“ unter „Ligen“ ein.") }
                 teams == null -> item(key = "load") { HubLoading("Lade Teams …") }
-                teams.isEmpty() -> item(key = "err") { HubEmpty(AIcon.Warning, "Keine Teams gefunden.", "Die Daten konnten nicht geladen werden. Bitte versuche es erneut.", "Erneut versuchen") { retry++ } }
-                else -> teams.chunked(7).forEachIndexed { i, row ->
+                teams.isEmpty() && groups.orEmpty().isEmpty() -> item(key = "err") { HubEmpty(AIcon.Warning, "Keine Teams gefunden.", "Die Daten konnten nicht geladen werden. Bitte versuche es erneut.", "Erneut versuchen") { retry++ } }
+                teams.isEmpty() -> item(key = "nohit") { HubEmpty(AIcon.Info, "Keine Treffer", "") }
+                else -> SportFilterLogic.rows(teams, 6).forEachIndexed { i, row ->
                     item(key = "r$i") {
-                        Row(horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
-                            row.forEach { t -> LogoTile(t.name, t.logo, t.abbr, marked = SportFavs.has(t)) { cur?.let { c -> hub.nav.open(HubPage.Team(c, t)) } } }
-                        }
+                        TileRow(row, 6) { t, m -> LogoTile(t.name, t.logo, t.abbr, m, marked = SportFavs.has(t)) { cur?.let { c -> hub.nav.open(HubPage.Team(c, t)) } } }
                     }
                 }
             }
