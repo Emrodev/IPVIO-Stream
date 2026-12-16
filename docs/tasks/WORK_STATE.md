@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (4) - T-300 Xtream logins load through the API first (chain row 1; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `f6087dfe`, CI `build.yml` run 49745627164 green. New `XtreamFirstLogic.kt` + test; `PlaylistStore.download` split into `apiFirst` / `downloadViaList` / old API path. Storage: existing key `xt_api_<key>` gets the new value `false` (API incomplete, stay on get.php); a missing key now means API first. Decisions: `docs/tasks/T-300-xtream-api-first.md`. Register B-308, TESTING T135, CHANGELOG line.
+- Checks that ran: `XtreamFirstLogicTest` 8/8 (kotlinc + JUnit, not Gradle); behaviour-check 905 markers 0 missing; protected-check clean; english-check shows only pre-existing German UI keys; ui-check 0 over baseline.
+- Device steps: B-308 (add an Xtream login, open a series, play/download an episode, Newly added, a login with failing API, an address with `&category=`). Unverified: Search for episode titles, Sports Hub, catch-up of series with the API list.
+- Next: chain row 2 (T-301). Next free: T-308, B-309, TESTING T136.
+
 ## UPDATE 2026-12-16 (3) - T-307 plan: memory and time at the start and on Home (branch claude/pensive-feynman-4k6z11)
 
 - Plan only, no code change: `docs/tasks/T-307-home-start-memory.md`. Finding: T-292 to T-297 lower GPU time per frame, not memory (the bake cache adds about 15 MB); memory after opening was never measured. Holders found in the code: stored window (every title up to 60,000), TMDB slim index read whole at every start, full-size images and kept Home in "Automatic" on 1 GB devices, live preview, start threads at the same time.
