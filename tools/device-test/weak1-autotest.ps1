@@ -279,7 +279,9 @@ Check "T-307a 'Memory after Home' line" ($all -match "Memory after Home") "(appe
 $heapLine = [regex]::Match($all, "Heap: (\d+) MB max").Groups[1].Value
 Check "app took the weak-device path" ($all -match "weak device") "(by RAM, heap or the low-RAM flag)"
 Check "weak profile in effect (app heap at most $HeapMb MB + 10 %)" ($heapLine -and [int]$heapLine -le [int]($HeapMb * 1.1)) "app heap $heapLine MB"
-Check "T-312 no profiler lines in the autotest log" (-not ($t1 -match "Profile parse|Profile database")) ""
+# "Profile parse: stack samples off (automatic test), counters only" is the T-312 note itself, not profiler output
+$profLines = (($t1 -split "`n") | Where-Object { $_ -match "Profile (parse|database)" -and $_ -notmatch "stack samples off" }).Count
+Check "T-312 no profiler output in the autotest log" ($profLines -eq 0) "$profLines line(s)"
 $frameLines = ([regex]::Matches($t1, "(?m)Frames: n=")).Count
 Check "T-311 'Frames:' lines do not fill the log (phase 1)" ($frameLines -lt 60) "$frameLines line(s)"
 if ($idleFrames -ge 0) { Check "T-310 no endless redraw on Home ($IdleSeconds s idle)" ($idleFrames -le $IdleSeconds) "$idleFrames frames (at most 1 per second allowed)" }
