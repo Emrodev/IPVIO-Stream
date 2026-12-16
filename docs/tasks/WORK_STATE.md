@@ -1,3 +1,12 @@
+## UPDATE 2026-12-16 (10) - T-263 Sports Hub compile review (branch claude/t-262h-quick-settings)
+
+- Task: review of all T-262a to T-262h code for compile and obvious runtime errors before the first Android Studio build. Task file `docs/tasks/T-263-sports-hub-compile-review.md`. Maintainer approved all fixes in the task text; recorded here, no questions asked.
+- Method: line-by-line review of the diff against `1d22c54f` (22 files in `app/src/main`) against the real definitions; pure files and tests compiled with kotlinc 2.0.21 and run (138 tests, all passed); Compose files syntax-checked with kotlinc (no syntax error; unresolved-symbol noise ignored, Compose and Android jars are not reachable here).
+- Fixed (commit 7636c27): `SportBar.kt` local `mod()` calls a composable, now `@Composable`; `SportLeague.kt` `if (c) { t -> } else null` is a syntax error, now parenthesised lambda; `SportHub.kt` `focusProperties down = sportReq` only while the bar is composed, and Live games de-duplicated by key (LazyColumn key crash); `SportChannels.kt` upcoming broadcasts de-duplicated by key.
+- Checks run: kotlinc 2.0.21 + JUnit (138 tests passed), behaviour-check 802 markers 0 missing, ui-check 0 over baseline, protected-check no change. **Not run:** Gradle, Compose compile, device.
+- Still unverified: type inference and smart casts that only the Compose compiler checks, focus behaviour, real data. CHANGELOG not changed (no user-visible change beyond crash prevention).
+- Next free: T-264, B-283, TESTING T100.
+
 ## UPDATE 2026-12-16 (9) - T-262h Sports Hub step 8: quick settings panel, END OF THE T-262 CHAIN (branch claude/t-262h-quick-settings, from claude/t-262g-archive)
 
 - Maintainer approvals (as in the earlier steps, no questions asked): all plan decisions as recommended; D5 approved including the new rows of the panel. Decision recorded: the reminder is a **switch** (`remindersOn`, new additive key in `ipvio_sportalerts`, default on, missing = on), not the "15 min before" selection of the draft.
