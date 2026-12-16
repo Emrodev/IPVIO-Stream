@@ -440,123 +440,125 @@ private fun ListMode(
             runCatching { firstFocus.requestFocus() }
         }
     }
-    Row(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }) { i, e ->
-                var moveMenu by remember { mutableStateOf(false) }
-                val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
-                val isFloating = floating == e.first
-                val privKind = if (provider && !isTopEntry(e.first)) e.second.firstOrNull()?.kind else null
-                Box {
-                    CatListRow(
-                        e.first, countOf(e.first) ?: StalkerMore.total(ctx, e.first, setOfNotNull(e.second.firstOrNull()?.kind)) ?: all.size, i == sel,
-                        (if (i == sel) Modifier.focusRequester(firstFocus) else Modifier).then(
-                            if (isFloating && onMove != null) Modifier.onPreviewKeyEvent { k ->
-                                // While floating every key belongs to the move: Up/Down move, OK puts it down, Left/Right do nothing
-                                if (k.type != KeyEventType.KeyDown) return@onPreviewKeyEvent k.key != Key.Back
-                                when (k.key) {
-                                    Key.DirectionUp -> { movedName = e.first; onMove(e.first, -1); true }
-                                    Key.DirectionDown -> { movedName = e.first; onMove(e.first, 1); true }
-                                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { floating = null; true }
-                                    Key.Back -> false
-                                    else -> true
+    // T-260: index of the title whose long OK preview is open (null = none)
+    var previewIdx by remember { mutableStateOf<Int?>(null) }
+    // T-261: focus goes back to the card whose popup was closed (Back). returnIdx stays set after closing.
+    var returnIdx by remember { mutableStateOf<Int?>(null) }
+    var returnNow by remember { mutableStateOf(false) }
+    val popupReturn = remember { FocusRequester() }
+    LaunchedEffect(returnNow) {
+        if (returnNow) {
+            runCatching { popupReturn.requestFocus() }
+            returnNow = false
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }) { i, e ->
+                    var moveMenu by remember { mutableStateOf(false) }
+                    val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
+                    val isFloating = floating == e.first
+                    val privKind = if (provider && !isTopEntry(e.first)) e.second.firstOrNull()?.kind else null
+                    Box {
+                        CatListRow(
+                            e.first, countOf(e.first) ?: StalkerMore.total(ctx, e.first, setOfNotNull(e.second.firstOrNull()?.kind)) ?: all.size, i == sel,
+                            (if (i == sel) Modifier.focusRequester(firstFocus) else Modifier).then(
+                                if (isFloating && onMove != null) Modifier.onPreviewKeyEvent { k ->
+                                    // While floating every key belongs to the move: Up/Down move, OK puts it down, Left/Right do nothing
+                                    if (k.type != KeyEventType.KeyDown) return@onPreviewKeyEvent k.key != Key.Back
+                                    when (k.key) {
+                                        Key.DirectionUp -> { movedName = e.first; onMove(e.first, -1); true }
+                                        Key.DirectionDown -> { movedName = e.first; onMove(e.first, 1); true }
+                                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { floating = null; true }
+                                        Key.Back -> false
+                                        else -> true
+                                    }
+                                } else Modifier
+                            ),
+                            onFocus = { sel = i }, onRight = { focusPreview() },
+                            onMenu = if ((onMove != null || privKind != null || onFav != null) && !isTopEntry(e.first)) ({ moveMenu = true }) else null,
+                            floating = isFloating, fav = e.first in favs
+                        ) { if (!isFloating) onPick(e.first, all, sortFor(e.first, sort)) }
+                        // Issue 19: the menu stays open while moving step by step; the row (and with it the menu) follows the category.
+                        // Provider categories also get "Privat machen" (T-028); genre lists have no private option.
+                        val allMoves = if (onMove != null) listOf("Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben") else emptyList()
+                        // T-224f (M6): "Move with Up/Down" needs the D-pad, so it is left out on touch (the other four entries do the job)
+                        val moveKeep = LiveTouchLogic.menuIndices(allMoves.size, 0, isTouch())
+                        val moves = moveKeep.map { allMoves[it] }
+                        // Favorite first (long OK on a category, like in Live TV); the selection follows the row to the top
+                        val favLabel = if (onFav == null) null else if (e.first in favs) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen"
+                        val head = listOfNotNull(favLabel)
+                        if (moveMenu) OptionPopup(
+                            head + moves + listOfNotNull(privKind?.let { if (PrivateCats.isPrivate(it, e.first)) "Nicht mehr privat" else "Privat machen" }),
+                            -1, { moveMenu = false }
+                        ) { k0 ->
+                            val k = k0 - head.size
+                            if (k < 0) { moveMenu = false; movedName = e.first; onFav?.invoke(e.first) }
+                            else if (k >= moves.size || onMove == null) { moveMenu = false; privKind?.let { privateToggle(ctx, it, e.first) } }
+                            else {
+                                movedName = e.first
+                                when (moveKeep[k]) {
+                                    0 -> { moveMenu = false; floating = e.first }
+                                    1 -> onMove(e.first, -1)
+                                    2 -> onMove(e.first, 1)
+                                    3 -> { moveMenu = false; onMove(e.first, MOVE_TOP) }
+                                    else -> { moveMenu = false; onMove(e.first, MOVE_BOTTOM) }
                                 }
-                            } else Modifier
-                        ),
-                        onFocus = { sel = i }, onRight = { focusPreview() },
-                        onMenu = if ((onMove != null || privKind != null || onFav != null) && !isTopEntry(e.first)) ({ moveMenu = true }) else null,
-                        floating = isFloating, fav = e.first in favs
-                    ) { if (!isFloating) onPick(e.first, all, sortFor(e.first, sort)) }
-                    // Issue 19: the menu stays open while moving step by step; the row (and with it the menu) follows the category.
-                    // Provider categories also get "Privat machen" (T-028); genre lists have no private option.
-                    val allMoves = if (onMove != null) listOf("Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben") else emptyList()
-                    // T-224f (M6): "Move with Up/Down" needs the D-pad, so it is left out on touch (the other four entries do the job)
-                    val moveKeep = LiveTouchLogic.menuIndices(allMoves.size, 0, isTouch())
-                    val moves = moveKeep.map { allMoves[it] }
-                    // Favorite first (long OK on a category, like in Live TV); the selection follows the row to the top
-                    val favLabel = if (onFav == null) null else if (e.first in favs) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen"
-                    val head = listOfNotNull(favLabel)
-                    if (moveMenu) OptionPopup(
-                        head + moves + listOfNotNull(privKind?.let { if (PrivateCats.isPrivate(it, e.first)) "Nicht mehr privat" else "Privat machen" }),
-                        -1, { moveMenu = false }
-                    ) { k0 ->
-                        val k = k0 - head.size
-                        if (k < 0) { moveMenu = false; movedName = e.first; onFav?.invoke(e.first) }
-                        else if (k >= moves.size || onMove == null) { moveMenu = false; privKind?.let { privateToggle(ctx, it, e.first) } }
-                        else {
-                            movedName = e.first
-                            when (moveKeep[k]) {
-                                0 -> { moveMenu = false; floating = e.first }
-                                1 -> onMove(e.first, -1)
-                                2 -> onMove(e.first, 1)
-                                3 -> { moveMenu = false; onMove(e.first, MOVE_TOP) }
-                                else -> { moveMenu = false; onMove(e.first, MOVE_BOTTOM) }
                             }
                         }
                     }
                 }
             }
-        }
-        // T-260: index of the title whose long OK preview is open (null = none)
-        var previewIdx by remember { mutableStateOf<Int?>(null) }
-        // T-261: focus goes back to the card whose popup was closed (Back). returnIdx stays set after closing.
-        var returnIdx by remember { mutableStateOf<Int?>(null) }
-        var returnNow by remember { mutableStateOf(false) }
-        val popupReturn = remember { FocusRequester() }
-        LaunchedEffect(returnNow) {
-            if (returnNow) {
-                runCatching { popupReturn.requestFocus() }
-                returnNow = false
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp).onFocusChanged { inPreview = it.hasFocus }) {
+                // Grid: 2 rows with large covers (default 5 columns = 10 titles), columns adjustable in the "View" button
+                val cols = if (General.perRow > 0) General.perRow.coerceIn(3, 7) else 5
+                val gap = 14.dp
+                val byWidth = (maxWidth - gap * (cols - 1)) / cols
+                val posterW = minOf(byWidth, ((maxHeight - gap - 48.dp) / 2f) / 1.5f)
+                if (cur != null) Box(Modifier.fillMaxSize()) {
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
+                        state = previewState,
+                        contentPadding = PaddingValues(vertical = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                        verticalArrangement = Arrangement.spacedBy(gap),
+                        modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title
+                    ) {
+                        itemsIndexed(prev) { i, item ->
+                            RowPosterCard(
+                                item, posterW,
+                                Modifier.onPreviewKeyEvent { ev ->
+                                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && i < cols) {
+                                        runCatching { pillFocus.requestFocus() }; true
+                                    } else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft && i % cols == 0 && ev.nativeKeyEvent.repeatCount == 0) {
+                                        backToCategory(); true
+                                    } else false
+                                }.onFocusChanged {
+                                    if (it.hasFocus) {
+                                        focusedItem = item; onFocusItem(item)
+                                        CatMemory.item[title + "|" + cur.first] = i
+                                    }
+                                }
+                                    .then(if (i == restoreIdx && i != 0) Modifier.focusRequester(restoreReq) else Modifier)
+                                    .then(if (i == 0) Modifier.focusRequester(firstPreview) else Modifier)
+                                    .then(if (i == returnIdx) Modifier.focusRequester(popupReturn) else Modifier)   // T-261
+                                    .menuKeys(onMenu = { previewIdx = i; returnIdx = i }, onLong = { previewIdx = i; returnIdx = i }),   // T-260: long OK = preview popup
+                                overlay = if (i % cols >= cols / 2) 2 else 1,
+                                onLong = { previewIdx = i; returnIdx = i }
+                            ) { CatMemory.restore[title] = true; onOpen(item) }
+                        }
+                    }
+                }
             }
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp).onFocusChanged { inPreview = it.hasFocus }) {
-            // Grid: 2 rows with large covers (default 5 columns = 10 titles), columns adjustable in the "View" button
-            val cols = if (General.perRow > 0) General.perRow.coerceIn(3, 7) else 5
-            val gap = 14.dp
-            val byWidth = (maxWidth - gap * (cols - 1)) / cols
-            val posterW = minOf(byWidth, ((maxHeight - gap - 48.dp) / 2f) / 1.5f)
-            if (cur != null) Box(Modifier.fillMaxSize()) {
-                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
-                    state = previewState,
-                    contentPadding = PaddingValues(vertical = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(gap),
-                    verticalArrangement = Arrangement.spacedBy(gap),
-                    modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title
-                ) {
-                    itemsIndexed(prev) { i, item ->
-                        RowPosterCard(
-                            item, posterW,
-                            Modifier.onPreviewKeyEvent { ev ->
-                                if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && i < cols) {
-                                    runCatching { pillFocus.requestFocus() }; true
-                                } else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft && i % cols == 0 && ev.nativeKeyEvent.repeatCount == 0) {
-                                    backToCategory(); true
-                                } else false
-                            }.onFocusChanged {
-                                if (it.hasFocus) {
-                                    focusedItem = item; onFocusItem(item)
-                                    CatMemory.item[title + "|" + cur.first] = i
-                                }
-                            }
-                                .then(if (i == restoreIdx && i != 0) Modifier.focusRequester(restoreReq) else Modifier)
-                                .then(if (i == 0) Modifier.focusRequester(firstPreview) else Modifier)
-                                .then(if (i == returnIdx) Modifier.focusRequester(popupReturn) else Modifier)   // T-261
-                                .menuKeys(onMenu = { previewIdx = i; returnIdx = i }, onLong = { previewIdx = i; returnIdx = i }),   // T-260: long OK = preview popup
-                            overlay = if (i % cols >= cols / 2) 2 else 1,
-                            onLong = { previewIdx = i; returnIdx = i }
-                        ) { CatMemory.restore[title] = true; onOpen(item) }
-                    }
-                }
-                // T-260: long OK preview over the grid; the category list stays visible; Back closes it
-                previewIdx?.let { pi ->
-                    prev.getOrNull(pi)?.let { p ->
-                        TitlePreview(p,
-                            onPlay = { t, url, pos -> previewIdx = null; onPlay(p, t, url, pos) },
-                            onOpen = { previewIdx = null; CatMemory.restore[title] = true; onOpen(p) },
-                            onClose = { previewIdx = null; returnNow = true })
-                    }
-                }
+        // T-260: long OK preview over the whole screen (the category list is covered too); Back closes it
+        previewIdx?.let { pi ->
+            prev.getOrNull(pi)?.let { p ->
+                TitlePreview(p,
+                    onPlay = { t, url, pos -> previewIdx = null; onPlay(p, t, url, pos) },
+                    onOpen = { previewIdx = null; CatMemory.restore[title] = true; onOpen(p) },
+                    onClose = { previewIdx = null; returnNow = true })
             }
         }
     }

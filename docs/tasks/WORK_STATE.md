@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 - T-260 long OK preview: cinema layout (branch claude/jolly-newton-39loub)
+
+- Maintainer feedback with a photo: the long OK panel was too small and its buttons were cut off (horizontal scroll). Cause: the overlay sat only over the grid, not the screen, and the button row scrolled.
+- Done: `TitlePreview.kt` now a full-screen cinema panel: 16:9 picture (trailer after 2 s in the same box, else backdrop or poster), title and facts on the right, all buttons in a wrapping `FlowRow`; stacked on width under 600 dp. `CategoriesScreen.kt` `ListMode`: state moved out of the grid, overlay drawn over the whole list (root `Box`). Same buttons, labels, focus and Back behaviour. Register B-268 and CHANGELOG updated.
+- Checks: `behaviour-check.sh` 759 markers, 0 missing. `kotlinc` 2.0.21 syntax pass: no parse errors. Not run: Gradle, device. Layout and focus **unverified**.
+- Open: device check of the new layout on TV and phone (B-268 steps 10 and 11).
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.
