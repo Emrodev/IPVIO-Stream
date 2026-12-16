@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (12) - T-307d Smaller billboard bake on weak devices (chain row 9; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `ed3b3f1`, CI `build.yml` run 49756308593 green. With `DevicePerf.profile.smallImages` ("Weak device", "Automatic" on tier 0) the baked billboard picture is at most 960 x 540 and the cache holds 2 pictures (about 4 MB instead of about 15 MB). Files: `BillboardBakeLogic.kt`, `BillboardBake.kt`, test. RGB_565 source decode not done (banding). No storage or string change. Decisions: `docs/tasks/T-307d-small-billboard-bake.md`. Register B-316, TESTING T143, CHANGELOG line.
+- Checks that ran: `BillboardBakeLogicTest` 24/24 (kotlinc + JUnit, not Gradle); behaviour-check 921 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: Gradle, device.
+- Device steps: B-316 (1 GB device in "Automatic": billboard shows, a little softer; "Memory after Home" shows the bake cache at about 4 MB; "Strong device" sharp again).
+- Next: chain row 10 (T-307f). Next free: T-308, B-317, TESTING T144.
+- Chain: `create_session` from the parent session may hit the lineage depth limit again; if the next session does not start, start it by hand with the prompt from `docs/tasks/CHAIN-weak-devices.md`.
+
 ## UPDATE 2026-12-16 (11) - T-307c Small images and no kept Home in "Automatic" on 1 GB devices (chain row 8; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `873a7ae`, CI `build.yml` run 49753902240 green. `DevicePerfLogic.profile`, "Automatic" on tier 0: `smallImages = true`, `keepHome = false`. Other tiers, "Strong device" and "Weak device" unchanged. No storage change, no UI string. Decisions: `docs/tasks/T-307c-auto-small-images.md`. Register B-315, TESTING T142, CHANGELOG line.
