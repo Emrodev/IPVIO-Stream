@@ -669,3 +669,7 @@ Review follow-up: the hint of "Live TV: other quality on stutter" got one senten
 ## T-262b Sports Hub Overview (written by the assistant, native review open)
 
 The 2 rows of `DictT262` in `app/src/main/java/com/ipvio/stream/DictT262.kt` (English: "Your leagues", "{0} live · {1} today"), translated into tr, bs, hr, sr, es, fr, it. Missing: nl, ar, pl, zh, pt, he, uk (they show the English text). The German keys are listed only in that file (CLAUDE.md section 4).
+
+## T-262c Sports Hub Live (written by the assistant, native review open)
+
+1 new row in `DictT262` (`app/src/main/java/com/ipvio/stream/DictT262.kt`), English: "No channel". Translated into tr, bs, hr, sr, es, fr, it. Missing: nl, ar, pl, zh, pt, he, uk (they show the English text).

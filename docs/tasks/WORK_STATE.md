@@ -1,3 +1,9 @@
+## UPDATE 2026-12-16 (4) - T-262c Sports Hub step 3: Live (branch claude/t-262c-live, from claude/t-262b-overview)
+
+- Done: Live is a flat list (D4), league logo and name in each row, same order as before (favourites, popularity, competition, start), competition dropdown kept with "Live now · N", sport bar from step 1 kept. D5 not built; the key hints line is left out (no long-OK or Menu action exists). Files: `SportFilterLogic.kt` (`liveOrder`, `competitions`), `SportUi.kt` (`LiveRow`), `SportHub.kt`, `DictT262.kt` ("No channel"); test `SportFilterLogicTest`; register B-275, TESTING T93, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-262c-live.md`.
+- Checks: JVM tests 33/33 (kotlinc 2.0.21); behaviour-check 770 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check no new findings (KEY entries are translation keys). Not run: Gradle, Compose compile, device (focus path, widths unverified).
+- Next: T-262d Schedule (day chips via `DateSelector`, keep `HubMemory.day`, no bell or Remind me). Next free: T-263, B-276, TESTING T94.
+
 ## UPDATE 2026-12-16 (3) - T-262b Sports Hub step 2: Overview (branch from claude/relaxed-fermi-dslro4)
 
 - Done: Overview with sport bar (tab 0 in `SportFilterLogic.BAR_TABS`), featured game plus "Today for you", compact live and result cards (4 per row), "Your leagues" (favourites, else popular), "Coming up" as 3 rows, news row kept, "Sports" row removed (D3). Decisions D1 to D4 as recommended; D5 not built. Files: `SportFilterLogic.kt`, `SportUi.kt` (`MatchCard` parameter `compact`), `SportHub.kt`, `DictT262.kt` (new) and `Lang.kt`; test `SportFilterLogicTest` (30/30 with `SportHubLogicTest`); register B-274 (B-273 marker updated), TESTING T92, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-262b-overview.md`.

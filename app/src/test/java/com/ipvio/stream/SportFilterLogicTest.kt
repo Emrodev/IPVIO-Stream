@@ -54,4 +54,26 @@ class SportFilterLogicTest {
         assertEquals(listOf(listOf(1), listOf(2)), SportFilterLogic.rows(listOf(1, 2), 0))
         assertTrue(SportFilterLogic.rows(emptyList<Int>(), 4).isEmpty())
     }
+
+    // T-262c: Live list order and competition list
+    private data class LG(val name: String, val pop: Int, val comp: String, val start: Long, val fav: Boolean = false)
+
+    @Test fun liveOrderPutsFavouritesFirstThenPopularityCompetitionStart() {
+        val a = LG("a", 5, "B", 10)
+        val b = LG("b", 1, "Z", 30)
+        val c = LG("c", 1, "Z", 20)
+        val d = LG("d", 1, "A", 40)
+        val f = LG("f", 99, "Q", 50, fav = true)
+        val out = SportFilterLogic.liveOrder(listOf(a, b, c, d, f), { it.fav }, { it.pop }, { it.comp }, { it.start })
+        assertEquals(listOf("f", "d", "c", "b", "a"), out.map { it.name })
+    }
+
+    @Test fun liveOrderKeepsEmptyListEmpty() {
+        assertTrue(SportFilterLogic.liveOrder(emptyList<LG>(), { it.fav }, { it.pop }, { it.comp }, { it.start }).isEmpty())
+    }
+
+    @Test fun competitionsAreUniqueAndMostPopularFirst() {
+        val l = listOf(LG("1", 7, "Cup", 1), LG("2", 2, "League", 2), LG("3", 7, "Cup", 3), LG("4", 99, "Other", 4))
+        assertEquals(listOf("League", "Cup", "Other"), SportFilterLogic.competitions(l, { it.comp }, { it.pop }))
+    }
 }

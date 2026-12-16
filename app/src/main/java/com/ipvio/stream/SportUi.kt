@@ -377,6 +377,34 @@ internal fun MatchRow(g: SportData.Game, hasChan: Boolean, timeFirst: Boolean = 
     }
 }
 
+/**
+ * T-262c Live row: competition (logo and name) | home and crest | score | crest and away | minute badge | channel mark.
+ * Field events (no two teams) show the title instead of the match. OK keeps the caller's select (play or Match Center).
+ */
+@Composable
+internal fun LiveRow(g: SportData.Game, hasChan: Boolean, onClick: () -> Unit) {
+    FRow(onClick) {
+        Row(Modifier.width(dpx(210)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
+            TeamLogo(SportData.leagueOf(g)?.let { SportData.leagueLogos[it.path] }, "", dpx(24))
+            Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (g.solo) {
+            Text(raw = true, text = listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · "), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        } else {
+            TeamName(g.home, g.state, Modifier.weight(1f), end = true)
+            Text(raw = true, text = scoreLine(g), color = Tok.TextHi, fontSize = spx(if ((g.home.score?.length ?: 0) > 6) 14 else 20), fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.width(dpx(if ((g.home.score?.length ?: 0) > 6) 240 else 110)))
+            TeamName(g.away, g.state, Modifier.weight(1f))
+        }
+        Box(Modifier.width(dpx(110))) { MatchStatus(g) }
+        Row(Modifier.width(dpx(110)), horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            if (hasChan) AppIcon(AIcon.Play, Accent2, size = dpx(18)) else Text(Lang.tr("Kein Sender"), color = Muted, fontSize = spx(13), maxLines = 1)
+            if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(18))
+        }
+    }
+}
+
 /** Header of a competition group with logo, LIVE marker and number of games. */
 @Composable
 internal fun CompetitionHeader(name: String, logo: String?, live: Int, total: Int) {

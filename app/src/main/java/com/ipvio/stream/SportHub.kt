@@ -442,7 +442,7 @@ private fun LazyListScope.groupedGames(games: List<SportData.Game>, hub: HubCtx,
     }
 }
 
-/** Live: all running events, grouped by competition, with sport, competition and favorite filters. */
+/** Live: all running events as a flat list (competition in each row), with the sport bar, a competition dropdown and "Favorites only". */
 @Composable
 private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester, onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit) {
     val compReq = remember { FocusRequester() }
@@ -451,10 +451,10 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
     val liveG = games.filter { it.state == 1 }
     val counts = SportFilterLogic.counts(liveG, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val inSport = SportFilterLogic.filter(liveG, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
-    val comps = inSport.map { it.groupName }.distinct().sortedBy { n -> inSport.firstOrNull { it.groupName == n }?.let { popularity(it) } ?: 99 }
+    val comps = SportFilterLogic.competitions(inSport, { it.groupName }, { popularity(it) })
     val c = comp?.takeIf { it in comps }
-    val shown = inSport.filter { c == null || it.groupName == c }
-        .sortedWith(compareBy({ if (SportHubFavs.isFavGame(it)) 0 else 1 }, { popularity(it) }, { it.groupName }, { it.start }))
+    // T-262c (D4): flat list, same order as before (favourites, popularity, competition, start)
+    val shown = SportFilterLogic.liveOrder(inSport.filter { c == null || it.groupName == c }, { SportHubFavs.isFavGame(it) }, { popularity(it) }, { it.groupName }, { it.start })
     Column(Modifier.fillMaxSize()) {
         // T-262a: sport and "Favorites only" are the sport bar (same on every tab); the competition stays here
         HubSportBar(sport, counts, favOnly, sportReq, { onSport(it); comp = null }, onFavOnly)
@@ -464,6 +464,8 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
             DropdownPill("Wettbewerb", compLabels[ci], compLabels, ci, active = c != null, modifier = Modifier.focusRequester(compReq), icon = FIcon.Grid) { i ->
                 comp = if (i == 0) null else comps[i - 1]
             }
+            // T-262c: title with the number of live games (the games of the current choice)
+            Text(raw = true, text = Lang.tr("Jetzt live") + " · " + shown.size, color = Muted, fontSize = spx(16), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = dpx(6)))
         }
         LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
             when {
@@ -480,7 +482,7 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
                         items(next, key = { "n" + it.key }) { g -> MatchRow(g, hub.chans(g).isNotEmpty(), timeFirst = true) { hub.select(g) } }
                     }
                 }
-                else -> groupedGames(shown, hub, false)
+                else -> items(shown, key = { "g" + it.key }) { g -> LiveRow(g, hub.chans(g).isNotEmpty()) { hub.select(g) } }
             }
         }
     }

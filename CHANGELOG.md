@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sports Hub Live (T-262c, B-275): Live is now one flat list. Each row shows the competition (logo and name), the two teams with the score, the minute and a play mark, or "No channel" when none of your channels shows the game. Order is as before (your games, popular competitions, start). The competition dropdown stays, with the number of live games next to it. Not device tested.
 - Sports Hub Overview (T-262b, B-274): the Overview has the sport bar and "Favorites only" too and is rebuilt: a smaller featured game with the new panel "Today for you" beside it (your games: live, next, results), compact "Live now" and "Today's results" cards (4 per row), "Your leagues" (your favourite leagues with "N live · N today", otherwise the popular leagues), "Coming up" as three rows, then the news row. The "Sports" row is removed, the sport bar replaces it. Not device tested.
 - Sports Hub (T-262a, B-273): a sport bar under the tabs on Live and Schedule with "All" and every sport that has games (with the number of games) and "Favorites only". It replaces the sport list and the star on Live and the sport list on Schedule; the choice is kept while the app runs. The button at the end of the tab bar now opens Settings > Sports Hub (the score overlay settings are there). Stored tab settings keep their meaning; a number is reserved for a later Archive tab. Not device tested.
 - Categories (T-261, B-268): after the long OK preview of a title is closed with Back, focus returns to that title's card. Not device tested.

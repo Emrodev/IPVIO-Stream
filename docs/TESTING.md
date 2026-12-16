@@ -121,6 +121,7 @@ Automatic checks:
 | T90 | Long OK preview popup (T-260): `TitlePreviewLogicTest` (5: first episode of regular seasons, specials after regular seasons, specials as fallback, empty list, trailer delay 2 s). Device steps: B-268. | JVM test run 5/5 with bundled Kotlin 2.0.21; Compose layout not run |
 | T91 | Sports Hub sport bar and tab order (T-262a): stored tab numbers keep their meaning, Archive index 7 reserved and hidden, screen order, sport and favourites filter, chip counts, chips for sports with games | exists (`SportHubLogicTest`, `SportFilterLogicTest`); 23/23 run with kotlinc 2.0.21, not yet with Gradle. Device steps: B-273 |
 | T92 | Sports Hub Overview (T-262b): "Today for you" order (live, next kick-offs, results) and limit, only own games, live and total games per league, favourite leagues else popular, rows of four cards, Overview uses the sport bar | exists (`SportFilterLogicTest`, 14 tests); run with kotlinc 2.0.21 with `SportHubLogicTest` (30/30), not yet with Gradle |
+| T93 | Sports Hub Live (T-262c): flat list order (your games, popularity, competition, start), competition list unique and most popular first | exists (`SportFilterLogicTest`, 17 tests); run with kotlinc 2.0.21 with `SportHubLogicTest` (33/33), not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

@@ -52,4 +52,15 @@ object SportFilterLogic {
 
     /** Splits [items] into rows of [per] cards for the compact grids (at least 1 per row). */
     fun <T> rows(items: List<T>, per: Int): List<List<T>> = items.chunked(maxOf(1, per))
+
+    /**
+     * T-262c Live list order: favourites first, then popularity (lower is more popular), then competition name, then start.
+     * Same order as the grouped list before (plan decision D4); the list is flat, so the competition sits in each row.
+     */
+    fun <T> liveOrder(items: List<T>, isFav: (T) -> Boolean, popularityOf: (T) -> Int, groupOf: (T) -> String, startOf: (T) -> Long): List<T> =
+        items.sortedWith(compareBy({ if (isFav(it)) 0 else 1 }, popularityOf, groupOf, startOf))
+
+    /** Competition names of [items] for the dropdown: each name once, the most popular first (unknown ones last). */
+    fun <T> competitions(items: List<T>, groupOf: (T) -> String, popularityOf: (T) -> Int): List<String> =
+        items.map(groupOf).distinct().sortedBy { n -> items.firstOrNull { groupOf(it) == n }?.let(popularityOf) ?: 99 }
 }
