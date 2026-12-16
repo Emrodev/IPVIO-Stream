@@ -24,7 +24,9 @@ param(
   [int]$IdleSeconds = 60,
   # only the important part: add the playlist and wait for the guide (phase "a"), restart from the stored list (phase "b"),
   # idle check; no database steps, no reloads
-  [switch]$Quick
+  [switch]$Quick,
+  # responsiveness: arrow keys pressed on Home right after the restart and again once everything is loaded; 0 = no key test
+  [int]$KeySeconds = 60
 )
 $ErrorActionPreference = "Continue"
 $Pkg = "com.ipvio.stream.test"
@@ -175,6 +177,35 @@ function PidCheck {
   if ($p) { $script:lastPid = $p }
 }
 
+# Responsiveness: press only arrow keys on Home (never OK or Back, more Right than Left so the menu on the left is not
+# opened) for $KeySeconds s and read the frame times of exactly that time from gfxinfo. Results go to $keyResults.
+$keyResults = New-Object System.Collections.ArrayList
+function KeyBurst($name) {
+  if ($KeySeconds -le 0) { return }
+  $pattern = @(20, 22, 22, 22, 22, 21, 21, 21, 21, 20, 22, 22, 22, 21, 21, 21, 19, 19)   # 20 down, 22 right, 21 left, 19 up
+  AdbRun shell dumpsys gfxinfo $Pkg reset | Out-Null
+  Log "key test '$name': arrow keys for $KeySeconds s"
+  $t0 = Get-Date; $n = 0
+  while (((Get-Date) - $t0).TotalSeconds -lt $KeySeconds) {
+    AdbRun shell input keyevent $pattern[$n % $pattern.Count] | Out-Null
+    $n++
+    Start-Sleep -Milliseconds 400
+  }
+  $g = (& adb shell dumpsys gfxinfo $Pkg 2>$null) -join "`n"
+  $g | Out-File (Join-Path $out "gfxinfo-keys-$name.txt") -Encoding utf8
+  function Num($re) { $m = [regex]::Match($g, $re); if ($m.Success) { $m.Groups[1].Value } else { "?" } }
+  $r = [pscustomobject]@{
+    Name = $name; Keys = $n
+    Frames = Num "Total frames rendered:\s+(\d+)"
+    Janky = Num "Janky frames:\s+\d+\s+\(([\d.]+)%\)"
+    P50 = Num "50th percentile:\s+(\d+)ms"; P90 = Num "90th percentile:\s+(\d+)ms"
+    P95 = Num "95th percentile:\s+(\d+)ms"; P99 = Num "99th percentile:\s+(\d+)ms"
+  }
+  if ($g -match "Failure while dumping") { Log "  gfxinfo: the app did not answer the dump (main thread busy)" }
+  Log ("  {0} keys, {1} frames, janky {2} %, frame time p50 {3} / p90 {4} / p95 {5} / p99 {6} ms" -f $r.Keys, $r.Frames, $r.Janky, $r.P50, $r.P90, $r.P95, $r.P99)
+  [void]$keyResults.Add($r)
+}
+
 # A phase that hangs: save what shows why, before the app is ended (the app's log is only in memory)
 function HangDump($phase) {
   $d = Join-Path $out "hang-phase$phase"
@@ -230,8 +261,12 @@ Log "restart, phase $pB"
 AdbRun shell am force-stop $Pkg | Out-Null
 Start-Sleep 3
 $lastPid = ""
-AdbRun shell am start -n "$Pkg/$Act" --es autotest $pB | Out-Null
-Start-Sleep 5
+# -W waits until the first frame and prints the cold start time (TotalTime)
+$st = (& adb shell am start -W -n "$Pkg/$Act" --es autotest $pB 2>$null) -join "`n"
+$coldMs = [regex]::Match($st, "TotalTime:\s*(\d+)").Groups[1].Value
+Log "cold start to the first frame: $coldMs ms (am start -W)"
+Start-Sleep 2
+KeyBurst "early"   # right after the start: Home still loads the list, the guide and the counts
 $r2 = WaitPhase $pB 20
 Log "phase ${pB}: $r2"
 
@@ -244,6 +279,8 @@ $ap = ((& adb shell pidof $Pkg 2>$null) -join "").Trim()
 if ($ap) { & adb shell top -H -b -n 1 -p $ap 2>$null | Select-Object -First 45 | Out-File (Join-Path $sd "threads.txt") -Encoding utf8 }
 & adb shell top -b -n 1 2>$null | Select-Object -First 25 | Out-File (Join-Path $sd "top.txt") -Encoding utf8
 & adb exec-out "run-as $Pkg ls -l cache" 2>$null | Out-File (Join-Path $sd "cache-files.txt") -Encoding utf8
+
+KeyBurst "settled"   # everything loaded
 
 # 4b. idle check (T-310): the app stays on Home with nothing pressed; count the frames it draws
 $idleFrames = -1
@@ -309,6 +346,13 @@ $samples = Import-Csv $memFile
 $maxPss = ($samples | ForEach-Object { [int]("0" + $_.pss_kb) } | Measure-Object -Maximum).Maximum
 Add-Content $summary "peak PSS of the app: $([int]($maxPss/1024)) MB (memory-samples.csv)"
 
+Add-Content $summary ""
+Add-Content $summary "Start and responsiveness (measured by the script):"
+Add-Content $summary "  cold start to the first frame (am start -W): $coldMs ms"
+foreach ($k in $keyResults) {
+  Add-Content $summary ("  arrow keys '{0}' ({1} keys in {2} s): {3} frames, janky {4} %, frame time p50 {5} / p90 {6} / p95 {7} / p99 {8} ms" -f $k.Name, $k.Keys, $KeySeconds, $k.Frames, $k.Janky, $k.P50, $k.P90, $k.P95, $k.P99)
+}
+Add-Content $summary "  (60 Hz: a frame over 16 ms is late; p95 over 50 ms feels laggy. 'early' = right after the start, 'settled' = all loaded)"
 Add-Content $summary ""
 Add-Content $summary "Key numbers (copied from the app's log):"
 $keys = "load finished|list read and parsed|database written|Load stats parse memory|Load stats parse:|Speed S1: app start to first titles|Speed U1|stored list .* read in|database checked in|Memory after Home|Device memory|Previous end|did not finish|Xtream: list streamed|list has .* entries|guide"
