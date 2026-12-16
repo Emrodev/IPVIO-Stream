@@ -14,9 +14,14 @@ param(
   [string]$Branch = "claude/pensive-feynman-4k6z11",
   [string]$Repo = "Emrodev/IPVIO-Stream",
   [string]$UrlFile = "$env:USERPROFILE\.ipvio-autotest-url",
-  [int]$Phase1Minutes = 90,
+  [int]$Phase1Minutes = 120,
   [switch]$NoEmulatorStart,
-  [switch]$ColdBoot
+  [switch]$ColdBoot,
+  # weak-device profile written into the AVD's config.ini before the start (the 16 Dec run had a 603 MB heap: not weak)
+  [int]$RamMb = 1024,
+  [int]$HeapMb = 256,
+  [switch]$KeepAvdConfig,
+  [int]$IdleSeconds = 60
 )
 $ErrorActionPreference = "Continue"
 $Pkg = "com.ipvio.stream.test"
@@ -34,6 +39,38 @@ function AppCat($f) { (& adb exec-out "run-as $Pkg cat files/$f" 2>$null) -join 
 
 if (-not (Get-Command adb -ErrorAction SilentlyContinue)) { Die "adb not found (SDK platform-tools)" }
 if (-not (Test-Path $UrlFile) -or (Get-Item $UrlFile).Length -eq 0) { Die "put the playlist address (one line) into $UrlFile" }
+
+# 0. weak-device profile of the AVD (a copy of the old config.ini is kept next to it as config.ini.before-weak1)
+$avdHome = if ($env:ANDROID_AVD_HOME) { $env:ANDROID_AVD_HOME } else { Join-Path $env:USERPROFILE ".android\avd" }
+$cfg = Join-Path $avdHome "$Avd.avd\config.ini"
+$cfgChanged = $false
+if (-not $KeepAvdConfig -and -not $NoEmulatorStart) {
+  if (-not (Test-Path $cfg)) { Die "AVD config not found: $cfg (create the AVD '$Avd' in Android Studio, Android 9 to 11, TV or phone image)" }
+  $lines = Get-Content $cfg
+  $want = @{ "hw.ramSize" = "$RamMb"; "vm.heapSize" = "$HeapMb" }
+  foreach ($k in $want.Keys) {
+    $cur = $lines | Where-Object { $_ -match "^\s*$([regex]::Escape($k))\s*=" } | Select-Object -First 1
+    $val = if ($cur) { ($cur -split "=", 2)[1].Trim() } else { "" }
+    if ($val -ne $want[$k]) {
+      if (-not $cfgChanged -and -not (Test-Path "$cfg.before-weak1")) { Copy-Item $cfg "$cfg.before-weak1" }
+      $cfgChanged = $true
+      if ($cur) { $lines = $lines | ForEach-Object { if ($_ -match "^\s*$([regex]::Escape($k))\s*=") { "$k=$($want[$k])" } else { $_ } } }
+      else { $lines += "$k=$($want[$k])" }
+    }
+  }
+  if ($cfgChanged) {
+    $lines | Set-Content $cfg -Encoding ascii
+    Log "AVD profile set: RAM $RamMb MB, app heap $HeapMb MB (cold boot needed)"
+    $ColdBoot = $true
+    if ((((& adb get-state 2>$null) -join "")) -eq "device") {
+      Log "stopping the running emulator so the new profile applies"
+      & adb emu kill 2>$null | Out-Null
+      $tk = Get-Date
+      while ((((& adb get-state 2>$null) -join "")) -eq "device" -and ((Get-Date) - $tk).TotalSeconds -lt 60) { Start-Sleep 2 }
+      Start-Sleep 5
+    }
+  } else { Log "AVD profile already weak: RAM $RamMb MB, app heap $HeapMb MB" }
+}
 
 # 1. emulator
 $state = (& adb get-state 2>$null) -join ""
@@ -56,6 +93,7 @@ $info = @()
 $info += "avd: $Avd"
 $info += "sdk level: " + ((& adb shell getprop ro.build.version.sdk) -join "").Trim()
 $info += (& adb shell "cat /proc/meminfo" | Select-String "MemTotal|MemFree") -join " | "
+$info += "heap size (dalvik.vm.heapsize, largeHeap): " + ((& adb shell getprop dalvik.vm.heapsize) -join "").Trim()
 $info += "heap limit (dalvik.vm.heapgrowthlimit): " + ((& adb shell getprop dalvik.vm.heapgrowthlimit) -join "").Trim()
 $info += "low ram flag (ro.config.low_ram): " + ((& adb shell getprop ro.config.low_ram) -join "").Trim()
 $info | Out-File (Join-Path $out "device.txt") -Encoding utf8
@@ -145,6 +183,19 @@ Start-Sleep 5
 $r2 = WaitPhase "2" 20
 Log "phase 2: $r2"
 
+# 4b. idle check (T-310): the app stays on Home with nothing pressed; count the frames it draws
+$idleFrames = -1
+if ($r2 -notmatch "TIMEOUT") {
+  Log "idle check: $IdleSeconds s on Home without input"
+  AdbRun shell dumpsys gfxinfo $Pkg reset | Out-Null
+  Start-Sleep $IdleSeconds
+  $g = (& adb shell dumpsys gfxinfo $Pkg 2>$null) -join "`n"
+  $g | Out-File (Join-Path $out "gfxinfo-idle.txt") -Encoding utf8
+  $fr = [regex]::Match($g, "Total frames rendered:\s+(\d+)").Groups[1].Value
+  if ($fr) { $idleFrames = [int]$fr }
+  Log "idle frames in $IdleSeconds s: $idleFrames"
+}
+
 # 5. collect
 $t1 = AppCat "autotest-1.txt"; $t2 = AppCat "autotest-2.txt"
 $t1 | Out-File (Join-Path $out "autotest-1.txt") -Encoding utf8
@@ -172,6 +223,13 @@ Check "no 'load failed'" (-not ($all -match "load failed")) ""
 Check "T-303 an unchanged reload is skipped" ($all -match "list unchanged since the last load") "(needs a reload of an unchanged list; phase 1 reloads)"
 Check "T-299/T-307a 'Device memory' line" ($all -match "Device memory") ""
 Check "T-307a 'Memory after Home' line" ($all -match "Memory after Home") "(appears a few seconds after Home; may be missing in a headless autotest)"
+$heapLine = [regex]::Match($all, "Heap: (\d+) MB max").Groups[1].Value
+Check "weak profile in effect (app heap at most $HeapMb MB + 10 %)" ($heapLine -and [int]$heapLine -le [int]($HeapMb * 1.1)) "app heap $heapLine MB"
+Check "T-312 no profiler lines in the autotest log" (-not ($t1 -match "Profile parse|Profile database")) ""
+$frameLines = ([regex]::Matches($t1, "(?m)Frames: n=")).Count
+Check "T-311 'Frames:' lines do not fill the log (phase 1)" ($frameLines -lt 60) "$frameLines line(s)"
+if ($idleFrames -ge 0) { Check "T-310 no endless redraw on Home ($IdleSeconds s idle)" ($idleFrames -le $IdleSeconds) "$idleFrames frames (at most 1 per second allowed)" }
+else { Check "T-310 idle check ran" $false "gfxinfo not read (phase 2 timed out or no frame count)" }
 $oom = if (Test-Path (Join-Path $out "logcat-problems.txt")) { (Get-Content (Join-Path $out "logcat-problems.txt") | Select-String "OutOfMemory|FATAL").Count } else { 0 }
 Check "no crash or OutOfMemory in logcat" ($oom -eq 0) "$oom line(s), see logcat-problems.txt"
 Check "process not ended by the system during the run" ($pidChanges -eq 0) "$pidChanges restart(s)"
@@ -180,10 +238,24 @@ $maxPss = ($samples | ForEach-Object { [int]("0" + $_.pss_kb) } | Measure-Object
 Add-Content $summary "peak PSS of the app: $([int]($maxPss/1024)) MB (memory-samples.csv)"
 
 Add-Content $summary ""
+Add-Content $summary "Key numbers (copied from the app's log):"
+$keys = "load finished|list read and parsed|database written|Load stats parse memory|Load stats parse:|Speed S1: app start to first titles|Speed U1|stored list .* read in|database checked in|Memory after Home|Device memory|Previous end|did not finish|Xtream: list streamed|list has .* entries|guide"
+($all -split "`n") | Where-Object { $_ -match $keys -and $_ -notmatch "^\s*(ok|FAIL)\s" } | Select-Object -First 40 | ForEach-Object { Add-Content $summary ("  " + $_.Trim()) }
+($all -split "`n") | Where-Object { $_ -match "^\s*(ok|FAIL)\s" } | ForEach-Object { Add-Content $summary ("  in-app: " + $_.Trim()) }
+Add-Content $summary ""
 foreach ($c in $results) { Add-Content $summary (("{0,-4} {1}  {2}" -f $(if ($c.Ok) { "PASS" } else { "FAIL" }), $c.Name, $c.Detail)) }
 Add-Content $summary ""
 Add-Content $summary "Hand-judged: 'Memory after Home' numbers, 'Previous end' lines, T-305 loop after a low-memory end, picture sharpness (T-307c/d), live preview (T-307g)."
 Add-Content $summary "Files: autotest-1.txt, autotest-2.txt (Diagnostics log of each phase), memory-samples.csv, logcat.txt, logcat-problems.txt, exit-info.txt, device.txt, run.log"
 Get-Content $summary | ForEach-Object { Write-Host $_ }
 Write-Host ""
-Write-Host "Report folder: $out  -> send SUMMARY.txt, autotest-1.txt and autotest-2.txt (or the whole folder)."
+# 7. one zip to send (without the APK)
+$zip = "$out.zip"
+$parts = Get-ChildItem $out | Where-Object { $_.Name -ne "apk" } | ForEach-Object { $_.FullName }
+Compress-Archive -Path $parts -DestinationPath $zip -Force -ErrorAction SilentlyContinue
+if ($cfgChanged) { Write-Host "AVD profile changed for the test; the old config is $cfg.before-weak1" }
+$fails = ($results | Where-Object { -not $_.Ok }).Count
+Write-Host ""
+Write-Host ("RESULT: " + $(if ($fails -eq 0) { "PASS" } else { "FAIL ($fails check(s))" }))
+Write-Host "Report: $zip  -> send this one file (it holds SUMMARY.txt, autotest-1.txt, autotest-2.txt, run.log and the logs)."
+if ($fails -gt 0) { exit 1 } else { exit 0 }
