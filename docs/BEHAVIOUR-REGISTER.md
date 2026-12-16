@@ -2703,3 +2703,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `private fun weakWindow()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps (**not device tested**): 1. On the weak device add a small list (a few thousand titles) and a large one. 2. Home rows, Movies, Series, Search and own titles all show. 3. Diagnostics shows "Start: window of N titles". 4. A normal device with a small list still shows the whole list at once.
 - Status: **not device tested**.
+
+### B-312 An unchanged list is not parsed or written again at a refresh (T-303)
+
+- Expected: when a refresh downloads exactly the text the stored list was made from (same CRC32 and length as the gzip trailer of the stored list), and the language selection is the one the shown list was made with, the load skips the parse and the database write; the shown list, Home and the database stay as they are, the refresh counts as done, Diagnostics shows "list unchanged since the last load, parse and database write skipped". A changed list, another language selection, a language or content question, a non-UTF-8 download or a failed signature read run the normal load. Not for the streamed Xtream path (no file before the parse) and not for the background refresh while the app is closed.
+- Marker: `object ListSignatureLogic` in `app/src/main/java/com/ipvio/stream/ListSignatureLogic.kt`
+- Marker: `private fun sameListAsStored(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**): 1. Add an M3U address (or upload a file), wait until it is loaded. 2. Reload it by hand again without changing the list on the server: Diagnostics shows the "list unchanged" line, the list stays as it was. 3. Change one entry on the server (or use another list under the same address) and reload: the normal load runs and shows the change. 4. Change the language selection, reload: normal load. 5. Pull the plug or end the app during a reload: the old list is still complete.
+- Status: **not device tested**.

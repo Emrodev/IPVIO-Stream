@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh (T-303, B-312): a refresh that downloads exactly the list already stored (same checksum and length) and the same language selection no longer parses it or rewrites the database; the list stays as it was. Works for M3U addresses, uploaded files and Xtream logins loaded as a file; the streamed Xtream path and the background refresh are unchanged. No new stored value (the checksum is read from the stored list's gzip trailer). Needs a device test.
+
 - Weak devices (T-302, T-307e, B-311): a weak device (low memory) keeps only the small start window in memory for every list, also a small list and a first load, so memory use does not grow with the list. Movies, Series and Home rows read the rest from the database earlier. Nothing stored changes. Needs a device test.
 - Large lists (T-305, B-310): a load that continues after the system ended the app runs in the lean mode at once (only shown languages, other background work waits) instead of repeating the same heavy load up to three times.
 - Large lists on weak devices (T-301, B-309): a load that runs short of memory no longer stops and parses the list again; it keeps no movies and series in memory (they stay in the database) and goes on. On a weak device only the shown languages are written, so a language change there needs a new load.

@@ -3223,6 +3223,19 @@ object PlaylistStore {
                 // T-274: a plain Xtream API load streams into the parse; null = the file path below (every question and retry is there)
                 val b = buildStreamed(c, u, ask, gzTmp, forceAsk, questionPending = xt != null) ?: run {
                     val (src, cs) = if (xt != null) downloadAsking(c, u, xt) else downloadWithRetry(c, u)
+                    // T-303: the same text as the stored list, same languages: nothing to parse or to write again
+                    val shown = usedCache || (primaryUrl == u && rawChannels.isNotEmpty())
+                    if (shown && sameListAsStored(c, u, src, cs, forceAsk || chooseFor == u)) {
+                        if (src.path == rawFile(c, u).path) dropRaw(c, u)
+                        downloadDone = true
+                        Diag.note(hostOf(u) + ": list unchanged since the last load, parse and database write skipped")
+                        loadExtras(c, network = true)
+                        if (save) finishSave(c, u)
+                        runCatching { PlaylistRefresh.markFor(c, u) }
+                        askNext = false
+                        refreshError = null
+                        return@withContext true
+                    }
                     build(c, u, src, false, cs, ask, gzTmp, forceAsk)
                 }
                 val parsed = b.parsed
@@ -3297,6 +3310,25 @@ object PlaylistStore {
         }
         loading = false
         return ok
+    }
+
+    /**
+     * T-303: the downloaded [src] is the very text the stored list was made from (same CRC32 and length as the gzip trailer of
+     * `pl_<key>.m3u.gz`), and the language selection is the one the shown list was made with. Reads [src] once; a read error or a
+     * missing stored copy means "not the same" (the normal load runs). [question] = a language or content question is due.
+     */
+    private fun sameListAsStored(c: Context, u: String, src: File, cs: Charset, question: Boolean): Boolean = try {
+        val stored = ListSignatureLogic.storedSig(gzFile(c, u))
+        if (stored == null || slimmed == u) false else {
+            val fresh = ListSignatureLogic.fileSig(src) { if (cancelled()) throw CancellationException("abgebrochen") }
+            val sameLang = PlaylistMode.withMode(c, u, LangFilter.hidden) == shownHidden
+            val unchosen = LangFilter.hidden.isEmpty() && !LangFilter.allChosen
+            ListSignatureLogic.unchanged(stored, fresh, shown = true, sameLanguages = sameLang, utf8 = cs == Charsets.UTF_8, questionOpen = question || unchosen)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        false
     }
 
     /** T-067: load report for Settings > Diagnostics (where the provider's entries went). Never fails the load. */
