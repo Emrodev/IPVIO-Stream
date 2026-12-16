@@ -183,4 +183,9 @@ class SportFilterLogicTest {
         assertEquals(0f, SportFilterLogic.progress(100, 200, 50), 0f); assertEquals(0.5f, SportFilterLogic.progress(100, 200, 150), 0.0001f); assertEquals(1f, SportFilterLogic.progress(100, 200, 900), 0f)
     }
     @Test fun progressOfAnEmptySpanIsZero() = assertEquals(0f, SportFilterLogic.progress(100, 100, 150), 0f)
+    @Test fun hideResultsHidesFinishedGamesOnly() {
+        assertTrue(SportFilterLogic.hidesScore(true, 2)); assertFalse(SportFilterLogic.hidesScore(true, 1)); assertFalse(SportFilterLogic.hidesScore(true, 0))
+    }
+    @Test fun resultsAreShownWhenHidingIsOff() = assertFalse(SportFilterLogic.hidesScore(false, 2))
+    @Test fun hiddenScoreHasNoDigits() = assertFalse(SportFilterLogic.HIDDEN_SCORE.any { it.isDigit() })
 }

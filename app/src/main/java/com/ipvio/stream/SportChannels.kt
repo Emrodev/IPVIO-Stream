@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +46,8 @@ internal fun HubChannels(
     hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester,
     onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit, onAll: () -> Unit
 ) {
+    val ctx = LocalContext.current
+    SportAlerts.init(ctx)
     var tick by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); tick++ } }
     // The slots change about once a minute (the hub recomputes them); reading the version recomposes the tab then
@@ -89,11 +92,17 @@ internal fun HubChannels(
             if (all != null && soonL.isEmpty()) item(key = "noup") { Text("Keine Sendungen für diese Auswahl", color = Muted, fontSize = spx(15), modifier = Modifier.padding(vertical = dpx(8))) }
             items(soonL.take(30), key = { "u" + it.ch.id + "|" + it.prog.start }) { s ->
                 val today = SportLogic.startsIn(1, s.prog.start, nowSec, zone)
-                FRow({ hub.play(s.ch, soonL.map { it.ch }.distinctBy { it.id }) }) {
+                val rkey = SportReminderLogic.broadcastKey(s.ch.id, s.prog.start)
+                // T-262f (D5): Menu key or long OK sets a reminder for the broadcast (bell: grey = none, accent = set)
+                FRow({ hub.play(s.ch, soonL.map { it.ch }.distinctBy { it.id }) }, onMenu = {
+                    val on = SportAlerts.toggleReminder(ctx, rkey, s.prog.start, s.prog.title + " · " + s.ch.title)
+                    AppToast.show(ctx, Lang.tr(if (on) "Erinnerung gesetzt" else "Erinnerung entfernt"))
+                }) {
                     Text(raw = true, text = if (today) hhmm(s.prog.start) else dayTime(s.prog.start), color = Tok.TextHi, fontSize = spx(18), fontWeight = FontWeight.Bold, modifier = Modifier.width(dpx(150)), maxLines = 1)
                     Text(text = catOf[System.identityHashCode(s)]?.takeIf { it != SportLogic.catName(SportLogic.OTHER) }.orEmpty(), color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(dpx(170)))
                     Text(raw = true, text = s.prog.title, color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(raw = true, text = s.ch.title, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(dpx(260)), textAlign = TextAlign.End)
+                    AppIcon(AIcon.Bell, if (SportAlerts.hasReminder(rkey)) Accent2 else Muted, size = dpx(20))
                 }
             }
         }

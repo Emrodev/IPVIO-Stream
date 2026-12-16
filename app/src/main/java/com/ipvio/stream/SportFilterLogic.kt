@@ -142,4 +142,12 @@ object SportFilterLogic {
     /** Progress of a show 0..1 at [now] (seconds); 0 before the start, 1 after the end, 0 for an empty or reversed span. */
     fun progress(start: Long, end: Long, now: Long): Float =
         if (end <= start) 0f else ((now - start).toFloat() / (end - start).toFloat()).coerceIn(0f, 1f)
+
+    // ───────── T-262f (D5): "Hide results" ─────────
+
+    /** Shown instead of the score of a finished game while "Hide results" is on. */
+    const val HIDDEN_SCORE = "– : –"
+
+    /** True when the score of a game in [state] (0 upcoming, 1 live, 2 final) is hidden: only finished games, never a running game. */
+    fun hidesScore(hideResults: Boolean, state: Int): Boolean = hideResults && state == 2
 }

@@ -488,6 +488,8 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
 /** Schedule: sport bar, day chips (7 days back, 14 ahead; calendar button), heading with the full date, flat list of the day's games by kick-off time. */
 @Composable
 private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester, onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit) {
+    val ctx = LocalContext.current
+    SportAlerts.init(ctx)
     var day by remember { mutableIntStateOf(HubMemory.day) }
     var retry by remember { mutableIntStateOf(0) }
     val leaguesKey = SportLeagues.off.joinToString("|")
@@ -521,8 +523,12 @@ private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq:
         // Heading with the full date and the number of games
         val daySec = System.currentTimeMillis() / 1000 + day * 86_400L
         val rel = when (SportFilterLogic.dayChipKind(day)) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" }
-        Text(raw = true, text = rel + fullDayLabel(daySec) + (if (games != null) " · " + shown.size else ""), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold,
-            maxLines = 1, modifier = Modifier.padding(horizontal = DS.PageX, vertical = dpx(4)))
+        Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = dpx(4)), verticalAlignment = Alignment.CenterVertically) {
+            Text(raw = true, text = rel + fullDayLabel(daySec) + (if (games != null) " · " + shown.size else ""), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold,
+                maxLines = 1, modifier = Modifier.weight(1f))
+            // T-262f (D5): key hint (the remote has Menu or a long OK; on touch a long press does the same, so no hint there)
+            if (!isTouch()) Text("OK: Spiel öffnen · Menü: Erinnern", color = Muted, fontSize = spx(14), maxLines = 1)
+        }
         LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
             when {
                 games == null -> item(key = "load") { HubLoading("Lade Spiele …") }
@@ -532,7 +538,10 @@ private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq:
                 shown.isEmpty() -> item(key = "empty") {
                     HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "An diesem Tag ist in deinen Ligen nichts angesetzt. Tennis, Formel 1, UFC, Golf und Cricket zeigt ESPN nur für die laufenden Turniere und Wochenenden.")
                 }
-                else -> items(shown, key = { "g" + it.key }) { g -> ScheduleRow(g, hub.chans(g).size) { hub.select(g) } }
+                else -> items(shown, key = { "g" + it.key }) { g ->
+                    // T-262f (D5): "Remind me" (Menu key or long OK) only for games that have not started
+                    ScheduleRow(g, hub.chans(g).size, if (g.state == 0 && statusKind(g) == 0) ({ toggleGameReminder(ctx, g) }) else null) { hub.select(g) }
+                }
             }
         }
     }

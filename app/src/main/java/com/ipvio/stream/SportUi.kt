@@ -88,7 +88,8 @@ internal fun teamColor(hex: String?): Color? = try {
 
 /** Score line "2 – 1", for upcoming games "vs". */
 internal fun scoreLine(g: SportData.Game): String =
-    if (g.state == 0 || (g.home.score == null && g.away.score == null)) "vs" else (g.home.score ?: "–") + " – " + (g.away.score ?: "–")
+    if (SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state) && !g.solo) SportFilterLogic.HIDDEN_SCORE   // T-262f (D5): "Hide results"
+    else if (g.state == 0 || (g.home.score == null && g.away.score == null)) "vs" else (g.home.score ?: "–") + " – " + (g.away.score ?: "–")
 
 // ───────── Navigation inside the hub (pages above the tabs) ─────────
 
@@ -221,6 +222,8 @@ internal fun HubPanel(modifier: Modifier = Modifier, content: @Composable Column
 @Composable
 internal fun FRow(
     onClick: () -> Unit = {}, modifier: Modifier = Modifier, onLong: (() -> Unit)? = null, req: FocusRequester? = null,
+    /** T-262f (D5): Menu key or long OK (long press on touch) runs this, e.g. "Remind me". With it the row uses [favKeys] and [tapOrHold] instead of [onLong]. */
+    onMenu: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
@@ -231,7 +234,7 @@ internal fun FRow(
             .background(bgC)
             .onFocusChanged { f = it.isFocused }
             .then(if (req != null) Modifier.trackFocus(req) else Modifier.trackFocus())
-            .combinedClickable(onClick = onClick, onLongClick = onLong)
+            .then(if (onMenu != null) Modifier.favKeys(onMenu).tapOrHold(onMenu, onClick) else Modifier.combinedClickable(onClick = onClick, onLongClick = onLong))
             .heightIn(min = touchMin())   // T-224k (T5): 48 real dp on touch, 0 on TV
             .padding(horizontal = dpx(12), vertical = dpx(8)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(12)), content = content
@@ -275,11 +278,12 @@ internal fun LogoTile(name: String, logo: String?, fallback: String, modifier: M
 /** One side of a game: logo and name; the loser of a finished game is dimmed. */
 @Composable
 internal fun TeamName(t: SportData.Team, state: Int, modifier: Modifier, end: Boolean = false, logoSize: Int = 30) {
+    val spoil = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, state)   // T-262f (D5): no dimmed loser, no bold winner
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10), if (end) Alignment.End else Alignment.Start)) {
         val label = @Composable {
             Text(
-                raw = true, text = t.short, color = if (state == 2 && !t.winner && t.score != null) Muted else Tok.TextHi,
-                fontSize = spx(17), fontWeight = if (t.winner) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                raw = true, text = t.short, color = if (state == 2 && !t.winner && t.score != null && !spoil) Muted else Tok.TextHi,
+                fontSize = spx(17), fontWeight = if (t.winner && !spoil) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = if (end) TextAlign.End else TextAlign.Start
             )
         }
@@ -311,7 +315,7 @@ internal fun MatchCard(g: SportData.Game, hasChan: Boolean, modifier: Modifier =
         } else listOf(g.home, g.away).forEach { t ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
                 TeamName(t, g.state, Modifier.weight(1f))
-                Text(raw = true, text = t.score ?: "", color = Tok.TextHi, fontSize = spx(if ((t.score?.length ?: 0) > 6) 13 else 20), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text(raw = true, text = if (SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)) "–" else t.score ?: "", color = Tok.TextHi, fontSize = spx(if ((t.score?.length ?: 0) > 6) 13 else 20), fontWeight = FontWeight.ExtraBold, maxLines = 1)
             }
         }
         if (hasChan) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(6))) {
@@ -339,7 +343,7 @@ private fun CompactMatchCard(g: SportData.Game, hasChan: Boolean, modifier: Modi
         } else listOf(g.home, g.away).forEach { t ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
                 TeamName(t, g.state, Modifier.weight(1f), logoSize = 22)
-                Text(raw = true, text = t.score ?: "", color = Tok.TextHi, fontSize = spx(if ((t.score?.length ?: 0) > 6) 12 else 18), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text(raw = true, text = if (SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)) "–" else t.score ?: "", color = Tok.TextHi, fontSize = spx(if ((t.score?.length ?: 0) > 6) 12 else 18), fontWeight = FontWeight.ExtraBold, maxLines = 1)
             }
         }
     }
@@ -399,7 +403,9 @@ internal fun LiveRow(g: SportData.Game, hasChan: Boolean, onClick: () -> Unit) {
             TeamName(g.away, g.state, Modifier.weight(1f))
         }
         Box(Modifier.width(dpx(110))) { MatchStatus(g) }
-        Row(Modifier.width(dpx(110)), horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(dpx(140)), horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            // T-262f (D5): a reminder set before the kick-off keeps its bell while the game runs (running games get no "Remind me")
+            if (SportAlerts.hasReminder(g.key)) AppIcon(AIcon.Bell, Accent2, size = dpx(18))
             if (hasChan) AppIcon(AIcon.Play, Accent2, size = dpx(18)) else Text(Lang.tr("Kein Sender"), color = Muted, fontSize = spx(13), maxLines = 1)
             if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(18))
         }
@@ -520,13 +526,20 @@ internal fun DateSelector(day: Int, range: IntRange, chips: List<Int>? = null, o
     }
 }
 
+/** T-262f (D5) "Remind me" on a game: sets or removes the reminder (about ten minutes before the start) and says which happened. */
+internal fun toggleGameReminder(ctx: android.content.Context, g: SportData.Game) {
+    val label = if (g.solo) g.title.ifBlank { g.groupName } else g.home.short + " – " + g.away.short
+    val on = SportAlerts.toggleReminder(ctx, g.key, g.start, label)
+    AppToast.show(ctx, Lang.tr(if (on) "Erinnerung gesetzt" else "Erinnerung entfernt"))
+}
+
 /**
  * T-262d Schedule row: kick-off time (or the status of a finished or live game) | competition (logo and name) |
  * home and crest, score or "–", crest and away | channel count. Field events show the title instead of the match.
  */
 @Composable
-internal fun ScheduleRow(g: SportData.Game, channels: Int, onClick: () -> Unit) {
-    FRow(onClick) {
+internal fun ScheduleRow(g: SportData.Game, channels: Int, onMenu: (() -> Unit)? = null, onClick: () -> Unit) {
+    FRow(onClick, onMenu = onMenu) {
         Box(Modifier.width(dpx(110))) {
             if (g.state == 0 && statusKind(g) == 0) Text(raw = true, text = hhmm(g.start), color = Accent2, fontSize = spx(17), fontWeight = FontWeight.Bold)
             else MatchStatus(g)
@@ -544,7 +557,9 @@ internal fun ScheduleRow(g: SportData.Game, channels: Int, onClick: () -> Unit) 
                 fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.width(dpx(if ((g.home.score?.length ?: 0) > 6) 240 else 110)))
             TeamName(g.away, g.state, Modifier.weight(1f))
         }
-        Row(Modifier.width(dpx(110)), horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(dpx(140)), horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            // T-262f (D5): bell marker when a reminder is set for this game
+            if (SportAlerts.hasReminder(g.key)) AppIcon(AIcon.Bell, Accent2, size = dpx(18))
             if (channels > 0) {
                 AppIcon(AIcon.Play, Accent2, size = dpx(18))
                 Text(raw = true, text = channels.toString(), color = Accent2, fontSize = spx(15), fontWeight = FontWeight.Bold)

@@ -114,6 +114,22 @@ object SportAlerts {
         prefs(c).edit().putString("mutedTeams", SportAlertMuteLogic.encode(mutedTeams.toMap())).apply()
     }
 
+    /**
+     * T-262f (D5): reminders for single games and broadcasts ("Remind me", Menu key). Stored as the new key `reminders` of the alert file,
+     * see [SportReminderLogic]. A reminder shows as an alert about ten minutes before the start, also when the other alerts are off.
+     */
+    val reminders = androidx.compose.runtime.mutableStateMapOf<String, SportReminderLogic.Reminder>()
+    fun hasReminder(key: String): Boolean = reminders.containsKey(key)
+    private fun saveReminders(c: Context) { prefs(c).edit().putString("reminders", SportReminderLogic.encode(reminders.values)).apply() }
+    /** Sets or removes the reminder of [key]; true = it is set now. */
+    fun toggleReminder(c: Context, key: String, start: Long, label: String): Boolean {
+        init(c)
+        val list = SportReminderLogic.toggle(reminders.values.toList(), SportReminderLogic.Reminder(key, start, label))
+        reminders.clear(); list.forEach { reminders[it.key] = it }
+        saveReminders(c)
+        return reminders.containsKey(key)
+    }
+
     /** Running games of your teams (for the mini window). */
     var live by mutableStateOf<List<SportData.Game>>(emptyList())
     /** When setting up, the window shows an example even if nothing is running. */
@@ -138,6 +154,7 @@ object SportAlerts {
         pinned.clear(); pinned.addAll((prefs(c).getString("pinned", "") ?: "").split("\n").filter { it.isNotBlank() })
         mutedGames.clear(); mutedGames.putAll(SportAlertMuteLogic.decode(prefs(c).getString("mutedGames", "") ?: ""))
         mutedTeams.clear(); mutedTeams.putAll(SportAlertMuteLogic.decode(prefs(c).getString("mutedTeams", "") ?: ""))
+        reminders.clear(); SportReminderLogic.decode(prefs(c).getString("reminders", "")).forEach { reminders[it.key] = it }
     }
 
     fun setMini(c: Context, on: Boolean = miniOn, pos: Int = miniPos, size: Int = miniSize, names: Boolean = miniNames, time: Boolean = miniTime, layout: Int = miniLayout) {
@@ -161,6 +178,15 @@ object SportAlerts {
         val soonDone = HashSet<String>()
         coroutineScope {
             while (true) {
+                // T-262f: reminders of single games and broadcasts, independent of the team alerts below
+                val nowR = System.currentTimeMillis() / 1000
+                val dueR = SportReminderLogic.due(reminders.values, nowR)
+                val gone = dueR + SportReminderLogic.stale(reminders.values, nowR)
+                if (gone.isNotEmpty()) {
+                    gone.forEach { reminders.remove(it.key) }
+                    saveReminders(c)
+                    dueR.forEachIndexed { i, r -> launch { post(Alert(Lang.tr("Erinnerung"), r.label + "  ·  " + hhmm(r.start), SportFeed.latest[r.key]), i * 10) } }
+                }
                 if ((enabled || miniOn) && (SportFavs.keys.isNotEmpty() || pinned.isNotEmpty())) {
                     val ymd = SportData.ymd(0, General.zone())
                     val favOn = SportFavs.keys.isNotEmpty()

@@ -673,7 +673,8 @@ private fun FavTeamCard(f: SportHubFavs.TeamFav, live: SportData.Game?, next: Sp
         }
         Text(raw = true, text = det?.standing?.takeIf { it.isNotBlank() } ?: l?.name.orEmpty(), color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(horizontalArrangement = Arrangement.spacedBy(dpx(6)), modifier = Modifier.height(dpx(26))) {
-            form.forEach { o ->
+            // T-262f (D5): the form shows results, so it is left out while "Hide results" is on
+            if (!SportHubPrefs.hideResults) form.forEach { o ->
                 val c = when (o) { 1 -> DS.Success; -1 -> DS.Error; else -> Tok.CardFocus }
                 Box(Modifier.size(dpx(26)).clip(RoundedCornerShape(DS.RadiusBadge)).background(c), contentAlignment = Alignment.Center) {
                     Text(Lang.tr(when (o) { 1 -> "S"; -1 -> "N"; else -> "U" }), color = if (o == 0) Tok.TextMid else Bg, fontSize = spx(14), fontWeight = FontWeight.Bold)
