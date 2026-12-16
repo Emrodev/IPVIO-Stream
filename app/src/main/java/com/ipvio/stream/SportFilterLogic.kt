@@ -7,9 +7,9 @@ package com.ipvio.stream
 object SportFilterLogic {
     /**
      * Tabs (stored indices, see [SportHubLogic]) that show the sport bar. Grows as the plan steps wire a tab in:
-     * step 1 Live (1) and Schedule (2), step 2 Overview (0), step 5 Leagues (3) and Teams (4); later steps add Leagues, Teams, Favorites, Channels, Archive.
+     * step 1 Live (1) and Schedule (2), step 2 Overview (0), step 5 Leagues (3) and Teams (4), step 6 Favorites (5) and Channels (6); the Archive (7) follows in step 7.
      */
-    val BAR_TABS: Set<Int> = setOf(0, 1, 2, 3, 4)
+    val BAR_TABS: Set<Int> = setOf(0, 1, 2, 3, 4, 5, 6)
 
     fun usesBar(tab: Int): Boolean = tab in BAR_TABS
 
@@ -106,4 +106,40 @@ object SportFilterLogic {
         return items.filter { q.isEmpty() || nameOf(it).lowercase().contains(q) || abbrOf(it).lowercase().contains(q) }
             .sortedWith(compareBy({ if (isFav(it)) 0 else 1 }, { nameOf(it).lowercase() }))
     }
+
+    // ───────── T-262f: Favorites and Channels ─────────
+
+    /** Outcome of a finished game for one side: 1 win, 0 draw, -1 loss; null when a score is missing. */
+    fun outcome(own: Int?, other: Int?): Int? = if (own == null || other == null) null else if (own > other) 1 else if (own < other) -1 else 0
+
+    /** Score text of the feed ("2") as a number, null for anything else (shoot-out notes, empty). */
+    fun scoreNumber(s: String?): Int? = s?.trim()?.toIntOrNull()
+
+    /** Form of a team: outcomes of its latest [n] finished games (those without an outcome are skipped), oldest first, newest last. */
+    fun <T> form(games: List<T>, startOf: (T) -> Long, outcomeOf: (T) -> Int?, n: Int = 5): List<Int> =
+        games.sortedByDescending(startOf).mapNotNull(outcomeOf).take(n).reversed()
+
+    /** Same team: both ids known and equal, or (an id missing) the same name ignoring case. Blank names never match. */
+    fun sameTeam(idA: String, nameA: String, idB: String, nameB: String): Boolean =
+        if (idA.isNotBlank() && idB.isNotBlank()) idA == idB else nameA.isNotBlank() && nameA.trim().equals(nameB.trim(), ignoreCase = true)
+
+    /** A team or item of an unknown sport ([itemSport] null) stays visible for every sport choice, so old favourites are never hidden. */
+    fun matchesSport(chosen: String?, itemSport: String?): Boolean = chosen == null || itemSport == null || itemSport == chosen
+
+    /** Sport key (as in `SportData.SPORTS`) of a sport of the TV guide categories (`SportLogic.CATS` names); "other" when the bar has no chip for it. */
+    fun sportKeyOfCat(catName: String): String = when (catName) {
+        "Fußball" -> "soccer"; "Basketball" -> "basketball"; "American Football" -> "nfl"; "Eishockey" -> "nhl"; "Tennis" -> "tennis"
+        "Motorsport" -> "f1"; "Kampfsport" -> "ufc"; "Golf" -> "golf"; "Baseball" -> "mlb"; "Rugby & Cricket" -> "cricket"
+        else -> "other"
+    }
+
+    /** True when [text] names one of [names] (case-insensitive; names shorter than 3 characters are ignored). Used for "Favorites only" on TV guide shows. */
+    fun mentionsAny(text: String, names: List<String>): Boolean {
+        val t = text.lowercase()
+        return names.any { it.trim().length >= 3 && t.contains(it.trim().lowercase()) }
+    }
+
+    /** Progress of a show 0..1 at [now] (seconds); 0 before the start, 1 after the end, 0 for an empty or reversed span. */
+    fun progress(start: Long, end: Long, now: Long): Float =
+        if (end <= start) 0f else ((now - start).toFloat() / (end - start).toFloat()).coerceIn(0f, 1f)
 }

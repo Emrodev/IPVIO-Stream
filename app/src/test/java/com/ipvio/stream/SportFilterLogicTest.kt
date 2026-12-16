@@ -24,7 +24,7 @@ class SportFilterLogicTest {
         assertEquals(listOf("basketball", "tennis"), SportFilterLogic.chips(listOf("soccer", "basketball", "tennis"), mapOf("tennis" to 1), "basketball"))
     @Test fun barOnOverviewLiveScheduleLeaguesAndTeams() {
         assertTrue(SportFilterLogic.usesBar(0)); assertTrue(SportFilterLogic.usesBar(1)); assertTrue(SportFilterLogic.usesBar(2))
-        assertFalse(SportFilterLogic.usesBar(5)); assertFalse(SportFilterLogic.usesBar(6))
+        assertFalse(SportFilterLogic.usesBar(7)); assertFalse(SportFilterLogic.usesBar(-1))
     }
 
     // T-262b: Overview helpers
@@ -129,6 +129,58 @@ class SportFilterLogicTest {
     @Test fun blankSearchShowsAllTeams() = assertEquals(4, v("   ").size)
     @Test fun searchWithoutHitGivesNothing() = assertTrue(v("xyz").isEmpty())
     @Test fun barTabsIncludeLeaguesAndTeams() {
-        assertTrue(SportFilterLogic.usesBar(3)); assertTrue(SportFilterLogic.usesBar(4)); assertFalse(SportFilterLogic.usesBar(5))
+        assertTrue(SportFilterLogic.usesBar(3)); assertTrue(SportFilterLogic.usesBar(4))
     }
+
+    // ───────── T-262f: Favorites and Channels ─────────
+    @Test fun barTabsIncludeFavoritesAndChannelsButNotTheReservedArchive() {
+        assertTrue(SportFilterLogic.usesBar(5)); assertTrue(SportFilterLogic.usesBar(6)); assertFalse(SportFilterLogic.usesBar(7))
+        assertEquals((0..6).toSet(), SportFilterLogic.BAR_TABS)
+    }
+    @Test fun outcomeOfAScore() {
+        assertEquals(1, SportFilterLogic.outcome(2, 1)); assertEquals(-1, SportFilterLogic.outcome(0, 3)); assertEquals(0, SportFilterLogic.outcome(1, 1))
+    }
+    @Test fun outcomeWithoutScoreIsNull() { assertEquals(null, SportFilterLogic.outcome(null, 1)); assertEquals(null, SportFilterLogic.outcome(1, null)) }
+    @Test fun scoreNumberReadsPlainNumbersOnly() {
+        assertEquals(3, SportFilterLogic.scoreNumber(" 3 ")); assertEquals(null, SportFilterLogic.scoreNumber("2 (4)")); assertEquals(null, SportFilterLogic.scoreNumber(null)); assertEquals(null, SportFilterLogic.scoreNumber(""))
+    }
+    private data class R(val start: Long, val out: Int?)
+    private fun form(l: List<R>, n: Int = 5) = SportFilterLogic.form(l, { it.start }, { it.out }, n)
+    @Test fun formListsTheLatestFiveOldestFirst() {
+        val l = (1L..7L).map { R(it, if (it % 2 == 0L) 1 else -1) }   // 1 L, 2 W, 3 L, 4 W, 5 L, 6 W, 7 L
+        assertEquals(listOf(-1, 1, -1, 1, -1), form(l))   // games 3..7
+    }
+    @Test fun formIsIndependentOfTheInputOrder() = assertEquals(form(listOf(R(1, 1), R(2, 0), R(3, -1))), form(listOf(R(3, -1), R(1, 1), R(2, 0))))
+    @Test fun formSkipsGamesWithoutOutcome() = assertEquals(listOf(1, 0), form(listOf(R(1, 1), R(2, null), R(3, 0))))
+    @Test fun formOfNoGamesIsEmpty() = assertTrue(form(emptyList()).isEmpty())
+    @Test fun formRespectsTheCount() = assertEquals(2, form((1L..9L).map { R(it, 1) }, 2).size)
+    @Test fun sameTeamByIdWhenBothKnown() {
+        assertTrue(SportFilterLogic.sameTeam("12", "A", "12", "B")); assertFalse(SportFilterLogic.sameTeam("12", "A", "13", "A"))
+    }
+    @Test fun sameTeamByNameWhenAnIdIsMissing() {
+        assertTrue(SportFilterLogic.sameTeam("", "Dortmund", "9", "dortmund ")); assertFalse(SportFilterLogic.sameTeam("", "Dortmund", "9", "Bayern"))
+    }
+    @Test fun blankNamesNeverMatch() = assertFalse(SportFilterLogic.sameTeam("", "", "", ""))
+    @Test fun unknownSportStaysVisible() {
+        assertTrue(SportFilterLogic.matchesSport("soccer", null)); assertTrue(SportFilterLogic.matchesSport(null, "tennis"))
+        assertTrue(SportFilterLogic.matchesSport("soccer", "soccer")); assertFalse(SportFilterLogic.matchesSport("soccer", "tennis"))
+    }
+    @Test fun guideCategoriesMapToSportKeys() {
+        assertEquals("soccer", SportFilterLogic.sportKeyOfCat("Fußball")); assertEquals("nfl", SportFilterLogic.sportKeyOfCat("American Football"))
+        assertEquals("f1", SportFilterLogic.sportKeyOfCat("Motorsport")); assertEquals("other", SportFilterLogic.sportKeyOfCat("Radsport"))
+        assertEquals("other", SportFilterLogic.sportKeyOfCat("Sonstige"))
+    }
+    @Test fun everyMappedKeyIsASportOfTheBar() {
+        // the keys of the mapping must be the keys the sport bar uses (SportData.SPORTS), or a chip would never show them
+        val bar = setOf("soccer", "basketball", "nfl", "nhl", "tennis", "f1", "mlb", "ufc", "cricket", "golf", "tabletennis", "rally")
+        listOf("Fußball", "Basketball", "American Football", "Eishockey", "Tennis", "Motorsport", "Kampfsport", "Golf", "Baseball", "Rugby & Cricket")
+            .forEach { assertTrue(it, SportFilterLogic.sportKeyOfCat(it) in bar) }
+    }
+    @Test fun mentionsAnyIgnoresCase() = assertTrue(SportFilterLogic.mentionsAny("Live: BORUSSIA DORTMUND - Bayern", listOf("Dortmund")))
+    @Test fun mentionsAnyIgnoresShortNames() = assertFalse(SportFilterLogic.mentionsAny("Live: AC Milan", listOf("AC", " ")))
+    @Test fun mentionsAnyWithoutNamesIsFalse() = assertFalse(SportFilterLogic.mentionsAny("Live: Bayern", emptyList()))
+    @Test fun progressRunsFromZeroToOne() {
+        assertEquals(0f, SportFilterLogic.progress(100, 200, 50), 0f); assertEquals(0.5f, SportFilterLogic.progress(100, 200, 150), 0.0001f); assertEquals(1f, SportFilterLogic.progress(100, 200, 900), 0f)
+    }
+    @Test fun progressOfAnEmptySpanIsZero() = assertEquals(0f, SportFilterLogic.progress(100, 100, 150), 0f)
 }

@@ -124,6 +124,7 @@ Automatic checks:
 | T93 | Sports Hub Live (T-262c): flat list order (your games, popularity, competition, start), competition list unique and most popular first | exists (`SportFilterLogicTest`, 17 tests); run with kotlinc 2.0.21 with `SportHubLogicTest` (33/33), not yet with Gradle |
 | T94 | Sports Hub Schedule (T-262d): day chips (-1..5 plus the chosen day, clamped to -7..14), chip kinds, order by kick-off time, popularity, name | exists (`SportFilterLogicTest`, 8 more tests); not run yet (neither kotlinc nor Gradle in the writing session) |
 | T95 | Sports Hub Leagues and Teams (T-262e): top leagues by popularity (else the first eight), nothing lost between grid and chips, league choice falls back when the sport changes, team search by name and abbreviation, favourites first, bar on tabs 3 and 4 | exists (`SportFilterLogicTest`, 15 more tests); run with kotlinc 2.0.21: `SportFilterLogicTest` 42/42 (with the T-262d tests), not yet with Gradle |
+| T96 | Sports Hub Favorites and Channels (T-262f): form of a team (latest five finished games, oldest first, skipped without score), outcome, same-team rule (id, else name), unknown sport stays visible, guide category to sport key, favourite shows by team name, progress, bar on tabs 5 and 6; texts in 16 languages | exists (`SportFilterLogicTest` 62/62, `DictT262fTest` 6/6); run with kotlinc 2.0.21, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 

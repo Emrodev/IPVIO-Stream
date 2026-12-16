@@ -677,3 +677,7 @@ The 2 rows of `DictT262` in `app/src/main/java/com/ipvio/stream/DictT262.kt` (En
 ## T-262e Sports Hub Leagues and Teams (written by the assistant, native review open)
 
 1 new row in `DictT262` (`app/src/main/java/com/ipvio/stream/DictT262.kt`), English: "Other competitions". Translated into tr, bs, hr, sr, es, fr, it. Missing: nl, ar, pl, zh, pt, he, uk (they show the English text).
+
+## T-262f Sports Hub Favorites and Channels (written by the assistant, native review open)
+
+The rows of `DictT262f` in `app/src/main/java/com/ipvio/stream/DictT262f.kt` (English: "Next games of your teams and leagues", "Sports channels now", "All sports channels", "Upcoming broadcasts", "1 channel", "{#0} channels", "vs", "at", "No teams for this sport"; more rows of the same step are listed in the file), translated into all 15 other languages. The test `DictT262fTest` checks every row in every language. Native review open.

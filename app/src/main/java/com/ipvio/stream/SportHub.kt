@@ -132,6 +132,8 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     var tab by remember { mutableIntStateOf(SportHubLogic.resolve(if (HubMemory.tab >= 0) HubMemory.tab else SportHubPrefs.startTab, SportHubPrefs.hidden())) }
     var sport by remember { mutableStateOf(HubMemory.sport) }
     var favOnly by remember { mutableStateOf(HubMemory.favOnly) }
+    // T-262f: "All sports channels" on the Channels tab shows the earlier channel page (SportTab) instead of the new view
+    var allChannels by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
     val nav = remember { HubNav().also { n -> HubMemory.keep.forEach { n.open(it) }; HubMemory.keep = emptyList() } }
     val hub = remember(live, nav) {
@@ -184,7 +186,8 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     // is ContentFocus.req (the channel tab: its own, as it hands ContentFocus.req to its content)
     val channelTabReq = remember { FocusRequester() }
     val tabChoice = remember { FocusChoice() }
-    tabChoice.target = if (tab != 6) ContentFocus.req else channelTabReq
+    val oldChannels = tab == 6 && allChannels
+    tabChoice.target = if (!oldChannels) ContentFocus.req else channelTabReq
     Column(Modifier.fillMaxSize()) {
         LazyRow(
             Modifier.enterRemembered(tabChoice),
@@ -195,11 +198,11 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             items(SportHubLogic.visible(SportHubPrefs.hidden()), key = { it }) { i ->
                 val t = HUB_TABS[i]
                 // The chosen tab is where the focus lands when coming from the sidebar (the channel tab has its own target)
-                val base = if (i == tab && tab != 6) Modifier.focusRequester(ContentFocus.req) else if (i == tab) Modifier.trackFocus(channelTabReq) else Modifier.trackFocus()
+                val base = if (i == tab && !oldChannels) Modifier.focusRequester(ContentFocus.req) else if (i == tab) Modifier.trackFocus(channelTabReq) else Modifier.trackFocus()
                 // Live tab: Down goes to the sport filter first (not to the competition row below it)
                 // B-133: the top-level tabs are TopTab (underlined, square); the league and filter chips below stay pills
-                TopTab(t, tab == i, if (SportFilterLogic.usesBar(tab)) base.focusProperties { down = sportReq } else base, aicon = HUB_ICONS.getOrNull(i)) {
-                    tab = i; HubMemory.tab = i
+                TopTab(t, tab == i, if (SportFilterLogic.usesBar(tab) && !oldChannels) base.focusProperties { down = sportReq } else base, aicon = HUB_ICONS.getOrNull(i)) {
+                    tab = i; HubMemory.tab = i; allChannels = false
                 }
             }
             // T-262a: quick settings button at the end of the row, only an icon. Until the quick settings panel exists
@@ -215,8 +218,11 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             2 -> HubSchedule(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
             3 -> HubLeagues(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
             4 -> HubTeams(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
-            5 -> HubFavorites(feed, hub)
-            else -> SportTab(live, onPlay)
+            5 -> HubFavorites(feed, hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
+            else -> if (allChannels) Column(Modifier.fillMaxSize()) {
+                FilterPill("Zurück", false, Modifier.padding(horizontal = DS.PageX).trackFocus(), aicon = AIcon.Left) { allChannels = false }
+                SportTab(live, onPlay)
+            } else HubChannels(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }, { favOnly = it; HubMemory.favOnly = it }) { allChannels = true }
         }
     }
     HubFocusRestore(nav)
