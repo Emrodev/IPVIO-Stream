@@ -4,6 +4,7 @@
 - Checks that ran: `DevicePerfLogicTest` 6/6 (kotlinc + JUnit, not Gradle); behaviour-check 919 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: Gradle, device.
 - Device steps: B-315 (1 GB device in "Automatic": cards at smaller size, Home built again after a detail page; "Strong device" sharp as before; compare "Memory after Home").
 - Next: chain row 9 (T-307d). Next free: T-308, B-316, TESTING T143.
+- **Chain paused:** `create_session` failed ("lineage depth 8, limit 8"). The maintainer must start the next session by hand with the prompt from `docs/tasks/CHAIN-weak-devices.md` (row 9, T-307d).
 
 ## UPDATE 2026-12-16 (10) - T-307b TMDB cover index read lean (chain row 7; branch claude/pensive-feynman-4k6z11)
 
