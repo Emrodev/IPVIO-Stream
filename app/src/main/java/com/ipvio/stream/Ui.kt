@@ -49,7 +49,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.draw.rotate
+import androidx.compose.runtime.State
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -451,12 +453,48 @@ internal fun Modifier.focusRing(focused: Boolean, radius: Dp): Modifier = drawWi
     )
 }
 
-/** Plain loading circle (replaces the one from material3). */
+/**
+ * T-310: position 0..1 of an endless loop. [LoopAnimLogic.mode] decides: nothing with "Motion: off", steps on a device with
+ * little memory, the continuous infinite transition otherwise. Read the value only in a draw or layer lambda.
+ */
+@Composable
+fun rememberLoopPhase(
+    periodMs: Int, reverse: Boolean = false, stepMs: Long = LoopAnimLogic.STEP_MS, easing: androidx.compose.animation.core.Easing = LinearEasing
+): State<Float> {
+    val mode = LoopAnimLogic.mode(Look.motion, DevicePerf.profile.smallImages)
+    androidx.compose.runtime.DisposableEffect(mode) {
+        if (mode != LoopAnimLogic.Mode.OFF) LoopAnimCount.active.incrementAndGet()
+        onDispose { if (mode != LoopAnimLogic.Mode.OFF) LoopAnimCount.active.decrementAndGet() }
+    }
+    return when (mode) {
+        LoopAnimLogic.Mode.SMOOTH -> {
+            val t = rememberInfiniteTransition(label = "loop")
+            t.animateFloat(
+                0f, 1f,
+                infiniteRepeatable(tween(periodMs, easing = easing), if (reverse) androidx.compose.animation.core.RepeatMode.Reverse else androidx.compose.animation.core.RepeatMode.Restart),
+                label = "loopP"
+            )
+        }
+        LoopAnimLogic.Mode.STEPPED -> {
+            val s = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+            LaunchedEffect(periodMs, reverse, stepMs) {
+                val start = android.os.SystemClock.elapsedRealtime()
+                while (true) {
+                    s.floatValue = LoopAnimLogic.phase(android.os.SystemClock.elapsedRealtime() - start, periodMs, stepMs, reverse)
+                    kotlinx.coroutines.delay(stepMs)
+                }
+            }
+            s
+        }
+        LoopAnimLogic.Mode.OFF -> remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    }
+}
+
+/** Plain loading circle (replaces the one from material3). Still with "Motion: off", in steps on a weak device (T-310). */
 @Composable
 fun Spinner(color: Color, modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "spin")
-    val a by t.animateFloat(0f, 360f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "spinA")
-    Canvas(modifier.rotate(if (Look.motion > 0) a else 0f)) {
+    val p = rememberLoopPhase(1100)
+    Canvas(modifier.graphicsLayer { rotationZ = p.value * 360f }) {
         val w = size.minDimension * 0.09f
         val tl = androidx.compose.ui.geometry.Offset(w / 2, w / 2)
         val sz = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
@@ -465,18 +503,43 @@ fun Spinner(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Alpha of a loading placeholder as a state (T-310). Read it in a draw lambda so the pulse does not recompose anything.
+ * Share one state between placeholders that are drawn together.
+ */
+@Composable
+fun rememberShimmerAlpha(): State<Float> {
+    val mode = LoopAnimLogic.mode(Look.motion, DevicePerf.profile.smallImages)
+    val p = rememberLoopPhase(900, reverse = true, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+    return remember(mode) { androidx.compose.runtime.derivedStateOf { LoopAnimLogic.shimmerAlpha(mode, p.value) } }
+}
+
+/**
+ * T-310: alpha for one of many placeholders in a lazy list (cards of database pages not read yet). Pulses only on a strong device;
+ * with "Motion: off" or on a weak device it stands still, so dozens of cards do not each run their own loop.
+ */
+@Composable
+fun rememberItemShimmerAlpha(): State<Float> =
+    if (LoopAnimLogic.mode(Look.motion, DevicePerf.profile.smallImages) == LoopAnimLogic.Mode.SMOOTH) rememberShimmerAlpha()
+    else remember { androidx.compose.runtime.mutableFloatStateOf(LoopAnimLogic.shimmerAlpha(LoopAnimLogic.Mode.OFF, 0f)) }
+
 /** Placeholder color that pulses gently (loading skeleton instead of a spinner). Calm with "Motion: off". */
 @Composable
 fun shimmerColor(): Color {
-    val t = rememberInfiniteTransition(label = "sk")
-    val a by t.animateFloat(0.05f, 0.12f, infiniteRepeatable(tween(900), androidx.compose.animation.core.RepeatMode.Reverse), label = "ska")
-    return Color.White.copy(alpha = if (Look.motion > 0) a else 0.08f)
+    val a by rememberShimmerAlpha()
+    return Color.White.copy(alpha = a)
 }
 
 /** Gray placeholder in the shape of the later content. */
 @Composable
 fun SkeletonBox(modifier: Modifier, color: Color = shimmerColor(), shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(DS.RadiusXs)) {
     Box(modifier.clip(shape).background(color))
+}
+
+/** T-310: placeholder that reads the shared [alpha] only while drawing (no recomposition per frame, one animation for many boxes). */
+@Composable
+fun SkeletonBox(modifier: Modifier, alpha: State<Float>, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(DS.RadiusXs)) {
+    Box(modifier.clip(shape).drawBehind { drawRect(Color.White, alpha = alpha.value) })
 }
 
 /**

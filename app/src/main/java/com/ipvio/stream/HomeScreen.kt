@@ -4,11 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -1548,12 +1544,13 @@ private fun Hero(
 
 @Composable
 private fun SkeletonHome() {
-    val t = rememberInfiniteTransition(label = "sk")
-    val a = t.animateFloat(0.05f, 0.14f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "ska")
+    // T-310: still with "Motion: off", in steps on a weak device
+    val mode = LoopAnimLogic.mode(Look.motion, DevicePerf.profile.smallImages)
+    val phase = rememberLoopPhase(900, reverse = true, easing = androidx.compose.animation.core.FastOutSlowInEasing)
     // T-096: the pulse is applied as layer opacity (draw phase only). Before, the color was read here and the skeleton
     // was recomposed on every frame while the first list loaded. The blocks do not overlap, so the look is the same.
     val col = Color.White
-    Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX).padding(top = 24.dp).graphicsLayer { alpha = a.value }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX).padding(top = 24.dp).graphicsLayer { alpha = if (mode == LoopAnimLogic.Mode.OFF) 0.09f else 0.05f + 0.09f * phase.value }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(DS.RadiusXl)).background(col))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             repeat(5) { Box(Modifier.width(150.dp).height(225.dp).clip(RoundedCornerShape(DS.RadiusCard)).background(col)) }

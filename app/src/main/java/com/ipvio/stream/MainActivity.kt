@@ -199,7 +199,7 @@ class MainActivity : ComponentActivity() {
             if (w != null) {
                 // T-311: at most one line per minute, none while a playlist load runs (the log keeps 300 lines)
                 val line = frameGate.offer(w, android.os.SystemClock.elapsedRealtime(), PlaylistStore.loading)
-                if (line != null) Diag.note(line)
+                if (line != null) Diag.note(line + LoopAnimLogic.logSuffix(LoopAnimCount.active.get()))
             }
         }
         runCatching {

@@ -718,8 +718,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-089 Loading screen: turning emblem and entry counts (T-137)
 
 - Expected: on the loading screen the neon emblem turns slowly (one turn in 12 s) and stays still with "Motion: off". The bold "IPVIO" wordmark stands beside it, not under it. Below the status text a line shows one total of the entries loaded so far ("N entries loaded", T-140; before: separate counts for channels, movies and series). The remote is centred in the ring in the emblem and in the lockup image.
-- Marker: `val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(12000, easing = LinearEasing)), label = "spin")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
-- Marker: `BrandMark(Modifier.size(96.dp).rotate(if (moving) spin else 0f))` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `val spinP = rememberLoopPhase(12000, stepMs = LoopAnimLogic.BAR_STEP_MS)` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `BrandMark(Modifier.size(96.dp).graphicsLayer { rotationZ = if (moving) spinP.value * 360f else 0f })` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `fun BrandWordmark(modifier: Modifier = Modifier)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
 - Marker: `rc = (512, 512)` in `docs/brand/make_neon_logo.py`
 - Test steps (not device tested): 1. Start a playlist load: the emblem turns slowly, the wordmark sits to its right. 2. Settings > View > Motion off: the emblem stays still. 3. While the list loads, one total line ("N entries loaded") grows every few seconds. 4. Check on a 1080p TV that the emblem is sharp and the remote sits in the middle of the ring.
@@ -2322,7 +2322,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-273 Frame time log: a "Frames:" line per janky 10 s window (T-262)
 
 - Expected: while the app is in the foreground, Settings > Diagnostics shows one line `Frames: n=<frames> >16ms=<count> >50ms=<count> max=<ms>ms` for each 10-second window that had a frame over 50 ms or five or more frames over 16 ms. A smooth window writes nothing. No visible change otherwise. The listener is removed when the app stops.
-- Marker: `if (line != null) Diag.note(line)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (line != null) Diag.note(line + LoopAnimLogic.logSuffix(LoopAnimCount.active.get()))` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `class FrameStats(` in `app/src/main/java/com/ipvio/stream/FrameStatsLogic.kt`
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Open Settings > Diagnostics, note the log. 2. Scroll a large category grid quickly for 20 s. 3. Reopen Diagnostics: one or more "Frames:" lines with plausible numbers appear (only if the device dropped frames). 4. Leave the app on a still screen for 30 s: no new "Frames:" line. 5. Home key and back into the app: the app works as before.
 - Status: not device tested. JVM test `FrameStatsLogicTest` 7/7 run with the bundled Kotlin 2.0.21 compiler and JUnit 4.13.2. The listener in `MainActivity` is not compiled here (no Android SDK): **unverified**.
@@ -2774,5 +2774,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun sampleStacks(` in `app/src/main/java/com/ipvio/stream/AutoTestLogic.kt`
 - Marker: `AutoTestLogic.readTestsWait(` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
 - Test steps (**not device tested**): 1. Run the weak1 autotest (debug build): the log of phase 1 has "Profile parse: stack samples off (automatic test), counters only" and no "Profile parse, loading thread" lines; "Load stats" lines are there. 2. The three read-test lines appear only after "phase 1 done" (progress file) and not between the load and the checks. 3. Phase 2: the read tests appear after its report. 4. Debug build started by hand without `--es autotest`: profile lines with stack samples and the read tests as before.
+- Status: **not device tested**.
+
+### B-321 Looping animations: off with Motion off, stepped on a weak device (T-310)
+- Expected: with "Motion: off" the loading circle, the placeholder pulse, the loading emblem and the loading bars stand still and no endless transition runs. On a weak device ("Weak device", "Automatic" on a 1 GB device) they move in steps (circle and pulse 4 per second, emblem and bars 1 per second). On a strong device they move smoothly as before. Placeholder cards of database pages not read yet stand still unless the device is strong and motion is on. The `Frames:` line in Diagnostics ends with `loops=N` while looping animations are composed.
+- Marker: `fun mode(motion: Int, lowMemory: Boolean)` in `app/src/main/java/com/ipvio/stream/LoopAnimLogic.kt`
+- Marker: `fun rememberLoopPhase(` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `rememberItemShimmerAlpha()` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**): 1. Weak device, start a large reload: the emblem and the bar move once per second, Diagnostics has no `Frames:` line inside the load. 2. "Motion: off": circle, emblem, bar, Home skeleton stand still. 3. Strong device: circle, pulse and bar move smoothly as before. 4. Open a large database category on a weak device: placeholder cards stand still, no pulse. 5. Idle on Home after the start: the next `Frames:` line (if any) shows `loops=` absent or 0.
 - Status: **not device tested**.
 
