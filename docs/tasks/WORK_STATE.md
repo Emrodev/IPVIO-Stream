@@ -1,3 +1,9 @@
+## UPDATE 2026-12-16 - Device trace comparison recorded (no code change; branch claude/vesper-refactor)
+
+- The maintainer's trace results (old → new) are in `docs/quality/perf-trace-2026-12-16.md`: S2 main thread much faster (`doFrame` > 16.7 ms 178 → 18, average 16.6 → 9.6 ms) but render thread worse (`DrawFrame` > 16.7 ms 61 → 161); S4 and nav still 33–38 ms per `DrawFrame`; S5 unchanged; idle_live 223 `doFrame` calls while idle (old: almost none). No frame timeline in the traces.
+- Unknown: which commits "old" and "new" are, and the scenario definitions. Nothing analysed yet; open questions listed in the file.
+- Next free: unchanged (T-298, B-307, TESTING T134).
+
 ## UPDATE 2026-12-15 - Billboard GPU load, stages 0 to 4 (T-292 to T-296; branch claude/vesper-refactor)
 
 Order of the maintainer: Home navigation is GPU-bound (`DrawFrame` median 41.7 ms, fill rate), target median at most 5 ms. Task files: T-292 (switches, trace), T-293 (focus rest), T-294 (baked picture), T-295 (cheap fades), T-296 (covered backgrounds), T-297 (own layer, experiment behind bit 16, off by default). Hero stays as it is (maintainer, 15 Dec 2026).
