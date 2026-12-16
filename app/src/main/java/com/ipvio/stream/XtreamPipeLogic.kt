@@ -27,9 +27,12 @@ object XtreamPipe {
      * @param askWanted the language question was requested ([PlaylistStore] `forceAsk` / `askRequested`) and may be asked
      * @param rawReusable a finished raw file of this login is still fresh (reused by the file path)
      * @param storedBytes size of the stored list file (`pl_<key>.m3u.gz`), 0 = none
+     * @param storedSigKnown the stored list has a signature (gzip trailer, [ListSignatureLogic.storedSig]): the load goes through the
+     *   file, so a refresh that downloads the same text can be skipped (T-303). A streamed load parses while it downloads and cannot
+     *   compare first; on the weak-device test (T-300 made every Xtream refresh a streamed one) it parsed 297,008 entries again for 46 minutes.
      */
-    fun eligible(api: Boolean, questionPending: Boolean, askWanted: Boolean, rawReusable: Boolean, storedBytes: Long): Boolean =
-        ENABLED && api && !questionPending && !askWanted && !rawReusable && storedBytes > 0L
+    fun eligible(api: Boolean, questionPending: Boolean, askWanted: Boolean, rawReusable: Boolean, storedBytes: Long, storedSigKnown: Boolean = false): Boolean =
+        ENABLED && api && !questionPending && !askWanted && !rawReusable && storedBytes > 0L && !storedSigKnown
 
     /**
      * Stand-in for `src.length()` of the file path (storage check, window size), decided before streaming: the stored list

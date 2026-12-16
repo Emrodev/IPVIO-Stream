@@ -1885,7 +1885,7 @@ object PlaylistStore {
         val cut = chosenCut(c, u)
         // The same two ways into the API as [download]: categories chosen before the download, or the login marked for the API
         val gzLen = gzFile(c, u).length()
-        if (!XtreamPipe.eligible(cut != null || useApi(c, u), questionPending, ask && (forceAsk || askRequested), rawReusable(c, u, cut), gzLen)) return null
+        if (!XtreamPipe.eligible(cut != null || useApi(c, u), questionPending, ask && (forceAsk || askRequested), rawReusable(c, u, cut), gzLen, ListSignatureLogic.storedSig(gzFile(c, u)) != null)) return null
         val t0 = System.currentTimeMillis()
         val api = XtreamApi(client, uaFor(c, u))
         api.onPhase = { phase = it }

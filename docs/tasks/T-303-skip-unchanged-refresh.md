@@ -27,3 +27,9 @@ Reload the same M3U address twice: the second time Diagnostics shows "list uncha
 
 ## Test results
 - `ListSignatureLogicTest` 7/7 (kotlinc 2.0.21 embeddable compiler + JUnit 4.13.2, not Gradle). Not run: the change in `PlaylistStore.kt` (not compiled here), Gradle, device.
+
+## Follow-up 16 Dec 2026 (weak1 emulator test): streamed refreshes were never skipped
+- Finding (autotest-1 of the weak1 run): the reload of the Xtream login parsed all 297,008 entries again ("Xtream: list streamed into the parser … 2757984 ms"), no line "list unchanged since the last load". Cause in the code: the skip lives in the file path (`sameListAsStored` after `downloadWithRetry`), but `buildStreamed` (T-274) runs first and, with a stored list and a login marked for the API (every Xtream login since T-300), always streams. A streamed load parses while it downloads and cannot compare first.
+- Change: `XtreamPipe.eligible(..., storedSigKnown)`: no streaming when the stored list has a gzip signature; the load takes the file path and T-303 can skip. `XtreamPipe.ENABLED` unchanged. Test: `eligible` with `storedSigKnown = true` is false (scratch run with kotlinc: OK; `XtreamPipeTest` itself needs org.json and runs in CI).
+- Cost: a changed list takes the file path (raw file written and read again, as before T-274) instead of the stream. The saving of the stream was never measured; an unchanged refresh (the usual one at the start) now costs one download and a CRC32 instead of a full parse and database write.
+- Unverified: whether the provider's API text is the same between two downloads (a field that changes per request would give a new signature every time; then the file path only costs a little). Device test: B-312, second refresh must show "list unchanged since the last load".

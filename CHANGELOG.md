@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Refresh of an Xtream login (T-303 follow-up, B-312): a refresh now takes the file path when a stored list exists, so an unchanged list is skipped as intended. Before, every Xtream refresh was streamed into the parser and parsed again completely (297,008 entries, 46 minutes on the weak emulator). A changed list loads as before the streaming of T-274. Needs a device test.
 - Internal (T-306): ADR 0010 records why Xtream categories are not filled one by one in the background and under which measurement a two-step load (live channels first) would be built. Documentation only; nothing changes for users.
 - Home on weak devices (T-307g, B-318): "Live preview on the home screen" is now off by default with "Weak device" and with "Automatic" on a device of about 1 GB, as long as you never changed it. A value you set yourself is kept. Other devices unchanged. Needs a device test.
 - Start on weak devices (T-307f, B-317): on a device with little memory the cover index is read after the stored list (at most 6 s later) and the update check and backup timer start 8 s after the first frame, so the first frame and the list read get the CPU first. Covers and ratings on the first rows can come a moment later. Other devices unchanged. Needs a device test.

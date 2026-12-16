@@ -309,6 +309,8 @@ class XtreamPipeTest {
         assertFalse(XtreamPipe.eligible(api = true, questionPending = false, askWanted = true, rawReusable = false, storedBytes = 1))
         assertFalse(XtreamPipe.eligible(api = true, questionPending = false, askWanted = false, rawReusable = true, storedBytes = 1))
         assertFalse(XtreamPipe.eligible(api = true, questionPending = false, askWanted = false, rawReusable = false, storedBytes = 0))
+        // T-303: a stored list with a signature takes the file path (an unchanged refresh is skipped there)
+        assertFalse(XtreamPipe.eligible(api = true, questionPending = false, askWanted = false, rawReusable = false, storedBytes = 1, storedSigKnown = true))
     }
 
     @Test fun sizeEstimateIsTwelveTimesTheStoredListAndNeverNegative() {
