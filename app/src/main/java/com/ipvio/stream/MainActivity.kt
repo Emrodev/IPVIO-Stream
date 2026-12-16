@@ -522,14 +522,15 @@ private fun AppContent() {
         if (saved == null) startupPending = false
         saved?.let { u ->
             // T-048b: the plan of this playlist (its own, otherwise the general one)
-            val skip = !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), System.currentTimeMillis(), General.zone())
+            val startedAt = System.currentTimeMillis()
+            val skip = !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), startedAt, General.zone())
             val ok = try { PlaylistStore.load(ctx, u, false, skip, startup = true) } finally { startupPending = false; PlaylistStore.dropHomeSnap() }
             // T-172 (#233): a failed download with the stored list on screen must not count as today's refresh
             if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)
             // Other playlists with their own plan that is due: in the background, after the first screens
             delay(StartupLogic.OTHER_PLAYLISTS_DELAY_MS)
             Calm.await()   // T-096
-            runCatching { PlaylistStore.refreshOthersDue(ctx) }
+            runCatching { PlaylistStore.refreshOthersDue(ctx, launchStartedAt = startedAt) }
         }
     }
 

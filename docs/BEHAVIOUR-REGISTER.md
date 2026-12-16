@@ -2819,3 +2819,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Large playlist with a guide: reload the guide (force). The menus stay responsive while it loads. 2. Channels with exact ids, near ids (country or quality suffix) and no id show the same programme as before. 3. Restart the app: the stored guide opens. 4. A playlist with movies only: status shows no channel ids.
 - Status: **not device tested**. `EpgMatchLogicTest` 12/12 run with kotlinc; `Epg.kt` compiled only by CI.
 
+
+### B-326 Additional playlists follow their own refresh plan (T-316, PR #374, issue 217)
+
+- Expected: each additional playlist is refreshed by its own plan, or by the general plan when it is shown next to the main list, at the start and in the background job. A playlist set to "Manual only" is never downloaded automatically, also not when the main playlist is refreshed. "At every start" lists are refreshed once in the start pass, not by the background job. The refresh time of a downloaded additional playlist is kept per playlist. Reload by hand (main or other playlist), adding a playlist and the recovery of a missing stored copy still download.
+- Marker: `fun automaticDue(plan: UpdatePlan` in `app/src/main/java/com/ipvio/stream/PlaylistRefreshLogic.kt`
+- Marker: `loadExtras(c, network = !startup && !scheduled)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun markForExtra(c: Context, url: String)` in `app/src/main/java/com/ipvio/stream/PlaylistRefresh.kt`
+- Test steps (**not device tested**): 1. Two playlists, main with plan "At every start" and the second shown next to it with plan "Manual only": restart; only the main list downloads (Diagnostics). 2. Reload the second list by hand: it downloads. 3. Second list with plan "Every 1 hour", shown: it refreshes at the start only when an hour has passed. 4. Second list with no own plan, shown, general plan "Daily": refreshes once a day, not at every main refresh. 5. Delete the stored copy of a second list (or add a new one): it is downloaded again. 6. Reload the main list by hand: shown extra lists download as before.
+- Status: **not device tested**. `PlaylistRefreshLogicTest` 14/14 run with kotlinc; `PlaylistStore.kt`, `MainActivity.kt`, `Updater.kt` compiled by CI only.

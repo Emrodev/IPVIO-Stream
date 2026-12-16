@@ -2556,7 +2556,7 @@ object PlaylistStore {
         try {
             val ok = refreshCacheOnly(c, u, db = false)   // T-108 (F48): not the active playlist
             if (ok) {
-                if (PlaylistRefreshLogic.hasOwnPlan(PlaylistRefresh.get(c, u))) PlaylistRefresh.markFor(c, u)
+                PlaylistRefresh.markForExtra(c, u)
                 if (isShown(i)) { extras.remove(u); applyMulti(c) }
             }
             return ok
@@ -2569,18 +2569,23 @@ object PlaylistStore {
      * Refreshes the lists that are not the main list and whose own plan is due (T-048b); one after the other, not while
      * something is playing. Called by the background job and some seconds after the start.
      */
-    suspend fun refreshOthersDue(c: Context) {
+    suspend fun refreshOthersDue(c: Context, launchStartedAt: Long? = null) {
         ensure(c)
         // The main list may still be loading (it holds the load lock): wait for it, at most 3 minutes, instead of skipping this round
         var waited = 0
         while (loadLock.isLocked && waited < 36) { kotlinx.coroutines.delay(5_000); waited++ }
-        val now = System.currentTimeMillis()
-        val due = lists.indices.filter { i ->
-            i != active && PlaylistRefreshLogic.otherDue(PlaylistRefresh.get(c, lists[i].url), PlaylistRefresh.lastFor(c, lists[i].url), now, General.zone())
-        }
-        for (i in due) {
+        // T-316 (PR #374): every other list is judged on its own plan (own, or the general one for a list that is shown)
+        for (url in allUrls(c)) {
             if (AppNav.playing) return
-            refreshOtherNow(c, i)
+            val i = lists.indexOfFirst { it.url == url }
+            if (i < 0 || i == active) continue
+            val spec = PlaylistRefresh.get(c, url)
+            val inherited = General.plan().takeIf { isShown(i) }
+            // A list without its own time stamp (older versions) takes the time of its stored download as the baseline
+            val last = PlaylistRefresh.lastForExtra(c, url, gzFile(c, url).lastModified())
+            if (PlaylistRefreshLogic.otherDue(spec, last, System.currentTimeMillis(), General.zone(), inherited, launchStartedAt)) {
+                refreshOtherNow(c, i)
+            }
         }
     }
 
@@ -2867,6 +2872,7 @@ object PlaylistStore {
         writeCache(c, u, p.items, urls, order, p.counts, p.bytes, b.hidden)
         Catchup.saveParsed(c, u, p.catchup)
         commitGz(c, u, gzTmp)
+        PlaylistRefresh.markForExtra(c, u)   // T-316: this list was downloaded now
         return Extra(p.items, urls, order)
     }
 
@@ -3148,14 +3154,15 @@ object PlaylistStore {
      */
     suspend fun load(
         c: Context, url: String, save: Boolean, skipNetworkWhenCached: Boolean = false,
-        ask: Boolean = true, resumed: Boolean = false, startup: Boolean = false
+        ask: Boolean = true, resumed: Boolean = false, startup: Boolean = false,
+        scheduled: Boolean = false
     ): Boolean {
         yieldToMigration()
         // T-169 (#226): a login file set for this playlist is read first; a changed login is applied (and loaded) by the address change
         if (!save && !skipNetworkWhenCached && !loadLock.isLocked && RemoteConfig.sync(c, url)) return rawChannels.isNotEmpty()
         if (!loadLock.tryLock()) return rawChannels.isNotEmpty()
         try {
-            return loadInner(c, url, save, skipNetworkWhenCached, ask, resumed, startup)
+            return loadInner(c, url, save, skipNetworkWhenCached, ask, resumed, startup, scheduled)
         } finally {
             pre = null   // T-047: an unused read-ahead must not keep the list in memory
             loading = false   // also on cancel: otherwise the loading state (and the screen keep-awake) would stay stuck
@@ -3172,7 +3179,7 @@ object PlaylistStore {
         }
     }
 
-    private suspend fun loadInner(c: Context, url: String, save: Boolean, skipNetworkWhenCached: Boolean, ask: Boolean, resumed: Boolean, startup: Boolean = false): Boolean {
+    private suspend fun loadInner(c: Context, url: String, save: Boolean, skipNetworkWhenCached: Boolean, ask: Boolean, resumed: Boolean, startup: Boolean = false, scheduled: Boolean = false): Boolean {
         ensure(c)
         val u = PlaylistLogic.normalizeUrl(url) ?: run { error = "Bitte eine gültige Adresse eingeben (beginnt mit http:// oder https://)."; return false }
         // Restore the saved sublist for this playlist so the filter is applied while loading.
@@ -3231,7 +3238,7 @@ object PlaylistStore {
                         if (src.path == rawFile(c, u).path) dropRaw(c, u)
                         downloadDone = true
                         Diag.note(hostOf(u) + ": list unchanged since the last load, parse and database write skipped")
-                        loadExtras(c, network = true)
+                        loadExtras(c, network = !startup && !scheduled)   // T-316: automatic extras follow their own plan
                         if (save) finishSave(c, u)
                         runCatching { PlaylistRefresh.markFor(c, u) }
                         askNext = false
@@ -3260,8 +3267,9 @@ object PlaylistStore {
                 reportLoad(u, parsed, b.hidden, b.db?.total)
                 if (b.quarter) topUpLater(c, u)   // T-108 (F53)
                 StalkerApi.probeEpg(u)   // T-083: diagnostics only (no-op for other playlists)
-                // Renew further shown playlists from the server as well
-                loadExtras(c, network = true)
+                // Renew further shown playlists from the server on an explicit load. At the start and in the background job each
+                // one follows its own plan (T-316, PR #374; see refreshOthersDue).
+                loadExtras(c, network = !startup && !scheduled)
                 if (save) finishSave(c, u)
                 // T-108 (E32): every successful download counts as the playlist's refresh (adding, reloading by hand, the start).
                 // Before, only the start and the background job remembered it, so the first start after adding a playlist
