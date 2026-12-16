@@ -91,6 +91,8 @@ class MainActivity : ComponentActivity() {
         val app = applicationContext
         Thread({ runCatching { Updater.apply(app); DriveAutoBackup.apply(app); PlaylistExpiry.apply(app) } }, "updater-apply").start()
         CrashLog.install(this)
+        // T-299: device memory, the last process ends and an unfinished playlist load, once per process (Diagnostics only)
+        if (savedInstanceState == null && !pick) ExitInfo.noteOnce(this)
         // T-070: image cache size and decoder count follow "Device performance" (Automatic: the detected memory, as before)
         DevicePerf.init(this)
         Coil.setImageLoader(DevicePerf.imageLoader(this))

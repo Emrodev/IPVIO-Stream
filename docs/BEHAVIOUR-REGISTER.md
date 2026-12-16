@@ -2662,3 +2662,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `BillboardSurface.sync(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (Fire TV, **not device tested**, bench or debug build): 1. `--ei bb_mask 16`: Home, move over titles: the picture follows after the rest, no black or empty billboard. 2. Rest on a title with a trailer: the video shows, afterwards the picture. 3. Open a title (detail page) and go back; start a channel and go back; press Home and return to the app: the billboard is there. 4. Live channel card: box with the preview. 5. Diagnostics: `Billboard mask: 16 (own layer on)`. 6. Perfetto: sections `bb.surface` only on a title change.
 - Status: **not device tested**; experimental.
+
+### B-307 Diagnostics show device memory, earlier process ends and an unfinished playlist load (T-299)
+
+- Expected: after a cold start, Settings > Diagnostics shows "Device memory: … RAM, … free, low-RAM device …, system low …, app heap …, playlist budget …". On Android 11 and later it also shows up to three "Previous end: …" lines of the last 7 days (for example "low memory, in front, 212 MB in use, 35 min ago"); Fire OS 7 (Android 9) shows none. If the app was ended while a playlist was loading, "Start: the last playlist load did not finish (attempt n of 3) …". When a load stops for memory, the "Device memory" line follows the failure. Nothing else changes.
+- Marker: `fun exitLine(` in `app/src/main/java/com/ipvio/stream/ExitInfoLogic.kt`
+- Marker: `ExitInfo.noteOnce(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): 1. Cold start: the "Device memory" line is there once. 2. On an Android 11+ device: end the app with `adb shell am kill com.ipvio.stream` while it is in the background, start it again: a "Previous end" line. 3. Start adding a large playlist, end the app with `adb shell am force-stop` while the titles are read, start again: the "did not finish" line. 4. On the weak device: add the large playlist and send the report.
+- Status: **not device tested**.
+

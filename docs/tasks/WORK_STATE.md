@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (2) - T-298 weak devices: playlist import analysis, T-299 diagnostics (branch claude/pensive-feynman-4k6z11)
+
+- Analysis IPVIO vs VesperTV, why a large list does not load on weak devices: `docs/tasks/T-298-weak-device-playlist-import.md`. Main finding: Xtream logins load through `get.php` with every episode (test list 1.83 M entries, 78 % episodes); VesperTV uses the API with episodes on opening. Also: up to three parses after a memory stop, automatic resume repeats a load the system ended, window sized by the heap, every refresh rewrites the database.
+- Done in code, **not device tested**: T-299 Diagnostics lines (device memory, last process ends on Android 11+, unfinished load, memory at a memory stop). New `ExitInfoLogic.kt`, `ExitInfo.kt`; one call in `MainActivity.kt`, two lines in `PlaylistStore.loadInner`. Register B-307, TESTING T134. `ExitInfoLogicTest` 8/8 (kotlinc + JUnit, not Gradle).
+- Waiting for approval: T-300 (Xtream through the API first), T-301 (one parse per load), T-302 (lean window), T-303 (skip unchanged refresh), T-304 (multi-row insert, measure first), T-305 (no reload loop after a low-memory end), T-306 (later, categories in the background).
+- Next step: the maintainer adds the large playlist on the weak device with this build and sends the Diagnostics report; then T-300.
+- Next free: T-307, B-308, TESTING T135.
+
 ## UPDATE 2026-12-16 - Device trace comparison recorded (no code change; branch claude/vesper-refactor)
 
 - The maintainer's trace results (old → new) are in `docs/quality/perf-trace-2026-12-16.md`: S2 main thread much faster (`doFrame` > 16.7 ms 178 → 18, average 16.6 → 9.6 ms) but render thread worse (`DrawFrame` > 16.7 ms 61 → 161); S4 and nav still 33–38 ms per `DrawFrame`; S5 unchanged; idle_live 223 `doFrame` calls while idle (old: almost none). No frame timeline in the traces.

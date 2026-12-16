@@ -3210,6 +3210,7 @@ object PlaylistStore {
                 val msg = if (e is ParseStop) MSG_TOO_BIG else PlaylistLogic.friendlyError(e)
                 if (e is ParseStop) askNext = true
                 PlaylistDiag.log("load failed", e.javaClass.simpleName)
+                if (e is ParseStop) runCatching { Diag.note(ExitInfo.memoryNow(c)) }   // T-299
                 // T-108 (F35): an update that ran out of memory while a list is shown is tried again at the next planned time,
                 // not at every start or hour (each try reads the whole list: minutes of work on a weak device)
                 if ((e is ParseStop || (e is PlaylistError && e.message == MSG_TOO_BIG)) && usedCache) { runCatching { PlaylistRefresh.markFor(c, u) }; Diag.note("Update stopped for memory; next try at the next planned update") }
@@ -3225,6 +3226,7 @@ object PlaylistStore {
             } catch (e: OutOfMemoryError) {
                 askNext = true
                 PlaylistDiag.log("load failed", "OutOfMemoryError")
+                runCatching { Diag.note(ExitInfo.memoryNow(c)) }   // T-299
                 if (LoadLogic.keepAfterFailedAdd(save, usedCache, rawChannels.isNotEmpty())) {
                     finishSave(c, u); refreshError = MSG_TOO_BIG
                 } else {

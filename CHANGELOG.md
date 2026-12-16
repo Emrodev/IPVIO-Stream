@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Diagnostics (T-299, B-307): Settings > Diagnostics shows the device's memory at the start, how the app ended the last times (Android 11 and later, for example "low memory") and whether a playlist load was cut off when the app was ended. When a load stops for memory the memory line follows. Analysis and plan for loading large playlists on weak devices: `docs/tasks/T-298-weak-device-playlist-import.md` (T-300 to T-306 wait for approval).
 - Internal (T-297, B-306): experiment for the Home billboard on its own layer behind the window, switched on only by the measurement bit 16 in debug and bench builds. Off by default; nothing changes for users.
 - Home billboard (T-296, B-305): fills that nothing shows are no longer painted on every frame: the window background after the first frames, the app background while the billboard picture covers the whole screen, the background behind that picture, and the colour gradient behind a loaded card picture. Nothing changes on screen.
 - Home billboard (T-295, B-304): the cross-fade between two titles' pictures and the fade of the whole billboard are drawn in one step without a buffer the size of the screen. Same length and curve; the fade no longer dips towards the background in the middle.
