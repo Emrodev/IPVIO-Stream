@@ -1,0 +1,26 @@
+Auswertung der Fire-TV-Tests vom 16.12.2026
+Stick: 10.0.0.150:5555 Â· Build CI 49888224342 (Commit 253060f) Â· App 1.5.7
+
+1) Bench-Lauf 2334 (Stick)
+- Phase b hÃ¤ngt beim ersten Neustart, Timeout nach 20 min, Hang-Dump gespeichert.
+- Die App lebt (pid 6973, 2329 Frames, 26 % ruckelnd). Der Screenshot zeigt den Einstellungs-Bildschirm,
+  nicht die Startseite. Die Pfeiltasten-Tests (early-1) laufen wÃ¤hrend des Starts und kÃ¶nnen den Fokus
+  in die Einstellungen verschoben haben. Hypothese, nicht bewiesen.
+- progress.txt und autotest-live.txt sind leer. ANR-Abzug nicht lesbar (Permission denied).
+- Kaltstart nach Kompilierung: 991 ms (Ziel <= 2 s erfÃ¼llt).
+- Pfeiltasten early-1: p95 65 ms, 25 % ruckelnd (Ziel <= 33 ms verfehlt).
+- Pfeiltasten settled: nur 133 Frames, 0 % ruckelnd. Zu wenig Frames, nicht belastbar.
+
+2) Playlist-Lauf 2319 (Stick, Debug-Build): FAIL 6
+- Phase a und b PASS.
+- Das System hat die App einmal beendet (lowmemorykiller, 23:25).
+- Logcat: 4 Zeilen OOM/Absturz. Zeile "Device memory" fehlt. Leerlauf 0 Frames/min.
+
+3) Emulator-Lauf 2344 (weak1)
+- Der Emulator-Prozess ist um 23:48 verschwunden. Keine Fehler in den letzten Logcat-Zeilen.
+- Kaltstart 2084 ms, keine Frame-Daten (gfxinfo leer). Nicht verwertbar.
+
+Offen
+- Hang-Dump des Sticks: Fokus in den Einstellungen prÃ¼fen.
+- Pfeiltasten-Test wÃ¤hrend des Starts von dem nach dem Laden trennen.
+- Emulator-Absturz klÃ¤ren.
