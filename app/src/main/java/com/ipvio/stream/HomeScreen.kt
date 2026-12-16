@@ -443,7 +443,10 @@ fun HomeScreen(
     val computing = HomeSnapshotLogic.computing(listEmpty = all.isEmpty(), rowsEmpty = data.byId.isEmpty(), partial = data.partial, tab = tab, liveEarly = liveEarly != null)
     // T-286: U1, the first rows (from the snapshot or the whole list) are on screen; once per app process
     LaunchedEffect(computing, data.byId.isEmpty()) {
-        if (!computing && data.byId.isNotEmpty()) SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
+        if (!computing && data.byId.isNotEmpty()) {
+            SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
+            HomeMemory.noteOnce(ctx)   // T-307a: one Diagnostics line with the memory 3 s later
+        }
     }
     val live = data.live
     val movies = data.movies

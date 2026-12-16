@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Diagnostics (T-307a, B-313): a new line "Memory after Home" shows, 3 seconds after the first Home rows, how much memory the app uses (heap, native, PSS) and what holds it (playlist window, cover index, image cache, baked billboard pictures, live preview). Numbers only; nothing on screen or in storage changes. Needs a device test.
+
 - Refresh (T-303, B-312): a refresh that downloads exactly the list already stored (same checksum and length) and the same language selection no longer parses it or rewrites the database; the list stays as it was. Works for M3U addresses, uploaded files and Xtream logins loaded as a file; the streamed Xtream path and the background refresh are unchanged. No new stored value (the checksum is read from the stored list's gzip trailer). Needs a device test.
 
 - Weak devices (T-302, T-307e, B-311): a weak device (low memory) keeps only the small start window in memory for every list, also a small list and a first load, so memory use does not grow with the list. Movies, Series and Home rows read the rest from the database earlier. Nothing stored changes. Needs a device test.

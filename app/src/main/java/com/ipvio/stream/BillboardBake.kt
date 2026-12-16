@@ -70,6 +70,10 @@ object BillboardBake {
 
     fun clear() { cache.evictAll() }
 
+    /** T-307a: number and bytes of the baked pictures in the cache (Diagnostics line "Memory after Home"). */
+    fun count(): Int = cache.size()
+    fun bytes(): Long = cache.snapshot().values.sumOf { it.asAndroidBitmap().allocationByteCount.toLong() }
+
     /** The baked picture for [url], from the cache or made now (decoding by Coil, drawing on the default dispatcher); null if the picture cannot be loaded. */
     suspend fun bake(ctx: Context, url: String, key: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color): ImageBitmap? {
         cache.get(key)?.let { return it }

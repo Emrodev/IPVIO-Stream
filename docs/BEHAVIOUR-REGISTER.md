@@ -2711,3 +2711,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `private fun sameListAsStored(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps (**not device tested**): 1. Add an M3U address (or upload a file), wait until it is loaded. 2. Reload it by hand again without changing the list on the server: Diagnostics shows the "list unchanged" line, the list stays as it was. 3. Change one entry on the server (or use another list under the same address) and reload: the normal load runs and shows the change. 4. Change the language selection, reload: normal load. 5. Pull the plug or end the app during a reload: the old list is still complete.
 - Status: **not device tested**.
+
+### B-313 Diagnostics line "Memory after Home" (T-307a)
+
+- Expected: once per app process, 3 seconds after the first Home rows are on screen, Diagnostics gets one line "Memory after Home: heap ... of ..., native ..., total PSS ..., window N titles, slim index N entries, image cache ... of ..., baked pictures N (... MB), live preview on/off". Numbers only; nothing is stored and nothing on screen changes. The reading runs on a low-priority thread. A value that cannot be read shows "unknown".
+- Marker: `object HomeMemoryLogic` in `app/src/main/java/com/ipvio/stream/HomeMemoryLogic.kt`
+- Marker: `HomeMemory.noteOnce(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**): 1. Start the app cold and wait on Home. 2. After about 5 seconds open Settings, Diagnostics: one "Memory after Home" line with all values. 3. Go to another page and back to Home: no second line. 4. Optional: `adb shell dumpsys meminfo com.ipvio.stream` at the same moment and compare the total PSS.
+- Status: **not device tested**.

@@ -83,6 +83,8 @@ object MetaRepo {
     private fun memPut(k: String, m: Meta) { synchronized(mem) { mem[k] = m }; slim[k] = slimOf(m); slimTs[k] = System.currentTimeMillis(); dirty = true }
     /** Time at which the slim entry came from TMDB (for the 30-day refresh) */
     private val slimTs = ConcurrentHashMap<String, Long>()
+    /** T-307a: number of slim entries in memory (Diagnostics line "Memory after Home"). */
+    fun slimCount(): Int = slim.size
     private val missTs = ConcurrentHashMap<String, Long>()
     @Volatile private var dirty = false
     private val indexLoaded = java.util.concurrent.atomic.AtomicBoolean(false)
