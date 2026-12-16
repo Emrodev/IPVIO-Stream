@@ -50,6 +50,8 @@ object AutoTest {
                 when (phase) {
                     "1" -> one(app)
                     "2" -> two(app)
+                    "a" -> one(app, quick = true)
+                    "b" -> two(app, quick = true)
                     else -> finish(app, phase, listOf(AutoTestLogic.Check("known phase", false, phase.take(10))), 0L)
                 }
             } catch (e: Throwable) {
@@ -107,28 +109,34 @@ object AutoTest {
     /** The guide is back with (nearly) all channels it had before: a guide read only in part does not count (F42). */
     private fun guideBack(before: Int) = guideOk() && Xmltv.channelCount >= before * 9 / 10
 
-    private suspend fun one(c: Context) {
+    /**
+     * [quick] (phase "a", script switch -Quick): only add the playlist and wait for the TV guide, then the report. No database
+     * steps, no reloads, so a weak device shows the cost of reading the list alone.
+     */
+    private suspend fun one(c: Context, quick: Boolean = false) {
+        val ph = if (quick) "a" else "1"
         val f = File(c.filesDir, "autotest.url")
         val url = withContext(Dispatchers.IO) { if (f.isFile) f.readText().trim() else null }
         f.delete()
         val start = System.currentTimeMillis()
         val out = ArrayList<AutoTestLogic.Check>()
-        if (url.isNullOrEmpty()) { finish(c, "1", listOf(AutoTestLogic.Check("address file", false, "files/autotest.url missing")), start); return }
+        if (url.isNullOrEmpty()) { finish(c, ph, listOf(AutoTestLogic.Check("address file", false, "files/autotest.url missing")), start); return }
         delay(3_000)
 
-        progress(c, "1/6 adding the playlist")
+        progress(c, if (quick) "1/2 adding the playlist" else "1/6 adding the playlist")
         var t = SystemClock.elapsedRealtime()
         val added = PlaylistStore.load(c, url, true)
         out += AutoTestLogic.Check("add: load finished", added && PlaylistStore.error == null, "${secs(t)} s, ${PlaylistStore.channels.size} titles shown")
         out += AutoTestLogic.firstLoadChecks(lines(start))
-        if (!added) { finish(c, "1", out, start); return }
+        if (!added) { finish(c, ph, out, start); return }
 
-        progress(c, "2/6 waiting for the TV guide")
+        progress(c, if (quick) "2/2 waiting for the TV guide" else "2/6 waiting for the TV guide")
         t = SystemClock.elapsedRealtime()
         delay(10_000)
         val guide = waitFor(15 * MIN) { guideOk() }
         out += AutoTestLogic.Check("guide loaded", guide, "${Xmltv.channelCount} channels after ${secs(t)} s")
         out += AutoTestLogic.Check("guide not cut for memory", guide && !Xmltv.cut, "${Xmltv.channelCount} channels")
+        if (quick) { finish(c, ph, out, start); return }
         val guideChannels = Xmltv.channelCount
 
         progress(c, "3/6 old movie to favorites, old series episodes")
@@ -189,7 +197,8 @@ object AutoTest {
         finish(c, "1", out, start)
     }
 
-    private suspend fun two(c: Context) {
+    /** [quick] (phase "b", after phase "a"): the restart checks without the favorite, which only the full phase 1 sets. */
+    private suspend fun two(c: Context, quick: Boolean = false) {
         val start = System.currentTimeMillis()
         val t = SystemClock.elapsedRealtime()
         val out = ArrayList<AutoTestLogic.Check>()
@@ -200,7 +209,8 @@ object AutoTest {
         delay(90_000)
         out += AutoTestLogic.restartChecks(AutoTestLogic.since(Diag.history, 0L))
         val id = withContext(Dispatchers.IO) { File(c.filesDir, "autotest.state").takeIf { it.isFile }?.readText()?.trim() }
-        if (id.isNullOrEmpty()) out += AutoTestLogic.Check("restart: favorite from phase 1", false, "no state file")
+        if (quick) { /* phase "a" sets no favorite */ }
+        else if (id.isNullOrEmpty()) out += AutoTestLogic.Check("restart: favorite from phase 1", false, "no state file")
         else {
             Library.init(c)
             out += AutoTestLogic.Check("restart: favorite kept", Library.isFav(id))
@@ -208,7 +218,7 @@ object AutoTest {
         }
         // T-132: the whole stored guide, not only some channels (before: more than 0 was enough, a guide cut for memory passed)
         out += AutoTestLogic.Check("restart: guide there, not cut", waitFor(5 * MIN) { Xmltv.channelCount > 0 && !Xmltv.cut }, "${Xmltv.channelCount} channels, cut=${Xmltv.cut}")
-        finish(c, "2", out, start)
+        finish(c, if (quick) "b" else "2", out, start)
     }
 
     private suspend fun finish(c: Context, phase: String, checks: List<AutoTestLogic.Check>, from: Long) {

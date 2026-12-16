@@ -7,6 +7,7 @@ rem Needs: Android SDK (adb, emulator), the AVD "weak1", GitHub CLI "gh" logged 
 rem %USERPROFILE%\.ipvio-autotest-url (one line).
 rem Examples:
 rem   weak1-autotest.cmd
+rem   weak1-autotest.cmd -Quick      (only add the playlist, TV guide, restart, idle check)
 rem   weak1-autotest.cmd -HeapMb 192
 rem   weak1-autotest.cmd -KeepAvdConfig
 rem   weak1-autotest.cmd -Apk C:\path\app-debug.apk -NoEmulatorStart

@@ -21,7 +21,10 @@ param(
   [int]$RamMb = 1024,
   [int]$HeapMb = 256,
   [switch]$KeepAvdConfig,
-  [int]$IdleSeconds = 60
+  [int]$IdleSeconds = 60,
+  # only the important part: add the playlist and wait for the guide (phase "a"), restart from the stored list (phase "b"),
+  # idle check; no database steps, no reloads
+  [switch]$Quick
 )
 $ErrorActionPreference = "Continue"
 $Pkg = "com.ipvio.stream.test"
@@ -192,20 +195,23 @@ function WaitPhase($phase, $limitMin) {
   }
 }
 
-Log "phase 1 (add playlist, reload, cancelled reload) - up to $Phase1Minutes min"
-AdbRun shell am start -n "$Pkg/$Act" --es autotest 1 | Out-Null
+$pA = if ($Quick) { "a" } else { "1" }
+$pB = if ($Quick) { "b" } else { "2" }
+if ($Quick) { Log "quick test, phase a (add playlist, TV guide) - up to $Phase1Minutes min" }
+else { Log "phase 1 (add playlist, reload, cancelled reload) - up to $Phase1Minutes min" }
+AdbRun shell am start -n "$Pkg/$Act" --es autotest $pA | Out-Null
 Start-Sleep 5
-$r1 = WaitPhase "1" $Phase1Minutes
-Log "phase 1: $r1"
+$r1 = WaitPhase $pA $Phase1Minutes
+Log "phase ${pA}: $r1"
 
-Log "restart, phase 2"
+Log "restart, phase $pB"
 AdbRun shell am force-stop $Pkg | Out-Null
 Start-Sleep 3
 $lastPid = ""
-AdbRun shell am start -n "$Pkg/$Act" --es autotest 2 | Out-Null
+AdbRun shell am start -n "$Pkg/$Act" --es autotest $pB | Out-Null
 Start-Sleep 5
-$r2 = WaitPhase "2" 20
-Log "phase 2: $r2"
+$r2 = WaitPhase $pB 20
+Log "phase ${pB}: $r2"
 
 # 4b. idle check (T-310): the app stays on Home with nothing pressed; count the frames it draws
 $idleFrames = -1
@@ -221,9 +227,9 @@ if ($r2 -notmatch "TIMEOUT") {
 }
 
 # 5. collect
-$t1 = AppCat "autotest-1.txt"; $t2 = AppCat "autotest-2.txt"
-$t1 | Out-File (Join-Path $out "autotest-1.txt") -Encoding utf8
-$t2 | Out-File (Join-Path $out "autotest-2.txt") -Encoding utf8
+$t1 = AppCat "autotest-$pA.txt"; $t2 = AppCat "autotest-$pB.txt"
+$t1 | Out-File (Join-Path $out "autotest-$pA.txt") -Encoding utf8
+$t2 | Out-File (Join-Path $out "autotest-$pB.txt") -Encoding utf8
 AppCat "autotest-progress.txt" | Out-File (Join-Path $out "progress.txt") -Encoding utf8
 AppCat "autotest-live.txt" | Out-File (Join-Path $out "autotest-live-last.txt") -Encoding utf8
 & adb shell dumpsys activity exit-info $Pkg 2>$null | Out-File (Join-Path $out "exit-info.txt") -Encoding utf8
@@ -236,8 +242,8 @@ $lc | Select-String "AndroidRuntime|FATAL|OutOfMemory|lowmemorykiller|Killing .*
 $all = $t1 + "`n" + $t2
 $results = New-Object System.Collections.ArrayList
 function Check($name, $ok, $detail) { [void]$results.Add([pscustomobject]@{ Name = $name; Ok = $ok; Detail = $detail }) }
-Check "in-app autotest phase 1" ($r1 -eq "PASS") $r1
-Check "in-app autotest phase 2" ($r2 -eq "PASS") $r2
+Check "in-app autotest phase $pA" ($r1 -eq "PASS") $r1
+Check "in-app autotest phase $pB" ($r2 -eq "PASS") $r2
 $api = ([regex]::Matches($all, "loaded through the provider's API|download\(api\)")).Count
 $isXt = $all -match "Xtream"
 if ($isXt) { Check "T-300 Xtream login loaded through the API" ($api -ge 1) "$api line(s)" } else { Check "T-300 (not an Xtream login: not applicable)" $true "skipped" }
@@ -245,7 +251,7 @@ $parsed = ([regex]::Matches($t1, "list read and parsed")).Count
 Check "T-301 at most one 'list read and parsed' per load (first load)" ($parsed -le 1) "$parsed line(s) in phase 1 (reloads in phase 1 add lines: judge by hand if > 1)"
 Check "T-301 no 'memory tight with every language' repeat" (-not ($all -match "memory tight with every language")) ""
 Check "no 'load failed'" (-not ($all -match "load failed")) ""
-Check "T-303 an unchanged reload is skipped" ($all -match "list unchanged since the last load") "(needs a reload of an unchanged list; phase 1 reloads)"
+if (-not $Quick) { Check "T-303 an unchanged reload is skipped" ($all -match "list unchanged since the last load") "(needs a reload of an unchanged list; phase 1 reloads)" }
 Check "T-299/T-307a 'Device memory' line" ($all -match "Device memory") ""
 Check "T-307a 'Memory after Home' line" ($all -match "Memory after Home") "(appears a few seconds after Home; may be missing in a headless autotest)"
 $heapLine = [regex]::Match($all, "Heap: (\d+) MB max").Groups[1].Value
@@ -271,7 +277,7 @@ Add-Content $summary ""
 foreach ($c in $results) { Add-Content $summary (("{0,-4} {1}  {2}" -f $(if ($c.Ok) { "PASS" } else { "FAIL" }), $c.Name, $c.Detail)) }
 Add-Content $summary ""
 Add-Content $summary "Hand-judged: 'Memory after Home' numbers, 'Previous end' lines, T-305 loop after a low-memory end, picture sharpness (T-307c/d), live preview (T-307g)."
-Add-Content $summary "Files: autotest-1.txt, autotest-2.txt (Diagnostics log of each phase), memory-samples.csv, logcat.txt, logcat-problems.txt, exit-info.txt, device.txt, run.log"
+Add-Content $summary "Files: autotest-$pA.txt, autotest-$pB.txt (Diagnostics log of each phase), memory-samples.csv, logcat.txt, logcat-problems.txt, exit-info.txt, device.txt, run.log"
 Get-Content $summary | ForEach-Object { Write-Host $_ }
 Write-Host ""
 # 7. one zip to send (without the APK)
@@ -282,5 +288,5 @@ if ($cfgChanged) { Write-Host "AVD profile changed for the test; the old config 
 $fails = ($results | Where-Object { -not $_.Ok }).Count
 Write-Host ""
 Write-Host ("RESULT: " + $(if ($fails -eq 0) { "PASS" } else { "FAIL ($fails check(s))" }))
-Write-Host "Report: $zip  -> send this one file (it holds SUMMARY.txt, autotest-1.txt, autotest-2.txt, run.log and the logs)."
+Write-Host "Report: $zip  -> send this one file (it holds SUMMARY.txt, autotest-$pA.txt, autotest-$pB.txt, run.log and the logs)."
 if ($fails -gt 0) { exit 1 } else { exit 0 }

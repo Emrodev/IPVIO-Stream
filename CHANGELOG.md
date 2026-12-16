@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Test build only: the automatic device test has a short run (`tools/device-test/weak1-quick.cmd`, or `-Quick`): add the playlist and wait for the TV guide, restart from the stored list, idle check. The full run is unchanged. Not run on a device yet.
 - Crash handler (T-317, B-327, port of PR #378): recreating the main screen no longer installs the crash handler again and again; one handler per process, and the original handler still gets every crash. The stored crash record is unchanged. Not device tested.
 - Playlists (T-316, B-326, port of PR #374, issue 217): every additional playlist follows its own refresh plan (or the general plan when it is shown next to the main list) at the start and in the background job. A refresh of the main playlist no longer downloads a playlist set to "Manual only". Reload by hand, adding a playlist and recovery of a missing stored copy still download. The "At every start" plan is no longer started by the background job. Not device tested.
 - Guide (T-315, B-325, port of PR #376): a very large playlist no longer makes the caller build the channel list for the guide; the guide worker does it. Exact guide ids match without building name and id indexes, and programme text that is not stored is not read. Guide content is unchanged. Not device tested.

@@ -196,7 +196,7 @@ Not planned now: instrumented tests on an emulator in CI.
 guide, favorite from the database, reload, cancelled reload, restart) and writes `autotest-report-<date>.txt`. Address in
 `~/.ipvio-autotest-url`. Unattended: `tools/device-test/t108-watch.sh` tests every new commit and pushes the reports to the branch `device-reports`. Details: `docs/tasks/T-110-device-autotest.md`. Checks: `AutoTestLogic.kt` (`AutoTestLogicTest`).
 
-`tools/device-test/weak1-autotest.cmd` (PowerShell script `weak1-autotest.ps1`, Windows) wraps the same in-app autotest for the weak-device chain (T-300 to T-307): starts the AVD (default `weak1`), installs the newest green CI debug APK, runs phase 1, restart, phase 2, samples memory every 30 s, collects logcat and exit info and writes the folder `weak1-report-<date>` with `SUMMARY.txt` (PASS/FAIL per rule). **Not run yet** (written without Windows or an Android SDK); the first run may need small fixes.
+`tools/device-test/weak1-autotest.cmd` (PowerShell script `weak1-autotest.ps1`, Windows) wraps the same in-app autotest for the weak-device chain (T-300 to T-307): starts the AVD (default `weak1`), installs the newest green CI debug APK, runs phase 1, restart, phase 2, samples memory every 30 s, collects logcat and exit info and writes the folder `weak1-report-<date>` with `SUMMARY.txt` (PASS/FAIL per rule). `weak1-quick.cmd` (or `-Quick`) runs only the important part: in-app phase `a` adds the playlist and waits for the TV guide, phase `b` checks the restart from the stored list, then the idle check; no database steps and no reloads. **Not run yet** (written without Windows or an Android SDK); the first run may need small fixes.
 
 ## Only meaningful on a device
 
