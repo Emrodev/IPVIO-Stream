@@ -307,6 +307,8 @@ object PlaylistStore {
     fun reportRefreshError(msg: String) { refreshError = msg }
     /** true while downloading or parsing (not during fast reading of the cache) – then show the loading screen. */
     var heavy by mutableStateOf(false)
+    /** T-305: the running load continues after the system ended the app (attempt 2 or later): lean mode, other work waits longer. */
+    @Volatile var leanResume = false
         private set
     /** Progress for the loading screen: current step, processed bytes and total size (-1 = unknown). */
     var phase by mutableStateOf("")
@@ -2074,7 +2076,7 @@ object PlaylistStore {
         if (useDb && cw == null) throw DbFailed("writer")
         // T-108 (F10): the database mode writes every language (a language change is then a query, S8); the window keeps the shown ones
         // T-301: not on a weak device (a memory stop with every language would parse the list a second time)
-        val lean = CatalogModeLogic.leanLoad(Mem.tier(c), Runtime.getRuntime().maxMemory() / 1_000_000)
+        val lean = CatalogModeLogic.leanLoad(Mem.tier(c), Runtime.getRuntime().maxMemory() / 1_000_000, leanResume)
         val all = useDb && allLangs && CatalogSwitch.allLangs && !lean
         if (useDb && lean && allLangs && CatalogSwitch.allLangs) Diag.note("Database mode: weak device, only the shown languages are written (one parse per load)")
         // T-108 (F25): a reload while a list is shown: that list stays in memory until the new one is ready, so the new window
@@ -3155,6 +3157,7 @@ object PlaylistStore {
             chooseFor = null
             dlAbort = false
             loadStarted = 0L
+            leanResume = false
             askRequested = false
             job = null
             loadLock.unlock()
@@ -3178,7 +3181,10 @@ object PlaylistStore {
             val prev = pending(c)
             // Last attempt crashed or was too big, now restarted by hand: show the languages again for a large list
             forceAsk = !resumed && prev != null && prev.url == u && (prev.interrupted || prev.msg == MSG_TOO_BIG)
-            writePending(c, LoadLogic.started(prev, u, resumed))
+            val started = LoadLogic.started(prev, u, resumed)
+            writePending(c, started)
+            leanResume = resumed && LoadLogic.leanResume(started.attempts)
+            if (leanResume) Diag.note("Start: continued load (attempt ${started.attempts}), lean mode, other background work waits")
         }
         if (askNext && ask) forceAsk = true
         // T-109c: a playlist that is added now (not resumed, no choice yet) asks for its content, when the switch is on

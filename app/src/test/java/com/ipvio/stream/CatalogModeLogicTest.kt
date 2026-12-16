@@ -316,5 +316,7 @@ class CatalogModeLogicTest {
         assertTrue(CatalogModeLogic.leanLoad(1, 256))
         assertFalse(CatalogModeLogic.leanLoad(1, 384))
         assertFalse(CatalogModeLogic.leanLoad(2, 512))
+        // T-305: a load that continues after the app was ended is lean on every device
+        assertTrue(CatalogModeLogic.leanLoad(2, 512, resumedAfterEnd = true))
     }
 }

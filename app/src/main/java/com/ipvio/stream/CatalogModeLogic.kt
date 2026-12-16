@@ -173,9 +173,10 @@ object CatalogModeLogic {
      */
     /**
      * T-301: a weak device (memory tier 0, or a heap of at most [LEAN_HEAP_MB] MB) writes only the shown languages from the
-     * start, so a memory stop with every language cannot make the parse run a second time ([AllLangsFull]).
+     * start (T-305: also every load that continues after the system ended the app), so a memory stop with every language cannot make the parse run a second time ([AllLangsFull]).
      */
-    fun leanLoad(tier: Int, maxHeapMb: Long): Boolean = tier == 0 || maxHeapMb <= LEAN_HEAP_MB
+    fun leanLoad(tier: Int, maxHeapMb: Long, resumedAfterEnd: Boolean = false): Boolean =
+        resumedAfterEnd || tier == 0 || maxHeapMb <= LEAN_HEAP_MB
 
     /** T-301: heap size (MB) up to which a device counts as weak for [leanLoad]. */
     const val LEAN_HEAP_MB = 256L

@@ -2687,3 +2687,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun leanLoad(` in `app/src/main/java/com/ipvio/stream/CatalogModeLogic.kt`
 - Test steps (**not device tested**): 1. On the weak device add the large list; Settings > Diagnostics shows one "list read and parsed" line and no second parse. 2. Home, Movies and Series open from the database after the load (rows may come from the database, slower than from memory). 3. Your own titles (favourites, Continue watching) still show. 4. Change the language choice: a new load starts (weak device only).
 - Status: **not device tested**.
+
+### B-310 A load continued after the app was ended runs lean (T-305)
+
+- Expected: when the app was ended while a playlist loaded and the load continues by itself (attempt 2 or 3), it writes only the shown languages and the genre detection, search index and movie source index wait for it (up to 15 minutes). Diagnostics shows "continued load (attempt 2), lean mode". A load started by hand is not lean on a normal device. At most three automatic attempts, as before.
+- Marker: `fun leanResume(` in `app/src/main/java/com/ipvio/stream/LoadLogic.kt`
+- Marker: `LIST_WAIT_RESUMED_MAX_MS` in `app/src/main/java/com/ipvio/stream/BgWorkLogic.kt`
+- Test steps (**not device tested**): 1. Add a large list, force-stop the app while it loads, start it again. 2. The add screen continues the load; Settings > Diagnostics shows the "continued load" line. 3. The list finishes; Home, Movies and Series open. 4. Add the list again by hand: no "continued load" line.
+- Status: **not device tested**.

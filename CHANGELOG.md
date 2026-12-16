@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Large lists (T-305, B-310): a load that continues after the system ended the app runs in the lean mode at once (only shown languages, other background work waits) instead of repeating the same heavy load up to three times.
 - Large lists on weak devices (T-301, B-309): a load that runs short of memory no longer stops and parses the list again; it keeps no movies and series in memory (they stay in the database) and goes on. On a weak device only the shown languages are written, so a language change there needs a new load.
 - Xtream logins (T-300, B-308): a login loads through the provider's API first, so a series is one entry and its episodes come when it is opened (before: the whole list with every episode, about four fifths of the entries). A provider whose API does not work or is incomplete still loads through the full list, and that login stays on it. New value `false` of the stored per-login marker `xt_api_<key>`; no key renamed. Needs a device test.
 - Diagnostics (T-299, B-307): Settings > Diagnostics shows the device's memory at the start, how the app ended the last times (Android 11 and later, for example "low memory") and whether a playlist load was cut off when the app was ended. When a load stops for memory the memory line follows. Analysis and plan for loading large playlists on weak devices: `docs/tasks/T-298-weak-device-playlist-import.md` (T-300 to T-306 wait for approval).

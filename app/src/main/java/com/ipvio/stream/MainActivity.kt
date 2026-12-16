@@ -354,7 +354,7 @@ fun Modifier.fitScreenInset(on: Boolean): Modifier = if (!on || (General.fitX ==
  */
 private suspend fun awaitListIdle() {
     var waited = 0L
-    while (BgWorkLogic.keepWaiting(PlaylistStore.loading, waited)) { delay(500); waited += 500 }
+    while (BgWorkLogic.keepWaiting(PlaylistStore.loading, waited, PlaylistStore.leanResume)) { delay(500); waited += 500 }
 }
 
 private val SE_RE = Regex("""S(\d+)E(\d+)""")
