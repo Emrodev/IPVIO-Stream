@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Guide (T-315, B-325, port of PR #376): a very large playlist no longer makes the caller build the channel list for the guide; the guide worker does it. Exact guide ids match without building name and id indexes, and programme text that is not stored is not read. Guide content is unchanged. Not device tested.
 - Weak devices (T-313, B-324): on a weak device the background jobs that walk the whole list (language versions of titles, movie source index, genre detection, database migration and shrink of the stored list) wait until Home shows its first rows (at most 10 minutes), so the stored list read and the first screens get the CPU and the storage. Strong devices start the jobs as before. Not measured on a device yet; the database check before the list read was not changed.
 - Weak devices (T-314, B-323): the playlist parser does less work per line: the catch-up check, the language prefix, the dash tag, the quality-word check and the trimming of titles no longer use regular expressions or repeated case-folding searches on plain text. The titles and entries that result are the same. Not measured on a device yet.
 - Weak devices (T-308, B-322): loading an Xtream login through the provider API skips the values of fields the app never uses (plot, cast, backdrops and more) instead of reading them into texts first. The list that results is the same. Not measured on a device yet; building items straight from the API fields (without the list text) is not done.

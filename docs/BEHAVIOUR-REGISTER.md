@@ -2810,3 +2810,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `awaitHomeOnWeak(); withContext(BgWork.io) { runCatching { LangVersions.build(all) } }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**): 1. Weak device, restart with a stored large list: the Diagnostics lines "Start: stored list ... read in" and the S1 and U1 times are not longer than before (a gain is expected, not measured). 2. After Home is shown, open a series detail page a minute later: other language versions are listed. 3. Play a movie that exists on several sources: sources are offered. 4. Normal device: start unchanged.
 - Status: **not device tested**.
+
+### B-325 Large guide preparation on the guide worker (T-315, PR #376)
+
+- Expected: starting or reloading the guide with a very large playlist does not make the caller build the channel list. Exact guide ids match without display-name or normalised-id indexes; both are built only when a channel needs them. Programme text that is not stored is not read. Guide results and the stored guide copy are the same as before. A playlist without live channels still shows the "no channel ids" status and leaves a running guide load alone.
+- Marker: `val byNormId by lazy(LazyThreadSafetyMode.NONE)` in `app/src/main/java/com/ipvio/stream/EpgMatchLogic.kt`
+- Marker: `val chans = ArrayList<EpgMatchLogic.Channel>()` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Test steps (**not device tested**): 1. Large playlist with a guide: reload the guide (force). The menus stay responsive while it loads. 2. Channels with exact ids, near ids (country or quality suffix) and no id show the same programme as before. 3. Restart the app: the stored guide opens. 4. A playlist with movies only: status shows no channel ids.
+- Status: **not device tested**. `EpgMatchLogicTest` 12/12 run with kotlinc; `Epg.kt` compiled only by CI.
+
