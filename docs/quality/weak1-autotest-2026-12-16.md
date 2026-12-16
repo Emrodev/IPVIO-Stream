@@ -93,3 +93,19 @@ Findings:
 - Change: on low memory (the T-310 STEPPED rule) the bar now moves once per second (`LoopAnimLogic.barFill`); strong devices and
   "Weak device" are unchanged. Expected on the next run: no `Frames:` lines while Home stands still, the guide read within
   seconds of the restart. **Not measured yet.**
+
+## Quick run 4: after the stepped slideshow bar, 16 Dec
+
+Phase b PASS (3 of 3). Restart on weak1 (967 MB RAM, app heap 603 MB):
+
+| | Quick run 3 | Quick run 4 |
+|---|---|---|
+| Home rows shown (since app start) | 24.6 s | 23.0 s |
+| Whole list shown | 85 s (read 6.0 s, shown after 70.9 s) | 23 s (read 5.7 s, shown after 9.9 s) |
+| Guide | missing (read began after 6.5 min) | stored copy read in 4.0 s, 35 s after the start |
+| Category counts (movies) | 298 s | 5.5 s |
+| `Frames:` lines in the minutes after the start | about 740 janky frames per minute, without end | 2 lines; the last 182 frames in one minute |
+
+The endless redraw of the slideshow bar was the main cause of the slow restart: once it stopped, the background work finished in
+under a minute. Still open: about 10 s from the process start to the first stored covers (before anything is shown), and some
+frames per minute remain on Home (slide changes, bar steps). The heap was still 603 MB (no `adb root` on this image).
