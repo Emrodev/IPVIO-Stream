@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (11) - T-307c Small images and no kept Home in "Automatic" on 1 GB devices (chain row 8; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `873a7ae`, CI `build.yml` run 49753902240 green. `DevicePerfLogic.profile`, "Automatic" on tier 0: `smallImages = true`, `keepHome = false`. Other tiers, "Strong device" and "Weak device" unchanged. No storage change, no UI string. Decisions: `docs/tasks/T-307c-auto-small-images.md`. Register B-315, TESTING T142, CHANGELOG line.
+- Checks that ran: `DevicePerfLogicTest` 6/6 (kotlinc + JUnit, not Gradle); behaviour-check 919 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: Gradle, device.
+- Device steps: B-315 (1 GB device in "Automatic": cards at smaller size, Home built again after a detail page; "Strong device" sharp as before; compare "Memory after Home").
+- Next: chain row 9 (T-307d). Next free: T-308, B-316, TESTING T143.
+
 ## UPDATE 2026-12-16 (10) - T-307b TMDB cover index read lean (chain row 7; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `34bb6c5`, CI `build.yml` run 49753070102 green. New `SlimIndexLogic.kt` (own flat line reader, shared strings) used by `MetaRepo.loadIndexLocked` instead of one `JSONObject` per title. File, format and writer unchanged. Decisions: `docs/tasks/T-307b-slim-index-lean.md` (keeping only the shown playlist's entries was **not** done: `saveIndex` writes the whole map back and would delete other playlists' entries). Register B-314, TESTING T141, CHANGELOG line.
