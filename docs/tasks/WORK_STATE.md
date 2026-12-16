@@ -1,3 +1,12 @@
+## UPDATE 2026-12-16 (35) - T-318f lighter first frame (chain 3 row 6; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested, nothing measured**, commit `a73a5c8`, CI `build.yml` run 49901992236 green. `Reminders.init/schedule`, `AudioLevel.init` and `LiveSync.start` moved out of the first composition into one effect that runs after the first frame (when Home showed its rows, at the latest 4 s; live sync only while the app is in front). Stay in front, with reasons: `PlayerSync` (player from a reminder), `DeadLinks` (badges and list filter), wish-box texts, the stores Home reads, the `onCreate` inits. Decisions in `docs/tasks/T-318f-lighter-first-frame.md`.
+- Files: `LateInitLogic.kt`, `LateInitLogicTest.kt` (new), `MainActivity.kt`. Register B-333, TESTING T160, CHANGELOG line.
+- Checks that ran: `LateInitLogicTest` 5/5 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 988 markers 0 missing; english-check and protected-check (base HEAD) clean; ui-check 0 over baseline; CI green. Not run: device.
+- Device steps: B-333 steps 1-6 (reminder card and notification, restart keeps reminders, audio level mode kept, live sync); bench: compare "Start: onCreate ... first frame ..." with run 49899927997, and read the new line "Start: late init after N ms, took N ms".
+- Note: the local branch of the cloud session was an unrelated old history; work was done on `chain3-work` (tracks the remote branch) and pushed to `claude/pensive-feynman-4k6z11`.
+- Next: row 7 (T-318g, design file only). Next free: T-319, B-334, TESTING T161.
+
 ## UPDATE 2026-12-16 (34) - T-318e cheaper Home frame (chain 3 row 5; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested, nothing measured**, commit `0624b62`, CI `build.yml` run 49899927997 green (first run 49899578323 failed on a wrong reference, fixed). The Hero at the top of Home is one baked picture with its two gradients (radial vignette gone), baked pictures (Hero and billboard) are copied to hardware bitmaps on API 26+, poster cards drop gradient and placeholder once the poster has loaded. Decisions in `docs/tasks/T-318e-cheaper-home-frame.md`.
