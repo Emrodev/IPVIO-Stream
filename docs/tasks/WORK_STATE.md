@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 - T-262 Sports Hub new layout, plan only (branch claude/festive-feynman-kw9sms)
+
+- Maintainer approved the layout of a clickable draft (design canvas "Sports Hub layout draft" on claude.ai, owned by the maintainer). Colours, fonts and focus stay as in `docs/DESIGN.md`; only the layout changes.
+- Plan for a contributor: `docs/tasks/T-262-sports-hub-layout-PLAN.md` (8 steps, one pull request each; decisions D1 to D5 open: corner radius app-wide, session-only sport filter, Overview sections, flat Live list, new features Archive / reminder / hide results).
+- Key risk recorded: stored tab indices in `ipvio_sportset`; the new Archive tab must get index 7 with a separate display order.
+- Checks: english-check clean. No code changed; no Gradle, no device.
+- Next free: T-263 (subtasks of T-262 are named T-262a to T-262h).
+
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
 - Cookie on live streams of a Stalker portal host (`StalkerStreamLogic.kt`, `PlayerUaHttp.kt`). Hypothesis, not confirmed. Not device tested; JVM test not run here.
