@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (23) - T-313 weak start: background jobs after Home (chain 2 row 6; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `5ae4ddc`, CI `build.yml` run 49802952728 green. On a weak device (small start window rule) genre detection, language versions, movie source index, database migration and shrink wait until Home shows its first rows (`StartGate.homeShown` at U1), at most 10 minutes. Private categories are not delayed (privacy). Not done, with reasons in `docs/tasks/T-313-weak-start-background-reads.md`: database check in parallel to the list read (risk for every user); guide needs no change (already starts when the list is shown; the weak1 miss was the late list). Gain **not measured**.
+- Files: `StartupLogic.kt`, `Calm.kt`, `MainActivity.kt`, `HomeScreen.kt`, `PlaylistStore.kt`, `StartupLogicTest.kt`. Register B-324, TESTING T151, CHANGELOG line. No storage, key or string change.
+- Checks that ran: `StartupLogicTest` 31/31 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 943 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: device.
+- Device steps: B-324 (weak device restart with a large list: S1/U1 times not longer; detail page language versions and movie sources appear after Home).
+- Next: chain 2 row 7 (PR #376). Next free: T-315, B-325, TESTING T152.
+
 ## UPDATE 2026-12-16 (22) - T-309 plan / file T-314: parser fast paths (chain 2 row 5; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `9093dca`, CI `build.yml` run 49801692011 green. The chain row "T-309" is filed as **T-314** (T-309 is an older task). Per line, the parser no longer runs three case-folding `contains` for catch-up, four for quality tags, the ICU regular expressions for the language prefix and the dash tag, or two trims with copies. Each fast path answers only for plain ASCII (or the en dash), anything else runs the old code, so results are the same. Gain **not measured** (unverified until the next weak-device run).
