@@ -10,7 +10,7 @@ Plans: `docs/tasks/T-298-weak-device-playlist-import.md`, `docs/tasks/T-307-home
 |---|---|---|---|---|
 | 1 | T-300 | Xtream logins load through the API first (episodes on opening) | done | `f6087dfe`, CI run 49745627164 green |
 | 2 | T-301 | One parse per load, no repeat after a memory stop | done | `4e1af1b`, CI run 49747247407 green |
-| 3 | T-305 | No endless reload loop after a low-memory end | open | |
+| 3 | T-305 | No endless reload loop after a low-memory end | done | `6bcf61b`, CI run 49748501313 green |
 | 4 | T-302 + T-307e | Lean window on weak devices and at a first load | open | |
 | 5 | T-303 | Skip an unchanged refresh (list signature) | open | |
 | 6 | T-307a | Diagnostics line "Memory after Home" | open | |

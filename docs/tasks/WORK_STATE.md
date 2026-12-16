@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (6) - T-305 No endless reload loop (chain row 3; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `6bcf61b`, CI `build.yml` run 49748501313 green. A load continued automatically (attempt 2 or later, `LoadLogic.leanResume`) runs lean at once (`leanLoad(resumedAfterEnd)`, only shown languages) and the genre detection, search index and movie source index wait up to 15 min (`BgWorkLogic.keepWaiting(resumedLoad)`). `MAX_AUTO` and `autoResume` unchanged (a new stop message would need a new UI string). Memory-only flag `PlaylistStore.leanResume`; no storage change. Decisions: `docs/tasks/T-305-no-reload-loop.md`. Register B-310, TESTING T137, CHANGELOG line.
+- Checks that ran: `BgWorkLogicTest` and the `leanResume` rule 4/4 (kotlinc + JUnit with stubs, not Gradle); behaviour-check 909 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: the new `CatalogModeLogicTest` assertion, whole `LoadLogicTest`, Gradle, device.
+- Device steps: B-310 (force-stop the app while a large list loads, restart: Diagnostics shows "continued load (attempt 2), lean mode"; list finishes; a load by hand shows no such line).
+- Next: chain row 4 (T-302 + T-307e). Next free: T-308, B-311, TESTING T138.
+
 ## UPDATE 2026-12-16 (5) - T-301 One parse per load (chain row 2; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `4e1af1b`, CI `build.yml` run 49747247407 green. `CatalogModeLogic.Window.dropVod` / `leanLoad`; `PlaylistStore.dbGuard` drops movies and series from memory before `ParseStop`; a weak device (tier 0 or heap up to 256 MB) writes only the shown languages from the start. No storage change. Decisions: `docs/tasks/T-301-one-parse-per-load.md`. Register B-309, TESTING T136, CHANGELOG line. The chain prompt now has a 90 % usage-limit rule (finish the running task, then stop).
