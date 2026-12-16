@@ -12,6 +12,9 @@ Hand-over: each session does one row and then **asks the orchestrator session to
 | 4 | T-308 | Xtream API entries straight into items (no M3U text in between) | open | |
 | 5 | T-309 | Fewer allocations per line in `M3uParser` | open | |
 | 6 | T-313 | Start on weak devices: screens first, background database reads later | open | |
+| 7 | PR #376 | Port: large TV guides prepared on the guide worker | open | |
+| 8 | PR #374 | Port: secondary playlists follow their own refresh plan (#217) | open | |
+| 9 | PR #378 | Port: one crash handler per process | open | |
 
 ## Plans
 
@@ -44,6 +47,14 @@ Hand-over: each session does one row and then **asks the orchestrator session to
 
 - Problem: restart read the stored list of 61,633 titles in 166.7 s (24.9 s in phase 1), database check 22.8 s, screen reads waited 2 to 10 s per 500 rows behind background reads (`Speed D1`), one frame took 5.4 s, guide not there within 300 s.
 - Direction: on a weak device (tier 0 or heap up to 256 MB) category counts, genre work and other background database reads wait until the stored list and Home are shown; the database check does not block the list read; the guide starts as soon as the list is shown. Measure with the existing S1, U1 and D1 lines.
+
+### PR #376, #374, #378 – ports of open pull requests (rows 7 to 9)
+
+Added by the maintainer on 16 Dec 2026. The pull requests target `dev` and conflict with this branch, so they are ported, not merged. For each row: give it the next free task ID from WORK_STATE.md (name the task file `T-<id>-port-pr-<number>.md`), read the pull request (`gh api repos/Emrodev/IPVIO-Stream/pulls/<number>` and `.../pulls/<number>/files`), apply its change by hand to the current code of this branch, keep only what still applies (write down what was left out and why), and keep or port its tests. Do not comment on, close, merge or push to the original pull request or its branch; it stays open for the maintainer. Name the pull request in the commit message and the CHANGELOG line.
+
+- **PR #376:** live channel preparation on the guide worker, normalised id and name indexes built only when a channel needs them, programme text that cannot be stored is skipped. Check against the weak1 result "guide 0 channels" and the 56,632 live channels; the guide cache content must stay the same (the PR's own check: identical cache data apart from the save time).
+- **PR #374:** each additional playlist follows its own refresh plan at the start and in WorkManager; "Manual only" is never downloaded automatically; explicit Reload and missing-cache recovery stay. Keep the T-241 diagnostics.
+- **PR #378:** `CrashLog.install` idempotent and synchronised; the original handler still gets the exception; crash record storage unchanged.
 
 ## Prompt (each session passes this text on unchanged)
 
