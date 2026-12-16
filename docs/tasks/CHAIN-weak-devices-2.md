@@ -12,7 +12,7 @@ Hand-over: each session does one row and then **asks the orchestrator session to
 | 4 | T-308 | Xtream API entries straight into items (no M3U text in between) | done (part 1 only: unused JSON fields skipped; items straight from the API not done, see `T-308-xtream-api-fields.md`) | `8994af1`, CI run 49799868141 green |
 | 5 | T-309 (file T-314) | Fewer allocations per line in `M3uParser` | done (filed as T-314 because T-309 is already taken) | `9093dca`, CI run 49801692011 green |
 | 6 | T-313 | Start on weak devices: screens first, background database reads later | done (background jobs wait for Home on weak devices; database check not made parallel, see `T-313-weak-start-background-reads.md`) | `5ae4ddc`, CI run 49802952728 green |
-| 7 | PR #376 | Port: large TV guides prepared on the guide worker | open | |
+| 7 | PR #376 | Port: large TV guides prepared on the guide worker | done (filed as T-315; `job?.cancel()` move left out, see `T-315-port-pr-376.md`) | `80fef86`, CI run 49804228983 green |
 | 8 | PR #374 | Port: secondary playlists follow their own refresh plan (#217) | open | |
 | 9 | PR #378 | Port: one crash handler per process | open | |
 

@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (24) - T-315 port of PR #376: guide prepared on the worker (chain 2 row 7; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `80fef86`, CI `build.yml` run 49804228983 green. Channel list and wanted ids are built on the guide worker; `EpgMatchLogic.match` builds its normalised-id and name indexes only when a channel needs them; programme text that is not stored is not read. Left out of the PR: moving `job?.cancel()` before the "no address" return (behaviour change), its docs lines (ID clash). A cheap `none { LIVE }` check stays on the caller so the old status behaviour holds. The pull request itself is untouched. Gain **not measured**.
+- Files: `Epg.kt`, `EpgMatchLogic.kt`, `EpgMatchLogicTest.kt`; task file `docs/tasks/T-315-port-pr-376.md`. Register B-325, TESTING T152, CHANGELOG line. No storage, key or string change.
+- Checks that ran: `EpgMatchLogicTest` 12/12 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 945 markers 0 missing; protected-check against HEAD clean; ui-check 0 over baseline; english-check against HEAD reports only the existing German status string (moved line, a translation key); CI debug build and unit tests green. Not run: device.
+- Device steps: B-325 (large list: guide reload keeps menus responsive; same programmes for exact, near and no-id channels; stored guide opens after restart; movies-only list shows the no-ids status).
+- Next: chain 2 row 8 (PR #374). Next free: T-316, B-326, TESTING T153.
+
 ## UPDATE 2026-12-16 (23) - T-313 weak start: background jobs after Home (chain 2 row 6; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `5ae4ddc`, CI `build.yml` run 49802952728 green. On a weak device (small start window rule) genre detection, language versions, movie source index, database migration and shrink wait until Home shows its first rows (`StartGate.homeShown` at U1), at most 10 minutes. Private categories are not delayed (privacy). Not done, with reasons in `docs/tasks/T-313-weak-start-background-reads.md`: database check in parallel to the list read (risk for every user); guide needs no change (already starts when the list is shown; the weak1 miss was the late list). Gain **not measured**.
