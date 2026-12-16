@@ -1,7 +1,5 @@
 # Handoff: T-318 measurements on the maintainer's PC (Fire TV stick)
 
-**Draft:** `RUN_NEW` is filled in once T-319 is done (its green CI run). Do not start before that.
-
 For the Claude Code session that runs on the maintainer's Windows PC (CMD, `claude` in the repository folder). The cloud
 session cannot reach the PC or the stick, so this session runs the device steps. Read `CLAUDE.md` and
 `docs/tasks/WORK_STATE.md` first. Work on branch `claude/pensive-feynman-4k6z11` (`git fetch` and `git pull` first; never
@@ -24,10 +22,18 @@ force-push, no push to `dev` or `main`, no pull request).
 | Name | CI run (`build.yml`) | Contains |
 |---|---|---|
 | Baseline | 49888224342 | T-318a only (bench build type, measurement) |
-| New | RUN_NEW | T-318b to f and the T-319 measurement fix |
+| New | 49930126124 | T-318b to f and the T-319 measurement fix (commit `faf0014`) |
 
 Debug and bench APK of one CI run share one debug key. A run with another key uninstalls the test app (its stored
 playlist is gone), so each comparison starts with adding the playlist with the debug APK of the same run.
+
+## T-319 script parts checked in the cloud
+
+The T-319 script was not run on Windows. Checked in the cloud session: the whole script parses without error (PowerShell
+7.4 parser), and the logcat reassembly (`LcUnescape`, `LcAdd`, `LcRead`, `LcFile`) gives the same files as the app's
+`AutoLogLogic.reassemble` on a generated logcat capture (multi-chunk file, non-ASCII text, `|`, appended progress lines,
+a replaced live file, a write with a lost chunk, a read that stops in the middle of a line). Not checked: Windows
+PowerShell 5.1, adb, the intent extras on the stick.
 
 ## Steps
 
@@ -41,11 +47,11 @@ Run in the repository folder. Each step writes one folder `weak1-report-<date-ti
    The baseline APK has no T-319 hooks: U1, window time and the idle check may stay empty, and the key test may leave
    Home. Note it, do not fix it.
 3. **New, add the playlist (debug APK):**
-   `tools\device-test\weak1-quick.cmd -NoEmulatorStart -KeepAvdConfig -Run RUN_NEW -Restarts 1`
+   `tools\device-test\weak1-quick.cmd -NoEmulatorStart -KeepAvdConfig -Run 49930126124 -Restarts 1`
 4. **New, bench start test:**
-   `tools\device-test\start-test.cmd -Bench -Run RUN_NEW -Restarts 3`
+   `tools\device-test\start-test.cmd -Bench -Run 49930126124 -Restarts 3`
 5. **New, refresh in a calm moment (T-318d):**
-   `tools\device-test\start-test.cmd -Bench -Run RUN_NEW -Restarts 1 -RefreshDue`
+   `tools\device-test\start-test.cmd -Bench -Run 49930126124 -Restarts 1 -RefreshDue`
 6. If a run fails (timeout, app gone, stick offline): repeat it once. If it fails again, keep its folder and go on.
 
 ## What to write

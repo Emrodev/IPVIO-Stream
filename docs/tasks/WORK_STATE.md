@@ -1,3 +1,15 @@
+## UPDATE 2026-12-17 (39) - T-318 measurements handed to the maintainer's PC session (branch claude/pensive-feynman-4k6z11)
+
+- T-319 checked by the orchestrator: CI run 49930126124 green (debug and bench artifacts). The T-319 script parses (PowerShell
+  7.4 parser) and its logcat reassembly matched `AutoLogLogic.reassemble` on a generated capture, including an incremental
+  read that stops mid-line. Not run: Windows PowerShell 5.1, adb, the stick.
+- The cloud session cannot reach the PC (no Remote Control folder offered). The device runs go to the Claude Code session on
+  the maintainer's PC: `docs/tasks/HANDOFF-T318-measure-on-pc.md` (baseline 49888224342 against new 49930126124, each
+  playlist add with the debug APK of the same run, then `start-test.cmd -Bench -Run <id> -Restarts 3`, plus one
+  `-RefreshDue` run for the new build; results to `docs/quality/fire-tv-t318-compare-<date>.md`).
+- Next: the PC session runs the steps and pushes the results; then evaluation and, for missed targets, further T-318 fix
+  rows. Next free: T-320, B-335, TESTING T162.
+
 ## UPDATE 2026-12-17 (38) - T-319 measurement fix (branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested, script not run**, commit `faf0014`, CI `build.yml` run 49930126124 green. Test builds (debug, bench) and the device script only; the app for users is unchanged. (1) The automatic test also writes every result file, live dump and progress line to logcat (tag `IPVIO-AUTO`, `AUTO1|...` chunks of at most 3,000 characters, web addresses replaced, empty `.done` message at phase start); `weak1-autotest.ps1` reads the app folder first and rebuilds the files from `logcat.txt` otherwise, logs the source once and saves `files-ls.txt`. (2) Intent extras `autotest_home` (Home tab 0, focus on the content via `AppNav.homeSignal`) and `autotest_tab` (log line with the shown tab); the key test sends them before it and every 15 s, saves `key-<name>.png`, and the summary says "NOT ON HOME" for another tab. Decisions in `docs/tasks/T-319-measurement-fix.md`.
