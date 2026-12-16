@@ -60,4 +60,13 @@ class LoopAnimLogicTest {
         assertEquals("", LoopAnimLogic.logSuffix(0))
         assertEquals(" loops=3", LoopAnimLogic.logSuffix(3))
     }
+
+    @Test fun slideshow_bar_moves_in_whole_steps_and_stops_full() {
+        assertEquals(0f, LoopAnimLogic.barFill(0, 8000, 1000), 0f)
+        assertEquals(0f, LoopAnimLogic.barFill(999, 8000, 1000), 0f)
+        assertEquals(0.125f, LoopAnimLogic.barFill(1500, 8000, 1000), 1e-6f)
+        assertEquals(1f, LoopAnimLogic.barFill(9000, 8000, 1000), 0f)
+        assertEquals(0f, LoopAnimLogic.barFill(-5, 8000, 1000), 0f)
+        assertEquals(1f, LoopAnimLogic.barFill(100, 0, 1000), 0f)
+    }
 }

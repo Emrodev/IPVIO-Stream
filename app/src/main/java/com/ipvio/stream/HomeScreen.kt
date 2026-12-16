@@ -1526,8 +1526,22 @@ private fun Hero(
             val prog = remember(idx) { androidx.compose.animation.core.Animatable(0f) }
             // T-070: "Weak device": the bar does not run (it was redrawn on every frame while the home screen is open)
             val runBar = General.heroSec > 0 && !DevicePerf.reduceVisuals
-            LaunchedEffect(idx, General.heroSec, runBar) {
-                if (runBar) prog.animateTo(1f, tween(General.heroSec * 1000, easing = androidx.compose.animation.core.LinearEasing))
+            // Little memory ("Automatic" on tier 0): the bar moves once per second instead of on every frame. The smooth bar
+            // kept a weak device at about 12 frames per second while Home stood still, and background work (the guide) starved.
+            val stepped = LoopAnimLogic.mode(Look.motion, DevicePerf.profile.smallImages) == LoopAnimLogic.Mode.STEPPED
+            LaunchedEffect(idx, General.heroSec, runBar, stepped) {
+                if (!runBar) return@LaunchedEffect
+                if (!stepped) prog.animateTo(1f, tween(General.heroSec * 1000, easing = androidx.compose.animation.core.LinearEasing))
+                else {
+                    val total = General.heroSec * 1000L
+                    val start = android.os.SystemClock.elapsedRealtime()
+                    while (true) {
+                        val f = LoopAnimLogic.barFill(android.os.SystemClock.elapsedRealtime() - start, total, LoopAnimLogic.BAR_STEP_MS)
+                        prog.snapTo(f)
+                        if (f >= 1f) break
+                        kotlinx.coroutines.delay(LoopAnimLogic.BAR_STEP_MS)
+                    }
+                }
             }
             featured.indices.forEach { i ->
                 // 17c: progress only drawn (no rebuild on every frame)

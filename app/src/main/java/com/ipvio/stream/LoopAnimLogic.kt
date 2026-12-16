@@ -52,6 +52,16 @@ object LoopAnimLogic {
     fun shimmerAlpha(mode: Mode, phase: Float): Float =
         if (mode == Mode.OFF) 0.08f else 0.05f + 0.07f * phase.coerceIn(0f, 1f)
 
+    /**
+     * Fill 0..1 of the slideshow bar on Home after [elapsedMs] of a slide of [totalMs], moved only in whole steps of
+     * [stepMs] (weak1 restart, 16 Dec: the smooth bar kept the screen at about 12 frames per second and starved the guide).
+     */
+    fun barFill(elapsedMs: Long, totalMs: Long, stepMs: Long): Float {
+        if (totalMs <= 0 || stepMs <= 0) return 1f
+        val t = (maxOf(elapsedMs, 0L) / stepMs) * stepMs
+        return (t.toFloat() / totalMs).coerceIn(0f, 1f)
+    }
+
     /** Text added to a `Frames:` line when loops run (empty otherwise). */
     fun logSuffix(active: Int): String = if (active > 0) " loops=$active" else ""
 }

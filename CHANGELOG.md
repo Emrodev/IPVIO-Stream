@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weak devices (B-321): the slideshow bar under the big picture on Home fills once per second on a device with little memory instead of smoothly on every frame. On the weak test emulator the smooth bar kept the screen drawing about 12 frames per second while nothing changed, and background work such as reading the TV guide waited minutes for the CPU. Strong devices are unchanged. Not device tested.
 - Diagnostics: the TV guide notes when it starts reading its stored copy (size) and when it has to load from the network; before, a guide that stayed empty after a restart left no line.
 - Test build only: the automatic device test answers the content and language questions of an added playlist with "Load all" (before, the run waited for a person; likely the cause of a 90-minute hang on the weak emulator), and the weak-device script sets the app heap for the boot when the emulator ignores its setting.
 - Test build only: the automatic device test has a short run (`tools/device-test/weak1-quick.cmd`, or `-Quick`): add the playlist and wait for the TV guide, restart from the stored list, idle check. The full run is unchanged. Not run on a device yet.

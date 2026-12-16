@@ -2777,11 +2777,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Status: **not device tested**.
 
 ### B-321 Looping animations: off with Motion off, stepped on a weak device (T-310)
-- Expected: with "Motion: off" the loading circle, the placeholder pulse, the loading emblem and the loading bars stand still and no endless transition runs. On a weak device ("Weak device", "Automatic" on a 1 GB device) they move in steps (circle and pulse 4 per second, emblem and bars 1 per second). On a strong device they move smoothly as before. Placeholder cards of database pages not read yet stand still unless the device is strong and motion is on. The `Frames:` line in Diagnostics ends with `loops=N` while looping animations are composed.
+- Expected: with "Motion: off" the loading circle, the placeholder pulse, the loading emblem and the loading bars stand still and no endless transition runs. On a weak device ("Weak device", "Automatic" on a 1 GB device) they move in steps (circle and pulse 4 per second, emblem and bars 1 per second). The slideshow bar on Home fills once per second on a 1 GB device with "Automatic" (before: smoothly on every frame). On a strong device they move smoothly as before. Placeholder cards of database pages not read yet stand still unless the device is strong and motion is on. The `Frames:` line in Diagnostics ends with `loops=N` while looping animations are composed.
 - Marker: `fun mode(motion: Int, lowMemory: Boolean)` in `app/src/main/java/com/ipvio/stream/LoopAnimLogic.kt`
 - Marker: `fun rememberLoopPhase(` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Marker: `rememberItemShimmerAlpha()` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
-- Test steps (**not device tested**): 1. Weak device, start a large reload: the emblem and the bar move once per second, Diagnostics has no `Frames:` line inside the load. 2. "Motion: off": circle, emblem, bar, Home skeleton stand still. 3. Strong device: circle, pulse and bar move smoothly as before. 4. Open a large database category on a weak device: placeholder cards stand still, no pulse. 5. Idle on Home after the start: the next `Frames:` line (if any) shows `loops=` absent or 0.
+- Marker: `fun barFill(elapsedMs: Long, totalMs: Long, stepMs: Long)` in `app/src/main/java/com/ipvio/stream/LoopAnimLogic.kt`
+- Marker: `LoopAnimLogic.barFill(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**): 1. Weak device, start a large reload: the emblem and the bar move once per second, Diagnostics has no `Frames:` line inside the load. 2. "Motion: off": circle, emblem, bar, Home skeleton stand still. 3. Strong device: circle, pulse and bar move smoothly as before. 4. Open a large database category on a weak device: placeholder cards stand still, no pulse. 5. Idle on Home after the start: the next `Frames:` line (if any) shows `loops=` absent or 0. 6. The slideshow bar under the big picture on Home: on a 1 GB device with "Automatic" it fills in steps of one second; on a strong device it fills smoothly; with "Weak device" it stands full.
 - Status: **not device tested**.
 
 

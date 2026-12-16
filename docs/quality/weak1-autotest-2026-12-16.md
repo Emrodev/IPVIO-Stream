@@ -79,3 +79,17 @@ Findings:
 - The T-312 check was a false alarm ("stack samples off" is the T-312 note itself); fixed in the script.
 - Open: what draws 12 frames per second after the restart (candidates: the live preview on Home, a focused row's animation, a
   recomposition loop). The screenshot and thread list of the next run should show it.
+
+## Quick run 3: cause of the endless redraw and the missing guide, 16 Dec
+
+- `after-phase-b\top.txt`: whole device 100 % CPU, 81 % system; the emulator's graphics composer 66 %, `kswapd0` 12 % (swap
+  717 of 742 MB used), the app itself only 9 %. `threads.txt`: the app's background threads at nice 5 are runnable (`R`) with
+  0 % CPU, so they starve while the screen is drawn.
+- `screen.png`: Home with the slideshow; the active dot under the big picture is the slideshow bar. With "Automatic" on a 1 GB
+  device `reduceVisuals` is false, so the bar was animated on every frame (an `Animatable` over the slide time) without the
+  T-310 rule; it is not counted in `loops=`, which is why the `Frames:` lines had no suffix.
+- Guide: "Guide: reading the stored copy (21 MB, ONLY_CACHE)" came at 17:26:04, 6.5 min after the start, so the job had waited
+  for CPU before it could even open the file. A starved background, not a wrong guide path.
+- Change: on low memory (the T-310 STEPPED rule) the bar now moves once per second (`LoopAnimLogic.barFill`); strong devices and
+  "Weak device" are unchanged. Expected on the next run: no `Frames:` lines while Home stands still, the guide read within
+  seconds of the restart. **Not measured yet.**
