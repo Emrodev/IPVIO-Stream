@@ -40,4 +40,4 @@ Every start and frame number so far came from the debuggable test build (no R8, 
 - JVM (kotlinc 2.0.21 + JUnit 4.13.2, not Gradle): `TestBuildLogicTest` 6/6, `BillboardPerfLogicTest` 7/7.
 - behaviour-check 958 markers, 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline.
 - Not run: Gradle, device, the PowerShell script.
-- CI: see the chain file.
+- CI: `build.yml` run 49888224342 on commit `253060f`: unit tests, debug build and `assembleBench` green; artifacts `ipvio-stream-debug` and `ipvio-stream-bench` uploaded. (The first commit message carries a mistyped session trailer; not rewritten, no force push.)

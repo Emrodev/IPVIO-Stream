@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (30) - T-318a honest measurement (chain 3 row 1; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `253060f`, CI `build.yml` run 49888224342 green (debug and `ipvio-stream-bench` artifacts). New build type `bench` and its CI step; `TestBuildLogic` is the one rule for test hooks (AutoTest, LoadProfile, billboard mask); one Diagnostics line per start (`Start: onCreate ... first frame ...`); the test builds write autotest result files to the app folder on shared storage; `weak1-autotest.ps1` has `-Bench` (needs `-StartOnly`), `-Run <id>`, a compile step with a separate "not compiled" start, the main/render/GPU frame split, frames of 200 ms or more and thread CPU at 5/15/30 s. Decisions in `docs/tasks/T-318a-honest-measurement.md`.
+- Files: `app/build.gradle.kts`, `.github/workflows/build.yml`, `TestBuildLogic.kt` (new), `AutoTest.kt`, `LoadProfile.kt`, `BillboardPerfLogic.kt`, `MainActivity.kt`, `tools/device-test/weak1-autotest.ps1`, `TestBuildLogicTest.kt` (new). Register B-328, TESTING T155, CHANGELOG line.
+- Checks that ran: `TestBuildLogicTest` 6/6 and `BillboardPerfLogicTest` 7/7 (kotlinc 2.0.21 + JUnit); behaviour-check 958 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline; CI green. Not run: device, the PowerShell script (first run may need small fixes).
+- Device steps for the maintainer (baseline = run 49888224342): 1. `weak1-autotest.cmd -Run 49888224342 -NoEmulatorStart -KeepAvdConfig -Quick` with the debug APK once, to add the playlist (same key as the bench APK of that run). 2. `weak1-autotest.cmd -StartOnly -Bench -Run 49888224342 -NoEmulatorStart -KeepAvdConfig` on the stick; same with `start-test.cmd` style arguments and on weak1. 3. Send `SUMMARY.txt` (cold start not compiled / compiled, frame split, frames over 200 ms, `threads-*.txt`). A later run has another debug key: add the playlist again with that run's debug APK.
+- Next: row 2 (T-318b). Next free: T-319, B-329, TESTING T156.
+
 ## UPDATE 2026-12-16 (29) - T-318 approved; chain 3 started (branch claude/pensive-feynman-4k6z11)
 
 - The maintainer approved every subtask of T-318 and asked for a chain with one Sonnet session (effort medium) per row:
