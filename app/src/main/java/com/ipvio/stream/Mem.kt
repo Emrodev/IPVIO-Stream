@@ -102,8 +102,14 @@ object ScreenCaches {
  */
 object CrashLog {
     private const val PREFS = "ipvio_crash"
+    private val once = InstallOnce()
 
+    /** One handler per process: later calls (activity recreation) do nothing (T-317). */
     fun install(ctx: Context) {
+        once.runOnce { installHandler(ctx) }
+    }
+
+    private fun installHandler(ctx: Context) {
         val app = ctx.applicationContext
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->

@@ -2828,3 +2828,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun markForExtra(c: Context, url: String)` in `app/src/main/java/com/ipvio/stream/PlaylistRefresh.kt`
 - Test steps (**not device tested**): 1. Two playlists, main with plan "At every start" and the second shown next to it with plan "Manual only": restart; only the main list downloads (Diagnostics). 2. Reload the second list by hand: it downloads. 3. Second list with plan "Every 1 hour", shown: it refreshes at the start only when an hour has passed. 4. Second list with no own plan, shown, general plan "Daily": refreshes once a day, not at every main refresh. 5. Delete the stored copy of a second list (or add a new one): it is downloaded again. 6. Reload the main list by hand: shown extra lists download as before.
 - Status: **not device tested**. `PlaylistRefreshLogicTest` 14/14 run with kotlinc; `PlaylistStore.kt`, `MainActivity.kt`, `Updater.kt` compiled by CI only.
+
+### B-327 Crash handler is installed once per process (T-317, PR #378)
+
+- Expected: recreating the main activity (rotation, theme change, memory) keeps one IPVIO crash handler for the process. It saves the crash type and the first app stack frames once and then passes the exception to the original handler. The stored crash record (`ipvio_crash`, keys `last`, `at`) is unchanged.
+- Marker: `fun runOnce(install: () -> Unit): Boolean` in `app/src/main/java/com/ipvio/stream/CrashHandlerLogic.kt`
+- Marker: `once.runOnce { installHandler(ctx) }` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Test steps (**not device tested**): 1. Open the app, rotate or change the theme several times so the main screen is recreated. 2. Cause one controlled crash in a test build: one record appears under the crash information in Diagnostics, and the system crash dialog or restart behaves as before. 3. The crash information still shows the type and place after the restart.
+- Status: **not device tested**. `CrashHandlerLogicTest` 3/3 run with kotlinc 2.0.21 and JUnit; `Mem.kt` compiled by CI only.
