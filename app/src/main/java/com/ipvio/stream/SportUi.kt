@@ -288,7 +288,8 @@ internal fun TeamName(t: SportData.Team, state: Int, modifier: Modifier, end: Bo
 
 /** Card for horizontal rows (Live now, Upcoming). Field events show the leaders instead of two teams. */
 @Composable
-internal fun MatchCard(g: SportData.Game, hasChan: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun MatchCard(g: SportData.Game, hasChan: Boolean, modifier: Modifier = Modifier, compact: Boolean = false, onClick: () -> Unit) {
+    if (compact) { CompactMatchCard(g, hasChan, modifier, onClick); return }
     HubCardBox(modifier.width(dpx(330)), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { MatchStatus(g) }
@@ -315,6 +316,30 @@ internal fun MatchCard(g: SportData.Game, hasChan: Boolean, modifier: Modifier =
         if (hasChan) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(6))) {
             AppIcon(AIcon.Play, Accent2, size = dpx(14))
             Text("Auf deinen Sendern", color = Accent2, fontSize = spx(15), maxLines = 1)
+        }
+    }
+}
+
+/**
+ * T-262b: compact variant of [MatchCard] for the 4-per-row grids of the Overview. The caller sets the width (weight).
+ * First line: competition and status; then one line per team with the score; a play mark when a channel shows the game.
+ */
+@Composable
+private fun CompactMatchCard(g: SportData.Game, hasChan: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    HubCardBox(modifier, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(6))) {
+            Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(13), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(14))
+            if (hasChan) AppIcon(AIcon.Play, Accent2, size = dpx(14))
+        }
+        MatchStatus(g)
+        if (g.solo) {
+            Text(raw = true, text = g.title, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        } else listOf(g.home, g.away).forEach { t ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
+                TeamName(t, g.state, Modifier.weight(1f), logoSize = 22)
+                Text(raw = true, text = t.score ?: "", color = Tok.TextHi, fontSize = spx(if ((t.score?.length ?: 0) > 6) 12 else 18), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            }
         }
     }
 }

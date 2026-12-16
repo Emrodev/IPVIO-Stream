@@ -7,9 +7,9 @@ package com.ipvio.stream
 object SportFilterLogic {
     /**
      * Tabs (stored indices, see [SportHubLogic]) that show the sport bar. Grows as the plan steps wire a tab in:
-     * step 1 Live (1) and Schedule (2); steps 2 to 8 add Overview, Leagues, Teams, Favorites, Channels, Archive.
+     * step 1 Live (1) and Schedule (2), step 2 Overview (0); later steps add Leagues, Teams, Favorites, Channels, Archive.
      */
-    val BAR_TABS: Set<Int> = setOf(1, 2)
+    val BAR_TABS: Set<Int> = setOf(0, 1, 2)
 
     fun usesBar(tab: Int): Boolean = tab in BAR_TABS
 
@@ -24,4 +24,32 @@ object SportFilterLogic {
     /** Sport keys that get a chip: the ones with games, in the order of [order], plus the chosen one even without games. */
     fun chips(order: List<String>, counts: Map<String, Int>, sel: String?): List<String> =
         order.filter { (counts[it] ?: 0) > 0 || it == sel }
+
+    /**
+     * T-262b "Your games today": the user's own games ([isFav]), live ones first, then the next kick-offs by start time,
+     * then finished games with the latest first. [stateOf] is 0 upcoming, 1 live, 2 final (as `SportData.Game.state`).
+     */
+    fun <T> yourGames(items: List<T>, stateOf: (T) -> Int, startOf: (T) -> Long, isFav: (T) -> Boolean, limit: Int = 3): List<T> {
+        val mine = items.filter(isFav)
+        val live = mine.filter { stateOf(it) == 1 }
+        val up = mine.filter { stateOf(it) == 0 }.sortedBy(startOf)
+        val fin = mine.filter { stateOf(it) == 2 }.sortedByDescending(startOf)
+        return (live + up + fin).take(limit)
+    }
+
+    /** Live and total games of one league, for the line "N live · N today" of the Overview. */
+    class LeagueCount(val live: Int, val total: Int)
+
+    /** Counts per league key (games of every state; live ones counted extra). Leagues without games are absent. */
+    fun <T> leagueCounts(items: List<T>, leagueOf: (T) -> String, stateOf: (T) -> Int): Map<String, LeagueCount> =
+        items.groupBy(leagueOf).mapValues { (_, l) -> LeagueCount(l.count { stateOf(it) == 1 }, l.size) }
+
+    /**
+     * Leagues of the "Your leagues" row: the favourite ones in their order when there are any, otherwise the popular
+     * ones as before. [favs] and [popular] are league keys; unknown keys are kept for the caller to drop.
+     */
+    fun yourLeagues(favs: List<String>, popular: List<String>): List<String> = if (favs.isNotEmpty()) favs.distinct() else popular.distinct()
+
+    /** Splits [items] into rows of [per] cards for the compact grids (at least 1 per row). */
+    fun <T> rows(items: List<T>, per: Int): List<List<T>> = items.chunked(maxOf(1, per))
 }

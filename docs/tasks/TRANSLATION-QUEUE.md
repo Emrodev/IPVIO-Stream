@@ -665,3 +665,7 @@ The 12 rows of `DictT212` in `app/src/main/java/com/ipvio/stream/DictT212.kt` (E
 The 10 rows of `DictT222` in `app/src/main/java/com/ipvio/stream/DictT222.kt` (English: "Automatic retries", "Fewer – give up sooner", "More – keep trying longer", the retries hint, "Live preview on the home screen" and its hint, "Live TV: other quality on stutter" and its hint, "Connection lost – retrying ({#0}/{#1})", "Connection stalled – trying again ({#0}/{#1})"). Translated into tr, bs, hr, sr, es, fr, it, nl, ar, pl, zh, pt, he; Ukrainian falls back to English. The German keys are listed only in that file (CLAUDE.md section 4).
 
 Review follow-up: the hint of "Live TV: other quality on stutter" got one sentence ("The better quality returns only after you switch channels.") in all 15 languages; the German key changed with it (the row is new in T-222, never released).
+
+## T-262b Sports Hub Overview (written by the assistant, native review open)
+
+The 2 rows of `DictT262` in `app/src/main/java/com/ipvio/stream/DictT262.kt` (English: "Your leagues", "{0} live · {1} today"), translated into tr, bs, hr, sr, es, fr, it. Missing: nl, ar, pl, zh, pt, he, uk (they show the English text). The German keys are listed only in that file (CLAUDE.md section 4).

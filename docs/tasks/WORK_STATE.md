@@ -1,3 +1,9 @@
+## UPDATE 2026-12-16 (3) - T-262b Sports Hub step 2: Overview (branch from claude/relaxed-fermi-dslro4)
+
+- Done: Overview with sport bar (tab 0 in `SportFilterLogic.BAR_TABS`), featured game plus "Today for you", compact live and result cards (4 per row), "Your leagues" (favourites, else popular), "Coming up" as 3 rows, news row kept, "Sports" row removed (D3). Decisions D1 to D4 as recommended; D5 not built. Files: `SportFilterLogic.kt`, `SportUi.kt` (`MatchCard` parameter `compact`), `SportHub.kt`, `DictT262.kt` (new) and `Lang.kt`; test `SportFilterLogicTest` (30/30 with `SportHubLogicTest`); register B-274 (B-273 marker updated), TESTING T92, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-262b-overview.md`.
+- Checks: JVM tests 30/30 (kotlinc 2.0.21); behaviour-check 767 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check no new findings. Not run: Gradle, Compose compile, device (focus path and widths unverified).
+- Next: T-262c Live. Add each wired tab to `SportFilterLogic.BAR_TABS`. Next free: T-263, B-275, TESTING T93.
+
 ## UPDATE 2026-12-16 (2) - T-262a Sports Hub step 1: tab bar and sport bar (branch claude/relaxed-fermi-dslro4)
 
 - Done: sport bar with "Favorites only" on Live and Schedule (session only, D2), tab order with the reserved Archive index 7 (hidden until step 7), quick settings button opening Settings > Sports Hub. Files: `SportHubLogic.kt`, `SportFilterLogic.kt` (new), `SportBar.kt` (new), `SportHub.kt`, `HomeScreen.kt`; tests `SportHubLogicTest`, `SportFilterLogicTest`; register B-273, TESTING T91, CHANGELOG, `docs/tasks/T-262a-tab-bar-and-sport-bar.md`.

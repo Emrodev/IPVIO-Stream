@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sports Hub Overview (T-262b, B-274): the Overview has the sport bar and "Favorites only" too and is rebuilt: a smaller featured game with the new panel "Today for you" beside it (your games: live, next, results), compact "Live now" and "Today's results" cards (4 per row), "Your leagues" (your favourite leagues with "N live · N today", otherwise the popular leagues), "Coming up" as three rows, then the news row. The "Sports" row is removed, the sport bar replaces it. Not device tested.
 - Sports Hub (T-262a, B-273): a sport bar under the tabs on Live and Schedule with "All" and every sport that has games (with the number of games) and "Favorites only". It replaces the sport list and the star on Live and the sport list on Schedule; the choice is kept while the app runs. The button at the end of the tab bar now opens Settings > Sports Hub (the score overlay settings are there). Stored tab settings keep their meaning; a number is reserved for a later Archive tab. Not device tested.
 - Categories (T-261, B-268): after the long OK preview of a title is closed with Back, focus returns to that title's card. Not device tested.
 - Stalker live channels (T-259, B-267, #309): a live stream on the host of a Stalker portal now gets the box's MAC cookie, as the portal's own requests do. Before, the player sent only the User-Agent and some portals answered HTTP 401. Streams on other hosts never get the cookie. Not device tested.

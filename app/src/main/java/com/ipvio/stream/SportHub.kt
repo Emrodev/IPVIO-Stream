@@ -210,7 +210,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             HubEmpty(AIcon.Live, "Live-Ergebnisse sind aus", "Ergebnisse, Tabellen und Spielpläne kommen von ESPN (inoffizielle Quelle). Schalte sie ein, um den Sports Hub zu nutzen.",
                 "Einschalten") { General.setSportLive(ctx, true) }
         } else when (tab) {
-            0 -> HubOverview(feed, hub) { retry++ }
+            0 -> HubOverview(feed, hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }, { favOnly = it; HubMemory.favOnly = it }) { retry++ }
             1 -> HubLive(feed, hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
             2 -> HubSchedule(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }) { favOnly = it; HubMemory.favOnly = it }
             3 -> HubLeagues(hub)
@@ -261,13 +261,22 @@ private class HubOverviewModel(
     val finals: List<SportData.Game>,
     val top: SportData.Game?,
     val withCh: Set<String>,
-    val popular: List<SportData.League>,
+    /** T-262b: "Your games today" (favourite games: live, next, results). */
+    val yours: List<SportData.Game>,
+    /** T-262b: favourite leagues, or the popular ones when there are none ([yourLeaguesFav] tells which). */
+    val yourLeagues: List<SportData.League>,
+    val yourLeaguesFav: Boolean,
+    val leagueCounts: Map<String, SportFilterLogic.LeagueCount>,
     val newsLeagues: List<SportData.League>,
+    /** Games per sport for the sport bar (the chosen sport is not applied). */
     val counts: Map<String, Int>
 )
 
-private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx): HubOverviewModel {
-    val games = current(raw)
+/** T-262b: the sport bar and "Favorites only" filter every section; [counts] stays unfiltered by sport so every chip shows its number. */
+private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?, favOnly: Boolean): HubOverviewModel {
+    val all = current(raw)
+    val counts = SportFilterLogic.counts(all, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
+    val games = SportFilterLogic.filter(all, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val hasCh = HashMap<String, Boolean>()
     fun ch(g: SportData.Game): Boolean = hasCh.getOrPut(g.key) { hub.chans(g).isNotEmpty() }
     val liveG = games.filter { it.state == 1 }.sortedWith(compareBy({ if (SportHubFavs.isFavGame(it)) 0 else 1 }, { popularity(it) }))
@@ -276,30 +285,82 @@ private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx): HubOverviewMo
     upcoming.take(30).forEach { ch(it) }
     val finals = games.filter { it.state == 2 }.sortedByDescending { it.start }
     val top = featured(games) { ch(it) }
+    val yours = SportFilterLogic.yourGames(games, { it.state }, { it.start }, { SportHubFavs.isFavGame(it) })
     val popular = SportData.POPULAR.mapNotNull { SportData.league(it) }.filter { SportLeagues.on(it) }
+    val favKeys = SportHubFavs.leagues.toList().filter { p -> SportData.LEAGUES.any { it.path == p } }
+    val keys = SportFilterLogic.yourLeagues(favKeys, popular.map { it.path })
+    val yourLeagues = keys.mapNotNull { k -> SportData.LEAGUES.firstOrNull { it.path == k } }.filter { sport == null || it.sport == sport }.take(12)
     val newsLeagues = (popular.filter { p -> games.any { it.league == p.name } } + games.mapNotNull { SportData.leagueOf(it) }).distinctBy { it.path }
-    val counts = games.groupingBy { SportData.sportOf(it) }.eachCount()
-    return HubOverviewModel(games, liveMine, upcoming, finals, top, hasCh.filterValues { it }.keys, popular, newsLeagues, counts)
+    val leagueCounts = SportFilterLogic.leagueCounts(games, { it.league }, { it.state })
+    return HubOverviewModel(games, liveMine, upcoming, finals, top, hasCh.filterValues { it }.keys, yours, yourLeagues, favKeys.isNotEmpty(), leagueCounts, newsLeagues, counts)
 }
 
 @Composable
-private fun HubOverview(feed: SportFeed.State, hub: HubCtx, onRetry: () -> Unit) {
-    val ctx = LocalContext.current
-    val model by produceState<HubOverviewModel?>(null, feed.games) {
-        value = withContext(Dispatchers.Default) { buildOverview(feed.games, hub) }
+private fun HubOverview(
+    feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester,
+    onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit, onRetry: () -> Unit
+) {
+    // produceState keeps the last value while a new filter is computed, so the page does not flash empty on a chip change
+    val model by produceState<HubOverviewModel?>(null, feed.games, sport, favOnly) {
+        value = withContext(Dispatchers.Default) { buildOverview(feed.games, hub, sport, favOnly) }
     }
     val m = model
-    if (m == null) { HubLoading("Lade Spiele …"); return }
+    Column(Modifier.fillMaxSize()) {
+        HubSportBar(sport, m?.counts ?: emptyMap(), favOnly, sportReq, onSport, onFavOnly)
+        if (m == null) { HubLoading("Lade Spiele …"); return@Column }
+        HubOverviewBody(m, feed, hub, favOnly, onRetry)
+    }
+}
+
+/** Compact cards, [per] in a row; the last row is filled with empty space so every card keeps the same width. */
+@Composable
+private fun CompactCardRows(games: List<SportData.Game>, hub: HubCtx, hasCh: (SportData.Game) -> Boolean, onClick: (SportData.Game) -> Unit) {
+    val per = 4
+    Column(verticalArrangement = Arrangement.spacedBy(dpx(14)), modifier = Modifier.padding(vertical = dpx(4))) {
+        SportFilterLogic.rows(games, per).forEach { r ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
+                r.forEach { g -> MatchCard(g, hasCh(g), Modifier.weight(1f), compact = true) { onClick(g) } }
+                repeat(per - r.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** "Your games today": up to three games of the user's teams and leagues (live first, then the next kick-offs, then results). */
+@Composable
+private fun YourGamesPanel(yours: List<SportData.Game>, hub: HubCtx, modifier: Modifier) {
+    HubPanel(modifier) {
+        Text("Heute für dich", color = Tok.TextHi, fontSize = spx(18), fontWeight = FontWeight.Bold)
+        if (yours.isEmpty()) Text("Heute keine Spiele deiner Favoriten.", color = Muted, fontSize = spx(15))
+        yours.forEach { g ->
+            FRow({ hub.select(g) }) {
+                Text(raw = true, text = statusText(g), color = if (g.state == 1) DS.LiveRed else Accent2, fontSize = spx(15), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(dpx(76)))
+                Column(Modifier.weight(1f)) {
+                    Text(raw = true, text = if (g.solo) g.title else g.home.short + " – " + g.away.short, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(13), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (g.state != 0 && !g.solo) Text(raw = true, text = scoreLine(g), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** T-262b: top row (featured game and "Your games today"), Live now, Your leagues, Coming up, Today's results, news. */
+@Composable
+private fun HubOverviewBody(m: HubOverviewModel, feed: SportFeed.State, hub: HubCtx, favOnly: Boolean, onRetry: () -> Unit) {
     val games = m.games
     val liveMine = m.liveMine
     val upcoming = m.upcoming
     val finals = m.finals
     val top = m.top
-    val popular = m.popular
-    val newsLeagues = m.newsLeagues
     LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(18))) {
         when {
-            top != null -> item(key = "featured") { FeaturedPanel(top, hub) }
+            top != null -> item(key = "featured") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
+                    Box(Modifier.weight(2f)) { FeaturedPanel(top, hub) }
+                    YourGamesPanel(m.yours, hub, Modifier.weight(1f))
+                }
+            }
             feed.loading -> item(key = "load") { HubLoading("Lade Spiele …") }
             feed.failed -> item(key = "err") {
                 HubEmpty(AIcon.Warning, "Daten konnten nicht geladen werden", "ESPN antwortet gerade nicht. Prüfe die Internetverbindung und versuche es erneut.", "Erneut versuchen", code = SportData.lastError) { onRetry() }
@@ -309,46 +370,39 @@ private fun HubOverview(feed: SportFeed.State, hub: HubCtx, onRetry: () -> Unit)
         if (liveMine.isNotEmpty()) item(key = "live") {
             HubSectionTitle("Jetzt live", action = "Alle zeigen") { hub.goTab(1, null) }
             Spacer(Modifier.height(dpx(8)))
+            CompactCardRows(liveMine.take(8), hub, { true }) { hub.select(it) }
+        }
+        if (m.yourLeagues.isNotEmpty()) item(key = "leagues") {
+            HubSectionTitle(if (m.yourLeaguesFav) "Deine Ligen" else "Beliebte Ligen", action = "Alle Ligen") { hub.goTab(3, null) }
+            Spacer(Modifier.height(dpx(8)))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(8))) {
-                items(liveMine.take(30), key = { it.key }) { g -> MatchCard(g, true) { hub.select(g) } }
+                items(m.yourLeagues, key = { it.path }) { l ->
+                    val c = m.leagueCounts[l.name]
+                    val line = if (c == null) "" else "\n" + Lang.tr("{0} live · {1} heute").replace("{0}", c.live.toString()).replace("{1}", c.total.toString())
+                    LogoTile(l.name + line, SportData.leagueLogos[l.path], l.name, marked = SportHubFavs.leagues.contains(l.path)) { hub.nav.open(HubPage.League(l)) }
+                }
             }
         }
         if (upcoming.isNotEmpty()) item(key = "up") {
             HubSectionTitle("Demnächst", action = "Spielplan") { hub.goTab(2, null) }
             Spacer(Modifier.height(dpx(8)))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(8))) {
-                items(upcoming.take(30), key = { it.key }) { g -> MatchCard(g, g.key in m.withCh) { hub.open(g) } }
+            upcoming.take(3).forEach { g ->
+                FRow({ hub.open(g) }) {
+                    Text(raw = true, text = hhmm(g.start), color = Accent2, fontSize = spx(17), fontWeight = FontWeight.Bold, modifier = Modifier.width(dpx(76)))
+                    Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(dpx(220)))
+                    Text(raw = true, text = if (g.solo) g.title else g.home.short + " – " + g.away.short, color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (g.key in m.withCh) AppIcon(AIcon.Play, Accent2, size = dpx(18))
+                    if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(18))
+                }
             }
         }
         if (finals.isNotEmpty()) item(key = "fin") {
             HubSectionTitle("Ergebnisse von heute")
             Spacer(Modifier.height(dpx(8)))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(8))) {
-                items(finals.take(30), key = { it.key }) { g -> MatchCard(g, false) { hub.open(g) } }
-            }
+            CompactCardRows(finals.take(8), hub, { false }) { hub.open(it) }
         }
-        if (popular.isNotEmpty()) item(key = "leagues") {
-            HubSectionTitle("Beliebte Ligen", action = "Alle Ligen") { hub.goTab(3, null) }
-            Spacer(Modifier.height(dpx(8)))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(8))) {
-                items(popular, key = { it.path }) { l ->
-                    LogoTile(l.name, SportData.leagueLogos[l.path], l.name, marked = SportHubFavs.leagues.contains(l.path)) { hub.nav.open(HubPage.League(l)) }
-                }
-            }
-        }
-        item(key = "sports") {
-            HubSectionTitle("Sportarten")
-            Spacer(Modifier.height(dpx(8)))
-            val counts = m.counts
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(8))) {
-                items(SportData.SPORTS, key = { it.key }) { s ->
-                    val logo = SportData.LEAGUES.firstOrNull { it.sport == s.key }?.let { SportData.leagueLogos[it.path] }
-                    val n = counts[s.key] ?: 0
-                    LogoTile(Lang.tr(s.label) + (if (n > 0) " ($n)" else ""), logo, s.label, marked = SportHubFavs.sports.contains(s.key)) { hub.goTab(1, s.key) }
-                }
-            }
-        }
-        if (newsLeagues.isNotEmpty()) item(key = "news") { HubNewsRow(newsLeagues) }
+        // D3: the "Sports" row is gone (the sport bar replaces it); the news row stays
+        if (m.newsLeagues.isNotEmpty()) item(key = "news") { HubNewsRow(m.newsLeagues) }
         if (!SportData.lastOk && games.isNotEmpty()) item(key = "stale") {
             Text("Hinweis: Die letzte Aktualisierung hat nicht geklappt. Angezeigt wird der letzte Stand.", color = Muted, fontSize = spx(15))
         }
@@ -371,7 +425,7 @@ private fun FeaturedPanel(g: SportData.Game, hub: HubCtx) {
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(22))
         }
-        MatchHeader(g, 110)
+        MatchHeader(g, 72)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dpx(14), Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             WatchLiveButton(chans) { hub.watch(g) }
             HeroButton("Match Center", AIcon.Info, false, Modifier, 46) { hub.open(g) }
