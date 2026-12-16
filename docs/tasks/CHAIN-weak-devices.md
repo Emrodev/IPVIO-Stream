@@ -2,16 +2,18 @@
 
 One cloud session per task, one after the other. Each session takes the first row with status `open`, does it completely, sets the row to `done` (or `skipped` with a reason), commits, pushes and starts the next session with the prompt below. The maintainer approved all rows on 16 Dec 2026 and asked the sessions to make the open decisions themselves (record each decision in the task file).
 
+Order changed by the maintainer on 16 Dec 2026: start with T-300; T-307a (measurement) moved before the other T-307 rows.
+
 Plans: `docs/tasks/T-298-weak-device-playlist-import.md`, `docs/tasks/T-307-home-start-memory.md`.
 
 | # | Task | Subject | Status | Commit / note |
 |---|---|---|---|---|
-| 1 | T-307a | Diagnostics line "Memory after Home" | open | |
-| 2 | T-300 | Xtream logins load through the API first (episodes on opening) | open | |
-| 3 | T-301 | One parse per load, no repeat after a memory stop | open | |
-| 4 | T-305 | No endless reload loop after a low-memory end | open | |
-| 5 | T-302 + T-307e | Lean window on weak devices and at a first load | open | |
-| 6 | T-303 | Skip an unchanged refresh (list signature) | open | |
+| 1 | T-300 | Xtream logins load through the API first (episodes on opening) | open | |
+| 2 | T-301 | One parse per load, no repeat after a memory stop | open | |
+| 3 | T-305 | No endless reload loop after a low-memory end | open | |
+| 4 | T-302 + T-307e | Lean window on weak devices and at a first load | open | |
+| 5 | T-303 | Skip an unchanged refresh (list signature) | open | |
+| 6 | T-307a | Diagnostics line "Memory after Home" | open | |
 | 7 | T-307b | TMDB slim index read lean | open | |
 | 8 | T-307c | Small images and no kept Home in "Automatic" on 1 GB devices | open | |
 | 9 | T-307d | Smaller billboard bake on weak devices | open | |
