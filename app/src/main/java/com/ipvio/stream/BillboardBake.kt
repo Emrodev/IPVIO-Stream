@@ -148,7 +148,7 @@ object BillboardBake {
      */
     private fun finish(img: ImageBitmap): ImageBitmap {
         val sw = img.asAndroidBitmap()
-        if (BillboardBakeLogic.hardwareCopy(android.os.Build.VERSION.SDK_INT, !BbSwitch.off(BillboardPerfLogic.NO_HW_BITMAP))) {
+        if (HomeFrameLogic.hardwareCopy(android.os.Build.VERSION.SDK_INT, !BbSwitch.off(BillboardPerfLogic.NO_HW_BITMAP))) {
             val hw = runCatching { sw.copy(Bitmap.Config.HARDWARE, false) }.getOrNull()
             if (hw != null) { sw.recycle(); return hw.asImageBitmap() }
         }
