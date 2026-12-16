@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weak devices (T-314, B-323): the playlist parser does less work per line: the catch-up check, the language prefix, the dash tag, the quality-word check and the trimming of titles no longer use regular expressions or repeated case-folding searches on plain text. The titles and entries that result are the same. Not measured on a device yet.
 - Weak devices (T-308, B-322): loading an Xtream login through the provider API skips the values of fields the app never uses (plot, cast, backdrops and more) instead of reading them into texts first. The list that results is the same. Not measured on a device yet; building items straight from the API fields (without the list text) is not done.
 - Weak devices (T-310, B-321): endless animations no longer run all the time. With "Motion: off" the loading circle, the placeholder pulse, the loading emblem and the loading bars stand still and run no animation; on a weak device they move in steps (4 per second, the emblem and bars once per second) instead of every frame; placeholder cards of database pages not read yet no longer pulse on weak devices. The `Frames:` line in Diagnostics shows `loops=N`. Strong devices look as before.
 - Automatic device test, test build only (T-312, B-320): while a test phase runs, the load profile takes no stack samples (counters only) and the database read tests wait until the phase has ended. Before, the sampling took 651 s of a 2,432 s parse and the read tests took 75 s or more next to the start. No change in the build for users.

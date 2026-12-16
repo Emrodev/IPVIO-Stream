@@ -2791,3 +2791,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `XtreamFieldsLogic.wanted(n)` in `app/src/main/java/com/ipvio/stream/XtreamApi.kt`
 - Test steps (**not device tested**): 1. Xtream login that loads through the API: load it and compare the Diagnostics entry count and the numbers of channels, movies and series with the build before. 2. Open a series with episodes, a movie with a year and a channel with catch-up: all as before. 3. On a weak device: the "Memory" lines of the load show less allocation (not measured yet).
 - Status: **not device tested**.
+
+### B-323 Playlist parser: fewer allocations per line, same titles (T-314)
+- Expected: loading a playlist (M3U or Xtream) gives exactly the same entries as before: same titles (language prefix such as "DE: " or "EN | " removed, dash tag such as "EN - " removed, brackets and quality tags removed), same catch-up detection, same quality tags. Only the work per line is lighter on plain ASCII text; text with other characters runs the old code.
+- Marker: `fun prefixEnd(s: String, out: IntArray)` in `app/src/main/java/com/ipvio/stream/ParseFastLogic.kt`
+- Marker: `fun dashTag(s: String, out: IntArray)` in `app/src/main/java/com/ipvio/stream/ParseFastLogic.kt`
+- Marker: `fun containsFold(s: String, needles: Array<String>)` in `app/src/main/java/com/ipvio/stream/ParseFastLogic.kt`
+- Marker: `ParseFastLogic.containsFold(line, MENTION_WORDS)` in `app/src/main/java/com/ipvio/stream/CatchupLogic.kt`
+- Marker: `internal fun trimEnds(t: String)` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Test steps (**not device tested**): 1. Load an M3U list and an Xtream login: entry counts, channel names without "DE:" or "EN -" prefixes, movies and series as before. 2. A channel with catch-up (catchup attribute) still shows past shows. 3. Names with accents or other scripts look as before. 4. Weak device: the parse time of a large list in the Diagnostics timing lines is not longer than before (a gain is expected, not measured).
+- Status: **not device tested**.
