@@ -455,7 +455,7 @@ internal fun HubLeagues(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq:
                     Text("Tabelle", color = Muted, fontSize = spx(16), fontWeight = FontWeight.SemiBold)
                 }
                 LazyColumn(contentPadding = PaddingValues(bottom = dpx(20)), verticalArrangement = Arrangement.spacedBy(dpx(2))) {
-                    val onTeam: ((SportData.Team) -> Unit)? = if (cur?.kind == SportData.KIND_TEAM) { t -> cur?.let { hub.nav.open(HubPage.Team(it, t)) } } else null
+                    val onTeam: ((SportData.Team) -> Unit)? = if (cur?.kind == SportData.KIND_TEAM) ({ t: SportData.Team -> cur?.let { hub.nav.open(HubPage.Team(it, t)) }; Unit }) else null   // T-263: parentheses, a bare { t -> } after if is a block
                     when {
                         groups == null -> item(key = "load") { HubLoading("Lade Teams …") }
                         groups.orEmpty().isEmpty() -> item(key = "err") { HubEmpty(AIcon.Info, "Keine Tabelle verfügbar.", "Die Daten konnten nicht geladen werden. Bitte versuche es erneut.", "Erneut versuchen") { retry++ } }

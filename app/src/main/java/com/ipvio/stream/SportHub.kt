@@ -202,7 +202,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
                 val base = if (i == tab && !oldChannels) Modifier.focusRequester(ContentFocus.req) else if (i == tab) Modifier.trackFocus(channelTabReq) else Modifier.trackFocus()
                 // Live tab: Down goes to the sport filter first (not to the competition row below it)
                 // B-133: the top-level tabs are TopTab (underlined, square); the league and filter chips below stay pills
-                TopTab(t, tab == i, if (SportFilterLogic.usesBar(tab) && !oldChannels) base.focusProperties { down = sportReq } else base, aicon = HUB_ICONS.getOrNull(i)) {
+                TopTab(t, tab == i, if (SportFilterLogic.usesBar(tab) && !oldChannels && (General.sportLive || tab == 6)) base.focusProperties { down = sportReq } else base, aicon = HUB_ICONS.getOrNull(i)) {
                     tab = i; HubMemory.tab = i; allChannels = false
                 }
             }
@@ -448,7 +448,7 @@ private fun FeaturedPanel(g: SportData.Game, hub: HubCtx) {
 private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester, onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit) {
     val compReq = remember { FocusRequester() }
     var comp by remember { mutableStateOf<String?>(null) }
-    val games = current(feed.games)
+    val games = current(feed.games).distinctBy { it.key }   // T-263: LazyColumn keys must be unique
     val liveG = games.filter { it.state == 1 }
     val counts = SportFilterLogic.counts(liveG, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val inSport = SportFilterLogic.filter(liveG, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })

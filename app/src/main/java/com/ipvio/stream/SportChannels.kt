@@ -90,7 +90,7 @@ internal fun HubChannels(
             }
             item(key = "ut") { HubSectionTitle("Kommende Sendungen") }
             if (all != null && soonL.isEmpty()) item(key = "noup") { Text("Keine Sendungen für diese Auswahl", color = Muted, fontSize = spx(15), modifier = Modifier.padding(vertical = dpx(8))) }
-            items(soonL.take(30), key = { "u" + it.ch.id + "|" + it.prog.start }) { s ->
+            items(soonL.distinctBy { it.ch.id + "|" + it.prog.start }.take(30), key = { "u" + it.ch.id + "|" + it.prog.start }) { s ->   // T-263: unique LazyColumn keys
                 val today = SportLogic.startsIn(1, s.prog.start, nowSec, zone)
                 val rkey = SportReminderLogic.broadcastKey(s.ch.id, s.prog.start)
                 // T-262f (D5): Menu key or long OK sets a reminder for the broadcast (bell: grey = none, accent = set)
