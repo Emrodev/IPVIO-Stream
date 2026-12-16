@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (8) - T-303 Skip an unchanged refresh (chain row 5; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `459215d`, CI `build.yml` run 49750970744 green. New `ListSignatureLogic.kt`; `PlaylistStore.sameListAsStored` and one early exit in `loadInner`: a downloaded list with the same CRC32 and length as the stored `pl_<key>.m3u.gz` (read from its gzip trailer) and the same language selection is neither parsed nor written again. **No new stored value** (the plan expected one). Not for the streamed Xtream path and not for the background refresh (reasons in the task file). Decisions: `docs/tasks/T-303-skip-unchanged-refresh.md`. Register B-312, TESTING T139, CHANGELOG line.
+- Checks that ran: `ListSignatureLogicTest` 7/7 (kotlinc embeddable + JUnit, not Gradle); behaviour-check 913 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: Gradle, device.
+- Device steps: B-312 (reload the same M3U address twice: second time Diagnostics "list unchanged ... skipped"; change the list or the language selection: full load; end the app during a reload: old list intact).
+- Next: chain row 6 (T-307a). Next free: T-308, B-313, TESTING T140.
+
 ## UPDATE 2026-12-16 (7) - T-302 + T-307e Lean start window on weak devices (chain row 4; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `ef5d88c`, CI `build.yml` run 49749778294 green. A weak device (tier 0 or heap up to 256 MB) always uses the small start window (`CatalogModeLogic.smallStart(vodTotal, weak)`, `weakWindow`; `PlaylistStore.weakWindow()`), also for small lists and a first load. Other devices unchanged. VesperTV's 300-per-category cap not ported (reason in the task file). No storage change. Decisions: `docs/tasks/T-302-lean-window.md`. Register B-311, TESTING T138, CHANGELOG line.
