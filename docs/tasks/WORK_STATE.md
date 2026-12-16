@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (14) - T-307g Live preview on Home off by default on weak devices (chain row 11; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `85a2bc7`, CI `build.yml` run 49758299448 green. "Live preview on the home screen" defaults to off with "Weak device" and "Automatic" on tier 0 while the key `home_preview` is not stored (`SharedPreferences.contains`, no new key); a stored value wins; the player reset writes the device default. Files: `DevicePerfLogic.kt`, `Playback.kt`, `SettingsReset.kt`, `DevicePerfLogicTest.kt`. Decisions: `docs/tasks/T-307g-home-preview-default.md`. Register B-318, TESTING T145, CHANGELOG line.
+- Checks that ran: `DevicePerfLogicTest` 8/8 (kotlinc + JUnit, not Gradle); behaviour-check 925 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: Gradle, device.
+- Device steps: B-318 (1 GB device, fresh data: switch off, no playing preview; switch on survives restart; player reset gives off; normal device on).
+- Next: chain row 12 (T-304). Next free: T-308, B-319, TESTING T146.
+
 ## UPDATE 2026-12-16 (13) - T-307f Start work one after the other on weak devices (chain row 10; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `24b4829`, CI `build.yml` run 49757277072 green. On a weak device (tier 0 or heap up to 256 MB) the TMDB cover index waits for the stored list read (at most 6 s) and `updater-apply` starts 8 s after the first frame. `Lang.prewarm` and `Trending.loadStored` not moved (reasons in the task file). Files: `StartupLogic.kt` (+ `StartGate`), `MainActivity.kt`, `StartupLogicTest.kt`. No storage or string change. Decisions: `docs/tasks/T-307f-start-in-order.md`. Register B-317, TESTING T144, CHANGELOG line.
