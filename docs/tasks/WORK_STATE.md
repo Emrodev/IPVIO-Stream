@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (25) - T-316 port of PR #374: additional playlists follow their own refresh plan (chain 2 row 8; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `08750e1`, CI `build.yml` run 49805681722 green. Each additional playlist is judged by its own plan (or the general plan when shown next to the main list) at the start and in the background job; "Manual only" is never downloaded automatically; both automatic `loadExtras(network = true)` calls are now `!startup && !scheduled`; explicit Reload, adding and missing-copy recovery still download. Per-playlist time `t_<key>` written for every downloaded additional list (new value, existing key pattern). Side effect: the background job no longer starts an "At every start" main plan. Left out: worker `refreshError` check, PR docs (ID clash). The pull request itself is untouched.
+- Files: `PlaylistRefreshLogic.kt`, `PlaylistRefresh.kt`, `PlaylistStore.kt`, `MainActivity.kt`, `Updater.kt`, `PlaylistRefreshLogicTest.kt`; task file `docs/tasks/T-316-port-pr-374.md`. Register B-326, TESTING T153, CHANGELOG line.
+- Checks that ran: `PlaylistRefreshLogicTest` 14/14 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 948 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline; CI debug build and unit tests green. Not run: device.
+- Device steps: B-326 (main "At every start" + second list "Manual only": restart downloads only main; reload by hand downloads the second; hourly shown list only after an hour; deleted copy is recovered).
+- Next: chain 2 row 9 (PR #378). Next free: T-317, B-327, TESTING T154.
+
 ## UPDATE 2026-12-16 (24) - T-315 port of PR #376: guide prepared on the worker (chain 2 row 7; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `80fef86`, CI `build.yml` run 49804228983 green. Channel list and wanted ids are built on the guide worker; `EpgMatchLogic.match` builds its normalised-id and name indexes only when a channel needs them; programme text that is not stored is not read. Left out of the PR: moving `job?.cancel()` before the "no address" return (behaviour change), its docs lines (ID clash). A cheap `none { LIVE }` check stays on the caller so the old status behaviour holds. The pull request itself is untouched. Gain **not measured**.
