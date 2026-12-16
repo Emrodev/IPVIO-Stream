@@ -529,11 +529,17 @@ object PlaylistStore {
     private fun windowBudgetFor(bytes: Map<String, Long>, hidden: Set<String>, vodTotal: Int? = dbVodTotal): Long {
         val est = if (bytes.isEmpty()) -1L else LoadLogic.estimate(bytes, hidden)
         // T-288: a list of more than 60,000 movies and series gets the small start window, not the whole one
-        val whole = CatalogModeLogic.wholeWindow(CatalogModeLogic.holdsAll(est, Long.MAX_VALUE, budget()), vodTotal)
-        return CatalogModeLogic.windowBudgetFor(whole, budget(), Runtime.getRuntime().maxMemory(), CatalogModeLogic.smallStart(vodTotal))
+        val whole = CatalogModeLogic.wholeWindow(CatalogModeLogic.holdsAll(est, Long.MAX_VALUE, budget()), vodTotal, weakWindow())
+        return CatalogModeLogic.windowBudgetFor(whole, budget(), Runtime.getRuntime().maxMemory(), CatalogModeLogic.smallStart(vodTotal, weakWindow()))
     }
 
     /** T-288: movies and series of the playlist [u] in its real counts (stored after every load), or null when unknown. */
+    /** T-302 / T-307e: weak device = small start window for every list (memory only, no stored value). */
+    private fun weakWindow(): Boolean {
+        val c = appCtx ?: return false
+        return CatalogModeLogic.weakWindow(Mem.tier(c), Runtime.getRuntime().maxMemory() / 1_000_000)
+    }
+
     private fun vodTotalOf(c: Context, u: String): Int? = typeCounts(c, u)?.let { it.movies + it.series }
 
     /** Does this language selection fit in memory? (Estimate from the last parse; unknown = yes.) */
@@ -1228,7 +1234,7 @@ object PlaylistStore {
     private fun shrinkStoredLater(c: Context, u: String, hidden: Set<String>, storedSize: Int) {
         val vod = vodTotalOf(c, u) ?: return
         val live = typeCounts(c, u)?.live ?: return
-        val small = CatalogModeLogic.smallStart(vod)
+        val small = CatalogModeLogic.smallStart(vod, weakWindow())
         val app = c.applicationContext
         val need = if (small) CatalogModeLogic.shrinkStored(storedSize, live, userRefs(app).size)
             else CatalogModeLogic.growStored(storedSize, live, vod) &&
@@ -2088,8 +2094,8 @@ object PlaylistStore {
         // T-272 (P2): a list that fits memory keeps every title in the window (as the memory mode did); others keep the window share
         // T-288: more than 60,000 movies and series (counts of the last load): the small window, not the whole list
         val vodTotal = vodTotalOf(c, url)
-        val holdsAll = CatalogModeLogic.wholeWindow(CatalogModeLogic.holdsAll(knownEstimate, rawSize(), budget), vodTotal)
-        val wb = CatalogModeLogic.windowBudgetFor(holdsAll, budget, Runtime.getRuntime().maxMemory(), CatalogModeLogic.smallStart(vodTotal))
+        val holdsAll = CatalogModeLogic.wholeWindow(CatalogModeLogic.holdsAll(knownEstimate, rawSize(), budget), vodTotal, weakWindow())
+        val wb = CatalogModeLogic.windowBudgetFor(holdsAll, budget, Runtime.getRuntime().maxMemory(), CatalogModeLogic.smallStart(vodTotal, weakWindow()))
         val winBudget = CatalogModeLogic.refreshBudget(wb, shownBytes)
         // T-108 (F34): while a list is shown, the parse keeps no window (it only counts); the window is chosen from the finished
         // database afterwards, when the parser's memory is free again

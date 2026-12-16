@@ -206,6 +206,22 @@ class CatalogModeLogicTest {
     }
 
     @Test
+    fun weakDeviceAlwaysGetsTheSmallStartWindow() {
+        assertTrue(CatalogModeLogic.smallStart(null, true))
+        assertTrue(CatalogModeLogic.smallStart(1_000, true))
+        assertFalse(CatalogModeLogic.wholeWindow(true, 1_000, true))
+        assertFalse(CatalogModeLogic.smallStart(null, false))
+        assertTrue(CatalogModeLogic.wholeWindow(true, 1_000, false))
+    }
+
+    @Test
+    fun weakWindowFollowsTierAndHeap() {
+        assertTrue(CatalogModeLogic.weakWindow(0, 512))
+        assertTrue(CatalogModeLogic.weakWindow(2, 256))
+        assertFalse(CatalogModeLogic.weakWindow(1, 512))
+    }
+
+    @Test
     fun smallStartOnlyAboveTheLimit() {
         assertFalse(CatalogModeLogic.smallStart(60_000))
         assertTrue(CatalogModeLogic.smallStart(60_001))

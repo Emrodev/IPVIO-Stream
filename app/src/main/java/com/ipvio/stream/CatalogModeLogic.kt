@@ -76,10 +76,16 @@ object CatalogModeLogic {
     const val START_WINDOW_BUDGET = 6_000_000L
 
     /** T-288: does this list (real counts of the shown languages, [vodTotal] null = unknown) get the small start window? */
-    fun smallStart(vodTotal: Int?): Boolean = vodTotal != null && vodTotal > SMALL_START_LIMIT
+    fun smallStart(vodTotal: Int?, weak: Boolean = false): Boolean = weak || (vodTotal != null && vodTotal > SMALL_START_LIMIT)
 
     /** T-288: does the window hold every title? Only for a list that fits memory ([holdsAll]) and is not a [smallStart] list. */
-    fun wholeWindow(holdsAll: Boolean, vodTotal: Int?): Boolean = holdsAll && !smallStart(vodTotal)
+    fun wholeWindow(holdsAll: Boolean, vodTotal: Int?, weak: Boolean = false): Boolean = holdsAll && !smallStart(vodTotal, weak)
+
+    /**
+     * T-302 / T-307e: a weak device ([leanLoad] without a resumed load: tier 0 or a heap of at most [LEAN_HEAP_MB] MB) always uses the
+     * small start window, whatever the list size and also at a first load (size unknown). Other devices are unchanged.
+     */
+    fun weakWindow(tier: Int, maxHeapMb: Long): Boolean = leanLoad(tier, maxHeapMb)
 
     /** T-288: the small start window's budget: [windowBudget] (small heaps keep room for the TV guide), at most [START_WINDOW_BUDGET]. */
     fun smallBudget(budget: Long, maxHeap: Long): Long = minOf(windowBudget(budget, maxHeap), START_WINDOW_BUDGET)
