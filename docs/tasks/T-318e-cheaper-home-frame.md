@@ -37,5 +37,6 @@ Less work for the render thread and GPU on every Home frame: the Hero (slideshow
 
 ## Test results
 - JVM (kotlinc 2.0.21 compiler jars from the Gradle lib folder + JUnit 4.13.2, not Gradle): `HomeFrameLogicTest`, `BillboardPerfLogicTest`, `BillboardBakeLogicTest` 40 of 40.
-- Not run here: Gradle build (CI), device.
+- CI `build.yml`: run 49899578323 failed (`hardwareCopy` called on the wrong object), fixed in `0624b62`; run 49899927997 green (debug and bench build).
+- Not run here: device.
 - Device steps: B-332.

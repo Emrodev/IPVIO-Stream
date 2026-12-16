@@ -1,3 +1,12 @@
+## UPDATE 2026-12-16 (34) - T-318e cheaper Home frame (chain 3 row 5; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested, nothing measured**, commit `0624b62`, CI `build.yml` run 49899927997 green (first run 49899578323 failed on a wrong reference, fixed). The Hero at the top of Home is one baked picture with its two gradients (radial vignette gone), baked pictures (Hero and billboard) are copied to hardware bitmaps on API 26+, poster cards drop gradient and placeholder once the poster has loaded. Decisions in `docs/tasks/T-318e-cheaper-home-frame.md`.
+- Files: `HomeFrameLogic.kt`, `HeroBaked.kt` (new), `BillboardBake.kt`, `HomeScreen.kt`, `Components.kt`, `DemoMode.kt`, `BillboardPerfLogic.kt`, tests `HomeFrameLogicTest.kt` (new), `BillboardPerfLogicTest.kt`. Register B-332, TESTING T159, CHANGELOG line.
+- Checks that ran: `HomeFrameLogicTest`, `BillboardPerfLogicTest`, `BillboardBakeLogicTest` 40/40 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 984 markers 0 missing; english-check and protected-check (base HEAD) clean; ui-check 0 over baseline; CI green. Not run: device.
+- Device steps: B-332 steps 1-7; bench: compare `--ei bb_mask 0` with `224` (32 + 64 + 128 = old Hero layers, software bitmaps, fills under posters): `DrawFrame` median and frames over 16.7 ms on Home idle and moving between rows, `weak1-autotest.cmd -StartOnly -Bench -Run 49899927997`. Check that no strip or black flash shows at a Hero slide change or while scrolling.
+- Note: the local branch of the cloud session was an unrelated old history; work was done on `chain-work` (tracks the remote branch) and pushed to `claude/pensive-feynman-4k6z11`.
+- Next: row 6 (T-318f). Next free: T-319, B-333, TESTING T160.
+
 ## UPDATE 2026-12-16 (33) - T-318d daily refresh in a calm moment (chain 3 row 4; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `6e89123`, CI `build.yml` run 49896822145 green. The silent start refresh (stored list on screen, playlist due) waits for 60 s after Home's first rows and 20 s without keys (at most 10 minutes; never while something plays), then pauses at the parser guards and between download chunks while keys are pressed (one pause at most 10 s, all together 3 minutes). While it waits the list does not count as loading; a viewer's reload, add, switch or remove ends the wait and runs at once. Decisions in `docs/tasks/T-318d-calm-refresh.md`.

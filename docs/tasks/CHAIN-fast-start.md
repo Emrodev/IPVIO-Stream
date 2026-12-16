@@ -15,7 +15,7 @@ prompt). The orchestrator starts every session, so the session depth stays at on
 | 2 | T-318b | Calm Home: slideshow without endless animation | done | commit `2ed93e3`, CI run 49890917192 green. Task file `T-318b-calm-home.md` |
 | 3 | T-318c | One start queue for every device | done | commit `a7bbfb0`, CI run 49894085927 green. Task file `T-318c-one-start-queue.md` |
 | 4 | T-318d | Daily playlist refresh in a calm moment, pauses on keys | done | commit `6e89123`, CI run 49896822145 green. Task file `T-318d-calm-refresh.md` |
-| 5 | T-318e | Cheaper Home frame: Hero baked, hardware bitmaps, no fills under loaded posters | open | |
+| 5 | T-318e | Cheaper Home frame: Hero baked, hardware bitmaps, no fills under loaded posters | done | commit `0624b62`, CI run 49899927997 green (the first run 49899578323 failed on a wrong reference, fixed). Task file `T-318e-cheaper-home-frame.md` |
 | 6 | T-318f | Lighter first frame: start work not needed for it moves after it | open | |
 | 7 | T-318g | Database-first start: **design document only, no app code** | open | |
 
