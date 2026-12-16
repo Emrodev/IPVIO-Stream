@@ -20,7 +20,7 @@ Plans: `docs/tasks/T-298-weak-device-playlist-import.md`, `docs/tasks/T-307-home
 | 10 | T-307f | Start work one after the other on weak devices | done | `24b4829`, CI run 49757277072 green |
 | 11 | T-307g | Live preview on Home off by default on weak devices | done | `85a2bc7`, CI run 49758299448 green |
 | 12 | T-304 | Multi-row INSERT in the database writer | skipped | `8da444d`, CI run 49759179712 green; no measurement, gain small, risk on the write path: `docs/tasks/T-304-multi-row-insert.md` |
-| 13 | T-306 | Xtream categories in the background: ADR and plan only, no code | open | |
+| 13 | T-306 | Xtream categories in the background: ADR and plan only, no code | done | ADR 0010 (documentation only): `docs/tasks/T-306-xtream-background-categories.md` |
 
 ## Prompt (each session passes this text on unchanged)
 

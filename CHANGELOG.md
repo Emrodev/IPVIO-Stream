@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal (T-306): ADR 0010 records why Xtream categories are not filled one by one in the background and under which measurement a two-step load (live channels first) would be built. Documentation only; nothing changes for users.
 - Home on weak devices (T-307g, B-318): "Live preview on the home screen" is now off by default with "Weak device" and with "Automatic" on a device of about 1 GB, as long as you never changed it. A value you set yourself is kept. Other devices unchanged. Needs a device test.
 - Start on weak devices (T-307f, B-317): on a device with little memory the cover index is read after the stored list (at most 6 s later) and the update check and backup timer start 8 s after the first frame, so the first frame and the list read get the CPU first. Covers and ratings on the first rows can come a moment later. Other devices unchanged. Needs a device test.
 - Home billboard on weak devices (T-307d, B-316): with "Weak device", or "Automatic" on a device of about 1 GB, the baked billboard picture is made smaller (at most 960 x 540, two pictures cached, about 4 MB instead of about 15 MB). It looks a little softer on a 1080p TV. Other devices and "Strong device" unchanged. Needs a device test.

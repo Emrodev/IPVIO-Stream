@@ -10,6 +10,7 @@
 | [0007](0007-playlist-titles-in-sqlite.md) | Playlist titles in an on-device SQLite database | Accepted (T-108) |
 | [0008](0008-playlist-database-default.md) | Playlist database as the default for every playlist | Proposed (T-271) |
 | [0009](0009-database-first-start.md) | Database-first start, usable within 2 s | Proposed (T-284) |
+| [0010](0010-xtream-categories-in-background.md) | Xtream categories filled in the background | Proposed (T-306), plan only |
 
 Number 0004 was never merged into `main`. It existed only on the old branch `perf/T-007`. Numbers are not reused.
 
