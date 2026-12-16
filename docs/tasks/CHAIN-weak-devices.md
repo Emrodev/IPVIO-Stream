@@ -18,7 +18,7 @@ Plans: `docs/tasks/T-298-weak-device-playlist-import.md`, `docs/tasks/T-307-home
 | 8 | T-307c | Small images and no kept Home in "Automatic" on 1 GB devices | done | `873a7ae`, CI run 49753902240 green |
 | 9 | T-307d | Smaller billboard bake on weak devices | done | `ed3b3f1`, CI run 49756308593 green |
 | 10 | T-307f | Start work one after the other on weak devices | done | `24b4829`, CI run 49757277072 green |
-| 11 | T-307g | Live preview on Home off by default on weak devices | open | |
+| 11 | T-307g | Live preview on Home off by default on weak devices | done | COMMIT |
 | 12 | T-304 | Multi-row INSERT in the database writer | open | |
 | 13 | T-306 | Xtream categories in the background: ADR and plan only, no code | open | |
 

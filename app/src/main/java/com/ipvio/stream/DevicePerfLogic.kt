@@ -69,6 +69,21 @@ object DevicePerfLogic {
     }
 
     /**
+     * T-307g: default of the setting "Live preview on the home screen" while the viewer never changed it (no stored value).
+     * It is off on a weak device (the preview opens a second connection and a second decoder next to Home): "Weak device"
+     * chosen by hand and "Automatic" on memory tier 0. "Strong device" and the other tiers keep it on, as before.
+     * A stored value (the viewer switched it) always wins over this default.
+     */
+    fun homePreviewDefault(mode: Int, detectedTier: Int): Boolean = when (mode) {
+        WEAK -> false
+        STRONG -> true
+        else -> detectedTier.coerceIn(0, 2) > 0
+    }
+
+    /** The value the home preview uses: the stored one if there is one, otherwise [homePreviewDefault]. */
+    fun homePreviewValue(stored: Boolean?, mode: Int, detectedTier: Int): Boolean = stored ?: homePreviewDefault(mode, detectedTier)
+
+    /**
      * T-097: the Movies/Series view switches to the grid only when the viewer picks "Weak device" by hand (from Automatic or
      * Strong). "Automatic" on a weak device never changes the saved view, and leaving "Weak device" keeps the view as it is.
      */

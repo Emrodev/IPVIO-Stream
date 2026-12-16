@@ -85,4 +85,21 @@ class DevicePerfLogicTest {
         assertFalse(DevicePerfLogic.switchesToGrid(DevicePerfLogic.WEAK, DevicePerfLogic.AUTO))
         assertFalse(DevicePerfLogic.switchesToGrid(DevicePerfLogic.AUTO, DevicePerfLogic.STRONG))
     }
+
+    @Test
+    fun homePreviewDefaultIsOffOnlyOnAWeakDevice() {
+        assertFalse(DevicePerfLogic.homePreviewDefault(DevicePerfLogic.AUTO, 0))
+        assertTrue(DevicePerfLogic.homePreviewDefault(DevicePerfLogic.AUTO, 1))
+        assertTrue(DevicePerfLogic.homePreviewDefault(DevicePerfLogic.AUTO, 2))
+        assertFalse(DevicePerfLogic.homePreviewDefault(DevicePerfLogic.WEAK, 2))
+        assertTrue(DevicePerfLogic.homePreviewDefault(DevicePerfLogic.STRONG, 0))
+    }
+
+    @Test
+    fun aStoredHomePreviewValueAlwaysWins() {
+        assertTrue(DevicePerfLogic.homePreviewValue(true, DevicePerfLogic.WEAK, 0))
+        assertFalse(DevicePerfLogic.homePreviewValue(false, DevicePerfLogic.STRONG, 2))
+        assertFalse(DevicePerfLogic.homePreviewValue(null, DevicePerfLogic.AUTO, 0))
+        assertTrue(DevicePerfLogic.homePreviewValue(null, DevicePerfLogic.AUTO, 1))
+    }
 }

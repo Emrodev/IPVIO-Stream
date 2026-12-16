@@ -2751,3 +2751,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `StartupLogic.updaterDelayMs(weakStart)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**): 1. Weak device, cold start: the first Home rows appear; covers and ratings follow a moment later (Diagnostics "stored covers ready" later than on a normal device, U1 not later). 2. Wait 10 s: the update check and the backup still run (Settings shows the usual state). 3. Open the profile picker at the start: covers still load. 4. Normal device: start looks as before.
 - Status: **not device tested**.
+
+### B-318 Live preview on Home off by default on weak devices (T-307g)
+
+- Expected: while the viewer never changed "Live preview on the home screen" (no stored `home_preview`), it is off with "Weak device" and with "Automatic" on a device of about 1 GB (memory tier 0), and on in every other case. A stored value (switched on or off by the viewer) always wins. The player reset writes the device default. Nothing else changes (B-042, B-043 as before when the switch is on).
+- Marker: `fun homePreviewDefault(` in `app/src/main/java/com/ipvio/stream/DevicePerfLogic.kt`
+- Marker: `DevicePerfLogic.homePreviewValue(` in `app/src/main/java/com/ipvio/stream/Playback.kt`
+- Test steps (**not device tested**): 1. 1 GB device, fresh install or cleared data: Settings > Player shows "Live preview on the home screen" off; Home shows no playing preview. 2. Switch it on, restart: preview plays, switch stays on. 3. Player reset on the weak device: switch is off again. 4. Normal device: switch on by default, as before.
+- Status: **not device tested**.
+
