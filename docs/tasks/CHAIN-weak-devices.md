@@ -9,7 +9,7 @@ Plans: `docs/tasks/T-298-weak-device-playlist-import.md`, `docs/tasks/T-307-home
 | # | Task | Subject | Status | Commit / note |
 |---|---|---|---|---|
 | 1 | T-300 | Xtream logins load through the API first (episodes on opening) | done | `f6087dfe`, CI run 49745627164 green |
-| 2 | T-301 | One parse per load, no repeat after a memory stop | open | |
+| 2 | T-301 | One parse per load, no repeat after a memory stop | done | `4e1af1b`, CI run 49747247407 green |
 | 3 | T-305 | No endless reload loop after a low-memory end | open | |
 | 4 | T-302 + T-307e | Lean window on weak devices and at a first load | open | |
 | 5 | T-303 | Skip an unchanged refresh (list signature) | open | |
@@ -38,4 +38,6 @@ Your job: do exactly ONE task of the chain, completely, then hand over.
 7. Set the row's status to "done" (or "skipped") with the commit id, add an UPDATE section at the top of docs/tasks/WORK_STATE.md (done, files, checks that ran, device test steps for the maintainer, next free IDs), commit and push.
 8. Start the next session with mcp__claude-code-remote__create_session: model "sonnet", effort "medium", source_url https://github.com/Emrodev/IPVIO-Stream, source_revision claude/pensive-feynman-4k6z11, outcome_branch claude/pensive-feynman-4k6z11, title "Weak devices chain: <next task id>", prompt = the text inside the code block under "Prompt" in docs/tasks/CHAIN-weak-devices.md, unchanged. Check with get_session that it started. If create_session is not available or fails, write that into WORK_STATE.md and stop.
 9. End with a short report in German for the maintainer: task, what changed, decisions taken, checks that ran, CI result, device test steps, next session id.
+
+Usage limit: if you notice (or are told) that you have used 90 % of the 5-hour usage limit, finish the task you are working on now (steps 1 to 7, including CI, the row status and WORK_STATE.md), then stop: do not start the next session (skip step 8), write into WORK_STATE.md that the chain paused because of the limit and which row is next, push, and say so in the report. Do not start any new work after the 90 % mark. You may not be able to see the usage figure; if it is not visible to you, carry on as normal.
 ```

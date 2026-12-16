@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (5) - T-301 One parse per load (chain row 2; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `4e1af1b`, CI `build.yml` run 49747247407 green. `CatalogModeLogic.Window.dropVod` / `leanLoad`; `PlaylistStore.dbGuard` drops movies and series from memory before `ParseStop`; a weak device (tier 0 or heap up to 256 MB) writes only the shown languages from the start. No storage change. Decisions: `docs/tasks/T-301-one-parse-per-load.md`. Register B-309, TESTING T136, CHANGELOG line. The chain prompt now has a 90 % usage-limit rule (finish the running task, then stop).
+- Checks that ran: `CatalogModeLogicTest` 27/28 (kotlinc + JUnit with stubs; the one failure comes from the stub of `CatalogLogic.mb`, not the change); behaviour-check 907 markers 0 missing; english-check and protected-check clean; ui-check 0 over baseline.
+- Device steps: B-309 (large list on the weak device: one "list read and parsed" line, Home/Movies/Series open, own titles show, language change needs a new load). Unverified: all screens with a window without movies.
+- Next: chain row 3 (T-305). Next free: T-308, B-310, TESTING T137.
+
 ## UPDATE 2026-12-16 (4) - T-300 Xtream logins load through the API first (chain row 1; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `f6087dfe`, CI `build.yml` run 49745627164 green. New `XtreamFirstLogic.kt` + test; `PlaylistStore.download` split into `apiFirst` / `downloadViaList` / old API path. Storage: existing key `xt_api_<key>` gets the new value `false` (API incomplete, stay on get.php); a missing key now means API first. Decisions: `docs/tasks/T-300-xtream-api-first.md`. Register B-308, TESTING T135, CHANGELOG line.
