@@ -70,7 +70,8 @@ internal fun SportSettingsPage(ctx: Context) {
         ToggleRow("Ergebnisse verbergen", "Zeigt – : – statt der Ergebnisse beendeter Spiele", SportHubPrefs.hideResults) { SportHubPrefs.setHideResults(ctx, it) }
         SectionTitle("Bereiche des Sports Hub")
         Hint("Blende Bereiche aus, die du nicht brauchst. Mindestens ein Bereich bleibt immer.")
-        val names = listOf("Übersicht", "Live", "Spielplan", "Ligen", "Teams", "Favoriten", "Sender")
+        // T-262g: the index is the stored tab index; the Archive has index 7 (shown after Schedule, see SportHubLogic.ORDER)
+        val names = listOf("Übersicht", "Live", "Spielplan", "Ligen", "Teams", "Favoriten", "Sender", "Archiv")
         names.forEachIndexed { i, n ->
             val shown = i in SportHubLogic.visible(SportHubPrefs.hidden())
             ToggleRow(n, null, shown) { SportHubPrefs.toggleTab(ctx, i) }

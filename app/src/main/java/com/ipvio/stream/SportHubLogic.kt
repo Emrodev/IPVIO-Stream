@@ -9,8 +9,8 @@ object SportHubLogic {
     const val TAB_COUNT = 8
     const val ARCHIVE = 7
 
-    /** T-262: the Archive tab has no content yet (step 7 of the plan); until then it is never shown. */
-    const val ARCHIVE_READY = false
+    /** T-262g: the Archive tab has its content (step 7 of the plan), so it is shown. */
+    const val ARCHIVE_READY = true
 
     /** Order of the tabs on screen. The Archive sits after Schedule although its stored index is 7. */
     val ORDER: List<Int> = listOf(0, 1, 2, 7, 3, 4, 5, 6)

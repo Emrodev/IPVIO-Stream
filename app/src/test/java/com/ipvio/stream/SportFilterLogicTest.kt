@@ -24,7 +24,7 @@ class SportFilterLogicTest {
         assertEquals(listOf("basketball", "tennis"), SportFilterLogic.chips(listOf("soccer", "basketball", "tennis"), mapOf("tennis" to 1), "basketball"))
     @Test fun barOnOverviewLiveScheduleLeaguesAndTeams() {
         assertTrue(SportFilterLogic.usesBar(0)); assertTrue(SportFilterLogic.usesBar(1)); assertTrue(SportFilterLogic.usesBar(2))
-        assertFalse(SportFilterLogic.usesBar(7)); assertFalse(SportFilterLogic.usesBar(-1))
+        assertFalse(SportFilterLogic.usesBar(8)); assertFalse(SportFilterLogic.usesBar(-1))
     }
 
     // T-262b: Overview helpers
@@ -134,8 +134,8 @@ class SportFilterLogicTest {
 
     // ───────── T-262f: Favorites and Channels ─────────
     @Test fun barTabsIncludeFavoritesAndChannelsButNotTheReservedArchive() {
-        assertTrue(SportFilterLogic.usesBar(5)); assertTrue(SportFilterLogic.usesBar(6)); assertFalse(SportFilterLogic.usesBar(7))
-        assertEquals((0..6).toSet(), SportFilterLogic.BAR_TABS)
+        assertTrue(SportFilterLogic.usesBar(5)); assertTrue(SportFilterLogic.usesBar(6)); assertTrue(SportFilterLogic.usesBar(7))
+        assertEquals((0..7).toSet(), SportFilterLogic.BAR_TABS)
     }
     @Test fun outcomeOfAScore() {
         assertEquals(1, SportFilterLogic.outcome(2, 1)); assertEquals(-1, SportFilterLogic.outcome(0, 3)); assertEquals(0, SportFilterLogic.outcome(1, 1))

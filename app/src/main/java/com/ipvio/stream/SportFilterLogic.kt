@@ -7,9 +7,9 @@ package com.ipvio.stream
 object SportFilterLogic {
     /**
      * Tabs (stored indices, see [SportHubLogic]) that show the sport bar. Grows as the plan steps wire a tab in:
-     * step 1 Live (1) and Schedule (2), step 2 Overview (0), step 5 Leagues (3) and Teams (4), step 6 Favorites (5) and Channels (6); the Archive (7) follows in step 7.
+     * step 1 Live (1) and Schedule (2), step 2 Overview (0), step 5 Leagues (3) and Teams (4), step 6 Favorites (5) and Channels (6), step 7 Archive (7).
      */
-    val BAR_TABS: Set<Int> = setOf(0, 1, 2, 3, 4, 5, 6)
+    val BAR_TABS: Set<Int> = setOf(0, 1, 2, 3, 4, 5, 6, 7)
 
     fun usesBar(tab: Int): Boolean = tab in BAR_TABS
 

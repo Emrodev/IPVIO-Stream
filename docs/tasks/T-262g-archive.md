@@ -1,6 +1,6 @@
 # T-262g: Sports Hub Archive tab (step 7 of T-262)
 
-- **Status:** analysis done, implementation in progress, not device tested, not built. Branch `claude/t-262g-archive` (from `claude/t-262f-favorites-channels`). No pull request.
+- **Status:** implemented, not device tested, not built. Branch `claude/t-262g-archive` (from `claude/t-262f-favorites-channels`). No pull request.
 - **Plan:** `docs/tasks/T-262-sports-hub-layout-PLAN.md`, step 7. Draft: `docs/design/sports-hub/archive.png`. Approvals of the maintainer (16 Dec 2026): all plan decisions as recommended, D5 approved including the Archive tab and a minimal catch-up start in the player (see `WORK_STATE.md`).
 
 ## Goal
@@ -39,7 +39,28 @@ None needed. The existing `AppNav.archiveShow` hand-over (Live TV Archive page) 
 
 ## Changes
 
-(filled in below as the steps are committed)
+- `SportArchiveLogic.kt` (new, pure): day range, chips, candidate rule, show-to-game matching window, `bestShow`, ranking, channel order and cap, list order.
+- `SportArchive.kt` (new): `HubArchive` (sport bar, day chips, "Hide results" pill, list, empty and loading states, hint line), `ArchiveRow` (outline badge "Archive"). OK sets `AppNav.archiveShow` and starts the channel through `hub.play`; the player plays the show from the archive (existing code, **no player change**).
+- `SportHubLogic.kt`: `ARCHIVE_READY = true`. `SportFilterLogic.kt`: `BAR_TABS` now `0..7`. `SportHub.kt`: tab name, icon (History) and branch 7. `SportSettings.kt`: the name "Archiv" at stored index 7 in the areas list.
+- `DictT262g.kt` (new, 4 rows, 16 languages) and `DictT262gTest`; registered in `Lang.kt`. Tab name, badge and "Hide results" reuse existing keys.
+- Tests: `SportArchiveLogicTest` (new, 19), `SportHubLogicTest` and `SportFilterLogicTest` (old assertions of "Archive not shown" updated). Register B-281 (B-273 marker updated), TESTING T98, CHANGELOG, TRANSLATION-QUEUE.
+
+## Visible changes
+
+- A new tab "Archive" for everyone (it appears for existing installs; it can be hidden in Settings > Sports Hub).
+
+## Gaps to the draft (none blocking)
+
+- The draft shows the switch "Hide results" as a toggle; ours is a pill that lights up when on (same pattern as "Favorites only").
+- The draft shows the badge in capitals ("ARCHIVE"); ours reads "Archive" (the text is translated, no upper-casing).
+- The draft day chips are two-line ("Thu 17"); ours are one line (as in T-262d).
+
+## Risks
+
+- Reading the guide of up to 120 channels per day (Xtream: one request per channel, cached 10 minutes) is **unmeasured** on a Fire TV Stick and a big playlist; limited to four at a time, off the main thread.
+- A game is only found when the guide names both teams (or the race or tournament) near the kick-off and the channel is a sports channel (`SportLogic.isSportChannel`) with catch-up or is a channel already known for the game (assigned by hand or named in the channel name).
+- Stalker: nothing is listed (no catch-up data in the app).
+- Compose code not compiled (type errors possible; smart casts in `HubArchive` are **unverified**).
 
 ## Test results
 
