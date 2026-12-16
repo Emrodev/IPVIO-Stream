@@ -31,3 +31,40 @@ Frames slower than 16.7 ms (one frame at 60 Hz), counted per scenario.
 2. S2: what moved to the render thread (`DrawFrame` 61 → 161).
 3. S4 and nav: GPU-bound `DrawFrame` 33–38 ms; see the billboard work T-292 to T-297 (measurement per `bb_mask` still open).
 4. Record the build heads of "old" and "new" and the scenario steps next to these numbers.
+
+## idle_live: code analysis (16 Dec 2026, no change made)
+
+Question: what requests the 223 `doFrame` calls while idle in the new build. Analysis of `claude/vesper-refactor` at `58bbfd93`, without the trace and without the scenario definition. **No cause confirmed.** Nothing was changed.
+
+What can request frames while nothing is pressed (checked in the code):
+
+1. **Live preview on a `TextureView`** (`LivePreview.kt`, used by `LiveBackdropBox` in both billboard paths, `Billboard.kt`). Every decoded video frame updates the `TextureView`, which invalidates the view tree: one `doFrame` plus one `DrawFrame` per video frame. 223 frames are about 9 s of a 25 fps channel. If idle_live is "a live channel focused with its preview playing", the new numbers are the expected cost of a playing preview, and the old trace (no frames at all) means the preview did **not** play there. Unchanged by T-277 to T-297: the preview, its `TextureView` and its start rule (`liveOn = full && !hidden && PlaybackPrefs.homePreview`) are the same in the legacy and the baked billboard.
+2. **Endless animations while composed.** `rememberInfiniteTransition` asks for a frame every vsync for as long as the composable is in the composition, even when it is hidden, covered or drawn with alpha 0. In the app: `Spinner` (`Ui.kt`, also inside `HubLoading`), `shimmerColor` / `SkeletonBox` (`Ui.kt`), `SkeletonHome` (`HomeScreen.kt`), the loading and reload bars (`LoadingOverlay.kt`), the preview in `ViewSettings.kt` and `DesignPreview.kt`. `Spinner` and `shimmerColor` keep running with "Animations: off" (they only stop moving). A loading state that stays composed on the idle screen would give a steady stream of cheap frames (matches: only 3 of the frames are slow).
+3. **Not a source on its own:** the T-296 root background asks `BillboardCover` while drawing and reads the fade and picture states; that makes the root redraw when those states change, but does not request frames. `BakedDeck` animates only during a cross-fade (600 ms). The T-296 window-background listener removes itself after the third frame. T-297 (own layer) is off by default.
+
+Changes between the old and the new code that could start such a source on the Live TV screen were not found in `LiveTab.kt`, `Billboard*.kt` or `HomeScreen.kt`; candidates stay 1 and 2 above.
+
+### What decides it (please check in the two idle_live traces)
+
+1. Which screen and focus idle_live is (Home with a live channel focused? Live TV tab? the player?), whether "Home preview" is on, and which builds or masks "old" and "new" are.
+2. What the idle frames contain. Perfetto SQL:
+
+```sql
+-- direct children of each doFrame on the main thread: animation = an animation asked for the frame, traversal = a view invalidated it
+select c.name, count(*) as n
+from slice f join slice c on c.parent_id = f.id
+where f.name like 'Choreographer#doFrame%'
+group by c.name order by n desc;
+
+-- TextureView updates (live preview) during the trace
+select name, count(*) from slice
+where name like '%updateTexImage%' or name like '%SurfaceTexture%' or name like '%TextureView%'
+group by name;
+```
+
+If the doFrames are mostly `animation` without `TextureView` updates, it is case 2 (an endless animation stays composed); if each doFrame comes with a `TextureView` update, it is case 1 (the preview plays). For case 2, a debug build with Compose runtime tracing would name the composable, but that needs a new dependency (`androidx.compose.runtime:runtime-tracing`, approval needed, CLAUDE.md section 6).
+
+### Possible follow-up (not done, needs a decision)
+
+- Stop `Spinner` and `shimmerColor` animating at all with "Animations: off" (no infinite transition then). Saves frames only where a loading state stays on screen; not shown to be the idle_live cause.
+

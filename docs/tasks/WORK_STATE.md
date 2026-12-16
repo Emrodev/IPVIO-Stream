@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-16 - Device trace comparison recorded (no code change; branch claude/vesper-refactor)
 
 - The maintainer's trace results (old → new) are in `docs/quality/perf-trace-2026-12-16.md`: S2 main thread much faster (`doFrame` > 16.7 ms 178 → 18, average 16.6 → 9.6 ms) but render thread worse (`DrawFrame` > 16.7 ms 61 → 161); S4 and nav still 33–38 ms per `DrawFrame`; S5 unchanged; idle_live 223 `doFrame` calls while idle (old: almost none). No frame timeline in the traces.
-- Unknown: which commits "old" and "new" are, and the scenario definitions. Nothing analysed yet; open questions listed in the file.
+- Unknown: which commits "old" and "new" are, and the scenario definitions. idle_live analysed in the code (same file): two candidates (live preview on a `TextureView`, an endless animation that stays composed), no cause confirmed, no change; two Perfetto queries in the file decide it.
 - Next free: unchanged (T-298, B-307, TESTING T134).
 
 ## UPDATE 2026-12-15 - Billboard GPU load, stages 0 to 4 (T-292 to T-296; branch claude/vesper-refactor)
