@@ -55,3 +55,44 @@ class FrameStats(private val windowMs: Long = WINDOW_MS) {
         private const val NS_PER_MS = 1_000_000L
     }
 }
+
+/**
+ * T-311: limits the `Frames:` lines in the Diagnostics log (pure, no Android).
+ *
+ * The log keeps [DiagLogic.MAX] lines. One line per janky 10 s window filled it during a long playlist load and pushed
+ * the load's own start lines out. The gate sums the janky windows and releases at most one line per [intervalMs]; while
+ * a playlist load runs ([loading]) it writes nothing and keeps summing, so the first line after the load covers it.
+ * Not thread safe: use it from the frame metrics thread only, like [FrameStats].
+ */
+class FrameLogGate(private val intervalMs: Long = INTERVAL_MS) {
+    private var windows = 0
+    private var frames = 0
+    private var over16 = 0
+    private var over50 = 0
+    private var maxMs = 0L
+    private var lastLineMs = Long.MIN_VALUE
+
+    /**
+     * Call for every closed [w] (smooth windows too, so a pending sum is released in time). Returns the log line or null.
+     * [nowMs] is a steady clock in ms, [loading] is true while a playlist download or parse runs.
+     */
+    fun offer(w: FrameStats.Window, nowMs: Long, loading: Boolean): String? {
+        if (w.janky) {
+            windows++
+            frames += w.frames; over16 += w.over16; over50 += w.over50
+            if (w.maxMs > maxMs) maxMs = w.maxMs
+        }
+        if (loading || windows == 0) return null
+        if (lastLineMs != Long.MIN_VALUE && nowMs - lastLineMs < intervalMs) return null
+        val line = if (windows == 1) "Frames: n=$frames >16ms=$over16 >50ms=$over50 max=${maxMs}ms"
+        else "Frames: n=$frames >16ms=$over16 >50ms=$over50 max=${maxMs}ms windows=$windows"
+        windows = 0; frames = 0; over16 = 0; over50 = 0; maxMs = 0L
+        lastLineMs = nowMs
+        return line
+    }
+
+    companion object {
+        /** At most one `Frames:` line per minute. */
+        const val INTERVAL_MS = 60_000L
+    }
+}

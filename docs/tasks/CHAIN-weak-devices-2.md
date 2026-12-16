@@ -6,7 +6,7 @@ Hand-over: each session does one row and then **asks the orchestrator session to
 
 | # | Task | Subject | Status | Commit / note |
 |---|---|---|---|---|
-| 1 | T-311 | `Frames:` lines no longer fill the Diagnostics log | open | |
+| 1 | T-311 | `Frames:` lines no longer fill the Diagnostics log | done | COMMIT |
 | 2 | T-312 | Test build: profiler and read tests off during the autotest load | open | |
 | 3 | T-310 | Find and stop the endless animation (idle and during a load) | open | |
 | 4 | T-308 | Xtream API entries straight into items (no M3U text in between) | open | |

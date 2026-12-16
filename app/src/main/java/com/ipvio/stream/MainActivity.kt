@@ -184,6 +184,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val frameStats = FrameStats()
+    private val frameGate = FrameLogGate()   // T-311: frame thread only
     private var frameListener: android.view.Window.OnFrameMetricsAvailableListener? = null
     private val frameThread by lazy { android.os.HandlerThread("frame-stats").apply { start() } }
 
@@ -195,7 +196,11 @@ class MainActivity : ComponentActivity() {
                 m.getMetric(android.view.FrameMetrics.TOTAL_DURATION),
                 android.os.SystemClock.elapsedRealtime()
             )
-            if (w != null && w.janky) Diag.note(w.text)
+            if (w != null) {
+                // T-311: at most one line per minute, none while a playlist load runs (the log keeps 300 lines)
+                val line = frameGate.offer(w, android.os.SystemClock.elapsedRealtime(), PlaylistStore.loading)
+                if (line != null) Diag.note(line)
+            }
         }
         runCatching {
             window.addOnFrameMetricsAvailableListener(l, android.os.Handler(frameThread.looper))

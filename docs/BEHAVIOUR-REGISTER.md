@@ -2322,7 +2322,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-273 Frame time log: a "Frames:" line per janky 10 s window (T-262)
 
 - Expected: while the app is in the foreground, Settings > Diagnostics shows one line `Frames: n=<frames> >16ms=<count> >50ms=<count> max=<ms>ms` for each 10-second window that had a frame over 50 ms or five or more frames over 16 ms. A smooth window writes nothing. No visible change otherwise. The listener is removed when the app stops.
-- Marker: `if (w != null && w.janky) Diag.note(w.text)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (line != null) Diag.note(line)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `class FrameStats(` in `app/src/main/java/com/ipvio/stream/FrameStatsLogic.kt`
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Open Settings > Diagnostics, note the log. 2. Scroll a large category grid quickly for 20 s. 3. Reopen Diagnostics: one or more "Frames:" lines with plausible numbers appear (only if the device dropped frames). 4. Leave the app on a still screen for 30 s: no new "Frames:" line. 5. Home key and back into the app: the app works as before.
 - Status: not device tested. JVM test `FrameStatsLogicTest` 7/7 run with the bundled Kotlin 2.0.21 compiler and JUnit 4.13.2. The listener in `MainActivity` is not compiled here (no Android SDK): **unverified**.
@@ -2760,3 +2760,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. 1 GB device, fresh install or cleared data: Settings > Player shows "Live preview on the home screen" off; Home shows no playing preview. 2. Switch it on, restart: preview plays, switch stays on. 3. Player reset on the weak device: switch is off again. 4. Normal device: switch on by default, as before.
 - Status: **not device tested**.
 
+### B-319 `Frames:` lines limited in the Diagnostics log (T-311)
+
+- Expected: the Diagnostics log gets at most one `Frames:` line per minute (several janky windows are summed, then `windows=N` is added), and none while a playlist download or parse runs; the first line after the load covers it. B-273 otherwise as before (janky windows only, same line text for a single window). A long load keeps its own start lines in the log.
+- Marker: `class FrameLogGate(` in `app/src/main/java/com/ipvio/stream/FrameStatsLogic.kt`
+- Marker: `frameGate.offer(` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): 1. Start a large playlist reload and wait until it ends: Diagnostics still shows the start lines of the load, no `Frames:` line between them, at most one `Frames:` line right after. 2. Move through the menus on a weak device for 3 minutes: no more than 3 `Frames:` lines. 3. Normal device: no jank, no `Frames:` line (as before).
+- Status: **not device tested**.
