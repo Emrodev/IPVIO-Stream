@@ -118,4 +118,7 @@ object StartGate {
 
     /** T-313: Home showed its first rows in this process (milestone U1). Stays true; a later reload does not wait again. */
     @Volatile var homeShown = false
+
+    /** T-318b: uptime of that moment (0 = not yet); the Home slideshow starts 20 s later. */
+    @Volatile var homeShownAtMs = 0L
 }

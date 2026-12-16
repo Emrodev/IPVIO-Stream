@@ -15,6 +15,9 @@ object Calm {
     @Volatile var keyCount = 0L
         private set
 
+    /** T-318b: uptime of the last key press (0 = none yet). */
+    fun lastKeyUptime(): Long = lastKeyMs
+
     fun onKey() { lastKeyMs = SystemClock.uptimeMillis(); keyCount++ }
 
     fun isCalm(quietMs: Long): Boolean = CalmLogic.isCalm(SystemClock.uptimeMillis(), lastKeyMs, quietMs)

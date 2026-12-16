@@ -441,6 +441,7 @@ fun HomeScreen(
     LaunchedEffect(computing, data.byId.isEmpty()) {
         if (!computing && data.byId.isNotEmpty()) {
             SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
+            if (StartGate.homeShownAtMs == 0L) StartGate.homeShownAtMs = android.os.SystemClock.uptimeMillis()   // T-318b
             StartGate.homeShown = true   // T-313: background jobs of a weak device may start now
             HomeMemory.noteOnce(ctx)   // T-307a: one Diagnostics line with the memory 3 s later
         }
@@ -1457,9 +1458,24 @@ private fun Hero(
 ) {
     val ctx = LocalContext.current
     var idx by remember { mutableIntStateOf(0) }
+    // T-318b: the slideshow starts 20 s after U1 and stops 2 minutes after the last key; a key runs it again (HeroSlideLogic)
     LaunchedEffect(featured.size, General.heroSec) {
-        while (featured.size > 1 && General.heroSec > 0) { delay(General.heroSec * 1000L); if (!Billboard.active) idx = (idx + 1) % featured.size }
+        if (featured.size <= 1 || General.heroSec <= 0) return@LaunchedEffect
+        var shownSince = android.os.SystemClock.uptimeMillis()
+        var wasRunning = false
+        while (true) {
+            delay(HeroSlideLogic.TICK_MS)
+            val now = android.os.SystemClock.uptimeMillis()
+            val on = HeroSlideLogic.running(now, StartGate.homeShownAtMs, Calm.lastKeyUptime())
+            if (on && !wasRunning) shownSince = now
+            wasRunning = on
+            if (on && HeroSlideLogic.due(now, shownSince, General.heroSec) && !Billboard.active) {
+                idx = (idx + 1) % featured.size
+                shownSince = now
+            }
+        }
     }
+    val fadeMs = HeroSlideLogic.fadeMs(Mem.tier(ctx), Look.motion)
     val item = featured[idx.coerceIn(0, featured.lastIndex)]
 
     // Picture across the full width (also behind the header), faded into the background at the left and bottom.
@@ -1467,7 +1483,7 @@ private fun Hero(
     // Round 17c: parallax while scrolling (the constant zoom was removed for performance)
     // Hidden while a home screen trailer plays under the page (it would cover the video)
     Box(Modifier.fillMaxWidth().height(heroH).graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }.background(Bg).clipToBounds().onFocusChanged { if (it.hasFocus) Billboard.cardFocus = false }) {
-        Crossfade(item, animationSpec = tween(1100), label = "heroBg") { c ->
+        Crossfade(item, animationSpec = tween(fadeMs), label = "heroBg") { c ->
             val m = rememberMeta(c)
             // 17c: calm picture (no constant zoom any more, which made the Fire TV redraw constantly); only slight parallax while scrolling
             Box(Modifier.fillMaxSize().graphicsLayer {
@@ -1485,7 +1501,7 @@ private fun Hero(
             Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx(if (home) 34 else 26)).widthIn(max = dpx(780)),
             verticalArrangement = Arrangement.spacedBy(dpx(10))
         ) {
-            Crossfade(item, animationSpec = tween(500), label = "heroText") { c ->
+            Crossfade(item, animationSpec = tween(0), label = "heroText") { c ->
                 // with IMDb and Rotten Tomatoes rating (fetched the first time, then remembered on the device)
                 val m = rememberFullMeta(c, rememberMeta(c))
                 Column(verticalArrangement = Arrangement.spacedBy(dpx(if (home) 10 else 8))) {
@@ -1522,36 +1538,9 @@ private fun Hero(
             Modifier.align(Alignment.BottomEnd).padding(end = dpx(if (home) 33 else 42), bottom = dpx(if (home) 30 else 20)),
             horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalAlignment = Alignment.CenterVertically
         ) {
-            // Active dot fills up until the next change (shows when the picture changes)
-            val prog = remember(idx) { androidx.compose.animation.core.Animatable(0f) }
-            // T-070: "Weak device": the bar does not run (it was redrawn on every frame while the home screen is open)
-            val runBar = General.heroSec > 0 && !DevicePerf.reduceVisuals
-            // The bar moves once per second instead of on every frame, except on a strong device (memory tier 2). The smooth bar
-            // kept a weak device at about 12 frames per second while Home stood still (the guide starved), and a Fire TV stick
-            // at about 30 frames per second of about 60 ms each, so every key press waited behind it.
-            val stepped = LoopAnimLogic.barStepped(Mem.tier(ctx))
-            LaunchedEffect(idx, General.heroSec, runBar, stepped) {
-                if (!runBar) return@LaunchedEffect
-                if (!stepped) prog.animateTo(1f, tween(General.heroSec * 1000, easing = androidx.compose.animation.core.LinearEasing))
-                else {
-                    val total = General.heroSec * 1000L
-                    val start = android.os.SystemClock.elapsedRealtime()
-                    while (true) {
-                        val f = LoopAnimLogic.barFill(android.os.SystemClock.elapsedRealtime() - start, total, LoopAnimLogic.BAR_STEP_MS)
-                        prog.snapTo(f)
-                        if (f >= 1f) break
-                        kotlinx.coroutines.delay(LoopAnimLogic.BAR_STEP_MS)
-                    }
-                }
-            }
+            // T-318b: plain dots, no fill and no animation (the filling bar kept Home redrawing without end)
             featured.indices.forEach { i ->
-                // 17c: progress only drawn (no rebuild on every frame)
-                if (i == idx) Box(Modifier.width(dpx(40)).height(dpx(7)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = .3f))) {
-                    Box(Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = if (runBar) prog.value.coerceIn(0.08f, 1f) else 1f
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-                    }.background(AccentMark))
-                }
+                if (i == idx) Box(Modifier.width(dpx(40)).height(dpx(7)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(AccentMark))
                 else Box(Modifier.width(dpx(7)).height(dpx(7)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = .45f)))
             }
         }
