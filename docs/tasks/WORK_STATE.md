@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (18) - T-311 `Frames:` lines limited (chain 2 row 1; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `5796bee`, CI `build.yml` run 49794606666 green. New `FrameLogGate` (`FrameStatsLogic.kt`): at most one `Frames:` line per minute (janky windows summed, `windows=N` added), none while `PlaylistStore.loading`, the sum follows after the load. Files: `FrameStatsLogic.kt`, `MainActivity.kt`, `FrameStatsLogicTest.kt`. No storage or string change. Decisions: `docs/tasks/T-311-frames-lines.md`. Register B-319 (B-273 marker updated), TESTING T146, CHANGELOG line.
+- Checks that ran: `FrameStatsLogicTest` + `FrameLogGateTest` 12/12 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 927 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: Gradle, device.
+- Device steps: B-319 (large reload: start lines stay in the log, no `Frames:` inside the load, one summed line after; menus on a weak device: at most one line per minute).
+- Next: chain 2 row 2 (T-312). Next free: T-314, B-320, TESTING T147.
+
 ## UPDATE 2026-12-16 (17) - weak1 autotest analysed (no code change; branch claude/pensive-feynman-4k6z11)
 
 - Results and analysis: `docs/quality/weak1-autotest-2026-12-16.md`. T-300 works (API: 297,008 entries, 75 MB). Load still slow on weak1 (add 1,503 s, reload 2,799 s): 71 % of the reload parse is blocking garbage collection (3,987 MB allocated for 75 MB). Phase 1 FAIL "list slimmed once" very likely a log artefact (`Frames:` lines push the reload start out of the 300-line log). Phase 2: first titles after 384 s, guide not there within 300 s.
