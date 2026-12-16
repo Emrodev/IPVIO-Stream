@@ -1,0 +1,188 @@
+<#
+ Automatic weak-device test (chain T-300 to T-307) on the Windows PC. No manual steps: it starts the emulator, installs the
+ test APK of the newest green CI run, runs the in-app autotest (phase 1, restart, phase 2) with the playlist address from a
+ file, samples memory while it runs, collects logs and writes one folder with a verdict.
+
+ Needs: Android SDK (adb, emulator), an AVD (default name weak1), GitHub CLI "gh" logged in (or pass -Apk).
+ Playlist address: one line in %USERPROFILE%\.ipvio-autotest-url (never on a command line, never in a log or report).
+ Start it with tools\device-test\weak1-autotest.cmd (arguments are passed on).
+ Not run by its author (no Windows, no Android SDK in the cloud session): the first run may need small fixes.
+#>
+param(
+  [string]$Avd = "weak1",
+  [string]$Apk = "",
+  [string]$Branch = "claude/pensive-feynman-4k6z11",
+  [string]$Repo = "Emrodev/IPVIO-Stream",
+  [string]$UrlFile = "$env:USERPROFILE\.ipvio-autotest-url",
+  [int]$Phase1Minutes = 90,
+  [switch]$NoEmulatorStart,
+  [switch]$ColdBoot
+)
+$ErrorActionPreference = "Continue"
+$Pkg = "com.ipvio.stream.test"
+$Act = "com.ipvio.stream.MainActivity"
+$sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { "$env:LOCALAPPDATA\Android\Sdk" }
+$env:Path = "$sdk\platform-tools;$sdk\emulator;$env:Path"
+$out = Join-Path (Get-Location) ("weak1-report-" + (Get-Date -Format "yyyyMMdd-HHmm"))
+New-Item -ItemType Directory -Force $out | Out-Null
+$summary = Join-Path $out "SUMMARY.txt"
+function Log($m) { $l = (Get-Date -Format "HH:mm:ss") + "  " + $m; Write-Host $l; Add-Content -Path (Join-Path $out "run.log") -Value $l }
+function Die($m) { Log "ERROR: $m"; Add-Content $summary "ERROR: $m"; exit 2 }
+function Adb { & adb @args 2>&1 }
+function AppCat($f) { (& adb exec-out "run-as $Pkg cat files/$f" 2>$null) -join "`n" }
+
+if (-not (Get-Command adb -ErrorAction SilentlyContinue)) { Die "adb not found (SDK platform-tools)" }
+if (-not (Test-Path $UrlFile) -or (Get-Item $UrlFile).Length -eq 0) { Die "put the playlist address (one line) into $UrlFile" }
+
+# 1. emulator
+$state = (& adb get-state 2>$null) -join ""
+if ($state -ne "device") {
+  if ($NoEmulatorStart) { Die "no device connected" }
+  Log "starting emulator $Avd"
+  $args2 = @("-avd", $Avd, "-no-boot-anim")
+  if ($ColdBoot) { $args2 += "-no-snapshot-load" }
+  Start-Process -FilePath "$sdk\emulator\emulator.exe" -ArgumentList $args2 -WindowStyle Minimized | Out-Null
+  & adb wait-for-device | Out-Null
+  $t0 = Get-Date
+  while (((& adb shell getprop sys.boot_completed 2>$null) -join "").Trim() -ne "1") {
+    if (((Get-Date) - $t0).TotalMinutes -gt 10) { Die "emulator did not finish booting in 10 minutes" }
+    Start-Sleep 5
+  }
+  Start-Sleep 10
+}
+Log "device ready"
+$info = @()
+$info += "avd: $Avd"
+$info += "sdk level: " + ((& adb shell getprop ro.build.version.sdk) -join "").Trim()
+$info += (& adb shell "cat /proc/meminfo" | Select-String "MemTotal|MemFree") -join " | "
+$info += "heap limit (dalvik.vm.heapgrowthlimit): " + ((& adb shell getprop dalvik.vm.heapgrowthlimit) -join "").Trim()
+$info += "low ram flag (ro.config.low_ram): " + ((& adb shell getprop ro.config.low_ram) -join "").Trim()
+$info | Out-File (Join-Path $out "device.txt") -Encoding utf8
+
+# 2. APK
+if (-not $Apk) {
+  if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Die "pass -Apk <file>, or install and log in to the GitHub CLI (gh)" }
+  $run = (& gh api "repos/$Repo/actions/workflows/build.yml/runs?branch=$Branch&status=success&per_page=1" --jq ".workflow_runs[0].id") -join ""
+  if (-not $run) { Die "no green build.yml run found for $Branch" }
+  $sha = (& gh api "repos/$Repo/actions/runs/$run" --jq ".head_sha") -join ""
+  Log "CI run $run (commit $sha)"
+  Add-Content $summary "build: CI run $run, commit $sha"
+  $dl = Join-Path $out "apk"
+  & gh run download $run -R $Repo -n ipvio-stream-debug -D $dl 2>&1 | Out-Null
+  $Apk = (Get-ChildItem $dl -Recurse -Filter *.apk | Select-Object -First 1).FullName
+}
+if (-not $Apk -or -not (Test-Path $Apk)) { Die "no APK found" }
+Log "APK: $Apk"
+
+# 3. install, clear, copy the address (through cmd so the bytes stay as they are; only the size is checked afterwards)
+$ins = Adb install -r $Apk
+if (($ins -join " ") -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match") {
+  Log "signature differs: uninstalling the test app once"
+  Adb uninstall $Pkg | Out-Null
+  $ins = Adb install $Apk
+}
+if (($ins -join " ") -notmatch "Success") { Die ("install failed: " + ($ins -join " ")) }
+Adb shell pm clear $Pkg | Out-Null
+& cmd /c "type `"$UrlFile`" | adb shell `"run-as $Pkg sh -c 'mkdir -p files && cat > files/autotest.url'`"" | Out-Null
+$want = (Get-Item $UrlFile).Length
+$got = ((& adb shell "run-as $Pkg sh -c 'wc -c < files/autotest.url'" 2>$null) -join "").Trim()
+if ([string]$want -ne $got) { Die "address file not copied (sizes $want / $got); nothing was run" }
+
+# 4. background samplers: memory every 30 s, logcat to a file
+$memFile = Join-Path $out "memory-samples.csv"
+"time,pss_kb,java_heap_kb,native_heap_kb,sys_memfree_kb" | Out-File $memFile -Encoding ascii
+Adb logcat -c | Out-Null
+$logcat = Start-Process -FilePath "adb" -ArgumentList "logcat","-v","time" -RedirectStandardOutput (Join-Path $out "logcat.txt") -NoNewWindow -PassThru
+function SampleMem {
+  $m = (& adb shell dumpsys meminfo $Pkg 2>$null) -join "`n"
+  $pss = [regex]::Match($m, "TOTAL PSS:\s+(\d+)").Groups[1].Value
+  if (-not $pss) { $pss = [regex]::Match($m, "(?m)^\s*TOTAL\s+(\d+)").Groups[1].Value }
+  $jh = [regex]::Match($m, "Java Heap:\s+(\d+)").Groups[1].Value
+  $nh = [regex]::Match($m, "Native Heap:\s+(\d+)").Groups[1].Value
+  $free = [regex]::Match(((& adb shell "cat /proc/meminfo" 2>$null) -join "`n"), "MemFree:\s+(\d+)").Groups[1].Value
+  (Get-Date -Format "HH:mm:ss") + ",$pss,$jh,$nh,$free" | Add-Content $memFile
+}
+$pidChanges = 0; $lastPid = ""; $restarts = 0
+# Counts the times the system ended the app (pid gone or changed) while a phase was running.
+function PidCheck {
+  $p = ((& adb shell pidof $Pkg 2>$null) -join "").Trim()
+  if (-not $p -and $script:lastPid) { $script:pidChanges++; Log "app process is gone (ended by the system?)"; $script:lastPid = "" }
+  elseif ($p -and $script:lastPid -and $p -ne $script:lastPid) { $script:pidChanges++; Log "process restarted (pid $($script:lastPid) -> $p)" }
+  if ($p) { $script:lastPid = $p }
+}
+
+function WaitPhase($phase, $limitMin) {
+  $t0 = Get-Date; $last = ""
+  while ($true) {
+    $st = AppCat "autotest-$phase.done"
+    $prog = (((AppCat "autotest-progress.txt") -split "`n") | Where-Object { $_ -match "^\d\d:" } | Select-Object -Last 1)
+    if ($prog -and $prog -ne $last) { Log "  $prog"; $last = $prog }
+    if ($st -match "^(PASS|FAIL)") { return $st.Trim() }
+    if (((Get-Date) - $t0).TotalMinutes -gt $limitMin) { Log "timeout after $limitMin min"; return "TIMEOUT" }
+    SampleMem; PidCheck
+    # the app was ended by the system (it ran before): start the same phase again, at most 3 times per run
+    if (-not $script:lastPid -and $script:pidChanges -gt $script:restarts -and $script:restarts -lt 3) {
+      $script:restarts++; Log "app not running: starting phase $phase again ($($script:restarts) of 3)"
+      Adb shell am start -n "$Pkg/$Act" --es autotest $phase | Out-Null
+    }
+    Start-Sleep 30
+  }
+}
+
+Log "phase 1 (add playlist, reload, cancelled reload) - up to $Phase1Minutes min"
+Adb shell am start -n "$Pkg/$Act" --es autotest 1 | Out-Null
+Start-Sleep 5
+$r1 = WaitPhase "1" $Phase1Minutes
+Log "phase 1: $r1"
+
+Log "restart, phase 2"
+Adb shell am force-stop $Pkg | Out-Null
+Start-Sleep 3
+$lastPid = ""
+Adb shell am start -n "$Pkg/$Act" --es autotest 2 | Out-Null
+Start-Sleep 5
+$r2 = WaitPhase "2" 20
+Log "phase 2: $r2"
+
+# 5. collect
+$t1 = AppCat "autotest-1.txt"; $t2 = AppCat "autotest-2.txt"
+$t1 | Out-File (Join-Path $out "autotest-1.txt") -Encoding utf8
+$t2 | Out-File (Join-Path $out "autotest-2.txt") -Encoding utf8
+AppCat "autotest-progress.txt" | Out-File (Join-Path $out "progress.txt") -Encoding utf8
+& adb shell dumpsys activity exit-info $Pkg 2>$null | Out-File (Join-Path $out "exit-info.txt") -Encoding utf8
+& adb shell dumpsys meminfo $Pkg 2>$null | Out-File (Join-Path $out "meminfo-end.txt") -Encoding utf8
+Stop-Process -Id $logcat.Id -ErrorAction SilentlyContinue
+$lc = Get-Content (Join-Path $out "logcat.txt") -ErrorAction SilentlyContinue
+$lc | Select-String "AndroidRuntime|FATAL|OutOfMemory|lowmemorykiller|Killing .*$Pkg|am_kill|ANR in" | Out-File (Join-Path $out "logcat-problems.txt") -Encoding utf8
+
+# 6. verdict on the weak-device rules (Diagnostics text of both phases)
+$all = $t1 + "`n" + $t2
+$results = New-Object System.Collections.ArrayList
+function Check($name, $ok, $detail) { [void]$results.Add([pscustomobject]@{ Name = $name; Ok = $ok; Detail = $detail }) }
+Check "in-app autotest phase 1" ($r1 -eq "PASS") $r1
+Check "in-app autotest phase 2" ($r2 -eq "PASS") $r2
+$api = ([regex]::Matches($all, "loaded through the provider's API")).Count
+$isXt = $all -match "Xtream"
+if ($isXt) { Check "T-300 Xtream login loaded through the API" ($api -ge 1) "$api line(s)" } else { Check "T-300 (not an Xtream login: not applicable)" $true "skipped" }
+$parsed = ([regex]::Matches($t1, "list read and parsed")).Count
+Check "T-301 at most one 'list read and parsed' per load (first load)" ($parsed -le 1) "$parsed line(s) in phase 1 (reloads in phase 1 add lines: judge by hand if > 1)"
+Check "T-301 no 'memory tight with every language' repeat" (-not ($all -match "memory tight with every language")) ""
+Check "no 'load failed'" (-not ($all -match "load failed")) ""
+Check "T-303 an unchanged reload is skipped" ($all -match "list unchanged since the last load") "(needs a reload of an unchanged list; phase 1 reloads)"
+Check "T-299/T-307a 'Device memory' line" ($all -match "Device memory") ""
+Check "T-307a 'Memory after Home' line" ($all -match "Memory after Home") "(appears a few seconds after Home; may be missing in a headless autotest)"
+$oom = if (Test-Path (Join-Path $out "logcat-problems.txt")) { (Get-Content (Join-Path $out "logcat-problems.txt") | Select-String "OutOfMemory|FATAL").Count } else { 0 }
+Check "no crash or OutOfMemory in logcat" ($oom -eq 0) "$oom line(s), see logcat-problems.txt"
+Check "process not ended by the system during the run" ($pidChanges -eq 0) "$pidChanges restart(s)"
+$samples = Import-Csv $memFile
+$maxPss = ($samples | ForEach-Object { [int]("0" + $_.pss_kb) } | Measure-Object -Maximum).Maximum
+Add-Content $summary "peak PSS of the app: $([int]($maxPss/1024)) MB (memory-samples.csv)"
+
+Add-Content $summary ""
+foreach ($c in $results) { Add-Content $summary (("{0,-4} {1}  {2}" -f $(if ($c.Ok) { "PASS" } else { "FAIL" }), $c.Name, $c.Detail)) }
+Add-Content $summary ""
+Add-Content $summary "Hand-judged: 'Memory after Home' numbers, 'Previous end' lines, T-305 loop after a low-memory end, picture sharpness (T-307c/d), live preview (T-307g)."
+Add-Content $summary "Files: autotest-1.txt, autotest-2.txt (Diagnostics log of each phase), memory-samples.csv, logcat.txt, logcat-problems.txt, exit-info.txt, device.txt, run.log"
+Get-Content $summary | ForEach-Object { Write-Host $_ }
+Write-Host ""
+Write-Host "Report folder: $out  -> send SUMMARY.txt, autotest-1.txt and autotest-2.txt (or the whole folder)."
