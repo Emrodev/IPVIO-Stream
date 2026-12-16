@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sports Hub (T-262a, B-273): a sport bar under the tabs on Live and Schedule with "All" and every sport that has games (with the number of games) and "Favorites only". It replaces the sport list and the star on Live and the sport list on Schedule; the choice is kept while the app runs. The button at the end of the tab bar now opens Settings > Sports Hub (the score overlay settings are there). Stored tab settings keep their meaning; a number is reserved for a later Archive tab. Not device tested.
 - Categories (T-261, B-268): after the long OK preview of a title is closed with Back, focus returns to that title's card. Not device tested.
 - Stalker live channels (T-259, B-267, #309): a live stream on the host of a Stalker portal now gets the box's MAC cookie, as the portal's own requests do. Before, the player sent only the User-Agent and some portals answered HTTP 401. Streams on other hosts never get the cookie. Not device tested.
 - End time on the picture (T-258, B-201): the "Ends at" text in front of the end time on the picture can be switched off under "End time on screen" (new row "End time: text"). Off shows only the time, e.g. 21:45. On by default, so nothing changes for existing users. The end-time texts on the picture, in the control bar and in the settings are now translated into all app languages (they showed German before in some languages). Not device tested

@@ -1,3 +1,9 @@
+## UPDATE 2026-12-16 (2) - T-262a Sports Hub step 1: tab bar and sport bar (branch claude/relaxed-fermi-dslro4)
+
+- Done: sport bar with "Favorites only" on Live and Schedule (session only, D2), tab order with the reserved Archive index 7 (hidden until step 7), quick settings button opening Settings > Sports Hub. Files: `SportHubLogic.kt`, `SportFilterLogic.kt` (new), `SportBar.kt` (new), `SportHub.kt`, `HomeScreen.kt`; tests `SportHubLogicTest`, `SportFilterLogicTest`; register B-273, TESTING T91, CHANGELOG, `docs/tasks/T-262a-tab-bar-and-sport-bar.md`.
+- Checks: JVM tests 23/23 (kotlinc 2.0.21); behaviour-check 763 markers 0 missing; protected-check clean; ui-check 0 over baseline. Not run: Gradle, Compose compile, device (focus path Tab bar > sport bar > content is unverified).
+- Next: T-262b (Overview, new session). Add each wired tab to `SportFilterLogic.BAR_TABS`. In step 7 set `ARCHIVE_READY` and add the Archive name in `SportSettings.kt`. Decisions D3 to D5 still open for steps 2, 4, 7, 8. Next free: T-263, B-274, TESTING T92.
+
 ## UPDATE 2026-12-16 - T-262 Sports Hub new layout, plan only (branch claude/festive-feynman-kw9sms)
 
 - Maintainer approved the layout of a clickable draft (design canvas "Sports Hub layout draft" on claude.ai, owned by the maintainer). Colours, fonts and focus stay as in `docs/DESIGN.md`; only the layout changes.
