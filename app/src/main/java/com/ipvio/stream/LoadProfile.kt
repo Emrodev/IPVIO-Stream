@@ -42,8 +42,9 @@ class LoadProfile private constructor(private val phase: String) {
     /** Ends the profile and writes its lines; [top] = number of frames per list. Call it on the thread that started it. */
     fun finish(top: Int = 12) {
         stop = true
-        sampler?.interrupt()
-        if (sampler != null) runCatching { sampler.join(2_000) }
+        val s = sampler
+        s?.interrupt()
+        if (s != null) runCatching { s.join(2_000) }
         val end = snap()
         val lines = ArrayList<String>()
         lines += LoadProfileLogic.statsLines(phase, begin, end, Thread.currentThread() === main)
