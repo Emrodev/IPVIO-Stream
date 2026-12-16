@@ -13,7 +13,7 @@ prompt). The orchestrator starts every session, so the session depth stays at on
 |---|---|---|---|---|
 | 1 | T-318a | Honest measurement: `bench` build, script for non-debuggable builds, frame-time split, start timing line | done | commit `253060f`, CI run 49888224342 green (debug and bench artifacts); baseline for later rows. Task file `T-318a-honest-measurement.md` |
 | 2 | T-318b | Calm Home: slideshow without endless animation | done | commit `2ed93e3`, CI run 49890917192 green. Task file `T-318b-calm-home.md` |
-| 3 | T-318c | One start queue for every device | open | |
+| 3 | T-318c | One start queue for every device | done | commit `a7bbfb0`, CI run 49894085927 green. Task file `T-318c-one-start-queue.md` |
 | 4 | T-318d | Daily playlist refresh in a calm moment, pauses on keys | open | |
 | 5 | T-318e | Cheaper Home frame: Hero baked, hardware bitmaps, no fills under loaded posters | open | |
 | 6 | T-318f | Lighter first frame: start work not needed for it moves after it | open | |

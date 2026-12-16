@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (32) - T-318c one start queue for every device (chain 3 row 3; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `a7bbfb0`, CI `build.yml` run 49894085927 green. Background work runs one job at a time in a fixed order on every device: source index, search index, genre detection, language versions, migration, shrink, WorkManager setup, sports, Trakt/MDBList, update check, other playlists. Each waits for U1 (cap 3 min, 10 on weak), its turn and 3 s without keys; a hanging job frees its place after its hold time (45 s, 2 min for migration/shrink, 5 s for jobs that only start their own work). Not queued: start-up load, stored guide copy, private categories, cover index, counts/top lists, daily refresh (row 4). Decisions in `docs/tasks/T-318c-one-start-queue.md`.
+- Files: `StartQueueLogic.kt`, `StartQueue.kt` (new), `MainActivity.kt`, `PlaylistStore.kt`, `StartupLogic.kt`, `Calm.kt` (weak-only rules removed), `StartQueueLogicTest.kt` (new), `StartupLogicTest.kt`. Register B-330 (new), B-317 and B-324 updated, TESTING T157, CHANGELOG line.
+- Checks that ran: `StartQueueLogicTest` 11/11, `StartupLogicTest` 26/26 (kotlinc 2.0.21 jars + JUnit, not Gradle); behaviour-check 970 markers 0 missing; english-check and protected-check (base HEAD) clean; ui-check 0 over baseline; CI green. Not run: device.
+- Device steps: B-330 steps 1-7; bench script `weak1-autotest.cmd -StartOnly -Bench -Run 49894085927 ...` (Diagnostics start lines in order, frames in the first 60 s after U1, no job while keys are pressed).
+- Next: row 4 (T-318d). Next free: T-319, B-331, TESTING T158.
+
 ## UPDATE 2026-12-16 (31) - T-318b calm Home slideshow (chain 3 row 2; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `2ed93e3`, CI `build.yml` run 49890917192 green. The Home slideshow bar is gone (plain dots); the slideshow starts 20 s after U1, stops 2 min after the last key (picture stays), a key runs it again; picture cut below memory tier 2 and with Motion off, fade at most 300 ms on tier 2; text changes with the picture. `hero_sec` unchanged. Decisions in `docs/tasks/T-318b-calm-home.md`.
