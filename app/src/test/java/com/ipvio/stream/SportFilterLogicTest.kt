@@ -76,4 +76,21 @@ class SportFilterLogicTest {
         val l = listOf(LG("1", 7, "Cup", 1), LG("2", 2, "League", 2), LG("3", 7, "Cup", 3), LG("4", 99, "Other", 4))
         assertEquals(listOf("League", "Cup", "Other"), SportFilterLogic.competitions(l, { it.comp }, { it.pop }))
     }
+
+    // T-262d: Schedule day chips and order
+    @Test fun chipsStartWithYesterdayTodayTomorrow() = assertEquals(listOf(-1, 0, 1, 2, 3, 4, 5), SportFilterLogic.scheduleChips(0))
+    @Test fun farChosenDayGetsItsOwnChip() = assertEquals(listOf(-1, 0, 1, 2, 3, 4, 5, 12), SportFilterLogic.scheduleChips(12))
+    @Test fun chosenPastDayGetsItsOwnChipFirst() = assertEquals(listOf(-6, -1, 0, 1, 2, 3, 4, 5), SportFilterLogic.scheduleChips(-6))
+    @Test fun chosenDayInsideChipsAddsNothing() = assertEquals(7, SportFilterLogic.scheduleChips(3).size)
+    @Test fun chosenDayOutsideRangeIsClamped() = assertEquals(14, SportFilterLogic.scheduleChips(40).last())
+    @Test fun scheduleRangeIsMinus7To14() = assertEquals(22, SportFilterLogic.SCHEDULE_RANGE.count())
+    @Test fun dayChipKinds() {
+        assertEquals(-1, SportFilterLogic.dayChipKind(-1)); assertEquals(0, SportFilterLogic.dayChipKind(0))
+        assertEquals(1, SportFilterLogic.dayChipKind(1)); assertEquals(2, SportFilterLogic.dayChipKind(4)); assertEquals(2, SportFilterLogic.dayChipKind(-5))
+    }
+    private data class S(val start: Long, val pop: Int, val name: String)
+    @Test fun scheduleOrderByStartThenPopularityThenName() {
+        val l = listOf(S(20, 1, "b"), S(10, 5, "z"), S(10, 2, "y"), S(10, 2, "a"))
+        assertEquals(listOf(S(10, 2, "a"), S(10, 2, "y"), S(10, 5, "z"), S(20, 1, "b")), SportFilterLogic.scheduleOrder(l, { it.start }, { it.pop }, { it.name }))
+    }
 }

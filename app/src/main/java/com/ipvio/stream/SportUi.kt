@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -485,20 +486,71 @@ internal fun DateStepper(day: Int, range: IntRange, onDay: (Int) -> Unit) {
     }
 }
 
-/** Date bar: previous/next, seven days around the chosen one, "Today". [day] is the offset to today. */
+/**
+ * Date bar: previous/next, seven days around the chosen one, "Today". [day] is the offset to today.
+ * T-262d: with [chips] (offsets) the bar shows exactly these day chips (Yesterday, Today, Tomorrow, weekdays) and a
+ * calendar button that lists the whole [range]; arrows and the extra "Today" button are then not needed.
+ */
 @Composable
-internal fun DateSelector(day: Int, range: IntRange, onDay: (Int) -> Unit) {
-    val days = ((day - 3)..(day + 3)).map { it.coerceIn(range) }.distinct()
-    Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
-        FilterPill("", false, Modifier.trackFocus(), aicon = AIcon.Left) { onDay((day - 1).coerceIn(range)) }
+internal fun DateSelector(day: Int, range: IntRange, chips: List<Int>? = null, onDay: (Int) -> Unit) {
+    val days = chips ?: ((day - 3)..(day + 3)).map { it.coerceIn(range) }.distinct()
+    // With chips the row scrolls sideways (8 chips and the calendar button may not fit a phone)
+    Row((if (chips != null) Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier.fillMaxWidth()).padding(horizontal = DS.PageX),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
+        if (chips == null) FilterPill("", false, Modifier.trackFocus(), aicon = AIcon.Left) { onDay((day - 1).coerceIn(range)) }
         days.forEach { d ->
             val sec = System.currentTimeMillis() / 1000 + d * 86_400L
             val label = when (d) { -1 -> Lang.tr("Gestern"); 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Morgen"); else -> dayLabel(sec) }
             FilterPill(label, d == day, Modifier.trackFocus(), raw = true) { onDay(d) }
         }
-        FilterPill("", false, Modifier.trackFocus(), aicon = AIcon.Right) { onDay((day + 1).coerceIn(range)) }
-        Spacer(Modifier.weight(1f))
-        FilterPill("Heute", day == 0, Modifier.trackFocus(), aicon = AIcon.Catchup) { onDay(0) }
+        if (chips == null) {
+            FilterPill("", false, Modifier.trackFocus(), aicon = AIcon.Right) { onDay((day + 1).coerceIn(range)) }
+            Spacer(Modifier.weight(1f))
+            FilterPill("Heute", day == 0, Modifier.trackFocus(), aicon = AIcon.Catchup) { onDay(0) }
+        } else {
+            // Calendar button: the whole range (-7..14), the chosen day is marked
+            val all = range.toList()
+            val labels = all.map { d ->
+                val sec = System.currentTimeMillis() / 1000 + d * 86_400L
+                when (d) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" } + dayLabel(sec)
+            }
+            DropdownPill("Datum", dayLabel(System.currentTimeMillis() / 1000 + day * 86_400L), labels, all.indexOf(day).coerceAtLeast(0),
+                active = day !in chips, modifier = Modifier.trackFocus(), icon = FIcon.Year) { onDay(all[it]) }
+        }
+    }
+}
+
+/**
+ * T-262d Schedule row: kick-off time (or the status of a finished or live game) | competition (logo and name) |
+ * home and crest, score or "–", crest and away | channel count. Field events show the title instead of the match.
+ */
+@Composable
+internal fun ScheduleRow(g: SportData.Game, channels: Int, onClick: () -> Unit) {
+    FRow(onClick) {
+        Box(Modifier.width(dpx(110))) {
+            if (g.state == 0 && statusKind(g) == 0) Text(raw = true, text = hhmm(g.start), color = Accent2, fontSize = spx(17), fontWeight = FontWeight.Bold)
+            else MatchStatus(g)
+        }
+        Row(Modifier.width(dpx(210)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
+            TeamLogo(SportData.leagueOf(g)?.let { SportData.leagueLogos[it.path] }, "", dpx(24))
+            Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (g.solo) {
+            Text(raw = true, text = listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · "), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        } else {
+            TeamName(g.home, g.state, Modifier.weight(1f), end = true)
+            Text(raw = true, text = scoreLine(g), color = if (g.state == 0) Muted else Tok.TextHi, fontSize = spx(if ((g.home.score?.length ?: 0) > 6) 14 else 20),
+                fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.width(dpx(if ((g.home.score?.length ?: 0) > 6) 240 else 110)))
+            TeamName(g.away, g.state, Modifier.weight(1f))
+        }
+        Row(Modifier.width(dpx(110)), horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            if (channels > 0) {
+                AppIcon(AIcon.Play, Accent2, size = dpx(18))
+                Text(raw = true, text = channels.toString(), color = Accent2, fontSize = spx(15), fontWeight = FontWeight.Bold)
+            } else Text(Lang.tr("Kein Sender"), color = Muted, fontSize = spx(13), maxLines = 1)
+            if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(18))
+        }
     }
 }
 

@@ -63,4 +63,21 @@ object SportFilterLogic {
     /** Competition names of [items] for the dropdown: each name once, the most popular first (unknown ones last). */
     fun <T> competitions(items: List<T>, groupOf: (T) -> String, popularityOf: (T) -> Int): List<String> =
         items.map(groupOf).distinct().sortedBy { n -> items.firstOrNull { groupOf(it) == n }?.let(popularityOf) ?: 99 }
+
+    /** T-262d: the days the Schedule can show, as offsets to today (7 days back, 14 ahead). */
+    val SCHEDULE_RANGE: IntRange = -7..14
+
+    /**
+     * T-262d day chips of the Schedule: yesterday, today, tomorrow and four more days (offsets -1..5); the chosen day is
+     * added in its place when it is further away, so it always has a chip. Sorted, each day once, kept inside [range].
+     */
+    fun scheduleChips(day: Int, range: IntRange = SCHEDULE_RANGE): List<Int> =
+        ((-1..5) + day.coerceIn(range)).filter { it in range }.distinct().sorted()
+
+    /** Which text a day chip shows: -1 yesterday, 0 today, 1 tomorrow, otherwise the weekday and date. */
+    fun dayChipKind(offset: Int): Int = when (offset) { -1 -> -1; 0 -> 0; 1 -> 1; else -> 2 }
+
+    /** Schedule order: by kick-off time, then popularity of the competition (lower first), then competition name. */
+    fun <T> scheduleOrder(items: List<T>, startOf: (T) -> Long, popularityOf: (T) -> Int, groupOf: (T) -> String): List<T> =
+        items.sortedWith(compareBy(startOf, popularityOf, groupOf))
 }

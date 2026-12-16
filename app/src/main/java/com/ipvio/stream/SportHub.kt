@@ -433,15 +433,6 @@ private fun FeaturedPanel(g: SportData.Game, hub: HubCtx) {
     }
 }
 
-/** Games grouped by competition: header with logo, LIVE marker and count, then one row per game. */
-private fun LazyListScope.groupedGames(games: List<SportData.Game>, hub: HubCtx, timeFirst: Boolean) {
-    games.groupBy { it.groupName }.forEach { (name, list) ->
-        val l = SportData.leagueOf(list.first())
-        item(key = "h$name") { CompetitionHeader(name, l?.let { SportData.leagueLogos[it.path] }, list.count { it.state == 1 }, list.size) }
-        items(list, key = { "g" + it.key }) { g -> MatchRow(g, hub.chans(g).isNotEmpty(), timeFirst) { hub.select(g) } }
-    }
-}
-
 /** Live: all running events as a flat list (competition in each row), with the sport bar, a competition dropdown and "Favorites only". */
 @Composable
 private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester, onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit) {
@@ -488,7 +479,7 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
     }
 }
 
-/** Schedule: date bar (7 days back, 14 ahead), sport filter, games of the day grouped by competition. */
+/** Schedule: sport bar, day chips (7 days back, 14 ahead; calendar button), heading with the full date, flat list of the day's games by kick-off time. */
 @Composable
 private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester, onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit) {
     var day by remember { mutableIntStateOf(HubMemory.day) }
@@ -515,13 +506,17 @@ private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq:
     }
     val list = current(games.orEmpty())
     val counts = SportFilterLogic.counts(list, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
-    val shown = SportFilterLogic.filter(list, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) }).sortedWith(compareBy({ popularity(it) }, { it.groupName }, { it.start }))
+    // T-262d: flat list by kick-off time (D4), the competition sits in each row
+    val shown = SportFilterLogic.scheduleOrder(SportFilterLogic.filter(list, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) }), { it.start }, { popularity(it) }, { it.groupName })
     Column(Modifier.fillMaxSize()) {
-        // T-262a: the sport bar (same as on Live), then the date stepper
+        // T-262a: the sport bar (same as on Live), then T-262d: day chips (Yesterday, Today, Tomorrow, weekdays) and the calendar button
         HubSportBar(sport, counts, favOnly, sportReq, onSport, onFavOnly)
-        Row(Modifier.fillMaxWidth().padding(start = DS.PageX), verticalAlignment = Alignment.CenterVertically) {
-            DateStepper(day, -7..14) { day = it; HubMemory.day = it }
-        }
+        DateSelector(day, SportFilterLogic.SCHEDULE_RANGE, SportFilterLogic.scheduleChips(day)) { day = it; HubMemory.day = it }
+        // Heading with the full date and the number of games
+        val daySec = System.currentTimeMillis() / 1000 + day * 86_400L
+        val rel = when (SportFilterLogic.dayChipKind(day)) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" }
+        Text(raw = true, text = rel + fullDayLabel(daySec) + (if (games != null) " · " + shown.size else ""), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold,
+            maxLines = 1, modifier = Modifier.padding(horizontal = DS.PageX, vertical = dpx(4)))
         LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
             when {
                 games == null -> item(key = "load") { HubLoading("Lade Spiele …") }
@@ -531,7 +526,7 @@ private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq:
                 shown.isEmpty() -> item(key = "empty") {
                     HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "An diesem Tag ist in deinen Ligen nichts angesetzt. Tennis, Formel 1, UFC, Golf und Cricket zeigt ESPN nur für die laufenden Turniere und Wochenenden.")
                 }
-                else -> groupedGames(shown, hub, true)
+                else -> items(shown, key = { "g" + it.key }) { g -> ScheduleRow(g, hub.chans(g).size) { hub.select(g) } }
             }
         }
     }
