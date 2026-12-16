@@ -45,6 +45,7 @@ object AutoTest {
         val app = c.applicationContext
         File(app.filesDir, "autotest-$phase.done").delete()
         liveDump(app, phase)
+        answerQuestions(app)
         scope.launch {
             try {
                 when (phase) {
@@ -76,7 +77,7 @@ object AutoTest {
                 val rt = Runtime.getRuntime()
                 val head = "Phase $phase live state at ${fmt.format(java.util.Date())}: loading=${PlaylistStore.loading} " +
                     "step=\"${PlaylistStore.phase}\" read=${PlaylistStore.bytesRead / 1_000_000} MB of ${PlaylistStore.totalBytes / 1_000_000} MB, " +
-                    "titles shown=${PlaylistStore.channels.size}, guide=${Xmltv.channelCount}, " +
+                    "titles shown=${PlaylistStore.channels.size}, guide=${Xmltv.channelCount} (busy=${Xmltv.busy}, \"${Xmltv.status}\"), " +
                     "heap ${(rt.totalMemory() - rt.freeMemory()) / 1_000_000} of ${rt.maxMemory() / 1_000_000} MB"
                 val body = Diag.history.filter { it.first >= from }.joinToString("\n") { fmt.format(java.util.Date(it.first)) + "  " + it.second }
                 withContext(Dispatchers.IO) { runCatching { File(c.filesDir, "autotest-live.txt").writeText(head + "\n\n" + body + "\n") } }
@@ -85,6 +86,23 @@ object AutoTest {
     }
 
     private const val LIVE_DUMP_MS = 60_000L
+
+    /**
+     * A playlist added with "Choose content" on asks which categories (and maybe languages) to load and waits for a person.
+     * The 16 Dec weak1 run hung 90 min at "adding the playlist", most likely on this question. The test answers it like
+     * "Load all" after [ANSWER_AFTER_MS], and notes it in the progress file.
+     */
+    private fun answerQuestions(c: Context) {
+        scope.launch {
+            while (running) {
+                delay(ANSWER_AFTER_MS)
+                PlaylistStore.contentAsk?.let { it.choose(emptySet()); progress(c, "content question answered: load all") }
+                PlaylistStore.langAsk?.let { it.chooseAll(); progress(c, "language question answered: load all") }
+            }
+        }
+    }
+
+    private const val ANSWER_AFTER_MS = 2_000L
 
     private fun progress(c: Context, msg: String) {
         Log.i(TAG, msg)

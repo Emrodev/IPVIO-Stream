@@ -92,6 +92,28 @@ if ($state -ne "device") {
   Start-Sleep 10
 }
 Log "device ready"
+# The 16 Dec quick run had dalvik.vm.heapsize 576m although config.ini said vm.heapSize=256 (newer system images ignore it).
+# Set it for this boot only (adb root, works on images without Google Play), then restart the Android framework.
+if (-not $KeepAvdConfig) {
+  $hs = ((& adb shell getprop dalvik.vm.heapsize 2>$null) -join "").Trim()
+  if ($hs -ne "${HeapMb}m") {
+    Log "app heap is $hs, wanted ${HeapMb}m: setting it for this boot (adb root)"
+    & adb root 2>$null | Out-Null
+    Start-Sleep 3
+    & adb wait-for-device | Out-Null
+    & adb shell setprop dalvik.vm.heapsize "${HeapMb}m" 2>$null | Out-Null
+    if ((((& adb shell getprop dalvik.vm.heapsize 2>$null) -join "").Trim()) -eq "${HeapMb}m") {
+      & adb shell stop 2>$null | Out-Null
+      Start-Sleep 2
+      & adb shell start 2>$null | Out-Null
+      $t0 = Get-Date
+      Start-Sleep 10
+      while (((& adb shell getprop sys.boot_completed 2>$null) -join "").Trim() -ne "1" -and ((Get-Date) - $t0).TotalMinutes -lt 5) { Start-Sleep 5 }
+      Start-Sleep 10
+      Log "app heap now $(((& adb shell getprop dalvik.vm.heapsize 2>$null) -join '').Trim())"
+    } else { Log "could not set the app heap (no adb root on this image?): the app still counts as weak by its RAM" }
+  }
+}
 $info = @()
 $info += "avd: $Avd"
 $info += "sdk level: " + ((& adb shell getprop ro.build.version.sdk) -join "").Trim()
@@ -255,6 +277,7 @@ if (-not $Quick) { Check "T-303 an unchanged reload is skipped" ($all -match "li
 Check "T-299/T-307a 'Device memory' line" ($all -match "Device memory") ""
 Check "T-307a 'Memory after Home' line" ($all -match "Memory after Home") "(appears a few seconds after Home; may be missing in a headless autotest)"
 $heapLine = [regex]::Match($all, "Heap: (\d+) MB max").Groups[1].Value
+Check "app took the weak-device path" ($all -match "weak device") "(by RAM, heap or the low-RAM flag)"
 Check "weak profile in effect (app heap at most $HeapMb MB + 10 %)" ($heapLine -and [int]$heapLine -le [int]($HeapMb * 1.1)) "app heap $heapLine MB"
 Check "T-312 no profiler lines in the autotest log" (-not ($t1 -match "Profile parse|Profile database")) ""
 $frameLines = ([regex]::Matches($t1, "(?m)Frames: n=")).Count

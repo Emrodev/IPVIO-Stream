@@ -34,3 +34,30 @@ Source: `autotest-1.txt` (phase 1: add, reload, cancel) and `autotest-2.txt` (ph
 | T-313 | Start on weak devices: no background database reads before the stored list and Home are shown; live channels read lean | finding 7 |
 
 Recommended order: T-311 and T-312 first (cheap; make the next measurement readable), then T-310, T-308, T-309, T-313. Before T-308: send `SUMMARY.txt` and `run.log` of this run (AVD RAM, heap limit, commit).
+
+## Quick run (phases a and b), 16 Dec, after chain 2
+
+Emulator Weak1G, SDK 36, 967 MB RAM, but `dalvik.vm.heapsize` 576m (the AVD's `vm.heapSize=256` was ignored), so the app heap was
+603 MB. The app still took the weak-device path (tier 0 by RAM: small window, only the shown languages written).
+
+| Step | Before (first run) | Quick run |
+|---|---|---|
+| Add playlist, whole | 1503 s | 836 s, of which about 389 s waited for the content question (answered by hand) |
+| Download (API, 297,008 entries, 78 MB) | | 29 s |
+| Parse | | 245 s; GC 109 s, blocking GC 39 s; allocated 1,399 MB (before 3,987 MB); heap peak 81 MB |
+| Database insert (295,616 titles, 50,953 episodes) | | 163 s |
+| Guide after add | | 2,791 channels in 18 s |
+| Restart: list shown | 166 s | 74 s (Home rows at 23 s) |
+| Restart: guide | | 0 channels after 8 min (FAIL); no guide line in the log |
+
+Findings:
+
+1. **The content question waits for a person.** A playlist added with "Choose content" on asks for categories before parsing;
+   the autotest did not answer it. This most likely explains the earlier 90-minute hang at step 1/6 (no crash, no ANR, low
+   memory). The autotest now answers it with "Load all".
+2. **Endless redraw on the restart screen:** `Frames:` lines show about 12 frames per second for 8 minutes, every frame over
+   50 ms, while the database category count runs (345 s for movies, 500-row reads of 2 to 4 s each). Open.
+3. **Guide missing after the restart:** unknown cause. The force-stop came 22 s after the guide was loaded, so the stored copy
+   may not have been written; then the network load should have run. The live file now shows the guide state.
+4. **Stored list read 5.3 s but shown after 61 s.** Open; probably the busy main thread (finding 2).
+5. **Database insert 163 s** is now the largest part of the add after the parse. Candidate: multi-row inserts (VesperTV).
