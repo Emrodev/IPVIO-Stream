@@ -1,10 +1,16 @@
+## UPDATE 2026-12-16 (3) - T-307 plan: memory and time at the start and on Home (branch claude/pensive-feynman-4k6z11)
+
+- Plan only, no code change: `docs/tasks/T-307-home-start-memory.md`. Finding: T-292 to T-297 lower GPU time per frame, not memory (the bake cache adds about 15 MB); memory after opening was never measured. Holders found in the code: stored window (every title up to 60,000), TMDB slim index read whole at every start, full-size images and kept Home in "Automatic" on 1 GB devices, live preview, start threads at the same time.
+- Next: T-307a (Diagnostics line "Memory after Home", no approval needed), then the approved subtasks.
+- Next free: T-308, B-308, TESTING T135.
+
 ## UPDATE 2026-12-16 (2) - T-298 weak devices: playlist import analysis, T-299 diagnostics (branch claude/pensive-feynman-4k6z11)
 
 - Analysis IPVIO vs VesperTV, why a large list does not load on weak devices: `docs/tasks/T-298-weak-device-playlist-import.md`. Main finding: Xtream logins load through `get.php` with every episode (test list 1.83 M entries, 78 % episodes); VesperTV uses the API with episodes on opening. Also: up to three parses after a memory stop, automatic resume repeats a load the system ended, window sized by the heap, every refresh rewrites the database.
 - Done in code, **not device tested**: T-299 Diagnostics lines (device memory, last process ends on Android 11+, unfinished load, memory at a memory stop). New `ExitInfoLogic.kt`, `ExitInfo.kt`; one call in `MainActivity.kt`, two lines in `PlaylistStore.loadInner`. Register B-307, TESTING T134. `ExitInfoLogicTest` 8/8 (kotlinc + JUnit, not Gradle).
 - Waiting for approval: T-300 (Xtream through the API first), T-301 (one parse per load), T-302 (lean window), T-303 (skip unchanged refresh), T-304 (multi-row insert, measure first), T-305 (no reload loop after a low-memory end), T-306 (later, categories in the background).
 - Next step: the maintainer adds the large playlist on the weak device with this build and sends the Diagnostics report; then T-300.
-- Next free: T-307, B-308, TESTING T135.
+- Next free: T-307, B-308, TESTING T135 (T-307 then used for the Home memory plan).
 
 ## UPDATE 2026-12-16 - Device trace comparison recorded (no code change; branch claude/vesper-refactor)
 
