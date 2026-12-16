@@ -14,7 +14,7 @@ Hand-over: each session does one row and then **asks the orchestrator session to
 | 6 | T-313 | Start on weak devices: screens first, background database reads later | done (background jobs wait for Home on weak devices; database check not made parallel, see `T-313-weak-start-background-reads.md`) | `5ae4ddc`, CI run 49802952728 green |
 | 7 | PR #376 | Port: large TV guides prepared on the guide worker | done (filed as T-315; `job?.cancel()` move left out, see `T-315-port-pr-376.md`) | `80fef86`, CI run 49804228983 green |
 | 8 | PR #374 | Port: secondary playlists follow their own refresh plan (#217) | done (filed as T-316; worker error check left out, see `T-316-port-pr-374.md`) | `08750e1`, CI run 49805681722 green |
-| 9 | PR #378 | Port: one crash handler per process | open | |
+| 9 | PR #378 | Port: one crash handler per process | done (filed as T-317; flag moved into `InstallOnce` for a JVM test, see `T-317-port-pr-378.md`) | `8d3a560`, CI run 49806925156 green |
 
 ## Plans
 

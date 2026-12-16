@@ -1,3 +1,12 @@
+## UPDATE 2026-12-16 (26) - T-317 port of PR #378: one crash handler per process (chain 2 row 9, last row; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `8d3a560`, CI `build.yml` run 49806925156 green. `CrashLog.install` runs its installer once per process (`InstallOnce`, synchronized, flag set after success); the handler body, the original-handler delegation and the `ipvio_crash` record are unchanged. PR docs left out (ID clash). The pull request itself is untouched. Chain 2 is finished.
+- Files: `CrashHandlerLogic.kt` (new), `Mem.kt`, `CrashHandlerLogicTest.kt` (new); task file `docs/tasks/T-317-port-pr-378.md`. Register B-327, TESTING T154, CHANGELOG line.
+- Checks that ran: `CrashHandlerLogicTest` 3/3 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 950 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline; CI debug build and unit tests green. Not run: device.
+- Note: the local clone had an unrelated old history; it was reset to the remote branch (old one kept as local branch `backup-local-old`, not pushed).
+- Device steps: B-327 (recreate the main screen several times, one controlled crash in a test build gives one record and the usual system behaviour).
+- Next free: T-318, B-328, TESTING T155.
+
 ## UPDATE 2026-12-16 (25) - T-316 port of PR #374: additional playlists follow their own refresh plan (chain 2 row 8; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `08750e1`, CI `build.yml` run 49805681722 green. Each additional playlist is judged by its own plan (or the general plan when shown next to the main list) at the start and in the background job; "Manual only" is never downloaded automatically; both automatic `loadExtras(network = true)` calls are now `!startup && !scheduled`; explicit Reload, adding and missing-copy recovery still download. Per-playlist time `t_<key>` written for every downloaded additional list (new value, existing key pattern). Side effect: the background job no longer starts an "At every start" main plan. Left out: worker `refreshError` check, PR docs (ID clash). The pull request itself is untouched.
