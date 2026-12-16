@@ -2727,3 +2727,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `SlimIndexLogic.parse(line, t + 1, interner)` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Test steps (**not device tested**): 1. Use a build with a stored cover index from the previous version: start the app, Home shows covers and ratings as before, Movies sorted by genre and "Show all" by rating work. 2. Settings, Diagnostics: "stored covers read" with the same entry count as before and a shorter time. 3. Open a title that was not matched earlier: it is not asked at TMDB again (the "not found" marks were read). 4. Restart: the index written by this build loads again.
 - Status: **not device tested**.
+
+### B-315 Small images and no kept Home in "Automatic" on 1 GB devices (T-307c)
+
+- Expected: with "Device performance" on "Automatic" and a detected memory tier 0 (about 1 GB), card posters and landscape images load in the smaller size (w185 / w300) and the home screen is not kept composed under a detail page. Tier 1 and 2 in "Automatic", "Strong device" (also on tier 0) and "Weak device" behave as before.
+- Marker: `smallImages = low, searchOnDemand = false,` in `app/src/main/java/com/ipvio/stream/DevicePerfLogic.kt`
+- Marker: `keepHome = !low,` in `app/src/main/java/com/ipvio/stream/DevicePerfLogic.kt`
+- Test steps (**not device tested**): 1. On a 1 GB device in "Automatic": Home, Movies and Series cards show; Diagnostics "Memory after Home" shows a lower image cache use than before. 2. Open a title, go back: Home is built again and shows its rows. 3. Switch to "Strong device": cards are sharp again and Home stays kept. 4. On a device with more memory in "Automatic" nothing changes.
+- Status: **not device tested**.

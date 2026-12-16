@@ -5,7 +5,8 @@ package com.ipvio.stream
  * the app detects ([Mem.tier]: 0 = low, 1 = medium, 2 = high). Pure logic, no Android imports, covered by JVM tests.
  *
  * - Automatic (default): as before, except that on devices with little memory (tier 0, most Fire TV sticks) the work nobody
- *   sees starts later (genre detection, search index). The look does not change.
+ *   sees starts later (genre detection, search index), cards use the smaller images and the home screen is not kept under a
+ *   detail page (T-307c). Strong device chosen by hand is unchanged.
  * - Weak device: no animations, no background picture behind the home rows, no running slideshow bar, no poster preview,
  *   no focus shadow, smaller card images, a small image cache, search index only when the search opens, the home screen is
  *   not kept under a detail page, genre detection later.
@@ -58,9 +59,9 @@ object DevicePerfLogic {
             else -> {
                 val low = tier == 0
                 Profile(
-                    reduceVisuals = false, smallImages = false, searchOnDemand = false,
+                    reduceVisuals = false, smallImages = low, searchOnDemand = false,
                     searchDelayMs = if (low) SEARCH_DELAY_LIGHT_MS else StartupLogic.SEARCH_INDEX_DELAY_MS,
-                    keepHome = true, genreDelayMs = if (low) GENRE_DELAY_LIGHT_MS else GENRE_DELAY_MS,
+                    keepHome = !low, genreDelayMs = if (low) GENRE_DELAY_LIGHT_MS else GENRE_DELAY_MS,
                     imageTier = tier, decoders = if (tier >= 2) 4 else 2
                 )
             }

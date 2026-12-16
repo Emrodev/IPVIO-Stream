@@ -23,12 +23,12 @@ class DevicePerfLogicTest {
     }
 
     @Test
-    fun automaticOnLowMemoryOnlyMovesInvisibleWorkLater() {
+    fun automaticOnLowMemoryUsesSmallImagesAndDoesNotKeepHome() {
         val p = DevicePerfLogic.profile(DevicePerfLogic.AUTO, 0)
-        // Nothing visible changes
+        // T-307c: smaller card images and no kept home, the look is otherwise unchanged
         assertFalse(p.reduceVisuals)
-        assertFalse(p.smallImages)
-        assertTrue(p.keepHome)
+        assertTrue(p.smallImages)
+        assertFalse(p.keepHome)
         assertFalse(p.searchOnDemand)
         // Background work starts later
         assertEquals(DevicePerfLogic.SEARCH_DELAY_LIGHT_MS, p.searchDelayMs)

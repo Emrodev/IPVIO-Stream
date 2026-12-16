@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Performance (T-307c, B-315): on devices with about 1 GB of memory, "Device performance" set to "Automatic" now uses the smaller card images and does not keep Home under a detail page, as "Weak device" does; cards are slightly less sharp and Home is built again after a detail page. Other devices and "Strong device" are unchanged. Needs a device test.
+
 - Start (T-307b, B-314): the stored cover index is read with a lighter reader and shares equal texts between titles, so the start needs less memory and time on weak devices with large libraries. The stored file and its format are unchanged; covers, ratings and genres look as before. Needs a device test.
 
 - Diagnostics (T-307a, B-313): a new line "Memory after Home" shows, 3 seconds after the first Home rows, how much memory the app uses (heap, native, PSS) and what holds it (playlist window, cover index, image cache, baked billboard pictures, live preview). Numbers only; nothing on screen or in storage changes. Needs a device test.
