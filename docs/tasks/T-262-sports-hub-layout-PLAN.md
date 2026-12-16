@@ -1,6 +1,6 @@
 # T-262: Sports Hub new layout (PLAN, layout approved, implementation not started)
 
-- **Status:** layout approved by the maintainer on 16 Dec 2026 from a clickable draft (design canvas "Sports Hub layout draft" on claude.ai, owned by the maintainer; ask the maintainer for a share link). Implementation not started. Open decisions D1 to D5 below must be answered before the steps that depend on them.
+- **Status:** layout approved by the maintainer on 16 Dec 2026 from a clickable draft; a static English copy with screenshots is in `docs/design/sports-hub/` (start with its README). Implementation not started. Open decisions D1 to D5 below must be answered before the steps that depend on them.
 - **For:** a contributor who implements the steps one pull request at a time, into `dev` (CLAUDE.md section 16).
 - **Depends on:** nothing. Step 7 (Archive) needs its own analysis first.
 - **Protected areas touched:** SharedPreferences `ipvio_sportset` (stored tab indices, step 1), UI strings (new keys only, steps 1 to 7). Player and IPTV core: not touched, except the catch-up start in step 7 (separate approval).
