@@ -26,7 +26,9 @@ param(
   # idle check; no database steps, no reloads
   [switch]$Quick,
   # responsiveness: arrow keys pressed on Home right after the restart and again once everything is loaded; 0 = no key test
-  [int]$KeySeconds = 60
+  [int]$KeySeconds = 60,
+  # restarts measured one after the other (the second start reads the smaller stored window the first one wrote)
+  [int]$Restarts = 2
 )
 $ErrorActionPreference = "Continue"
 $Pkg = "com.ipvio.stream.test"
@@ -40,6 +42,24 @@ function Log($m) { $l = (Get-Date -Format "HH:mm:ss") + "  " + $m; Write-Host $l
 function Die($m) { Log "ERROR: $m"; Add-Content $summary "ERROR: $m"; exit 2 }
 # not named Adb: PowerShell names are case-insensitive, so `& adb` inside a function Adb would call the function itself (endless recursion)
 function AdbRun { & adb.exe @args 2>&1 }
+# adb with a time limit: a call that does not return (Fire TV, 16 Dec: "am start -W" never came back) is ended and gives ""
+function AdbT([int]$sec, [string[]]$a) {
+  $tmp = [System.IO.Path]::GetTempFileName()
+  $p = Start-Process -FilePath "adb" -ArgumentList $a -RedirectStandardOutput $tmp -NoNewWindow -PassThru
+  if (-not $p.WaitForExit($sec * 1000)) {
+    try { $p.Kill() } catch { }
+    Log "  adb $($a -join ' ') did not return in $sec s: skipped"
+  }
+  $o = Get-Content $tmp -Raw -ErrorAction SilentlyContinue
+  Remove-Item $tmp -ErrorAction SilentlyContinue
+  if ($o) { $o } else { "" }
+}
+# The screen must be on: with the TV off or the screensaver on, Home is never drawn (no start time, no frames)
+function Wake {
+  AdbT 10 @("shell", "input", "keyevent", "224") | Out-Null
+  $w = [regex]::Match((AdbT 15 @("shell", "dumpsys", "power")), "mWakefulness=(\w+)").Groups[1].Value
+  if ($w -and $w -ne "Awake") { Log "  screen state: $w (TV off or screensaver? start time and key test need the picture)" }
+}
 function AppCat($f) { (& adb exec-out "run-as $Pkg cat files/$f" 2>$null) -join "`n" }
 
 if (-not (Get-Command adb -ErrorAction SilentlyContinue)) { Die "adb not found (SDK platform-tools)" }
@@ -183,15 +203,16 @@ $keyResults = New-Object System.Collections.ArrayList
 function KeyBurst($name) {
   if ($KeySeconds -le 0) { return }
   $pattern = @(20, 22, 22, 22, 22, 21, 21, 21, 21, 20, 22, 22, 22, 21, 21, 21, 19, 19)   # 20 down, 22 right, 21 left, 19 up
-  AdbRun shell dumpsys gfxinfo $Pkg reset | Out-Null
+  Wake
+  AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "reset") | Out-Null
   Log "key test '$name': arrow keys for $KeySeconds s"
   $t0 = Get-Date; $n = 0
   while (((Get-Date) - $t0).TotalSeconds -lt $KeySeconds) {
-    AdbRun shell input keyevent $pattern[$n % $pattern.Count] | Out-Null
+    AdbT 10 @("shell", "input", "keyevent", "$($pattern[$n % $pattern.Count])") | Out-Null
     $n++
     Start-Sleep -Milliseconds 400
   }
-  $g = (& adb shell dumpsys gfxinfo $Pkg 2>$null) -join "`n"
+  $g = AdbT 30 @("shell", "dumpsys", "gfxinfo", $Pkg)
   $g | Out-File (Join-Path $out "gfxinfo-keys-$name.txt") -Encoding utf8
   function Num($re) { $m = [regex]::Match($g, $re); if ($m.Success) { $m.Groups[1].Value } else { "?" } }
   $r = [pscustomobject]@{
@@ -257,38 +278,50 @@ Start-Sleep 5
 $r1 = WaitPhase $pA $Phase1Minutes
 Log "phase ${pA}: $r1"
 
-Log "restart, phase $pB"
-AdbRun shell am force-stop $Pkg | Out-Null
-Start-Sleep 3
-$lastPid = ""
-# -W waits until the first frame and prints the cold start time (TotalTime)
-$st = (& adb shell am start -W -n "$Pkg/$Act" --es autotest $pB 2>$null) -join "`n"
-$coldMs = [regex]::Match($st, "TotalTime:\s*(\d+)").Groups[1].Value
-Log "cold start to the first frame: $coldMs ms (am start -W)"
-Start-Sleep 2
-KeyBurst "early"   # right after the start: Home still loads the list, the guide and the counts
-$r2 = WaitPhase $pB 20
-Log "phase ${pB}: $r2"
+$coldList = New-Object System.Collections.ArrayList
+$r2 = "PASS"
+for ($ri = 1; $ri -le [Math]::Max(1, $Restarts); $ri++) {
+  Log "restart $ri of $Restarts, phase $pB"
+  AdbT 30 @("shell", "am", "force-stop", $Pkg) | Out-Null
+  Start-Sleep 3
+  $lastPid = ""
+  Wake
+  # -W waits until the first frame and prints the cold start time (TotalTime); limited to 90 s
+  $st = AdbT 90 @("shell", "am", "start", "-W", "-n", "$Pkg/$Act", "--es", "autotest", $pB)
+  $cm = [regex]::Match($st, "TotalTime:\s*(\d+)").Groups[1].Value
+  if (-not $cm) { $cm = "?"; AdbRun shell am start -n "$Pkg/$Act" --es autotest $pB | Out-Null }
+  [void]$coldList.Add($cm)
+  Log "cold start to the first frame: $cm ms (am start -W)"
+  Start-Sleep 2
+  KeyBurst "early-$ri"   # right after the start: Home still loads the list, the guide and the counts
+  $rb = WaitPhase $pB 20
+  Log "phase ${pB} (restart $ri): $rb"
+  (AppCat "autotest-$pB.txt") | Out-File (Join-Path $out "autotest-$pB-restart$ri.txt") -Encoding utf8
+  if ($rb -ne "PASS") { $r2 = $rb }
+  if ($rb -match "TIMEOUT") { break }
+}
+$coldMs = $coldList -join " / "
 
 # 4a. what the app does after the restart phase: screen, CPU per thread (a playing video shows codec threads), the stored guide
 $sd = Join-Path $out "after-phase-$pB"
 New-Item -ItemType Directory -Force $sd | Out-Null
-AdbRun shell screencap -p /sdcard/ipvio-after.png | Out-Null
-AdbRun pull /sdcard/ipvio-after.png (Join-Path $sd "screen.png") | Out-Null
+AdbT 30 @("shell", "screencap", "-p", "/sdcard/ipvio-after.png") | Out-Null
+AdbT 60 @("pull", "/sdcard/ipvio-after.png", (Join-Path $sd "screen.png")) | Out-Null
 $ap = ((& adb shell pidof $Pkg 2>$null) -join "").Trim()
-if ($ap) { & adb shell top -H -b -n 1 -p $ap 2>$null | Select-Object -First 45 | Out-File (Join-Path $sd "threads.txt") -Encoding utf8 }
-& adb shell top -b -n 1 2>$null | Select-Object -First 25 | Out-File (Join-Path $sd "top.txt") -Encoding utf8
+if ($ap) { (AdbT 30 @("shell", "top", "-H", "-b", "-n", "1", "-p", $ap)) -split "`n" | Select-Object -First 45 | Out-File (Join-Path $sd "threads.txt") -Encoding utf8 }
+(AdbT 30 @("shell", "top", "-b", "-n", "1")) -split "`n" | Select-Object -First 25 | Out-File (Join-Path $sd "top.txt") -Encoding utf8
 & adb exec-out "run-as $Pkg ls -l cache" 2>$null | Out-File (Join-Path $sd "cache-files.txt") -Encoding utf8
 
-KeyBurst "settled"   # everything loaded
+KeyBurst "settled"   # everything loaded (after the last restart)
 
 # 4b. idle check (T-310): the app stays on Home with nothing pressed; count the frames it draws
 $idleFrames = -1
 if ($r2 -notmatch "TIMEOUT") {
   Log "idle check: $IdleSeconds s on Home without input"
-  AdbRun shell dumpsys gfxinfo $Pkg reset | Out-Null
+  Wake
+  AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "reset") | Out-Null
   Start-Sleep $IdleSeconds
-  $g = (& adb shell dumpsys gfxinfo $Pkg 2>$null) -join "`n"
+  $g = AdbT 30 @("shell", "dumpsys", "gfxinfo", $Pkg)
   $g | Out-File (Join-Path $out "gfxinfo-idle.txt") -Encoding utf8
   $fr = [regex]::Match($g, "Total frames rendered:\s+(\d+)").Groups[1].Value
   if ($fr) { $idleFrames = [int]$fr }

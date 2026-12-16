@@ -10,6 +10,7 @@ rem   weak1-autotest.cmd
 rem   weak1-autotest.cmd -Quick      (only add the playlist, TV guide, restart, idle check)
 rem   weak1-autotest.cmd -NoEmulatorStart -KeepAvdConfig   (a real device connected with adb, e.g. a Fire TV stick)
 rem   weak1-autotest.cmd -KeySeconds 0                    (no arrow-key test)
+rem   weak1-autotest.cmd -Restarts 1                      (one restart instead of two)
 rem   weak1-autotest.cmd -HeapMb 192
 rem   weak1-autotest.cmd -KeepAvdConfig
 rem   weak1-autotest.cmd -Apk C:\path\app-debug.apk -NoEmulatorStart

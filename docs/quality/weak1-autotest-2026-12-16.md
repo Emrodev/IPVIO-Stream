@@ -109,3 +109,18 @@ Phase b PASS (3 of 3). Restart on weak1 (967 MB RAM, app heap 603 MB):
 The endless redraw of the slideshow bar was the main cause of the slow restart: once it stopped, the background work finished in
 under a minute. Still open: about 10 s from the process start to the first stored covers (before anything is shown), and some
 frames per minute remain on Home (slide changes, bar steps). The heap was still 603 MB (no `adb root` on this image).
+
+## Fire TV stick, quick run, 16 Dec
+
+Device: 1,669 MB RAM, app heap 402 MB, so not a weak device: the app holds the whole list (295,830 titles) in memory.
+
+- Phase a PASS: 373 s. Content question answered after 5 s; download 100 s (slower line than the PC); parse 92 s (GC 87 s of
+  186 s wall); database 146 s, of which insert 93 s, ranks 37 s, indexes 14 s (the emulator on the PC needed 4 s for the ranks:
+  the stick's CPU is much slower). Guide from the network 98 s, 2,791 channels.
+- Phase b PASS: list after 19 s (app start to first titles 26.8 s), stored list of 295,830 items read in 9.5 s, guide stored copy
+  read in 3.2 s, category counts 8.3 s. Afterwards the start window was rewritten to 61,632 titles (T-288), so the next start
+  reads less: not measured.
+- No "home rows shown" line and "Category counts: started without Home" in both phases: Home was most likely not drawn. The
+  script hung on `am start -W` at the start of phase b (it waits for the first frame); together this points to the screen being
+  off or the screensaver on. The script now wakes the device, limits every risky adb call in time, and measures two restarts.
+- Cold start time and arrow-key responsiveness: not measured (the script stopped before).
