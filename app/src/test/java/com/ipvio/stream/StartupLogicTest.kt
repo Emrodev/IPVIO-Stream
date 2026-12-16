@@ -106,23 +106,4 @@ class StartupLogicTest {
     @Test fun otherDevicesStartTheIndexAtOnce() {
         assertFalse(StartupLogic.indexKeepsWaiting(weak = false, listRead = false, waitedMs = 0))
     }
-    @Test fun updaterWaitsOnlyOnAWeakDevice() {
-        assertEquals(StartupLogic.WEAK_UPDATER_DELAY_MS, StartupLogic.updaterDelayMs(true))
-        assertEquals(0L, StartupLogic.updaterDelayMs(false))
-        assertTrue(StartupLogic.WEAK_UPDATER_DELAY_MS < StartupLogic.UPDATE_CHECK_DELAY_MS)
-    }
-
-    @Test fun weakDeviceWaitsForHomeRows() {
-        assertTrue(StartupLogic.homeKeepsWaiting(weak = true, homeShown = false, waitedMs = 0L))
-        assertTrue(StartupLogic.homeKeepsWaiting(weak = true, homeShown = false, waitedMs = StartupLogic.WEAK_HOME_WAIT_MAX_MS - 1))
-    }
-    @Test fun weakDeviceStopsWaitingWhenHomeIsShown() {
-        assertFalse(StartupLogic.homeKeepsWaiting(weak = true, homeShown = true, waitedMs = 0L))
-    }
-    @Test fun weakDeviceNeverWaitsLongerThanTheCap() {
-        assertFalse(StartupLogic.homeKeepsWaiting(weak = true, homeShown = false, waitedMs = StartupLogic.WEAK_HOME_WAIT_MAX_MS))
-    }
-    @Test fun otherDevicesDoNotWaitForHome() {
-        assertFalse(StartupLogic.homeKeepsWaiting(weak = false, homeShown = false, waitedMs = 0L))
-    }
 }

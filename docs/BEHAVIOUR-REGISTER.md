@@ -2746,9 +2746,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-317 Start jobs one after the other on weak devices (T-307f)
 
-- Expected: on a weak device (memory tier 0 or a heap of at most 256 MB) the TMDB cover index is read after the stored list (at most 6 s later), and the update check, Drive backup timer and expiry check start 8 s after the first frame. Every other device: both start at once, as before. Covers, ratings and the update check work as before, only a moment later.
+- Expected: on a weak device (memory tier 0 or a heap of at most 256 MB) the TMDB cover index is read after the stored list (at most 6 s later). Every other device: it starts at once, as before. Since T-318c the update check, Drive backup timer and expiry check (WorkManager setup) are a job of the start queue on every device (B-330), no longer a fixed 8 s on weak devices. Covers, ratings and the update check work as before, only a moment later.
 - Marker: `fun indexKeepsWaiting(` in `app/src/main/java/com/ipvio/stream/StartupLogic.kt`
-- Marker: `StartupLogic.updaterDelayMs(weakStart)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `StartQueue.run(StartQueueLogic.RANK_UPDATER)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**): 1. Weak device, cold start: the first Home rows appear; covers and ratings follow a moment later (Diagnostics "stored covers ready" later than on a normal device, U1 not later). 2. Wait 10 s: the update check and the backup still run (Settings shows the usual state). 3. Open the profile picker at the start: covers still load. 4. Normal device: start looks as before.
 - Status: **not device tested**.
 
@@ -2814,11 +2814,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Status: **not device tested**.
 
 ### B-324 Weak device: background jobs wait for the first Home rows (T-313)
-- Expected: on a weak device (memory tier 0 or heap up to 256 MB) the language versions of titles, the movie source index, the genre detection and the database migration and shrink of the stored list start only after Home showed its first rows (at most 10 minutes later). Everything they feed (detail page languages, Play sources, genres) still appears, a little later. Private categories are NOT delayed (they hide private titles on Home). Normal and strong devices start the jobs as before.
-- Marker: `fun homeKeepsWaiting(weak: Boolean, homeShown: Boolean, waitedMs: Long)` in `app/src/main/java/com/ipvio/stream/StartupLogic.kt`
-- Marker: `suspend fun awaitHomeOnWeak()` in `app/src/main/java/com/ipvio/stream/Calm.kt`
+- Expected: the language versions of titles, the movie source index, the genre detection and the database migration and shrink of the stored list start only after Home showed its first rows. T-318c: this is the rule of the start queue (B-330) and holds on **every** device now (before: weak devices only). Waiting for the first rows is limited to 10 minutes on a weak device (memory tier 0 or heap up to 256 MB) and 3 minutes on others. Everything they feed (detail page languages, Play sources, genres) still appears, a little later. Private categories are NOT delayed (they hide private titles on Home).
+- Marker: `fun homeKeepsWaiting(homeShown: Boolean, waitedMs: Long, weak: Boolean)` in `app/src/main/java/com/ipvio/stream/StartQueueLogic.kt`
 - Marker: `StartGate.homeShown = true` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Marker: `awaitHomeOnWeak(); withContext(BgWork.io) { runCatching { LangVersions.build(all) } }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `StartQueue.run(StartQueueLogic.RANK_LANG)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**): 1. Weak device, restart with a stored large list: the Diagnostics lines "Start: stored list ... read in" and the S1 and U1 times are not longer than before (a gain is expected, not measured). 2. After Home is shown, open a series detail page a minute later: other language versions are listed. 3. Play a movie that exists on several sources: sources are offered. 4. Normal device: start unchanged.
 - Status: **not device tested**.
 
@@ -2858,3 +2857,19 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `create("bench")` in `app/build.gradle.kts`
 - Test steps (**not device tested**): 1. In the app for users nothing changes (no new setting, no new line besides the Diagnostics entry). 2. Install the `ipvio-stream-bench` APK of a CI run next to the normal app: it starts, shows "IPVIO Stream", Settings > Diagnostics shows `Start: onCreate ... first frame ... after process start` once per start. 3. `tools\device-test\weak1-autotest.cmd -StartOnly -Bench -Run <id> -NoEmulatorStart -KeepAvdConfig` (Fire TV stick) writes `SUMMARY.txt` with the cold start (not compiled / compiled), the frame split (main thread, render thread, GPU), frames of 200 ms or more and `threads-*.txt` at 5, 15, 30 s. The playlist must have been added with the debug APK of the same CI run before.
 - Status: **not device tested**. `TestBuildLogicTest` 6/6 and `BillboardPerfLogicTest` 7/7 run with kotlinc 2.0.21 and JUnit; Gradle, `MainActivity.kt`, `AutoTest.kt` and the PowerShell script not run here (CI compiles the app).
+
+### B-330 One start queue for every device (T-318c)
+
+- Expected: background work nobody waits for runs one job at a time, in this order: movie source index, search index, genre detection, language versions, database migration and shrink of the stored list, update check / Drive backup timer / expiry (WorkManager setup), sports alerts, Trakt sync and MDBList lists, update check on GitHub, refresh of the other playlists. Each job waits until Home showed its first rows (U1), then for its turn, then for a calm moment (3 s without a key, at most 60 s, then it runs anyway). A job that hangs frees its place after its hold time (45 s, 2 minutes for migration and shrink; 5 s for jobs that only start their own work); it is not stopped. This holds on every device, not only on weak ones. Not in the queue: the start-up load of the list, the stored guide copy (starts right after the list is shown), private categories (privacy), the cover index, category counts and top lists of Home. Everything the jobs feed appears, a few seconds later on strong devices.
+- Marker: `fun nextId(waiting: List<Waiting>): Long` in `app/src/main/java/com/ipvio/stream/StartQueueLogic.kt`
+- Marker: `fun slotFree(holderId: Long` in `app/src/main/java/com/ipvio/stream/StartQueueLogic.kt`
+- Marker: `suspend fun enter(rank: Int` in `app/src/main/java/com/ipvio/stream/StartQueue.kt`
+- Marker: `StartQueue.run(StartQueueLogic.RANK_SOURCES)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `StartQueue.run(StartQueueLogic.RANK_SEARCH)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `StartQueue.runSettled(StartQueueLogic.RANK_GENRE)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `StartQueue.run(StartQueueLogic.RANK_UPDATE_CHECK)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `StartQueue.run(StartQueueLogic.RANK_OTHERS)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `StartQueue.enter(StartQueueLogic.RANK_MIGRATE` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `StartQueue.enter(StartQueueLogic.RANK_SHRINK` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**): 1. Normal device, cold start with a stored list: Home shows its rows (U1) as before; search, sources on Play, genres, language versions and the update check appear a few seconds later, one after the other (Diagnostics order of the start lines; no two heavy jobs at the same second). 2. Press keys continuously for 20 s after U1: no background job starts while keys are pressed (frame times in the bench script stay low). 3. Open Search 30 s after the start: it works (index built or built on open). 4. Play a movie that exists on several sources: sources are offered. 5. Weak device / Fire TV stick: U1 is not later than before; the jobs follow after U1. 6. Start the app and go straight into a channel (Home never shown): the jobs still run after at most 3 minutes (10 on a weak device). 7. B-031, B-033, B-294, B-317, B-324 as written.
+- Status: **not device tested**. `StartQueueLogicTest` 11/11 and `StartupLogicTest` 26/26 run with kotlinc 2.0.21 and JUnit; `StartQueue.kt`, `MainActivity.kt`, `PlaylistStore.kt` compiled by CI only.

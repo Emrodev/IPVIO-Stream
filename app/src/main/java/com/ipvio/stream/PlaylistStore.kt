@@ -1241,10 +1241,11 @@ object PlaylistStore {
                 CatalogModeLogic.holdsAll(if (langBytes.isEmpty()) -1L else LoadLogic.estimate(langBytes, hidden), Long.MAX_VALUE, budget())
         if (!need || shrinkTried.contains(key(u))) return
         refScope.launch {
-            runCatching {
+            var ticket = 0L
+            try { runCatching {
                 delay(SHRINK_DELAY_MS)
-                awaitHomeOnWeak()   // T-313
-                Calm.await()
+                // T-313, T-318c: start queue (Home's first rows, a calm moment, its turn); the slot is freed by its hold time at the latest
+                ticket = StartQueue.enter(StartQueueLogic.RANK_SHRINK, StartQueueLogic.HOLD_LONG_MS)
                 while (AppNav.playing) { delay(MIGRATE_PLAYING_POLL_MS); Calm.await() }
                 if (primaryUrl != u || shownHidden != hidden || loadLock.isLocked) return@launch
                 synchronized(shrinkTried) { if (!shrinkTried.add(key(u))) return@launch }
@@ -1260,7 +1261,7 @@ object PlaylistStore {
                 } finally {
                     loadLock.unlock()
                 }
-            }
+            } } finally { StartQueue.leave(ticket) }
         }
     }
 
@@ -3058,10 +3059,11 @@ object PlaylistStore {
         if (!CatalogSwitch.everyPlaylist || CatalogSwitch.forced) return
         val app = c.applicationContext
         refScope.launch {
+            var ticket = 0L
             try {
                 delay(MIGRATE_DELAY_MS)
-                awaitHomeOnWeak()   // T-313
-                Calm.await()
+                // T-313, T-318c: start queue (Home's first rows, a calm moment, its turn); the slot is freed by its hold time at the latest
+                ticket = StartQueue.enter(StartQueueLogic.RANK_MIGRATE, StartQueueLogic.HOLD_LONG_MS)
                 // R-07: not while the player is open (a full parse and database write would stutter the picture on weak boxes)
                 while (AppNav.playing) { delay(MIGRATE_PLAYING_POLL_MS); Calm.await() }
                 val k = key(u)
@@ -3094,6 +3096,8 @@ object PlaylistStore {
                 // the app stops or the user cancelled: the stored list is untouched, the next start tries again
             } catch (e: Throwable) {
                 Diag.note("Database mode: migration stopped (" + e.javaClass.simpleName + "), stored list kept")
+            } finally {
+                StartQueue.leave(ticket)
             }
         }
     }

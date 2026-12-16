@@ -101,8 +101,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) General.startupHandled = false
         // WorkManager sets up its database on first use: off the main thread, so the first screen is not delayed
         val app = applicationContext
-        val updaterDelay = StartupLogic.updaterDelayMs(weakStart)   // T-307f
-        Thread({ if (updaterDelay > 0) runCatching { Thread.sleep(updaterDelay) }; runCatching { Updater.apply(app); DriveAutoBackup.apply(app); PlaylistExpiry.apply(app) } }, "updater-apply").start()
+        // T-318c: one job in the start queue (after Home's first rows, a calm moment and its turn), on every device
+        Thread({
+            runCatching { kotlinx.coroutines.runBlocking { StartQueue.run(StartQueueLogic.RANK_UPDATER) { runCatching { Updater.apply(app); DriveAutoBackup.apply(app); PlaylistExpiry.apply(app) } } } }
+        }, "updater-apply").start()
         CrashLog.install(this)
         // T-299: device memory, the last process ends and an unfinished playlist load, once per process (Diagnostics only)
         if (savedInstanceState == null && !pick) ExitInfo.noteOnce(this)
@@ -351,7 +353,7 @@ fun App(pick: Boolean = false) {
         if (!picked) ProfilePicker { id -> Profiles.select(c, id); AppSettings.init(c); Parental.init(c); LangFilter.init(c); Boomer.init(c); HomeLayout.init(c); BoomerLayout.init(c); StartKeys.reset(); picked = true }
         else {
             // after the start: the playlist and the home screen come first (T-096: and a moment without keys)
-            LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); Calm.await(); runCatching { SportAlerts.run(c.applicationContext) } }
+            LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); StartQueue.runSettled(StartQueueLogic.RANK_SPORT) { runCatching { SportAlerts.run(c.applicationContext) } } }   // T-318c: the loop never ends: only its start is queued
             Box(Modifier.fillMaxSize()) {
                 AppContent(); SportAlertHost(); AppToastHost()
                 // T-109c: "Choose content" of a playlist that is already loaded (above every screen)
@@ -502,8 +504,8 @@ private fun AppContent() {
         if (perf.searchOnDemand) return@LaunchedOnList
         delay(perf.searchDelayMs)   // T-069: the home rows and the first scrolling get the CPU first
         awaitListIdle()   // T-093: a running refresh brings a new list (and a new index) anyway
-        Calm.await()   // T-096: not while the viewer presses keys
-        withContext(BgWork.io) { runCatching { SearchCache.build(PrivateCats.visible(searchList)) } }
+        // T-318c: start queue (Home's first rows, a calm moment, its turn); T-096: not while the viewer presses keys
+        StartQueue.run(StartQueueLogic.RANK_SEARCH) { withContext(BgWork.io) { runCatching { SearchCache.build(PrivateCats.visible(searchList)) } } }
     }
     // T-031: Trakt history and watchlist into the app once the playlist is there (at most every 6 hours, needs a sign-in).
     // Waits 12 s (T-096, before 8 s) and a calm moment, so the first screens and the playlist refresh get the CPU and the network first.
@@ -514,16 +516,19 @@ private fun AppContent() {
     val searchOpen by remember { derivedStateOf { SearchStartLogic.openAllowed(PlaylistStore.channels.isNotEmpty(), PlaylistStore.dbKey != null) } }
     LaunchedEffect(traktReady) {
         if (traktReady) {
-            kotlinx.coroutines.delay(StartupLogic.TRAKT_DELAY_MS); Calm.await(); runCatching { TraktSync.autoSync(ctx) }
-            // T-211: MDBList lists, at most once a day (same wait; nothing happens without lists or a key)
-            runCatching { MdbListLists.autoRefresh(ctx) }
+            kotlinx.coroutines.delay(StartupLogic.TRAKT_DELAY_MS)
+            // T-318c: start queue; both start their own background work and return
+            StartQueue.runSettled(StartQueueLogic.RANK_TRAKT) {
+                runCatching { TraktSync.autoSync(ctx) }
+                // T-211: MDBList lists, at most once a day (same wait; nothing happens without lists or a key)
+                runCatching { MdbListLists.autoRefresh(ctx) }
+            }
         }
     }
     // New app version on GitHub? Check silently once a day; a find appears in the bell at the top right.
     LaunchedEffect(Unit) {
         delay(StartupLogic.UPDATE_CHECK_DELAY_MS)   // only after the start, the playlist takes priority (T-096: 15 s, before 3 s)
-        Calm.await()
-        runCatching { AppUpdate.startCheck(ctx) }
+        StartQueue.run(StartQueueLogic.RANK_UPDATE_CHECK) { runCatching { AppUpdate.startCheck(ctx) } }   // T-318c
     }
 
     LaunchedEffect(Unit) {
@@ -541,8 +546,7 @@ private fun AppContent() {
             if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)
             // Other playlists with their own plan that is due: in the background, after the first screens
             delay(StartupLogic.OTHER_PLAYLISTS_DELAY_MS)
-            Calm.await()   // T-096
-            runCatching { PlaylistStore.refreshOthersDue(ctx, launchStartedAt = startedAt) }
+            StartQueue.run(StartQueueLogic.RANK_OTHERS) { runCatching { PlaylistStore.refreshOthersDue(ctx, launchStartedAt = startedAt) } }   // T-318c (T-096: calm)
         }
     }
 
@@ -575,9 +579,9 @@ private fun AppContent() {
     // T-070: 30 s instead of 8 s on weak devices and with little memory (DevicePerfLogic)
     // T-093: not while a playlist load is running (its new list would restart the detection anyway)
     // T-096: and only in a moment without keys (the detection itself also pauses while keys are pressed)
-    LaunchedOnList { all -> kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitHomeOnWeak(); awaitListIdle(); Calm.await(); if (!DemoMode.active) Classifier.restart(ctx, all) }
+    LaunchedOnList { all -> kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); StartQueue.runSettled(StartQueueLogic.RANK_GENRE) { if (!DemoMode.active) Classifier.restart(ctx, all) } }   // T-318c: it starts its own long job
     // T-099: language versions of every title (detail page and language filter reach the versions that lists leave out)
-    LaunchedOnList { all -> if (all.isNotEmpty()) { awaitHomeOnWeak(); withContext(BgWork.io) { runCatching { LangVersions.build(all) } } } }   // T-313
+    LaunchedOnList { all -> if (all.isNotEmpty()) { StartQueue.run(StartQueueLogic.RANK_LANG) { withContext(BgWork.io) { runCatching { LangVersions.build(all) } } } } }   // T-313, T-318c
     // Private categories (T-028): ids of their titles, so history and resume can skip them
     LaunchedOnList { all -> PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
     // T-069: lists kept for the next screen visit belong to one playlist; a new list must not keep the old titles in memory.
@@ -586,11 +590,10 @@ private fun AppContent() {
         ScreenCaches.clear()
         if (all.isEmpty()) return@LaunchedOnList
         delay(StartupLogic.SOURCES_INDEX_DELAY_MS)
-        awaitHomeOnWeak()   // T-313
         awaitListIdle()   // T-093
-        Calm.await()   // T-096
         // Assigned only if this list is still the current one (a list change cancels the effect, and the result is dropped)
-        val idx = withContext(BgWork.io) { runCatching { Sources.buildIndex(all) }.getOrNull() } ?: return@LaunchedOnList
+        // T-313, T-318c: start queue (Home's first rows, a calm moment, its turn)
+        val idx = StartQueue.run(StartQueueLogic.RANK_SOURCES) { withContext(BgWork.io) { runCatching { Sources.buildIndex(all) }.getOrNull() } } ?: return@LaunchedOnList
         Sources.use(idx)
     }
 
