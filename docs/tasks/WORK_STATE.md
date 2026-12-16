@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (13) - T-307f Start work one after the other on weak devices (chain row 10; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `24b4829`, CI `build.yml` run 49757277072 green. On a weak device (tier 0 or heap up to 256 MB) the TMDB cover index waits for the stored list read (at most 6 s) and `updater-apply` starts 8 s after the first frame. `Lang.prewarm` and `Trending.loadStored` not moved (reasons in the task file). Files: `StartupLogic.kt` (+ `StartGate`), `MainActivity.kt`, `StartupLogicTest.kt`. No storage or string change. Decisions: `docs/tasks/T-307f-start-in-order.md`. Register B-317, TESTING T144, CHANGELOG line.
+- Checks that ran: `StartupLogicTest` 27/27 (kotlinc + JUnit, not Gradle); behaviour-check 923 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: Gradle, device.
+- Device steps: B-317 (weak device cold start: first rows appear, covers a moment later, update check and backup still run after about 10 s; normal device unchanged).
+- Next: chain row 11 (T-307g). Next free: T-308, B-318, TESTING T145.
+
 ## UPDATE 2026-12-16 (12) - T-307d Smaller billboard bake on weak devices (chain row 9; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `ed3b3f1`, CI `build.yml` run 49756308593 green. With `DevicePerf.profile.smallImages` ("Weak device", "Automatic" on tier 0) the baked billboard picture is at most 960 x 540 and the cache holds 2 pictures (about 4 MB instead of about 15 MB). Files: `BillboardBakeLogic.kt`, `BillboardBake.kt`, test. RGB_565 source decode not done (banding). No storage or string change. Decisions: `docs/tasks/T-307d-small-billboard-bake.md`. Register B-316, TESTING T143, CHANGELOG line.
