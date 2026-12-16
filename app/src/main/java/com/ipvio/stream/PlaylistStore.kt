@@ -1431,8 +1431,43 @@ object PlaylistStore {
                 }
             }
         }
-        // If get.php has already failed once for this login, use the API right away
-        if (useApi(c, u)) { Diag.note(hostOf(u) + ": Xtream, loaded through the provider's API"); return apiOrList(c, u, acct) }
+        // T-300: the API first (episodes come when a series is opened); get.php only for a login known to need it
+        return when (XtreamFirstLogic.wayFor(apiMarker(c, u), u)) {
+            XtreamFirstLogic.Way.API_KNOWN -> { Diag.note(hostOf(u) + ": Xtream, loaded through the provider's API"); apiOrList(c, u, acct) }
+            XtreamFirstLogic.Way.API_FIRST -> apiFirst(c, u, acct)
+            XtreamFirstLogic.Way.LIST -> downloadViaList(c, u, acct)
+        }
+    }
+
+    /**
+     * T-300: first load through the API. Any failure but a refused login (and a cancel) runs the get.php path as before T-300, so a
+     * provider whose API does not work still loads. An incomplete API list is remembered (`xt_api_<key>` = false) once get.php
+     * worked, so the next load goes to get.php at once.
+     */
+    private fun apiFirst(c: Context, u: String, acct: XtreamLogic.Acct): Pair<File, Charset> {
+        var incomplete = false
+        try {
+            val r = downloadApi(c, u, acct)
+            prefs(c).edit().putBoolean(apiKey(u), true).apply()
+            Diag.note(hostOf(u) + ": Xtream, loaded through the provider's API (first choice)")
+            return r
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: PlaylistError) {
+            if (XtreamFirstLogic.isRefusal(e.message)) throw e
+            incomplete = e.incomplete
+            Diag.note(hostOf(u) + ": the API did not deliver (" + (e.message ?: "?").take(60) + "), loading through get.php")
+        } catch (e: Exception) {
+            Diag.note(hostOf(u) + ": the API failed (" + e.javaClass.simpleName + "), loading through get.php")
+        }
+        if (cancelled()) throw CancellationException("abgebrochen")
+        val r = downloadViaList(c, u, acct)
+        if (XtreamFirstLogic.markListAfterFallback(incomplete, prefs(c).contains(apiKey(u)))) prefs(c).edit().putBoolean(apiKey(u), false).apply()
+        return r
+    }
+
+    /** The whole list through get.php (the way before T-300), with the API as fallback. */
+    private fun downloadViaList(c: Context, u: String, acct: XtreamLogic.Acct): Pair<File, Charset> {
         val got = try {
             downloadList(c, u)
         } catch (e: PlaylistError) {
@@ -1513,6 +1548,8 @@ object PlaylistStore {
 
     private fun apiKey(u: String) = "xt_api_" + key(u)
     private fun useApi(c: Context, u: String) = prefs(c).getBoolean(apiKey(u), false)
+    /** T-300: stored value of the marker, null when missing (see [XtreamFirstLogic]). */
+    private fun apiMarker(c: Context, u: String): Boolean? = prefs(c).let { if (it.contains(apiKey(u))) it.getBoolean(apiKey(u), false) else null }
 
     /**
      * The API is the known-good path for this login. If it delivers an incomplete list (e.g. no films although the
@@ -1522,7 +1559,7 @@ object PlaylistStore {
         downloadApi(c, u, acct)
     } catch (e: PlaylistError) {
         if (!e.incomplete) throw e
-        prefs(c).edit().remove(apiKey(u)).apply()
+        prefs(c).edit().putBoolean(apiKey(u), false).apply()   // T-300: false, not removed (a missing key now means API first)
         downloadList(c, u)
     }
 

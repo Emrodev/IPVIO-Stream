@@ -2671,3 +2671,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Cold start: the "Device memory" line is there once. 2. On an Android 11+ device: end the app with `adb shell am kill com.ipvio.stream` while it is in the background, start it again: a "Previous end" line. 3. Start adding a large playlist, end the app with `adb shell am force-stop` while the titles are read, start again: the "did not finish" line. 4. On the weak device: add the large playlist and send the report.
 - Status: **not device tested**.
 
+### B-308 A new or unmarked Xtream login loads through the provider's API first (T-300)
+
+- Expected: adding an Xtream login (or refreshing one with no stored decision) loads through the API; Diagnostics shows "loaded through the provider's API (first choice)". The list holds one entry per series; episodes appear when a series is opened. If the API does not deliver, the list loads through get.php as before. A login with an incomplete API stays on get.php afterwards. An address with extra filters stays on get.php.
+- Marker: `object XtreamFirstLogic` in `app/src/main/java/com/ipvio/stream/XtreamFirstLogic.kt`
+- Marker: `private fun apiFirst(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**): 1. Add an Xtream login: the Diagnostics note names the API; Home, Movies, Series, Live TV fill. 2. Open a series: seasons and episodes load; play an episode; it appears in Continue watching. 3. Download an episode; check "Newly added" for series. 4. Use a login whose API fails: it loads through get.php. 5. Add an address with `&category=1`: it loads through get.php.
+- Status: **not device tested**.
+

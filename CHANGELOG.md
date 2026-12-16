@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Xtream logins (T-300, B-308): a login loads through the provider's API first, so a series is one entry and its episodes come when it is opened (before: the whole list with every episode, about four fifths of the entries). A provider whose API does not work or is incomplete still loads through the full list, and that login stays on it. New value `false` of the stored per-login marker `xt_api_<key>`; no key renamed. Needs a device test.
 - Diagnostics (T-299, B-307): Settings > Diagnostics shows the device's memory at the start, how the app ended the last times (Android 11 and later, for example "low memory") and whether a playlist load was cut off when the app was ended. When a load stops for memory the memory line follows. Analysis and plan for loading large playlists on weak devices: `docs/tasks/T-298-weak-device-playlist-import.md` (T-300 to T-306 wait for approval).
 - Internal (T-297, B-306): experiment for the Home billboard on its own layer behind the window, switched on only by the measurement bit 16 in debug and bench builds. Off by default; nothing changes for users.
 - Home billboard (T-296, B-305): fills that nothing shows are no longer painted on every frame: the window background after the first frames, the app background while the billboard picture covers the whole screen, the background behind that picture, and the colour gradient behind a loaded card picture. Nothing changes on screen.

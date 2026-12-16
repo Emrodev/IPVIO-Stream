@@ -162,6 +162,7 @@ Automatic checks:
 | T132 | Covered backgrounds (T-296): `BillboardBakeLogicTest` (2 new: the root fill is skipped only for a fully faded-in opaque full cover, kept for a hole, a fade, a missing picture, an inset or an empty root, half a pixel of tolerance). Device steps: B-305 | JVM test run 18/18 (16 + 2) with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); CI see task file; not device tested |
 | T133 | Own layer (T-297): `BillboardBakeLogicTest` (2 new: the layer shows only with picture, no fade, full fade-in and full-window cover; window cover rule). Device steps: B-306 | JVM test run 20/20 with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); CI see task file; not device tested |
 | T134 | Weak-device diagnostics (T-299): `ExitInfoLogicTest` (8: process end line with low memory, signal 9 named a kill, unknown reason visible, importance classes, only the last 7 days, memory line with unknown values, unfinished load line, age rounding). Device steps: B-307 | JVM test run 8/8 with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); not device tested |
+| T135 | Xtream API first (T-300): missing marker = API first, `true` = known API, `false` = get.php, extra address parameter keeps get.php, marker only after an incomplete API, refusal not repeated | exists (`XtreamFirstLogicTest`); 8/8 run with kotlinc 2.0.21, not yet with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
