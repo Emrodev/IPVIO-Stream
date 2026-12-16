@@ -94,4 +94,21 @@ class StartupLogicTest {
         val computing = StartupLogic.homeComputing(listEmpty = false, rowsEmpty = true)
         assertTrue(StartupLogic.showSkeleton(loading = false, startupPending = false, hasError = false, empty = false, computing = computing))
     }
+
+    @Test fun weakDeviceIndexWaitsForTheListRead() {
+        assertTrue(StartupLogic.indexKeepsWaiting(weak = true, listRead = false, waitedMs = 0))
+        assertFalse(StartupLogic.indexKeepsWaiting(weak = true, listRead = true, waitedMs = 0))
+    }
+    @Test fun indexNeverWaitsLongerThanTheCap() {
+        assertTrue(StartupLogic.indexKeepsWaiting(true, false, StartupLogic.WEAK_INDEX_MAX_WAIT_MS - 1))
+        assertFalse(StartupLogic.indexKeepsWaiting(true, false, StartupLogic.WEAK_INDEX_MAX_WAIT_MS))
+    }
+    @Test fun otherDevicesStartTheIndexAtOnce() {
+        assertFalse(StartupLogic.indexKeepsWaiting(weak = false, listRead = false, waitedMs = 0))
+    }
+    @Test fun updaterWaitsOnlyOnAWeakDevice() {
+        assertEquals(StartupLogic.WEAK_UPDATER_DELAY_MS, StartupLogic.updaterDelayMs(true))
+        assertEquals(0L, StartupLogic.updaterDelayMs(false))
+        assertTrue(StartupLogic.WEAK_UPDATER_DELAY_MS < StartupLogic.UPDATE_CHECK_DELAY_MS)
+    }
 }

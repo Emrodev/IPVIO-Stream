@@ -61,7 +61,12 @@ class MainActivity : ComponentActivity() {
         General.init(this)
         AppDns.init(this)   // T-049f: before the first connection
         // T-047: read the stored playlist while the first screen is built (not with the profile picker: the profile is not chosen yet)
-        if (!pick) Thread({ runCatching { PlaylistStore.preread(applicationContext) } }, "list-preread").start()
+        // T-307f: weak device = tier 0 or a small heap (same rule as the small start window, T-302)
+        val weakStart = CatalogModeLogic.weakWindow(Mem.tier(this), Runtime.getRuntime().maxMemory() / 1_000_000)
+        StartGate.listRead = pick
+        if (!pick) Thread({
+            try { runCatching { PlaylistStore.preread(applicationContext) } } finally { StartGate.listRead = true }
+        }, "list-preread").start()
         // T-285d: the stored covers, backdrops and ratings (TMDB index, the same file for every profile) are read next to the
         // list. Read later (in the first screen), the cached home rows came before them: every card then waited 250 ms and read
         // its own file, and the big picture searched title by title. The objects with screen state that the reading touches are
@@ -71,6 +76,12 @@ class MainActivity : ComponentActivity() {
         Thread({
             runCatching { Trending.loadStored(applicationContext) }   // T-285e: small file, at normal priority: before the first screen
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            // T-307f: on a weak device the cover index is read after the stored list (at most 6 s later), not next to it
+            var waited = 0L
+            while (StartupLogic.indexKeepsWaiting(weakStart, StartGate.listRead, waited)) {
+                runCatching { Thread.sleep(StartupLogic.WEAK_WAIT_STEP_MS) }
+                waited += StartupLogic.WEAK_WAIT_STEP_MS
+            }
             runCatching { kotlinx.coroutines.runBlocking { MetaRepo.loadIndex(applicationContext) } }
         }, "meta-index").start()
         // T-047: parse the dictionary of the UI language off the main thread while the first screen is built (German: nothing to do)
@@ -89,7 +100,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) General.startupHandled = false
         // WorkManager sets up its database on first use: off the main thread, so the first screen is not delayed
         val app = applicationContext
-        Thread({ runCatching { Updater.apply(app); DriveAutoBackup.apply(app); PlaylistExpiry.apply(app) } }, "updater-apply").start()
+        val updaterDelay = StartupLogic.updaterDelayMs(weakStart)   // T-307f
+        Thread({ if (updaterDelay > 0) runCatching { Thread.sleep(updaterDelay) }; runCatching { Updater.apply(app); DriveAutoBackup.apply(app); PlaylistExpiry.apply(app) } }, "updater-apply").start()
         CrashLog.install(this)
         // T-299: device memory, the last process ends and an unfinished playlist load, once per process (Diagnostics only)
         if (savedInstanceState == null && !pick) ExitInfo.noteOnce(this)

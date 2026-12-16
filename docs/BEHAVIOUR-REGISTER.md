@@ -2744,3 +2744,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. 1 GB device, "Automatic": Home with the big preview shows the picture, a little softer on a 1080p TV, no gaps or stripes. 2. Diagnostics line "Memory after Home": the baked pictures are about 4 MB or less. 3. Set "Strong device": the picture is sharp again after a new title is baked. 4. Move over several titles: no black picture, the cross-fade works.
 - Status: **not device tested**.
 
+### B-317 Start jobs one after the other on weak devices (T-307f)
+
+- Expected: on a weak device (memory tier 0 or a heap of at most 256 MB) the TMDB cover index is read after the stored list (at most 6 s later), and the update check, Drive backup timer and expiry check start 8 s after the first frame. Every other device: both start at once, as before. Covers, ratings and the update check work as before, only a moment later.
+- Marker: `fun indexKeepsWaiting(` in `app/src/main/java/com/ipvio/stream/StartupLogic.kt`
+- Marker: `StartupLogic.updaterDelayMs(weakStart)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): 1. Weak device, cold start: the first Home rows appear; covers and ratings follow a moment later (Diagnostics "stored covers ready" later than on a normal device, U1 not later). 2. Wait 10 s: the update check and the backup still run (Settings shows the usual state). 3. Open the profile picker at the start: covers still load. 4. Normal device: start looks as before.
+- Status: **not device tested**.

@@ -29,6 +29,25 @@ object StartupLogic {
     const val UPDATE_CHECK_DELAY_MS = 15_000L
     const val OTHER_PLAYLISTS_DELAY_MS = 20_000L
 
+    /**
+     * T-307f: on a weak device the start jobs run one after the other. [WEAK_INDEX_MAX_WAIT_MS]: the TMDB cover index waits for
+     * the stored list read to end, but at most this long (the first Home rows wait for the index only a short time, so
+     * it must not be held back for good). [WEAK_UPDATER_DELAY_MS]: the update check, Drive backup timer and expiry check
+     * (WorkManager setup) start this long after the first frame, not next to the list read.
+     */
+    const val WEAK_INDEX_MAX_WAIT_MS = 6_000L
+    const val WEAK_UPDATER_DELAY_MS = 8_000L
+
+    /** Poll step while the cover index waits for the list read. */
+    const val WEAK_WAIT_STEP_MS = 100L
+
+    /** T-307f: does the cover index still wait? Only on a weak device, while the list read runs, and not longer than [WEAK_INDEX_MAX_WAIT_MS]. */
+    fun indexKeepsWaiting(weak: Boolean, listRead: Boolean, waitedMs: Long): Boolean =
+        weak && !listRead && waitedMs < WEAK_INDEX_MAX_WAIT_MS
+
+    /** T-307f: wait before the updater jobs start after the first frame (0 = at once, as before). */
+    fun updaterDelayMs(weak: Boolean): Long = if (weak) WEAK_UPDATER_DELAY_MS else 0L
+
     /** The start jobs in their order (for the test that keeps the order). */
     val ORDER = listOf(
         SOURCES_INDEX_DELAY_MS, SEARCH_INDEX_DELAY_MS, DevicePerfLogic.GENRE_DELAY_MS,
@@ -74,4 +93,9 @@ object StartupLogic {
      */
     fun shouldMarkRefreshed(loadReturned: Boolean, skipped: Boolean, refreshError: String?): Boolean =
         loadReturned && !skipped && refreshError == null
+}
+
+/** T-307f: set when the stored list read at the start has ended (also when there was nothing to read). Memory only. */
+object StartGate {
+    @Volatile var listRead = false
 }
