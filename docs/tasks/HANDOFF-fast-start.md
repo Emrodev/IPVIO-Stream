@@ -8,6 +8,11 @@ The app starts **without stutter** and **very fast**, also with a very large pla
 devices (1 GB boxes, Fire TV sticks). The maintainer allows a larger rework of the start logic ("rebuild the whole logic"),
 but CLAUDE.md still applies: plan first, approval before code, user data and protected areas untouched.
 
+**Maintainer decision (16 Dec 2026):** the Home billboard and its slideshow (big picture, backdrop layers, scrims, slide change,
+crossfade, slideshow bar, dots, trailer or live preview in it) **may be changed for performance**, also visibly: simpler layers,
+no or fewer animations, a static picture, fewer slides, a later start of the slideshow. Performance wins over the current look.
+The plan still names each visible change and keeps the design tokens of `docs/DESIGN.md` (skill `/ui-system`).
+
 ## Rules that stay in force
 
 - CLAUDE.md fully (sections 5, 6, 7, 7a, 17). Repository text in English; talk to the maintainer in German.
