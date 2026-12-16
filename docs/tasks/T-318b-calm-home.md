@@ -1,6 +1,6 @@
 # T-318b - Calm Home: slideshow without endless animation
 
-**Status:** in progress → see the end of this file. Chain 3 row 2; plan: `docs/tasks/T-318-fast-smooth-start.md` (section T-318b) and `docs/tasks/CHAIN-fast-start.md`. Visible change, approved by the maintainer (16 Dec 2026).
+**Status:** done in code (16 Dec 2026), **not device tested**; commit `2ed93e3`, CI `build.yml` run 49890917192 green. Chain 3 row 2; plan: `docs/tasks/T-318-fast-smooth-start.md` (section T-318b) and `docs/tasks/CHAIN-fast-start.md`. Visible change, approved by the maintainer (16 Dec 2026).
 
 ## Goal
 Home stops redrawing without end: no filling bar, no 1.1 s cross-fade every 9 s, and the slideshow only runs when someone can see it change (right after the start and while keys are used). Idle frames of Home drop, so start jobs and key presses are not slowed.

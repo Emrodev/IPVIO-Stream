@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (31) - T-318b calm Home slideshow (chain 3 row 2; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `2ed93e3`, CI `build.yml` run 49890917192 green. The Home slideshow bar is gone (plain dots); the slideshow starts 20 s after U1, stops 2 min after the last key (picture stays), a key runs it again; picture cut below memory tier 2 and with Motion off, fade at most 300 ms on tier 2; text changes with the picture. `hero_sec` unchanged. Decisions in `docs/tasks/T-318b-calm-home.md`.
+- Files: `HeroSlideLogic.kt` (new), `HomeScreen.kt`, `StartupLogic.kt` (`StartGate.homeShownAtMs`), `Calm.kt`, `HeroSlideLogicTest.kt` (new). Register B-329 (B-321 bar text and two markers removed), TESTING T156, CHANGELOG line.
+- Checks that ran: `HeroSlideLogicTest` 7/7 (Kotlin 2.0.21 compiler jar from Gradle's lib folder + JUnit, not Gradle; `kotlinc` is not on the path here); behaviour-check 961 markers 0 missing; english-check and protected-check (base HEAD) clean; ui-check 0 over baseline; CI green. Not run: device.
+- Device steps: B-329 steps 1-6; bench script idle check (60 s after the start settled and 3 minutes later; target at most 20 frames per minute in the first 2 minutes, at most 2 afterwards), `weak1-autotest.cmd -StartOnly -Bench -Run 49890917192 ...` as in update (30).
+- Next: row 3 (T-318c). Next free: T-319, B-330, TESTING T157.
+
 ## UPDATE 2026-12-16 (30) - T-318a honest measurement (chain 3 row 1; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `253060f`, CI `build.yml` run 49888224342 green (debug and `ipvio-stream-bench` artifacts). New build type `bench` and its CI step; `TestBuildLogic` is the one rule for test hooks (AutoTest, LoadProfile, billboard mask); one Diagnostics line per start (`Start: onCreate ... first frame ...`); the test builds write autotest result files to the app folder on shared storage; `weak1-autotest.ps1` has `-Bench` (needs `-StartOnly`), `-Run <id>`, a compile step with a separate "not compiled" start, the main/render/GPU frame split, frames of 200 ms or more and thread CPU at 5/15/30 s. Decisions in `docs/tasks/T-318a-honest-measurement.md`.
