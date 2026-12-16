@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
             Box(if (touch) Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout) else Modifier.fillMaxSize()) { App(pick) }
         }
         AutoTest.maybeStart(this, intent)   // T-110: test build only, started by the PC script (tools/device-test)
+        AutoTest.keyTestExtras(intent)   // T-319: test build only (Home before a key test, shown tab after it)
         if (!startTimingLogged) onCreateDoneUptime = android.os.SystemClock.uptimeMillis()   // T-318a
     }
 
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         BbSwitch.fromIntent(intent)   // T-292
+        AutoTest.keyTestExtras(intent)   // T-319: test build only
         intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
     }
 
@@ -569,8 +571,10 @@ private fun AppContent() {
     LaunchedEffect(AppNav.homeSignal) {
         if (AppNav.homeSignal > 0 && playing == null && !adding) {
             val changed = top != null || browse != null || cats != null || tab != 0
+            val testHome = AppNav.testHome; AppNav.testHome = false   // T-319: key test of the device script (test builds only)
             top = null; trail.clear(); browse = null; cats = null
             if (changed) AppNav.focusTab = 0
+            else if (testHome) runCatching { ContentFocus.req.requestFocus() }   // already on Home: only the focus goes to the content
             if (tab != 0) { tab = 0; CatMemory.reset() }
         }
     }

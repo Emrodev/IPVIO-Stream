@@ -7,6 +7,8 @@
  Playlist address: one line in %USERPROFILE%\.ipvio-autotest-url (never on a command line, never in a log or report).
  Start it with tools\device-test\weak1-autotest.cmd (arguments are passed on).
  Not run by its author (no Windows, no Android SDK in the cloud session): the first run may need small fixes.
+ T-319: result files also come from the app's logcat lines (tag IPVIO-AUTO) when the file path gives nothing; the key test brings the app
+ back to Home (test-build intent extra) and saves a screenshot after each key test.
 #>
 param(
   [string]$Avd = "weak1",
@@ -75,11 +77,103 @@ function Wake {
 }
 # T-318a: the app writes its result files to /sdcard/Android/data/<package>/files/ (readable by adb shell, also for the bench build);
 # an older debug APK only has them in files/ (run-as, debuggable only)
+# T-319: the 16 Dec bench run on the Fire TV stick read none of these files. The app also writes every result file, live dump and progress
+# line to logcat (tag IPVIO-AUTO, chunks of at most 3,000 characters, format and reassembly rule in AutoLogLogic.kt; this is the same rule).
+# The file path stays the first choice; when it gives nothing, the files are rebuilt from the script's own logcat capture (logcat.txt).
+$script:lcPos = [long]0
+$script:lcGroups = New-Object System.Collections.Hashtable
+$script:lcFiles = New-Object System.Collections.Hashtable
+$script:lcSeen = New-Object System.Collections.Hashtable
+$script:lsDone = $false
+function LcUnescape([string]$s) {
+  [regex]::Replace($s, '\\(u[0-9a-fA-F]{4}|.)', [System.Text.RegularExpressions.MatchEvaluator]{
+    param($m)
+    $v = $m.Groups[1].Value
+    if ($v.Length -eq 5) { [string][char][Convert]::ToInt32($v.Substring(1), 16) }
+    elseif ($v -ceq "n") { "`n" }
+    elseif ($v -ceq "r") { "`r" }
+    elseif ($v -ceq "t") { "`t" }
+    elseif ($v -ceq "p") { "|" }
+    elseif ($v -ceq "\") { "\" }
+    else { $m.Value }
+  })
+}
+# one message "AUTO1|<W or A>|<id>|<name>|<seq>/<total>|<payload>"; a group (name + id) is complete when seq 1..total are all there
+function LcAdd([string]$msg) {
+  $f = $msg.Split([char[]]@('|'), 6)
+  if ($f.Length -lt 6 -or $f[0] -cne "AUTO1" -or ($f[1] -cne "W" -and $f[1] -cne "A")) { return }
+  $st = $f[4].Split([char[]]@('/'))
+  if ($st.Length -ne 2) { return }
+  $seq = 0; $total = 0
+  if (-not [int]::TryParse($st[0], [ref]$seq) -or -not [int]::TryParse($st[1], [ref]$total)) { return }
+  if (-not $f[2] -or -not $f[3] -or $seq -lt 1 -or $total -lt 1 -or $seq -gt $total) { return }
+  $key = $f[3] + "|" + $f[2]
+  $g = $script:lcGroups[$key]
+  if ($null -eq $g) { $g = @{ Mode = $f[1]; Name = $f[3]; Total = $total; Parts = @{}; Bad = $false; Done = $false }; $script:lcGroups[$key] = $g }
+  if ($g.Bad -or $g.Done) { return }
+  if ($g.Total -ne $total -or $g.Mode -cne $f[1]) { $g.Bad = $true; return }
+  if ($g.Parts.ContainsKey($seq)) { return }
+  $g.Parts[$seq] = $f[5]
+  if ($g.Parts.Count -eq $g.Total) {
+    $g.Done = $true
+    $sb = New-Object System.Text.StringBuilder
+    for ($i = 1; $i -le $g.Total; $i++) { [void]$sb.Append($g.Parts[$i]) }
+    $t = LcUnescape $sb.ToString()
+    # W replaces the file (the latest complete write wins), A appends (progress lines)
+    if ($g.Mode -ceq "A" -and $script:lcFiles.ContainsKey($g.Name)) { $script:lcFiles[$g.Name] = $script:lcFiles[$g.Name] + $t } else { $script:lcFiles[$g.Name] = $t }
+    $g.Parts = @{}
+  }
+}
+# reads only the bytes that logcat.txt gained since the last call (whole lines only; the file is still being written)
+function LcRead([string]$path) {
+  $buf = $null; $n = 0
+  try {
+    $fs = New-Object System.IO.FileStream($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    try {
+      $len = $fs.Length
+      if ($len -le $script:lcPos) { return }
+      [void]$fs.Seek($script:lcPos, [System.IO.SeekOrigin]::Begin)
+      $buf = New-Object byte[] ([int]($len - $script:lcPos))
+      $n = $fs.Read($buf, 0, $buf.Length)
+    } finally { $fs.Dispose() }
+  } catch { return }
+  if ($n -le 0) { return }
+  $last = [Array]::LastIndexOf($buf, [byte]10, $n - 1)
+  if ($last -lt 0) { return }
+  $script:lcPos = $script:lcPos + $last + 1
+  $text = [System.Text.Encoding]::UTF8.GetString($buf, 0, $last + 1)
+  foreach ($m in [regex]::Matches($text, 'AUTO1\|[^\r\n]*')) { LcAdd $m.Value }
+}
+function LcFile([string]$name) {
+  $p = Join-Path $out "logcat.txt"
+  if (Test-Path $p) { LcRead $p }
+  if ($script:lcFiles.ContainsKey($name)) { return [string]$script:lcFiles[$name] }
+  ""
+}
+# once per run and source: which path delivered a result file
+function LcNote([string]$src) {
+  if ($script:lcSeen.ContainsKey($src)) { return }
+  $script:lcSeen[$src] = 1
+  Log "result files are read from: $src"
+}
+# once per run: what the app's folder on shared storage looks like for adb shell (output only; helps to find why the files are not readable)
+function SaveFilesLs {
+  if ($script:lsDone) { return }
+  $script:lsDone = $true
+  (AdbRun shell ls -l "/sdcard/Android/data/$Pkg/files/") | ForEach-Object { "$_" } | Out-File (Join-Path $out "files-ls.txt") -Encoding utf8
+}
+# T-318a: the app writes its result files to /sdcard/Android/data/<package>/files/ (readable by adb shell, also for the bench build);
+# an older debug APK only has them in files/ (run-as, debuggable only); T-319: then the logcat copy
 function AppCat($f) {
   $t = (& adb exec-out "cat /sdcard/Android/data/$Pkg/files/$f" 2>$null) -join "`n"
-  if ($t -and $t -notmatch "No such file|Permission denied") { return $t }
-  if ($Bench) { return "" }
-  (& adb exec-out "run-as $Pkg cat files/$f" 2>$null) -join "`n"
+  if ($t -and $t -notmatch "No such file|Permission denied") { LcNote "shared-storage file (/sdcard/Android/data/$Pkg/files/)"; return $t }
+  if (-not $Bench) {
+    $t = (& adb exec-out "run-as $Pkg cat files/$f" 2>$null) -join "`n"
+    if ($t -and $t -notmatch "No such file|Permission denied|not debuggable|unknown package") { LcNote "run-as (files/ of the debug app)"; return $t }
+  }
+  $t = LcFile $f
+  if ($t) { LcNote "logcat copy (tag IPVIO-AUTO in logcat.txt)"; return $t }
+  ""
 }
 function Med($v) { if (-not $v -or $v.Count -eq 0) { return "?" }; $a = @($v | Sort-Object); [Math]::Round($a[[int][Math]::Floor(($a.Count - 1) * 0.5)], 1) }
 function Pct95($v) { if (-not $v -or $v.Count -eq 0) { return "?" }; $a = @($v | Sort-Object); [Math]::Round($a[[int][Math]::Floor(($a.Count - 1) * 0.95)], 1) }
@@ -283,19 +377,36 @@ function PidCheck {
 # Responsiveness: press only Down, Right and Up on Home (never OK, Back or Left: on the Fire TV stick a Left opened the menu
 # on the left) for $KeySeconds s and read the frame times of exactly that time from gfxinfo. Results go to $keyResults.
 $keyResults = New-Object System.Collections.ArrayList
+# T-319: back to Home tab 0 with the focus on the content (test-build intent extra, handled in the running app by onNewIntent). The 16 Dec
+# bench screenshot showed Settings after the key test. Sent before each key test and every 15 s during it.
+function GoHome {
+  AdbT 15 @("shell", "am", "start", "-n", "$Pkg/$Act", "--activity-single-top", "--ez", "autotest_home", "true") | Out-Null
+}
+# T-319: the app logs the tab it shows (0 = Home) when asked at the end of a key test; read from logcat right away, $null when no line came
+function KeyTab([string]$name) {
+  AdbT 15 @("shell", "am", "start", "-n", "$Pkg/$Act", "--activity-single-top", "--es", "autotest_tab", $name) | Out-Null
+  Start-Sleep -Milliseconds 1500
+  $o = AdbT 30 @("logcat", "-d", "-v", "time", "-s", "IPVIO-AUTO:I")
+  $m = [regex]::Matches($o, "KEYTEST-END " + [regex]::Escape($name) + " tab=(-?\d+)")
+  if ($m.Count -gt 0) { return [int]$m[$m.Count - 1].Groups[1].Value }
+  $null
+}
 function KeyBurst($name) {
   if ($KeySeconds -le 0) { return }
   $pattern = @(20, 22, 22, 22, 22, 22, 20, 22, 22, 22, 22, 22, 19, 19)   # 20 down, 22 right, 19 up
   Wake
+  GoHome
+  Start-Sleep -Milliseconds 2000
   AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "reset") | Out-Null
-  Log "key test '$name': arrow keys for $KeySeconds s"
-  $t0 = Get-Date; $n = 0
+  Log "key test '$name': arrow keys for $KeySeconds s (Home first, again every 15 s)"
+  $t0 = Get-Date; $n = 0; $lastHome = Get-Date; $jumps = 1
   $seen = @{}; $fr = New-Object System.Collections.ArrayList; $lastDump = Get-Date; $topDone = @{}
   while (((Get-Date) - $t0).TotalSeconds -lt $KeySeconds) {
     AdbT 10 @("shell", "input", "keyevent", "$($pattern[$n % $pattern.Count])") | Out-Null
     $n++
     Start-Sleep -Milliseconds 400
     $el = ((Get-Date) - $t0).TotalSeconds
+    if (((Get-Date) - $lastHome).TotalSeconds -ge 15) { $lastHome = Get-Date; $jumps++; GoHome }
     if ($name -like "early-*") { foreach ($ts in 5, 15, 30) { if ($el -ge $ts -and -not $topDone.ContainsKey($ts)) { $topDone[$ts] = 1; TopAt $name $ts } } }
     # the frame table holds only the last 120 frames: read it every 8 s and collect
     if (((Get-Date) - $lastDump).TotalSeconds -ge 8) { $lastDump = Get-Date; ParseFrames (AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "framestats")) $seen $fr }
@@ -304,8 +415,13 @@ function KeyBurst($name) {
   $g = AdbT 30 @("shell", "dumpsys", "gfxinfo", $Pkg)
   $g | Out-File (Join-Path $out "gfxinfo-keys-$name.txt") -Encoding utf8
   function Num($re) { $m = [regex]::Match($g, $re); if ($m.Success) { $m.Groups[1].Value } else { "?" } }
+  # T-319: screenshot of the screen after the key test, then the tab the app reports
+  AdbT 30 @("shell", "screencap", "-p", "/sdcard/ipvio-key.png") | Out-Null
+  AdbT 60 @("pull", "/sdcard/ipvio-key.png", (Join-Path $out "key-$name.png")) | Out-Null
+  AdbT 10 @("shell", "rm", "/sdcard/ipvio-key.png") | Out-Null
+  $tab = KeyTab $name
   $r = [pscustomobject]@{
-    Name = $name; Keys = $n
+    Name = $name; Keys = $n; Tab = $tab; Jumps = $jumps
     Frames = Num "Total frames rendered:\s+(\d+)"
     Janky = Num "Janky frames:\s+\d+\s+\(([\d.]+)%\)"
     P50 = Num "50th percentile:\s+(\d+)ms"; P90 = Num "90th percentile:\s+(\d+)ms"
@@ -319,6 +435,9 @@ function KeyBurst($name) {
   if ($g -match "Failure while dumping") { Log "  gfxinfo: the app did not answer the dump (main thread busy)" }
   Log ("  {0} keys, {1} frames, janky {2} %, frame time p50 {3} / p90 {4} / p95 {5} / p99 {6} ms" -f $r.Keys, $r.Frames, $r.Janky, $r.P50, $r.P90, $r.P95, $r.P99)
   Log ("  split over {0} frames (ms, median / p95): main thread {1} / {2}, render thread {3} / {4}, GPU {5} / {6}; frames of 200 ms or more: {7}" -f $r.Seen, $r.MainMed, $r.MainP95, $r.RenderMed, $r.RenderP95, $r.GpuMed, $r.GpuP95, $r.Over200)
+  if ($null -eq $tab) { Log "  shown tab after the key test: not reported by the app (older APK? see key-$name.png)" }
+  elseif ($tab -eq 0) { Log "  ended on Home (tab 0), $jumps Home jump(s); screenshot key-$name.png" }
+  else { Log "  NOT ON HOME: the app shows tab $tab after the key test (screenshot key-$name.png); the frames are not Home frames" }
   [void]$keyResults.Add($r)
 }
 
@@ -327,6 +446,7 @@ function HangDump($phase) {
   $d = Join-Path $out "hang-phase$phase"
   New-Item -ItemType Directory -Force $d | Out-Null
   Log "phase $phase hangs: saving screen, threads, CPU, memory and the app's live log to $d"
+  SaveFilesLs
   AppCat "autotest-live.txt" | Out-File (Join-Path $d "autotest-live.txt") -Encoding utf8
   AppCat "autotest-progress.txt" | Out-File (Join-Path $d "progress.txt") -Encoding utf8
   AdbRun shell screencap -p /sdcard/ipvio-hang.png | Out-Null
@@ -413,6 +533,7 @@ for ($ri = 1; $ri -le [Math]::Max(1, $Restarts); $ri++) {
   KeyBurst "early-$ri"   # right after the start: Home still loads the list, the guide and the counts
   $rb = WaitPhase $pB 20
   Log "phase ${pB} (restart $ri): $rb"
+  SaveFilesLs   # T-319: once per run, after the app has had the chance to write its files
   (AppCat "autotest-$pB.txt") | Out-File (Join-Path $out "autotest-$pB-restart$ri.txt") -Encoding utf8
   if ($rb -ne "PASS") { $r2 = $rb }
   if ($rb -match "TIMEOUT") { break }
@@ -447,6 +568,8 @@ if ($r2 -notmatch "TIMEOUT") {
 }
 
 # 5. collect
+Start-Sleep 3   # T-319: the logcat capture lags a little behind the last lines of the app
+SaveFilesLs
 $t1 = AppCat "autotest-$pA.txt"; $t2 = AppCat "autotest-$pB.txt"
 $t1 | Out-File (Join-Path $out "autotest-$pA.txt") -Encoding utf8
 $t2 | Out-File (Join-Path $out "autotest-$pB.txt") -Encoding utf8
@@ -492,6 +615,11 @@ else {
 $oom = if (Test-Path (Join-Path $out "logcat-problems.txt")) { (Get-Content (Join-Path $out "logcat-problems.txt") | Select-String "OutOfMemory|FATAL").Count } else { 0 }
 Check "no crash or OutOfMemory in logcat" ($oom -eq 0) "$oom line(s), see logcat-problems.txt"
 Check "process not ended by the system during the run" ($pidChanges -eq 0) "$pidChanges restart(s)"
+foreach ($k in $keyResults) { if ($null -ne $k.Tab) { Check "key test '$($k.Name)' ended on Home (tab 0)" ($k.Tab -eq 0) "tab $($k.Tab) (key-$($k.Name).png)" } }
+$srcs = ($script:lcSeen.Keys | Sort-Object) -join "; "
+Add-Content $summary "result files read from: $(if ($srcs) { $srcs } else { 'nothing (no file path and no logcat lines worked)' }); folder listing: files-ls.txt"
+if (-not $StartOnly -and -not $t1.Trim()) { Add-Content $summary "WARN  autotest-$pA.txt is empty (no file and no logcat copy)" }
+if (-not $t2.Trim()) { Add-Content $summary "WARN  autotest-$pB.txt is empty (no file and no logcat copy): check logcat.txt for lines with AUTO1|" }
 $samples = Import-Csv $memFile
 $maxPss = ($samples | ForEach-Object { [int]("0" + $_.pss_kb) } | Measure-Object -Maximum).Maximum
 Add-Content $summary "peak PSS of the app: $([int]($maxPss/1024)) MB (memory-samples.csv)"
@@ -502,8 +630,11 @@ Add-Content $summary "  cold start to the first frame (am start -W): $coldMs ms"
 if ($Bench) { Add-Content $summary "  cold start, app not compiled yet (first start after the install): $uncompiledMs ms; the line above is after 'cmd package compile -m speed-profile -f'" }
 foreach ($k in $keyResults) {
   Add-Content $summary ("  arrow keys '{0}' ({1} keys in {2} s): {3} frames, janky {4} %, frame time p50 {5} / p90 {6} / p95 {7} / p99 {8} ms, frames of 200 ms or more: {9}" -f $k.Name, $k.Keys, $KeySeconds, $k.Frames, $k.Janky, $k.P50, $k.P90, $k.P95, $k.P99, $k.Over200)
+  $homeNote = if ($null -eq $k.Tab) { "shown tab not reported by the app" } elseif ($k.Tab -eq 0) { "ended on Home (tab 0)" } else { "NOT ON HOME: the app showed tab $($k.Tab) after the key test, these frames are not Home frames" }
+  Add-Content $summary ("      {0}; {1} jump(s) back to Home; screenshot key-{2}.png" -f $homeNote, $k.Jumps, $k.Name)
   Add-Content $summary ("      split (median / p95 ms, {0} frames sampled): main thread {1} / {2}, render thread {3} / {4}, GPU {5} / {6}" -f $k.Seen, $k.MainMed, $k.MainP95, $k.RenderMed, $k.RenderP95, $k.GpuMed, $k.GpuP95)
 }
+Add-Content $summary "  (the frame counts, percentiles and 'frames of 200 ms or more' come from the whole key test; the Home jumps can add a frame or two. The split skips frames flagged as window layout changes)"
 Add-Content $summary "  (split: main thread = input to sync queued, render thread = sync to swap buffers, GPU = swap to GPU done, empty before Android 8; thread CPU at 5, 15, 30 s: threads-*.txt)"
 Add-Content $summary "  (60 Hz: a frame over 16 ms is late; p95 over 50 ms feels laggy. 'early' = right after the start, 'settled' = all loaded)"
 Add-Content $summary ""
