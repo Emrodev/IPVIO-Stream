@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (9) - T-307a Diagnostics line "Memory after Home" (chain row 6; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `62476b2`, CI `build.yml` run 49752124896 green. New `HomeMemoryLogic.kt` (line text) and `HomeMemory.kt` (reads heap, native, PSS, window size, slim index count, Coil cache, baked pictures, live preview setting); one call after the U1 milestone in `HomeScreen.kt`, 3 s later, once per process, background thread; read-only accessors in `Meta.kt` and `BillboardBake.kt`. No storage change, no UI string. Decisions: `docs/tasks/T-307a-memory-after-home.md`. Register B-313, TESTING T140, CHANGELOG line.
+- Checks that ran: `HomeMemoryLogicTest` 3/3 (kotlinc + JUnit, not Gradle); behaviour-check 915 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: Gradle, device.
+- Device steps: B-313 (cold start, wait on Home, Diagnostics shows one "Memory after Home" line; no second line after returning to Home; optional `adb shell dumpsys meminfo` to compare PSS). Send the numbers from the weak device and the Fire TV Stick 4K: they decide which of T-307b to g pay off.
+- Next: chain row 7 (T-307b). Next free: T-308, B-314, TESTING T141.
+
 ## UPDATE 2026-12-16 (8) - T-303 Skip an unchanged refresh (chain row 5; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `459215d`, CI `build.yml` run 49750970744 green. New `ListSignatureLogic.kt`; `PlaylistStore.sameListAsStored` and one early exit in `loadInner`: a downloaded list with the same CRC32 and length as the stored `pl_<key>.m3u.gz` (read from its gzip trailer) and the same language selection is neither parsed nor written again. **No new stored value** (the plan expected one). Not for the streamed Xtream path and not for the background refresh (reasons in the task file). Decisions: `docs/tasks/T-303-skip-unchanged-refresh.md`. Register B-312, TESTING T139, CHANGELOG line.
