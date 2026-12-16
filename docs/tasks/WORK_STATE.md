@@ -1,3 +1,9 @@
+## UPDATE 2026-12-16 (17) - weak1 autotest analysed (no code change; branch claude/pensive-feynman-4k6z11)
+
+- Results and analysis: `docs/quality/weak1-autotest-2026-12-16.md`. T-300 works (API: 297,008 entries, 75 MB). Load still slow on weak1 (add 1,503 s, reload 2,799 s): 71 % of the reload parse is blocking garbage collection (3,987 MB allocated for 75 MB). Phase 1 FAIL "list slimmed once" very likely a log artefact (`Frames:` lines push the reload start out of the 300-line log). Phase 2: first titles after 384 s, guide not there within 300 s.
+- Proposed, not started: T-308 to T-313 (table in the analysis file). Missing for the analysis: `SUMMARY.txt` and `run.log` of the run (AVD RAM, commit).
+- Next free: T-308, B-319, TESTING T146.
+
 ## UPDATE 2026-12-16 (16) - T-306 ADR and plan, chain finished (chain row 13; branch claude/pensive-feynman-4k6z11)
 
 - Done as documentation only, no code: `docs/adr/0010-xtream-categories-in-background.md` (Proposed), `docs/tasks/T-306-xtream-background-categories.md`, ADR README row, CHANGELOG line. Decision: per-category background fill not recommended; a two-step load (live first) only after a weak-device measurement (download, parse, "database written", live request time) shows it pays off. Chain row 13 set to `done` (`50cee96`, CI run 49760112329 green). **All 13 rows are finished; no next session.**
