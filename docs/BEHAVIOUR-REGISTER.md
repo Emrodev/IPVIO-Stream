@@ -2629,7 +2629,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-303 Home billboard background: one baked picture, same look (T-294)
 
 - Expected: the background of the Home billboard (and of the Search page, darkened) looks like before: the title's picture across the whole screen (classic: top right aligned; cinema view: centred), the reading shade from the left behind the text, the fade into the theme background from the bottom. The picture is made once per shown title in the background and drawn in one step; the old picture stays until the new one is ready (never a black or empty screen between two titles). With a trailer playing, the picture steps aside and the video shows through the hole; in calm mode the shades fade out as before. A live channel shows its box with the still or logo and the muted preview; a title without a picture shows the colour placeholder. The picture is made at most 1280 x 720 and scaled up (approved, maintainer's order); gradients show no stripes. A low-memory trim empties the stored pictures; the next title makes its picture again.
-- Marker: `fun bakeSize(windowW: Int, windowH: Int, srcW: Int): Size` in `app/src/main/java/com/ipvio/stream/BillboardBakeLogic.kt`
+- Marker: `fun bakeSize(windowW: Int, windowH: Int, srcW: Int, small: Boolean = false): Size` in `app/src/main/java/com/ipvio/stream/BillboardBakeLogic.kt`
 - Marker: `val FADE_CINEMA: List<Pair<Float, Float>>` in `app/src/main/java/com/ipvio/stream/BillboardLogic.kt`
 - Marker: `else BakedBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade, fade)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `ImageBitmap(size.w, size.h, ImageBitmapConfig.Argb8888, hasAlpha = false)` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
@@ -2735,3 +2735,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `keepHome = !low,` in `app/src/main/java/com/ipvio/stream/DevicePerfLogic.kt`
 - Test steps (**not device tested**): 1. On a 1 GB device in "Automatic": Home, Movies and Series cards show; Diagnostics "Memory after Home" shows a lower image cache use than before. 2. Open a title, go back: Home is built again and shows its rows. 3. Switch to "Strong device": cards are sharp again and Home stays kept. 4. On a device with more memory in "Automatic" nothing changes.
 - Status: **not device tested**.
+
+### B-316 Smaller billboard bake on devices with little memory (T-307d)
+
+- Expected: with "Weak device", or "Automatic" on a device of about 1 GB, the baked Home billboard picture is made at most 960 x 540 and two pictures stay cached (about 4 MB). Every other device and "Strong device": at most 1280 x 720, four pictures, as before.
+- Marker: `fun cacheSize(small: Boolean)` in `app/src/main/java/com/ipvio/stream/BillboardBakeLogic.kt`
+- Marker: `fit(small)` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Test steps (**not device tested**): 1. 1 GB device, "Automatic": Home with the big preview shows the picture, a little softer on a 1080p TV, no gaps or stripes. 2. Diagnostics line "Memory after Home": the baked pictures are about 4 MB or less. 3. Set "Strong device": the picture is sharp again after a new title is baked. 4. Move over several titles: no black picture, the cross-fade works.
+- Status: **not device tested**.
+

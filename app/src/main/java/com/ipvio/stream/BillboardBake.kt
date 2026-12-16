@@ -66,6 +66,12 @@ class BillboardShades(bg: Color, cinema: Boolean, readShade: Boolean, private va
 object BillboardBake {
     private val cache = android.util.LruCache<String, ImageBitmap>(BillboardBakeLogic.CACHE_SIZE)
 
+    /** T-307d: the cache size follows the device setting (resizing evicts the oldest entries when it shrinks). */
+    private fun fit(small: Boolean) {
+        val n = BillboardBakeLogic.cacheSize(small)
+        if (cache.maxSize() != n) cache.resize(n)
+    }
+
     fun peek(key: String): ImageBitmap? = cache.get(key)
 
     fun clear() { cache.evictAll() }
@@ -77,20 +83,22 @@ object BillboardBake {
     /** The baked picture for [url], from the cache or made now (decoding by Coil, drawing on the default dispatcher); null if the picture cannot be loaded. */
     suspend fun bake(ctx: Context, url: String, key: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color): ImageBitmap? {
         cache.get(key)?.let { return it }
+        val small = DevicePerf.profile.smallImages   // T-307d
+        fit(small)
         val app = ctx.applicationContext
         val req = ImageRequest.Builder(app).data(url)
-            .size(BillboardBakeLogic.MAX_W, BillboardBakeLogic.MAX_H)
+            .size(BillboardBakeLogic.maxW(small), BillboardBakeLogic.maxH(small))
             .allowHardware(false).allowRgb565(false).bitmapConfig(Bitmap.Config.ARGB_8888)
             .memoryCachePolicy(CachePolicy.DISABLED)   // the bitmap is only a source for the bake; the baked one is cached here
             .build()
         val src = ((Coil.imageLoader(app).execute(req) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return null
-        val out = withContext(Dispatchers.Default) { bbTrace("bb.bake") { render(src, windowW, windowH, cinema, readShade, dim, bg) } }
+        val out = withContext(Dispatchers.Default) { bbTrace("bb.bake") { render(src, windowW, windowH, cinema, readShade, dim, bg, small) } }
         cache.put(key, out)
         return out
     }
 
-    private fun render(src: Bitmap, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color): ImageBitmap {
-        val size = BillboardBakeLogic.bakeSize(windowW, windowH, src.width)
+    private fun render(src: Bitmap, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color, small: Boolean): ImageBitmap {
+        val size = BillboardBakeLogic.bakeSize(windowW, windowH, src.width, small)
         val crop = BillboardBakeLogic.cropRect(src.width, src.height, size.w, size.h, if (cinema) 0.5f else 1f, if (cinema) 0.5f else 0f)
         val out = ImageBitmap(size.w, size.h, ImageBitmapConfig.Argb8888, hasAlpha = false)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(out), Size(size.w.toFloat(), size.h.toFloat())) {

@@ -155,4 +155,33 @@ class BillboardBakeLogicTest {
         assertFalse(BillboardBakeLogic.coversWindow(30f, 0f, 1920f, 1080f, 1920, 1080))
         assertFalse(BillboardBakeLogic.coversWindow(0f, 0f, 100f, 100f, 0, 0))
     }
+
+    @Test fun smallBakeIsAtMost960By540AndKeepsTheAspectRatio() {
+        val s = BillboardBakeLogic.bakeSize(1920, 1080, 1280, small = true)
+        assertEquals(960, s.w); assertEquals(540, s.h)
+        val k = BillboardBakeLogic.bakeSize(3840, 2160, 3000, small = true)
+        assertEquals(960, k.w); assertEquals(540, k.h)
+        val w = BillboardBakeLogic.bakeSize(2560, 1080, 3000, small = true)
+        assertTrue(w.w <= 960 && w.h <= 540)
+        assertEquals(2560.0 / 1080, w.w.toDouble() / w.h, 0.01)
+    }
+
+    @Test fun smallBakeStaysAboveTheMinimumWidthAndBelowItsWindow() {
+        assertEquals(640, BillboardBakeLogic.bakeSize(1920, 1080, 342, small = true).w)
+        val s = BillboardBakeLogic.bakeSize(800, 450, 1280, small = true)
+        assertEquals(800, s.w); assertEquals(450, s.h)
+    }
+
+    @Test fun normalBakeIsUnchangedByTheSmallSwitch() {
+        assertEquals(BillboardBakeLogic.bakeSize(1920, 1080, 1280), BillboardBakeLogic.bakeSize(1920, 1080, 1280, small = false))
+        assertEquals(1280, BillboardBakeLogic.maxW(false)); assertEquals(720, BillboardBakeLogic.maxH(false))
+        assertEquals(4, BillboardBakeLogic.cacheSize(false))
+    }
+
+    @Test fun smallCacheHoldsAboutAQuarterOfTheBytes() {
+        assertEquals(2, BillboardBakeLogic.cacheSize(true))
+        val small = BillboardBakeLogic.cacheSize(true) * 960L * 540 * 4
+        val normal = BillboardBakeLogic.cacheSize(false) * 1280L * 720 * 4
+        assertTrue(small * 3 < normal)
+    }
 }

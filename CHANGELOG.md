@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home billboard on weak devices (T-307d, B-316): with "Weak device", or "Automatic" on a device of about 1 GB, the baked billboard picture is made smaller (at most 960 x 540, two pictures cached, about 4 MB instead of about 15 MB). It looks a little softer on a 1080p TV. Other devices and "Strong device" unchanged. Needs a device test.
 - Performance (T-307c, B-315): on devices with about 1 GB of memory, "Device performance" set to "Automatic" now uses the smaller card images and does not keep Home under a detail page, as "Weak device" does; cards are slightly less sharp and Home is built again after a detail page. Other devices and "Strong device" are unchanged. Needs a device test.
 
 - Start (T-307b, B-314): the stored cover index is read with a lighter reader and shares equal texts between titles, so the start needs less memory and time on weak devices with large libraries. The stored file and its format are unchanged; covers, ratings and genres look as before. Needs a device test.

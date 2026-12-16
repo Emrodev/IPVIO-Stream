@@ -15,6 +15,19 @@ object BillboardBakeLogic {
     /** Entries of the LRU cache (about 3.7 MB each at the largest size). */
     const val CACHE_SIZE = 4
 
+    /**
+     * T-307d: smaller bake for devices with little memory (`DevicePerf.profile.smallImages`: "Weak device", and "Automatic" on a 1 GB
+     * device since T-307c): at most 960 x 540 (about 2 MB each) and two entries, so the cache holds about 4 MB instead of about 15 MB.
+     * The draw scales the picture up to the window, so it is softer on a 1080p TV.
+     */
+    const val SMALL_MAX_W = 960
+    const val SMALL_MAX_H = 540
+    const val SMALL_CACHE_SIZE = 2
+
+    fun maxW(small: Boolean): Int = if (small) SMALL_MAX_W else MAX_W
+    fun maxH(small: Boolean): Int = if (small) SMALL_MAX_H else MAX_H
+    fun cacheSize(small: Boolean): Int = if (small) SMALL_CACHE_SIZE else CACHE_SIZE
+
     /** Size of the baked bitmap. */
     data class Size(val w: Int, val h: Int)
 
@@ -23,9 +36,9 @@ object BillboardBakeLogic {
      * wider than the source picture [srcW] (0 = unknown) as long as that stays above [MIN_W]: more pixels than the source has
      * add nothing to the picture. The aspect ratio of the window is kept.
      */
-    fun bakeSize(windowW: Int, windowH: Int, srcW: Int): Size {
+    fun bakeSize(windowW: Int, windowH: Int, srcW: Int, small: Boolean = false): Size {
         if (windowW <= 0 || windowH <= 0) return Size(2, 2)
-        val cap = minOf(1f, MAX_W.toFloat() / windowW, MAX_H.toFloat() / windowH)
+        val cap = minOf(1f, maxW(small).toFloat() / windowW, maxH(small).toFloat() / windowH)
         val floor = minOf(cap, MIN_W.toFloat() / windowW)
         val bySrc = if (srcW > 0) srcW.toFloat() / windowW else cap
         val s = bySrc.coerceIn(floor, cap)
