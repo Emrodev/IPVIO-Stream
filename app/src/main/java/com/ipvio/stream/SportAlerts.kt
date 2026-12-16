@@ -119,6 +119,9 @@ object SportAlerts {
      * see [SportReminderLogic]. A reminder shows as an alert about ten minutes before the start, also when the other alerts are off.
      */
     val reminders = androidx.compose.runtime.mutableStateMapOf<String, SportReminderLogic.Reminder>()
+    /** T-262h: "Reminder for games you marked" switch (new key `remindersOn` of the alert file, on by default, see [SportQuickLogic]). */
+    var remindersOn by mutableStateOf(true)
+    fun setRemindersOn(c: Context, v: Boolean) { init(c); remindersOn = v; prefs(c).edit().putBoolean("remindersOn", v).apply() }
     fun hasReminder(key: String): Boolean = reminders.containsKey(key)
     private fun saveReminders(c: Context) { prefs(c).edit().putString("reminders", SportReminderLogic.encode(reminders.values)).apply() }
     /** Sets or removes the reminder of [key]; true = it is set now. */
@@ -154,6 +157,7 @@ object SportAlerts {
         pinned.clear(); pinned.addAll((prefs(c).getString("pinned", "") ?: "").split("\n").filter { it.isNotBlank() })
         mutedGames.clear(); mutedGames.putAll(SportAlertMuteLogic.decode(prefs(c).getString("mutedGames", "") ?: ""))
         mutedTeams.clear(); mutedTeams.putAll(SportAlertMuteLogic.decode(prefs(c).getString("mutedTeams", "") ?: ""))
+        remindersOn = SportQuickLogic.remindersOn(if (prefs(c).contains("remindersOn")) prefs(c).getBoolean("remindersOn", true) else null)
         reminders.clear(); SportReminderLogic.decode(prefs(c).getString("reminders", "")).forEach { reminders[it.key] = it }
     }
 
@@ -180,7 +184,7 @@ object SportAlerts {
             while (true) {
                 // T-262f: reminders of single games and broadcasts, independent of the team alerts below
                 val nowR = System.currentTimeMillis() / 1000
-                val dueR = SportReminderLogic.due(reminders.values, nowR)
+                val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, nowR)
                 val gone = dueR + SportReminderLogic.stale(reminders.values, nowR)
                 if (gone.isNotEmpty()) {
                     gone.forEach { reminders.remove(it.key) }

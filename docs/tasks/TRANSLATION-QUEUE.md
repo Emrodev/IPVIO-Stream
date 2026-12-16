@@ -685,3 +685,7 @@ The rows of `DictT262f` in `app/src/main/java/com/ipvio/stream/DictT262f.kt` (En
 ## T-262g Sports Hub Archive tab (written by the assistant, native review open)
 
 The 4 rows of `DictT262g` in `app/src/main/java/com/ipvio/stream/DictT262g.kt` (English: "OK: play from the start · Only games on channels with an archive", "No games in the archive", "Finished games appear here when their broadcast is listed in the TV guide of a channel with an archive. Whether there is an archive and how far back it goes is decided by your provider.", "Searching the archive …"), in all 16 languages (de, en, tr, bs, hr, sr, es, fr, it, nl, ar, pl, zh, pt, he, uk). Native review open, ar, he, zh, uk first. The tab name, the badge, "Hide results", "Today", "Yesterday" and "No channel with archive" reuse existing keys.
+
+## T-262h Sports Hub quick settings panel (written by the assistant, native review open)
+
+The 5 rows of `DictT262h` in `app/src/main/java/com/ipvio/stream/DictT262h.kt` (English: "Quick settings", "For the whole Sports Hub · Back closes", "Reminder for games you marked", "Alert shortly before kick-off, even when the alerts for your teams are off", "All Sports Hub settings") exist in all 16 languages; they are not yet checked by native speakers. The other rows of the panel reuse existing keys.

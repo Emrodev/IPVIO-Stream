@@ -45,6 +45,12 @@ object SportReminderLogic {
     /** Reminders to show now: the start is at most [LEAD_SEC] away (or already past, but not stale). */
     fun due(list: Collection<Reminder>, now: Long): List<Reminder> = list.filter { it.start - now <= LEAD_SEC && now - it.start <= STALE_SEC }.sortedBy { it.start }
 
+    /**
+     * T-262h: the "Reminder for games you marked" switch. Off = nothing is shown. The reminders stay stored and show again once the switch is on,
+     * unless they have become stale meanwhile ([stale] is not affected by the switch, so old ones are still dropped).
+     */
+    fun dueIf(on: Boolean, list: Collection<Reminder>, now: Long): List<Reminder> = if (on) due(list, now) else emptyList()
+
     /** Reminders that are too old to show any more. */
     fun stale(list: Collection<Reminder>, now: Long): List<Reminder> = list.filter { now - it.start > STALE_SEC }
 

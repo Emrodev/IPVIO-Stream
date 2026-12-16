@@ -134,6 +134,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     var favOnly by remember { mutableStateOf(HubMemory.favOnly) }
     // T-262f: "All sports channels" on the Channels tab shows the earlier channel page (SportTab) instead of the new view
     var allChannels by remember { mutableStateOf(false) }
+    var quickOpen by remember { mutableStateOf(false) }   // T-262h: quick settings panel
     var retry by remember { mutableIntStateOf(0) }
     val nav = remember { HubNav().also { n -> HubMemory.keep.forEach { n.open(it) }; HubMemory.keep = emptyList() } }
     val hub = remember(live, nav) {
@@ -205,9 +206,9 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
                     tab = i; HubMemory.tab = i; allChannels = false
                 }
             }
-            // T-262a: quick settings button at the end of the row, only an icon. Until the quick settings panel exists
-            // (T-262h) it opens Settings > Sports Hub, where the score overlay dialog is also reachable
-            item(key = "quick") { FilterPill("", false, Modifier.trackFocus(), aicon = AIcon.Sliders) { onSettings() } }
+            // T-262a/T-262h: quick settings button at the end of the row, only an icon; it opens the quick settings panel
+            // (SportQuick.kt), whose last row opens Settings > Sports Hub
+            item(key = "quick") { FilterPill("", false, Modifier.trackFocus(), aicon = AIcon.Sliders) { quickOpen = true } }
         }
         if (!General.sportLive && tab != 6) {
             HubEmpty(AIcon.Live, "Live-Ergebnisse sind aus", "Ergebnisse, Tabellen und Spielpläne kommen von ESPN (inoffizielle Quelle). Schalte sie ein, um den Sports Hub zu nutzen.",
@@ -227,6 +228,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             } else HubChannels(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }, { favOnly = it; HubMemory.favOnly = it }) { allChannels = true }
         }
     }
+    if (quickOpen) SportQuickSettings(onClose = { quickOpen = false }, onAll = { quickOpen = false; onSettings() })
     HubFocusRestore(nav)
     nav.stack.forEachIndexed { i, p ->
         key(i, p) {

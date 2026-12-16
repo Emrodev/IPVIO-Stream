@@ -1,3 +1,30 @@
+## UPDATE 2026-12-16 (9) - T-262h Sports Hub step 8: quick settings panel, END OF THE T-262 CHAIN (branch claude/t-262h-quick-settings, from claude/t-262g-archive)
+
+- Maintainer approvals (as in the earlier steps, no questions asked): all plan decisions as recommended; D5 approved including the new rows of the panel. Decision recorded: the reminder is a **switch** (`remindersOn`, new additive key in `ipvio_sportalerts`, default on, missing = on), not the "15 min before" selection of the draft.
+- Done: `SportQuickLogic.kt` (row order, default, score overlay mapping), `SportReminderLogic.dueIf`, `SportAlerts` (`remindersOn`, `setRemindersOn`, `run` honours it), `SportQuick.kt` (`SportQuickSettings`, dialog on the right edge, rows reuse `ToggleRow` and `SelectRow`), `SportHub.kt` (button opens the panel, "All Sports Hub settings" opens Settings), `SportSettings.kt` (switch also in the alerts tab, `SPORT_AREA_NAMES`), `DictT262h.kt` (5 rows, 16 languages) + `DictT262hTest`, `Lang.kt`. Register B-282 (B-273 text updated), TESTING T99, CHANGELOG, TRANSLATION-QUEUE, task file `docs/tasks/T-262h-quick-settings.md`.
+- Checks run: JVM tests 28/28 (`SportQuickLogicTest`, `SportReminderLogicTest`, `DictT262hTest`) with kotlinc 2.0.21 and JUnit 4.13.2; behaviour-check 802 markers 0 missing; ui-check 0 over baseline; protected-check no change; english-check only German translation keys and the existing area name list; focus-check 0; untranslated-check only the old `Datum`. **Not run:** Gradle, Compose compile of `SportQuick.kt`, any device.
+
+### Summary of the T-262 chain (Sports Hub new layout)
+
+Branches (each starts from the one before; no pull requests, nothing pushed to `main` or `dev`):
+
+| Step | Branch | Content | Register | TESTING | Task file |
+|---|---|---|---|---|---|
+| a | `claude/relaxed-fermi-dslro4` | tab bar, sport bar, quick settings button | B-273 | T91 | T-262a-tab-bar-and-sport-bar.md |
+| b | `claude/t-262b-overview` | Overview | B-274 | T92 | T-262b-overview.md |
+| c | `claude/t-262c-live` | Live | B-275 | T93 | T-262c-live.md |
+| d | `claude/t-262d-schedule` | Schedule | B-276 | T94 | T-262d-schedule.md |
+| e | `claude/t-262e-leagues-teams` | Leagues and Teams | B-277 | T95 | T-262e-leagues-teams.md |
+| f | `claude/t-262f-favorites-channels` | Favorites, Channels, reminder, Hide results | B-278, B-279, B-280 | T96 | T-262f-favorites-channels.md |
+| g | `claude/t-262g-archive` | Archive | B-281 | T98 | T-262g-archive.md |
+| h | `claude/t-262h-quick-settings` | quick settings panel, reminder switch | B-282 | T99 | T-262h-quick-settings.md |
+
+Open device tests: B-273 to B-282 (steps in the register; **none** device tested, none built with Gradle, none compiled for Compose). Most important: focus path tab bar > sport bar > content (B-273), widths of cards and grids on Fire TV Stick and phone (B-274, B-277, B-278), the Archive with a real catch-up playlist and its guide cost (B-281), the reminder alert and "Hide results" (B-279, B-280), the quick settings panel focus on open and close and Back (B-282). Because no step was compiled, expect a first Gradle build to show type errors in `SportBar.kt`, `SportLeague.kt`, `SportChannels.kt`, `SportArchive.kt`, `SportQuick.kt` and the changed parts of `SportHub.kt` and `SportUi.kt`.
+
+Follow-ups and gaps to the draft (details in the task files): D1 corner radius of the draft (6 px, no pills) not applied app-wide (follow-up decision); day chips one-line instead of two-line (d, g); channel count in green and heading "Today – Saturday, 19 April" (d); the draft's key hints line only partly built (c, d, g); OK on a Schedule row keeps `hub.select` instead of opening the Match Center (d); Stalker has no archive (g, documented); "Hide results" pill instead of toggle and no capitals in the badge (g); reminder is a switch with a fixed ten minutes, no "NEW" badges, no description lines under the select rows, panel is 380 dp with a lighter dim (h); score overlay row in the panel turns the overlay on when a corner is chosen (h); first-row focus through a wrapper `FocusRequester` and focus after closing the panel unverified (h).
+
+- Next free: T-263, B-283, TESTING T100.
+
 ## UPDATE 2026-12-16 (8) - T-262g Sports Hub step 7: Archive (branch claude/t-262g-archive, from claude/t-262f-favorites-channels)
 
 - Maintainer approvals (given in the task text, apply to T-262g and T-262h, do not ask again): all open decisions of the T-262 plan as recommended. D1 hub uses the draft's look through the shared components, no app-wide radius change (follow-up). D2 session only. D3 as recommended. D4 flat Live list. D5 approved: per-game reminder, "Hide results", the Archive tab, new rows in the quick settings panel; the minimal catch-up start in the player for the Archive is approved (keep existing Live TV archive behaviour). Section 6 approvals of CLAUDE.md for these items given. Never break stored data, no pull requests, no pushes to main or dev.
