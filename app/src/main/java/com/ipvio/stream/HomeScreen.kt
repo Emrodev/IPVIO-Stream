@@ -1526,9 +1526,10 @@ private fun Hero(
             val prog = remember(idx) { androidx.compose.animation.core.Animatable(0f) }
             // T-070: "Weak device": the bar does not run (it was redrawn on every frame while the home screen is open)
             val runBar = General.heroSec > 0 && !DevicePerf.reduceVisuals
-            // Little memory ("Automatic" on tier 0): the bar moves once per second instead of on every frame. The smooth bar
-            // kept a weak device at about 12 frames per second while Home stood still, and background work (the guide) starved.
-            val stepped = LoopAnimLogic.mode(Look.motion, DevicePerf.profile.smallImages) == LoopAnimLogic.Mode.STEPPED
+            // The bar moves once per second instead of on every frame, except on a strong device (memory tier 2). The smooth bar
+            // kept a weak device at about 12 frames per second while Home stood still (the guide starved), and a Fire TV stick
+            // at about 30 frames per second of about 60 ms each, so every key press waited behind it.
+            val stepped = LoopAnimLogic.barStepped(Mem.tier(ctx))
             LaunchedEffect(idx, General.heroSec, runBar, stepped) {
                 if (!runBar) return@LaunchedEffect
                 if (!stepped) prog.animateTo(1f, tween(General.heroSec * 1000, easing = androidx.compose.animation.core.LinearEasing))

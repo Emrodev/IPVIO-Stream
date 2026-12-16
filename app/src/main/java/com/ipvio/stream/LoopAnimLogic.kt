@@ -52,6 +52,9 @@ object LoopAnimLogic {
     fun shimmerAlpha(mode: Mode, phase: Float): Float =
         if (mode == Mode.OFF) 0.08f else 0.05f + 0.07f * phase.coerceIn(0f, 1f)
 
+    /** The slideshow bar on Home moves in steps ([barFill]) on every device below memory tier 2 (weak boxes and sticks). */
+    fun barStepped(memTier: Int): Boolean = memTier < 2
+
     /**
      * Fill 0..1 of the slideshow bar on Home after [elapsedMs] of a slide of [totalMs], moved only in whole steps of
      * [stepMs] (weak1 restart, 16 Dec: the smooth bar kept the screen at about 12 frames per second and starved the guide).

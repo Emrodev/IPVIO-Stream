@@ -206,12 +206,12 @@ function PidCheck {
   if ($p) { $script:lastPid = $p }
 }
 
-# Responsiveness: press only arrow keys on Home (never OK or Back, more Right than Left so the menu on the left is not
-# opened) for $KeySeconds s and read the frame times of exactly that time from gfxinfo. Results go to $keyResults.
+# Responsiveness: press only Down, Right and Up on Home (never OK, Back or Left: on the Fire TV stick a Left opened the menu
+# on the left) for $KeySeconds s and read the frame times of exactly that time from gfxinfo. Results go to $keyResults.
 $keyResults = New-Object System.Collections.ArrayList
 function KeyBurst($name) {
   if ($KeySeconds -le 0) { return }
-  $pattern = @(20, 22, 22, 22, 22, 21, 21, 21, 21, 20, 22, 22, 22, 21, 21, 21, 19, 19)   # 20 down, 22 right, 21 left, 19 up
+  $pattern = @(20, 22, 22, 22, 22, 22, 20, 22, 22, 22, 22, 22, 19, 19)   # 20 down, 22 right, 19 up
   Wake
   AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "reset") | Out-Null
   Log "key test '$name': arrow keys for $KeySeconds s"

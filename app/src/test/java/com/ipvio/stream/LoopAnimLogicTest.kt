@@ -69,4 +69,10 @@ class LoopAnimLogicTest {
         assertEquals(0f, LoopAnimLogic.barFill(-5, 8000, 1000), 0f)
         assertEquals(1f, LoopAnimLogic.barFill(100, 0, 1000), 0f)
     }
+
+    @Test fun slideshow_bar_is_stepped_below_the_strong_tier() {
+        assertEquals(true, LoopAnimLogic.barStepped(0))
+        assertEquals(true, LoopAnimLogic.barStepped(1))
+        assertEquals(false, LoopAnimLogic.barStepped(2))
+    }
 }

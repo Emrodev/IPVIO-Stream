@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Weak devices (B-321): the slideshow bar under the big picture on Home fills once per second on a device with little memory instead of smoothly on every frame. On the weak test emulator the smooth bar kept the screen drawing about 12 frames per second while nothing changed, and background work such as reading the TV guide waited minutes for the CPU. Strong devices are unchanged. Not device tested.
+- Weak devices (B-321): the slideshow bar under the big picture on Home fills once per second on every device with less than about 3 GB RAM (1 GB boxes, Fire TV sticks) instead of smoothly on every frame. On a Fire TV stick the smooth bar kept Home drawing about 30 frames per second of about 60 ms each, also while idle. On the weak test emulator the smooth bar kept the screen drawing about 12 frames per second while nothing changed, and background work such as reading the TV guide waited minutes for the CPU. Strong devices are unchanged. Not device tested.
 - Diagnostics: the TV guide notes when it starts reading its stored copy (size) and when it has to load from the network; before, a guide that stayed empty after a restart left no line.
 - Device test script: measures the cold start (`am start -W`) and how smooth Home reacts to arrow keys right after the start and once everything is loaded (frame times from `dumpsys gfxinfo`). Script only, no app change.
 - Test build only: the automatic device test answers the content and language questions of an added playlist with "Load all" (before, the run waited for a person; likely the cause of a 90-minute hang on the weak emulator), and the weak-device script sets the app heap for the boot when the emulator ignores its setting.

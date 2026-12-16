@@ -138,3 +138,7 @@ Device: 1,669 MB RAM, app heap 402 MB, so not a weak device: the app holds the w
   keys feel slow.
 - Script bug: "restart 1 of 0". The internal counter `$restarts` had the same name as the parameter `-Restarts` (PowerShell
   names ignore case), so only one restart ran. Fixed.
+- Decided from `after-phase-b\` of that run: no video plays (no ExoPlayer playback or codec thread; `RenderThread` at 26 % CPU),
+  and the slideshow bar is visible half filled. So the smooth slideshow bar is the redraw source on the stick too. The bar now
+  moves in one-second steps on every device below memory tier 2. The screenshot also showed the menu on the left open: the key
+  test had pressed Left once too often. The key test now presses only Down, Right and Up.
