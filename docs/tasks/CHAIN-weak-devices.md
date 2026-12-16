@@ -14,7 +14,7 @@ Plans: `docs/tasks/T-298-weak-device-playlist-import.md`, `docs/tasks/T-307-home
 | 4 | T-302 + T-307e | Lean window on weak devices and at a first load | done | `ef5d88c`, CI run 49749778294 green |
 | 5 | T-303 | Skip an unchanged refresh (list signature) | done | `459215d`, CI run 49750970744 green |
 | 6 | T-307a | Diagnostics line "Memory after Home" | done | `62476b2`, CI run 49752124896 green |
-| 7 | T-307b | TMDB slim index read lean | open | |
+| 7 | T-307b | TMDB slim index read lean | done | COMMIT |
 | 8 | T-307c | Small images and no kept Home in "Automatic" on 1 GB devices | open | |
 | 9 | T-307d | Smaller billboard bake on weak devices | open | |
 | 10 | T-307f | Start work one after the other on weak devices | open | |

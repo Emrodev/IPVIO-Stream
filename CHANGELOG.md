@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Start (T-307b, B-314): the stored cover index is read with a lighter reader and shares equal texts between titles, so the start needs less memory and time on weak devices with large libraries. The stored file and its format are unchanged; covers, ratings and genres look as before. Needs a device test.
+
 - Diagnostics (T-307a, B-313): a new line "Memory after Home" shows, 3 seconds after the first Home rows, how much memory the app uses (heap, native, PSS) and what holds it (playlist window, cover index, image cache, baked billboard pictures, live preview). Numbers only; nothing on screen or in storage changes. Needs a device test.
 
 - Refresh (T-303, B-312): a refresh that downloads exactly the list already stored (same checksum and length) and the same language selection no longer parses it or rewrites the database; the list stays as it was. Works for M3U addresses, uploaded files and Xtream logins loaded as a file; the streamed Xtream path and the background refresh are unchanged. No new stored value (the checksum is read from the stored list's gzip trailer). Needs a device test.

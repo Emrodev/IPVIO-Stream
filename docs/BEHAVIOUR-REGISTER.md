@@ -2719,3 +2719,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `HomeMemory.noteOnce(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**): 1. Start the app cold and wait on Home. 2. After about 5 seconds open Settings, Diagnostics: one "Memory after Home" line with all values. 3. Go to another page and back to Home: no second line. 4. Optional: `adb shell dumpsys meminfo com.ipvio.stream` at the same moment and compare the total PSS.
 - Status: **not device tested**.
+
+### B-314 TMDB cover index read lean (T-307b)
+
+- Expected: at every start the stored cover index (`_slim.idx`) is read by an own flat reader and equal strings (genre names, country codes, language codes, years) are shared between titles, instead of one `JSONObject` per title. The file, its format and its writer are unchanged; covers, ratings, genres, countries and "not found" marks come back exactly as before. A damaged line is skipped, the others load. Diagnostics shows the existing "stored covers read" timing line.
+- Marker: `object SlimIndexLogic` in `app/src/main/java/com/ipvio/stream/SlimIndexLogic.kt`
+- Marker: `SlimIndexLogic.parse(line, t + 1, interner)` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Test steps (**not device tested**): 1. Use a build with a stored cover index from the previous version: start the app, Home shows covers and ratings as before, Movies sorted by genre and "Show all" by rating work. 2. Settings, Diagnostics: "stored covers read" with the same entry count as before and a shorter time. 3. Open a title that was not matched earlier: it is not asked at TMDB again (the "not found" marks were read). 4. Restart: the index written by this build loads again.
+- Status: **not device tested**.
