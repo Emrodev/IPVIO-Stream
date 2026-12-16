@@ -121,12 +121,16 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         return out
     }
 
-    /** Reads a flat JSON object (texts and numbers; for lists only the first value, e.g. "category_ids"). */
+    /**
+     * Reads a flat JSON object (texts and numbers; for lists only the first value, e.g. "category_ids").
+     * T-308: only the keys [XtreamFieldsLogic.wanted] are kept; every other value is skipped without making a text of it.
+     */
     private fun flat(r: JsonReader): Map<String, String> {
-        val f = HashMap<String, String>(24)
+        val f = HashMap<String, String>(XtreamFieldsLogic.TABLE)
         r.beginObject()
         while (r.hasNext()) {
             val n = r.nextName()
+            if (!XtreamFieldsLogic.wanted(n)) { r.skipValue(); continue }
             when (r.peek()) {
                 JsonToken.STRING, JsonToken.NUMBER -> f[n] = r.nextString()
                 JsonToken.BOOLEAN -> f[n] = r.nextBoolean().toString()

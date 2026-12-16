@@ -2784,3 +2784,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Weak device, start a large reload: the emblem and the bar move once per second, Diagnostics has no `Frames:` line inside the load. 2. "Motion: off": circle, emblem, bar, Home skeleton stand still. 3. Strong device: circle, pulse and bar move smoothly as before. 4. Open a large database category on a weak device: placeholder cards stand still, no pulse. 5. Idle on Home after the start: the next `Frames:` line (if any) shows `loops=` absent or 0.
 - Status: **not device tested**.
 
+
+### B-322 Xtream list entries keep only the fields the app reads (T-308, part 1)
+- Expected: loading an Xtream login through the provider's API gives the same list as before (same channels, movies, series, groups, logos, catch-up, years, TMDB ids, episodes). Only the reading is lighter: values of fields the app never uses (plot, cast, director, genre, backdrops, ratings) are skipped instead of being read into texts.
+- Marker: `fun wanted(key: String)` in `app/src/main/java/com/ipvio/stream/XtreamFieldsLogic.kt`
+- Marker: `XtreamFieldsLogic.wanted(n)` in `app/src/main/java/com/ipvio/stream/XtreamApi.kt`
+- Test steps (**not device tested**): 1. Xtream login that loads through the API: load it and compare the Diagnostics entry count and the numbers of channels, movies and series with the build before. 2. Open a series with episodes, a movie with a year and a channel with catch-up: all as before. 3. On a weak device: the "Memory" lines of the load show less allocation (not measured yet).
+- Status: **not device tested**.
