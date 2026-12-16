@@ -1,3 +1,20 @@
+## UPDATE 2026-12-16 (28) - T-318 plan: fast, smooth start (branch claude/pensive-feynman-4k6z11)
+
+- **Plan only**, no app code changed: `docs/tasks/T-318-fast-smooth-start.md` (analysis with code references, options, subtasks
+  T-318a to T-318g, targets, storage impact, device test steps). Waits for the maintainer's approval.
+- Main findings: every number so far (6.7 s cold start, about 60 ms per Home frame) comes from the **debuggable test build**
+  (no R8, never precompiled), so T-318a first adds a non-debuggable `bench` build and a frame-time split (needs approval:
+  build type and CI step). The Hero slideshow at the top of Home is not baked (picture plus three full-size gradients, radial
+  vignette, 1.1 s cross-fade every 9 s) and still redraws without end; the daily playlist refresh starts 4 s after the stored
+  list without waiting for calm (stick: about 100 s download, 92 s parse, 146 s database while Home is used); on non-weak
+  devices all start jobs run at once.
+- Recommended order: T-318a measurement → b calm slideshow → c one start queue for every device → d daily refresh in a calm
+  moment → e cheaper Home frame / f lighter first frame (only if the split shows it) → g database-first start (design only,
+  if needed).
+- Checks that ran: behaviour-check (docs only). Not run: Gradle, device.
+- Next: maintainer approval of T-318 (which subtasks, the visible slideshow change, the `bench` build type and CI step).
+  Next free: T-319, B-328, TESTING T155.
+
 ## UPDATE 2026-12-16 (27) - weak-device follow-up and handoff for a fast, smooth start (branch claude/pensive-feynman-4k6z11)
 
 - Since (26): autotest quick phases a/b, answers the content question, live file, guide start lines; device test script for
