@@ -441,6 +441,7 @@ fun HomeScreen(
     LaunchedEffect(computing, data.byId.isEmpty()) {
         if (!computing && data.byId.isNotEmpty()) {
             SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
+            StartGate.homeShown = true   // T-313: background jobs of a weak device may start now
             HomeMemory.noteOnce(ctx)   // T-307a: one Diagnostics line with the memory 3 s later
         }
     }

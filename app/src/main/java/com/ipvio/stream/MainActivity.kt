@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
         // T-047: read the stored playlist while the first screen is built (not with the profile picker: the profile is not chosen yet)
         // T-307f: weak device = tier 0 or a small heap (same rule as the small start window, T-302)
         val weakStart = CatalogModeLogic.weakWindow(Mem.tier(this), Runtime.getRuntime().maxMemory() / 1_000_000)
+        StartGate.weak = weakStart   // T-313
         StartGate.listRead = pick
         if (!pick) Thread({
             try { runCatching { PlaylistStore.preread(applicationContext) } } finally { StartGate.listRead = true }
@@ -561,9 +562,9 @@ private fun AppContent() {
     // T-070: 30 s instead of 8 s on weak devices and with little memory (DevicePerfLogic)
     // T-093: not while a playlist load is running (its new list would restart the detection anyway)
     // T-096: and only in a moment without keys (the detection itself also pauses while keys are pressed)
-    LaunchedOnList { all -> kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); Calm.await(); if (!DemoMode.active) Classifier.restart(ctx, all) }
+    LaunchedOnList { all -> kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitHomeOnWeak(); awaitListIdle(); Calm.await(); if (!DemoMode.active) Classifier.restart(ctx, all) }
     // T-099: language versions of every title (detail page and language filter reach the versions that lists leave out)
-    LaunchedOnList { all -> if (all.isNotEmpty()) withContext(BgWork.io) { runCatching { LangVersions.build(all) } } }
+    LaunchedOnList { all -> if (all.isNotEmpty()) { awaitHomeOnWeak(); withContext(BgWork.io) { runCatching { LangVersions.build(all) } } } }   // T-313
     // Private categories (T-028): ids of their titles, so history and resume can skip them
     LaunchedOnList { all -> PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
     // T-069: lists kept for the next screen visit belong to one playlist; a new list must not keep the old titles in memory.
@@ -572,6 +573,7 @@ private fun AppContent() {
         ScreenCaches.clear()
         if (all.isEmpty()) return@LaunchedOnList
         delay(StartupLogic.SOURCES_INDEX_DELAY_MS)
+        awaitHomeOnWeak()   // T-313
         awaitListIdle()   // T-093
         Calm.await()   // T-096
         // Assigned only if this list is still the current one (a list change cancels the effect, and the result is dropped)

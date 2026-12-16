@@ -1243,6 +1243,7 @@ object PlaylistStore {
         refScope.launch {
             runCatching {
                 delay(SHRINK_DELAY_MS)
+                awaitHomeOnWeak()   // T-313
                 Calm.await()
                 while (AppNav.playing) { delay(MIGRATE_PLAYING_POLL_MS); Calm.await() }
                 if (primaryUrl != u || shownHidden != hidden || loadLock.isLocked) return@launch
@@ -3053,6 +3054,7 @@ object PlaylistStore {
         refScope.launch {
             try {
                 delay(MIGRATE_DELAY_MS)
+                awaitHomeOnWeak()   // T-313
                 Calm.await()
                 // R-07: not while the player is open (a full parse and database write would stutter the picture on weak boxes)
                 while (AppNav.playing) { delay(MIGRATE_PLAYING_POLL_MS); Calm.await() }

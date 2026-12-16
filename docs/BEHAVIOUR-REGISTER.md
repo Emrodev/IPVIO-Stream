@@ -2801,3 +2801,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `internal fun trimEnds(t: String)` in `app/src/main/java/com/ipvio/stream/Models.kt`
 - Test steps (**not device tested**): 1. Load an M3U list and an Xtream login: entry counts, channel names without "DE:" or "EN -" prefixes, movies and series as before. 2. A channel with catch-up (catchup attribute) still shows past shows. 3. Names with accents or other scripts look as before. 4. Weak device: the parse time of a large list in the Diagnostics timing lines is not longer than before (a gain is expected, not measured).
 - Status: **not device tested**.
+
+### B-324 Weak device: background jobs wait for the first Home rows (T-313)
+- Expected: on a weak device (memory tier 0 or heap up to 256 MB) the language versions of titles, the movie source index, the genre detection and the database migration and shrink of the stored list start only after Home showed its first rows (at most 10 minutes later). Everything they feed (detail page languages, Play sources, genres) still appears, a little later. Private categories are NOT delayed (they hide private titles on Home). Normal and strong devices start the jobs as before.
+- Marker: `fun homeKeepsWaiting(weak: Boolean, homeShown: Boolean, waitedMs: Long)` in `app/src/main/java/com/ipvio/stream/StartupLogic.kt`
+- Marker: `suspend fun awaitHomeOnWeak()` in `app/src/main/java/com/ipvio/stream/Calm.kt`
+- Marker: `StartGate.homeShown = true` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `awaitHomeOnWeak(); withContext(BgWork.io) { runCatching { LangVersions.build(all) } }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): 1. Weak device, restart with a stored large list: the Diagnostics lines "Start: stored list ... read in" and the S1 and U1 times are not longer than before (a gain is expected, not measured). 2. After Home is shown, open a series detail page a minute later: other language versions are listed. 3. Play a movie that exists on several sources: sources are offered. 4. Normal device: start unchanged.
+- Status: **not device tested**.

@@ -45,6 +45,20 @@ object StartupLogic {
     fun indexKeepsWaiting(weak: Boolean, listRead: Boolean, waitedMs: Long): Boolean =
         weak && !listRead && waitedMs < WEAK_INDEX_MAX_WAIT_MS
 
+    /**
+     * T-313: on a weak device the background jobs that read or walk the whole list (language versions, private categories,
+     * movie source index, genre detection, database migration and shrink) wait until Home shows its first rows
+     * ([StartGate.homeShown]). On weak1 the first rows came after 300 s while these jobs ran next to the list read and the
+     * screen reads. [WEAK_HOME_WAIT_MAX_MS]: they never wait longer than this (the viewer may be in the player or another
+     * screen, Home may never show). Strong devices do not wait.
+     */
+    const val WEAK_HOME_WAIT_MAX_MS = 10L * 60 * 1000
+    const val WEAK_HOME_POLL_MS = 500L
+
+    /** T-313: does a background job still wait for the first Home rows? */
+    fun homeKeepsWaiting(weak: Boolean, homeShown: Boolean, waitedMs: Long): Boolean =
+        weak && !homeShown && waitedMs < WEAK_HOME_WAIT_MAX_MS
+
     /** T-307f: wait before the updater jobs start after the first frame (0 = at once, as before). */
     fun updaterDelayMs(weak: Boolean): Long = if (weak) WEAK_UPDATER_DELAY_MS else 0L
 
@@ -98,4 +112,10 @@ object StartupLogic {
 /** T-307f: set when the stored list read at the start has ended (also when there was nothing to read). Memory only. */
 object StartGate {
     @Volatile var listRead = false
+
+    /** T-313: this device is weak (the rule of the small start window); set once at the start. */
+    @Volatile var weak = false
+
+    /** T-313: Home showed its first rows in this process (milestone U1). Stays true; a later reload does not wait again. */
+    @Volatile var homeShown = false
 }

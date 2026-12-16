@@ -30,3 +30,15 @@ object Calm {
 
     private const val STEP_MS = 250L
 }
+
+/**
+ * T-313: waits (weak device only) until Home shows its first rows ([StartGate.homeShown]), at most
+ * [StartupLogic.WEAK_HOME_WAIT_MAX_MS]. Returns at once on other devices and after Home was shown.
+ */
+suspend fun awaitHomeOnWeak() {
+    var waited = 0L
+    while (StartupLogic.homeKeepsWaiting(StartGate.weak, StartGate.homeShown, waited)) {
+        delay(StartupLogic.WEAK_HOME_POLL_MS)
+        waited += StartupLogic.WEAK_HOME_POLL_MS
+    }
+}
