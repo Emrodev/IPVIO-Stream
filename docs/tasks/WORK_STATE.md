@@ -1,3 +1,13 @@
+## UPDATE 2026-12-16 (27) - weak-device follow-up and handoff for a fast, smooth start (branch claude/pensive-feynman-4k6z11)
+
+- Since (26): autotest quick phases a/b, answers the content question, live file, guide start lines; device test script for
+  emulator and real devices (`start-test.cmd`, cold start, arrow-key frame times, idle frames, time limits on adb); the Home
+  slideshow bar moves in one-second steps below memory tier 2 (B-321, `LoopAnimLogic.barStepped`/`barFill`), the main cause of
+  the endless redraw (weak1 12/s, Fire TV 30/s). `LoopAnimLogicTest` 10/10 (kotlinc + JUnit). Results in
+  `docs/quality/weak1-autotest-2026-12-16.md`. Bar fix not yet measured on the Fire TV stick.
+- Next: new session, Opus high: analyse and write the plan **T-318 fast, smooth start** from `docs/tasks/HANDOFF-fast-start.md`;
+  no app code before approval. Next free: T-318, B-328, TESTING T155.
+
 ## UPDATE 2026-12-16 (26) - T-317 port of PR #378: one crash handler per process (chain 2 row 9, last row; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `8d3a560`, CI `build.yml` run 49806925156 green. `CrashLog.install` runs its installer once per process (`InstallOnce`, synchronized, flag set after success); the handler body, the original-handler delegation and the `ipvio_crash` record are unchanged. PR docs left out (ID clash). The pull request itself is untouched. Chain 2 is finished.
