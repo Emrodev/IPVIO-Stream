@@ -44,6 +44,7 @@ object AutoTest {
         running = true
         val app = c.applicationContext
         File(app.filesDir, "autotest-$phase.done").delete()
+        liveDump(app, phase)
         scope.launch {
             try {
                 when (phase) {
@@ -58,6 +59,30 @@ object AutoTest {
             }
         }
     }
+
+    /**
+     * While a phase runs, every [LIVE_DUMP_MS] the state of the load and the Diagnostics log since the phase started go to
+     * `files/autotest-live.txt` (replaced each time; numbers and log lines only, no address). A phase that hangs until the PC
+     * script gives up and ends the app otherwise leaves nothing: the log is only in memory. Test build only (as the whole test).
+     */
+    private fun liveDump(c: Context, phase: String) {
+        val from = System.currentTimeMillis()
+        val fmt = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+        scope.launch {
+            while (running) {
+                delay(LIVE_DUMP_MS)
+                val rt = Runtime.getRuntime()
+                val head = "Phase $phase live state at ${fmt.format(java.util.Date())}: loading=${PlaylistStore.loading} " +
+                    "step=\"${PlaylistStore.phase}\" read=${PlaylistStore.bytesRead / 1_000_000} MB of ${PlaylistStore.totalBytes / 1_000_000} MB, " +
+                    "titles shown=${PlaylistStore.channels.size}, guide=${Xmltv.channelCount}, " +
+                    "heap ${(rt.totalMemory() - rt.freeMemory()) / 1_000_000} of ${rt.maxMemory() / 1_000_000} MB"
+                val body = Diag.history.filter { it.first >= from }.joinToString("\n") { fmt.format(java.util.Date(it.first)) + "  " + it.second }
+                withContext(Dispatchers.IO) { runCatching { File(c.filesDir, "autotest-live.txt").writeText(head + "\n\n" + body + "\n") } }
+            }
+        }
+    }
+
+    private const val LIVE_DUMP_MS = 60_000L
 
     private fun progress(c: Context, msg: String) {
         Log.i(TAG, msg)

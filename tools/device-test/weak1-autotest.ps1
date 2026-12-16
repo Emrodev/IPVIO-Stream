@@ -150,6 +150,30 @@ function PidCheck {
   if ($p) { $script:lastPid = $p }
 }
 
+# A phase that hangs: save what shows why, before the app is ended (the app's log is only in memory)
+function HangDump($phase) {
+  $d = Join-Path $out "hang-phase$phase"
+  New-Item -ItemType Directory -Force $d | Out-Null
+  Log "phase $phase hangs: saving screen, threads, CPU, memory and the app's live log to $d"
+  AppCat "autotest-live.txt" | Out-File (Join-Path $d "autotest-live.txt") -Encoding utf8
+  AppCat "autotest-progress.txt" | Out-File (Join-Path $d "progress.txt") -Encoding utf8
+  AdbRun shell screencap -p /sdcard/ipvio-hang.png | Out-Null
+  AdbRun pull /sdcard/ipvio-hang.png (Join-Path $d "screen.png") | Out-Null
+  & adb shell top -b -n 1 2>$null | Out-File (Join-Path $d "top.txt") -Encoding utf8
+  & adb shell dumpsys meminfo $Pkg 2>$null | Out-File (Join-Path $d "meminfo.txt") -Encoding utf8
+  & adb shell dumpsys gfxinfo $Pkg 2>$null | Out-File (Join-Path $d "gfxinfo.txt") -Encoding utf8
+  $p = ((& adb shell pidof $Pkg 2>$null) -join "").Trim()
+  if ($p) {
+    # thread dump: the test app is debuggable, so run-as may send SIGQUIT to its own process; the dump goes to /data/anr
+    & adb shell "run-as $Pkg kill -3 $p" 2>$null | Out-Null
+    Start-Sleep 5
+    & adb root 2>$null | Out-Null
+    Start-Sleep 3
+    AdbRun pull /data/anr (Join-Path $d "anr") | Out-File (Join-Path $d "anr-pull.txt") -Encoding utf8
+    & adb logcat -d -v time 2>$null | Select-String "$p|art|IPVIO" | Select-Object -Last 400 | Out-File (Join-Path $d "logcat-tail.txt") -Encoding utf8
+  }
+}
+
 function WaitPhase($phase, $limitMin) {
   $t0 = Get-Date; $last = ""
   while ($true) {
@@ -157,7 +181,7 @@ function WaitPhase($phase, $limitMin) {
     $prog = (((AppCat "autotest-progress.txt") -split "`n") | Where-Object { $_ -match "^\d\d:" } | Select-Object -Last 1)
     if ($prog -and $prog -ne $last) { Log "  $prog"; $last = $prog }
     if ($st -match "^(PASS|FAIL)") { return $st.Trim() }
-    if (((Get-Date) - $t0).TotalMinutes -gt $limitMin) { Log "timeout after $limitMin min"; return "TIMEOUT" }
+    if (((Get-Date) - $t0).TotalMinutes -gt $limitMin) { Log "timeout after $limitMin min"; HangDump $phase; return "TIMEOUT" }
     SampleMem; PidCheck
     # the app was ended by the system (it ran before): start the same phase again, at most 3 times per run
     if (-not $script:lastPid -and $script:pidChanges -gt $script:restarts -and $script:restarts -lt 3) {
@@ -201,6 +225,7 @@ $t1 = AppCat "autotest-1.txt"; $t2 = AppCat "autotest-2.txt"
 $t1 | Out-File (Join-Path $out "autotest-1.txt") -Encoding utf8
 $t2 | Out-File (Join-Path $out "autotest-2.txt") -Encoding utf8
 AppCat "autotest-progress.txt" | Out-File (Join-Path $out "progress.txt") -Encoding utf8
+AppCat "autotest-live.txt" | Out-File (Join-Path $out "autotest-live-last.txt") -Encoding utf8
 & adb shell dumpsys activity exit-info $Pkg 2>$null | Out-File (Join-Path $out "exit-info.txt") -Encoding utf8
 & adb shell dumpsys meminfo $Pkg 2>$null | Out-File (Join-Path $out "meminfo-end.txt") -Encoding utf8
 Stop-Process -Id $logcat.Id -ErrorAction SilentlyContinue
