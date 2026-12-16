@@ -25,7 +25,7 @@ object BillboardPerfLogic {
     const val ALL_BITS = NO_SETTLE or NO_BAKE or NO_CHEAP_FADE or DRAW_HIDDEN or OWN_LAYER
 
     /** The mask counts only in a debug build or in the local bench build; [buildType] is `BuildConfig.BUILD_TYPE`. */
-    fun allowed(debug: Boolean, buildType: String): Boolean = debug || buildType == "bench"
+    fun allowed(debug: Boolean, buildType: String): Boolean = TestBuildLogic.allowed(debug, buildType)
 
     /** Reads a decimal number from an extra or a property; empty, negative or unreadable text gives 0. Only the known bits stay. */
     fun parse(text: String?): Int {

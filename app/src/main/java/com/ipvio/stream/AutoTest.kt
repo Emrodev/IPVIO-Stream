@@ -37,13 +37,13 @@ object AutoTest {
 
     /** Called by MainActivity.onCreate; does nothing in the release build or without the extra. */
     fun maybeStart(c: Context, intent: Intent?) {
-        if (!BuildConfig.DEBUG) return
+        if (!TestBuildLogic.allowed(BuildConfig.DEBUG, BuildConfig.BUILD_TYPE)) return   // T-318a: debug and bench builds
         val phase = intent?.getStringExtra(EXTRA) ?: return
         if (started) return
         started = true
         running = true
         val app = c.applicationContext
-        File(app.filesDir, "autotest-$phase.done").delete()
+        for (d in outDirs(app)) File(d, "autotest-$phase.done").delete()
         liveDump(app, phase)
         answerQuestions(app)
         scope.launch {
@@ -80,12 +80,27 @@ object AutoTest {
                     "titles shown=${PlaylistStore.channels.size}, guide=${Xmltv.channelCount} (busy=${Xmltv.busy}, \"${Xmltv.status}\"), " +
                     "heap ${(rt.totalMemory() - rt.freeMemory()) / 1_000_000} of ${rt.maxMemory() / 1_000_000} MB"
                 val body = Diag.history.filter { it.first >= from }.joinToString("\n") { fmt.format(java.util.Date(it.first)) + "  " + it.second }
-                withContext(Dispatchers.IO) { runCatching { File(c.filesDir, "autotest-live.txt").writeText(head + "\n\n" + body + "\n") } }
+                withContext(Dispatchers.IO) { runCatching { out(c, "autotest-live.txt", head + "\n\n" + body + "\n", append = false) } }
             }
         }
     }
 
     private const val LIVE_DUMP_MS = 60_000L
+
+    /**
+     * T-318a: where the result, live and progress files go. The debug build keeps writing to `files/` (the PC script reads it with
+     * `run-as`) and also to the app's folder on shared storage; the bench build is not debuggable (`run-as` does not work), so
+     * it writes only to `/sdcard/Android/data/<package>/files/`, which `adb shell cat` can read. Numbers and log lines only, no address.
+     */
+    private fun outDirs(c: Context): List<File> = buildList {
+        if (BuildConfig.DEBUG) add(c.filesDir)
+        runCatching { c.getExternalFilesDir(null) }.getOrNull()?.let { add(it) }
+        if (isEmpty()) add(c.filesDir)
+    }
+
+    private fun out(c: Context, name: String, text: String, append: Boolean) {
+        for (d in outDirs(c)) runCatching { val f = File(d, name); if (append) f.appendText(text) else f.writeText(text) }
+    }
 
     /**
      * A playlist added with "Choose content" on asks which categories (and maybe languages) to load and waits for a person.
@@ -106,7 +121,7 @@ object AutoTest {
 
     private fun progress(c: Context, msg: String) {
         Log.i(TAG, msg)
-        runCatching { File(c.filesDir, "autotest-progress.txt").appendText(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date()) + "  " + msg + "\n") }
+        runCatching { out(c, "autotest-progress.txt", java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date()) + "  " + msg + "\n", append = true) }
     }
 
     private suspend fun waitFor(ms: Long, cond: () -> Boolean): Boolean {
@@ -251,8 +266,8 @@ object AutoTest {
         for ((at, msg) in Diag.history) if (at >= from) extra += fmt.format(java.util.Date(at)) + "  " + msg
         val text = AutoTestLogic.report("IPVIO Stream automatic device test, phase $phase", checks, extra)
         withContext(Dispatchers.IO) {
-            File(c.filesDir, "autotest-$phase.txt").writeText(text)
-            File(c.filesDir, "autotest-$phase.done").writeText(if (checks.all { it.ok }) "PASS" else "FAIL")
+            out(c, "autotest-$phase.txt", text, append = false)
+            out(c, "autotest-$phase.done", if (checks.all { it.ok }) "PASS" else "FAIL", append = false)
         }
         progress(c, "phase $phase done: " + if (checks.all { it.ok }) "PASS" else "FAIL")
         running = false   // T-312: the read tests may run now

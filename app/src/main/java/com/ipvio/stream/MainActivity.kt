@@ -120,6 +120,7 @@ class MainActivity : ComponentActivity() {
             Box(if (touch) Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout) else Modifier.fillMaxSize()) { App(pick) }
         }
         AutoTest.maybeStart(this, intent)   // T-110: test build only, started by the PC script (tools/device-test)
+        if (!startTimingLogged) onCreateDoneUptime = android.os.SystemClock.uptimeMillis()   // T-318a
     }
 
     /** T-049a: OK on a sports alert (goal, kick-off) jumps to a channel that shows the game; every other key as usual. */
@@ -162,6 +163,12 @@ class MainActivity : ComponentActivity() {
     private var windowBg: android.graphics.drawable.Drawable? = null
     private var windowBgTaken = false
     private var windowFrames = 0
+    private var onCreateDoneUptime = 0L   // T-318a
+
+    private companion object {
+        /** T-318a: the start timing line is written once per process (a recreated activity does not repeat it). */
+        @Volatile var startTimingLogged = false
+    }
 
     private fun applyWindowBackground() {
         if (!windowBgTaken) return
@@ -174,6 +181,11 @@ class MainActivity : ComponentActivity() {
         val decor = window.decorView
         decor.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
             override fun onDraw() {
+                if (windowFrames == 0 && !startTimingLogged && onCreateDoneUptime > 0L) {
+                    // T-318a: one line per process, numbers only (first draw, not the finished picture on the screen)
+                    startTimingLogged = true
+                    Diag.note(StartTimingLogic.line(android.os.Process.getStartUptimeMillis(), onCreateDoneUptime, android.os.SystemClock.uptimeMillis()))
+                }
                 if (++windowFrames < 3) return
                 decor.post {
                     runCatching { decor.viewTreeObserver.removeOnDrawListener(this) }

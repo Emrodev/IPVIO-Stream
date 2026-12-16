@@ -5,7 +5,7 @@ import android.os.Process
 import android.os.SystemClock
 
 /**
- * T-135: profile of a long load step, in the test builds only (debug and `fasttest`; the build for users never starts it).
+ * T-135: profile of a long load step, in the test builds only (debug and `bench`; the build for users never starts it).
  * Every [EVERY_MS] a helper thread takes the stack of the loading thread and of the playlist reader thread ([LinePump]);
  * at the end the step writes to Settings > Diagnostics > Log where the time went ([LoadProfileLogic]): the most frequent
  * frames, the processor time of the app and of the loading thread, the runtime's garbage collection and the heap.
@@ -64,8 +64,8 @@ class LoadProfile private constructor(private val phase: String) {
     companion object {
         const val EVERY_MS = 50L
 
-        /** Test builds only: the debug build and the fast test build (`fasttest`). */
-        val on: Boolean get() = BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "fasttest"
+        /** Test builds only: the debug build and the local bench build (T-318a, see [TestBuildLogic]). */
+        val on: Boolean get() = TestBuildLogic.allowed(BuildConfig.DEBUG, BuildConfig.BUILD_TYPE)
 
         /** A profile of the step [phase] started on the calling thread, or null in the build for users. */
         fun start(phase: String): LoadProfile? {

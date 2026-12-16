@@ -30,8 +30,15 @@ param(
   # restarts measured one after the other (the second start reads the smaller stored window the first one wrote)
   [int]$Restarts = 2,
   # only the start test: keep the playlist the test app already holds (no data cleared, no add), measure the restarts
-  [switch]$StartOnly
+  [switch]$StartOnly,
+  # T-318a: use the bench build (artifact ipvio-stream-bench: optimized like the release, not debuggable, debug key, test app ID).
+  # Needs -StartOnly: the app is not debuggable, so run-as does not work and the playlist address cannot be copied in.
+  [switch]$Bench,
+  # T-318a: use this CI run (build.yml) instead of the newest green one. For the bench build take the run whose debug APK added the
+  # playlist (same debug key, so the stored playlist stays); a later run may have another debug key (see the note at the install step).
+  [string]$Run = ""
 )
+if ($Bench -and -not $StartOnly) { Write-Host "-Bench needs -StartOnly (the bench app is not debuggable: no run-as, no address copy). Add the playlist with the debug build first."; exit 2 }
 if ($StartOnly) { $Quick = $true }
 $ErrorActionPreference = "Continue"
 $Pkg = "com.ipvio.stream.test"
@@ -63,10 +70,61 @@ function Wake {
   $w = [regex]::Match((AdbT 15 @("shell", "dumpsys", "power")), "mWakefulness=(\w+)").Groups[1].Value
   if ($w -and $w -ne "Awake") { Log "  screen state: $w (TV off or screensaver? start time and key test need the picture)" }
 }
-function AppCat($f) { (& adb exec-out "run-as $Pkg cat files/$f" 2>$null) -join "`n" }
+# T-318a: the app writes its result files to /sdcard/Android/data/<package>/files/ (readable by adb shell, also for the bench build);
+# an older debug APK only has them in files/ (run-as, debuggable only)
+function AppCat($f) {
+  $t = (& adb exec-out "cat /sdcard/Android/data/$Pkg/files/$f" 2>$null) -join "`n"
+  if ($t -and $t -notmatch "No such file|Permission denied") { return $t }
+  if ($Bench) { return "" }
+  (& adb exec-out "run-as $Pkg cat files/$f" 2>$null) -join "`n"
+}
+function Med($v) { if (-not $v -or $v.Count -eq 0) { return "?" }; $a = @($v | Sort-Object); [Math]::Round($a[[int][Math]::Floor(($a.Count - 1) * 0.5)], 1) }
+function Pct95($v) { if (-not $v -or $v.Count -eq 0) { return "?" }; $a = @($v | Sort-Object); [Math]::Round($a[[int][Math]::Floor(($a.Count - 1) * 0.95)], 1) }
+# T-318a: per frame from "dumpsys gfxinfo <pkg> framestats" (the last 120 frames of one dump; ns -> ms): main thread = HandleInputStart to
+# SyncQueued, render thread = SyncStart to SwapBuffers, GPU = SwapBuffers to GpuCompleted (empty before Android 8), total = IntendedVsync to
+# FrameCompleted. Frames flagged "window layout changed" are skipped. The key is IntendedVsync, so the same frame is counted once.
+function ParseFrames([string]$g, $seen, $into) {
+  $inData = $false; $idx = $null
+  foreach ($line in ($g -split "`r?`n")) {
+    if ($line -match "^---PROFILEDATA---") { $inData = -not $inData; $idx = $null; continue }
+    if (-not $inData) { continue }
+    $f = $line.Trim().Split(",")
+    if (-not $idx) {
+      if ($f[0] -eq "Flags") { $idx = @{}; for ($i = 0; $i -lt $f.Length; $i++) { $idx[$f[$i]] = $i } }
+      continue
+    }
+    if ($f.Length -lt 14 -or -not $idx.ContainsKey("IntendedVsync")) { continue }
+    try {
+      if (([long]$f[$idx["Flags"]] -band 1) -ne 0) { continue }
+      $key = [string]$f[$idx["IntendedVsync"]]
+      if ($seen.ContainsKey($key)) { continue }
+      $seen[$key] = 1
+      $iv = [double]$f[$idx["IntendedVsync"]]
+      $hs = [double]$f[$idx["HandleInputStart"]]; if ($hs -le 0) { $hs = $iv }
+      $sq = [double]$f[$idx["SyncQueued"]]; $ss = [double]$f[$idx["SyncStart"]]
+      $sw = [double]$f[$idx["SwapBuffers"]]; $fc = [double]$f[$idx["FrameCompleted"]]
+      $gpu = $null
+      if ($idx.ContainsKey("GpuCompleted") -and $idx["GpuCompleted"] -lt $f.Length) { $gc = [double]$f[$idx["GpuCompleted"]]; if ($gc -gt $sw) { $gpu = ($gc - $sw) / 1e6 } }
+      [void]$into.Add([pscustomobject]@{ Main = ($sq - $hs) / 1e6; Render = ($sw - $ss) / 1e6; Gpu = $gpu; Total = ($fc - $iv) / 1e6 })
+    } catch { }
+  }
+}
+# frames of 200 ms and more, from the gfxinfo histogram of the whole measuring time ("HISTOGRAM: 5ms=3 6ms=1 ... 4950ms=0")
+function Over200([string]$g) {
+  $h = [regex]::Match($g, "HISTOGRAM:([^\r\n]*)").Groups[1].Value
+  if (-not $h) { return "?" }
+  $n = 0; foreach ($m in [regex]::Matches($h, "(\d+)ms=(\d+)")) { if ([int]$m.Groups[1].Value -ge 200) { $n += [int]$m.Groups[2].Value } }
+  $n
+}
+# CPU per thread of the app, 5, 15 and 30 s after a start (top -H); one file per start and time
+function TopAt([string]$tag, [int]$sec) {
+  $ap = ((& adb shell pidof $Pkg 2>$null) -join "").Trim()
+  if (-not $ap) { return }
+  (AdbT 30 @("shell", "top", "-H", "-b", "-n", "1", "-p", $ap)) -split "`n" | Select-Object -First 30 | Out-File (Join-Path $out ("threads-$tag-at$sec" + "s.txt")) -Encoding utf8
+}
 
 if (-not (Get-Command adb -ErrorAction SilentlyContinue)) { Die "adb not found (SDK platform-tools)" }
-if (-not (Test-Path $UrlFile) -or (Get-Item $UrlFile).Length -eq 0) { Die "put the playlist address (one line) into $UrlFile" }
+if (-not $StartOnly -and (-not (Test-Path $UrlFile) -or (Get-Item $UrlFile).Length -eq 0)) { Die "put the playlist address (one line) into $UrlFile" }
 
 # 0. weak-device profile of the AVD (a copy of the old config.ini is kept next to it as config.ini.before-weak1)
 $avdHome = if ($env:ANDROID_AVD_HOME) { $env:ANDROID_AVD_HOME } else { Join-Path $env:USERPROFILE ".android\avd" }
@@ -151,29 +209,42 @@ $info | Out-File (Join-Path $out "device.txt") -Encoding utf8
 # 2. APK
 if (-not $Apk) {
   if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Die "pass -Apk <file>, or install and log in to the GitHub CLI (gh)" }
-  $run = (& gh api "repos/$Repo/actions/workflows/build.yml/runs?branch=$Branch&status=success&per_page=1" --jq ".workflow_runs[0].id") -join ""
+  if ($Run) { $run = $Run }
+  else { $run = (& gh api "repos/$Repo/actions/workflows/build.yml/runs?branch=$Branch&status=success&per_page=1" --jq ".workflow_runs[0].id") -join "" }
   if (-not $run) { Die "no green build.yml run found for $Branch" }
   $sha = (& gh api "repos/$Repo/actions/runs/$run" --jq ".head_sha") -join ""
   Log "CI run $run (commit $sha)"
   Add-Content $summary "build: CI run $run, commit $sha"
   $dl = Join-Path $out "apk"
-  & gh run download $run -R $Repo -n ipvio-stream-debug -D $dl 2>&1 | Out-Null
+  $art = if ($Bench) { "ipvio-stream-bench" } else { "ipvio-stream-debug" }
+  Add-Content $summary "build type: $(if ($Bench) { 'bench (optimized, not debuggable)' } else { 'debug (debuggable, no R8: slower than the app for users)' })"
+  & gh run download $run -R $Repo -n $art -D $dl 2>&1 | Out-Null
   $Apk = (Get-ChildItem $dl -Recurse -Filter *.apk | Select-Object -First 1).FullName
 }
 if (-not $Apk -or -not (Test-Path $Apk)) { Die "no APK found" }
 Log "APK: $Apk"
 
 # 3. install, clear, copy the address (through cmd so the bytes stay as they are; only the size is checked afterwards)
+# T-318a note: the debug key of a CI run can differ from the key of an earlier run (fresh runner, no stored debug keystore). A test app
+# installed from another run then cannot be updated: it is uninstalled and its stored playlist is gone. The debug and the bench APK of
+# the SAME run share one key, so: add the playlist with the debug APK of run N, then measure with -Bench -Run N.
+$lostPlaylist = $false
 $ins = AdbRun install -r $Apk
 if (($ins -join " ") -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match") {
-  Log "signature differs: uninstalling the test app once"
+  Log "signature differs: uninstalling the test app once (its stored playlist is gone)"
+  $lostPlaylist = $true
   AdbRun uninstall $Pkg | Out-Null
   $ins = AdbRun install $Apk
 }
 if (($ins -join " ") -notmatch "Success") { Die ("install failed: " + ($ins -join " ")) }
 if ($StartOnly) {
-  $has = ((& adb shell "run-as $Pkg ls files" 2>$null) -join " ")
-  if ($has -notmatch "\.gz|\.bin|\.db|pl_") { Die "start test: the test app holds no playlist yet; run once without -StartOnly" }
+  if ($Bench) {
+    # not debuggable: run-as does not work, so the stored playlist cannot be listed; only a replaced app is detected here (the app's log is checked at the end)
+    if ($lostPlaylist) { Die "bench: the installed test app had another signing key and was uninstalled, its playlist is gone. Install the debug APK of the same CI run (weak1-autotest.cmd -Run <id> without -Bench -StartOnly), add the playlist once, then repeat with -Bench -Run <id>" }
+  } else {
+    $has = ((& adb shell "run-as $Pkg ls files" 2>$null) -join " ")
+    if ($lostPlaylist -or $has -notmatch "\.gz|\.bin|\.db|pl_") { Die "start test: the test app holds no playlist yet (or its signing key changed); run once without -StartOnly" }
+  }
   Log "start test only: the stored playlist of the test app is kept"
 } else {
 AdbRun shell pm clear $Pkg | Out-Null
@@ -216,11 +287,17 @@ function KeyBurst($name) {
   AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "reset") | Out-Null
   Log "key test '$name': arrow keys for $KeySeconds s"
   $t0 = Get-Date; $n = 0
+  $seen = @{}; $fr = New-Object System.Collections.ArrayList; $lastDump = Get-Date; $topDone = @{}
   while (((Get-Date) - $t0).TotalSeconds -lt $KeySeconds) {
     AdbT 10 @("shell", "input", "keyevent", "$($pattern[$n % $pattern.Count])") | Out-Null
     $n++
     Start-Sleep -Milliseconds 400
+    $el = ((Get-Date) - $t0).TotalSeconds
+    if ($name -like "early-*") { foreach ($ts in 5, 15, 30) { if ($el -ge $ts -and -not $topDone.ContainsKey($ts)) { $topDone[$ts] = 1; TopAt $name $ts } } }
+    # the frame table holds only the last 120 frames: read it every 8 s and collect
+    if (((Get-Date) - $lastDump).TotalSeconds -ge 8) { $lastDump = Get-Date; ParseFrames (AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "framestats")) $seen $fr }
   }
+  ParseFrames (AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "framestats")) $seen $fr
   $g = AdbT 30 @("shell", "dumpsys", "gfxinfo", $Pkg)
   $g | Out-File (Join-Path $out "gfxinfo-keys-$name.txt") -Encoding utf8
   function Num($re) { $m = [regex]::Match($g, $re); if ($m.Success) { $m.Groups[1].Value } else { "?" } }
@@ -230,9 +307,15 @@ function KeyBurst($name) {
     Janky = Num "Janky frames:\s+\d+\s+\(([\d.]+)%\)"
     P50 = Num "50th percentile:\s+(\d+)ms"; P90 = Num "90th percentile:\s+(\d+)ms"
     P95 = Num "95th percentile:\s+(\d+)ms"; P99 = Num "99th percentile:\s+(\d+)ms"
+    Over200 = Over200 $g
+    Seen = $fr.Count
+    MainMed = Med @($fr | ForEach-Object { $_.Main }); MainP95 = Pct95 @($fr | ForEach-Object { $_.Main })
+    RenderMed = Med @($fr | ForEach-Object { $_.Render }); RenderP95 = Pct95 @($fr | ForEach-Object { $_.Render })
+    GpuMed = Med @($fr | Where-Object { $null -ne $_.Gpu } | ForEach-Object { $_.Gpu }); GpuP95 = Pct95 @($fr | Where-Object { $null -ne $_.Gpu } | ForEach-Object { $_.Gpu })
   }
   if ($g -match "Failure while dumping") { Log "  gfxinfo: the app did not answer the dump (main thread busy)" }
   Log ("  {0} keys, {1} frames, janky {2} %, frame time p50 {3} / p90 {4} / p95 {5} / p99 {6} ms" -f $r.Keys, $r.Frames, $r.Janky, $r.P50, $r.P90, $r.P95, $r.P99)
+  Log ("  split over {0} frames (ms, median / p95): main thread {1} / {2}, render thread {3} / {4}, GPU {5} / {6}; frames of 200 ms or more: {7}" -f $r.Seen, $r.MainMed, $r.MainP95, $r.RenderMed, $r.RenderP95, $r.GpuMed, $r.GpuP95, $r.Over200)
   [void]$keyResults.Add($r)
 }
 
@@ -292,6 +375,24 @@ Log "phase ${pA}: $r1"
 
 $coldList = New-Object System.Collections.ArrayList
 $r2 = "PASS"
+$uncompiledMs = ""
+if ($Bench) {
+  # T-318a: state right after the install (no precompiled code), measured once and reported apart; then the state of an installed
+  # app after the first idle maintenance (speed-profile compile) for every later start
+  Log "bench: first start without compiled code (no keys), thread CPU at 5, 15 and 30 s"
+  AdbT 30 @("shell", "am", "force-stop", $Pkg) | Out-Null
+  Start-Sleep 3
+  Wake
+  $us = AdbT 90 @("shell", "am", "start", "-W", "-n", "$Pkg/$Act")
+  $uncompiledMs = [regex]::Match($us, "TotalTime:\s*(\d+)").Groups[1].Value
+  if (-not $uncompiledMs) { $uncompiledMs = "?" }
+  Log "  cold start, not compiled: $uncompiledMs ms (am start -W)"
+  $tq = Get-Date
+  foreach ($ts in 5, 15, 30) { $w = $ts - ((Get-Date) - $tq).TotalSeconds; if ($w -gt 0) { Start-Sleep -Milliseconds ([int]($w * 1000)) }; TopAt "uncompiled" $ts }
+  Log "bench: compiling the app (cmd package compile -m speed-profile -f)"
+  $cr = AdbT 300 @("shell", "cmd", "package", "compile", "-m", "speed-profile", "-f", $Pkg)
+  Log ("  compile: " + (($cr -split "`n" | Select-Object -First 2) -join " ").Trim())
+}
 for ($ri = 1; $ri -le [Math]::Max(1, $Restarts); $ri++) {
   Log "restart $ri of $Restarts, phase $pB"
   AdbT 30 @("shell", "am", "force-stop", $Pkg) | Out-Null
@@ -394,18 +495,22 @@ Add-Content $summary "peak PSS of the app: $([int]($maxPss/1024)) MB (memory-sam
 Add-Content $summary ""
 Add-Content $summary "Start and responsiveness (measured by the script):"
 Add-Content $summary "  cold start to the first frame (am start -W): $coldMs ms"
+if ($Bench) { Add-Content $summary "  cold start, app not compiled yet (first start after the install): $uncompiledMs ms; the line above is after 'cmd package compile -m speed-profile -f'" }
 foreach ($k in $keyResults) {
-  Add-Content $summary ("  arrow keys '{0}' ({1} keys in {2} s): {3} frames, janky {4} %, frame time p50 {5} / p90 {6} / p95 {7} / p99 {8} ms" -f $k.Name, $k.Keys, $KeySeconds, $k.Frames, $k.Janky, $k.P50, $k.P90, $k.P95, $k.P99)
+  Add-Content $summary ("  arrow keys '{0}' ({1} keys in {2} s): {3} frames, janky {4} %, frame time p50 {5} / p90 {6} / p95 {7} / p99 {8} ms, frames of 200 ms or more: {9}" -f $k.Name, $k.Keys, $KeySeconds, $k.Frames, $k.Janky, $k.P50, $k.P90, $k.P95, $k.P99, $k.Over200)
+  Add-Content $summary ("      split (median / p95 ms, {0} frames sampled): main thread {1} / {2}, render thread {3} / {4}, GPU {5} / {6}" -f $k.Seen, $k.MainMed, $k.MainP95, $k.RenderMed, $k.RenderP95, $k.GpuMed, $k.GpuP95)
 }
+Add-Content $summary "  (split: main thread = input to sync queued, render thread = sync to swap buffers, GPU = swap to GPU done, empty before Android 8; thread CPU at 5, 15, 30 s: threads-*.txt)"
 Add-Content $summary "  (60 Hz: a frame over 16 ms is late; p95 over 50 ms feels laggy. 'early' = right after the start, 'settled' = all loaded)"
 Add-Content $summary ""
 Add-Content $summary "Key numbers (copied from the app's log):"
-$keys = "load finished|list read and parsed|database written|Load stats parse memory|Load stats parse:|Speed S1: app start to first titles|Speed U1|stored list .* read in|database checked in|Memory after Home|Device memory|Previous end|did not finish|Xtream: list streamed|list has .* entries|guide"
+$keys = "Start: onCreate|home snapshot read|Start: database checked|Start: stored list|parsed in the background|load finished|list read and parsed|database written|Load stats parse memory|Load stats parse:|Speed S1: app start to first titles|Speed U1|stored list .* read in|database checked in|Memory after Home|Device memory|Previous end|did not finish|Xtream: list streamed|list has .* entries|guide"
 ($all -split "`n") | Where-Object { $_ -match $keys -and $_ -notmatch "^\s*(ok|FAIL)\s" } | Select-Object -First 40 | ForEach-Object { Add-Content $summary ("  " + $_.Trim()) }
 ($all -split "`n") | Where-Object { $_ -match "^\s*(ok|FAIL)\s" } | ForEach-Object { Add-Content $summary ("  in-app: " + $_.Trim()) }
 Add-Content $summary ""
 foreach ($c in $results) { Add-Content $summary (("{0,-4} {1}  {2}" -f $(if ($c.Ok) { "PASS" } else { "FAIL" }), $c.Name, $c.Detail)) }
 Add-Content $summary ""
+if ($Bench -and -not ($all -match "stored list .* read in|Speed U1")) { Add-Content $summary "WARN  bench: no 'stored list ... read in' / 'Speed U1' line: the test app probably holds no playlist (see the note at the install step)" }
 Add-Content $summary "Hand-judged: 'Memory after Home' numbers, 'Previous end' lines, T-305 loop after a low-memory end, picture sharpness (T-307c/d), live preview (T-307g)."
 Add-Content $summary "Files: autotest-$pA.txt, autotest-$pB.txt (Diagnostics log of each phase), memory-samples.csv, logcat.txt, logcat-problems.txt, exit-info.txt, device.txt, run.log"
 Get-Content $summary | ForEach-Object { Write-Host $_ }

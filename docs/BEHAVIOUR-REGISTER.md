@@ -559,7 +559,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-063 Automatic device test: test build only (T-110)
 
 - Expected: the release app ignores the start extra `autotest` and never loads a playlist by itself. The test build runs the T-108 sequence only when started by `tools/device-test/t108-autotest.sh`, and reads the playlist address only from its private file, which it deletes at once.
-- Marker: `if (!BuildConfig.DEBUG) return` in `app/src/main/java/com/ipvio/stream/AutoTest.kt`
+- Marker: `if (!TestBuildLogic.allowed(BuildConfig.DEBUG, BuildConfig.BUILD_TYPE)) return` in `app/src/main/java/com/ipvio/stream/AutoTest.kt` (T-318a: debug and bench builds)
 - Marker: `AutoTest.maybeStart(this, intent)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps: run the script against the test APK: report with RESULT lines. Release build: `adb shell am start -n com.ipvio.stream/com.ipvio.stream.MainActivity --es autotest 1`: the app starts normally, no load, no files `autotest-*` in its folder.
 
@@ -2839,3 +2839,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `once.runOnce { installHandler(ctx) }` in `app/src/main/java/com/ipvio/stream/Mem.kt`
 - Test steps (**not device tested**): 1. Open the app, rotate or change the theme several times so the main screen is recreated. 2. Cause one controlled crash in a test build: one record appears under the crash information in Diagnostics, and the system crash dialog or restart behaves as before. 3. The crash information still shows the type and place after the restart.
 - Status: **not device tested**. `CrashHandlerLogicTest` 3/3 run with kotlinc 2.0.21 and JUnit; `Mem.kt` compiled by CI only.
+
+### B-328 Bench build and honest start measurement (T-318a)
+
+- Expected: the CI build also produces `ipvio-stream-bench`: optimized like the release (R8, not debuggable, baseline profile), debug key, test app ID `.test`. Only test hooks accept it (automatic device test, load profile, billboard mask); everything else behaves like the app for users (database guard, probes). The app writes one Diagnostics line per process: `Start: onCreate N ms, first frame N ms after process start` (numbers only). In the test builds the automatic test also writes its result, live and progress files to the app folder on shared storage so the PC script can read them from a non-debuggable build. The build for users is unchanged.
+- Marker: `fun allowed(debug: Boolean, buildType: String): Boolean = debug || buildType == "bench"` in `app/src/main/java/com/ipvio/stream/TestBuildLogic.kt`
+- Marker: `fun line(processStartUptime: Long, onCreateDone: Long, firstFrame: Long): String` in `app/src/main/java/com/ipvio/stream/TestBuildLogic.kt`
+- Marker: `StartTimingLogic.line(` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `TestBuildLogic.allowed(BuildConfig.DEBUG, BuildConfig.BUILD_TYPE)` in `app/src/main/java/com/ipvio/stream/AutoTest.kt`
+- Marker: `create("bench")` in `app/build.gradle.kts`
+- Test steps (**not device tested**): 1. In the app for users nothing changes (no new setting, no new line besides the Diagnostics entry). 2. Install the `ipvio-stream-bench` APK of a CI run next to the normal app: it starts, shows "IPVIO Stream", Settings > Diagnostics shows `Start: onCreate ... first frame ... after process start` once per start. 3. `tools\device-test\weak1-autotest.cmd -StartOnly -Bench -Run <id> -NoEmulatorStart -KeepAvdConfig` (Fire TV stick) writes `SUMMARY.txt` with the cold start (not compiled / compiled), the frame split (main thread, render thread, GPU), frames of 200 ms or more and `threads-*.txt` at 5, 15, 30 s. The playlist must have been added with the debug APK of the same CI run before.
+- Status: **not device tested**. `TestBuildLogicTest` 6/6 and `BillboardPerfLogicTest` 7/7 run with kotlinc 2.0.21 and JUnit; Gradle, `MainActivity.kt`, `AutoTest.kt` and the PowerShell script not run here (CI compiles the app).
