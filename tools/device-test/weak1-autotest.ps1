@@ -28,8 +28,11 @@ param(
   # responsiveness: arrow keys pressed on Home right after the restart and again once everything is loaded; 0 = no key test
   [int]$KeySeconds = 60,
   # restarts measured one after the other (the second start reads the smaller stored window the first one wrote)
-  [int]$Restarts = 2
+  [int]$Restarts = 2,
+  # only the start test: keep the playlist the test app already holds (no data cleared, no add), measure the restarts
+  [switch]$StartOnly
 )
+if ($StartOnly) { $Quick = $true }
 $ErrorActionPreference = "Continue"
 $Pkg = "com.ipvio.stream.test"
 $Act = "com.ipvio.stream.MainActivity"
@@ -168,11 +171,17 @@ if (($ins -join " ") -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do no
   $ins = AdbRun install $Apk
 }
 if (($ins -join " ") -notmatch "Success") { Die ("install failed: " + ($ins -join " ")) }
+if ($StartOnly) {
+  $has = ((& adb shell "run-as $Pkg ls files" 2>$null) -join " ")
+  if ($has -notmatch "\.gz|\.bin|\.db|pl_") { Die "start test: the test app holds no playlist yet; run once without -StartOnly" }
+  Log "start test only: the stored playlist of the test app is kept"
+} else {
 AdbRun shell pm clear $Pkg | Out-Null
 & cmd /c "type `"$UrlFile`" | adb shell `"run-as $Pkg sh -c 'mkdir -p files && cat > files/autotest.url'`"" | Out-Null
 $want = (Get-Item $UrlFile).Length
 $got = ((& adb shell "run-as $Pkg sh -c 'wc -c < files/autotest.url'" 2>$null) -join "").Trim()
 if ([string]$want -ne $got) { Die "address file not copied (sizes $want / $got); nothing was run" }
+}
 
 # 4. background samplers: memory every 30 s, logcat to a file
 $memFile = Join-Path $out "memory-samples.csv"
@@ -271,11 +280,14 @@ function WaitPhase($phase, $limitMin) {
 
 $pA = if ($Quick) { "a" } else { "1" }
 $pB = if ($Quick) { "b" } else { "2" }
-if ($Quick) { Log "quick test, phase a (add playlist, TV guide) - up to $Phase1Minutes min" }
+if ($StartOnly) { }
+elseif ($Quick) { Log "quick test, phase a (add playlist, TV guide) - up to $Phase1Minutes min" }
 else { Log "phase 1 (add playlist, reload, cancelled reload) - up to $Phase1Minutes min" }
+if ($StartOnly) { $r1 = "skipped" } else {
 AdbRun shell am start -n "$Pkg/$Act" --es autotest $pA | Out-Null
 Start-Sleep 5
 $r1 = WaitPhase $pA $Phase1Minutes
+}
 Log "phase ${pA}: $r1"
 
 $coldList = New-Object System.Collections.ArrayList
@@ -345,7 +357,7 @@ $lc | Select-String "AndroidRuntime|FATAL|OutOfMemory|lowmemorykiller|Killing .*
 $all = $t1 + "`n" + $t2
 $results = New-Object System.Collections.ArrayList
 function Check($name, $ok, $detail) { [void]$results.Add([pscustomobject]@{ Name = $name; Ok = $ok; Detail = $detail }) }
-Check "in-app autotest phase $pA" ($r1 -eq "PASS") $r1
+if (-not $StartOnly) { Check "in-app autotest phase $pA" ($r1 -eq "PASS") $r1 }
 Check "in-app autotest phase $pB" ($r2 -eq "PASS") $r2
 $api = ([regex]::Matches($all, "loaded through the provider's API|download\(api\)")).Count
 $isXt = $all -match "Xtream"
