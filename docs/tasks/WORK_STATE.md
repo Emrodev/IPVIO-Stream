@@ -1,3 +1,15 @@
+## UPDATE 2026-12-17 (37) - first T-318 device runs evaluated (branch claude/pensive-feynman-4k6z11)
+
+- Maintainer's Fire TV runs of 16 Dec (commit `8c79ff3`, baseline build CI 49888224342) evaluated in
+  `docs/quality/fire-tv-t318-2026-12-16.md`. The German notes file was translated (`ANALYSIS-fire-tv-2026-12-16.txt`,
+  CLAUDE.md section 4) and the Windows user name removed from the run logs (public repository).
+- Results: bench cold start 991 ms (debug 7.1-7.5 s: cause A1 confirmed); main thread is not the bottleneck (p95 7.5 ms);
+  the GPU is (p95 65 ms early on Home at the baseline). U1, window time and idle check of the bench build missing: bench phase
+  b timed out because the result files on shared storage were not read; the key test can leave Home (screenshot showed
+  Settings). weak1 run not usable (emulator ended). Rows T-318b to f not measured yet.
+- Next: T-319 measurement fix (logcat fallback for the result files, key test returns to Home), then the comparison run
+  baseline vs CI 49904538128 on the stick. Waits for the maintainer. Next free: T-319, B-334, TESTING T161.
+
 ## UPDATE 2026-12-16 (36) - T-318g database-first start, design only (chain 3 row 7; branch claude/pensive-feynman-4k6z11)
 
 - Done (commit `4f4e22b`, CI `build.yml` run 49904538128 green): design file `docs/tasks/T-318g-database-first-start.md`. No app code, nothing stored, nothing measured. Recommendation: option A (keep the start) until the numbers of rows 1 to 6 show the whole-window target missed; then option B (two stages: essential window first, rest read from the database in the start queue and applied once, three subtasks g1 to g3, each needs approval; touches the protected IPTV core). C (all from the database) and D (faster reader, new format) rejected.
