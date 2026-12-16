@@ -1,6 +1,6 @@
 ## UPDATE 2026-12-16 (15) - T-304 Multi-row INSERT skipped (chain row 12; branch claude/pensive-feynman-4k6z11)
 
-- **Skipped, no code change.** The plan asks to measure the insert share first; no measurement exists, multi-row INSERT does not reduce the 26 bind calls per row, and the change touches the database write path. Reasons and reopen condition: `docs/tasks/T-304-multi-row-insert.md`. Chain row 12 set to `skipped`.
+- Commit `8da444d`, CI run 49759179712 green. **Skipped, no code change.** The plan asks to measure the insert share first; no measurement exists, multi-row INSERT does not reduce the 26 bind calls per row, and the change touches the database write path. Reasons and reopen condition: `docs/tasks/T-304-multi-row-insert.md`. Chain row 12 set to `skipped`.
 - Checks: none needed (documentation only). Device steps: none. If you have a "database written" line from the weak device after T-300, send it; it decides whether T-304 is reopened.
 - Next: chain row 13 (T-306, ADR and plan only, no code). Next free: T-308, B-319, TESTING T146.
 
