@@ -272,4 +272,49 @@ class CatalogModeLogicTest {
         assertEquals("Database mode: stored start window rewritten, 70000 titles (before 220394), 242000 rows read in 3000 ms",
             CatalogModeLogic.smallWindowLine(220_394, 70_000, 242_000, 3_000))
     }
+
+    // T-301
+    @Test
+    fun dropVodKeepsLiveAndRefsAndKeepsNoMoreVod() {
+        val w = CatalogModeLogic.Window(budget = 1L shl 40, refs = setOf("m5"))
+        for (i in 0 until 3) w.offer(live(i))
+        for (i in 0 until 10) w.offer(movie(i, added = i + 1L))
+        for (i in 0 until 5) w.offer(series(i))
+        assertTrue(w.dropVod())
+        assertTrue(w.vodOff)
+        // later titles: counted, not kept; a user reference is still kept
+        for (i in 10 until 20) w.offer(movie(i, added = i + 1L))
+        w.offer(live(9))
+        val ids = w.items().map { it.id }.toSet()
+        assertEquals(setOf("l0", "l1", "l2", "l9"), ids.filter { it.startsWith("l") }.toSet())
+        assertTrue(ids.none { it.startsWith("s") })
+        assertEquals(1, ids.count { it == "m5" })  // a user reference is pinned when offered, so the drop keeps it
+    }
+
+    @Test
+    fun dropVodKeepsReferenceOfferedAfterwards() {
+        val w = CatalogModeLogic.Window(budget = 1L shl 40, refs = setOf("m15"))
+        for (i in 0 until 10) w.offer(movie(i, added = i + 1L))
+        w.dropVod()
+        for (i in 10 until 20) w.offer(movie(i))
+        assertEquals(listOf("m15"), w.items().map { it.id })
+        assertEquals(10 + 9, w.dropped)
+        assertEquals(20, w.total[1])
+    }
+
+    @Test
+    fun dropVodTwiceOrWithNothingHeldReturnsFalse() {
+        val w = CatalogModeLogic.Window(budget = 1L shl 40, refs = emptySet())
+        w.offer(live(1))
+        assertFalse(w.dropVod())
+        assertFalse(w.dropVod())
+    }
+
+    @Test
+    fun leanLoadOnWeakDevices() {
+        assertTrue(CatalogModeLogic.leanLoad(0, 512))
+        assertTrue(CatalogModeLogic.leanLoad(1, 256))
+        assertFalse(CatalogModeLogic.leanLoad(1, 384))
+        assertFalse(CatalogModeLogic.leanLoad(2, 512))
+    }
 }

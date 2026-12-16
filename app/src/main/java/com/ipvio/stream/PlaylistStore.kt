@@ -1342,6 +1342,12 @@ object PlaylistStore {
                 ok = !Mem.heapTight(DB_TIGHT)
                 Diag.note("Database mode: caches freed while reading, heap ${usedMb()} of ${rt.maxMemory() / 1_000_000} MB")
             }
+            if (!ok && w.dropVod()) {
+                // T-301: instead of stopping (and parsing again): movies and series stay in the database only
+                rt.gc()
+                ok = !Mem.heapTight(DB_TIGHT)
+                Diag.note("Database mode: movies and series no longer kept in memory while reading (live channels and your titles stay), heap ${usedMb()} of ${rt.maxMemory() / 1_000_000} MB, ${if (ok) "enough" else "still tight"}")
+            }
             gate.soon()
             Diag.note(CatalogModeLogic.tightLine(ok, usedMb(), rt.maxMemory() / 1_000_000, w.kept, w.total[0], w.shrunk))
             if (!ok) throw ParseStop("Speicher")
@@ -2067,7 +2073,10 @@ object PlaylistStore {
         val cw = CatalogWriter.start(c, key(url), useDb)
         if (useDb && cw == null) throw DbFailed("writer")
         // T-108 (F10): the database mode writes every language (a language change is then a query, S8); the window keeps the shown ones
-        val all = useDb && allLangs && CatalogSwitch.allLangs
+        // T-301: not on a weak device (a memory stop with every language would parse the list a second time)
+        val lean = CatalogModeLogic.leanLoad(Mem.tier(c), Runtime.getRuntime().maxMemory() / 1_000_000)
+        val all = useDb && allLangs && CatalogSwitch.allLangs && !lean
+        if (useDb && lean && allLangs && CatalogSwitch.allLangs) Diag.note("Database mode: weak device, only the shown languages are written (one parse per load)")
         // T-108 (F25): a reload while a list is shown: that list stays in memory until the new one is ready, so the new window
         // gets only the budget left beside it, and the caches the app can rebuild are freed first
         val shownBytes = if (useDb) primaryItems.sumOf { CatalogModeLogic.bytesOf(it) } else 0L

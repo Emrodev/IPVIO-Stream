@@ -219,3 +219,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 
 - Never report a test as passed unless it was run (CLAUDE.md section 3).
 - Test names and some test classes are still German or named `Round17Test` to `Round25Test`; renaming is planned in P4.
+| T136 | One parse per load (T-301): `Window.dropVod` keeps live channels and the user's titles, counts later movies and series as dropped, second call false; weak-device rule `leanLoad` (tier 0 or heap up to 256 MB) | exists (`CatalogModeLogicTest`); 27/28 run with kotlinc 2.0.21 and stubs for `Item`/`CatalogLogic` (the one failure, `reloadLinesCarryRealNumbers`, comes from the stub of `CatalogLogic.mb`), not yet with Gradle |

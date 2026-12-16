@@ -171,6 +171,15 @@ object CatalogModeLogic {
      * on) are not kept and not counted. The same window can be chosen from the database ([offerRow], [rows]) after a language
      * change: offered in row order (= parse order) with the same sizes, it keeps the same titles as a parse would.
      */
+    /**
+     * T-301: a weak device (memory tier 0, or a heap of at most [LEAN_HEAP_MB] MB) writes only the shown languages from the
+     * start, so a memory stop with every language cannot make the parse run a second time ([AllLangsFull]).
+     */
+    fun leanLoad(tier: Int, maxHeapMb: Long): Boolean = tier == 0 || maxHeapMb <= LEAN_HEAP_MB
+
+    /** T-301: heap size (MB) up to which a device counts as weak for [leanLoad]. */
+    const val LEAN_HEAP_MB = 256L
+
     class Window(
         budget: Long, private val refs: Set<String>, private val hidden: Set<String> = emptySet(),
         /**
@@ -198,6 +207,10 @@ object CatalogModeLogic {
         private var seq = 0
         private var floor = MIN_PER_KIND
 
+        /** T-301: movies and series are no longer kept in memory (live channels and the user's titles stay). */
+        var vodOff = false
+            private set
+
         /** How often [shrink] made the window smaller (Diagnostics). */
         var shrunk = 0
             private set
@@ -222,6 +235,20 @@ object CatalogModeLogic {
                 }
             }
             if (out > 0) shrunk++
+            return out > 0
+        }
+
+        /**
+         * T-301: last step before a load would stop for memory: drop every kept movie and series (they stay in the database)
+         * and keep none from now on. Live channels and the user's titles stay. False when nothing was held or already off.
+         * Idea from VesperTV (keeps only live channels while reading); own code.
+         */
+        fun dropVod(): Boolean {
+            if (vodOff) return false
+            vodOff = true
+            var out = 0
+            for (k in 0..1) { out += heaps[k].size; heaps[k].clear(); used[k] = 0L }
+            dropped += out
             return out > 0
         }
 
@@ -251,6 +278,7 @@ object CatalogModeLogic {
             total[kind.ordinal]++
             if (!keep) return
             if (kind == Kind.LIVE || ref) { pinned.add(Held(i, row, added, s, 0L)); return }
+            if (vodOff) { dropped++; return }   // T-301
             val k = if (kind == Kind.MOVIE) 0 else 1
             val h = Held(i, row, added, s, TITLE_BYTES + EPISODE_BYTES * episodes)
             heaps[k].add(h); used[k] += h.bytes

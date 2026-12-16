@@ -2679,3 +2679,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Add an Xtream login: the Diagnostics note names the API; Home, Movies, Series, Live TV fill. 2. Open a series: seasons and episodes load; play an episode; it appears in Continue watching. 3. Download an episode; check "Newly added" for series. 4. Use a login whose API fails: it loads through get.php. 5. Add an address with `&category=1`: it loads through get.php.
 - Status: **not device tested**.
 
+
+### B-309 A memory-tight load keeps no movies and series in memory instead of stopping and parsing again (T-301)
+
+- Expected: when the heap stays tight at the smallest window, the load drops the movies and series held in memory (they stay in the database; live channels and your own titles stay) and goes on. Diagnostics shows "movies and series no longer kept in memory while reading". On a weak device (memory tier 0 or a heap of at most 256 MB) the database holds only the shown languages from the start (Diagnostics: "weak device, only the shown languages are written"); changing the language choice there needs a new load. At most one "list read and parsed" line per load.
+- Marker: `fun dropVod(` in `app/src/main/java/com/ipvio/stream/CatalogModeLogic.kt`
+- Marker: `fun leanLoad(` in `app/src/main/java/com/ipvio/stream/CatalogModeLogic.kt`
+- Test steps (**not device tested**): 1. On the weak device add the large list; Settings > Diagnostics shows one "list read and parsed" line and no second parse. 2. Home, Movies and Series open from the database after the load (rows may come from the database, slower than from memory). 3. Your own titles (favourites, Continue watching) still show. 4. Change the language choice: a new load starts (weak device only).
+- Status: **not device tested**.
