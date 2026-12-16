@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // T-292: measurement mask of the billboard drawing (debug and bench builds only; a release build ignores it)
         BbSwitch.fromIntent(intent)
+        RefreshTestHook.fromIntent(intent)   // T-318d: test builds only
         BbSwitch.fromProperty(this, intent?.hasExtra(BillboardPerfLogic.EXTRA) == true)
         watchFirstFrames()   // T-296
         BbSwitch.onChange = { applyWindowBackground(); BillboardSurface.sync(this) }   // a changed measurement mask takes effect at once
@@ -540,7 +541,7 @@ private fun AppContent() {
         saved?.let { u ->
             // T-048b: the plan of this playlist (its own, otherwise the general one)
             val startedAt = System.currentTimeMillis()
-            val skip = !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), startedAt, General.zone())
+            val skip = !RefreshTestHook.due && !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), startedAt, General.zone())
             val ok = try { PlaylistStore.load(ctx, u, false, skip, startup = true) } finally { startupPending = false; PlaylistStore.dropHomeSnap() }
             // T-172 (#233): a failed download with the stored list on screen must not count as today's refresh
             if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)

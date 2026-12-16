@@ -36,7 +36,10 @@ param(
   [switch]$Bench,
   # T-318a: use this CI run (build.yml) instead of the newest green one. For the bench build take the run whose debug APK added the
   # playlist (same debug key, so the stored playlist stays); a later run may have another debug key (see the note at the install step).
-  [string]$Run = ""
+  [string]$Run = "",
+  # T-318d: mark the playlist refresh of each measured restart as due (test builds only), so frames during the silent refresh
+  # (60 s after Home, 20 s without keys) can be measured; the stored list is refreshed from the server then
+  [switch]$RefreshDue
 )
 if ($Bench -and -not $StartOnly) { Write-Host "-Bench needs -StartOnly (the bench app is not debuggable: no run-as, no address copy). Add the playlist with the debug build first."; exit 2 }
 if ($StartOnly) { $Quick = $true }
@@ -400,7 +403,8 @@ for ($ri = 1; $ri -le [Math]::Max(1, $Restarts); $ri++) {
   $lastPid = ""
   Wake
   # -W waits until the first frame and prints the cold start time (TotalTime); limited to 90 s
-  $st = AdbT 90 @("shell", "am", "start", "-W", "-n", "$Pkg/$Act", "--es", "autotest", $pB)
+  $due = if ($RefreshDue) { @("--ez", "refresh_due", "true") } else { @() }   # T-318d
+  $st = AdbT 90 (@("shell", "am", "start", "-W", "-n", "$Pkg/$Act", "--es", "autotest", $pB) + $due)
   $cm = [regex]::Match($st, "TotalTime:\s*(\d+)").Groups[1].Value
   if (-not $cm) { $cm = "?"; AdbRun shell am start -n "$Pkg/$Act" --es autotest $pB | Out-Null }
   [void]$coldList.Add($cm)

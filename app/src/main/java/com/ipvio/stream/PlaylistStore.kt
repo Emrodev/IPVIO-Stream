@@ -438,11 +438,82 @@ object PlaylistStore {
      * migration and waits until it has let go of the lock. The migration keeps the stored list and tries again at the next start.
      */
     private suspend fun yieldToMigration() {
+        yieldToSilentWait()
         val j = migrationJob ?: return
         if (!MigrationLogic.userLoadStopsMigration(j.isActive, loadLock.isLocked)) return
         Diag.note("Database mode: migration stopped for a playlist action, stored list kept")
         j.cancel()
         j.join()
+    }
+
+    /** T-318d: the silent start refresh is waiting for a calm moment (it holds [loadLock] while it waits). */
+    @Volatile private var silentWaiting = false
+
+    /** T-318d: a viewer's action asked the waiting silent refresh to give the lock back. */
+    @Volatile private var silentAbort = false
+
+    /** T-318d: the silent refresh is downloading or parsing: [pauseForKeys] sleeps while keys are pressed. */
+    @Volatile private var silentRun = false
+    private var pausedMs = 0L
+    private var pauses = 0
+
+    /**
+     * T-318d: a viewer's action (reload, switch, add, remove) does not wait for the silent refresh's calm wait of up to 10
+     * minutes: the wait ends and the refresh is left for the next start. A refresh that already downloads is not stopped.
+     */
+    private suspend fun yieldToSilentWait() {
+        if (!silentWaiting) return
+        silentAbort = true
+        Diag.note("Refresh: silent update waiting for a calm moment gave way to a playlist action")
+        var w = 0
+        while (loadLock.isLocked && silentWaiting && w < 40) { delay(50); w++ }
+    }
+
+    /**
+     * T-318d: waits (blocking, on the refresh's own background thread) while keys are pressed. Called at the memory guards of the
+     * parser (every 2,000 entries) and between download chunks. Only the silent refresh pauses; limits in [RefreshCalmLogic].
+     */
+    private fun pauseForKeys() {
+        if (!silentRun) return
+        var now = 0L
+        try {
+            while (true) {
+                if (job?.isActive == false || dlAbort) break
+                val step = RefreshCalmLogic.pauseStepMs(android.os.SystemClock.uptimeMillis(), Calm.lastKeyUptime(), now, pausedMs)
+                if (step <= 0L) break
+                if (now == 0L) pauses++
+                Thread.sleep(step)
+                now += step
+            }
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        pausedMs += now
+    }
+
+    /**
+     * T-318d: waits for a calm moment before the silent refresh: Home showed its first rows 60 s ago, no key for 20 s, nothing
+     * plays, at most 10 minutes (not while playing). While it waits the list counts as not loading (background jobs, the
+     * spinner and the screen keep-awake follow that). Returns false when a viewer's action took the lock.
+     */
+    private suspend fun awaitCalmRefresh(): Boolean {
+        val t0 = android.os.SystemClock.uptimeMillis()
+        silentAbort = false
+        silentWaiting = true
+        loading = false
+        try {
+            while (true) {
+                if (silentAbort) return false
+                val now = android.os.SystemClock.uptimeMillis()
+                if (RefreshCalmLogic.mayStart(now, StartGate.homeShownAtMs, Calm.lastKeyUptime(), now - t0, AppNav.playing)) break
+                delay(1_000)
+            }
+        } finally {
+            silentWaiting = false
+            if (!silentAbort) loading = true
+        }
+        Diag.note(RefreshCalmLogic.startLine(android.os.SystemClock.uptimeMillis() - t0))
+        return true
     }
 
     /** T-108 (F57): a load, a playlist switch or a filter change holds the load lock (the test build's read test waits). */
@@ -1323,6 +1394,7 @@ object PlaylistStore {
         fun tightAfterGc(): Boolean = gate.tight(DB_TIGHT)
         return check@{
             if (j != null && !j.isActive) throw CancellationException("abgebrochen")
+            pauseForKeys()   // T-318d: the silent refresh waits while keys are pressed
             // F49: only a parse that may ask stops for the language question; the database retries of build() run with
             // ask = false, and an AskAgain from them ended the load with "loading failed (AskAgain)"
             if (askable && askRequested) throw AskAgain()
@@ -1383,6 +1455,7 @@ object PlaylistStore {
         val gate = heapGate(5_000L)
         return {
             if (j != null && !j.isActive) throw CancellationException("abgebrochen")
+            pauseForKeys()   // T-318d
             if (askable && askRequested) throw AskAgain()
             if (gate.tight(0.85)) throw ParseStop("Speicher")
         }
@@ -1749,6 +1822,7 @@ object PlaylistStore {
                         if (n - last >= 262_144) {
                             last = n; bytesRead = n
                             if (cancelled()) throw CancellationException("abgebrochen")
+                            pauseForKeys()   // T-318d: the silent refresh waits while keys are pressed
                         }
                     }
                     out.flush()
@@ -3170,6 +3244,7 @@ object PlaylistStore {
         } finally {
             pre = null   // T-047: an unused read-ahead must not keep the list in memory
             loading = false   // also on cancel: otherwise the loading state (and the screen keep-awake) would stay stuck
+            silentRun = false   // T-318d
             heavy = false
             langAsk = null
             contentAsk = null
@@ -3220,8 +3295,14 @@ object PlaylistStore {
             return true
         }
         // T-047: the stored list is on screen: start the silent refresh a few seconds later, so the first screens are not slowed down
-        val wait = StartupLogic.refreshDelayMs(usedCache, userStarted = !startup)
-        if (wait > 0) kotlinx.coroutines.delay(wait)
+        // T-318d: now it waits for a calm moment (60 s after Home's first rows, 20 s without keys, at most 10 minutes, not while
+        // something plays) and pauses while keys are pressed. Reload, add and switch (not silent) start at once.
+        val silent = RefreshCalmLogic.isSilent(usedCache, startup)
+        if (silent) {
+            homeSnap = null   // the snapshot is only for an empty list; no need to keep it during a long wait
+            if (!awaitCalmRefresh()) return false
+            pausedMs = 0L; pauses = 0
+        }
         error = null
         val before = sig(primaryItems)
         heavy = true
@@ -3229,6 +3310,7 @@ object PlaylistStore {
         // T-093: the silent refresh at the start (stored list already on screen) runs at background priority, so the
         // screens stay smooth while the new list is downloaded and parsed. A load the user started keeps full speed.
         val ok = withContext(if (usedCache && startup) BgWork.io else Dispatchers.IO) {
+            silentRun = silent
             try {
                 // T-109e: an Xtream login that was just added asks at once (categories from the API), while the list downloads
                 val xt = if (chooseFor == u && StalkerLogic.parse(u) == null && !u.startsWith("file://")) XtreamLogic.fromUrl(u) else null
@@ -3322,6 +3404,7 @@ object PlaylistStore {
                 usedCache
             }
         }
+        if (silent) Diag.note(RefreshCalmLogic.endLine(pausedMs, pauses))
         loading = false
         return ok
     }
