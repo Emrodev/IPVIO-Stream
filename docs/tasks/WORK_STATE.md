@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (29) - T-318 approved; chain 3 started (branch claude/pensive-feynman-4k6z11)
+
+- The maintainer approved every subtask of T-318 and asked for a chain with one Sonnet session (effort medium) per row:
+  `docs/tasks/CHAIN-fast-start.md` (rows T-318a to T-318g, plans, prompt, orchestrator `session_01TqbddjBa1S7j1tE9E4UCiY`).
+- Found while writing the chain (row 1 brief): `run-as` does not work in a non-debuggable build (the device script uses it),
+  and the CI debug key may differ between runs (the script then uninstalls the test app and its stored playlist).
+- No app code changed. Next: row 1 (T-318a). Next free: T-319, B-328, TESTING T155.
+
 ## UPDATE 2026-12-16 (28) - T-318 plan: fast, smooth start (branch claude/pensive-feynman-4k6z11)
 
 - **Plan only**, no app code changed: `docs/tasks/T-318-fast-smooth-start.md` (analysis with code references, options, subtasks

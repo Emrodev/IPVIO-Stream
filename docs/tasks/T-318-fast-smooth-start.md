@@ -1,7 +1,9 @@
 # T-318 – Fast, smooth start (plan)
 
-**Status:** plan (16 Dec 2026). Nothing is implemented. Every subtask waits for the maintainer's approval (CLAUDE.md
-sections 6 and 7: visible behaviour, start order, a build type and a CI step). No app code was changed for this plan.
+**Status:** approved by the maintainer on 16 Dec 2026 ("Alles freigeben"), every subtask, including the visible slideshow
+change, the `bench` build type and its CI step. Implemented row by row by the chain `docs/tasks/CHAIN-fast-start.md` (one
+session per subtask). Rows e and f run without waiting for the T-318a numbers (decision in the chain file); g is a design
+document only.
 **Branch:** `claude/pensive-feynman-4k6z11`.
 **Source:** `docs/tasks/HANDOFF-fast-start.md`. Measurements: `docs/quality/weak1-autotest-2026-12-16.md`,
 `docs/quality/perf-trace-2026-12-16.md`.
