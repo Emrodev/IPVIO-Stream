@@ -124,3 +124,17 @@ Device: 1,669 MB RAM, app heap 402 MB, so not a weak device: the app holds the w
   script hung on `am start -W` at the start of phase b (it waits for the first frame); together this points to the screen being
   off or the screensaver on. The script now wakes the device, limits every risky adb call in time, and measures two restarts.
 - Cold start time and arrow-key responsiveness: not measured (the script stopped before).
+
+## Fire TV stick, start test (TV on), 16 Dec
+
+- Cold start to the first frame (`am start -W`): 6,677 ms.
+- Arrow keys right after the start: 36 keys, 1,651 frames, 99.94 % janky, frame time p50 57 ms, p95 85 ms.
+- Arrow keys once loaded: 40 keys, 1,777 frames, 100 % janky, p50 61 ms, p95 73 ms.
+- Idle on Home: 1,840 frames in 60 s (about 30 per second, every one janky).
+- The stick is not a weak device (tier 1, heap 402 MB), so the B-321 step rule does not apply: the slideshow bar still moves on
+  every frame there. A second candidate is the live preview of a focused live channel (on by default on tier 1, T-307g): about
+  30 frames per second is the frame rate of a video. Not decided yet; the screenshot and thread list of this run show which.
+- Every frame takes about 60 ms, so drawing Home itself is expensive on this GPU; as long as something redraws all the time,
+  keys feel slow.
+- Script bug: "restart 1 of 0". The internal counter `$restarts` had the same name as the parameter `-Restarts` (PowerShell
+  names ignore case), so only one restart ran. Fixed.

@@ -197,7 +197,7 @@ function SampleMem {
   $free = [regex]::Match(((& adb shell "cat /proc/meminfo" 2>$null) -join "`n"), "MemFree:\s+(\d+)").Groups[1].Value
   (Get-Date -Format "HH:mm:ss") + ",$pss,$jh,$nh,$free" | Add-Content $memFile
 }
-$pidChanges = 0; $lastPid = ""; $restarts = 0
+$pidChanges = 0; $lastPid = ""; $autoRestarts = 0
 # Counts the times the system ended the app (pid gone or changed) while a phase was running.
 function PidCheck {
   $p = ((& adb shell pidof $Pkg 2>$null) -join "").Trim()
@@ -270,8 +270,8 @@ function WaitPhase($phase, $limitMin) {
     if (((Get-Date) - $t0).TotalMinutes -gt $limitMin) { Log "timeout after $limitMin min"; HangDump $phase; return "TIMEOUT" }
     SampleMem; PidCheck
     # the app was ended by the system (it ran before): start the same phase again, at most 3 times per run
-    if (-not $script:lastPid -and $script:pidChanges -gt $script:restarts -and $script:restarts -lt 3) {
-      $script:restarts++; Log "app not running: starting phase $phase again ($($script:restarts) of 3)"
+    if (-not $script:lastPid -and $script:pidChanges -gt $script:autoRestarts -and $script:autoRestarts -lt 3) {
+      $script:autoRestarts++; Log "app not running: starting phase $phase again ($($script:autoRestarts) of 3)"
       AdbRun shell am start -n "$Pkg/$Act" --es autotest $phase | Out-Null
     }
     Start-Sleep 30
