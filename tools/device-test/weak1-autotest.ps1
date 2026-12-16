@@ -28,7 +28,8 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $summary = Join-Path $out "SUMMARY.txt"
 function Log($m) { $l = (Get-Date -Format "HH:mm:ss") + "  " + $m; Write-Host $l; Add-Content -Path (Join-Path $out "run.log") -Value $l }
 function Die($m) { Log "ERROR: $m"; Add-Content $summary "ERROR: $m"; exit 2 }
-function Adb { & adb @args 2>&1 }
+# not named Adb: PowerShell names are case-insensitive, so `& adb` inside a function Adb would call the function itself (endless recursion)
+function AdbRun { & adb.exe @args 2>&1 }
 function AppCat($f) { (& adb exec-out "run-as $Pkg cat files/$f" 2>$null) -join "`n" }
 
 if (-not (Get-Command adb -ErrorAction SilentlyContinue)) { Die "adb not found (SDK platform-tools)" }
@@ -75,14 +76,14 @@ if (-not $Apk -or -not (Test-Path $Apk)) { Die "no APK found" }
 Log "APK: $Apk"
 
 # 3. install, clear, copy the address (through cmd so the bytes stay as they are; only the size is checked afterwards)
-$ins = Adb install -r $Apk
+$ins = AdbRun install -r $Apk
 if (($ins -join " ") -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match") {
   Log "signature differs: uninstalling the test app once"
-  Adb uninstall $Pkg | Out-Null
-  $ins = Adb install $Apk
+  AdbRun uninstall $Pkg | Out-Null
+  $ins = AdbRun install $Apk
 }
 if (($ins -join " ") -notmatch "Success") { Die ("install failed: " + ($ins -join " ")) }
-Adb shell pm clear $Pkg | Out-Null
+AdbRun shell pm clear $Pkg | Out-Null
 & cmd /c "type `"$UrlFile`" | adb shell `"run-as $Pkg sh -c 'mkdir -p files && cat > files/autotest.url'`"" | Out-Null
 $want = (Get-Item $UrlFile).Length
 $got = ((& adb shell "run-as $Pkg sh -c 'wc -c < files/autotest.url'" 2>$null) -join "").Trim()
@@ -91,7 +92,7 @@ if ([string]$want -ne $got) { Die "address file not copied (sizes $want / $got);
 # 4. background samplers: memory every 30 s, logcat to a file
 $memFile = Join-Path $out "memory-samples.csv"
 "time,pss_kb,java_heap_kb,native_heap_kb,sys_memfree_kb" | Out-File $memFile -Encoding ascii
-Adb logcat -c | Out-Null
+AdbRun logcat -c | Out-Null
 $logcat = Start-Process -FilePath "adb" -ArgumentList "logcat","-v","time" -RedirectStandardOutput (Join-Path $out "logcat.txt") -NoNewWindow -PassThru
 function SampleMem {
   $m = (& adb shell dumpsys meminfo $Pkg 2>$null) -join "`n"
@@ -123,23 +124,23 @@ function WaitPhase($phase, $limitMin) {
     # the app was ended by the system (it ran before): start the same phase again, at most 3 times per run
     if (-not $script:lastPid -and $script:pidChanges -gt $script:restarts -and $script:restarts -lt 3) {
       $script:restarts++; Log "app not running: starting phase $phase again ($($script:restarts) of 3)"
-      Adb shell am start -n "$Pkg/$Act" --es autotest $phase | Out-Null
+      AdbRun shell am start -n "$Pkg/$Act" --es autotest $phase | Out-Null
     }
     Start-Sleep 30
   }
 }
 
 Log "phase 1 (add playlist, reload, cancelled reload) - up to $Phase1Minutes min"
-Adb shell am start -n "$Pkg/$Act" --es autotest 1 | Out-Null
+AdbRun shell am start -n "$Pkg/$Act" --es autotest 1 | Out-Null
 Start-Sleep 5
 $r1 = WaitPhase "1" $Phase1Minutes
 Log "phase 1: $r1"
 
 Log "restart, phase 2"
-Adb shell am force-stop $Pkg | Out-Null
+AdbRun shell am force-stop $Pkg | Out-Null
 Start-Sleep 3
 $lastPid = ""
-Adb shell am start -n "$Pkg/$Act" --es autotest 2 | Out-Null
+AdbRun shell am start -n "$Pkg/$Act" --es autotest 2 | Out-Null
 Start-Sleep 5
 $r2 = WaitPhase "2" 20
 Log "phase 2: $r2"
@@ -161,7 +162,7 @@ $results = New-Object System.Collections.ArrayList
 function Check($name, $ok, $detail) { [void]$results.Add([pscustomobject]@{ Name = $name; Ok = $ok; Detail = $detail }) }
 Check "in-app autotest phase 1" ($r1 -eq "PASS") $r1
 Check "in-app autotest phase 2" ($r2 -eq "PASS") $r2
-$api = ([regex]::Matches($all, "loaded through the provider's API")).Count
+$api = ([regex]::Matches($all, "loaded through the provider's API|download\(api\)")).Count
 $isXt = $all -match "Xtream"
 if ($isXt) { Check "T-300 Xtream login loaded through the API" ($api -ge 1) "$api line(s)" } else { Check "T-300 (not an Xtream login: not applicable)" $true "skipped" }
 $parsed = ([regex]::Matches($t1, "list read and parsed")).Count

@@ -22,6 +22,13 @@ object AutoTestLogic {
     fun reloadChecks(lines: List<String>): List<Check> {
         val slim = lines.count { it.startsWith("Database mode: memory keeps") }
         val window = lines.firstOrNull { "read from the new database" in it }
+        // T-303: a reload that downloads the same list is skipped (no parse, no new database): nothing is slimmed and no window is read
+        val unchanged = lines.firstOrNull { "list unchanged since the last load" in it }
+        if (unchanged != null) return listOf(
+            Check("reload: unchanged list skipped (T-303), nothing slimmed", slim == 0, "$slim times"),
+            Check("reload: not stopped for memory", lines.none { "load stopped" in it }, lines.firstOrNull { "load stopped" in it } ?: ""),
+            Check("reload: no load failure", lines.none { it.startsWith("load failed") }, lines.firstOrNull { it.startsWith("load failed") } ?: "")
+        )
         return listOf(
             Check("reload: list slimmed once (one read)", slim == 1, "$slim times"),
             Check("reload: not stopped for memory", lines.none { "load stopped" in it }, lines.firstOrNull { "load stopped" in it } ?: ""),

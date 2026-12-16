@@ -60,4 +60,15 @@ class AutoTestLogicTest {
         assertTrue(AutoTestLogic.since(listOf(1L to "a", 5L to "b"), 5L) == listOf("b"))
         assertTrue(AutoTestLogic.guideFreed(listOf("Database mode: TV guide freed from memory while reading (1 channels, 2 shows), read again after the load")))
     }
+
+    @Test fun unchangedReloadIsSkippedAndPasses() {
+        val c = AutoTestLogic.reloadChecks(listOf("host: list unchanged since the last load, parse and database write skipped"))
+        assertTrue(c.all { it.ok })
+        assertTrue(c.any { it.name.startsWith("reload: unchanged list skipped") })
+    }
+
+    @Test fun unchangedReloadThatStillSlimsFails() {
+        val c = AutoTestLogic.reloadChecks(listOf("list unchanged since the last load", "Database mode: memory keeps 5 titles"))
+        assertFalse(c.first { it.name.startsWith("reload: unchanged list skipped") }.ok)
+    }
 }
