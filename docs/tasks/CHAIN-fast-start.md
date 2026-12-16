@@ -17,7 +17,7 @@ prompt). The orchestrator starts every session, so the session depth stays at on
 | 4 | T-318d | Daily playlist refresh in a calm moment, pauses on keys | done | commit `6e89123`, CI run 49896822145 green. Task file `T-318d-calm-refresh.md` |
 | 5 | T-318e | Cheaper Home frame: Hero baked, hardware bitmaps, no fills under loaded posters | done | commit `0624b62`, CI run 49899927997 green (the first run 49899578323 failed on a wrong reference, fixed). Task file `T-318e-cheaper-home-frame.md` |
 | 6 | T-318f | Lighter first frame: start work not needed for it moves after it | done | commit `a73a5c8`, CI run 49901992236 green. Task file `T-318f-lighter-first-frame.md` |
-| 7 | T-318g | Database-first start: **design document only, no app code** | open | |
+| 7 | T-318g | Database-first start: **design document only, no app code** | done | design file written, no app code; waits for the maintainer's numbers and a separate approval. Task file `T-318g-database-first-start.md` |
 
 Measurements on the device are the maintainer's (sessions cannot run them). Every row's CI run builds the `bench` APK (from
 row 1 on), so each step can be measured later with `-Run <CI run id>` (row 1 adds the parameter). The baseline is the CI

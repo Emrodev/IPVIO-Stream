@@ -1,3 +1,11 @@
+## UPDATE 2026-12-16 (36) - T-318g database-first start, design only (chain 3 row 7; branch claude/pensive-feynman-4k6z11)
+
+- Done: design file `docs/tasks/T-318g-database-first-start.md`. No app code, nothing stored, nothing measured. Recommendation: option A (keep the start) until the numbers of rows 1 to 6 show the whole-window target missed; then option B (two stages: essential window first, rest read from the database in the start queue and applied once, three subtasks g1 to g3, each needs approval; touches the protected IPTV core). C (all from the database) and D (faster reader, new format) rejected.
+- Files: `docs/tasks/T-318g-database-first-start.md` (new), `docs/tasks/CHAIN-fast-start.md` (row 7 done), `CHANGELOG.md` (one docs line).
+- Checks that ran: behaviour-check, english-check, protected-check (see commit). Not run: anything on a device (no app code).
+- Chain 3 finished (rows 1 to 7). Device runs for the maintainer: baseline = CI run 49888224342 (row 1), newest = run of row 6 (49901992236): `weak1-autotest.cmd -StartOnly -Bench -Run <id> -NoEmulatorStart -KeepAvdConfig` and the stick (`start-test.cmd` style), send `SUMMARY.txt`. Row steps: B-328 to B-333 in the register.
+- Next free: T-319, B-334, TESTING T161.
+
 ## UPDATE 2026-12-16 (35) - T-318f lighter first frame (chain 3 row 6; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested, nothing measured**, commit `a73a5c8`, CI `build.yml` run 49901992236 green. `Reminders.init/schedule`, `AudioLevel.init` and `LiveSync.start` moved out of the first composition into one effect that runs after the first frame (when Home showed its rows, at the latest 4 s; live sync only while the app is in front). Stay in front, with reasons: `PlayerSync` (player from a reminder), `DeadLinks` (badges and list filter), wish-box texts, the stores Home reads, the `onCreate` inits. Decisions in `docs/tasks/T-318f-lighter-first-frame.md`.
