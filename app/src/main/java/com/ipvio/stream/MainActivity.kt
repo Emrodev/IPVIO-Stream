@@ -453,9 +453,23 @@ private fun AppContent() {
     val ctx = LocalContext.current
     remember {
         AppSettings.init(ctx); WatchStore.init(ctx); History.init(ctx); Library.init(ctx); QualityStore.init(ctx); PrivateCats.init(ctx)
-        PlaybackPrefs.init(ctx); PlayerSync.init(ctx); AudioLevel.init(ctx); loadWishboxTexts(); DeadLinks.init(ctx); ChannelLists.init(ctx); Reminders.init(ctx); Reminders.schedule(ctx)
-        // W-010b: live sync of favorites and history (silent; only when Google Drive is connected)
-        LiveSync.start(ctx); 0
+        PlaybackPrefs.init(ctx); PlayerSync.init(ctx); loadWishboxTexts(); DeadLinks.init(ctx); ChannelLists.init(ctx); 0
+    }
+    // T-318f: not read by the first frame, so they run after it (still on the main thread: they create Compose state):
+    // reminder alarms (AlarmManager call), audio levelling (the player calls its init again at every start) and the live sync
+    // of favorites and history (W-010b; silent, only when Google Drive is connected; polls the network at once).
+    // Stay in front: PlayerSync (a player started by a reminder notification reads it), DeadLinks (badges on cards and the
+    // list filter), wish-box texts (translation blocks must exist before the first lookup), WatchStore, History, Library.
+    LaunchedEffect(Unit) {
+        val t0 = android.os.SystemClock.uptimeMillis()
+        androidx.compose.runtime.withFrameNanos { }
+        while (!LateInitLogic.ready(1, StartGate.homeShown, android.os.SystemClock.uptimeMillis() - t0)) delay(200)
+        val t1 = android.os.SystemClock.uptimeMillis()
+        runCatching { Reminders.init(ctx); Reminders.schedule(ctx) }
+        runCatching { AudioLevel.init(ctx) }
+        while (!LateInitLogic.liveSyncMayStart(Reminders.foreground)) delay(500)
+        runCatching { LiveSync.start(ctx) }
+        Diag.note(LateInitLogic.line(t1 - t0, android.os.SystemClock.uptimeMillis() - t1))
     }
     // Interrupted in the middle of adding last time (crash, power loss): the add screen automatically continues loading
     val resumeAdd = remember { PlaylistStore.pending(ctx)?.autoResume == true }
