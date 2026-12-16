@@ -214,6 +214,8 @@ object Xmltv {
             if (use != EpgCacheLogic.Use.NETWORK && !inMemory) {
                 // Short pause: the first frame of the home screen comes first
                 if (delayMs > 0) kotlinx.coroutines.delay(minOf(delayMs, 1_500L))
+                // weak1 restart: the guide stayed empty for 8 min with no line at all; this line shows the read began
+                Diag.note("Guide: reading the stored copy (${file.length() / 1_000_000} MB, $use)")
                 val t0 = System.currentTimeMillis()
                 val g = memGate()
                 val d = runCatching { file.inputStream().buffered(1 shl 16).use { EpgCacheLogic.read(it) { g.tight(0.70) } } }.getOrNull()
@@ -251,6 +253,7 @@ object Xmltv {
                     return@launch
                 }
             } else if (use == EpgCacheLogic.Use.ONLY_CACHE) return@launch
+            if (!inMemory && use == EpgCacheLogic.Use.NETWORK) Diag.note("Guide: no usable stored copy, loading from the network")
             if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
             // T-096: with a stored guide on screen the download waits for a moment without keys (the XML parse is the
             // heaviest CPU work after the start). Without a guide, or with "Reload", it starts at once.

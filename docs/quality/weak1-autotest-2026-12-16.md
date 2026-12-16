@@ -61,3 +61,21 @@ Findings:
    may not have been written; then the network load should have run. The live file now shows the guide state.
 4. **Stored list read 5.3 s but shown after 61 s.** Open; probably the busy main thread (finding 2).
 5. **Database insert 163 s** is now the largest part of the add after the parse. Candidate: multi-row inserts (VesperTV).
+
+## Quick run 2 (phases a and b, test answers the content question), 16 Dec
+
+- Add: 494 s, of which 29 s download (was 836 s with the content question answered by hand). Guide after add: 2,791 channels.
+- Restart: list shown after 58 s (Home rows at 20 s). Third run in a row with **no guide after the restart**.
+- Live file at the end of phase b: `guide=0 (busy=true, "Noch nicht geladen")`, heap 187 MB (45 MB after Home). The guide job ran
+  for 8 minutes without reaching the network step (that step sets the status to loading), so it was still inside the read of
+  the stored copy. The growing heap fits a slow read. Likely cause: CPU starvation. The guide job runs at lowered priority
+  (`BgWork`, nice 5) while the main thread draws about 12.5 frames per second without pause (every frame over 50 ms; no `loops=`
+  suffix, so not an infinite transition of T-310) and the database category count runs (367 s for movies). **Not proven**: the
+  next run logs "Guide: reading the stored copy (N MB, …)" and the read time, and saves a screenshot and the CPU per thread
+  after phase b (`after-phase-b\`).
+- `dumpsys gfxinfo` failed ("Failure while dumping the app"): the app did not answer, which also points to a busy main thread.
+  The script now falls back to the app's `Frames:` lines for the T-310 check.
+- Heap stayed 603 MB: the image has Google Play, so no `adb root`. The app still took the weak path by its RAM.
+- The T-312 check was a false alarm ("stack samples off" is the T-312 note itself); fixed in the script.
+- Open: what draws 12 frames per second after the restart (candidates: the live preview on Home, a focused row's animation, a
+  recomposition loop). The screenshot and thread list of the next run should show it.

@@ -235,6 +235,16 @@ Start-Sleep 5
 $r2 = WaitPhase $pB 20
 Log "phase ${pB}: $r2"
 
+# 4a. what the app does after the restart phase: screen, CPU per thread (a playing video shows codec threads), the stored guide
+$sd = Join-Path $out "after-phase-$pB"
+New-Item -ItemType Directory -Force $sd | Out-Null
+AdbRun shell screencap -p /sdcard/ipvio-after.png | Out-Null
+AdbRun pull /sdcard/ipvio-after.png (Join-Path $sd "screen.png") | Out-Null
+$ap = ((& adb shell pidof $Pkg 2>$null) -join "").Trim()
+if ($ap) { & adb shell top -H -b -n 1 -p $ap 2>$null | Select-Object -First 45 | Out-File (Join-Path $sd "threads.txt") -Encoding utf8 }
+& adb shell top -b -n 1 2>$null | Select-Object -First 25 | Out-File (Join-Path $sd "top.txt") -Encoding utf8
+& adb exec-out "run-as $Pkg ls -l cache" 2>$null | Out-File (Join-Path $sd "cache-files.txt") -Encoding utf8
+
 # 4b. idle check (T-310): the app stays on Home with nothing pressed; count the frames it draws
 $idleFrames = -1
 if ($r2 -notmatch "TIMEOUT") {
@@ -245,6 +255,7 @@ if ($r2 -notmatch "TIMEOUT") {
   $g | Out-File (Join-Path $out "gfxinfo-idle.txt") -Encoding utf8
   $fr = [regex]::Match($g, "Total frames rendered:\s+(\d+)").Groups[1].Value
   if ($fr) { $idleFrames = [int]$fr }
+  elseif ($g -match "Failure while dumping") { Log "gfxinfo: the app did not answer the dump (main thread busy?); see the 'Frames:' lines in autotest-$pB.txt" }
   Log "idle frames in $IdleSeconds s: $idleFrames"
 }
 
@@ -285,7 +296,12 @@ Check "T-312 no profiler output in the autotest log" ($profLines -eq 0) "$profLi
 $frameLines = ([regex]::Matches($t1, "(?m)Frames: n=")).Count
 Check "T-311 'Frames:' lines do not fill the log (phase 1)" ($frameLines -lt 60) "$frameLines line(s)"
 if ($idleFrames -ge 0) { Check "T-310 no endless redraw on Home ($IdleSeconds s idle)" ($idleFrames -le $IdleSeconds) "$idleFrames frames (at most 1 per second allowed)" }
-else { Check "T-310 idle check ran" $false "gfxinfo not read (phase 2 timed out or no frame count)" }
+else {
+  # gfxinfo failed: the app's own 'Frames:' lines (one per minute with janky frames, T-311) show the redraw rate instead
+  $fl = [regex]::Matches($t2, "Frames: n=(\d+)")
+  if ($fl.Count -ge 3) { $n = [int]$fl[$fl.Count - 1].Groups[1].Value; Check "T-310 no endless redraw after the restart (app 'Frames:' lines)" ($n -le 60) "last minute: $n janky frames, $($fl.Count) such minutes (gfxinfo not read)" }
+  else { Check "T-310 idle check ran" $false "gfxinfo not read and fewer than 3 'Frames:' lines" }
+}
 $oom = if (Test-Path (Join-Path $out "logcat-problems.txt")) { (Get-Content (Join-Path $out "logcat-problems.txt") | Select-String "OutOfMemory|FATAL").Count } else { 0 }
 Check "no crash or OutOfMemory in logcat" ($oom -eq 0) "$oom line(s), see logcat-problems.txt"
 Check "process not ended by the system during the run" ($pidChanges -eq 0) "$pidChanges restart(s)"
