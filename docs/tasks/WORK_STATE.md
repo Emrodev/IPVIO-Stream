@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (7) - T-302 + T-307e Lean start window on weak devices (chain row 4; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `ef5d88c`, CI `build.yml` run 49749778294 green. A weak device (tier 0 or heap up to 256 MB) always uses the small start window (`CatalogModeLogic.smallStart(vodTotal, weak)`, `weakWindow`; `PlaylistStore.weakWindow()`), also for small lists and a first load. Other devices unchanged. VesperTV's 300-per-category cap not ported (reason in the task file). No storage change. Decisions: `docs/tasks/T-302-lean-window.md`. Register B-311, TESTING T138, CHANGELOG line.
+- Checks that ran: the three new rules as a copy with JUnit 2/2 (kotlinc, not Gradle, not the real test class); behaviour-check 911 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: whole `CatalogModeLogicTest`, Gradle, device.
+- Device steps: B-311 (weak device: small and large list, Home, Movies, Series, Search, own titles show; Diagnostics "Start: window of N titles"; a normal device with a small list still shows the whole list).
+- Next: chain row 5 (T-303). Next free: T-308, B-312, TESTING T139.
+
 ## UPDATE 2026-12-16 (6) - T-305 No endless reload loop (chain row 3; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `6bcf61b`, CI `build.yml` run 49748501313 green. A load continued automatically (attempt 2 or later, `LoadLogic.leanResume`) runs lean at once (`leanLoad(resumedAfterEnd)`, only shown languages) and the genre detection, search index and movie source index wait up to 15 min (`BgWorkLogic.keepWaiting(resumedLoad)`). `MAX_AUTO` and `autoResume` unchanged (a new stop message would need a new UI string). Memory-only flag `PlaylistStore.leanResume`; no storage change. Decisions: `docs/tasks/T-305-no-reload-loop.md`. Register B-310, TESTING T137, CHANGELOG line.
