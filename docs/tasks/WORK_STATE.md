@@ -1,6 +1,6 @@
 ## UPDATE 2026-12-16 (16) - T-306 ADR and plan, chain finished (chain row 13; branch claude/pensive-feynman-4k6z11)
 
-- Done as documentation only, no code: `docs/adr/0010-xtream-categories-in-background.md` (Proposed), `docs/tasks/T-306-xtream-background-categories.md`, ADR README row, CHANGELOG line. Decision: per-category background fill not recommended; a two-step load (live first) only after a weak-device measurement (download, parse, "database written", live request time) shows it pays off. Chain row 13 set to `done`. **All 13 rows are finished; no next session.**
+- Done as documentation only, no code: `docs/adr/0010-xtream-categories-in-background.md` (Proposed), `docs/tasks/T-306-xtream-background-categories.md`, ADR README row, CHANGELOG line. Decision: per-category background fill not recommended; a two-step load (live first) only after a weak-device measurement (download, parse, "database written", live request time) shows it pays off. Chain row 13 set to `done` (`50cee96`, CI run 49760112329 green). **All 13 rows are finished; no next session.**
 - Checks that ran: english-check and protected-check against HEAD clean. Not needed: tests, behaviour-check (no behaviour change). Device steps: none. Please send the Diagnostics timing lines from the weak device after T-300 to T-303; they decide T-304 and T-306 B.
 - Next free: T-308, B-319, TESTING T146.
 
