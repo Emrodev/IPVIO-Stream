@@ -1482,20 +1482,24 @@ private fun Hero(
     // Round 14: without arrows; the description has more width (up to about the middle of the picture) and is no longer cut off (max. 250 characters).
     // Round 17c: parallax while scrolling (the constant zoom was removed for performance)
     // Hidden while a home screen trailer plays under the page (it would cover the video)
-    Box(Modifier.fillMaxWidth().height(heroH).graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }.background(Bg).clipToBounds().onFocusChanged { if (it.hasFocus) Billboard.cardFocus = false }) {
-        Crossfade(item, animationSpec = tween(fadeMs), label = "heroBg") { c ->
-            val m = rememberMeta(c)
-            // 17c: calm picture (no constant zoom any more, which made the Fire TV redraw constantly); only slight parallax while scrolling
-            Box(Modifier.fillMaxSize().graphicsLayer {
-                translationY = if (Look.motion == 0) 0f else scrollY() * 0.4f
-            }) {
-                m?.backdrop?.let { ArtImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+    // T-318e: one baked picture with its gradients (the bit NO_HERO_BAKE of the measurement mask brings back the layers of the old drawing)
+    val baked = !BbSwitch.off(BillboardPerfLogic.NO_HERO_BAKE)
+    Box(Modifier.fillMaxWidth().height(heroH).graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }.then(if (baked) Modifier else Modifier.background(Bg)).clipToBounds().onFocusChanged { if (it.hasFocus) Billboard.cardFocus = false }) {
+        if (baked) HeroBakedPicture(item, fadeMs, scrollY) else {
+            Crossfade(item, animationSpec = tween(fadeMs), label = "heroBg") { c ->
+                val m = rememberMeta(c)
+                // 17c: calm picture (no constant zoom any more, which made the Fire TV redraw constantly); only slight parallax while scrolling
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    translationY = if (Look.motion == 0) 0f else scrollY() * 0.4f
+                }) {
+                    m?.backdrop?.let { ArtImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+                }
             }
+            // Gradients: left and bottom into the background, subtle at the top behind the header; plus a soft vignette
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.28f to Bg.copy(alpha = .9f), 0.5f to Bg.copy(alpha = .45f), 0.72f to Color.Transparent)))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .55f), 0.22f to Color.Transparent, 0.62f to Color.Transparent, 0.88f to Bg.copy(alpha = .85f), 1f to Bg)))
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.Transparent, Bg.copy(alpha = .35f)), radius = 2200f)))
         }
-        // Gradients: left and bottom into the background, subtle at the top behind the header; plus a soft vignette
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.28f to Bg.copy(alpha = .9f), 0.5f to Bg.copy(alpha = .45f), 0.72f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .55f), 0.22f to Color.Transparent, 0.62f to Color.Transparent, 0.88f to Bg.copy(alpha = .85f), 1f to Bg)))
-        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.Transparent, Bg.copy(alpha = .35f)), radius = 2200f)))
         header(Modifier.align(Alignment.TopStart))
         Column(
             Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx(if (home) 34 else 26)).widthIn(max = dpx(780)),

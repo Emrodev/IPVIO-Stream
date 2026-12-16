@@ -22,8 +22,9 @@ class BillboardPerfLogicTest {
 
     @Test fun unknownBitsAreCutOff() {
         assertEquals(31, BillboardPerfLogic.parse("31"))
-        assertEquals(0, BillboardPerfLogic.parse("32"))
-        assertEquals(1, BillboardPerfLogic.parse("33"))
+        assertEquals(255, BillboardPerfLogic.parse("255"))
+        assertEquals(0, BillboardPerfLogic.parse("256"))
+        assertEquals(1, BillboardPerfLogic.parse("257"))
     }
 
     @Test fun bitsAreTestedOneByOne() {
@@ -39,6 +40,12 @@ class BillboardPerfLogicTest {
         assertEquals(listOf(1, 2, 4, 8, 16), listOf(
             BillboardPerfLogic.NO_SETTLE, BillboardPerfLogic.NO_BAKE, BillboardPerfLogic.NO_CHEAP_FADE,
             BillboardPerfLogic.DRAW_HIDDEN, BillboardPerfLogic.OWN_LAYER))
+    }
+
+    @Test fun newHomeFrameBitsFollowTheOldOnes() {
+        assertEquals(listOf(32, 64, 128), listOf(
+            BillboardPerfLogic.NO_HERO_BAKE, BillboardPerfLogic.NO_HW_BITMAP, BillboardPerfLogic.NO_LEAN_CARDS))
+        assertTrue(BillboardPerfLogic.describe(32 or 64 or 128).contains("Hero baking off, hardware bitmaps off, card underlay kept"))
     }
 
     @Test fun onlyDebugAndBenchBuildsAllowTheMask() {

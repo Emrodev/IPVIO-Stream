@@ -57,6 +57,13 @@ class BillboardShades(bg: Color, cinema: Boolean, readShade: Boolean, private va
     }
 }
 
+/** T-318e: the two gradients of the Hero at the top of Home (stops as before; the radial vignette is gone). Drawn into the baked bitmap, or live while there is none. */
+class HeroShades(bg: Color) {
+    private val left = Brush.horizontalGradient(0f to bg, 0.28f to bg.copy(alpha = .9f), 0.5f to bg.copy(alpha = .45f), 0.72f to Color.Transparent)
+    private val vert = Brush.verticalGradient(0f to bg.copy(alpha = .55f), 0.22f to Color.Transparent, 0.62f to Color.Transparent, 0.88f to bg.copy(alpha = .85f), 1f to bg)
+    fun draw(scope: DrawScope) { scope.drawRect(left); scope.drawRect(vert) }
+}
+
 /**
  * T-294: bakes the billboard picture of a title into one opaque bitmap: theme background, the picture cut like `ContentScale.Crop`
  * (TopEnd, the cinema view Center), reading shade, fade from the bottom and darkening. ARGB_8888 without alpha (RGB565 would show
@@ -66,6 +73,9 @@ class BillboardShades(bg: Color, cinema: Boolean, readShade: Boolean, private va
 object BillboardBake {
     private val cache = android.util.LruCache<String, ImageBitmap>(BillboardBakeLogic.CACHE_SIZE)
 
+    /** T-318e: the baked Hero pictures (one per slide), a cache of their own so they do not push out the billboard pictures. */
+    private val heroCache = android.util.LruCache<String, ImageBitmap>(HomeFrameLogic.heroCacheSize(false))
+
     /** T-307d: the cache size follows the device setting (resizing evicts the oldest entries when it shrinks). */
     private fun fit(small: Boolean) {
         val n = BillboardBakeLogic.cacheSize(small)
@@ -74,27 +84,76 @@ object BillboardBake {
 
     fun peek(key: String): ImageBitmap? = cache.get(key)
 
-    fun clear() { cache.evictAll() }
+    fun peekHero(key: String): ImageBitmap? = heroCache.get(key)
+
+    fun clear() { cache.evictAll(); heroCache.evictAll() }
 
     /** T-307a: number and bytes of the baked pictures in the cache (Diagnostics line "Memory after Home"). */
-    fun count(): Int = cache.size()
-    fun bytes(): Long = cache.snapshot().values.sumOf { it.asAndroidBitmap().allocationByteCount.toLong() }
+    fun count(): Int = cache.size() + heroCache.size()
+    fun bytes(): Long = (cache.snapshot().values + heroCache.snapshot().values).sumOf { it.asAndroidBitmap().allocationByteCount.toLong() }
 
     /** The baked picture for [url], from the cache or made now (decoding by Coil, drawing on the default dispatcher); null if the picture cannot be loaded. */
     suspend fun bake(ctx: Context, url: String, key: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color): ImageBitmap? {
         cache.get(key)?.let { return it }
         val small = DevicePerf.profile.smallImages   // T-307d
         fit(small)
+        val src = source(ctx, url, small) ?: return null
+        val out = withContext(Dispatchers.Default) { bbTrace("bb.bake") { render(src, windowW, windowH, cinema, readShade, dim, bg, small) } }
+        cache.put(key, out)
+        return out
+    }
+
+    /** The picture of [url] as a software bitmap (only a source for a bake; Coil's memory cache is not used). */
+    private suspend fun source(ctx: Context, url: String, small: Boolean): Bitmap? {
         val app = ctx.applicationContext
         val req = ImageRequest.Builder(app).data(url)
             .size(BillboardBakeLogic.maxW(small), BillboardBakeLogic.maxH(small))
             .allowHardware(false).allowRgb565(false).bitmapConfig(Bitmap.Config.ARGB_8888)
             .memoryCachePolicy(CachePolicy.DISABLED)   // the bitmap is only a source for the bake; the baked one is cached here
             .build()
-        val src = ((Coil.imageLoader(app).execute(req) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return null
-        val out = withContext(Dispatchers.Default) { bbTrace("bb.bake") { render(src, windowW, windowH, cinema, readShade, dim, bg, small) } }
-        cache.put(key, out)
+        return ((Coil.imageLoader(app).execute(req) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
+    }
+
+    /**
+     * T-318e: the baked Hero picture for [url]: theme background, the picture cut like `ContentScale.Crop` (TopEnd), the Hero's two gradients
+     * (left and bottom into the background; the radial vignette is left out). One opaque bitmap of the Hero's size ([BillboardBakeLogic.bakeSize]).
+     */
+    suspend fun bakeHero(ctx: Context, url: String, key: String, w: Int, h: Int, bg: Color): ImageBitmap? {
+        heroCache.get(key)?.let { return it }
+        val small = DevicePerf.profile.smallImages
+        val n = HomeFrameLogic.heroCacheSize(small)
+        if (heroCache.maxSize() != n) heroCache.resize(n)
+        val src = source(ctx, url, small) ?: return null
+        val out = withContext(Dispatchers.Default) {
+            bbTrace("bb.bakeHero") {
+                val size = BillboardBakeLogic.bakeSize(w, h, src.width, small)
+                val crop = BillboardBakeLogic.cropRect(src.width, src.height, size.w, size.h, 1f, 0f)
+                val img = ImageBitmap(size.w, size.h, ImageBitmapConfig.Argb8888, hasAlpha = false)
+                CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(img), Size(size.w.toFloat(), size.h.toFloat())) {
+                    drawRect(bg)
+                    drawImage(src.asImageBitmap(), IntOffset(crop.left, crop.top), IntSize(crop.w, crop.h), IntOffset.Zero, IntSize(size.w, size.h), filterQuality = FilterQuality.Low)
+                    HeroShades(bg).draw(this)
+                }
+                finish(img)
+            }
+        }
+        heroCache.put(key, out)
         return out
+    }
+
+    /**
+     * T-318e: a hardware copy of the baked bitmap (API 26 and newer), made on the bake thread, so the render thread does not upload the
+     * texture on the first frame it is drawn. The copy lives outside the Java heap; the software bitmap is freed. On any failure the
+     * software bitmap stays (the old way).
+     */
+    private fun finish(img: ImageBitmap): ImageBitmap {
+        val sw = img.asAndroidBitmap()
+        if (BillboardBakeLogic.hardwareCopy(android.os.Build.VERSION.SDK_INT, !BbSwitch.off(BillboardPerfLogic.NO_HW_BITMAP))) {
+            val hw = runCatching { sw.copy(Bitmap.Config.HARDWARE, false) }.getOrNull()
+            if (hw != null) { sw.recycle(); return hw.asImageBitmap() }
+        }
+        sw.prepareToDraw()
+        return img
     }
 
     private fun render(src: Bitmap, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color, small: Boolean): ImageBitmap {
@@ -106,8 +165,7 @@ object BillboardBake {
             drawImage(src.asImageBitmap(), IntOffset(crop.left, crop.top), IntSize(crop.w, crop.h), IntOffset.Zero, IntSize(size.w, size.h), filterQuality = FilterQuality.Low)
             BillboardShades(bg, cinema, readShade, dim).draw(this, 1f)
         }
-        out.asAndroidBitmap().prepareToDraw()
-        return out
+        return finish(out)
     }
 }
 

@@ -16,13 +16,19 @@ object BillboardPerfLogic {
     const val DRAW_HIDDEN = 8
     /** Own layer for the baked picture (T-297, only prepared). */
     const val OWN_LAYER = 16
+    /** T-318e: the Hero at the top of Home is drawn live again (several layers) instead of one baked picture. */
+    const val NO_HERO_BAKE = 32
+    /** T-318e: baked pictures stay software bitmaps (the render thread uploads them) instead of a hardware copy. */
+    const val NO_HW_BITMAP = 64
+    /** T-318e: posters keep the gradient and placeholder under the loaded picture (the old way). */
+    const val NO_LEAN_CARDS = 128
 
     /** Name of the intent extra (`adb shell am start ... --ei bb_mask <n>`) and of the system property (`debug.ipvio.bb`). */
     const val EXTRA = "bb_mask"
     const val PROP = "debug.ipvio.bb"
 
     /** Every bit that exists. A larger number is cut to these. */
-    const val ALL_BITS = NO_SETTLE or NO_BAKE or NO_CHEAP_FADE or DRAW_HIDDEN or OWN_LAYER
+    const val ALL_BITS = NO_SETTLE or NO_BAKE or NO_CHEAP_FADE or DRAW_HIDDEN or OWN_LAYER or NO_HERO_BAKE or NO_HW_BITMAP or NO_LEAN_CARDS
 
     /** The mask counts only in a debug build or in the local bench build; [buildType] is `BuildConfig.BUILD_TYPE`. */
     fun allowed(debug: Boolean, buildType: String): Boolean = TestBuildLogic.allowed(debug, buildType)
@@ -43,6 +49,9 @@ object BillboardPerfLogic {
             if (has(mask, NO_CHEAP_FADE)) add("cheap fade off")
             if (has(mask, DRAW_HIDDEN)) add("covered backgrounds drawn")
             if (has(mask, OWN_LAYER)) add("own layer on")
+            if (has(mask, NO_HERO_BAKE)) add("Hero baking off")
+            if (has(mask, NO_HW_BITMAP)) add("hardware bitmaps off")
+            if (has(mask, NO_LEAN_CARDS)) add("card underlay kept")
         }
         return "Billboard mask: $mask (" + (if (names.isEmpty()) "all new on" else names.joinToString(", ")) + ")"
     }
