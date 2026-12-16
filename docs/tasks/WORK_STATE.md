@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (10) - T-307b TMDB cover index read lean (chain row 7; branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested**, commit `34bb6c5`, CI `build.yml` run 49753070102 green. New `SlimIndexLogic.kt` (own flat line reader, shared strings) used by `MetaRepo.loadIndexLocked` instead of one `JSONObject` per title. File, format and writer unchanged. Decisions: `docs/tasks/T-307b-slim-index-lean.md` (keeping only the shown playlist's entries was **not** done: `saveIndex` writes the whole map back and would delete other playlists' entries). Register B-314, TESTING T141, CHANGELOG line.
+- Checks that ran: `SlimIndexLogicTest` 8/8 (kotlinc + JUnit, not Gradle); behaviour-check 917 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline. Not run: Gradle, device.
+- Device steps: B-314 (start with the old index: covers, ratings, genre sorting as before; Diagnostics "stored covers read" same count, shorter time; not-found titles not asked again; restart loads the new file).
+- Next: chain row 8 (T-307c). Next free: T-308, B-315, TESTING T142.
+
 ## UPDATE 2026-12-16 (9) - T-307a Diagnostics line "Memory after Home" (chain row 6; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `62476b2`, CI `build.yml` run 49752124896 green. New `HomeMemoryLogic.kt` (line text) and `HomeMemory.kt` (reads heap, native, PSS, window size, slim index count, Coil cache, baked pictures, live preview setting); one call after the U1 milestone in `HomeScreen.kt`, 3 s later, once per process, background thread; read-only accessors in `Meta.kt` and `BillboardBake.kt`. No storage change, no UI string. Decisions: `docs/tasks/T-307a-memory-after-home.md`. Register B-313, TESTING T140, CHANGELOG line.
