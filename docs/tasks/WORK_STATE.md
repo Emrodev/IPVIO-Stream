@@ -1,3 +1,10 @@
+## UPDATE 2026-12-16 (19) - T-312 Honest numbers in the automatic test (chain 2 row 2; branch claude/pensive-feynman-4k6z11)
+
+- Done in code (test build only), **not device tested**, commit `42be968`, CI `build.yml` run 49796423954 green (first run 49796125234 failed: nullable `Thread?`, fixed). While an automatic test phase runs (`AutoTest.running`) the load profile takes no stack samples (counters only) and the "Database read test", "Database live test" and "Search keys test" wait for the end of the phase (cap 120 min; no comparison with the in-memory list after a wait). Files: `AutoTestLogic.kt`, `AutoTest.kt`, `LoadProfile.kt`, `Catalog.kt`, `AutoTestLogicTest.kt`. Decisions: `docs/tasks/T-312-autotest-honest-numbers.md`. Register B-320 (B-108d marker text updated), TESTING T147, CHANGELOG line. No storage, key or string change.
+- Checks that ran: `AutoTestLogicTest` 9/9 (kotlinc 2.0.21 embeddable + JUnit, not Gradle); behaviour-check 929 markers 0 missing; english-check and protected-check against HEAD clean; ui-check 0 over baseline; CI debug build and unit tests green. Not run: device.
+- Device steps: B-320 (weak1 autotest: "stack samples off" line, no "Profile ... loading thread" lines, read-test lines only after "phase N done").
+- Next: chain 2 row 3 (T-310). Next free: T-314, B-321, TESTING T148.
+
 ## UPDATE 2026-12-16 (18) - T-311 `Frames:` lines limited (chain 2 row 1; branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested**, commit `5796bee`, CI `build.yml` run 49794606666 green. New `FrameLogGate` (`FrameStatsLogic.kt`): at most one `Frames:` line per minute (janky windows summed, `windows=N` added), none while `PlaylistStore.loading`, the sum follows after the load. Files: `FrameStatsLogic.kt`, `MainActivity.kt`, `FrameStatsLogicTest.kt`. No storage or string change. Decisions: `docs/tasks/T-311-frames-lines.md`. Register B-319 (B-273 marker updated), TESTING T146, CHANGELOG line.
