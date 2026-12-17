@@ -1775,11 +1775,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-218 Phone remote: API keys under Setup (T-219)
 
-- Expected: on the phone remote page, the Setup tab has a row "API keys". It opens the page for the TMDB, OMDb, OpenSubtitles and SubDL keys with the 4-digit code already filled in (from the remote page). "Send to TV" stores the keys on the TV; empty fields keep the stored key, keys the phone did not send stay as they are. The keys are never shown on the phone. Settings > API keys > "Enter on phone" works as before.
+- Expected (T-326a): on the phone remote page, the Setup tab has a row "API keys". It opens a page that asks only for the 4-digit code shown on the TV; the keys form for the TMDB, OMDb, OpenSubtitles and SubDL keys appears only after the code is typed (the code is not pre-filled from the browser). A wrong code shows "Wrong code" and no form; five wrong codes lock the page for one minute. "Send to TV" stores the keys on the TV; empty fields keep the stored key, keys the phone did not send stay as they are. The keys are never shown on the phone. Settings > API keys > "Enter on phone" works as before.
 - Marker: `s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys) } } }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
 - Marker: `var ky=row(L.keys,null,null,function(){location.href='/keys'})` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `"POST /keys/open" -> {` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `fun keysLoginPage(li: Int): String =` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Marker: `fun mergeKeys(stored: Map<String, String>, got: Map<String, String>)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
-- Test steps (**not device tested**, TV and phone in the same Wi-Fi): 1. Open the phone remote (QR on the TV), enter the code. 2. Setup > "API keys": the page opens, the code field is filled. 3. Paste a TMDB key only, "Send to TV": the phone shows the success message; on the TV, Settings > API keys shows the new TMDB key, OMDb and the subtitle keys are unchanged. 4. Posters and descriptions load (after a restart, as the hint says). 5. Wrong code: the phone shows "Wrong code", nothing changes.
+- Test steps (**not device tested**, TV and phone in the same Wi-Fi): 1. Open the phone remote (QR on the TV), enter the code. 2. Setup > "API keys": the page opens and shows only the code field, no key fields (T-326a). 3. Type the code: the keys form appears. 4. Paste a TMDB key only, "Send to TV": the phone shows the success message; on the TV, Settings > API keys shows the new TMDB key, OMDb and the subtitle keys are unchanged. 5. Posters and descriptions load (after a restart, as the hint says). 6. Wrong code (five times): the phone shows "Wrong code", then the page is locked for one minute; nothing changes.
 - Status: not device tested. JVM tests: `RemoteLogicTest` 20/20 run with kotlinc 2.0.21; the new `PhoneImportTest` cases need Android classes in their compile path and run in CI.
 
 ### B-219 Home banner: reading shade behind the text (T-220)

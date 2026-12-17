@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone remote (T-326a, security, B-218, not device tested): the API keys page on the phone asks for the four-digit code from the TV first. Before, the keys form was shown without a check, and the code was filled in from the browser. Now the form appears only after the right code; a wrong code is refused and five wrong codes lock the page for one minute, as on the other phone pages. Nothing else on the phone pages changed.
 - Player > Subtitles search: the subtitle names in the list are a little smaller (15 sp instead of 17 sp), so more results fit on the screen. The download counts and the order are unchanged. Not device tested. (T-325, issue #223)
 - Sports Hub (T-322 F, B-377): the first match of the games with the TV guide after the guide is read checks only the shows that name a team word (word index built with the guide scan) instead of every show around the game time. Same channels as before. Not device tested.
 - Sports Hub (T-323, B-378): Back in the hub content now moves the focus to the chosen tab at the top first (for example "Overview"); only a second Back goes into the sidebar, like in Movies and Series. On "All Sports channels" Back first returns to the "Channels" tab. Not device tested.
