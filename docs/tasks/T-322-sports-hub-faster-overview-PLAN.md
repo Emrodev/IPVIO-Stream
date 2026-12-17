@@ -134,3 +134,11 @@ untouched. Channel matching rules (`SportMatchLogic`, `matchesAt`, `channelsFor`
   baseline; focus-check 0; untranslated-check 0; english-check and protected-check (base HEAD) clean. Not run: Gradle, device.
 - Register B-368, TESTING T187, CHANGELOG line.
 - Maintainer test: B-368 steps 1 to 4, then send the `SportPerf` lines of both openings (cold and warm).
+- Device script (added the same day): `tools/device-test/t322-sport-perf.cmd` (`.ps1`): starts `build.yml` on the branch
+  (workflow_dispatch) and waits, installs the debug APK with `adb install -r` (playlist kept; when the test app is missing
+  or signed differently it calls `weak1-autotest.ps1 -Quick` to add the playlist), cold start + `-HomeSeconds` wait, opens
+  the hub with the new test-build extra `autotest_sport` (`AutoTest.keyTestExtras` -> `AppNav.testSportSignal` -> App
+  effect in `MainActivity.kt`, same as choosing the menu entry), reads `SportPerf` from logcat until `shown`, then two warm
+  openings; writes `t322-sport-perf-<date>-<HHmm>/SUMMARY-sport.txt`; `-Push` copies it to `docs/quality/` and pushes.
+  Checks: PowerShell 7.4 parse 0 errors, dry run with stand-in adb and gh (summary rows correct, padded logcat tag handled);
+  `AutoLogLogicTest` 20/20. Not run on Windows or the stick.

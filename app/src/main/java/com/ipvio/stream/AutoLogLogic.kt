@@ -136,6 +136,8 @@ object AutoLogLogic {
 object KeyTestLogic {
     const val EXTRA_HOME = "autotest_home"
     const val EXTRA_TAB = "autotest_tab"
+    /** T-322: open the Sports Hub (script `t322-sport-perf.ps1`, measurement of the Overview wait). */
+    const val EXTRA_SPORT = "autotest_sport"
 
     /** The key test name from the script ("early-1", "settled"): letters, digits, `-` and `_`, at most 24 characters; else "?". */
     fun safeName(raw: String?): String = if (raw != null && NAME.matches(raw)) raw else "?"

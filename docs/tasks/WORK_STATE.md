@@ -3,7 +3,8 @@
 - Done in code, **not device tested**, no Gradle here. Test builds only; nothing changes for users. Register B-368, TESTING T187, CHANGELOG.
 - Changed: new `SportPerfLogic.kt`, `SportPerf.kt`, `SportPerfLogicTest.kt`; hooks in `SportHub.kt` and `SportWatch.kt`.
 - Checks that ran: `SportPerfLogicTest` 5/5 (kotlinc 2.0.21), behaviour-check 1091/0, ui-check, focus-check, untranslated-check, english-check, protected-check clean. Not run: Gradle, device.
-- Next: maintainer runs B-368 steps (cold and warm opening) and sends the `SportPerf` lines; then steps 2 and 4. Steps 1 and 3 wait for T-321d in `dev` (the maintainer works on the hub UI in parallel).
+- Device script `tools/device-test/t322-sport-perf.cmd` (CI build, install, cold and warm opening, summary) with the test-build extra `autotest_sport`; parsed and dry-run here, not run on Windows.
+- Next: maintainer runs `t322-sport-perf.cmd -Push` (or the B-368 steps by hand) and sends `SUMMARY-sport.txt`; then steps 2 and 4. Steps 1 and 3 wait for T-321d in `dev` (the maintainer works on the hub UI in parallel).
 - Next free: T-323, B-369, TESTING T188.
 
 ## UPDATE 2026-12-17 (48) - T-322 plan: Sports Hub overview appears faster (branch claude/gifted-planck-togyk5)

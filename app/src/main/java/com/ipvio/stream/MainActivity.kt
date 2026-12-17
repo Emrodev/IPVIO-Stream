@@ -581,6 +581,15 @@ private fun AppContent() {
         }
     }
 
+    // T-322 (test builds only, set by AutoTest.keyTestExtras): the device script opens the Sports Hub, like choosing it in the menu
+    LaunchedEffect(AppNav.testSportSignal) {
+        if (AppNav.testSportSignal > 0 && playing == null && !adding) {
+            top = null; trail.clear(); browse = null; cats = null
+            AppNav.focusTab = MenuLogic.SPORT
+            tab = MenuLogic.SPORT
+        }
+    }
+
     // Left the add screen without anything loaded (e.g. resuming cancelled): load the saved playlist.
     // Not when a list was already shown and is only empty because of the playlist mode (see AddFlowLogic).
     var wasAdding by remember { mutableStateOf(adding) }

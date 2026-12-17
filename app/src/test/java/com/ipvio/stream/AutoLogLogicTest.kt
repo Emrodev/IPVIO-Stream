@@ -142,6 +142,13 @@ class AutoLogLogicTest {
         assertEquals("?", KeyTestLogic.safeName("x".repeat(25)))
     }
 
+    @Test fun scriptExtrasKeepTheirNames() {
+        // the device scripts (weak1-autotest.ps1, t320-gpu-sweep.ps1, t322-sport-perf.ps1) send these names
+        assertEquals("autotest_home", KeyTestLogic.EXTRA_HOME)
+        assertEquals("autotest_tab", KeyTestLogic.EXTRA_TAB)
+        assertEquals("autotest_sport", KeyTestLogic.EXTRA_SPORT)
+    }
+
     @Test fun endLineCarriesNameAndTab() {
         assertEquals("KEYTEST-END early-1 tab=0", KeyTestLogic.endLine("early-1", 0))
         val lines = listOf("noise", lc(KeyTestLogic.endLine("early-1", 3)), lc(KeyTestLogic.endLine("settled", 0)), lc(KeyTestLogic.endLine("early-1", 0)))

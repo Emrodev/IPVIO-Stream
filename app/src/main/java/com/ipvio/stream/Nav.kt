@@ -136,6 +136,8 @@ object AppNav {
     @Volatile var focusTab = -1
     /** T-319: test builds only. Set with a homeSignal by the key test's intent extra; the effect in App puts the focus on the content. */
     @Volatile var testHome = false
+    /** T-322: test builds only. Counts up when the device script asks to open the Sports Hub (`autotest_sport`); handled in App. */
+    var testSportSignal by androidx.compose.runtime.mutableIntStateOf(0)
     /** Open the TV guide at the next start of the player (Live TV > "TV guide"). */
     @Volatile var openGuide = false
     /** T-178: show of the Archive page to play from the archive as soon as the player has opened that channel (channel id, show). */
