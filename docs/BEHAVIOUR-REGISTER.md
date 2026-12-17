@@ -1457,7 +1457,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Expected: all tabs of a settings page sit in one row that scrolls sideways; Left/Right reaches every tab (for example Source & Quality on the Player page). When the focus goes up from the page into the tab bar it lands on the tab that is open, not on the nearest one.
 - Marker: `focusProperties { onEnter =` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
 - Marker: `horizontalScroll(rememberScrollState())` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
-- Marker: `.focusGroup(),` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Marker: `tabBarEntersChosen(requestedFocusDirection` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`   // markers updated: commit 27d5d8bc removed focusGroup() and the second returnLevel()
 - Test steps: Settings > Player: all six tabs are in one row; Right from the first tab reaches the last one, the row scrolls. Open "Extra picture", go down into its settings, press Up: the focus is on "Extra picture", not on the tab above the focused row ("Clock on screen"). Same on Storage, Design and Color, Genres and Categories, Sports Hub. Settings > View: open "Cards", go down to "Start live preview", press Up: the focus is on "Cards", not on "Sidebar"; same from "Categories". View page (tabs switch on focus) still switches when you move along the tabs.
 - Status (T-225): the return to the open tab never worked before T-225 (the row was no focus group, so Compose ignored `onEnter`; found by `.claude/scripts/focus-check.py`). Fixed, **not device tested**.
 ### B-177 Phone remote: colour key popup on a plain press (T-165)
@@ -2114,7 +2114,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun Modifier.returnLevel(): Modifier` in `app/src/main/java/com/ipvio/stream/Nav.kt`
 - Marker: `fun onKey() { lastKeyMs = SystemClock.uptimeMillis(); keyCount++ }` in `app/src/main/java/com/ipvio/stream/Calm.kt`
 - Marker: `{ LazyColumn(Modifier.returnLevel().fillMaxSize()` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Marker: `Row(Modifier.fillMaxWidth().returnLevel().horizontalScroll(rememberScrollState()).returnLevel()` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Marker: `Row(Modifier.fillMaxWidth().returnLevel().horizontalScroll(rememberScrollState())` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`   // second returnLevel removed in 27d5d8bc (Fire TV)
 - Marker: `modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the card` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState,` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`

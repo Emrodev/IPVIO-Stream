@@ -538,8 +538,8 @@ private fun DiscoverProfile(ctx: android.content.Context, on: Boolean) {
         items(p.disliked, key = { "d" + it.tmdbKey }) { sig ->
             ProfileRow(names[sig.tmdbKey]?.second ?: sig.tmdbKey) { undo(sig.tmdbKey) }
         }
-        if (p.liked.size >= L.SIGNALS_MAX || p.disliked.size >= L.SIGNALS_MAX) item {
-            Text(raw = true, text = Lang.tr(S.PROFILE_LIMIT) + " ${L.SIGNALS_MAX}", color = Tok.TextLow, fontSize = DS.TextHint)
+        if (p.liked.size >= DiscoverPrefsLogic.SIGNALS_MAX || p.disliked.size >= DiscoverPrefsLogic.SIGNALS_MAX) item {
+            Text(raw = true, text = Lang.tr(S.PROFILE_LIMIT) + " ${DiscoverPrefsLogic.SIGNALS_MAX}", color = Tok.TextLow, fontSize = DS.TextHint)
         }
         item { Text(raw = true, text = Lang.tr(S.PROFILE_HISTORY) + ": ${p.history.size}", color = Tok.TextMid, fontSize = DS.TextHint) }
         item { Spacer(Modifier.size(dpx(10))) }
