@@ -75,8 +75,10 @@ private val CATS = listOf(
     Cat(AIcon.Info, "Über IPVIO Stream", "Version, Quellen, Updates"),
     // Resets every settings tab at once (each tab 0..8 has its own reset for just that tab)
     Cat(AIcon.Warning, "Alles zurücksetzen", "Alle Einstellungen auf Standard"),
-    // Donate is always the very last entry
-    Cat(AIcon.HeartFilled, "Spende", "Unterstütze IPVIO Stream")
+    // Donate is the last tile of the overview (bottom right); pages added later get indices after it
+    Cat(AIcon.HeartFilled, "Spende", "Unterstütze IPVIO Stream"),
+    // T-275d: IPVIO Discover (DiscoverSettingsPage.kt); "Discover" is a name and is not translated
+    Cat(AIcon.Sparkle, "Discover", DiscoverSettingsLogic.TILE_SUB)
 )
 
 /** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. */
@@ -140,7 +142,8 @@ private val SETTING_HITS = listOf(
     SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
     SettingHit("Sports Hub", 18, "sport liga"),
     SettingHit("Update-Prüfung", 19, "update version"),
-    SettingHit("Alles zurücksetzen", 20, "reset standard")
+    SettingHit("Alles zurücksetzen", 20, "reset standard"),
+    SettingHit("Discover", DiscoverSettingsLogic.PAGE, "empfehlung vorschlag stimmung mood picker")
 )
 
 /** Open a settings page directly (e.g. profile circle at the top with only one profile: page "Profiles"). */
@@ -151,12 +154,14 @@ object SettingsNav {
     const val RESET_ALL = 20
     /** T-049d: Settings > Sports Hub. */
     const val SPORT = 18
+    /** T-275d: Settings > Discover (also opened from the Discover screen, T-275e/f). */
+    const val DISCOVER = DiscoverSettingsLogic.PAGE
     var openPage by androidx.compose.runtime.mutableIntStateOf(-1)
 }
 
 /**
  * Groups of the settings overview (B-125). Each entry is the index into [CATS], which is also the page number,
- * so moving a tile between groups never changes a page. Every index 0..21 appears exactly once.
+ * so moving a tile between groups never changes a page. Every index 0..22 appears exactly once.
  */
 internal object SettingsGroups {
     /** Heading and tile indices, in display order. */
@@ -164,7 +169,7 @@ internal object SettingsGroups {
         "Aussehen" to listOf(2, 3, 17, 4),              // Ansicht, Design und Farbe, Startseite anpassen, Menü
         "Wiedergabe" to listOf(5, 6, 8, 16),            // Player, Ton & Untertitel, Live-TV & Guide, Boomer Mode
         "Inhalte" to listOf(7, 9, 15, 18),              // Genres & Kategorien, Playlists, Import & Trakt, Sports Hub
-        "Konto" to listOf(10, 11, 12),                  // Profile, API-Schlüssel, Jugendschutz
+        "Konto" to listOf(10, 11, 12, 22),              // Profile, API-Schlüssel, Jugendschutz, Discover (T-275d)
         "System" to listOf(0, 1, 13, 14)                // Allgemein, Sprache & Region, Speicher, Diagnose
     )
     /** Set apart below the groups, without a heading: About and Reset all (bottom left). */
@@ -310,6 +315,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 19 -> AboutPage(ctx)
                 SettingsNav.RESET_ALL -> ResetAllPage(ctx)
                 SettingsNav.RESET_ALL + 1 -> DonateSection(ctx)
+                SettingsNav.DISCOVER -> DiscoverSettingsPage(ctx)
             }
             // Every settings tab ends with a way back to the defaults. It resets only the settings of the tab that is open.
             if (SettingsResetLogic.hasReset(page)) {

@@ -1,3 +1,12 @@
+## UPDATE 2026-12-17 (3) - T-275d Settings > Discover (branch claude/t-275-discover)
+
+- Done in code, **not device tested**: new settings page "Discover" (page 22, tile in the group "Account", the only group with room in the 5 x 4 grid; maintainer to confirm) with "Use Discover", "Show the menu entry when Discover is off", "Mood choice (MoodPicker)", "Personal suggestions", "Learn from my reactions", "Show explanations", "Update automatically", "Use history and progress", and "Reset recommendation profile" / "Clear recommendation history" (danger `ConfirmPill`). Main switch on → off calls `DiscoverPool.off()`. `DiscoverSettingsLogic.reasonText` maps `discover.reason.*` to German dictionary keys. `DictT275.kt` (30 rows, 15 languages) registered in `Lang.kt`. Register B-335, TESTING T163. Details: `docs/tasks/T-275d-discover-settings.md`.
+- D3 in code: no stored choice + working key = on (`existingUser = true`, new users get a stored choice from T-275g). Still to be confirmed.
+- Checks: `DiscoverSettingsLogicTest` 9/9 (all Discover tests 55/55, kotlinc 2.0.21 + JUnit 4.13.2); page type-checked against stubs; behaviour-check 909 markers, 0 missing; english-check only German dictionary keys (CODE 14, KEY 1); protected-check no change; ui-check 0 over baseline; pre-release translation check PASS (30/30). CI: see the report.
+- Open: device test B-335; native-speaker review; `autoUpdate` not wired (T-275f).
+- Next: T-275e (menu area 13 "Discover", screen shell, no-key and off states) on this branch.
+- Next free (all origin branches, 17 Dec 2026): T-320, B-336, TESTING T164 (T-275x reserved).
+
 ## UPDATE 2026-12-17 (2) - T-275c IPVIO Discover candidate pool (branch claude/t-275-discover)
 
 - Branch `claude/t-275-discover` made from `claude/vesper-refactor` d42e2f12 (maintainer, 17 Dec 2026: finish Discover today, do not wait for Vesper in `dev`); `claude/t-275ab-discover-logic` (aa06de52) merged in (no rebase), conflicts in CHANGELOG, TESTING, WORK_STATE resolved by keeping both sides. All Discover subtasks c to h go onto this branch as own commits; no pull request.

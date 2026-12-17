@@ -1,0 +1,268 @@
+package com.ipvio.stream
+
+// T-275d: IPVIO Discover, Settings > Discover and the explanations of a suggestion (DiscoverSettingsLogic.kt).
+// "Discover" and "MoodPicker" are names and stay the same in every language. "Automatisch aktualisieren" reuses the older row.
+// Format: key¦English¦Turkish¦Bosnian¦Croatian¦Serbian¦Spanish¦French¦Italian. Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew and Ukrainian: own columns below.
+val DictT275 = """
+Discover verwenden¦Use Discover¦Discover'ı kullan¦Koristi Discover¦Koristi Discover¦Koristi Discover¦Usar Discover¦Utiliser Discover¦Usa Discover
+Fünf Vorschläge aus deiner Playlist, passend zu Stimmung und Zeit. Aus: Es läuft nichts im Hintergrund, deine Daten bleiben erhalten.¦Five suggestions from your playlist that fit your mood and time. Off: nothing runs in the background, and your data is kept.¦Playlistinizden ruh halinize ve zamanınıza uygun beş öneri. Kapalı: Arka planda hiçbir şey çalışmaz, verileriniz korunur.¦Pet prijedloga iz vaše playliste, prema raspoloženju i vremenu. Isključeno: ništa ne radi u pozadini, vaši podaci ostaju sačuvani.¦Pet prijedloga s vaše playliste, prema raspoloženju i vremenu. Isključeno: ništa ne radi u pozadini, vaši podaci ostaju sačuvani.¦Pet predloga iz vaše plejliste, prema raspoloženju i vremenu. Isključeno: ništa ne radi u pozadini, vaši podaci ostaju sačuvani.¦Cinco sugerencias de tu lista según tu estado de ánimo y tu tiempo. Desactivado: no se ejecuta nada en segundo plano y tus datos se conservan.¦Cinq suggestions de votre playlist selon votre humeur et votre temps. Désactivé : rien ne tourne en arrière-plan, vos données sont conservées.¦Cinque suggerimenti dalla tua playlist in base all’umore e al tempo. Disattivato: niente gira in background, i tuoi dati restano salvati.
+Menüeintrag zeigen, wenn Discover aus ist¦Show the menu entry when Discover is off¦Discover kapalıyken menü girişini göster¦Prikaži stavku menija kada je Discover isključen¦Prikaži stavku izbornika kada je Discover isključen¦Prikaži stavku menija kada je Discover isključen¦Mostrar la entrada del menú cuando Discover está desactivado¦Afficher l’entrée du menu quand Discover est désactivé¦Mostra la voce di menu quando Discover è disattivato
+Der Eintrag erscheint dann abgeblendet. Aus: Der Eintrag ist ausgeblendet.¦The entry is then shown dimmed. Off: the entry is hidden.¦Giriş bu durumda soluk görünür. Kapalı: Giriş gizlenir.¦Stavka se tada prikazuje zatamnjeno. Isključeno: stavka je skrivena.¦Stavka se tada prikazuje zatamnjeno. Isključeno: stavka je skrivena.¦Stavka se tada prikazuje zatamnjeno. Isključeno: stavka je skrivena.¦La entrada se muestra atenuada. Desactivado: la entrada se oculta.¦L’entrée apparaît alors grisée. Désactivé : l’entrée est masquée.¦La voce appare attenuata. Disattivato: la voce è nascosta.
+Stimmungsauswahl (MoodPicker)¦Mood choice (MoodPicker)¦Ruh hali seçimi (MoodPicker)¦Izbor raspoloženja (MoodPicker)¦Odabir raspoloženja (MoodPicker)¦Izbor raspoloženja (MoodPicker)¦Elegir estado de ánimo (MoodPicker)¦Choix de l’humeur (MoodPicker)¦Scelta dell’umore (MoodPicker)
+Vor den Vorschlägen Stimmung, Zeit und Art wählen.¦Choose mood, time and type before the suggestions.¦Önerilerden önce ruh hali, süre ve türü seçin.¦Prije prijedloga odaberite raspoloženje, vrijeme i vrstu.¦Prije prijedloga odaberite raspoloženje, vrijeme i vrstu.¦Pre predloga izaberite raspoloženje, vreme i vrstu.¦Elige estado de ánimo, tiempo y tipo antes de las sugerencias.¦Choisissez l’humeur, le temps et le type avant les suggestions.¦Scegli umore, tempo e tipo prima dei suggerimenti.
+Persönliche Vorschläge¦Personal suggestions¦Kişisel öneriler¦Lični prijedlozi¦Osobni prijedlozi¦Lični predlozi¦Sugerencias personales¦Suggestions personnelles¦Suggerimenti personali
+Was dir gefallen hat, bestimmt die Reihenfolge mit.¦What you liked helps decide the order.¦Beğendikleriniz sıralamayı da belirler.¦Ono što vam se svidjelo utiče na redoslijed.¦Ono što vam se svidjelo utječe na redoslijed.¦Ono što vam se dopalo utiče na redosled.¦Lo que te gustó influye en el orden.¦Ce que vous avez aimé influence l’ordre.¦Ciò che ti è piaciuto influisce sull’ordine.
+Aus meinen Reaktionen lernen¦Learn from my reactions¦Tepkilerimden öğren¦Uči iz mojih reakcija¦Uči iz mojih reakcija¦Uči iz mojih reakcija¦Aprender de mis reacciones¦Apprendre de mes réactions¦Impara dalle mie reazioni
+Speichert in diesem Profil, was dir gefällt, was dich nicht interessiert und welche Stimmungen du wählst. Aus: Es wird nichts gespeichert.¦Stores in this profile what you like, what you are not interested in and which moods you pick. Off: nothing is stored.¦Bu profilde neyi beğendiğinizi, neyle ilgilenmediğinizi ve hangi ruh hallerini seçtiğinizi kaydeder. Kapalı: Hiçbir şey kaydedilmez.¦U ovom profilu sprema šta vam se sviđa, šta vas ne zanima i koja raspoloženja birate. Isključeno: ništa se ne sprema.¦U ovom profilu sprema što vam se sviđa, što vas ne zanima i koja raspoloženja birate. Isključeno: ništa se ne sprema.¦U ovom profilu čuva šta vam se dopada, šta vas ne zanima i koja raspoloženja birate. Isključeno: ništa se ne čuva.¦Guarda en este perfil lo que te gusta, lo que no te interesa y qué estados de ánimo eliges. Desactivado: no se guarda nada.¦Enregistre dans ce profil ce que vous aimez, ce qui ne vous intéresse pas et les humeurs que vous choisissez. Désactivé : rien n’est enregistré.¦Salva in questo profilo cosa ti piace, cosa non ti interessa e quali umori scegli. Disattivato: non viene salvato nulla.
+Erklärungen anzeigen¦Show explanations¦Açıklamaları göster¦Prikaži objašnjenja¦Prikaži objašnjenja¦Prikaži objašnjenja¦Mostrar explicaciones¦Afficher les explications¦Mostra spiegazioni
+Ein kurzer Satz, warum ein Titel vorgeschlagen wird.¦A short line on why a title is suggested.¦Bir başlığın neden önerildiğini anlatan kısa bir cümle.¦Kratka rečenica zašto je naslov predložen.¦Kratka rečenica zašto je naslov predložen.¦Kratka rečenica zašto je naslov predložen.¦Una frase corta sobre por qué se sugiere un título.¦Une courte phrase expliquant pourquoi un titre est suggéré.¦Una breve frase sul perché viene suggerito un titolo.
+Bereitet die Vorschläge nach einem Playlist-Update im Hintergrund neu vor. Aus: erst beim Öffnen von Discover.¦Prepares the suggestions again in the background after a playlist update. Off: only when you open Discover.¦Playlist güncellemesinden sonra önerileri arka planda yeniden hazırlar. Kapalı: yalnızca Discover açıldığında.¦Nakon ažuriranja playliste ponovo priprema prijedloge u pozadini. Isključeno: tek kada otvorite Discover.¦Nakon ažuriranja playliste ponovno priprema prijedloge u pozadini. Isključeno: tek kada otvorite Discover.¦Posle ažuriranja plejliste ponovo priprema predloge u pozadini. Isključeno: tek kada otvorite Discover.¦Vuelve a preparar las sugerencias en segundo plano tras actualizar la lista. Desactivado: solo al abrir Discover.¦Prépare à nouveau les suggestions en arrière-plan après une mise à jour de la playlist. Désactivé : seulement à l’ouverture de Discover.¦Prepara di nuovo i suggerimenti in background dopo un aggiornamento della playlist. Disattivato: solo quando apri Discover.
+Verlauf und Fortschritt nutzen¦Use history and progress¦Geçmişi ve ilerlemeyi kullan¦Koristi historiju i napredak¦Koristi povijest i napredak¦Koristi istoriju i napredak¦Usar historial y progreso¦Utiliser l’historique et la progression¦Usa cronologia e avanzamento
+Bereits gesehene Titel werden nicht vorgeschlagen, dein Verlauf fließt in die Vorschläge ein.¦Titles you have already watched are not suggested, and your history shapes the suggestions.¦Daha önce izlenen başlıklar önerilmez, geçmişiniz önerilere yansır.¦Već pogledani naslovi se ne predlažu, a vaša historija utiče na prijedloge.¦Već pogledani naslovi ne predlažu se, a vaša povijest utječe na prijedloge.¦Već gledani naslovi se ne predlažu, a vaša istorija utiče na predloge.¦Los títulos ya vistos no se sugieren y tu historial influye en las sugerencias.¦Les titres déjà vus ne sont pas suggérés et votre historique influence les suggestions.¦I titoli già visti non vengono suggeriti e la tua cronologia influisce sui suggerimenti.
+Empfehlungsprofil zurücksetzen¦Reset recommendation profile¦Öneri profilini sıfırla¦Resetuj profil preporuka¦Poništi profil preporuka¦Resetuj profil preporuka¦Restablecer perfil de recomendaciones¦Réinitialiser le profil de recommandations¦Reimposta profilo consigli
+Löscht, was Discover über deinen Geschmack gelernt hat. Einstellungen und Empfehlungsverlauf bleiben.¦Deletes what Discover has learned about your taste. Settings and recommendation history stay.¦Discover'ın zevkiniz hakkında öğrendiklerini siler. Ayarlar ve öneri geçmişi kalır.¦Briše ono što je Discover naučio o vašem ukusu. Postavke i historija preporuka ostaju.¦Briše ono što je Discover naučio o vašem ukusu. Postavke i povijest preporuka ostaju.¦Briše ono što je Discover naučio o vašem ukusu. Podešavanja i istorija preporuka ostaju.¦Borra lo que Discover ha aprendido sobre tus gustos. Los ajustes y el historial de recomendaciones se mantienen.¦Supprime ce que Discover a appris sur vos goûts. Les réglages et l’historique des recommandations sont conservés.¦Cancella ciò che Discover ha imparato sui tuoi gusti. Impostazioni e cronologia dei consigli restano.
+Empfehlungsprofil wurde zurückgesetzt.¦Recommendation profile reset.¦Öneri profili sıfırlandı.¦Profil preporuka je resetovan.¦Profil preporuka je poništen.¦Profil preporuka je resetovan.¦Perfil de recomendaciones restablecido.¦Profil de recommandations réinitialisé.¦Profilo consigli reimpostato.
+Empfehlungsverlauf löschen¦Clear recommendation history¦Öneri geçmişini temizle¦Obriši historiju preporuka¦Izbriši povijest preporuka¦Obriši istoriju preporuka¦Borrar historial de recomendaciones¦Effacer l’historique des recommandations¦Cancella cronologia consigli
+Löscht die Liste der zuletzt gezeigten Vorschläge. Einstellungen und Geschmack bleiben.¦Deletes the list of recently shown suggestions. Settings and taste stay.¦Son gösterilen önerilerin listesini siler. Ayarlar ve zevk bilgisi kalır.¦Briše listu nedavno prikazanih prijedloga. Postavke i ukus ostaju.¦Briše popis nedavno prikazanih prijedloga. Postavke i ukus ostaju.¦Briše listu nedavno prikazanih predloga. Podešavanja i ukus ostaju.¦Borra la lista de sugerencias mostradas recientemente. Los ajustes y los gustos se mantienen.¦Supprime la liste des suggestions affichées récemment. Les réglages et les goûts sont conservés.¦Cancella l’elenco dei suggerimenti mostrati di recente. Impostazioni e gusti restano.
+Empfehlungsverlauf wurde gelöscht.¦Recommendation history cleared.¦Öneri geçmişi temizlendi.¦Historija preporuka je obrisana.¦Povijest preporuka je izbrisana.¦Istorija preporuka je obrisana.¦Historial de recomendaciones borrado.¦Historique des recommandations effacé.¦Cronologia consigli cancellata.
+Daten in diesem Profil¦Data in this profile¦Bu profildeki veriler¦Podaci u ovom profilu¦Podaci u ovom profilu¦Podaci u ovom profilu¦Datos de este perfil¦Données de ce profil¦Dati in questo profilo
+Discover braucht einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).¦Discover needs a TMDB key (Settings > API keys).¦Discover için bir TMDB anahtarı gerekir (Ayarlar > API anahtarları).¦Discover treba TMDB ključ (Postavke > API ključevi).¦Discover treba TMDB ključ (Postavke > API ključevi).¦Discover treba TMDB ključ (Podešavanja > API ključevi).¦Discover necesita una clave de TMDB (Ajustes > Claves API).¦Discover a besoin d’une clé TMDB (Réglages > Clés API).¦Discover richiede una chiave TMDB (Impostazioni > Chiavi API).
+Vorschläge nach Stimmung und Zeit¦Suggestions by mood and time¦Ruh haline ve zamana göre öneriler¦Prijedlozi prema raspoloženju i vremenu¦Prijedlozi prema raspoloženju i vremenu¦Predlozi prema raspoloženju i vremenu¦Sugerencias según ánimo y tiempo¦Suggestions selon l’humeur et le temps¦Suggerimenti per umore e tempo
+Weil dir Ähnliches gefallen hat¦Because you liked similar titles¦Benzerlerini beğendiğiniz için¦Jer vam se svidjelo nešto slično¦Jer vam se svidjelo nešto slično¦Jer vam se dopalo nešto slično¦Porque te gustaron títulos parecidos¦Parce que vous avez aimé des titres similaires¦Perché ti sono piaciuti titoli simili
+Passt zu deinem Geschmack¦Matches your taste¦Zevkinize uygun¦Odgovara vašem ukusu¦Odgovara vašem ukusu¦Odgovara vašem ukusu¦Encaja con tus gustos¦Correspond à vos goûts¦Adatto ai tuoi gusti
+Passt zu deiner Stimmung¦Fits your mood¦Ruh halinize uygun¦Odgovara vašem raspoloženju¦Odgovara vašem raspoloženju¦Odgovara vašem raspoloženju¦Encaja con tu estado de ánimo¦Correspond à votre humeur¦Adatto al tuo umore
+Passt in deine Zeit¦Fits your time¦Zamanınıza uygun¦Uklapa se u vaše vrijeme¦Uklapa se u vaše vrijeme¦Uklapa se u vaše vreme¦Cabe en tu tiempo¦Tient dans votre temps¦Rientra nel tuo tempo
+Sehr gut bewertet¦Highly rated¦Çok yüksek puanlı¦Vrlo dobro ocijenjeno¦Vrlo dobro ocijenjeno¦Veoma dobro ocenjeno¦Muy bien valorado¦Très bien noté¦Molto apprezzato
+Eine Überraschung für dich¦A surprise for you¦Sizin için bir sürpriz¦Iznenađenje za vas¦Iznenađenje za vas¦Iznenađenje za vas¦Una sorpresa para ti¦Une surprise pour vous¦Una sorpresa per te
+"""
+
+val DictT275Nl = """
+Discover verwenden¦Discover gebruiken
+Fünf Vorschläge aus deiner Playlist, passend zu Stimmung und Zeit. Aus: Es läuft nichts im Hintergrund, deine Daten bleiben erhalten.¦Vijf suggesties uit je playlist die passen bij je stemming en tijd. Uit: er draait niets op de achtergrond, je gegevens blijven bewaard.
+Menüeintrag zeigen, wenn Discover aus ist¦Menu-item tonen als Discover uit staat
+Der Eintrag erscheint dann abgeblendet. Aus: Der Eintrag ist ausgeblendet.¦Het item wordt dan gedimd getoond. Uit: het item is verborgen.
+Stimmungsauswahl (MoodPicker)¦Stemming kiezen (MoodPicker)
+Vor den Vorschlägen Stimmung, Zeit und Art wählen.¦Kies stemming, tijd en soort vóór de suggesties.
+Persönliche Vorschläge¦Persoonlijke suggesties
+Was dir gefallen hat, bestimmt die Reihenfolge mit.¦Wat je leuk vond, bepaalt mee de volgorde.
+Aus meinen Reaktionen lernen¦Leren van mijn reacties
+Speichert in diesem Profil, was dir gefällt, was dich nicht interessiert und welche Stimmungen du wählst. Aus: Es wird nichts gespeichert.¦Slaat in dit profiel op wat je leuk vindt, wat je niet interesseert en welke stemmingen je kiest. Uit: er wordt niets opgeslagen.
+Erklärungen anzeigen¦Uitleg tonen
+Ein kurzer Satz, warum ein Titel vorgeschlagen wird.¦Een korte zin waarom een titel wordt voorgesteld.
+Bereitet die Vorschläge nach einem Playlist-Update im Hintergrund neu vor. Aus: erst beim Öffnen von Discover.¦Bereidt de suggesties na een playlist-update op de achtergrond opnieuw voor. Uit: pas bij het openen van Discover.
+Verlauf und Fortschritt nutzen¦Geschiedenis en voortgang gebruiken
+Bereits gesehene Titel werden nicht vorgeschlagen, dein Verlauf fließt in die Vorschläge ein.¦Al bekeken titels worden niet voorgesteld, je geschiedenis telt mee in de suggesties.
+Empfehlungsprofil zurücksetzen¦Aanbevelingsprofiel resetten
+Löscht, was Discover über deinen Geschmack gelernt hat. Einstellungen und Empfehlungsverlauf bleiben.¦Wist wat Discover over je smaak heeft geleerd. Instellingen en aanbevelingsgeschiedenis blijven.
+Empfehlungsprofil wurde zurückgesetzt.¦Aanbevelingsprofiel is gereset.
+Empfehlungsverlauf löschen¦Aanbevelingsgeschiedenis wissen
+Löscht die Liste der zuletzt gezeigten Vorschläge. Einstellungen und Geschmack bleiben.¦Wist de lijst met onlangs getoonde suggesties. Instellingen en smaak blijven.
+Empfehlungsverlauf wurde gelöscht.¦Aanbevelingsgeschiedenis is gewist.
+Daten in diesem Profil¦Gegevens in dit profiel
+Discover braucht einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).¦Discover heeft een TMDB-sleutel nodig (Instellingen > API-sleutel).
+Vorschläge nach Stimmung und Zeit¦Suggesties op stemming en tijd
+Weil dir Ähnliches gefallen hat¦Omdat je iets vergelijkbaars leuk vond
+Passt zu deinem Geschmack¦Past bij je smaak
+Passt zu deiner Stimmung¦Past bij je stemming
+Passt in deine Zeit¦Past in je tijd
+Sehr gut bewertet¦Zeer goed beoordeeld
+Eine Überraschung für dich¦Een verrassing voor jou
+"""
+
+val DictT275Ar = """
+Discover verwenden¦استخدام Discover
+Fünf Vorschläge aus deiner Playlist, passend zu Stimmung und Zeit. Aus: Es läuft nichts im Hintergrund, deine Daten bleiben erhalten.¦خمسة اقتراحات من قائمة التشغيل لديك تناسب مزاجك ووقتك. عند الإيقاف: لا يعمل شيء في الخلفية وتبقى بياناتك محفوظة.
+Menüeintrag zeigen, wenn Discover aus ist¦إظهار عنصر القائمة عند إيقاف Discover
+Der Eintrag erscheint dann abgeblendet. Aus: Der Eintrag ist ausgeblendet.¦يظهر العنصر عندها باهتًا. عند الإيقاف: يكون العنصر مخفيًا.
+Stimmungsauswahl (MoodPicker)¦اختيار المزاج (MoodPicker)
+Vor den Vorschlägen Stimmung, Zeit und Art wählen.¦اختر المزاج والوقت والنوع قبل الاقتراحات.
+Persönliche Vorschläge¦اقتراحات شخصية
+Was dir gefallen hat, bestimmt die Reihenfolge mit.¦ما أعجبك يساهم في تحديد الترتيب.
+Aus meinen Reaktionen lernen¦التعلّم من تفاعلاتي
+Speichert in diesem Profil, was dir gefällt, was dich nicht interessiert und welche Stimmungen du wählst. Aus: Es wird nichts gespeichert.¦يحفظ في هذا الملف الشخصي ما يعجبك وما لا يهمك والحالات المزاجية التي تختارها. عند الإيقاف: لا يُحفظ أي شيء.
+Erklärungen anzeigen¦إظهار التوضيحات
+Ein kurzer Satz, warum ein Titel vorgeschlagen wird.¦جملة قصيرة توضح سبب اقتراح العنوان.
+Bereitet die Vorschläge nach einem Playlist-Update im Hintergrund neu vor. Aus: erst beim Öffnen von Discover.¦يعيد تجهيز الاقتراحات في الخلفية بعد تحديث قائمة التشغيل. عند الإيقاف: فقط عند فتح Discover.
+Verlauf und Fortschritt nutzen¦استخدام السجل والتقدّم
+Bereits gesehene Titel werden nicht vorgeschlagen, dein Verlauf fließt in die Vorschläge ein.¦لا تُقترح العناوين التي شاهدتها، ويؤثر سجلّك في الاقتراحات.
+Empfehlungsprofil zurücksetzen¦إعادة تعيين ملف التوصيات
+Löscht, was Discover über deinen Geschmack gelernt hat. Einstellungen und Empfehlungsverlauf bleiben.¦يحذف ما تعلّمه Discover عن ذوقك. تبقى الإعدادات وسجل التوصيات.
+Empfehlungsprofil wurde zurückgesetzt.¦تمت إعادة تعيين ملف التوصيات.
+Empfehlungsverlauf löschen¦مسح سجل التوصيات
+Löscht die Liste der zuletzt gezeigten Vorschläge. Einstellungen und Geschmack bleiben.¦يحذف قائمة الاقتراحات المعروضة مؤخرًا. تبقى الإعدادات والذوق.
+Empfehlungsverlauf wurde gelöscht.¦تم مسح سجل التوصيات.
+Daten in diesem Profil¦البيانات في هذا الملف الشخصي
+Discover braucht einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).¦يحتاج Discover إلى مفتاح TMDB (الإعدادات > مفاتيح API).
+Vorschläge nach Stimmung und Zeit¦اقتراحات حسب المزاج والوقت
+Weil dir Ähnliches gefallen hat¦لأنك أحببت عناوين مشابهة
+Passt zu deinem Geschmack¦يناسب ذوقك
+Passt zu deiner Stimmung¦يناسب مزاجك
+Passt in deine Zeit¦يناسب وقتك
+Sehr gut bewertet¦تقييم عالٍ جدًا
+Eine Überraschung für dich¦مفاجأة لك
+"""
+
+val DictT275Pl = """
+Discover verwenden¦Używaj Discover
+Fünf Vorschläge aus deiner Playlist, passend zu Stimmung und Zeit. Aus: Es läuft nichts im Hintergrund, deine Daten bleiben erhalten.¦Pięć propozycji z Twojej playlisty, dopasowanych do nastroju i czasu. Wyłączone: nic nie działa w tle, Twoje dane zostają zachowane.
+Menüeintrag zeigen, wenn Discover aus ist¦Pokazuj pozycję menu, gdy Discover jest wyłączony
+Der Eintrag erscheint dann abgeblendet. Aus: Der Eintrag ist ausgeblendet.¦Pozycja jest wtedy przyciemniona. Wyłączone: pozycja jest ukryta.
+Stimmungsauswahl (MoodPicker)¦Wybór nastroju (MoodPicker)
+Vor den Vorschlägen Stimmung, Zeit und Art wählen.¦Przed propozycjami wybierz nastrój, czas i rodzaj.
+Persönliche Vorschläge¦Osobiste propozycje
+Was dir gefallen hat, bestimmt die Reihenfolge mit.¦To, co Ci się podobało, wpływa na kolejność.
+Aus meinen Reaktionen lernen¦Ucz się z moich reakcji
+Speichert in diesem Profil, was dir gefällt, was dich nicht interessiert und welche Stimmungen du wählst. Aus: Es wird nichts gespeichert.¦Zapisuje w tym profilu, co Ci się podoba, co Cię nie interesuje i jakie nastroje wybierasz. Wyłączone: nic nie jest zapisywane.
+Erklärungen anzeigen¦Pokazuj wyjaśnienia
+Ein kurzer Satz, warum ein Titel vorgeschlagen wird.¦Krótkie zdanie, dlaczego tytuł jest proponowany.
+Bereitet die Vorschläge nach einem Playlist-Update im Hintergrund neu vor. Aus: erst beim Öffnen von Discover.¦Po aktualizacji playlisty ponownie przygotowuje propozycje w tle. Wyłączone: dopiero po otwarciu Discover.
+Verlauf und Fortschritt nutzen¦Korzystaj z historii i postępu
+Bereits gesehene Titel werden nicht vorgeschlagen, dein Verlauf fließt in die Vorschläge ein.¦Obejrzane tytuły nie są proponowane, a Twoja historia wpływa na propozycje.
+Empfehlungsprofil zurücksetzen¦Resetuj profil rekomendacji
+Löscht, was Discover über deinen Geschmack gelernt hat. Einstellungen und Empfehlungsverlauf bleiben.¦Usuwa to, czego Discover nauczył się o Twoim guście. Ustawienia i historia rekomendacji pozostają.
+Empfehlungsprofil wurde zurückgesetzt.¦Profil rekomendacji został zresetowany.
+Empfehlungsverlauf löschen¦Wyczyść historię rekomendacji
+Löscht die Liste der zuletzt gezeigten Vorschläge. Einstellungen und Geschmack bleiben.¦Usuwa listę ostatnio pokazanych propozycji. Ustawienia i gust pozostają.
+Empfehlungsverlauf wurde gelöscht.¦Historia rekomendacji została wyczyszczona.
+Daten in diesem Profil¦Dane w tym profilu
+Discover braucht einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).¦Discover wymaga klucza TMDB (Ustawienia > Klucze API).
+Vorschläge nach Stimmung und Zeit¦Propozycje według nastroju i czasu
+Weil dir Ähnliches gefallen hat¦Bo podobały Ci się podobne tytuły
+Passt zu deinem Geschmack¦Pasuje do Twojego gustu
+Passt zu deiner Stimmung¦Pasuje do Twojego nastroju
+Passt in deine Zeit¦Mieści się w Twoim czasie
+Sehr gut bewertet¦Bardzo dobrze oceniany
+Eine Überraschung für dich¦Niespodzianka dla Ciebie
+"""
+
+val DictT275Zh = """
+Discover verwenden¦使用 Discover
+Fünf Vorschläge aus deiner Playlist, passend zu Stimmung und Zeit. Aus: Es läuft nichts im Hintergrund, deine Daten bleiben erhalten.¦从你的播放列表中挑选五个符合心情和时间的推荐。关闭后：后台不运行任何任务，你的数据会保留。
+Menüeintrag zeigen, wenn Discover aus ist¦Discover 关闭时显示菜单项
+Der Eintrag erscheint dann abgeblendet. Aus: Der Eintrag ist ausgeblendet.¦菜单项会以灰显方式显示。关闭：菜单项隐藏。
+Stimmungsauswahl (MoodPicker)¦心情选择（MoodPicker）
+Vor den Vorschlägen Stimmung, Zeit und Art wählen.¦在推荐之前选择心情、时间和类型。
+Persönliche Vorschläge¦个性化推荐
+Was dir gefallen hat, bestimmt die Reihenfolge mit.¦你喜欢过的内容会影响排序。
+Aus meinen Reaktionen lernen¦从我的反馈中学习
+Speichert in diesem Profil, was dir gefällt, was dich nicht interessiert und welche Stimmungen du wählst. Aus: Es wird nichts gespeichert.¦在此配置文件中保存你喜欢的、不感兴趣的内容以及你选择的心情。关闭：不保存任何内容。
+Erklärungen anzeigen¦显示推荐理由
+Ein kurzer Satz, warum ein Titel vorgeschlagen wird.¦用一句话说明为什么推荐这个标题。
+Bereitet die Vorschläge nach einem Playlist-Update im Hintergrund neu vor. Aus: erst beim Öffnen von Discover.¦播放列表更新后在后台重新准备推荐。关闭：仅在打开 Discover 时准备。
+Verlauf und Fortschritt nutzen¦使用观看记录和进度
+Bereits gesehene Titel werden nicht vorgeschlagen, dein Verlauf fließt in die Vorschläge ein.¦已看过的标题不会被推荐，你的观看记录会影响推荐。
+Empfehlungsprofil zurücksetzen¦重置推荐档案
+Löscht, was Discover über deinen Geschmack gelernt hat. Einstellungen und Empfehlungsverlauf bleiben.¦删除 Discover 学到的你的口味。设置和推荐记录保留。
+Empfehlungsprofil wurde zurückgesetzt.¦推荐档案已重置。
+Empfehlungsverlauf löschen¦清除推荐记录
+Löscht die Liste der zuletzt gezeigten Vorschläge. Einstellungen und Geschmack bleiben.¦删除最近显示的推荐列表。设置和口味保留。
+Empfehlungsverlauf wurde gelöscht.¦推荐记录已清除。
+Daten in diesem Profil¦此配置文件中的数据
+Discover braucht einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).¦Discover 需要 TMDB 密钥（设置 > API 密钥）。
+Vorschläge nach Stimmung und Zeit¦按心情和时间推荐
+Weil dir Ähnliches gefallen hat¦因为你喜欢过类似的标题
+Passt zu deinem Geschmack¦符合你的口味
+Passt zu deiner Stimmung¦符合你的心情
+Passt in deine Zeit¦适合你的时间
+Sehr gut bewertet¦评分很高
+Eine Überraschung für dich¦给你的惊喜
+"""
+
+val DictT275Pt = """
+Discover verwenden¦Usar o Discover
+Fünf Vorschläge aus deiner Playlist, passend zu Stimmung und Zeit. Aus: Es läuft nichts im Hintergrund, deine Daten bleiben erhalten.¦Cinco sugestões da sua lista, de acordo com seu humor e seu tempo. Desligado: nada roda em segundo plano e seus dados são mantidos.
+Menüeintrag zeigen, wenn Discover aus ist¦Mostrar o item do menu quando o Discover estiver desligado
+Der Eintrag erscheint dann abgeblendet. Aus: Der Eintrag ist ausgeblendet.¦O item aparece esmaecido. Desligado: o item fica oculto.
+Stimmungsauswahl (MoodPicker)¦Escolha de humor (MoodPicker)
+Vor den Vorschlägen Stimmung, Zeit und Art wählen.¦Escolha humor, tempo e tipo antes das sugestões.
+Persönliche Vorschläge¦Sugestões pessoais
+Was dir gefallen hat, bestimmt die Reihenfolge mit.¦O que você curtiu ajuda a definir a ordem.
+Aus meinen Reaktionen lernen¦Aprender com minhas reações
+Speichert in diesem Profil, was dir gefällt, was dich nicht interessiert und welche Stimmungen du wählst. Aus: Es wird nichts gespeichert.¦Salva neste perfil o que você curte, o que não te interessa e quais humores você escolhe. Desligado: nada é salvo.
+Erklärungen anzeigen¦Mostrar explicações
+Ein kurzer Satz, warum ein Titel vorgeschlagen wird.¦Uma frase curta sobre por que um título foi sugerido.
+Bereitet die Vorschläge nach einem Playlist-Update im Hintergrund neu vor. Aus: erst beim Öffnen von Discover.¦Prepara as sugestões de novo em segundo plano após uma atualização da lista. Desligado: só ao abrir o Discover.
+Verlauf und Fortschritt nutzen¦Usar histórico e progresso
+Bereits gesehene Titel werden nicht vorgeschlagen, dein Verlauf fließt in die Vorschläge ein.¦Títulos já assistidos não são sugeridos e seu histórico influencia as sugestões.
+Empfehlungsprofil zurücksetzen¦Redefinir perfil de recomendações
+Löscht, was Discover über deinen Geschmack gelernt hat. Einstellungen und Empfehlungsverlauf bleiben.¦Apaga o que o Discover aprendeu sobre seu gosto. Configurações e histórico de recomendações permanecem.
+Empfehlungsprofil wurde zurückgesetzt.¦Perfil de recomendações redefinido.
+Empfehlungsverlauf löschen¦Limpar histórico de recomendações
+Löscht die Liste der zuletzt gezeigten Vorschläge. Einstellungen und Geschmack bleiben.¦Apaga a lista de sugestões mostradas recentemente. Configurações e gosto permanecem.
+Empfehlungsverlauf wurde gelöscht.¦Histórico de recomendações limpo.
+Daten in diesem Profil¦Dados deste perfil
+Discover braucht einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).¦O Discover precisa de uma chave do TMDB (Configurações > Chaves de API).
+Vorschläge nach Stimmung und Zeit¦Sugestões por humor e tempo
+Weil dir Ähnliches gefallen hat¦Porque você curtiu títulos parecidos
+Passt zu deinem Geschmack¦Combina com seu gosto
+Passt zu deiner Stimmung¦Combina com seu humor
+Passt in deine Zeit¦Cabe no seu tempo
+Sehr gut bewertet¦Muito bem avaliado
+Eine Überraschung für dich¦Uma surpresa para você
+"""
+
+val DictT275He = """
+Discover verwenden¦שימוש ב-Discover
+Fünf Vorschläge aus deiner Playlist, passend zu Stimmung und Zeit. Aus: Es läuft nichts im Hintergrund, deine Daten bleiben erhalten.¦חמש הצעות מהפלייליסט שלך שמתאימות למצב הרוח ולזמן שלך. כבוי: שום דבר לא פועל ברקע, והנתונים שלך נשמרים.
+Menüeintrag zeigen, wenn Discover aus ist¦הצג את פריט התפריט כאשר Discover כבוי
+Der Eintrag erscheint dann abgeblendet. Aus: Der Eintrag ist ausgeblendet.¦הפריט יוצג אז מעומעם. כבוי: הפריט מוסתר.
+Stimmungsauswahl (MoodPicker)¦בחירת מצב רוח (MoodPicker)
+Vor den Vorschlägen Stimmung, Zeit und Art wählen.¦בחר מצב רוח, זמן וסוג לפני ההצעות.
+Persönliche Vorschläge¦הצעות אישיות
+Was dir gefallen hat, bestimmt die Reihenfolge mit.¦מה שאהבת משפיע על הסדר.
+Aus meinen Reaktionen lernen¦ללמוד מהתגובות שלי
+Speichert in diesem Profil, was dir gefällt, was dich nicht interessiert und welche Stimmungen du wählst. Aus: Es wird nichts gespeichert.¦שומר בפרופיל זה מה אהבת, מה לא מעניין אותך ואילו מצבי רוח בחרת. כבוי: שום דבר לא נשמר.
+Erklärungen anzeigen¦הצג הסברים
+Ein kurzer Satz, warum ein Titel vorgeschlagen wird.¦משפט קצר שמסביר למה הכותר מוצע.
+Bereitet die Vorschläge nach einem Playlist-Update im Hintergrund neu vor. Aus: erst beim Öffnen von Discover.¦מכין מחדש את ההצעות ברקע לאחר עדכון פלייליסט. כבוי: רק בעת פתיחת Discover.
+Verlauf und Fortschritt nutzen¦שימוש בהיסטוריה ובהתקדמות
+Bereits gesehene Titel werden nicht vorgeschlagen, dein Verlauf fließt in die Vorschläge ein.¦כותרים שכבר צפית בהם לא יוצעו, וההיסטוריה שלך משפיעה על ההצעות.
+Empfehlungsprofil zurücksetzen¦איפוס פרופיל ההמלצות
+Löscht, was Discover über deinen Geschmack gelernt hat. Einstellungen und Empfehlungsverlauf bleiben.¦מוחק את מה ש-Discover למד על הטעם שלך. ההגדרות והיסטוריית ההמלצות נשארות.
+Empfehlungsprofil wurde zurückgesetzt.¦פרופיל ההמלצות אופס.
+Empfehlungsverlauf löschen¦ניקוי היסטוריית ההמלצות
+Löscht die Liste der zuletzt gezeigten Vorschläge. Einstellungen und Geschmack bleiben.¦מוחק את רשימת ההצעות שהוצגו לאחרונה. ההגדרות והטעם נשארים.
+Empfehlungsverlauf wurde gelöscht.¦היסטוריית ההמלצות נוקתה.
+Daten in diesem Profil¦נתונים בפרופיל זה
+Discover braucht einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).¦Discover צריך מפתח TMDB (הגדרות > מפתחות API).
+Vorschläge nach Stimmung und Zeit¦הצעות לפי מצב רוח וזמן
+Weil dir Ähnliches gefallen hat¦כי אהבת כותרים דומים
+Passt zu deinem Geschmack¦מתאים לטעם שלך
+Passt zu deiner Stimmung¦מתאים למצב הרוח שלך
+Passt in deine Zeit¦מתאים לזמן שלך
+Sehr gut bewertet¦מדורג גבוה מאוד
+Eine Überraschung für dich¦הפתעה בשבילך
+"""
+
+val DictT275Uk = """
+Discover verwenden¦Використовувати Discover
+Fünf Vorschläge aus deiner Playlist, passend zu Stimmung und Zeit. Aus: Es läuft nichts im Hintergrund, deine Daten bleiben erhalten.¦П’ять пропозицій із вашого плейлиста відповідно до настрою та часу. Вимкнено: у фоні нічого не працює, ваші дані зберігаються.
+Menüeintrag zeigen, wenn Discover aus ist¦Показувати пункт меню, коли Discover вимкнено
+Der Eintrag erscheint dann abgeblendet. Aus: Der Eintrag ist ausgeblendet.¦Тоді пункт показується приглушеним. Вимкнено: пункт приховано.
+Stimmungsauswahl (MoodPicker)¦Вибір настрою (MoodPicker)
+Vor den Vorschlägen Stimmung, Zeit und Art wählen.¦Перед пропозиціями оберіть настрій, час і тип.
+Persönliche Vorschläge¦Персональні пропозиції
+Was dir gefallen hat, bestimmt die Reihenfolge mit.¦Те, що вам сподобалося, впливає на порядок.
+Aus meinen Reaktionen lernen¦Навчатися з моїх реакцій
+Speichert in diesem Profil, was dir gefällt, was dich nicht interessiert und welche Stimmungen du wählst. Aus: Es wird nichts gespeichert.¦Зберігає в цьому профілі, що вам подобається, що вас не цікавить і які настрої ви обираєте. Вимкнено: нічого не зберігається.
+Erklärungen anzeigen¦Показувати пояснення
+Ein kurzer Satz, warum ein Titel vorgeschlagen wird.¦Коротке речення про те, чому пропонується назва.
+Bereitet die Vorschläge nach einem Playlist-Update im Hintergrund neu vor. Aus: erst beim Öffnen von Discover.¦Після оновлення плейлиста знову готує пропозиції у фоні. Вимкнено: лише під час відкриття Discover.
+Verlauf und Fortschritt nutzen¦Використовувати історію та прогрес
+Bereits gesehene Titel werden nicht vorgeschlagen, dein Verlauf fließt in die Vorschläge ein.¦Уже переглянуті назви не пропонуються, а ваша історія впливає на пропозиції.
+Empfehlungsprofil zurücksetzen¦Скинути профіль рекомендацій
+Löscht, was Discover über deinen Geschmack gelernt hat. Einstellungen und Empfehlungsverlauf bleiben.¦Видаляє те, що Discover дізнався про ваші вподобання. Налаштування та історія рекомендацій залишаються.
+Empfehlungsprofil wurde zurückgesetzt.¦Профіль рекомендацій скинуто.
+Empfehlungsverlauf löschen¦Очистити історію рекомендацій
+Löscht die Liste der zuletzt gezeigten Vorschläge. Einstellungen und Geschmack bleiben.¦Видаляє список нещодавно показаних пропозицій. Налаштування та вподобання залишаються.
+Empfehlungsverlauf wurde gelöscht.¦Історію рекомендацій очищено.
+Daten in diesem Profil¦Дані в цьому профілі
+Discover braucht einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).¦Discover потребує ключа TMDB (Налаштування > API-ключі).
+Vorschläge nach Stimmung und Zeit¦Пропозиції за настроєм і часом
+Weil dir Ähnliches gefallen hat¦Бо вам сподобалося щось схоже
+Passt zu deinem Geschmack¦Відповідає вашим уподобанням
+Passt zu deiner Stimmung¦Відповідає вашому настрою
+Passt in deine Zeit¦Вкладається у ваш час
+Sehr gut bewertet¦Дуже високо оцінено
+Eine Überraschung für dich¦Сюрприз для вас
+"""
