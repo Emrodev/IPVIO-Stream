@@ -54,6 +54,31 @@ object BillboardPerfLogic {
     /** Candidate: the scroll of the focus steps is a cut (no scroll animation). */
     const val SCROLL_CUT = 2097152
 
+    // T-320b: bits that split the billboard backdrop (NO_BB_BACKDROP, 16384, was the only switch that changed anything on the stick).
+    // "Off" bits remove one part of it, "candidate" bits change one part but keep the screen usable. Test builds only.
+    /** Off: the live preview video of a focused live channel is not started (the still and the logo stay). */
+    const val NO_LIVE_PREVIEW = 4194304
+    /** Off: the trailer preview behind the billboard is not shown. */
+    const val NO_TRAILER = 8388608
+    /** Off: the backdrop picture itself (baked picture, live still, logo) is not drawn; the theme background is. */
+    const val NO_BB_PIC = 16777216
+    /** Off and candidate: the backdrop cross-fade between two titles is a cut. */
+    const val NO_BB_FADE = 33554432
+    /** Off: the reading shade (gradient from the left behind the info text) is not drawn or baked. */
+    const val NO_READ_SHADE = 67108864
+    /** Candidate: the live preview starts only after [LivePreviewLogic.LATE_DELAY_MS] of rest on the channel. */
+    const val LIVE_LATE = 134217728
+    /** Candidate: every key on Home stops the live preview; it starts again after the delay (no video while keys are pressed). */
+    const val LIVE_KEYS = 268435456
+    /** Candidate: the live preview video is drawn in a SurfaceView instead of a TextureView (no per-video-frame redraw of the window; no shade over the video). */
+    const val LIVE_SURFACE = 536870912
+
+    /** T-320b: the backdrop bits that remove one part (diagnosis). NO_BB_FADE is in [BACKDROP_CANDIDATES] too (a cut is usable). */
+    const val BACKDROP_DIAGNOSIS = NO_LIVE_PREVIEW or NO_TRAILER or NO_BB_PIC or NO_BB_FADE or NO_READ_SHADE
+
+    /** T-320b: "all backdrop candidates": the candidate fixes that keep the screen usable. */
+    const val BACKDROP_CANDIDATES = LIVE_LATE or LIVE_KEYS or LIVE_SURFACE or NO_BB_FADE
+
     /** The new bits that remove a drawing step (diagnosis). */
     const val DIAGNOSIS = NO_HERO_PIC or NO_HERO_TEXT or NO_CARD_ZOOM or NO_LIST_LAYER or NO_LIST_CLIP or NO_BB_INFO or NO_BB_BACKDROP
 
@@ -66,7 +91,7 @@ object BillboardPerfLogic {
 
     /** Every bit that exists. A larger number is cut to these. */
     const val ALL_BITS = NO_SETTLE or NO_BAKE or NO_CHEAP_FADE or DRAW_HIDDEN or OWN_LAYER or NO_HERO_BAKE or NO_HW_BITMAP or NO_LEAN_CARDS or
-        DIAGNOSIS or CANDIDATES
+        DIAGNOSIS or CANDIDATES or BACKDROP_DIAGNOSIS or BACKDROP_CANDIDATES
 
     /** The T-320a sweep: mask 0, every new bit alone, then all candidates together (the device script uses the same list). */
     fun sweepMasks(): List<Int> {
@@ -75,6 +100,12 @@ object BillboardPerfLogic {
             HERO_LOW_RES, HERO_CUT, HERO_CALM_KEYS, NO_WIDE_ZOOM, NO_PARALLAX, NO_HERO_LAYER, SCROLL_CUT
         )
         return listOf(0) + bits + CANDIDATES
+    }
+
+    /** The T-320b sweep: 0, the whole backdrop off (16384), each backdrop bit alone, the existing own-layer candidate, all backdrop candidates. */
+    fun backdropSweepMasks(): List<Int> {
+        val bits = listOf(NO_LIVE_PREVIEW, NO_TRAILER, NO_BB_PIC, NO_BB_FADE, NO_READ_SHADE, LIVE_LATE, LIVE_KEYS, LIVE_SURFACE, OWN_LAYER)
+        return listOf(0, NO_BB_BACKDROP) + bits + BACKDROP_CANDIDATES
     }
 
     /** The mask counts only in a debug build or in the local bench build; [buildType] is `BuildConfig.BUILD_TYPE`. */
@@ -113,7 +144,27 @@ object BillboardPerfLogic {
             if (has(mask, NO_PARALLAX)) add("parallax off")
             if (has(mask, NO_HERO_LAYER)) add("Hero layer off")
             if (has(mask, SCROLL_CUT)) add("scroll cut")
+            if (has(mask, NO_LIVE_PREVIEW)) add("live preview off")
+            if (has(mask, NO_TRAILER)) add("trailer preview off")
+            if (has(mask, NO_BB_PIC)) add("backdrop picture off")
+            if (has(mask, NO_BB_FADE)) add("backdrop cut")
+            if (has(mask, NO_READ_SHADE)) add("reading shade off")
+            if (has(mask, LIVE_LATE)) add("live preview late")
+            if (has(mask, LIVE_KEYS)) add("live preview stops on keys")
+            if (has(mask, LIVE_SURFACE)) add("live preview in SurfaceView")
         }
         return "Billboard mask: $mask (" + (if (names.isEmpty()) "all new on" else names.joinToString(", ")) + ")"
     }
+}
+
+/** T-320b: pure rules of the live preview candidates (test builds only, the bits are in [BillboardPerfLogic]). No Android imports. */
+object LivePreviewLogic {
+    /** Start delay with the bit LIVE_LATE: the focus has to rest this long before the video starts. */
+    const val LATE_DELAY_MS = 3_000L
+
+    /** The start delay: [baseMs] normally, at least [LATE_DELAY_MS] with [late]. */
+    fun startDelayMs(baseMs: Long, late: Boolean): Long = if (late) maxOf(baseMs, LATE_DELAY_MS) else baseMs
+
+    /** The key part of the preview's state key: with [enabled] every key press ([keyTick]) changes it (the preview stops and waits again), else always 0. */
+    fun keyEpoch(keyTick: Int, enabled: Boolean): Int = if (enabled) keyTick else 0
 }

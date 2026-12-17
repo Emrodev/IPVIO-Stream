@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Measurement (T-320b, B-336): test builds and device script only, nothing changes for users. The sweep of 17 Dec showed that only the billboard backdrop costs GPU time. The test-build mask gets eight more bits that split it (live preview video, trailer, picture, cross-fade, reading shade off; live preview late, stopping on keys, in a SurfaceView), and `t320-gpu-sweep.cmd -Preset Backdrop` measures 12 masks. Code findings are in `docs/tasks/T-320-home-gpu-cost.md`.
 - Measurement (T-320a, B-335): test builds and device script only, nothing changes for users. The test-build mask `bb_mask` gets 14 new bits for the drawing steps at the top of Home (seven switch a step off, seven are candidate fixes: Hero at half resolution, cut at a slide change, slideshow waits for keys, no zoom on wide cards, no parallax, no Hero layer, scroll without animation), and `tools/device-test/t320-gpu-sweep.cmd` measures every mask with the same key pattern in one run. The cost list is in `docs/tasks/T-320-home-gpu-cost.md`.
 - Docs (T-318): Fire TV comparison of 17 Dec evaluated (start targets met; moving on Home still misses the targets, the GPU is the cause). The comparison script now also removes the provider's host name from copied logs. Nothing changes for users.
 - Tooling (T-318): `tools/device-test/t318-compare.cmd` runs the whole Fire TV comparison (baseline build against the new build, playlist add, bench start test, refresh run) in one go and pushes the result files without personal paths or addresses. Device script only, nothing changes for users.

@@ -73,10 +73,13 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
         onDispose { lifecycle?.removeObserver(obs) }
     }
     val run = active && resumed && !DevicePerf.reduceVisuals && !DemoMode.active && item.kind == Kind.LIVE
-    var started by remember(item.id, run) { mutableStateOf(false) }
-    LaunchedEffect(item.id, run) {
+    // T-320b (test builds): LIVE_KEYS = a key press resets the preview (it is disposed and waits again); LIVE_LATE = a longer rest first
+    val keyEpoch = LivePreviewLogic.keyEpoch(Billboard.keyTick, BbSwitch.off(BillboardPerfLogic.LIVE_KEYS))
+    val delayMs = LivePreviewLogic.startDelayMs(startDelayMs, BbSwitch.off(BillboardPerfLogic.LIVE_LATE))
+    var started by remember(item.id, run, keyEpoch) { mutableStateOf(false) }
+    LaunchedEffect(item.id, run, keyEpoch) {
         if (!run) return@LaunchedEffect
-        delay(startDelayMs)
+        delay(delayMs)
         started = true
     }
     if (!started) return
@@ -128,10 +131,20 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
     val a by animateFloatAsState(if (shown && !failed) 1f else 0f, tween(if (Look.motion == 0) 0 else 500), label = "livePreview")
     // T-105: a still picture of the channel for its card, a moment after the preview shows a picture
     val texture = remember(item.id) { arrayOfNulls<TextureView>(1) }
+    // T-320b (test builds, LIVE_SURFACE): a SurfaceView has its own surface, the window is not redrawn for every video frame; no still then
+    val useSurface = BbSwitch.off(BillboardPerfLogic.LIVE_SURFACE)
     LaunchedEffect(item.id, shown) {
-        if (!shown) return@LaunchedEffect
+        if (!shown || useSurface) return@LaunchedEffect
         delay(3_000)
         texture[0]?.let { tv -> runCatching { LiveStills.captureTexture(ctx, tv, item.id) } }
+    }
+    if (useSurface) {
+        AndroidView(
+            factory = { c -> android.view.SurfaceView(c).also { sv -> player.setVideoSurfaceView(sv) } },
+            modifier = modifier,
+            update = { v -> v.visibility = if (a > 0.01f) android.view.View.VISIBLE else android.view.View.INVISIBLE }
+        )
+        return
     }
     AndroidView(
         factory = { c -> TextureView(c).also { tv -> texture[0] = tv; player.setVideoTextureView(tv) } },

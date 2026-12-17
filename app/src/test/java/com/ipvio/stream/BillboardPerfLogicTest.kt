@@ -23,10 +23,11 @@ class BillboardPerfLogicTest {
     @Test fun unknownBitsAreCutOff() {
         assertEquals(31, BillboardPerfLogic.parse("31"))
         assertEquals(255, BillboardPerfLogic.parse("255"))
-        // T-320a: 256 is a bit now; the first number above every bit (2^22) is cut off
+        // T-320a/b: 256 and 4194304 are bits now; the first number above every bit (2^30) is cut off
         assertEquals(256, BillboardPerfLogic.parse("256"))
-        assertEquals(0, BillboardPerfLogic.parse("4194304"))
-        assertEquals(1, BillboardPerfLogic.parse("4194305"))
+        assertEquals(4194304, BillboardPerfLogic.parse("4194304"))
+        assertEquals(0, BillboardPerfLogic.parse("1073741824"))
+        assertEquals(1, BillboardPerfLogic.parse("1073741825"))
     }
 
     @Test fun bitsAreTestedOneByOne() {
@@ -77,13 +78,13 @@ class BillboardPerfLogicTest {
     @Test fun diagnosisAndCandidateBitsDoNotOverlapAndCoverEveryNewBit() {
         assertEquals(0, BillboardPerfLogic.DIAGNOSIS and BillboardPerfLogic.CANDIDATES)
         assertEquals(0x3FFF00, BillboardPerfLogic.DIAGNOSIS or BillboardPerfLogic.CANDIDATES)
-        assertEquals(0x3FFFFF, BillboardPerfLogic.ALL_BITS)
+        assertEquals(0x3FFFFFFF, BillboardPerfLogic.ALL_BITS)
     }
 
     @Test fun everyBitIsNamedAndTheAllBitsMaskHasNoUnnamedPart() {
         val text = BillboardPerfLogic.describe(BillboardPerfLogic.ALL_BITS)
-        // 22 bits, 22 names: separated by ", "
-        assertEquals(22, text.substringAfter("(").substringBeforeLast(")").split(", ").size)
+        // 30 bits, 30 names: separated by ", "
+        assertEquals(30, text.substringAfter("(").substringBeforeLast(")").split(", ").size)
         assertTrue(text.contains("Hero picture off"))
         assertTrue(text.contains("scroll cut"))
     }
@@ -102,5 +103,40 @@ class BillboardPerfLogicTest {
         assertEquals("Billboard mask: 256 (Hero picture off)", BillboardPerfLogic.describe(256))
         assertEquals("Billboard mask: 65536 (Hero cut)", BillboardPerfLogic.describe(65536))
         assertTrue(BillboardPerfLogic.describe(BillboardPerfLogic.CANDIDATES).contains("Hero half resolution"))
+    }
+
+    @Test fun t320bBitsKeepTheirValuesAndDoNotOverlap() {
+        assertEquals(listOf(4194304, 8388608, 16777216, 33554432, 67108864, 134217728, 268435456, 536870912), listOf(
+            BillboardPerfLogic.NO_LIVE_PREVIEW, BillboardPerfLogic.NO_TRAILER, BillboardPerfLogic.NO_BB_PIC, BillboardPerfLogic.NO_BB_FADE,
+            BillboardPerfLogic.NO_READ_SHADE, BillboardPerfLogic.LIVE_LATE, BillboardPerfLogic.LIVE_KEYS, BillboardPerfLogic.LIVE_SURFACE))
+        // the two groups overlap only in NO_BB_FADE (a cut is a diagnosis and a candidate)
+        assertEquals(BillboardPerfLogic.NO_BB_FADE, BillboardPerfLogic.BACKDROP_DIAGNOSIS and BillboardPerfLogic.BACKDROP_CANDIDATES)
+        assertEquals(0, (BillboardPerfLogic.BACKDROP_DIAGNOSIS or BillboardPerfLogic.BACKDROP_CANDIDATES) and
+            (BillboardPerfLogic.DIAGNOSIS or BillboardPerfLogic.CANDIDATES or 0xFF))
+        assertEquals(0x3FC00000 or 0, BillboardPerfLogic.BACKDROP_DIAGNOSIS or BillboardPerfLogic.BACKDROP_CANDIDATES)
+        assertEquals(973078528, BillboardPerfLogic.BACKDROP_CANDIDATES)
+    }
+
+    @Test fun backdropSweepListHasAllMasksOnce() {
+        val l = BillboardPerfLogic.backdropSweepMasks()
+        assertEquals(0, l.first())
+        assertEquals(16384, l[1])
+        assertEquals(12, l.size)
+        assertEquals(l.size, l.toSet().size)
+        assertEquals(BillboardPerfLogic.BACKDROP_CANDIDATES, l.last())
+        assertTrue(l.contains(BillboardPerfLogic.OWN_LAYER))
+        // every mask survives parse (no unknown bit)
+        l.forEach { assertEquals(it, BillboardPerfLogic.parse(it.toString())) }
+        // the T-320a sweep is unchanged
+        assertEquals(16, BillboardPerfLogic.sweepMasks().size)
+    }
+
+    @Test fun livePreviewDelayAndKeyEpoch() {
+        assertEquals(1_500L, LivePreviewLogic.startDelayMs(1_500L, false))
+        assertEquals(3_000L, LivePreviewLogic.startDelayMs(1_500L, true))
+        assertEquals(5_000L, LivePreviewLogic.startDelayMs(5_000L, true))
+        assertEquals(0, LivePreviewLogic.keyEpoch(7, false))
+        assertEquals(7, LivePreviewLogic.keyEpoch(7, true))
+        assertTrue(LivePreviewLogic.keyEpoch(8, true) != LivePreviewLogic.keyEpoch(7, true))
     }
 }

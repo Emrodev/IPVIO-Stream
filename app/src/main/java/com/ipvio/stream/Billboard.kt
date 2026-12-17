@@ -138,9 +138,10 @@ internal fun LiveBackdropBox(it0: Item, liveOn: Boolean) {
             // T-105: the last picture seen of the channel until the preview plays; without one the logo
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val still = remember(it0.id, LiveStills.version) { LiveStills.model(ctx, it0) }
-            if (still != null) AsyncImage(still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (BbSwitch.off(BillboardPerfLogic.NO_BB_PIC)) { /* T-320b: no still, no logo */ }
+            else if (still != null) AsyncImage(still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else it0.logo?.let { l -> AsyncImage(l, null, Modifier.align(Alignment.Center).fillMaxWidth(0.34f).aspectRatio(16f / 9f), contentScale = ContentScale.Fit) }
-            LivePreview(it0, liveOn, Modifier.fillMaxSize())
+            if (!BbSwitch.off(BillboardPerfLogic.NO_LIVE_PREVIEW)) LivePreview(it0, liveOn, Modifier.fillMaxSize())
         }
     }
 }
@@ -152,7 +153,7 @@ private fun LegacyBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     val hole = trailerOn && TrailerHole.rect != null
     Box(modifier.holeBackground(Bg)) {
         // 17c: calm picture (no constant zoom), medium image size (w780) instead of full resolution – saves memory and computing time
-        Crossfade(item, animationSpec = tween(BillboardSettleLogic.fadeMs(Look.motion, 600)), label = "bb") { it0 ->
+        Crossfade(item, animationSpec = tween(if (BbSwitch.off(BillboardPerfLogic.NO_BB_FADE)) 0 else BillboardSettleLogic.fadeMs(Look.motion, 600)), label = "bb") { it0 ->
             if (it0 != null && it0.kind == Kind.LIVE) {
                 LiveBackdropBox(it0, liveOn)
             } else if (it0 != null) {
@@ -163,7 +164,7 @@ private fun LegacyBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
             }
         }
         // Home screen option: the selected title's trailer after 2 s behind the picture (not for live channels)
-        if (trailerOn && item != null && item.kind != Kind.LIVE) {
+        if (trailerOn && !BbSwitch.off(BillboardPerfLogic.NO_TRAILER) && item != null && item.kind != Kind.LIVE) {
             val m = rememberFullMeta(item, rememberMeta(item))
             TrailerPreview(m?.trailerKey, active = true, trailerLang = m?.trailerLang,
                 // T-107: the trailer uses the whole screen, centred and not cut (largest 16:9 picture that fits)
@@ -171,7 +172,7 @@ private fun LegacyBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
         }
         // T-220 (DESIGN.md 4.6): reading shade from the left in the theme background, behind title, meta line and description;
         // it fades out with the calm trailer like the text does
-        if (readShade) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }
+        if (readShade && !BbSwitch.off(BillboardPerfLogic.NO_READ_SHADE)) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }
             .background(Brush.horizontalGradient(*BillboardLogic.READ_SHADE.map { (x, a) -> x to Bg.copy(alpha = a) }.toTypedArray())))
         // T-115 (DESIGN.md 4.6): the picture is free above; one fade from the bottom only, into the background (rows)
         // T-107: the calm trailer fades the gradient out too, so the video is seen as it is
