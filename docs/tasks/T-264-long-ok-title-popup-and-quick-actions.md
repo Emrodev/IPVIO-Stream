@@ -27,7 +27,23 @@ TBD after the analysis step. Expected:
 - Live TV channel long OK (T-173 / `LongOkLogic.kt`, jump to the last channel) is **not** part of this task.
 - UI strings: new labels in English in the dictionaries (CLAUDE.md section 4).
 
-## Open questions (maintainer decision)
+## Decisions (maintainer, answered)
+
+1. Screens: the category grid and Home only. Cinema view is not changed.
+2. TV: a long press on a card (title popup) is not yet on dev; it is part of this branch.
+3. Home: the quick actions are added to the Home cards too; the direct favourite toggle of long OK is removed there and moves into the menu.
+4. The menu contents (favourite, watchlist, watched, details) are enough.
+
+## Code findings (analysis, not yet implemented)
+
+- `CategoriesScreen.kt` ~line 545: `menuKeys(onMenu = preview, onLong = preview)` opens `TitlePreview` for both Menu key and long OK. Change: long OK and Menu open the quick actions; the title long press (`tapOrHold` / `onLong`) opens the preview.
+- `HomeParts.kt` ~lines 484, 558, 598, 969: `favKeys` toggles the favourite on long OK; `reorder` rows use `menuKeys` for the move menu. The move menu for favourite rows must stay (B-227 and the favourites reorder); only the non-reorder cards change to quick actions.
+- `Keys.kt`: `longOkKeys`, `favKeys`, `menuKeys`, `tapOrHold` are shared. No change planned there.
+- No quick-action menu exists for grid or Home cards yet. It must be built from existing actions (favourite, watchlist, watched, details). Watchlist and watched functions: TBD (search `Library`).
+- Risk: focus and TV key handling. Cannot be tested here.
+
+## Open questions (maintainer decision) - answered above
+
 
 1. Which screens: only the category grid (T-260), or also the Home rows and "All movies"? Today the Home card long OK toggles the favourite (B-227), so these differ by screen.
 2. On TV, is the title long press (not long OK) possible with the remote? The Fire TV remote does not have a separate long press for a card; it is TBD whether a long Select on the card is the intended input.
@@ -65,4 +81,4 @@ TBD after the analysis step. Expected:
 
 Needs maintainer approval before implementation.
 
-`planned`
+`approved, not yet implemented` (decisions above; implementation pending, no device test possible in this session)
