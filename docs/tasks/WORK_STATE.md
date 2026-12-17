@@ -1,3 +1,16 @@
+## UPDATE 2026-12-17 (40) - T-318 comparison on the Fire TV stick evaluated (branch claude/pensive-feynman-4k6z11)
+
+- Maintainer's runs of 17 Dec (commit `38e0bfc`, `t318-compare.ps1`): evaluated in `docs/quality/fire-tv-t318-compare-2026-12-17.md`.
+  The German notes file of the run folder was replaced by it (CLAUDE.md section 4). The provider's host name in four copied
+  log lines was replaced by `<provider>`; the script now does that itself and also copies `logcat-problems.txt` and `exit-info.txt`.
+- New build (CI 49930126124): cold start 589-889 ms, U1 1.1-1.2 s, whole window 4.8-4.9 s after the start: start targets met.
+  Arrow keys on Home p95 73-89 ms, frames of 200 ms or more in every key test: missed. GPU p95 about 70 ms, main thread fine.
+  Baseline vs new keys not comparable (the baseline APK ignores the T-319 Home extra and stayed in the rows: GPU p95 19.5 ms;
+  the new build returned to the Hero at the top every 15 s: 67-68 ms). Points at the top of Home; not proven.
+- T-319 works on the stick (logcat copy, key tests end on Home, phase b PASS). The baseline "hang" was the old APK's missing
+  result files, not an app hang.
+- Next: T-320 (GPU cost at the top of Home: test-build switches, one sweep run, then the fix). Next free: T-320, B-335, TESTING T162.
+
 ## UPDATE 2026-12-17 (39) - T-318 measurements handed to the maintainer's PC session (branch claude/pensive-feynman-4k6z11)
 
 - T-319 checked by the orchestrator: CI run 49930126124 green (debug and bench artifacts). The T-319 script parses (PowerShell

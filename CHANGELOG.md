@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs (T-318): Fire TV comparison of 17 Dec evaluated (start targets met; moving on Home still misses the targets, the GPU is the cause). The comparison script now also removes the provider's host name from copied logs. Nothing changes for users.
 - Tooling (T-318): `tools/device-test/t318-compare.cmd` runs the whole Fire TV comparison (baseline build against the new build, playlist add, bench start test, refresh run) in one go and pushes the result files without personal paths or addresses. Device script only, nothing changes for users.
 - Measurement (T-319, B-334): test builds and device script only, nothing changes for users. The automatic device test also writes its result files, live dump and progress lines to logcat (tag `IPVIO-AUTO`, in chunks, web addresses replaced), and the script rebuilds the files from its logcat capture when it cannot read the app folder (the 16 Dec bench run on the Fire TV stick got nothing). The key test brings the app back to Home before it and every 15 s during it, saves a screenshot after it, and the summary says "NOT ON HOME" when the app shows another tab.
 - Docs (T-318g): design for a database-first start (options, affected code, risks, subtasks). Design only: no app code, no change for users, nothing stored.

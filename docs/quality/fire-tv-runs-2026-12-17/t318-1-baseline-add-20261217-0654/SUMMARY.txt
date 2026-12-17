@@ -24,7 +24,7 @@ Key numbers (copied from the app's log):
   06:59:10  Speed S7: list read and parsed 64228 ms, 295903 titles
   06:59:49  Speed S7: database written 101600 ms, 295903 titles
   07:00:05  Speed S1: app start to first titles 276227 ms, 295903 titles
-  07:00:05  operator3.yakuru.icu: list has 297295 entries ? 56632 live, 188253 movies, 51018 series (from 51405 series entries); left out: 1005 divider lines
+  07:00:05  <provider>: list has 297295 entries ? 56632 live, 188253 movies, 51018 series (from 51405 series entries); left out: 1005 divider lines
   07:00:06  Guide: no usable stored copy, loading from the network
   07:00:44  Guide: 0 channels matched by a similar ID or name, 1220 channels without tvg-id matched by name
   Titles shown: 295903; guide: 2743 channels, cut=false

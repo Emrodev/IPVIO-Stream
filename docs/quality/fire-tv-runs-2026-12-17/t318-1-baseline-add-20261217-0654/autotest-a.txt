@@ -18,7 +18,7 @@ Log since the phase started:
 06:55:41  Content choice: 1758 of 1758 categories kept, 0 left out
 06:57:03  Xtream: 1 parallel requests, max_connections 1, 0 refused or repeated
 06:57:03  download(api): entries=297295 bytes=77740655
-06:57:03  operator3.yakuru.icu: Xtream, loaded through the provider's API (first choice)
+06:57:03  <provider>: Xtream, loaded through the provider's API (first choice)
 06:59:10  Combine seasons: 16 provider series with a season marker joined
 06:59:10  Load stats parse: wall 126.4 s, app CPU 200.9 s, loading thread CPU 119.4 s
 06:59:10  Load stats parse memory: GC 64 times 20.9 s, blocking GC 4 times 3.1 s, allocated 1335 MB, heap 180 of 402 MB
@@ -39,7 +39,7 @@ Log since the phase started:
 07:00:04  Profile stored list: stack samples off (automatic test), counters only
 07:00:04  Speed S7: stored list written 14269 ms, 295903 titles
 07:00:05  Speed S1: app start to first titles 276227 ms, 295903 titles
-07:00:05  operator3.yakuru.icu: list has 297295 entries → 56632 live, 188253 movies, 51018 series (from 51405 series entries); left out: 1005 divider lines
+07:00:05  <provider>: list has 297295 entries → 56632 live, 188253 movies, 51018 series (from 51405 series entries); left out: 1005 divider lines
 07:00:05  memory: heap 384.0 MB, budget for the list 236.3 MB, shown languages 72.3 MB; per language: ? 23.3 MB, en 10.1 MB, de 5.3 MB, fr 5.0 MB, es 4.5 MB, el 3.6 MB, f
 07:00:06  Frames: n=15556 >16ms=13259 >50ms=46 max=3307ms windows=27
 07:00:06  Guide: no usable stored copy, loading from the network

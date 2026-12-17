@@ -81,8 +81,15 @@ foreach ($s in $plan) {
 # copy the readable files to the repository, without personal data
 $dest = Join-Path $repo ("docs\quality\fire-tv-runs-" + (Get-Date -Format "yyyy-MM-dd"))
 New-Item -ItemType Directory -Force $dest | Out-Null
-$keep = @("SUMMARY.txt", "run.log", "autotest-*.txt", "files-ls.txt", "memory-samples.csv", "key-*.png")
+$keep = @("SUMMARY.txt", "run.log", "autotest-*.txt", "files-ls.txt", "memory-samples.csv", "logcat-problems.txt", "exit-info.txt", "key-*.png")
 $repoRx = [regex]::Escape($repo)
+# the provider's host name from the playlist address (the app logs it, e.g. "<host>: Xtream, loaded ..."); read here, never printed
+$hostRx = $null
+try {
+  $u = ((Get-Content "$env:USERPROFILE\.ipvio-autotest-url" -TotalCount 1) -join "").Trim()
+  $h = ([uri]$u).Host
+  if ($h) { $hostRx = [regex]::Escape($h) }
+} catch { }
 foreach ($d in $done) {
   if (-not (Test-Path $d.Dir)) { continue }
   $to = Join-Path $dest (Split-Path $d.Dir -Leaf)
@@ -93,6 +100,7 @@ foreach ($d in $done) {
       $t = Get-Content $f.FullName -Raw -ErrorAction SilentlyContinue
       if ($null -eq $t) { $t = "" }
       $t = [regex]::Replace($t, $repoRx, "<repo>", "IgnoreCase")
+      if ($hostRx) { $t = [regex]::Replace($t, $hostRx, "<provider>", "IgnoreCase") }
       if ($env:USERPROFILE) { $t = [regex]::Replace($t, [regex]::Escape($env:USERPROFILE), "<home>", "IgnoreCase") }
       $t = [regex]::Replace($t, '[A-Za-z]:\\Users\\[^\\\s"]+', "<home>")
       $t = [regex]::Replace($t, '\b(?:192\.168(?:\.\d{1,3}){2}|(?:10|127)(?:\.\d{1,3}){3}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?::\d+)?\b', "<lan-ip>")
