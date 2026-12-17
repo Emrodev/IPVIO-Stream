@@ -68,6 +68,15 @@ object DiscoverStore {
     fun countMood(c: Context, on: Boolean, moodKey: String) = learn(c, on) { p, ok -> L.countMood(p, moodKey, ok) }
     fun addHistory(c: Context, on: Boolean, itemIds: List<String>) = learn(c, on) { p, ok -> L.addHistory(p, itemIds, ok) }
 
+    /** T-275f: the last picker choice as stored ([L.K_LAST]), or null. */
+    fun lastChoice(c: Context): String? = sp(c).getString(L.K_LAST, null)
+
+    /** T-275f: stores the last picker choice, only when learning is allowed ([L.mayLearn]); otherwise nothing is written. */
+    fun setLastChoice(c: Context, on: Boolean, value: String) {
+        if (!L.mayLearn(settings(c), on)) return
+        if (sp(c).getString(L.K_LAST, null) != value) sp(c).edit().putString(L.K_LAST, value).apply()
+    }
+
     /** "Reset recommendation profile": likes, dislikes and mood counts. Settings and history stay. Works with Discover off. */
     fun resetProfile(c: Context) {
         sp(c).edit().also { e -> L.PROFILE_KEYS.forEach { e.remove(it) } }.apply()

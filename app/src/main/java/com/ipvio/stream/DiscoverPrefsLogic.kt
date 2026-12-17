@@ -27,6 +27,9 @@ object DiscoverPrefsLogic {
     const val K_MOODS = "moods"
     const val K_HISTORY = "history"
 
+    /** T-275f: the last picker choice (`DiscoverScreenLogic.encodeChoice`), written only while learning is allowed. */
+    const val K_LAST = "last"
+
     /** Keys of the profile data (removed by [resetProfile] in the store). */
     val PROFILE_KEYS = listOf(K_LIKED, K_DISLIKED, K_MOODS)
 

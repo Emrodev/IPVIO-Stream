@@ -18,8 +18,8 @@ import java.io.File
  * T-275c: the candidate pool of IPVIO Discover (rules and file format in [DiscoverPoolLogic]).
  *
  * - Built only when Discover asks for it ([get]); nothing here runs at app start, and with the main switch off nothing is
- *   built, read or requested ([L.mayBuild]). There is no caller yet: the screen (T-275f) calls [get], the settings
- *   (T-275d) call [off] when the main switch goes off.
+ *   built, read or requested ([L.mayBuild]). The Discover screen (T-275f) calls [get] when it opens and [release] when
+ *   the area is left; the settings (T-275d) call [off] when the main switch goes off.
  * - Source: the titles with TMDB metadata ([MetaRepo.knownKeys], the slim index), resolved to playlist items. Database
  *   mode (`PlaylistStore.dbKey`): read from the playlist database in steps of [L.CHUNK] keys ([Catalog.byMks], the same
  *   read Home's Top lists use), so the in-memory window is not the limit and no whole-list copy is made. Memory mode: the
@@ -36,6 +36,13 @@ object DiscoverPool {
     private val lock = Any()
     @Volatile private var running: Deferred<List<Candidate>?>? = null
     @Volatile private var runningFor: L.Stamp? = null
+
+    /**
+     * T-275f: TMDB coverage of the last build: shown movies and series with TMDB data (all language versions) and all
+     * movies and series of the list. Null until a build ran in this process (a pool read from the cache file has no count).
+     */
+    @Volatile var coverage: Pair<Int, Int>? = null
+        private set
 
     /** The last pool in memory with its stamp (at most [L.MAX_POOL] entries). Dropped by [release] and [off]. */
     @Volatile private var mem: Pair<L.Stamp, List<Candidate>>? = null
@@ -136,12 +143,15 @@ object DiscoverPool {
         val cat = PlaylistStore.catalog(c) ?: return null
         val shown = PlaylistStore.shownFilter()
         val col = L.Collector(L.langRank(LangVersions.pref()))
+        var withMeta = 0
         for (chunk in keys.chunked(L.CHUNK)) {
             coroutineContextActive()
             if (Mem.heapTight(0.70)) { runCatching { Diag.note("Discover pool: stopped, memory tight") }; return null }
             val items = runCatching { cat.byMks(chunk) }.getOrNull() ?: return null
-            for (i in items) if (shown(i)) add(col, i)
+            for (i in items) if (shown(i) && add(col, i)) withMeta++
         }
+        val hidden = PlaylistStore.hiddenLangs()
+        coverage = withMeta to (cat.counts.count(Kind.MOVIE, hidden) + cat.counts.count(Kind.SERIES, hidden))
         return col.result()
     }
 
@@ -149,23 +159,34 @@ object DiscoverPool {
     private suspend fun buildMem(): List<Candidate>? {
         val list = PlaylistStore.channels
         val col = L.Collector(L.langRank(LangVersions.pref()))
+        var vod = 0
+        var withMeta = 0
         for ((n, i) in list.withIndex()) {
             if (n % 2_000 == 0) {
                 coroutineContextActive()
                 if (Mem.heapTight(0.70)) { runCatching { Diag.note("Discover pool: stopped, memory tight") }; return null }
             }
-            add(col, i)
+            if (i.kind == Kind.MOVIE || i.kind == Kind.SERIES) { vod++; if (add(col, i)) withMeta++ }
         }
+        coverage = withMeta to vod
         return col.result()
     }
 
-    private fun add(col: L.Collector, i: Item) {
-        if (i.kind != Kind.MOVIE && i.kind != Kind.SERIES) return
-        val m = MetaRepo.cached(i) ?: return
-        L.candidate(i.id, m.tmdbId, m.isTv, m.genreIds, m.runtime, m.rating, m.votes, i.group, i.title)?.let { col.add(it, i.lang) }
+    /** Adds [i] when it is a movie or series with usable TMDB data; true when it had such data. */
+    private fun add(col: L.Collector, i: Item): Boolean {
+        if (i.kind != Kind.MOVIE && i.kind != Kind.SERIES) return false
+        val m = MetaRepo.cached(i) ?: return false
+        val c = L.candidate(i.id, m.tmdbId, m.isTv, m.genreIds, m.runtime, m.rating, m.votes, i.group, i.title) ?: return false
+        col.add(c, i.lang)
+        return true
     }
 
-    /** The playlist items of [ids] for the detail requests of [topUp] (database or in-memory list). */
+    /**
+     * The playlist items of [ids] (database or in-memory list), in the order of [ids]; missing ones are left out. Used by
+     * the detail requests of [topUp] and by the Discover screen (T-275f). Background threads only.
+     */
+    fun items(ids: List<String>): List<Item> = itemsOf(ids)
+
     private fun itemsOf(ids: List<String>): List<Item> {
         if (dbMode()) return ids.mapNotNull { runCatching { DbMatch.byId(it) }.getOrNull() }
         val want = ids.toHashSet()

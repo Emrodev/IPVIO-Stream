@@ -645,6 +645,10 @@ private fun AppContent() {
         jumpTick++
     }
 
+    // T-275f: leaving the Discover area ends its screen state and frees the candidate pool (the detail page or the player
+    // opened from Discover keep the area, so the results are still there when they close)
+    LaunchedEffect(tab) { if (tab != MenuLogic.DISCOVER) { DiscoverSession.clear(); DiscoverPool.release() } }
+
     val open: (Item) -> Unit = { i ->
         if (i.kind == Kind.SERIES) NewEpisodes.dismiss(ctx, i.id)
         LastFocus.pending = i.id
@@ -939,8 +943,11 @@ private fun AppContent() {
             ) }
             tab == MenuLogic.DOWNLOADS -> Box(Modifier.fillMaxSize().screenEnter(tab)) { DownloadsTab(tab = tab, onTab = { goTab(it) },
                 onPlay = { e -> start(Item(e.id, Kind.MOVIE, e.title, null, e.url, null, "Downloads"), e.title, e.url, 0L) }) }
-            // T-275e: Discover replaces the home screen like Downloads (shell; picker and results in T-275f)
-            tab == MenuLogic.DISCOVER -> Box(Modifier.fillMaxSize().screenEnter(tab)) { DiscoverScreen(tab = tab, onTab = { goTab(it) }) }
+            // T-275e: Discover replaces the home screen like Downloads. T-275f: "Play" as on Home (a series opens its detail
+            // page, a movie starts with its detail page underneath), a card opens the detail page
+            tab == MenuLogic.DISCOVER -> Box(Modifier.fillMaxSize().screenEnter(tab)) { DiscoverScreen(tab = tab, onTab = { goTab(it) },
+                onPlay = { i -> LastFocus.pending = i.id; pushTop(i); if (i.kind != Kind.SERIES) start(i, i.title, i.url) },
+                onOpen = open) }
             // Home screen: drawn above the screens (T-069b)
             else -> {}
         }
