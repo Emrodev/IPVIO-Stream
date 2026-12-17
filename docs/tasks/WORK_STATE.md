@@ -1,3 +1,9 @@
+## UPDATE 2026-12-17 (57) - T-325 smaller subtitle names (issue #223), branch claude/fervent-johnson-v6g8sj
+
+- Done in code, **not device tested**: subtitle search names at 15 sp (`PPanelRow` `nameSize`, default 17 sp unchanged). Task `docs/tasks/T-325-subtitle-name-size.md`, B-380, TESTING T201, CHANGELOG.
+- Checks: behaviour-check run; no Gradle, no device.
+- Next: maintainer device test B-380; merge into dev after approval. Next free: T-326, B-381, TESTING T202.
+
 ## UPDATE 2026-12-17 (56) - T-321 UI chain merged into the T-322/T-323 branch (branch claude/gifted-planck-togyk5)
 
 - Merged `claude/t-321j-final-r2` and `claude/t-321b-bars-r2` so one build tests the rebuilt hub UI with T-322 (A, B, C, E, F) and T-323.
