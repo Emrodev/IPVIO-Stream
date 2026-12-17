@@ -107,6 +107,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     CatFavs.init(ctx)
     // Own HTTP settings: follows redirects even from http to https (many IPTV servers do that)
     // and gives up after 10 s connect time or 15 s read time instead of waiting forever.
+    // T-269: told per stream whether it is on demand (movie, episode, catch-up), see OnDemandLoadControl
+    val loadControl = remember { Mem.loadControl(ctx) }
+    // T-268: told per stream whether it is a live channel; the TS extractor keeps live sample times continuous only then
+    val tsSplice = remember { TsSpliceSwitch() }
     val player = remember {
         val plainHttp = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
@@ -116,7 +120,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val http = PlayerUaHttp.wrap(ctx, plainHttp)
         // W-005/W-007: renderers wrapped for the subtitle and audio delay (no change while both are 0)
         ExoPlayer.Builder(ctx, PlayerSync.wrap(SoftAudio.factory(ctx)))
-            .setLoadControl(Mem.loadControl(ctx))
+            .setLoadControl(loadControl)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             // "tap://" = live buffer on the device (rewind, recording), everything else as before
             .setMediaSourceFactory(
@@ -124,7 +128,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 NonIdrHlsMediaSourceFactory(
                     TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http)))),
                     // MKV files without a Cues index stay seekable (#10, see CuelessMkvExtractor)
-                    { dsf -> DefaultMediaSourceFactory(ctx, CuelessMkvExtractor.Factory()).setDataSourceFactory(dsf) },
+                    // T-268: live MPEG-TS keeps its sample times continuous when the provider's clock jumps (see TsSpliceExtractor)
+                    { dsf -> DefaultMediaSourceFactory(ctx, TsSpliceExtractor.Factory(CuelessMkvExtractor.Factory(), tsSplice)).setDataSourceFactory(dsf) },
                     // Short network hiccups are retried inside the player (several times) instead of ending in an error
                     IptvLoadErrorPolicy()
                 )
@@ -720,6 +725,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val l = object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 pError = true
+                val readyBefore = readySince   // R-05: the stable-start time, needed to count ends
                 readySince = 0L
                 val status = httpStatusOf(e)
                 Diag.report("Playback: " + e.errorCodeName + (if (status > 0) " (HTTP $status)" else ""))
@@ -731,6 +737,17 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 // and keep playing (picture and position stay). Never discard the whole source just because the audio fails.
                 if (decoder && audioFallback()) return
                 val liveNow = cur.live && cur.archive == null
+                // R-05: the queued copy of T-267 could not open (a panel that frees the old connection late): a live end, not a dead link
+                if (LiveCopyLogic.errorIsLiveEnd(liveNow, player.hasNextMediaItem(), e.errorCode)) {
+                    liveEnds = LiveRecoverLogic.nextEnds(liveEnds, readyBefore, System.currentTimeMillis())
+                    if (liveEnds <= LiveRecoverLogic.MAX_ENDS) {
+                        Diag.note(LiveCopyLogic.copyErrorNote())
+                        if (liveEnds > LiveRecoverLogic.SILENT_TRIES) msg = "Stream beendet – verbinde neu …"
+                        val endedUrl = cur.url
+                        h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)
+                        return
+                    }
+                }
                 // T-222: limit from Settings > Player > "Automatic retries" (normal = 50 live, 3 otherwise, as before)
                 val maxTries = PlaybackTuningLogic.errorRetries(PlaybackPrefs.retryLevel, liveNow)
                 if (retries < maxTries && !isPermanentHttp(status) && !decoder) {
@@ -814,6 +831,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             }
         }
         player.addListener(l)
+        // T-267: a copy of the playing live channel waits as the next item, so a server-side end continues without a gap
+        val liveCopy = LiveCopy(player, h) { LiveCopyLogic.Channel(cur.live, cur.archive != null, StalkerLogic.isItem(cur.url)) }
+        player.addListener(liveCopy)
         applyTrackPrefs()
         h.postDelayed(tick, 5000)
         AppNav.playing = true
@@ -827,6 +847,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             if (!cur.live && cur.archive == null) DetailReturn.set(cur.itemId, cur.season, cur.episode)
             saveProgress()
             h.removeCallbacksAndMessages(null)
+            liveCopy.release()
+            player.removeListener(liveCopy)
             player.removeListener(l)
             // Stop first: the sound ends at once, even if the release takes a moment (T-051)
             runCatching { player.stop() }
@@ -907,6 +929,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
 
     LaunchedEffect(cur.url) {
+        loadControl.setOnDemand(!cur.live || cur.archive != null)
+        tsSplice.on = cur.live && cur.archive == null
         readyOnce = false; stalls = emptyList()
         retries = 0; msg = null; boomerFail = false; buffering = true; segs = emptyList(); pos = 0; dur = 0; buffered = 0
         infoFor = ""; info = null; badges = emptyList(); nextDismissed = false
@@ -940,6 +964,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     // T-105: a small still picture of a live channel now and then (home "Live TV" cards show the last picture seen).
     // Only copies the picture on screen; playback is not touched. Not for archive (catch-up) playback.
     val stillView = remember { arrayOfNulls<PlayerView>(1) }
+    // T-270: display frame rate from the first frames' timestamps when the stream's format reports none
+    remember(player) { FrameRateProbe.install(player) { stillView[0] } }
     LaunchedEffect(cur.itemId, cur.live, cur.archive) {
         if (!cur.live || cur.archive != null) return@LaunchedEffect
         delay(LiveStillLogic.CAPTURE_FIRST_MS)

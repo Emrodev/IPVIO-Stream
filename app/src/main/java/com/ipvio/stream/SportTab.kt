@@ -58,6 +58,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 import androidx.compose.ui.platform.LocalContext
+/** No sports channels (yet): one shared object, so the screen's remember keys stay stable (T-278). */
+private val NO_SPORT_CHANNELS: List<Item> = emptyList()
+
 /**
  * Sports Hub (1.2): sports on the left, next to them games with results (ESPN, can be switched off) and what is running on your channels.
  * Without a results source the area stays as before: shows from playlist and TV guide. OK on a game starts the channel
@@ -69,7 +72,13 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
     val ctx = LocalContext.current
     SportFavs.init(ctx)
     SportLeagues.init(ctx)
-    val channels = remember(live) { live.filter { SportLogic.isSportChannel(it) } }
+    // T-278 (ANR): the sports filter (patterns over every channel) runs in the background, once per list and shared with the
+    // hub's prewarm and "Watch live" (SportWatch). The result carries its list; until it is ready no sports channel shows.
+    val channelsFor by produceState<Pair<Any, List<Item>>?>(SportWatch.readySportChannels(live)?.let { live to it }, IdentityKey(live)) {
+        value = live to withContext(Dispatchers.Default) { SportWatch.sportChannelsInBackground(live) }
+    }
+    val channelsReady: List<Item>? = ListWorkLogic.forInput(channelsFor, live) ?: SportWatch.readySportChannels(live)
+    val channels: List<Item> = channelsReady ?: NO_SPORT_CHANNELS
     var tick by remember { mutableLongStateOf(0L) }
     var matchPool by remember { mutableStateOf<List<SportLogic.Slot>>(emptyList()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); tick++ } }
@@ -190,7 +199,8 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
     val hasAnything = channels.isNotEmpty() || allNow.isNotEmpty() || allSoon.isNotEmpty() || games.isNotEmpty()
 
     Box(Modifier.fillMaxSize()) {
-        if (!hasAnything && slots != null && (gamesLoaded || !General.sportLive)) {
+        // T-278: "no sports channels" only once the sports filter has finished
+        if (!hasAnything && channelsReady != null && slots != null && (gamesLoaded || !General.sportLive)) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 EmptyState(AIcon.Live, "Keine Sportsender gefunden", "Sportsender werden an Kategorie und Namen erkannt (z. B. „Sport“, „DAZN“, „Eurosport“). Sport-Sendungen erscheinen, sobald der TV-Guide geladen ist.")
                 Spacer(Modifier.height(dpx(16)))

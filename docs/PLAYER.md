@@ -26,6 +26,12 @@ certificate mismatches).
   3 GB, tier 2 above), scaled by the buffer mode (`BufferLogic`, Settings > Player > "Network and frame rate"). The
   automatic mode raises the level after stutter and lowers it after 5 clean playbacks of 2 minutes. The byte limit grows
   with the Java heap (12 %, at most 64 MB).
+- Reserve after a seek (T-269): `Mem.loadControl` returns `OnDemandLoadControl`, a wrapper around the `DefaultLoadControl`.
+  `PlayerScreen` tells it per stream whether the stream is on demand (movie, episode, catch-up: `!cur.live || cur.archive != null`).
+  For those streams playback resumes after a seek only with 5 s buffered and after a rebuffer with 10 s (playback time,
+  scaled by the speed), capped by the byte limit (`VodBufferLogic`). Not for live, not for the first start of a stream (the
+  flag is cleared on every `prepare`) and not while paused. Not taken over from the reference: its live reserve and the larger
+  movie byte cap.
 - Preview and second picture: `PreviewBufferLogic` (`PlayerTuningLogic.kt`). Durations are fixed; on tier 0 the byte
   limit is 4 MB (preview) and 6 MB (PiP or split), multi view tiles 4 MB everywhere. Tiers 1 and 2: preview 6 MB, PiP or
   split without an own limit. PiP and split on tier 0 fill their minimum (4 s) before the byte limit counts
@@ -49,7 +55,33 @@ certificate mismatches).
   (`LiveTaps.open`) uses the same value. The HTTP factories must not set their own User-Agent, because that would win over
   the header.
 - Server-ended live stream: reconnect after 0.8 s (only for the same stream); at most 30 ends in a row, the count restarts
-  after a minute of clean playback.
+  after a minute of clean playback. This is the fallback of the queued copy below (T-267).
+- Seamless live reconnect (T-267, `LiveCopy.kt`, rules in `LiveCopyLogic.kt`): while a live plain-stream channel plays
+  (`cur.live`, no archive, no `LiveTimeshift.active`, no Stalker portal address, content type "other", Media3 `isCurrentMediaItemLive`),
+  a copy of the current `MediaItem` is added as the next playlist item once the player is READY. When the server ends the connection
+  ExoPlayer plays out the buffer and moves to the copy (no `STATE_ENDED`, no decoder reset); `onMediaItemTransition` (AUTO or SEEK)
+  removes the finished item and queues a new copy. One connection at a time: `MediaPeriodQueue.shouldLoadNextMediaPeriod` loads the
+  next period only when the loading one is fully buffered with a known duration, and a live stream gets its duration at its end
+  (`ProgressiveMediaPeriod.onLoadCompleted`), so the copy connects after the old connection closed. `setMediaItem` (zap, quality
+  change, rewind, recording, `openStream`) replaces the whole playlist and so discards an unopened copy. If the player buffers at the end of an item with
+  nothing loading and a copy waiting for 2.5 s, `seekToNextMediaItem` moves on by hand. Three moves within 30 s stop new copies
+  (`LiveCopyLogic.tooFast`), so a provider that ends every stream after seconds is not hammered; the old path takes over.
+  The copy is not queued for HLS or DASH, for movies, episodes or catch-up, for an active live buffer, or for Stalker portals
+  (their stream address is valid only briefly). Retries of the copy's connection come from `IptvLoadErrorPolicy` (6 tries,
+  up to 5 s apart, while the old buffer plays); when they fail the normal error path (above) reconnects at the live edge.
+  Code that reads the playlist: `currentMediaItem` and `mediaItemCount` are used only in the screen's start check (same address on
+  the copy) and in `BackgroundReleaseLogic`; nothing uses the item index.
+- Continuous TS times (T-268, `TsSpliceExtractor.kt`, maths in `TsSpliceLogic.kt`): the player's `DefaultMediaSourceFactory` gets
+  `TsSpliceExtractor.Factory(CuelessMkvExtractor.Factory(), tsSplice)`, which wraps only Media3's `TsExtractor` (progressive streams;
+  HLS builds its own TS reader and is not touched). The wrapper passes the bytes through untouched and moves only the sample times of
+  audio and video (text and metadata follow the offset) through a `TsSpliceLogic.Timeline`: a time more than 1.5 s (video) or 1 s (audio)
+  back from the track's last sample, or more than 5 s ahead of the newest sample of any track, is a jump; it is moved to continue right
+  after the newest sample, with one shared offset for all tracks. It is active only when `TsSpliceSwitch.on` (the screen sets it
+  with `cur.live && cur.archive == null` next to `OnDemandLoadControl.setOnDemand`) and the connection has no length. `seek()` of the
+  extractor (a restarted load) resets the time base; a reload on a clock below 0 starts at 0. State lives in the extractor, which
+  Media3 creates per connection, so the queued copy (T-267) never shares it. Not done: the reference's packet filter that follows a
+  new program (other PIDs or codec) and `TsResend` (drops seconds a server resends after a reconnect): with the item model each
+  connection is its own item, and a drop would need state across items and a byte filter in front of every live stream (TECH-DEBT row 23).
 - Stutter (rebuffering in the middle of playback, `StallLogic`): too many raise the automatic buffer for the next start.
   Movies and episodes switch to another source when "Switch source on trouble" is on; live channels switch to another
   quality only when "Live TV: other quality on stutter" is on too (`PlaybackTuningLogic.mayFallback`), otherwise they keep
@@ -77,6 +109,10 @@ second for live) is read only inside `LiveChipSlot` (T-222).
 `LiveTimeshift.kt`: optional live buffer on the device (rewind, recording); `reconnect` kicks the buffer's connection or
 prepares at the live edge. Still pictures for the home cards: first after 15 s, then every 2 minutes (`LiveStills.kt`).
 Several qualities of the same channel are found by base name (`LiveBundleLogic`) 0.8 s after a zap.
+
+## Display frame rate (T-270)
+
+"Match frame rate" (`AppSettings.autoFps`) sets Media3's `videoChangeFrameRateStrategy` (`PlayerScreen.kt`): only a seamless switch. Media3 takes the rate from the format, and without one from its own estimator, which needs 15 frame durations within 1 ms of each other. `FrameRateProbe.kt` adds the case of a format without a rate: it takes the presentation times of the first 16 frames (`VideoFrameMetadataListener`), `FrameRateProbeLogic` averages the gaps (leaves out gaps under 0.6 or over 1.6 times the median, needs two thirds usable) and snaps to 23.976, 24, 25, 29.97, 30, 50, 59.94 or 60 within 1.5 %. The result goes to `Surface.setFrameRate(rate, FIXED_SOURCE)` of the player's `SurfaceView` (Android 11 and newer) on the main thread. A new stream, a seek or a stop restarts the probe; a stream where no rate is found takes back a rate this probe set before. The second picture and the previews are not probed. Not handled: a `TextureView` surface (the player uses a `SurfaceView`), interlaced streams whose decoder outputs fields (not seen, **unverified**).
 
 ## Playback settings
 

@@ -83,6 +83,8 @@ object MetaRepo {
     private fun memPut(k: String, m: Meta) { synchronized(mem) { mem[k] = m }; slim[k] = slimOf(m); slimTs[k] = System.currentTimeMillis(); dirty = true }
     /** Time at which the slim entry came from TMDB (for the 30-day refresh) */
     private val slimTs = ConcurrentHashMap<String, Long>()
+    /** T-307a: number of slim entries in memory (Diagnostics line "Memory after Home"). */
+    fun slimCount(): Int = slim.size
     private val missTs = ConcurrentHashMap<String, Long>()
     @Volatile private var dirty = false
     private val indexLoaded = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -101,33 +103,34 @@ object MetaRepo {
 
     private fun loadIndexLocked(c: Context) {
         if (!indexLoaded.compareAndSet(false, true)) return
+        val t0 = SpeedLog.now()
         try {
             val f = File(dir(c), "_slim.idx")
             if (!f.exists()) return
             val now = System.currentTimeMillis()
+            val interner = SlimIndexLogic.Interner()
             f.bufferedReader().useLines { lines ->
                 for (line in lines) {
                     val t = line.indexOf('\t')
                     if (t <= 0) continue
                     val k = line.substring(0, t)
                     try {
-                        val j = JSONObject(line.substring(t + 1))
-                        val ts = j.optLong("ts")
+                        // T-307b: own flat reader and shared strings instead of one JSONObject per title (same file, same writer)
+                        val r = SlimIndexLogic.parse(line, t + 1, interner) ?: continue
+                        val ts = r.ts
                         if (now - ts > TTL) continue
-                        if (j.getInt("tmdbId") == -1) {
-                            if (j.optInt("v") >= MATCH_V) { misses.add(k); missTs[k] = ts }
+                        val id = r.tmdbId ?: continue
+                        if (id == -1) {
+                            if (r.version >= MATCH_V) { misses.add(k); missTs[k] = ts }
                             continue
                         }
                         slim[k] = Meta(
-                            j.getInt("tmdbId"), j.getBoolean("isTv"), j.str("poster"), j.str("backdrop"), null,
-                            j.dbl("rating"), j.str("year"),
-                            (j.str("genres") ?: "").split("|").filter { it.isNotBlank() },
-                            if (j.has("runtime") && !j.isNull("runtime")) j.getInt("runtime") else null,
-                            null, null, j.str("imdb"), j.str("rt"), j.optBoolean("ext"),
-                            (j.str("gids") ?: "").split(",").mapNotNull { it.toIntOrNull() },
-                            j.str("lang"), votes = j.optInt("votes"),
-                            countries = (j.str("countries") ?: "").split(",").filter { it.isNotBlank() },
-                            uiLang = j.optString("ui", "de"), checked = j.optBoolean("chk")
+                            id, r.isTv ?: continue, r.poster, r.backdrop, null,
+                            r.rating, r.year, r.genres, r.runtime,
+                            null, null, r.imdb, r.rt, r.extended, r.genreIds,
+                            r.lang, votes = r.votes,
+                            countries = r.countries,
+                            uiLang = r.uiLang, checked = r.checked
                         )
                         slimTs[k] = ts
                     } catch (e: Exception) {
@@ -139,6 +142,8 @@ object MetaRepo {
             // T-093: new version first, so a screen that reacts to [indexReady] already sees it
             if (slim.isNotEmpty()) Classifier.version++
             indexReady = true
+            SpeedLog.since("S1", "stored covers read", t0, slim.size)   // T-285d
+            SpeedLog.sinceStart("S1", "stored covers ready", slim.size)
         }
     }
 

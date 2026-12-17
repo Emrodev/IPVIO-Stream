@@ -110,10 +110,20 @@ object PlaybackPrefs {
         tunneling = p.getBoolean("tunneling", false)
         retryLevel = PlaybackTuningLogic.clamp(p.getInt("retry_level", PlaybackTuningLogic.NORMAL))
         liveFallback = p.getBoolean("live_fallback", false)
-        homePreview = p.getBoolean("home_preview", true)
+        // T-307g: no stored value yet -> the default of the device (off on a weak device); a stored value always wins
+        homePreview = DevicePerfLogic.homePreviewValue(
+            if (p.contains("home_preview")) p.getBoolean("home_preview", true) else null, perfMode(c), Mem.tier(c)
+        )
         learnedCap = p.getInt("learned_cap", 0)
         fails4k = p.getInt("fails_4k", 0)
     }
+
+    /** The choice of "Device performance" (stored by [DevicePerf]); read here because this object may start before it. */
+    private fun perfMode(c: Context): Int =
+        c.applicationContext.getSharedPreferences("ipvio_general", Context.MODE_PRIVATE).getInt("device_perf", DevicePerfLogic.AUTO).coerceIn(0, 2)
+
+    /** The default of "Live preview on the home screen" on this device (T-307g); the player reset writes it. */
+    fun homePreviewDefault(c: Context): Boolean = DevicePerfLogic.homePreviewDefault(perfMode(c), Mem.tier(c))
 
     /** Highest rank the automatic mode currently chooses. */
     fun cap(c: Context): Int {

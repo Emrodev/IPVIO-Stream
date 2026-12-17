@@ -95,6 +95,9 @@ fun DetailScreen(
     onRestoreOpen: (() -> Unit)? = null
 ) {
     val ctx = LocalContext.current
+    // T-286: U2, the detail page is drawn (once per app process); counted from the moment it was opened
+    val openedAt = remember { SpeedLog.now() }
+    LaunchedEffect(Unit) { if (!embedded) SpeedLog.milestone("U2", t0 = openedAt) }
     // Detail page of a movie or series, also when embedded in the category list: no focus centring, the page does not
     // jump while moving (see SmoothSpec). Embedded, the list above moves only as far as needed (issue #241, T-161)
     DisposableEffect(embedded) {
@@ -214,7 +217,8 @@ private fun DetailScreenFull(
     val movieVars: List<Variant> = remember(movieAlts) { Sources.asVariants(movieAlts) }
     // T-099: a series in other languages is its own entry of the provider; the language choice opens that version
     // T-108e (E17): database mode: the versions are read from the database first (background), then the same lookup
-    val seriesLangs by produceState(remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, item) {
+    // T-287: also read again when the database becomes readable (a page opened over the home snapshot before the list was there)
+    val seriesLangs by produceState(remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, item, PlaylistStore.dbKey) {
         if (item.kind != Kind.SERIES || PlaylistStore.dbKey == null) return@produceState
         withContext(BgWork.io) { LangVersions.loadDb(ctx, item) }
         value = LangVersions.others(item)
