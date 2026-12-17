@@ -56,6 +56,20 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Demo mode ("Continue without playlist") | `DemoMode.kt` | yes | no | Memory only, nothing saved |
 | Live quality bundles, reminders, screen-edge calibration | `Live.kt`, `FitCalibration.kt` | yes | unknown | |
 
+## Discover
+
+Branch `claude/t-275-discover` (T-275a to T-275h), not in `dev` yet. Plan: `docs/tasks/T-275-ipvio-discover-PLAN.md` on `claude/upbeat-darwin-bldxit`. Storage: [ADR 0011](adr/0011-discover-storage.md).
+
+| Feature | Code anchor | Code present | Device tested | Notes |
+|---|---|---|---|---|
+| Menu entry "Discover" (shown, dimmed with "Off", or hidden) | `DiscoverMenuLogic.kt`, `MenuLogic.kt` (area 13, in front of Settings), `Sidebar.kt` | yes (`DiscoverMenuLogicTest`) | no | T-275e, B-364. Existing users with a working TMDB key see it after the update (D3 reading, to be confirmed) |
+| Discover screen: no-key and off states, picker "Mood" / "Time" / "Type", up to five suggestions with "Play", "More like this", "Not interested", "My list", "Next" | `DiscoverScreen.kt`, `DiscoverScreenLogic.kt`, `DiscoverLogic.kt` | yes (`DiscoverScreenLogicTest`, `DiscoverLogicTest`) | no | T-275f, B-360. Only titles of the shown playlist with TMDB metadata; low coverage is shown as a note. "Start genre detection" from that note is not built |
+| Candidate pool (cache per playlist, at most 12,000 titles) | `DiscoverPool.kt`, `DiscoverPoolLogic.kt` | yes (`DiscoverPoolLogicTest`) | no | T-275c. Build time and heap on a Fire TV not measured |
+| Settings > Discover (eight switches, "Reset recommendation profile", "Clear recommendation history") | `DiscoverSettingsPage.kt`, `DiscoverSettingsLogic.kt`, `DiscoverStore.kt`, `DiscoverPrefsLogic.kt` | yes (`DiscoverSettingsLogicTest`, `DiscoverPrefsLogicTest`) | no | T-275d, B-363. "Update automatically" is stored but not wired yet |
+| First-run intro and setup step for new users ("Turn on Discover", "Customize", "Skip for now") | `DiscoverIntro.kt`, `DiscoverIntroLogic.kt`, `MainActivity.kt` | yes (`DiscoverIntroLogicTest`) | no | T-275g, B-361. "Skip for now" = off, "Customize" = on; "new user" = fresh install (confirmed 17 Dec 2026) |
+| Discover settings and profile in the backup, Wi-Fi transfer and Google Drive backup | `Backup.kt` (`NAMES`: `ipvio_discover`), `SyncLogic.kt` | yes (`DiscoverBackupTest`) | no | T-275h, B-362, decision D5. Restored with "Settings, profiles and hidden items"; the pool cache is not backed up; not part of the live sync |
+| Texts in 15 languages | `DictT275.kt` | yes | no | Not reviewed by native speakers |
+
 ## Sports
 
 | Feature | Code anchor | Code present | Device tested | Notes |
@@ -84,7 +98,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 
 | Feature | Code anchor | Code present | Device tested | Notes |
 |---|---|---|---|---|
-| Backup and restore (`ipvio_backup.json`) | `Backup.kt` | yes | unknown | Backup JSON keys are protected (CLAUDE.md, section 5) |
+| Backup and restore (`ipvio_backup.json`) | `Backup.kt` | yes | unknown | Backup JSON keys are protected (CLAUDE.md, section 5). Since T-275h also `ipvio_discover` (Discover, B-362) |
 | Google Drive backup and sync | `DriveSync.kt` (329 lines), `DriveLogic.kt`, `DriveUi.kt` | yes | no | Back in the code since 1.4.2 according to CLAUDE.md. Scope `drive.file`. See [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md) |
 | Updates via GitHub Releases | `AppUpdate.kt`, `Updater.kt`, `UpdateCard.kt`, `UpdateVerify.kt` | yes | unknown | Verified by Android signature. No hash check |
 | Update card on first start (no longer shown since T-140; code kept, not mounted) | `UpdateCard.kt`, `UpdateCardLogic.kt` | no | unknown | T-014, T-025, T-140 |

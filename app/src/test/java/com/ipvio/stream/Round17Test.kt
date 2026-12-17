@@ -51,7 +51,7 @@ class Round17Test {
 
     // T227
     @Test fun menue_verlaufVorhanden() {
-        assertEquals(13, MenuLogic.COUNT)
+        assertEquals(14, MenuLogic.COUNT)   // T-275e: Discover (13)
         assertTrue(MenuLogic.VERLAUF in MenuLogic.parseOrder(null))
         assertEquals(MenuLogic.COUNT, MenuLogic.parseOrder("0,1,2,3,4,5").size)
         assertFalse(MenuLogic.VERLAUF in MenuLogic.parseHidden(MenuLogic.DEFAULT_HIDDEN))

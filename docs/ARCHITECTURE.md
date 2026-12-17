@@ -81,6 +81,7 @@ Logical building blocks, derived from the audit's feature table. The package is 
 | Sports hub | `SportHub.kt`, `SportLeague.kt`, `SportAlerts.kt` |
 | Phone server | `PhoneImport.kt`, `RemoteHub.kt`, `RemoteLogic.kt`, `RemoteUi.kt` |
 | Local data | `Store.kt`, `Profiles.kt`, `Backup.kt`, `Secrets.kt`, `Parental.kt`, `ParentalLogic.kt` |
+| Discover (T-275) | `DiscoverScreen.kt` (screen, `DiscoverGate`, `DiscoverSession`), `DiscoverIntro.kt`, `DiscoverSettingsPage.kt`, `DiscoverStore.kt`, `DiscoverPool.kt`; pure logic with JVM tests: `DiscoverLogic.kt` (engine), `DiscoverPrefsLogic.kt`, `DiscoverPoolLogic.kt`, `DiscoverScreenLogic.kt`, `DiscoverMenuLogic.kt`, `DiscoverSettingsLogic.kt`, `DiscoverIntroLogic.kt`; texts in `DictT275.kt` |
 | Network and security | `Net.kt`, `TlsFallback.kt` |
 | Updates | `AppUpdate.kt`, `Round17Logic.kt` (contains `UpdateLogic`), `Updater.kt` |
 | Languages | `Lang.kt`, `I18nCore.kt` (16 languages), dictionaries `Dict*` |
@@ -119,6 +120,14 @@ Not checked: library freshness and known vulnerabilities (OSV-Scanner has not be
 
 **Live TV group index** (T-264): `GroupIndexLogic.kt` (no Android imports) holds `GroupIndex` (channels per provider group in the category order, the count of a group is the size of its list, source-filtered group maps kept for the last three source selections), `IdentityKey` (a `remember` key that compares by object identity, because `Item` is a data class and a list key is compared by content) and `LiveCatLayoutLogic` (the rows of the Live TV category column). `HomeScreen.buildHome` takes the live channels and their groups from `LiveHomeCache` (last list and category order, emptied with `HomeCache`), so a rebuild for genre progress, trending or the adult filter does not group the live channels again and `keepLiveLists` finds identical objects. `LiveTab` keeps the group index of the home data in `LiveListCache.groups`, asks it for the source filter, and builds the category column once per change of its inputs (`remember(IdentityKey(groups), ...)`). Counts need no separate cache: they are list sizes. Hidden categories only leave the column; the channels of a hidden category stay in "All channels" (unchanged).
 
+**Discover** (T-275, checked against the code on `claude/t-275-discover`, 17 Dec 2026; not device tested):
+
+1. Nothing runs at app start. The menu entry (area 13) asks `DiscoverMenuLogic.entry` with the effective main switch (`DiscoverPrefsLogic.effectiveOn`: stored `on`, else on when a TMDB key works, decision D3 reading still to be confirmed) and `menuOff`.
+2. Opening the area: no key = "No TMDB key"; off = "Discover is off"; no stored choice = the intro (`DiscoverIntroLogic.showIntro`). Only the ready state calls `DiscoverPool.get` on `BgWork.io`.
+3. Pool: in the database mode read from the cache file when its stamp is valid, else from the playlist database in steps of 400 (`Catalog.byMks`) with the shown-list filters and the TMDB slim index (`MetaRepo`), one per TMDB title, at most 12,000, then written to `files/discover/pool_<playlist key>.tsv`; in the memory mode one walk over `PlaylistStore.channels`, no file. Main switch off cancels the build and drops the pool (`DiscoverPool.off`).
+4. Picker (mood, time, type) → `DiscoverLogic` filters, scores against the profile in `ipvio_discover` (likes, "not interested", moods, history when allowed), keeps variety and returns up to five playlist items; at most 30 TMDB detail requests per request for the top-up (`MetaRepo.extended`). "More like this" uses `CreditsRepo` and the existing playlist matching. Play goes through the existing `start` of `MainActivity`.
+5. Reactions are written to `ipvio_discover` only when learning is allowed (`DiscoverPrefsLogic.mayLearn`). Leaving the area clears `DiscoverSession` and frees the pool in memory (`DiscoverPool.release`).
+
 TODO: playback start, playlist refresh by the user, phone import.
 
 ## 7. Deployment view
@@ -134,6 +143,7 @@ TODO: playback start, playlist refresh by the user, phone import.
 - **Memory**: the Coil image memory share depends on the RAM class (`Mem.kt:23`); the manifest sets `largeHeap`. TODO: other memory handling is not verified.
 - **Background work** (T-093): long jobs the viewer does not wait for (TV guide, archive list, genre detection, search and movie source index, silent refresh at start) run on `BgWork.io`, the IO threads at a lower thread priority (nice 5) while such a job runs. The long-lived background scopes (guide, archive, genre detection, downloads, Trakt, Stalker, list filter) carry `BgWork.guard`: an error that escapes a job is written to Settings > Diagnostics instead of ending the app.
 - **Profiles**: up to 5; profile files use the suffix `_p<ID>`, profile 0 keeps the original names (`Profiles.kt:49, 113`, CLAUDE.md section 5).
+- **Discover data** (ADR 0011): settings and recommendation profile in `ipvio_discover` per profile (in `Profiles.SCOPED` and, since T-275h, in `Backup.NAMES`); candidate pool as a cache file `files/discover/pool_<playlist key>.tsv`, not backed up. No database, no new dependency.
 - **Lint**: `UnsafeOptInUsageError` is disabled globally (`app/build.gradle.kts:85-87`).
 
 ## 9. Architecture decisions
@@ -144,6 +154,7 @@ TODO: playback start, playlist refresh by the user, phone import.
 - [ADR 0003](adr/0003-shared-prefs-no-database.md): SharedPreferences and files, no database.
 - [ADR 0005](adr/0005-r8-whole-app.md): R8 over the whole app, own code kept (0004 exists only on the old branch `perf/T-007`).
 - [ADR 0007](adr/0007-playlist-titles-in-sqlite.md): playlist titles in an on-device SQLite database (supersedes ADR 0003 for playlist titles only).
+- [ADR 0011](adr/0011-discover-storage.md): Discover settings and profile in SharedPreferences per profile, candidate pool as a cache file; `ipvio_discover` is in the backup.
 
 ## 10. Quality requirements
 

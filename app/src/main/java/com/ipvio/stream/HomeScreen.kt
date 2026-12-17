@@ -1086,7 +1086,7 @@ fun HomeScreen(
                     } else LiveTab(live, liveP, favLive, snapOpen, snapPlay)
                 }
                 tab == MenuLogic.ARCHIVE -> ArchivePage(live) { c, e, l -> ZapContext.list = l; ZapContext.key = null; AppNav.archiveShow = c.id to e; snapOpen(c) }
-                tab == MenuLogic.SPORT -> SportHub(live) { ch, l -> ZapContext.list = l; ZapContext.key = null; snapOpen(ch) }
+                tab == MenuLogic.SPORT -> SportHub(live, onSettings = { SettingsNav.openPage = SettingsNav.SPORT; onTab(MenuLogic.SETTINGS) }) { ch, l -> ZapContext.list = l; ZapContext.key = null; snapOpen(ch) }
                 // The selected row stays in the lower half (PivotSpec); rows above are hidden so that at the top
                 // title and info of the selected title are free (billboard)
                 else -> CompositionLocalProvider(

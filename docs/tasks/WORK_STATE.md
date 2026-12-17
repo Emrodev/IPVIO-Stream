@@ -1,3 +1,18 @@
+## UPDATE 2026-12-17 (43) - Discover and Sports Hub merged into the optimisation branch (branch claude/pensive-feynman-4k6z11)
+
+- Merged `origin/claude/test-discover-sports` (Discover T-275a-h, Sports Hub T-262a-h, T-263 compile review, the merge fix
+  of `SportArchive`) and the last docs commit of `origin/claude/t-275-discover` into this branch. Their sections follow below
+  this branch's own sections, unchanged except for the renumbering note here.
+- Kept from this branch (the optimisation work must not be undone): T-310 looping animations (`LoopAnimLogic`,
+  `rememberLoopPhase`, stepped on weak devices). Dropped from the Discover branch: its own T-298 "endless loading animations
+  read while drawing" (`IdleMotionLogic`, `loopValue`, `shimmerAlpha()`), because T-310 replaces it with the same effect plus
+  steps on weak devices; its register entry B-307 (T-298) and TESTING T134 (T-298) are removed. Its task file
+  `docs/tasks/T-298-idle-loading-animations.md` stays for the record and is marked superseded.
+- ID clashes renumbered (Discover side): B-335 -> B-363 (Settings > Discover, T-275d), B-336 -> B-364 (Discover menu entry and
+  screen, T-275e), TESTING T162 -> T182 (T-275c), T163 -> T183 (T-275d). The older sections below still use the old numbers.
+  The T-298 ID is used twice in the history (weak-device import analysis here, idle animations there).
+- Next free after the merge: T-321, B-365, TESTING T184.
+
 ## UPDATE 2026-12-17 (42) - T-320b backdrop split and candidate bits (branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested, script not run**, commit `0d24536`, CI `build.yml` run **50036626665 green**. Test builds and the device script only; the app for users is unchanged (mask 0). Task file `docs/tasks/T-320-home-gpu-cost.md` (section T-320b: code reading with line references, bit table, decisions, risks).
@@ -342,6 +357,93 @@
 - Next step: the maintainer adds the large playlist on the weak device with this build and sends the Diagnostics report; then T-300.
 - Next free: T-307, B-308, TESTING T135 (T-307 then used for the Home memory plan).
 
+## Sections from the Discover and Sports Hub branches (merged 17 Dec 2026, old numbers)
+
+## UPDATE 2026-12-17 (7) - T-275h Discover in the backup, docs, release notes draft (branch claude/t-275-discover) - Discover complete in code
+
+- Done in code, **not device tested**: `ipvio_discover` appended to `Backup.NAMES` (decision D5, approved; protected list, nothing renamed). Every backup path uses this one list: "Create backup", "Save to ...", transfer over Wi-Fi, Google Drive (manual and daily), safety copies. Restored with "Settings, profiles and hidden items"; restoring only favorites or history leaves it; older backups leave Discover untouched; an older app skips the unknown name (`known()`). Pool cache (`files/discover/`) not backed up; Google Drive live sync unchanged (fixed channels, no Discover). Docs: FEATURES (section "Discover"), ARCHITECTURE (block, runtime, storage), DIAGRAMS, GOOGLE_DRIVE, ADR 0011 (0010 is taken on `claude/pensive-feynman-4k6z11`). Register B-362 (new), B-335 one sentence. TESTING T181. Release notes draft `docs/release-notes/DRAFT-discover.md` (no version change; merge into `vX.Y.md` and delete when the release is prepared). Details: `docs/tasks/T-275h-discover-backup-and-docs.md`.
+- Checks: JVM 89/89 (`DiscoverBackupTest` 6/6 reads `NAMES` from the source text, plus all Discover tests; kotlinc 2.0.21 + JUnit 4.13.2, scratch `Kind`/`Item` stub); behaviour-check 925 markers, 0 missing; english-check 0 findings; protected-check "no change" (the name existed since T-275b; the list change is approved D5, pre-release-check flags "backup file changed"); ui-check 0 over baseline; pre-release-check section 2 (translations) PASS; check-release-notes on the draft: highlights 251/300, only the expected "no CHANGELOG section" error for a draft. Gradle not run. CI `build.yml` run 50038520161 on a1b9d6b5 (unit tests, debug build): green.
+- Open (for the maintainer, not decided here): D3 reading; place of "Discover" in the menu (in front of "Settings"); `autoUpdate` not wired; "Start genre detection" from the coverage note (own task, Classifier); native-speaker review of the Discover texts; Discover data restored with settings (not history).
+- Confirmed (maintainer, 17 Dec 2026, relayed by the T-275g session): T-275g "Skip for now" = off (also for existing users in the screen), "Customize" = on and opens Settings > Discover, "new user" = `firstInstallTime == lastUpdateTime`. No longer open.
+- Next: device test of Discover (list below), then a pull request of `claude/t-275-discover` into `dev` when the maintainer asks. No further Discover subtask.
+- Next free (all origin branches, 17 Dec 2026): T-321, B-363, TESTING T182, ADR 0012 (T-275x reserved).
+
+### Discover device test list (Fire TV, maintainer; all **not device tested**)
+
+Steps in full in `docs/BEHAVIOUR-REGISTER.md`. Suggested order on one device with the large playlist and a TMDB key:
+
+1. **B-336 update path** (step 1): update over the current install with a changed menu order: "Discover" in front of "Settings", hidden entries stay hidden.
+2. **B-361 intro (existing user)** (steps 1 to 4, 10 to 13): intro on first open, no "Discover pool" line in Diagnostics yet; "Turn on Discover" / "Skip for now" / "Customize" in three profiles.
+3. **B-335 Settings > Discover** (steps 1 to 8): tile in "Account", eight switches stay after leaving and after a restart, per profile, reset and clear with confirm, hint without key, no German text, settings search.
+4. **B-336 menu and screen** (steps 2 to 11): Settings pill, off = hidden or dimmed with "Off", "Turn on", no-key state, Settings > Menu, bar positions, English and Arabic, second profile.
+5. **B-360 picker and results** (steps 1 to 16): three OK presses to five cards, Play (movie plays, series opens detail), Next, Not interested (with and without learning), More like this, My list, last choice kept, time and type filters with "Show any length", MoodPicker off, explanations off, private categories and parental control never shown, English and Arabic, nothing computed when off or without key.
+6. **B-362 backup** (steps 1 to 10): create backup, change values, restore (values back, app restarts), undo, Drive with only "Favorites and lists" (Discover unchanged) and with "Settings, profiles and hidden items" (Discover restored), backup from a version before Discover, Wi-Fi transfer, no pool data in the JSON, profile delete clears Discover.
+7. **B-361 setup step (fresh install)** (steps 5 to 9): uninstall, install fresh, first playlist: intro full screen; "Turn on Discover", "Skip for now", Back, "Customize"; no step without key.
+
+Measurements (Fire TV stick, large playlist in the database mode, bench or release build, median of 3 if possible):
+
+- **M1 pool build time**: first open of Discover after a cold start with no cache file: Diagnostics line "Discover pool: N titles from M titles with metadata (database) in X ms". Note N, M, X. Repeat with the cache file present (second open after a restart): time to the cards should drop (cache read).
+- **M2 heap**: heap shown in Diagnostics before opening Discover, right after the pool line, and after leaving Discover (pool released). Note whether the line "Discover pool: stopped, memory tight" appears (70 % heap guard, no pool, no file).
+- **M3 time from the third OK to the cards**: stopwatch or screen recording from the third OK press to the five cards, with the pool already in memory and right after a cold start (pool not built yet). Large list only.
+- **M4 no cost when off**: Discover off: cold start, use Home, Live TV, Search, play a channel: no "Discover pool" line, start and navigation feel unchanged (plan criterion 8).
+
+## UPDATE 2026-12-17 (6) - T-275g Discover first-run intro and setup step (branch claude/t-275-discover)
+
+- Done in code, **not device tested**: intro ("Not sure what to watch?", three lines, pills "Turn on Discover", "Customize", "Skip for now") in the Discover screen while the profile has no stored choice and a key works (existing users after the update, D3); the same intro full screen as setup step after the first playlist for new users only (fresh install by `firstInstallTime == lastUpdateTime`, started without a playlist, add screen closed with one, no stored choice, key works). Answers write the existing key `on` (Turn on / Customize = on, Skip and Back = off); no new key. "Customize" opens Settings > Discover. Setup screens (`AddPlaylistScreen.kt`, `ContentChoiceScreen.kt`) not changed; the step is a branch in `MainActivity`. 7 new rows in `DictT275.kt` (15 languages). Register B-361 (new), B-360 marker and step 1, B-336 step 2; TESTING T180. Details: `docs/tasks/T-275g-discover-intro-and-setup.md`.
+- To confirm: "Skip for now" = Discover off (also for existing users in the screen), "Customize" = on, the fresh-install rule.
+- Checks: JVM 83/83 (`DiscoverIntroLogicTest` 5/5 and all Discover tests; kotlinc 2.0.21 + JUnit 4.13.2, scratch `Kind`/`Item` stub); behaviour-check 922 markers, 0 missing; english-check only German dictionary keys (CODE 4); protected-check no change; ui-check 0 over baseline; focus-check 0 findings; pre-release translation check PASS (7/7). Compose files not compiled here. CI `build.yml` run 50036148965 on a017d4a7 (unit tests, debug build): green.
+- Open: device test B-361 (fresh install needed for the setup step); native-speaker review of 7 texts. Carried over: D3 reading, place of "Discover" in the menu, `autoUpdate` not wired, "Start genre detection" (own task).
+- Next: T-275h (backup/Drive of `ipvio_discover` via `Backup.NAMES`, D5 = yes; docs FEATURES/ARCHITECTURE/ADR "Discover storage"; release notes preparation without version bump) on this branch.
+- Next free (all origin branches, 17 Dec 2026): T-321, B-362, TESTING T181 (T-275x reserved).
+
+## UPDATE 2026-12-17 (5) - T-275f Discover picker and results (branch claude/t-275-discover)
+
+- Done in code, **not device tested**: the ready state of the Discover screen is the picker (steps 1 — 2 — 3: "Mood" 10, "Time" 6, "Type" 3 pills; last choice preselected; OK moves to the next row, Up back, Back leaves; accent spinner while computing, picker stays usable) and the results (billboard backdrop and info of the focused card, explanation as a Notice, pills "Play" (focused), "More like this", "Not interested", "My list", "Next", up to five poster cards; widen pill with fewer than five; "No suggestions yet", "Nothing found", low TMDB coverage note). Play = existing `start(item, …)` through the `MainActivity` callback (series open their detail page, as Home); More like this = `CreditsRepo.credits(...).similar` + `DbMatch`/`LibMatch` (Home's "Because you watched" unchanged). Switches `picker`, `personal`, `learn`, `explain`, `useHistory` act; `autoUpdate` not wired (open). New key `last` in `ipvio_discover` (written only with learning on). `DiscoverPool.coverage`, `DiscoverPool.items`. `ModeTab`/`Step` of `AddPlaylistScreen.kt` internal. Leaving the Discover tab clears `DiscoverSession` and calls `DiscoverPool.release()`. 26 new rows in `DictT275.kt` (15 languages). Register B-360 (new; B-336 wording, B-099 marker), TESTING T179. Details: `docs/tasks/T-275f-discover-picker-and-results.md`.
+- Checks: JVM 78/78 (`DiscoverScreenLogicTest` 15/15 and all Discover tests; kotlinc 2.0.21 + JUnit 4.13.2, scratch `Kind`/`Item` stub); behaviour-check 918 markers, 0 missing; english-check only German dictionary keys (CODE 12); protected-check no change; ui-check 0 over baseline; focus-check 0 findings; pre-release translation check: no ERROR, 3 WARN ("30–60 min" etc. equal to English in bs/hr/sr/es/fr/it, correct there). Compose files not compiled here. CI `build.yml` run 50007282249 on bf93bf5b (unit tests, debug build): green.
+- Open: device test B-360 (and B-336 steps 2 and 6); `autoUpdate`; "Start genre detection" from the low-coverage note (touches the Classifier, own task); native-speaker review of 26 texts; timing on a large list. Carried over: D3 reading, place of "Discover" in the menu.
+- Next: T-275g (first-run intro + setup step for new users) on this branch.
+- Next free (all origin branches, 17 Dec 2026; `claude/test-discover-sports` uses B-350 to B-359 and T170 to T178, `claude/pensive-feynman-4k6z11` T-320): T-321, B-361, TESTING T180 (T-275x reserved).
+## UPDATE 2026-12-17 (5) - Test branch claude/test-discover-sports (Discover + Sports Hub rebuild, for one device test)
+
+- Maintainer's wish (17 Dec 2026): test Discover and the Sports Hub rebuild together. `claude/test-discover-sports` = `claude/t-275-discover` (35563cb6, T-275a to e) merged with `claude/t-262h-quick-settings` (b65ae1ed, T-262a to h + T-263 compile review). Test branch only: no pull request; `claude/t-275-discover` and the Sports Hub branches are unchanged. Discover f to h are still being made on `claude/t-275-discover` and must be merged in again for the full test.
+- Conflicts resolved: `HomeScreen.kt` (Vesper's Live TV/Sport routes with `snapOpen`, plus the hub's new `onSettings`), `SportHub.kt` and `SportLeague.kt` (hub rebuild taken; T-279 rule kept: four rows that resolved channels while drawing now use `hub.chansShown(g)`: Live rows, Schedule rows, Favorites live and next rows), CHANGELOG, TESTING, register, WORK_STATE (both sides kept).
+- **ID collision found:** the Sports Hub branches used B-273 to B-282 and TESTING T91 to T99, which the Vesper line already uses for other entries. In this test branch the Sports Hub ones are renumbered: B-273..B-282 → B-350..B-359, T91..T99 → T170..T178 (register, TESTING, CHANGELOG, WORK_STATE part and the T-262a..h task files). The same renumbering is needed when the Sports Hub goes into `dev`. Task IDs T-262 and T-263 also exist twice (Vesper: frame-time logging, root recomposition; Sports Hub: T-262a..h, compile review); not renamed here, decision for the maintainer.
+- Checks: behaviour-check 957 markers, 0 missing. No CI run existed for `claude/t-262h-quick-settings`. CI run 50005491305 on the merge failed to compile: both lines had a private `ArchiveMemory` object in the same package (`ArchivePage.kt`, `SportArchive.kt`); the Sports Hub one is renamed `SportArchiveMemory` (f313252b, in memory only; the same fix is needed when both reach `dev`). CI run 50005739107 on f313252b: green, artifact `ipvio-stream-debug`.
+
+## UPDATE 2026-12-17 (4) - T-275e Discover menu entry and screen shell (branch claude/t-275-discover)
+
+- Done in code, **not device tested**: menu area 13 "Discover" (`MenuLogic.COUNT` 14, in front of Settings in the default and in stored orders), `DiscoverScreen.kt` shell (header "Discover" / "Suggestions by mood and time", "Settings" pill → Settings > Discover; "No TMDB key" + "Add a TMDB key" → Settings > API keys; "Discover is off" + "Turn on"; ready state = placeholder for T-275f). Visibility: own gate `DiscoverMenuLogic.entry(effectiveOn, menuOff)` on top of `menu_hidden` (shown / dimmed with "Off" / hidden); `DEFAULT_HIDDEN`, `menu_hidden`, `menu_ver` untouched (a `menu_ver` step would write stored data and contradict D3). `DiscoverGate.changed()` after each switch. 5 new rows in `DictT275.kt` (15 languages). Register B-336 (B-213 marker moved to the extended sidebar line), TESTING T164. Details: `docs/tasks/T-275e-discover-menu-and-screen.md`.
+- To confirm: Discover's place in the menu (in front of Settings for everyone); D3 reading (unchanged).
+- Checks: JVM 75/75 (`DiscoverMenuLogicTest` 9/9, `HomeKeepLogicTest` 3/3, menu tests of `CoreLogicTest`/`Round17Test` extracted 8/8, other Discover tests; kotlinc 2.0.21 + JUnit 4.13.2); behaviour-check 914 markers, 0 missing; english-check only German dictionary keys (CODE 6); protected-check no change; ui-check 0 over baseline; pre-release translation check PASS (5/5). Compose files not compiled here. CI `build.yml` run 50004158283 on b171ec9e (unit tests, debug build): green.
+- Open: device test B-336; native-speaker review of 5 texts; T-275f calls `DiscoverPool.release()` when the screen closes.
+- Next: T-275f (picker and results, actions) on this branch.
+- Next free (all origin branches, 17 Dec 2026): T-320, B-337, TESTING T165 (T-275x reserved).
+
+## UPDATE 2026-12-17 (3) - T-275d Settings > Discover (branch claude/t-275-discover)
+
+- Done in code, **not device tested**: new settings page "Discover" (page 22, tile in the group "Account", the only group with room in the 5 x 4 grid; confirmed by the maintainer on 17 Dec 2026) with "Use Discover", "Show the menu entry when Discover is off", "Mood choice (MoodPicker)", "Personal suggestions", "Learn from my reactions", "Show explanations", "Update automatically", "Use history and progress", and "Reset recommendation profile" / "Clear recommendation history" (danger `ConfirmPill`). Main switch on → off calls `DiscoverPool.off()`. `DiscoverSettingsLogic.reasonText` maps `discover.reason.*` to German dictionary keys. `DictT275.kt` (30 rows, 15 languages) registered in `Lang.kt`. Register B-335, TESTING T163. Details: `docs/tasks/T-275d-discover-settings.md`.
+- D3 in code: no stored choice + working key = on (`existingUser = true`, new users get a stored choice from T-275g). Still to be confirmed.
+- Checks: `DiscoverSettingsLogicTest` 9/9 (all Discover tests 55/55, kotlinc 2.0.21 + JUnit 4.13.2); page type-checked against stubs; behaviour-check 909 markers, 0 missing; english-check only German dictionary keys (CODE 14, KEY 1); protected-check no change; ui-check 0 over baseline; pre-release translation check PASS (30/30). CI `build.yml` run 50002044524 on f1f4ab98 green.
+- Open: device test B-335; native-speaker review; `autoUpdate` not wired (T-275f).
+- Next: T-275e (menu area 13 "Discover", screen shell, no-key and off states) on this branch.
+- Next free (all origin branches, 17 Dec 2026): T-320, B-336, TESTING T164 (T-275x reserved).
+
+## UPDATE 2026-12-17 (2) - T-275c IPVIO Discover candidate pool (branch claude/t-275-discover)
+
+- Branch `claude/t-275-discover` made from `claude/vesper-refactor` d42e2f12 (maintainer, 17 Dec 2026: finish Discover today, do not wait for Vesper in `dev`); `claude/t-275ab-discover-logic` (aa06de52) merged in (no rebase), conflicts in CHANGELOG, TESTING, WORK_STATE resolved by keeping both sides. All Discover subtasks c to h go onto this branch as own commits; no pull request.
+- Done in code, not visible, not called yet: `DiscoverPoolLogic.kt` (pure rules, file format) and `DiscoverPool.kt` (`get`, `off`, `release`, `topUp`). Pool = shown playlist titles with TMDB metadata, read from the playlist database in steps of 400 (`Catalog.byMks`, as Home's Top lists) or from the in-memory list, one per TMDB title, at most 12,000; cache `files/discover/pool_<playlist key>.tsv` (new, database mode only). Nothing at app start, nothing with Discover off. `Profiles.SCOPED` now includes `ipvio_discover`. Details: `docs/tasks/T-275c-discover-pool.md`.
+- Checks: `DiscoverPoolLogicTest` 15/15 (with T-275a/b tests 46/46; kotlinc 2.0.21 + JUnit 4.13.2); `DiscoverPool.kt` type-checked against stubs; behaviour-check 905 markers, 0 missing; english-check, protected-check (only `ipvio_discover` from T-275b), ui-check clean. CI `build.yml` run 49999131567 on d1bc8070 green.
+- Open: build time and heap on the Fire TV not measured (Diagnostics line "Discover pool: ..."); auto update after a playlist update not wired (T-275f if needed); T-275d must call `DiscoverPool.off()`.
+- Next: T-275d (Settings group "Discover" + dictionary rows) on this branch.
+- Next free (all origin branches, 17 Dec 2026): T-320, B-335, TESTING T163 (T-275x reserved).
+
+## UPDATE 2026-12-17 - T-298 endless loading animations (branch claude/vesper-refactor)
+
+- Done in code, **not device tested**: spinner, grey placeholders, turning emblem and progress sweep read their animated value only while drawing (before: the loading screen and every placeholder were composed again on every frame), and start no animation with "Animations: off". Register B-307 (new), B-089 markers updated, TESTING T134. Details: `docs/tasks/T-298-idle-loading-animations.md`.
+- Checks: `IdleMotionLogicTest` 5/5 (kotlinc + JUnit); behaviour-check 905 markers, 0 missing; english-check, protected-check clean; ui-check clean (baseline lowered: HomeScreen, PlayerControls). CI: see the report.
+- Open: device test B-307; whether this changes idle_live is not measured.
+- Next free: T-299, B-308, TESTING T135.
+
 ## UPDATE 2026-12-16 - Device trace comparison recorded (no code change; branch claude/vesper-refactor)
 
 - The maintainer's trace results (old → new) are in `docs/quality/perf-trace-2026-12-16.md`: S2 main thread much faster (`doFrame` > 16.7 ms 178 → 18, average 16.6 → 9.6 ms) but render thread worse (`DrawFrame` > 16.7 ms 61 → 161); S4 and nav still 33–38 ms per `DrawFrame`; S5 unchanged; idle_live 223 `doFrame` calls while idle (old: almost none). No frame timeline in the traces.
@@ -512,6 +614,107 @@ CI `build.yml` green for every commit: T-291d `41f79250` (run 49404384008), T-28
 - In progress / open: T-264 Live group index (worker session running), T-265 held-key helper, T-266 stable lazy keys. Each in its own worker session (Sonnet, medium effort), one commit each, CI build per task.
 - Follow-ups in TECH-DEBT (rows 19 to 23). No PR; the maintainer decides after the device test.
 - Next: finish T-264 to T-266, final CI run on the branch head, report the artifact link `ipvio-stream-debug`.
+## UPDATE 2026-12-14 - T-275a and T-275b IPVIO Discover engine and settings store (branch claude/t-275ab-discover-logic, from dev 4fdd07d)
+
+- Done, not visible, not wired in: `DiscoverLogic.kt` (mood table, filters, weighted score, variety, explanation keys, item ids only), `DiscoverPrefsLogic.kt` and `DiscoverStore.kt` (per-profile `ipvio_discover`, switches, liked / disliked / moods / history of 50, reset and clear). Tests `DiscoverLogicTest`, `DiscoverPrefsLogicTest`. TESTING T106, CHANGELOG, task file `docs/tasks/T-275ab-discover-logic-and-store.md` (the plan file is still only on `claude/upbeat-darwin-bldxit`).
+- Checks: 31/31 JVM tests with kotlinc 2.0.21 and JUnit 4.13.2; `DiscoverStore.kt` type-checked against stubs; behaviour-check 759 markers, 0 missing; protected-check origin/dev: only the new name `ipvio_discover` added; english-check origin/dev clean. Not run: Gradle, device.
+- Open: strict "two per main genre" can give fewer than five results; `ipvio_discover` not yet in `Profiles.SCOPED` (profile delete); D3 reading still to be confirmed. See the task file.
+- Next: T-275c only after `claude/vesper-refactor` is in `dev`. No pull request yet (on request).
+- Next free: T-277 (T-276 is on `claude/serene-lamport-jxs5wk`), B-286, TESTING T107.
+
+## UPDATE 2026-12-16 (10) - T-263 Sports Hub compile review (branch claude/t-262h-quick-settings)
+
+- Task: review of all T-262a to T-262h code for compile and obvious runtime errors before the first Android Studio build. Task file `docs/tasks/T-263-sports-hub-compile-review.md`. Maintainer approved all fixes in the task text; recorded here, no questions asked.
+- Method: line-by-line review of the diff against `1d22c54f` (22 files in `app/src/main`) against the real definitions; pure files and tests compiled with kotlinc 2.0.21 and run (138 tests, all passed); Compose files syntax-checked with kotlinc (no syntax error; unresolved-symbol noise ignored, Compose and Android jars are not reachable here).
+- Fixed (commit 7636c27): `SportBar.kt` local `mod()` calls a composable, now `@Composable`; `SportLeague.kt` `if (c) { t -> } else null` is a syntax error, now parenthesised lambda; `SportHub.kt` `focusProperties down = sportReq` only while the bar is composed, and Live games de-duplicated by key (LazyColumn key crash); `SportChannels.kt` upcoming broadcasts de-duplicated by key.
+- Checks run: kotlinc 2.0.21 + JUnit (138 tests passed), behaviour-check 802 markers 0 missing, ui-check 0 over baseline, protected-check no change. **Not run:** Gradle, Compose compile, device.
+- Still unverified: type inference and smart casts that only the Compose compiler checks, focus behaviour, real data. CHANGELOG not changed (no user-visible change beyond crash prevention).
+- Next free: T-264, B-283, TESTING T100.
+
+## UPDATE 2026-12-16 (9) - T-262h Sports Hub step 8: quick settings panel, END OF THE T-262 CHAIN (branch claude/t-262h-quick-settings, from claude/t-262g-archive)
+
+- Maintainer approvals (as in the earlier steps, no questions asked): all plan decisions as recommended; D5 approved including the new rows of the panel. Decision recorded: the reminder is a **switch** (`remindersOn`, new additive key in `ipvio_sportalerts`, default on, missing = on), not the "15 min before" selection of the draft.
+- Done: `SportQuickLogic.kt` (row order, default, score overlay mapping), `SportReminderLogic.dueIf`, `SportAlerts` (`remindersOn`, `setRemindersOn`, `run` honours it), `SportQuick.kt` (`SportQuickSettings`, dialog on the right edge, rows reuse `ToggleRow` and `SelectRow`), `SportHub.kt` (button opens the panel, "All Sports Hub settings" opens Settings), `SportSettings.kt` (switch also in the alerts tab, `SPORT_AREA_NAMES`), `DictT262h.kt` (5 rows, 16 languages) + `DictT262hTest`, `Lang.kt`. Register B-359 (B-350 text updated), TESTING T178, CHANGELOG, TRANSLATION-QUEUE, task file `docs/tasks/T-262h-quick-settings.md`.
+- Checks run: JVM tests 28/28 (`SportQuickLogicTest`, `SportReminderLogicTest`, `DictT262hTest`) with kotlinc 2.0.21 and JUnit 4.13.2; behaviour-check 802 markers 0 missing; ui-check 0 over baseline; protected-check no change; english-check only German translation keys and the existing area name list; focus-check 0; untranslated-check only the old `Datum`. **Not run:** Gradle, Compose compile of `SportQuick.kt`, any device.
+
+### Summary of the T-262 chain (Sports Hub new layout)
+
+Branches (each starts from the one before; no pull requests, nothing pushed to `main` or `dev`):
+
+| Step | Branch | Content | Register | TESTING | Task file |
+|---|---|---|---|---|---|
+| a | `claude/relaxed-fermi-dslro4` | tab bar, sport bar, quick settings button | B-350 | T170 | T-262a-tab-bar-and-sport-bar.md |
+| b | `claude/t-262b-overview` | Overview | B-351 | T171 | T-262b-overview.md |
+| c | `claude/t-262c-live` | Live | B-352 | T172 | T-262c-live.md |
+| d | `claude/t-262d-schedule` | Schedule | B-353 | T173 | T-262d-schedule.md |
+| e | `claude/t-262e-leagues-teams` | Leagues and Teams | B-354 | T174 | T-262e-leagues-teams.md |
+| f | `claude/t-262f-favorites-channels` | Favorites, Channels, reminder, Hide results | B-355, B-356, B-357 | T175 | T-262f-favorites-channels.md |
+| g | `claude/t-262g-archive` | Archive | B-358 | T177 | T-262g-archive.md |
+| h | `claude/t-262h-quick-settings` | quick settings panel, reminder switch | B-359 | T178 | T-262h-quick-settings.md |
+
+Open device tests: B-350 to B-359 (steps in the register; **none** device tested, none built with Gradle, none compiled for Compose). Most important: focus path tab bar > sport bar > content (B-350), widths of cards and grids on Fire TV Stick and phone (B-351, B-354, B-355), the Archive with a real catch-up playlist and its guide cost (B-358), the reminder alert and "Hide results" (B-356, B-357), the quick settings panel focus on open and close and Back (B-359). Because no step was compiled, expect a first Gradle build to show type errors in `SportBar.kt`, `SportLeague.kt`, `SportChannels.kt`, `SportArchive.kt`, `SportQuick.kt` and the changed parts of `SportHub.kt` and `SportUi.kt`.
+
+Follow-ups and gaps to the draft (details in the task files): D1 corner radius of the draft (6 px, no pills) not applied app-wide (follow-up decision); day chips one-line instead of two-line (d, g); channel count in green and heading "Today – Saturday, 19 April" (d); the draft's key hints line only partly built (c, d, g); OK on a Schedule row keeps `hub.select` instead of opening the Match Center (d); Stalker has no archive (g, documented); "Hide results" pill instead of toggle and no capitals in the badge (g); reminder is a switch with a fixed ten minutes, no "NEW" badges, no description lines under the select rows, panel is 380 dp with a lighter dim (h); score overlay row in the panel turns the overlay on when a corner is chosen (h); first-row focus through a wrapper `FocusRequester` and focus after closing the panel unverified (h).
+
+- Next free: T-263, B-283, TESTING T100.
+
+## UPDATE 2026-12-16 (8) - T-262g Sports Hub step 7: Archive (branch claude/t-262g-archive, from claude/t-262f-favorites-channels)
+
+- Maintainer approvals (given in the task text, apply to T-262g and T-262h, do not ask again): all open decisions of the T-262 plan as recommended. D1 hub uses the draft's look through the shared components, no app-wide radius change (follow-up). D2 session only. D3 as recommended. D4 flat Live list. D5 approved: per-game reminder, "Hide results", the Archive tab, new rows in the quick settings panel; the minimal catch-up start in the player for the Archive is approved (keep existing Live TV archive behaviour). Section 6 approvals of CLAUDE.md for these items given. Never break stored data, no pull requests, no pushes to main or dev.
+- Analysis (task file `docs/tasks/T-262g-archive.md`): Xtream (`tv_archive`) **yes**; M3U with catch-up attributes **yes** where the playlist has a guide with past shows; M3U without catch-up **nothing to show**; Stalker **no** (no archive data or address code in the app, nothing is listed, documented). Catch-up start today: `Catchup.urlFor`, `AppNav.archiveShow`, `PlayerScreen.playArchive` (used by `ArchivePage.kt`).
+- Done: Archive tab (stored index 7, shown after Schedule): `SportArchiveLogic.kt` (pure), `SportArchive.kt` (day chips, sport bar, "Hide results" pill, rows with outline badge "Archive", OK plays from the start through the existing `AppNav.archiveShow` hand-over, so **PlayerScreen.kt is not changed**), `ARCHIVE_READY = true`, `BAR_TABS` 0..7, name "Archiv" at index 7 in `SportSettings.kt`, `DictT262g.kt` (4 rows, 16 languages) + `DictT262gTest`, `Lang.kt`. Register B-358 (B-350 marker updated), TESTING T177, CHANGELOG, TRANSLATION-QUEUE.
+- Checks run: JVM tests 111/111 (`SportArchiveLogicTest` 19 new, `SportHubLogicTest`, `SportFilterLogicTest`, `SportReminderLogicTest`) and `DictT262gTest` + `DictT262fTest` 13/13 with kotlinc 2.0.21 from `/opt/gradle-8.14.3/lib`; behaviour-check 797 markers 0 missing; ui-check 0 over baseline; protected-check no change; english-check only German translation keys; focus-check 0; untranslated-check only the old `Datum`. **Not run:** Gradle, Compose compile of `SportArchive.kt` (type errors and smart casts possible), device.
+- Visible change: new tab "Archive" appears for every install (can be hidden in Settings > Sports Hub). Open risks: guide reading cost on a big playlist (up to 120 channels per day, four at a time) unmeasured; matching needs team names in the guide.
+- Next: T-262h (quick settings panel with rows "Reminder for games you marked", "Hide results" plus alert, delay, score overlay position, start tab). Next free: T-263, B-359, TESTING T178.
+
+## UPDATE 2026-12-16 (7) - T-262f Sports Hub step 6: Favorites and Channels (branch claude/t-262f-favorites-channels, from claude/t-262e-leagues-teams)
+
+- Maintainer approvals (given in the task text, apply to T-262f to T-262h, do not ask again): all open decisions of the T-262 plan as recommended. D1 hub uses the draft's look through the shared components, no app-wide radius change (follow-up). D2 session only. D3 as recommended. D4 flat Live list. D5 approved: per-game reminder ("Remind me" and bell marker, additive new storage key only), "Hide results" switch, the Archive tab, new rows in the quick settings panel; the minimal catch-up start in the player for the Archive is approved (keep existing Live TV archive behaviour). CLAUDE.md section 6 approvals for these items are given. Still: never break stored data, no pull requests, no pushes to main or dev.
+- Done (commit 1): Favorites with large team cards (position, form, live or next), "Add" card, sub-tabs kept, "Next games of your teams and leagues" rows; Channels with "Sports channels now" tiles and "Upcoming broadcasts" rows built from `SportWatch.slots`; "All sports channels" opens the unchanged `SportTab` (B-040 matching, assign by hand kept). Tabs 5 and 6 in `BAR_TABS`. Files: `SportFilterLogic.kt`, `SportLeague.kt`, `SportChannels.kt` (new), `SportHub.kt`, `DictT262f.kt` (new, 16 languages), `Lang.kt`; tests `SportFilterLogicTest` 62/62, `DictT262fTest` 6/6 (kotlinc 2.0.21 + JUnit from `/opt/gradle-8.14.3/lib`); register B-355 (B-350 and B-249 markers updated), TESTING T175, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-262f-favorites-channels.md`.
+- Checks run: behaviour-check 783 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check only translation keys; focus-check 0 findings; untranslated-check only the old `Datum` finding. **Not run:** Gradle, Compose compile (type errors possible), device.
+- D5 commit (second commit): reminder (B-356) and "Hide results" (B-357) on the screens built so far, see `docs/tasks/T-262f-favorites-channels.md` section D5. JVM tests 79/79 (`SportFilterLogicTest`, `SportReminderLogicTest`), `DictT262fTest` 6/6; behaviour-check 791 markers 0 missing, ui-check 0 over baseline, protected-check clean, focus-check 0. Not run: Gradle, Compose compile, device.
+- Next: T-262g (Archive), T-262h (quick settings, add the rows "Reminder for games you marked" and "Hide results"). Next free: T-263, B-358, TESTING T177.
+
+## UPDATE 2026-12-16 (6) - T-262e Sports Hub step 5: Leagues and Teams (branch claude/t-262e-leagues-teams, from claude/t-262d-schedule)
+
+- Done: Leagues (tab 3): grid of top leagues of the chosen sport (4 per row, star on favourites), other competitions as chips, standings of the chosen league on the right with a league dropdown; OK on tile or chip opens the League Center, OK on a table row the Team Center. Teams (tab 4): search field, league dropdown, crest grid 6 per row, favourites first, "My teams" row kept above while nothing is searched. Both added to `SportFilterLogic.BAR_TABS` (indices 3 and 4 checked against `HUB_TABS`). D5 not built. Files: `SportFilterLogic.kt`, `SportLeague.kt`, `SportHub.kt`, `DictT262.kt` (1 row "Other competitions", TRANSLATION-QUEUE entry); test `SportFilterLogicTest` (15 new); register B-354 (B-350 marker updated), TESTING T174, CHANGELOG, `docs/tasks/T-262e-leagues-teams.md`.
+- Checks run: JVM tests `SportFilterLogicTest` 42/42 (including the 8 T-262d tests that were unrun) and `SportHubLogicTest` 13/13, with the kotlinc 2.0.21 jar from `/opt/gradle-8.14.3/lib` (`K2JVMCompiler` via `java -cp`, no download). behaviour-check 777 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check only translation keys. **Not run:** Gradle, Compose compile (`SportLeague.kt` and `SportHub.kt` are unverified for type errors), device.
+- Visible changes: Leagues no longer lists every league as a tile per sport (top leagues tiles, rest chips); Teams league pills became a dropdown, 6 per row (was 7); bar numbers on both tabs are leagues per sport.
+- Next: T-262f Favorites and Channels (keep the sub-tabs reachable). Next free: T-263, B-355, TESTING T175.
+
+## UPDATE 2026-12-16 (5) - T-262d Sports Hub step 4: Schedule (branch claude/t-262d-schedule, from claude/t-262c-live)
+
+- Done: Schedule has day chips (Yesterday, Today, Tomorrow, 4 more days; the chosen day gets its own chip) and a calendar button for -7..14 via `DateSelector` (new `chips` parameter, row scrolls sideways), heading with the full date and game count, flat list by kick-off time with `ScheduleRow` (time, league logo and name, crests, score, channel count or "No channel"). `HubMemory.day` kept; sport bar kept; B-017 marker untouched. No bell marker, no "Remind me" (D5 not approved). No new text, so no TRANSLATION-QUEUE entry. Files: `SportFilterLogic.kt`, `SportUi.kt`, `SportHub.kt`, `Epg.kt` (`fullDayLabel`); test `SportFilterLogicTest` (8 new); register B-353, TESTING T173, CHANGELOG, `docs/tasks/T-262d-schedule.md`. Unused `groupedGames` removed.
+- Checks run: behaviour-check 773 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check only translation keys (as in earlier steps). **Not run: the JVM tests** (the auto mode classifier denied running the downloaded kotlinc 2.0.21 in this session; the 8 new tests are written but unrun, the 33 earlier tests were not re-run), Gradle, Compose compile, device. Please run `SportFilterLogicTest` and `SportHubLogicTest` (CI or Android Studio).
+- Visible change: the Schedule list is no longer grouped by competition (D4).
+- Follow-up T-262d (checked against `docs/design/sports-hub/schedule.png` after the step was done): gaps to the draft, none blocking: day chips are two-line in the draft (weekday name above, "Sat 19 Apr" below) and ours are one line; the channel count reads "2 channels" in green in the draft (ours: play mark and number); the heading reads "Today – Saturday, 19 April" (ours: "Today · Saturday 19.10.2026 · N"); the draft shows the hint line "OK: Match Center | Menu: Remind me | Left / Right in the day row: change day" (we only could add the OK part; Remind me is D5). Draft OK opens the Match Center; ours keeps `hub.select` (plays a live channel, else Match Center). Not changed, needs a decision.
+- Next: T-262e Leagues and Teams. Add each wired tab to `SportFilterLogic.BAR_TABS`. Next free: T-263, B-354, TESTING T174.
+
+## UPDATE 2026-12-16 (4) - T-262c Sports Hub step 3: Live (branch claude/t-262c-live, from claude/t-262b-overview)
+
+- Done: Live is a flat list (D4), league logo and name in each row, same order as before (favourites, popularity, competition, start), competition dropdown kept with "Live now · N", sport bar from step 1 kept. D5 not built; the key hints line is left out (no long-OK or Menu action exists). Files: `SportFilterLogic.kt` (`liveOrder`, `competitions`), `SportUi.kt` (`LiveRow`), `SportHub.kt`, `DictT262.kt` ("No channel"); test `SportFilterLogicTest`; register B-352, TESTING T172, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-262c-live.md`.
+- Checks: JVM tests 33/33 (kotlinc 2.0.21); behaviour-check 770 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check no new findings (KEY entries are translation keys). Not run: Gradle, Compose compile, device (focus path, widths unverified).
+- Next: T-262d Schedule (day chips via `DateSelector`, keep `HubMemory.day`, no bell or Remind me). Next free: T-263, B-353, TESTING T173.
+
+## UPDATE 2026-12-16 (3) - T-262b Sports Hub step 2: Overview (branch from claude/relaxed-fermi-dslro4)
+
+- Done: Overview with sport bar (tab 0 in `SportFilterLogic.BAR_TABS`), featured game plus "Today for you", compact live and result cards (4 per row), "Your leagues" (favourites, else popular), "Coming up" as 3 rows, news row kept, "Sports" row removed (D3). Decisions D1 to D4 as recommended; D5 not built. Files: `SportFilterLogic.kt`, `SportUi.kt` (`MatchCard` parameter `compact`), `SportHub.kt`, `DictT262.kt` (new) and `Lang.kt`; test `SportFilterLogicTest` (30/30 with `SportHubLogicTest`); register B-351 (B-350 marker updated), TESTING T171, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-262b-overview.md`.
+- Checks: JVM tests 30/30 (kotlinc 2.0.21); behaviour-check 767 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check no new findings. Not run: Gradle, Compose compile, device (focus path and widths unverified).
+- Next: T-262c Live. Add each wired tab to `SportFilterLogic.BAR_TABS`. Next free: T-263, B-352, TESTING T172.
+
+## UPDATE 2026-12-16 (2) - T-262a Sports Hub step 1: tab bar and sport bar (branch claude/relaxed-fermi-dslro4)
+
+- Done: sport bar with "Favorites only" on Live and Schedule (session only, D2), tab order with the reserved Archive index 7 (hidden until step 7), quick settings button opening Settings > Sports Hub. Files: `SportHubLogic.kt`, `SportFilterLogic.kt` (new), `SportBar.kt` (new), `SportHub.kt`, `HomeScreen.kt`; tests `SportHubLogicTest`, `SportFilterLogicTest`; register B-350, TESTING T170, CHANGELOG, `docs/tasks/T-262a-tab-bar-and-sport-bar.md`.
+- Checks: JVM tests 23/23 (kotlinc 2.0.21); behaviour-check 763 markers 0 missing; protected-check clean; ui-check 0 over baseline. Not run: Gradle, Compose compile, device (focus path Tab bar > sport bar > content is unverified).
+- Next: T-262b (Overview, new session). Add each wired tab to `SportFilterLogic.BAR_TABS`. In step 7 set `ARCHIVE_READY` and add the Archive name in `SportSettings.kt`. Decisions D3 to D5 still open for steps 2, 4, 7, 8. Next free: T-263, B-351, TESTING T171.
+
+## UPDATE 2026-12-16 - T-262 Sports Hub new layout, plan only (branch claude/festive-feynman-kw9sms)
+
+- Maintainer approved the layout of a clickable draft (design canvas "Sports Hub layout draft" on claude.ai, owned by the maintainer). Colours, fonts and focus stay as in `docs/DESIGN.md`; only the layout changes.
+- Plan for a contributor: `docs/tasks/T-262-sports-hub-layout-PLAN.md` (8 steps, one pull request each; decisions D1 to D5 open: corner radius app-wide, session-only sport filter, Overview sections, flat Live list, new features Archive / reminder / hide results).
+- Key risk recorded: stored tab indices in `ipvio_sportset`; the new Archive tab must get index 7 with a separate display order.
+- Checks: english-check clean. No code changed; no Gradle, no device.
+- Next free: T-263 (subtasks of T-262 are named T-262a to T-262h).
 
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
