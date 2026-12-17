@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-// T-321a / T-321c / T-321d / T-321e / T-321f / T-321g / T-321h: texts of the rebuilt Sports Hub Live, Schedule and Overview (headings, key hints, "+N channels", archive link). Format as in DictT262f: main block
+// T-321a / T-321c / T-321d / T-321e / T-321f / T-321g / T-321h / T-321i: texts of the rebuilt Sports Hub Live, Schedule and Overview (headings, key hints, "+N channels", archive link). Format as in DictT262f: main block
 // de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it, the other languages in their own blocks (German key ¦ text). Written by the assistant;
 // not yet checked by native speakers. The German text is the translation key (CLAUDE.md section 5). "Match Center" uses the existing translations of that term (bs, hr and sr keep the English name, as in DictJ).
 
@@ -32,6 +32,10 @@ Rechts: mehr¦Right: more¦Sağ: daha fazla¦Desno: više¦Desno: više¦Дес�
 Hinweis später, passend zum Stream¦Alert later, in step with the stream¦Uyarı daha geç, yayınla uyumlu¦Obavijest kasnije, usklađeno sa streamom¦Obavijest kasnije, usklađeno sa streamom¦Обавештење касније, усклађено са стримом¦Aviso más tarde, al ritmo del stream¦Alerte plus tard, en phase avec le flux¦Avviso più tardi, in linea con lo stream
 Position auf dem Bildschirm¦Position on screen¦Ekrandaki konum¦Položaj na ekranu¦Položaj na zaslonu¦Положај на екрану¦Posición en pantalla¦Position à l’écran¦Posizione sullo schermo
 Bereich beim Öffnen¦Tab on opening¦Açılışta sekme¦Kartica pri otvaranju¦Kartica pri otvaranju¦Картица при отварању¦Pestaña al abrir¦Onglet à l’ouverture¦Scheda all’apertura
+Bilanz¦Record¦Karne¦Bilans¦Bilanca¦Биланс¦Balance¦Bilan¦Bilancio
+Letzte 5 Spiele¦Last 5 games¦Son 5 maç¦Posljednjih 5 utakmica¦Posljednjih 5 utakmica¦Последњих 5 утакмица¦Últimos 5 partidos¦5 derniers matchs¦Ultime 5 partite
+neuestes rechts¦newest on the right¦en yeni sağda¦najnovija desno¦najnovija desno¦најновија десно¦el más reciente a la derecha¦le plus récent à droite¦il più recente a destra
+Neueste Ergebnisse¦Latest results¦Son sonuçlar¦Najnoviji rezultati¦Najnoviji rezultati¦Најновији резултати¦Últimos resultados¦Derniers résultats¦Ultimi risultati
 """
 
 val DictT321Nl = """
@@ -50,6 +54,10 @@ Rechts: mehr¦Rechts: meer
 Hinweis später, passend zum Stream¦Melding later, in de pas met de stream
 Position auf dem Bildschirm¦Positie op het scherm
 Bereich beim Öffnen¦Tabblad bij openen
+Bilanz¦Balans
+Letzte 5 Spiele¦Laatste 5 wedstrijden
+neuestes rechts¦nieuwste rechts
+Neueste Ergebnisse¦Laatste uitslagen
 """
 
 val DictT321Ar = """
@@ -68,6 +76,10 @@ Rechts: mehr¦يمين: المزيد
 Hinweis später, passend zum Stream¦تنبيه لاحقاً، بما يتوافق مع البث
 Position auf dem Bildschirm¦الموضع على الشاشة
 Bereich beim Öffnen¦التبويب عند الفتح
+Bilanz¦السجل
+Letzte 5 Spiele¦آخر 5 مباريات
+neuestes rechts¦الأحدث على اليمين
+Neueste Ergebnisse¦أحدث النتائج
 """
 
 val DictT321Pl = """
@@ -86,6 +98,10 @@ Rechts: mehr¦W prawo: więcej
 Hinweis später, passend zum Stream¦Powiadomienie później, zgodnie ze streamem
 Position auf dem Bildschirm¦Pozycja na ekranie
 Bereich beim Öffnen¦Karta przy otwarciu
+Bilanz¦Bilans
+Letzte 5 Spiele¦Ostatnie 5 meczów
+neuestes rechts¦najnowszy po prawej
+Neueste Ergebnisse¦Najnowsze wyniki
 """
 
 val DictT321Zh = """
@@ -104,6 +120,10 @@ Rechts: mehr¦向右：更多
 Hinweis später, passend zum Stream¦稍后提示，与直播同步
 Position auf dem Bildschirm¦屏幕上的位置
 Bereich beim Öffnen¦打开时的标签页
+Bilanz¦战绩
+Letzte 5 Spiele¦最近5场比赛
+neuestes rechts¦最新的在右侧
+Neueste Ergebnisse¦最新结果
 """
 
 val DictT321Pt = """
@@ -122,6 +142,10 @@ Rechts: mehr¦Direita: mais
 Hinweis später, passend zum Stream¦Aviso mais tarde, em sintonia com a transmissão
 Position auf dem Bildschirm¦Posição no ecrã
 Bereich beim Öffnen¦Separador ao abrir
+Bilanz¦Balanço
+Letzte 5 Spiele¦Últimos 5 jogos
+neuestes rechts¦o mais recente à direita
+Neueste Ergebnisse¦Últimos resultados
 """
 
 val DictT321He = """
@@ -140,6 +164,10 @@ Rechts: mehr¦ימינה: עוד
 Hinweis später, passend zum Stream¦התראה מאוחר יותר, בהתאם לשידור
 Position auf dem Bildschirm¦מיקום על המסך
 Bereich beim Öffnen¦לשונית בפתיחה
+Bilanz¦מאזן
+Letzte 5 Spiele¦5 משחקים אחרונים
+neuestes rechts¦החדש ביותר מימין
+Neueste Ergebnisse¦תוצאות אחרונות
 """
 
 val DictT321Uk = """
@@ -158,4 +186,8 @@ Rechts: mehr¦Праворуч: більше
 Hinweis später, passend zum Stream¦Підказка пізніше, відповідно до трансляції
 Position auf dem Bildschirm¦Розташування на екрані
 Bereich beim Öffnen¦Вкладка під час відкриття
+Bilanz¦Баланс
+Letzte 5 Spiele¦Останні 5 ігор
+neuestes rechts¦найновіша праворуч
+Neueste Ergebnisse¦Останні результати
 """

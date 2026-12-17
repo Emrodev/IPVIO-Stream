@@ -63,9 +63,9 @@ class DictT321Test {
         assertEquals("Menu: Herinneren", I18nCore.translate("Menü: Erinnern", nl))
     }
 
-    @Test fun fifteenRowsInEveryBlock() {
-        assertEquals(15, rows(DictT321).size)
-        columns.forEach { assertEquals(15, rows(it).size) }
+    @Test fun nineteenRowsInEveryBlock() {
+        assertEquals(19, rows(DictT321).size)
+        columns.forEach { assertEquals(19, rows(it).size) }
     }
 
     @Test fun archiveHintPartsInEnglishAndDutch() {
@@ -119,5 +119,17 @@ class DictT321Test {
         assertEquals("Position on screen", I18nCore.translate("Position auf dem Bildschirm", en))
         assertEquals("Tab on opening", I18nCore.translate("Bereich beim Öffnen", en))
         assertEquals("Tabblad bij openen", I18nCore.translate("Bereich beim Öffnen", nl))
+    }
+
+    @Test fun teamCenterTextsInEnglishAndDutch() {
+        I18nCore.load(DictT321)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT321Nl)
+        val en = I18nCore.CODES.indexOf("en")
+        val nl = I18nCore.CODES.indexOf("nl")
+        assertEquals("Record", I18nCore.translate("Bilanz", en))
+        assertEquals("Last 5 games", I18nCore.translate("Letzte 5 Spiele", en))
+        assertEquals("newest on the right", I18nCore.translate("neuestes rechts", en))
+        assertEquals("Latest results", I18nCore.translate("Neueste Ergebnisse", en))
+        assertEquals("Laatste uitslagen", I18nCore.translate("Neueste Ergebnisse", nl))
     }
 }

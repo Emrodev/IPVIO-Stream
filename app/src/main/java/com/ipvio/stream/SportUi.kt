@@ -144,7 +144,9 @@ internal fun HubFocusRestore(nav: HubNav) {
 @Composable
 internal fun HubPageFrame(
     title: String, sub: String, onBack: () -> Unit, first: FocusRequester,
-    rawTitle: Boolean = true, content: @Composable ColumnScope.() -> Unit
+    rawTitle: Boolean = true,
+    /** T-321i: false = only the back button on the top row (the Team Center draws its own header below). */
+    heading: Boolean = true, content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val backReq = remember { FocusRequester() }
@@ -158,7 +160,7 @@ internal fun HubPageFrame(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
                 FilterPill("Zurück", false, Modifier.focusRequester(backReq), aicon = AIcon.Left) { onBack() }
-                Column(Modifier.weight(1f)) {
+                if (heading) Column(Modifier.weight(1f)) {
                     Text(title, color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = rawTitle)
                     if (sub.isNotBlank()) Text(raw = true, text = sub, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

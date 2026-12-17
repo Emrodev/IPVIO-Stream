@@ -851,21 +851,22 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
     val cur = if (tab in tabs) tab else "Übersicht"
     val first = remember { FocusRequester() }
     val logo = t.logo ?: myGroup?.rows?.firstOrNull { it.team.id == t.id }?.team?.logo
-    HubPageFrame(t.name, l.name, { hub.nav.pop() }, first) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(20))) {
-            TeamLogo(logo, t.abbr, dpx(84))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
-                Text(raw = true, text = listOf(det?.standing.orEmpty(), det?.record.orEmpty(), det?.venue.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
-                    color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                HubTabs(tabs, cur, first) { tab = it }
+    HubPageFrame(t.name, l.name, { hub.nav.pop() }, first, heading = false) {
+        // T-321i (draft team-center): crest, name with the line "competition | rank | venue", Follow button, then the underline tab bar
+        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(21.dp)) {
+            LiveCrest(logo, t.abbr, 87.dp, false)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(raw = true, text = t.name, color = Tok.TextHi, fontSize = spx(31.5f), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TeamHeaderLine(SportFilterLogic.teamHeaderParts(l.name, det?.standing.orEmpty(), det?.venue.orEmpty()))
             }
-            FavoriteButton(SportHubFavs.isTeam(t)) { SportHubFavs.toggleTeam(ctx, l, SportData.Team(t.name, t.short, t.abbr, logo, null, false, null, t.color, t.id)) }
+            TeamFollowButton(SportHubFavs.isTeam(t)) { SportHubFavs.toggleTeam(ctx, l, SportData.Team(t.name, t.short, t.abbr, logo, null, false, null, t.color, t.id)) }
         }
+        TeamTabs(tabs, cur, first) { tab = it }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = dpx(30)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
             when (cur) {
                 "Tabelle" -> myGroup?.let { standingsItems(it, t.id) { x -> if (x.id != t.id) hub.nav.open(HubPage.Team(l, x)) } }
                 "Spielplan" -> items(det?.next.orEmpty(), key = { "n" + it.key }) { g -> UpcomingRow(g, hub) }
-                "Ergebnisse" -> items(det?.last.orEmpty(), key = { "r" + it.key }) { g -> ResultRow(g.start, g.home.short, g.home.logo, g.away.short, g.away.logo, scoreLine(g).takeIf { it != "vs" }.orEmpty()) { hub.open(g) } }
+                "Ergebnisse" -> items(det?.last.orEmpty(), key = { "r" + it.key }) { g -> TeamResultRow(g, t.id) { hub.open(g) } }
                 "Kader" -> {
                     if (det != null && det.coach.isNotBlank()) item(key = "coach") {
                         FRow { Text("Trainer", color = Muted, fontSize = spx(15), modifier = Modifier.width(dpx(110))); Text(raw = true, text = det.coach, color = Tok.TextHi, fontSize = spx(16)) }
@@ -894,48 +895,22 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
                         else HubLoading("Lade Details …")
                     } else {
                         item(key = "panels") {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
-                                HubPanel(Modifier.weight(0.8f)) {
-                                    Text("Aktuelle Position", color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold)
-                                    val rank = det.rank.ifBlank { myGroup?.rows?.firstOrNull { it.team.id == t.id }?.rank.orEmpty() }
-                                    if (rank.isNotBlank()) Text(raw = true, text = "$rank.", color = Tok.TextHi, fontSize = spx(48), fontWeight = FontWeight.ExtraBold)
-                                    if (det.points.isNotBlank()) Text(raw = true, text = det.points + " " + Lang.tr("Pkt"), color = Accent2, fontSize = spx(20), fontWeight = FontWeight.Bold)
-                                    Text(raw = true, text = det.wld.ifBlank { det.record }, color = Muted, fontSize = spx(15))
-                                }
-                                HubPanel(Modifier.weight(1.4f)) {
-                                    Text("Letzte Spiele", color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold)
-                                    det.last.take(3).forEach { g ->
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-                                            TeamName(g.home, 2, Modifier.weight(1f), end = true, logoSize = 22)
-                                            Text(raw = true, text = scoreLine(g), color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(dpx(80)))
-                                            TeamName(g.away, 2, Modifier.weight(1f), logoSize = 22)
-                                        }
-                                    }
-                                    if (det.last.isEmpty()) Text("Keine Ergebnisse", color = Muted, fontSize = spx(15))
-                                }
-                                HubPanel(Modifier.weight(1f)) {
-                                    Text("Nächstes Spiel", color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold)
-                                    val n = det.next.firstOrNull()
-                                    if (n == null) Text("Kein Spiel geplant", color = Muted, fontSize = spx(15))
-                                    else {
-                                        Text(raw = true, text = dayLabel(n.start), color = Muted, fontSize = spx(15))
-                                        val opp = if (n.home.id == t.id) n.away else n.home
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-                                            TeamLogo(opp.logo, opp.abbr, dpx(34))
-                                            Text(raw = true, text = (if (n.home.id == t.id) "vs " else "@ ") + opp.short, color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                        Text(raw = true, text = hhmm(n.start), color = Accent2, fontSize = spx(22), fontWeight = FontWeight.ExtraBold)
-                                    }
-                                }
-                            }
+                            val rank = det.rank.ifBlank { myGroup?.rows?.firstOrNull { it.team.id == t.id }?.rank.orEmpty() }
+                            val nums = SportFilterLogic.recordNumbers(det.wld)
+                            val form = SportFilterLogic.formStrip(det.last.map { g -> SportFilterLogic.teamResult(t.id, g.home.id, g.away.id, g.home.score, g.away.score) })
+                            TeamFacts(
+                                rank, det.points, nums,
+                                SportFilterLogic.recordLabel(Lang.tr("Bilanz"), listOf(Lang.tr("S"), Lang.tr("U"), Lang.tr("N")).let { if (nums.size == 2) listOf(it[0], it[2]) else it }, nums.size),
+                                form, det.next.firstOrNull(), t.id
+                            ) { det.next.firstOrNull()?.let { hub.open(it) } }
+                        }
+                        if (det.last.isNotEmpty()) {
+                            item(key = "lt") { HubSectionTitle("Neueste Ergebnisse", action = "Alle zeigen") { tab = "Ergebnisse" } }
+                            items(det.last.take(5), key = { "ol" + it.key }) { g -> TeamResultRow(g, t.id) { hub.open(g) } }
                         }
                         if (det.next.isNotEmpty()) {
                             item(key = "nt") { HubSectionTitle("Nächste Spiele", action = "Alle zeigen") { tab = "Spielplan" } }
                             items(det.next.take(3), key = { "on" + it.key }) { g -> UpcomingRow(g, hub) }
-                        }
-                        if (det.last.isNotEmpty()) {
-                            item(key = "lt") { HubSectionTitle("Letzte Spiele", action = "Alle zeigen") { tab = "Ergebnisse" } }
-                            items(det.last.take(5), key = { "ol" + it.key }) { g -> ResultRow(g.start, g.home.short, g.home.logo, g.away.short, g.away.logo, scoreLine(g).takeIf { it != "vs" }.orEmpty()) { hub.open(g) } }
                         }
                     }
                 }

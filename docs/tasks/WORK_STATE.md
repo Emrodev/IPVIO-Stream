@@ -1,3 +1,11 @@
+## UPDATE 2026-12-17 (54) - T-321i Team Center (branch claude/t-321i-team-center-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321i-team-center.md` (13-row difference list against the draft, critique, decisions, risks). No real-app screenshot exists for this page. Register B-374, TESTING T193, CHANGELOG line.
+- Changed: new `SportTeam.kt` (header line, Follow button, underline tabs, facts boxes, form badges, result row), `SportLeague.kt` (`TeamCenterPage` header and Overview), `SportUi.kt` (`HubPageFrame` parameter `heading`), `SportFilterLogic.kt` (+5 functions), `DictT321.kt` (+4 texts, 16 languages), tests `SportFilterLogicTest` +16, `DictT321Test` (19 rows, +1).
+- Checks that ran: JVM `SportFilterLogicTest` + `DictT321Test` 149/149 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 1133 markers 0 missing; ui-check 0 over baseline; protected-check no change; english-check TEXT/COMMENT/MSG 0; focus-check 0; untranslated-check 0. Not run: Gradle, lint, device. `/impeccable` was available as a skill: context loaded, critique written in the task file, no change after it.
+- Open for the maintainer: button text stays "Favorite" (draft "Follow"); five result rows (draft two); "Next games" kept below the results; form strip still shows W / D / L while "Hide results" is on (decide); four new texts not checked by native speakers.
+- Next: T-321j final pass (branch claude/t-321j-final-r2, started from this branch). The chain ends after T-321j.
+
 ## UPDATE 2026-12-17 (53) - T-321h Quick settings panel (branch claude/t-321h-quick-settings-r2)
 
 - Done in code, **not built, not device tested**. Task file `docs/tasks/T-321h-quick-settings.md` (15-row difference list against the draft and the real screenshot, decisions, risks). Register B-373 (B-359 marked as superseded in layout), TESTING T192, CHANGELOG line.

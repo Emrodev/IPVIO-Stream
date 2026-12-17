@@ -262,4 +262,31 @@ class SportFilterLogicTest {
     @Test fun favSubNamesTheShownAndTheTotal() = assertEquals("3 of 5 · Right: more", SportFilterLogic.favSub(3, 5, "{0} of {1}", "Right: more"))
     @Test fun favCardWidthSharesTheRowBetweenThreeCards() = assertEquals(229f, SportFilterLogic.favCardWidth(804f, 90f, 9f), 0.01f)
     @Test fun favCardWidthHasAFloor() = assertEquals(120f, SportFilterLogic.favCardWidth(200f, 90f, 9f), 0.01f)
+
+    // T-321i: Team Center
+    @Test fun teamResultWinAsHomeTeam() = assertEquals('W', SportFilterLogic.teamResult("9", "9", "7", "2", "1"))
+    @Test fun teamResultWinAsAwayTeam() = assertEquals('W', SportFilterLogic.teamResult("9", "7", "9", "0", "3"))
+    @Test fun teamResultLoss() = assertEquals('L', SportFilterLogic.teamResult("9", "9", "7", "0", "1"))
+    @Test fun teamResultDraw() = assertEquals('D', SportFilterLogic.teamResult("9", "7", "9", "2", "2"))
+    @Test fun teamResultUnknownForCricketScoreOrMissingScore() {
+        assertNull(SportFilterLogic.teamResult("9", "9", "7", "180/5", "170"))
+        assertNull(SportFilterLogic.teamResult("9", "9", "7", null, "1"))
+    }
+    @Test fun teamResultUnknownWhenTheTeamIsNotInTheGame() = assertNull(SportFilterLogic.teamResult("5", "9", "7", "1", "0"))
+    @Test fun formStripPutsTheNewestOnTheRight() = assertEquals(listOf('D', 'L', 'W'), SportFilterLogic.formStrip(listOf('W', 'L', 'D')))
+    @Test fun formStripKeepsTheNewestFiveAndDropsUnknown() =
+        assertEquals(listOf('W', 'D', 'L', 'W', 'W'), SportFilterLogic.formStrip(listOf('W', null, 'W', 'L', 'D', 'W', 'L', 'L')))
+    @Test fun formStripOfNothingIsEmpty() = assertEquals(emptyList<Char>(), SportFilterLogic.formStrip(emptyList()))
+    @Test fun recordNumbersOfThreeParts() = assertEquals(listOf(15, 6, 9), SportFilterLogic.recordNumbers("15 W · 6 D · 9 L"))
+    @Test fun recordNumbersOfTwoParts() = assertEquals(listOf(41, 41), SportFilterLogic.recordNumbers("41 W · 41 L"))
+    @Test fun recordNumbersOfNothingIsEmpty() = assertEquals(emptyList<Int>(), SportFilterLogic.recordNumbers(""))
+    @Test fun headerPartsCutTheLeagueOffTheRank() =
+        assertEquals(listOf("Bundesliga", "4th", "Signal Iduna Park"), SportFilterLogic.teamHeaderParts("Bundesliga", "4th in Bundesliga", "Signal Iduna Park"))
+    @Test fun headerPartsDropBlanks() = assertEquals(listOf("NBA"), SportFilterLogic.teamHeaderParts("NBA", "", " "))
+    @Test fun headerPartsKeepARankWithoutLeague() = assertEquals(listOf("NBA", "1st"), SportFilterLogic.teamHeaderParts("NBA", "1st", ""))
+    @Test fun recordLabelFollowsTheNumberOfParts() {
+        assertEquals("Record W · D · L", SportFilterLogic.recordLabel("Record", listOf("W", "D", "L"), 3))
+        assertEquals("Record W · L", SportFilterLogic.recordLabel("Record", listOf("W", "L"), 2))
+        assertEquals("Record", SportFilterLogic.recordLabel("Record", listOf("W", "D", "L"), 0))
+    }
 }

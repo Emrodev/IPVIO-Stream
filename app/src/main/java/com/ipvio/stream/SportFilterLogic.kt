@@ -286,4 +286,34 @@ object SportFilterLogic {
 
     /** Width of one team card of the favourites row: three cards, the "Add" tile and the gaps share [total] (all in dp). Never below 120. */
     fun favCardWidth(total: Float, addWidth: Float, gap: Float): Float = maxOf(120f, (total - addWidth - gap * 3f) / 3f)
+
+    // ───────── T-321i: Team Center ─────────
+
+    /**
+     * Result of one finished game for the team [teamId]: 'W' win, 'D' draw, 'L' loss, null when it cannot be told (missing or
+     * non-numeric score such as cricket "180/5", or the team is on neither side). Scores are compared as whole numbers.
+     */
+    fun teamResult(teamId: String, homeId: String, awayId: String, homeScore: String?, awayScore: String?): Char? {
+        val h = homeScore?.trim()?.toIntOrNull() ?: return null
+        val a = awayScore?.trim()?.toIntOrNull() ?: return null
+        val mine = when (teamId) { homeId -> h - a; awayId -> a - h; else -> return null }
+        return if (mine > 0) 'W' else if (mine < 0) 'L' else 'D'
+    }
+
+    /** The "Last 5 games" strip (draft: oldest on the left, "newest on the right"): [newestFirst] results, unknown ones dropped, at most [limit]. */
+    fun formStrip(newestFirst: List<Char?>, limit: Int = 5): List<Char> = newestFirst.filterNotNull().take(limit).reversed()
+
+    /** Numbers of the record text "15 W · 6 D · 9 L" (leading digits of each part, parts without a number are dropped). */
+    fun recordNumbers(wld: String): List<Int> =
+        wld.split("·").mapNotNull { p -> p.trim().takeWhile { it.isDigit() }.toIntOrNull() }
+
+    /** Parts of the line under the team name (draft: "Bundesliga | 4th | Signal Iduna Park"): competition, rank, venue; blanks dropped. */
+    fun teamHeaderParts(league: String, standing: String, venue: String): List<String> {
+        val rank = standing.trim().let { s -> val k = s.lastIndexOf(" in "); if (k > 0) s.substring(0, k) else s }
+        return listOf(league, rank, venue).map { it.trim() }.filter { it.isNotEmpty() }
+    }
+
+    /** Label of the record box (draft: "Record W · D · L"): [title] and the letters in the user's language; only as many letters as there are [count] numbers. */
+    fun recordLabel(title: String, letters: List<String>, count: Int): String =
+        if (count <= 0) title else title + " " + letters.take(count).joinToString(" · ")
 }
