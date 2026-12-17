@@ -56,7 +56,8 @@ Only existing parts: `SmallPill` (DESIGN 4.1 secondary button), `EmptyState` wit
 
 - JVM (kotlinc 2.0.21, JUnit 4.13.2): `DiscoverMenuLogicTest` 9/9, `HomeKeepLogicTest` 3/3, menu tests of `CoreLogicTest` + `Round17Test` (extracted into one file) 8/8, with all Discover tests 75/75. Full `CoreLogicTest` / `Round17Test` not run here (they need more of the app), CI.
 - Compose files (`DiscoverScreen.kt`, `Sidebar.kt`, `MainActivity.kt`, `SettingsHub.kt`) not compiled here: CI.
-- Checks and CI: see `WORK_STATE.md` (update 2026-12-17 (4)).
+- `behaviour-check.sh` 914 markers, 0 missing; `english-check.sh origin/claude/t-275-discover`: TEXT/COMMENT/UI/MSG 0, CODE 6 = German dictionary keys (allowed); `protected-check.sh`: no change; `ui-check.sh`: 0 over baseline; pre-release-check section 2: PASS (5/5 new texts in every language).
+- CI `build.yml` run 50004158283 on b171ec9e (all unit tests incl. full `CoreLogicTest` / `Round17Test`, debug build): green.
 
 ## Open points
 
