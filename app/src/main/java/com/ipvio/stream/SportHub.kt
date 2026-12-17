@@ -177,17 +177,12 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     }
     // Sports shows of the TV guide for Watch Live (once a minute, off the main thread)
     // T-101: all sports shows of all channels (before: cut after 1,200 shows in playlist order), read again every 30 minutes
-    // or when the guide changes; once a minute only the ended shows are dropped
+    // or when the guide changes; once a minute only the ended shows are dropped.
+    // T-322 step B: the scan is stored in SportWatch (per list and guide load, 30 minutes), so opening the hub again reuses it
     LaunchedEffect(live, Xmltv.channelCount) {
-        var all = emptyList<SportLogic.Slot>()
-        var n = 0
         while (true) {
             val now = System.currentTimeMillis() / 1000
-            if (n % 30 == 0) all = withContext(Dispatchers.Default) {
-                val ts = SportPerf.now()
-                SportLogic.collect(live, { Xmltv.forItem(it) }, now).also { SportPerf.guideSlots(SportPerf.now() - ts, it.size) }
-            }
-            n++
+            val all = withContext(Dispatchers.Default) { SportWatch.guideScan(live, now) }
             SportWatch.setSlots(withContext(Dispatchers.Default) { SportLogic.current(all, now, 48 * 3600L) })
             delay(60_000)
         }

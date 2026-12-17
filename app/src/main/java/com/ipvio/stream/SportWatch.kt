@@ -66,6 +66,8 @@ object SportWatch {
     @Volatile private var running: List<SportLogic.Slot> = emptyList()
 
     fun setSlots(s: List<SportLogic.Slot>) {
+        // T-322 step B: an unchanged list (the hub opened again) keeps [version], so the stored hits of every game stay valid
+        if (GuideScanLogic.sameList(s, slots) { a, b -> a === b || (a.ch === b.ch && a.live == b.live && a.prog == b.prog) }) return
         val sorted = s.sortedBy { it.prog.start }
         byStart = sorted
         starts = LongArray(sorted.size) { sorted[it].prog.start }
@@ -118,6 +120,8 @@ object SportWatch {
         SportPerf.filter(SportPerf.now() - ts, live.size, r.size)   // T-322 step 0, test builds only
         sport.publish(sig, r)
         mainHandler.post { sportReady++ }
+        // T-322 step A: the word index for the channel name match, built here in the background once per list
+        runCatching { SportData.prepareIndex(r) }
         return r
     }
 
@@ -146,6 +150,29 @@ object SportWatch {
     fun prewarm(live: List<Item>) {
         val sig = SigOnce.sigOf(System.identityHashCode(live), live.size)
         if (sport.claim(sig)) sportOffMain(sig, live)
+    }
+
+    // T-322 step B: one stored guide scan per live list and guide load (see GuideScanLogic)
+    private val scanLock = Any()
+    private var scan: List<SportLogic.Slot>? = null
+    private var scanSig = 0
+    private var scanAt = 0L
+
+    /**
+     * All sports shows of the guide for [live] ([SportLogic.collect]): the stored scan while it is younger than
+     * [GuideScanLogic.RESCAN_MS] and belongs to this list and guide load, else a new scan. Off the main thread only.
+     */
+    fun guideScan(live: List<Item>, nowSec: Long): List<SportLogic.Slot> {
+        val sig = GuideScanLogic.sig(System.identityHashCode(live), live.size, Xmltv.channelCount, Xmltv.logoVersion)
+        synchronized(scanLock) {
+            val s = scan
+            if (s != null && GuideScanLogic.reuse(scanSig, scanAt, sig, System.currentTimeMillis())) return s
+            val ts = SportPerf.now()
+            val r = SportLogic.collect(live, { Xmltv.forItem(it) }, nowSec)
+            SportPerf.guideSlots(SportPerf.now() - ts, r.size)
+            scan = r; scanSig = sig; scanAt = System.currentTimeMillis()
+            return r
+        }
     }
 
     /** Signature of a stored result: the list (identity and size), the guide version and the hand-picked channel. */

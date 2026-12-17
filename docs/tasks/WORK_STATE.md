@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 (51) - T-322 steps A and B: channel word index, guide scan reused (branch claude/gifted-planck-togyk5)
+
+- Done in code, **not device tested**, no Gradle here. Register B-369, TESTING T188, CHANGELOG. Details in the task file.
+- Changed: new `SportChannelIndexLogic.kt`, `SportChannelIndexLogicTest.kt`; `SportData.kt` (`prepareIndex`, `channelsFor`), `SportWatch.kt` (index after the filter, `guideScan`, `setSlots` early return), `SportWatchLogic.kt` (`GuideScanLogic`), `SportHub.kt` (guide `LaunchedEffect`, outside the Overview composables), `SportPerf.kt` (`chan-index` line), tests.
+- Checks: 94/94 pure sport tests (kotlinc 2.0.21), behaviour-check 0 missing, ui/focus/english/protected clean. Not run: Gradle, device.
+- Next: maintainer runs `tools\device-test\t322-sport-perf.cmd -Push`; then step C after T-321d. Next free: T-323, B-370, TESTING T189.
+
 ## UPDATE 2026-12-17 (50) - T-322 step 0 measured on the stick, plan revised (branch claude/gifted-planck-togyk5)
 
 - Stick run `docs/quality/t322-sport-perf-20261217-1656/`: cold Overview with all 48 games after 25.4 s, almost all of it in the first per-game channel name match (`channelsFor`, chMs up to 17.2 s, builds running in parallel); warm 0.3 to 0.4 s. Sports channel filter and network are not the cause. The TV guide sports scan runs at every opening (7.7 to 11.8 s) and resets the stored hits.

@@ -64,6 +64,12 @@ object SportPerf {
         emit(SportPerfLogic.line("sport-filter", t0, now(), listOf("ms" to ms, "live" to live, "sport" to sport)))
     }
 
+    /** T-322 step A: the word index of the sports channels was built ([ms]) over [channels] names with [words] distinct words. */
+    @Synchronized fun index(ms: Long, channels: Int, words: Int) {
+        if (!on) return
+        emit(SportPerfLogic.line("chan-index", t0, now(), listOf("ms" to ms, "channels" to channels, "words" to words)))
+    }
+
     /** The scan of the TV guide for sports shows ([ms], [slots] found). */
     @Synchronized fun guideSlots(ms: Long, slots: Int) {
         if (!on) return

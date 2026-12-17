@@ -1,6 +1,6 @@
 # T-322 – Sports Hub: the Overview appears faster (PLAN, awaiting approval)
 
-Status: **step 0 done and measured on the stick (17 Dec 2026); revised plan (steps A to D below) awaiting approval.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
+Status: **step 0 measured; steps A and B done in code (not device tested); C after T-321d, D only if needed.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
 cause below is read from the code; how much each one costs on the stick is **unverified** (step 0 measures it).
 
 ## Goal
@@ -217,3 +217,31 @@ What the lines show:
 - E1: Step A now (recommended, no UI code, parallel to T-321d)?
 - E2: Step B now as well (small change in `SportHub.kt` outside the Overview; recommended) or after T-321d?
 - E3: Step C after T-321d, step D only after a new measurement (recommended).
+
+## Decisions recorded (maintainer, 17 Dec 2026, second round)
+
+- E1 and E2: steps A and B approved and built now. E3: C after T-321d, D only after a new measurement.
+
+## Steps A and B – result in code
+
+- **A:** new `SportChannelIndexLogic.kt` (`SportChannelIndex`: names folded once with `SportMatchLogic.norm`, word ->
+  ascending positions; `matching(home, away)` = positions that hold a first word of a home key and of an away key, then the
+  unchanged `SportMatchLogic.both`). `SportData.prepareIndex` builds it once per sports channel list (identity and size, one
+  list at a time; the only caller of `channelsFor` passes the sports channels); `SportWatch.filterSport` builds it in the
+  background right after the filter. `channelsFor` uses it; on the UI thread it never builds it and falls back to the old
+  full scan. The `matchNorm` cache is no longer filled by channel names (it held up to 60,000 texts together with the guide
+  texts and was cleared when full; **unverified** whether that cost time before).
+- **B:** `GuideScanLogic` (pure: scan signature = live list identity and size, `Xmltv.channelCount`, `Xmltv.logoVersion`
+  as the guide load counter, raised by every guide publish; reuse for 30 minutes). `SportWatch.guideScan` stores one scan;
+  the hub's `LaunchedEffect` asks it every minute (new scan only when the signature changed or 30 minutes passed, as
+  before while the hub stayed open). `setSlots` returns early when the list is unchanged, so `version` and every stored
+  `resolve` result survive a reopening.
+- Behaviour: same channels and order (JVM-proven for the name match); guide changes are picked up by a new guide load or
+  after 30 minutes, as before while the hub was open (before, leaving and reopening the hub also rescanned).
+- Memory: the index holds the folded names of the sports channels only (no `Item`); the stored scan holds the slots
+  (references to existing guide entries and to the channels with sports shows) between openings.
+- Checks: `SportChannelIndexLogicTest` 6/6, `SportWatchLogicTest` 10/10, with `SportMatchLogicTest`, `SportPerfLogicTest`,
+  `SportFilterLogicTest` 94/94 (kotlinc 2.0.21, JUnit 4.13.2); behaviour-check, ui-check, focus-check, english-check,
+  protected-check clean. Not run: Gradle, device.
+- Register B-369, TESTING T188, CHANGELOG.
+- Next measurement: `t322-sport-perf.cmd -Push`; expected `full` cold well below 25 s, no `guide-slots` in warm openings.
