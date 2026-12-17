@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -86,11 +85,11 @@ internal fun TeamTabs(tabs: List<String>, cur: String, first: FocusRequester?, o
                 val active = cur == t
                 val ink = if (f) DS.FocusInk else if (active) Tok.TextHi else Tok.TextMid
                 Box(
-                    Modifier.then(if (i == 0 && first != null) Modifier.focusRequester(first) else Modifier)
+                    // one requester only: tab 0 takes [first] through trackFocus(first) (two focusRequester modifiers on one node break requestFocus, see Nav.kt)
+                    (if (i == 0 && first != null) Modifier.trackFocus(first) else Modifier.trackFocus())
                         .heightIn(min = touchHeight(39.dp)).clip(RoundedCornerShape(DS.RadiusHub))
                         .background(if (f) DS.FocusFill else Color.Transparent)
                         .onFocusChanged { f = it.isFocused }
-                        .trackFocus()
                         .clickable { onSel(t) }
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center

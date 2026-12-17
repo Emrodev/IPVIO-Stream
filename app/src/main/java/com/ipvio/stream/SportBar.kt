@@ -110,7 +110,6 @@ internal fun HubChip(
 ) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusHub)
-    val ink = if (f) DS.FocusInk else Color.White
     Row(
         modifier
             .height(touchHeight(height))

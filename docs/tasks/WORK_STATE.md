@@ -1,3 +1,11 @@
+## UPDATE 2026-12-17 (55) - T-321j Sports Hub final pass (branch claude/t-321j-final-r2) - END OF THE T-321 CHAIN
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321j-final.md` (critique table, focus path table, docs check, open points). One list of device steps: `docs/tasks/T-321-device-test-list.md` (104 steps, B-366 to B-374 + part J).
+- Changed: `SportTeam.kt` (`TeamTabs`: tab 0 had two focus requesters, now `trackFocus(first)`), `SportBar.kt` (unused value removed), docs (register B-373 status, B-374 step 11, TESTING T194, CHANGELOG, chain file, task file). No new colour, radius, text or dependency.
+- Checks: see the final report of the session. Not run: Gradle, lint, device. `/impeccable` ran as a single review (native platform, no detector).
+- Open: D1 app-wide radius; reminder decided (keep the switch); T-321i button text "Favorite" vs "Follow", five result rows, form strip while "Hide results" is on; native-speaker check of the new texts.
+- Next: the maintainer builds `claude/t-321j-final-r2`, runs the device list and sends screenshots. No further session in this chain.
+
 ## UPDATE 2026-12-17 (54) - T-321i Team Center (branch claude/t-321i-team-center-r2)
 
 - Done in code, **not built, not device tested**. Task file `docs/tasks/T-321i-team-center.md` (13-row difference list against the draft, critique, decisions, risks). No real-app screenshot exists for this page. Register B-374, TESTING T193, CHANGELOG line.
