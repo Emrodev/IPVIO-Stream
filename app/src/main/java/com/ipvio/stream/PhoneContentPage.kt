@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-262: the phone page `/choose` for the content choice of a new playlist (plan docs/tasks/T-262-phone-content-choice.md).
+ * T-324: the phone page `/choose` for the content choice of a new playlist (plan docs/tasks/T-324-phone-content-choice.md).
  * The TV sends the categories as a numbered list together with what it keeps so far; the phone filters and toggles them in
  * the page itself and sends back the numbers it keeps ([PhoneContentLogic.parseKeep]). No Android, testable on the JVM.
  *

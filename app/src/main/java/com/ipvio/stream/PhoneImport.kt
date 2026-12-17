@@ -271,7 +271,7 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 }
 
 /**
- * T-262: what the phone page `/choose` needs from the TV. [names], [counts] and [langs] are the numbered categories; [current]
+ * T-324: what the phone page `/choose` needs from the TV. [names], [counts] and [langs] are the numbered categories; [current]
  * gives what the TV keeps right now (numbers), [opened] is called when the phone page was opened with the right code, [done]
  * with the numbers the phone keeps. All calls come from the server thread, so the callbacks post to the main thread themselves.
  */
@@ -323,7 +323,7 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     var traktFinish: ((String, String) -> TraktAuth.Outcome)? = null
     /** T-082: playlists of the TV for editing on the phone (the /edit pages); set = the pages are active. */
     var playlistEdit: PhoneEditBridge? = null
-    /** T-262: the content choice of a new playlist on the phone (the /choose page); set = the page is active. */
+    /** T-324: the content choice of a new playlist on the phone (the /choose page); set = the page is active. */
     @Volatile var choice: PhoneChoiceBridge? = null
 
     fun start(): Boolean {
@@ -512,7 +512,7 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                     else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
                 }
             }
-            // T-262: choose the groups of a new playlist on the phone (the code is checked on every step)
+            // T-324: choose the groups of a new playlist on the phone (the code is checked on every step)
             "GET /choose" -> {
                 val b = choice
                 val given = h.query["code"]

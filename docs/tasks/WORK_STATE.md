@@ -911,12 +911,12 @@ Follow-ups and gaps to the draft (details in the task files): D1 corner radius o
 - Checks: english-check clean. No code changed; no Gradle, no device.
 - Next free: T-263 (subtasks of T-262 are named T-262a to T-262h).
 
-## UPDATE 2026-12-13 - T-262 choose content on the phone (branch claude/t-262-phone-content-choice, no PR)
+## UPDATE 2026-12-13 - T-324 choose content on the phone (branch claude/t-262-phone-content-choice, no PR)
 
-- Done: steps 1 to 5. `/choose` route and `PhoneChoiceBridge` (`PhoneImport.kt`), page `PhoneContentPage.kt`, TV card and buttons (`ContentChoiceScreen.kt`), 44 px touch targets on `/r` (`RemoteLogic.kt`), tests `PhoneContentPageTest`, `RemoteLogicTest`, register B-269, TESTING T91, CHANGELOG, `DictPhone.kt` rows, task file.
+- Done: steps 1 to 5. `/choose` route and `PhoneChoiceBridge` (`PhoneImport.kt`), page `PhoneContentPage.kt`, TV card and buttons (`ContentChoiceScreen.kt`), 44 px touch targets on `/r` (`RemoteLogic.kt`), tests `PhoneContentPageTest`, `RemoteLogicTest`, register B-379, TESTING T200, CHANGELOG, `DictPhone.kt` rows, task file.
 - Checks run: page script under Node (filters, select/clear), behaviour-check 764 markers 0 missing, ui-check no new values, brace balance. Not run: Gradle, JVM tests (no Kotlin compiler here), device.
-- Open: device test B-269; redesign of `/r` beyond touch targets needs its own plan; search covers group names and language codes only.
-- Next free: T-263, B-270, TESTING T92.
+- Open: device test B-379; redesign of `/r` beyond touch targets needs its own plan; search covers group names and language codes only.
+- Next free at the time of this entry: T-325, B-380, TESTING T201 (the IDs of this branch are T-324, B-379, TESTING T200).
 
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 

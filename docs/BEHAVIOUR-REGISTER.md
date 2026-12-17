@@ -3274,7 +3274,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Status: not device tested. JVM `SportFilterLogicTest` (`teamResult`, `formStrip`, `recordNumbers`, `teamHeaderParts`, `recordLabel`) and `DictT321Test` (four new texts) 149/149 run with kotlinc 2.0.21. The Compose code is not compiled here.
 
 
-### B-269 Choose groups and languages of a new playlist on the phone (T-262)
+### B-379 Choose groups and languages of a new playlist on the phone (T-324)
 
 - Expected: after a playlist is added, the TV shows the content choice. On a TV a card shows "Choose on the phone" with a QR code, the address (`/choose`) and the 4-digit code, and the TV waits: it never decides on its own. The phone page opens with what the TV has chosen so far, so nothing is chosen twice. It has a search field (group name or language code), language quick filters with counts ("DE" matches as a whole word, so "DEUTSCH" is not shown for "DE"), "Select shown" and "Clear shown", one clear On/Off switch per group, a summary "x of y groups on" and one big "Done" button that stays visible. "Done" sends the choice to the TV, which loads the playlist. "Choose on the TV" closes the card and the TV's own screens work as before; the button "Choose on the phone" on both screens opens the card again. A wrong code, five failed attempts, a choice with nothing on, numbers outside the list and bodies over 256 KB are refused. Phones and tablets (touch size class) do not start the server: they choose on the device as before. The choice from Settings > Playlists > "Choose content" does not open the card by itself (the button is there).
 - Marker: `"GET /choose" -> {` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
