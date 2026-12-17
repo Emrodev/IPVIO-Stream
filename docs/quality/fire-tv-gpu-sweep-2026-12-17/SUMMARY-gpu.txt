@@ -1,42 +1,34 @@
-T-320a GPU sweep, CI run 50005316174, 2026-12-17 09:44
+T-320a GPU sweep, CI run 50041582520, 2026-12-17 12:38
 device: AFTKM, Android 11
 key part top: Down and Up between the Hero and the first row; key part rows: Right and Left inside the rows; 30 s each, one key every 400 ms, wait 30 s after the start
-playlist added with the debug APK of run 50005316174 (exit code 1)
-build: CI run 50005316174, commit 6703a5124acee660da087511cd4903bce4d215e1, bench (optimized, not debuggable)
+playlist added with the debug APK of run 50041582520 (exit code 1)
+build: CI run 50041582520, commit 8cdc490e4e2967cdb1cb63cb99e4ea3c1d648e60, bench (optimized, not debuggable)
 
 mask     name                       part   keys frames   p50   p95   p99 >=200ms mainP95 renderP95  gpuMed  gpuP95
-0        all on (default)           top      19    482    21    73   150      2     5,8     15,3    45,6    53,3
-0        all on (default)           rows     21   1072    10    85   113      0     4,1     10,3    18,4    73,6
-256      Hero picture off           top      19    504    20    69   105      2     6,2     14,8    45,9    53,3
-256      Hero picture off           rows     21   1060    10    85   113      0     3,9     11,2    18,3    72,9
-512      Hero text off              top      21    265    15    69    73      0     6,2       21    14,1    64,8
-512      Hero text off              rows     21   1063    10    85   117      0     3,9     11,5    18,4    73,4
-1024     focus zoom off             top      19    312    22    73   109      0     7,1     19,1    48,8    65,4
-1024     focus zoom off             rows     21   1060    10    85   113      0       4     10,5    18,4    74,4
-2048     list layer off             top      19    477    21    73   113      1     5,6     15,4    44,7    54,6
-2048     list layer off             rows     20   1003    10    85   113      0     3,7     11,9    18,5    73,5
-4096     list clip off              top      19    468    21    73   105      1     6,4     17,6    42,8      54
-4096     list clip off              rows     21   1060    11    85   113      0     3,9     13,1    16,9    73,1
-8192     billboard info off         top      15    470    21    65   121      0     5,4     15,5    47,8    53,2
-8192     billboard info off         rows     21   1051    10    81   113      0     2,4     12,3    18,6    73,2
-16384    billboard picture off      top      21    293     9    19    36      0     5,8      8,9     4,6    11,7
-16384    billboard picture off      rows     18    843     8    12    15      0     3,8      6,7    16,9    18,4
-32768    Hero half resolution       top      18    474    21    73   117      1     6,2     17,1    44,5    55,3
-32768    Hero half resolution       rows     19    949    10    89   117      0     3,9      8,2    18,5    20,6
-65536    Hero cut (no fade)         top      18    457    21    69    93      1     5,7     18,3    45,1    62,5
-65536    Hero cut (no fade)         rows     20   1001    10    85   113      0     3,9     12,5    18,3    72,9
-131072   slideshow waits for keys   top      19    469    20    69    97      2     5,8     16,8    43,7    55,1
-131072   slideshow waits for keys   rows     21   1056    10    85   117      0     4,5     11,7    18,3    72,9
-262144   wide card zoom off         top      19    496    21    65   109      1     6,2     15,6    44,2      54
-262144   wide card zoom off         rows     20    997    10    89   113      0     3,8     12,6    18,3    73,2
-524288   parallax off               top      19    469    21    65    93      0     5,8     15,7    43,3    53,5
-524288   parallax off               rows     21   1060    10    85   117      0     3,9       12    18,2    72,1
-1048576  Hero layer off             top      18    696    21    73   150      1     4,5     15,7    48,5    58,3
-1048576  Hero layer off             rows     21   1057    10    85   113      0     3,9     11,3    18,2    73,3
-2097152  scroll cut                 top      19    478    20    73   121      2       6     15,3    42,4    54,4
-2097152  scroll cut                 rows     21   1054    10    81   117      0     3,9     10,8    18,4    73,2
-4161536  all candidate fixes        top      19    483    20    69   101      0     5,2     14,9    44,8    53,1
-4161536  all candidate fixes        rows     21   1060    10    85   113      0     3,8     11,1    18,4    74,8
+0        all on (default)           top      17    425    19    77   150      3     6,1     15,4    39,1    52,3
+0        all on (default)           rows     21   1069    10    85   113      0       4     10,7    18,2    73,4
+16384    billboard picture off      top      21    299     9    19    36      0     5,8        9     4,4    11,2
+16384    billboard picture off      rows     21    983     8    12    15      0     3,7      6,8    16,7    18,4
+4194304  live preview off           top      21    255    13    73    73      0     5,9     20,7    11,9    65,7
+4194304  live preview off           rows     21   1057    10    85   113      0     4,1       11    18,2    73,9
+8388608  trailer preview off        top      18    442    20    73   101      2     6,1     16,8    43,9    57,7
+8388608  trailer preview off        rows     21   1058    10    85   113      0     3,8     11,2    18,5    73,3
+16777216 backdrop picture off       top      17    671    21    73   105      1     5,1     16,4    48,8    58,2
+16777216 backdrop picture off       rows     21   1067     9    85   113      0     3,8     11,9      17    73,3
+33554432 backdrop cut (no fade)     top      17    680    21    77   113      3     5,4     16,8    48,6    57,8
+33554432 backdrop cut (no fade)     rows     21    845     9   101   113      0     4,4      9,3    17,4    85,4
+67108864 reading shade off          top      19    535    10    44   117      0       6     15,1    19,8    25,1
+67108864 reading shade off          rows     21   1112    10    57    77      0     3,7     13,4    18,4    46,2
+134217728 live preview late (3 s)    top      19    446    19    69   133      2       6     15,9    39,2    59,4
+134217728 live preview late (3 s)    rows     21   1058    10    85   113      0     3,7     11,4    18,2    72,7
+268435456 live preview stops on keys top      21    251    23    73   101      0     7,4     20,8    13,9      65
+268435456 live preview stops on keys rows     21   1056    10    85   113      0     4,2     11,7    18,1    72,9
+536870912 live preview in SurfaceView top      20    239    18    73    81      0     6,9     20,2    13,3    64,2
+536870912 live preview in SurfaceView rows     21   1057    10    85   113      0       4     11,5    18,2    74,2
+16       own layer for the picture  top      19    479    21    77   101      1     5,8     13,8    46,5    54,3
+16       own layer for the picture  rows     21    862     9   101   113      0       4      8,8    16,8    85,5
+973078528 all backdrop candidates    top      21    261    20    69    73      0     6,1     20,1    13,5    65,5
+973078528 all backdrop candidates    rows     21    845     9   101   113      0       4      8,6      17    83,9
 
 times in ms; p50/p95/p99 from gfxinfo of the whole part, main/render/GPU from framestats (the last 120 frames read every 8 s); GPU is empty before Android 8
 screenshots: shot-m<mask>-<part>.png (a switch that removes a drawing step may look wrong on purpose)
