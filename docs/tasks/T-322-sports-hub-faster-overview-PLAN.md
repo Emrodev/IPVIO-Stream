@@ -245,3 +245,45 @@ What the lines show:
   protected-check clean. Not run: Gradle, device.
 - Register B-369, TESTING T188, CHANGELOG.
 - Next measurement: `t322-sport-perf.cmd -Push`; expected `full` cold well below 25 s, no `guide-slots` in warm openings.
+
+## Result of steps A and B on the stick (17 Dec 2026, CI run 50109520032, `docs/quality/t322-sport-perf-20261217-1806/`)
+
+| Opening | Overview complete ("full") | before A/B | longest channel match | before A/B | guide scan |
+|---|---|---|---|---|---|
+| cold | 3.0 s | 25.4 s | 0.9 s | 17.2 s | 10.4 s (once) |
+| warm 1 | 4.0 s | 0.4 s | 18.4 s | 18 ms | reused |
+| warm 2 | 0.3 s | 0.3 s | 3 ms | 30 ms | reused |
+
+- A works: index of 23,377 sports channels, 6,074 words, built once in 5.7 s in the background (before the hub opened).
+- B works: no `guide-slots` line in the warm openings.
+- **Why warm 1 is slow (read from the lines and the code, not proven on the device):** the cold Overview builds all ran
+  **before** the guide scan was done (+10.4 s), so their `resolve` had no guide shows to compare: they were cheap. When the
+  scan was set (`setSlots`, `version` + 1) every stored hit became stale, and the next builds (league refresh after about
+  30 s, then warm 1) ran the **guide part of `resolve`** for every game: each show in the ±3 h window plus the running
+  ones (thousands of the 34,280 shows) through `SportWatch.showMatches` -> `SportData.matchesAt`: the text "title + desc" is
+  folded once per text (`matchNorm`), and `SportMatchLogic.has` builds two new strings (`" $text "`, `" $key "`) for every
+  key of both teams, for every show, for every game: with long descriptions that is several hundred MB of short-lived
+  strings for 36 games on a 2 GB stick, which fits 13 to 18 s with GC. The same cost existed before A/B; it was hidden
+  inside the 17 s and behind the old rescan at every opening.
+- build#3 of warm 1 finished at +4.0 s after running 18.4 s, so it started 14 s **before** warm 1 opened: a build of the
+  cold opening (league refresh) that kept running after the hub was left, because `buildOverview` has no cancellation point.
+  Confirmed by the timing; which refresh started it is not in the lines.
+
+## Proposed next steps (awaiting approval)
+
+### Step E – guide text match without garbage (the warm 1 cost)
+- `SportMatchLogic.has`: the same whole-word test without building strings (search `key` in `text`, accept a hit only
+  with a space or the text edge on both sides). Same result; JVM test against the old form on many generated texts.
+- Fold each show's "title + desc" once in the background when the scan is made (`SportWatch.guideScan`), stored with the
+  scan, so `resolve` never folds guide text while the Overview builds. `matchesAt` gets an overload that takes the folded
+  text. Same rule, same hits.
+- Files: `SportMatchLogic.kt`, `SportData.kt`, `SportWatch.kt`, tests. No Overview UI code.
+
+### Step C (narrowed) – stop builds of a closed or replaced Overview
+- `buildOverview` checks for cancellation between games (`ensureActive` of the producing coroutine), so leaving the hub
+  or a newer build stops the old one. Two lines in `HubOverview`/`buildOverview` (overlap with T-321d is small; can wait).
+
+### CI debug signing key (maintainer finding)
+- `build.yml` builds without a fixed debug key, so every CI run signs with a new one and the device script must uninstall
+  the test app and add the playlist again (about 10 minutes). Fix: a fixed debug keystore from a GitHub secret in
+  `build.yml`. CI workflow and signing change: needs approval (CLAUDE.md sections 6 and 12); key files are never committed.

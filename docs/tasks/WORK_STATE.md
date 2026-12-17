@@ -1,3 +1,9 @@
+## UPDATE 2026-12-17 (52) - T-322 A/B measured: cold 3.0 s (was 25.4 s); warm 1 slow by guide text matching (branch claude/gifted-planck-togyk5)
+
+- Stick run `docs/quality/t322-sport-perf-20261217-1806/`. Cause of the 13 to 18 s builds (code reading, not proven): guide part of `resolve` after the scan sets `version` (string garbage in `SportMatchLogic.has`), plus a build of the cold opening that kept running.
+- Proposed: step E (allocation-free `has`, guide texts folded once in the scan), narrowed step C (cancel stale builds), CI debug key (needs approval). Details in the task file.
+- Next free: T-323, B-370, TESTING T189.
+
 ## UPDATE 2026-12-17 (51) - T-322 steps A and B: channel word index, guide scan reused (branch claude/gifted-planck-togyk5)
 
 - Done in code, **not device tested**, no Gradle here. Register B-369, TESTING T188, CHANGELOG. Details in the task file.
