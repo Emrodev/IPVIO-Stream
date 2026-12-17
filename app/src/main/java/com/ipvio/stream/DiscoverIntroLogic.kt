@@ -42,10 +42,12 @@ object DiscoverIntroLogic {
      * - [freshInstall]: the app was installed and never updated (Android's first install time equals its last update time).
      *   An existing user who updated and then removed every playlist is therefore never asked;
      * - [stored] == null: no Discover choice in this profile yet;
-     * - [keyWorks]: a TMDB key works (no key = no step; the screen then shows the T-275e hint).
+     * - [keyWorks]: a TMDB key works (no key = no step; the screen then shows the T-275e hint);
+     * - [autoTest]: the automatic device test of a test build runs (`AutoTest.running`): no step, so the test's playlist add on a
+     *   fresh install ends on Home like before the merge with the optimisation branch (the T-318 measurements need Home).
      */
-    fun askInSetup(noPlaylistAtStart: Boolean, hasPlaylistNow: Boolean, freshInstall: Boolean, stored: Boolean?, keyWorks: Boolean): Boolean =
-        noPlaylistAtStart && hasPlaylistNow && freshInstall && stored == null && keyWorks
+    fun askInSetup(noPlaylistAtStart: Boolean, hasPlaylistNow: Boolean, freshInstall: Boolean, stored: Boolean?, keyWorks: Boolean, autoTest: Boolean = false): Boolean =
+        !autoTest && noPlaylistAtStart && hasPlaylistNow && freshInstall && stored == null && keyWorks
 
     // ---- Texts (German dictionary keys) ----
 

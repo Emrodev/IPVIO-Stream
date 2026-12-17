@@ -53,6 +53,12 @@ class DiscoverIntroLogicTest {
         assertFalse(I.askInSetup(true, true, true, null, keyWorks = false))
     }
 
+    @Test fun noSetupStepWhileTheAutomaticDeviceTestRuns() {
+        // merge with the optimisation branch: the test's playlist add on a fresh install must end on Home
+        assertFalse(I.askInSetup(true, true, true, null, true, autoTest = true))
+        assertTrue(I.askInSetup(true, true, true, null, true, autoTest = false))
+    }
+
     @Test fun threeLinesAndThreePills_eachWithARowInAllFifteenLanguages() {
         assertEquals(3, I.LINES.size)
         assertEquals(7, I.newTexts().size)

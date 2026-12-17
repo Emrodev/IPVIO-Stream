@@ -11,6 +11,11 @@
 - ID clashes renumbered (Discover side): B-335 -> B-363 (Settings > Discover, T-275d), B-336 -> B-364 (Discover menu entry and
   screen, T-275e), TESTING T162 -> T182 (T-275c), T163 -> T183 (T-275d). The older sections below still use the old numbers.
   The T-298 ID is used twice in the history (weak-device import analysis here, idle animations there).
+- Merge fixes after the first CI run (run 50040869976 failed at `compileDebugKotlin`): an automatically merged hunk in
+  `DetailScreen.kt` called the dropped T-298 `shimmerAlpha()`; it uses this branch's `shimmerColor()` again (T-310).
+- Discover first-run step skipped during the automatic device test: `DiscoverIntroLogic.askInSetup(..., autoTest)` returns false
+  while `AutoTest.running`, so the test's playlist add on a fresh install ends on Home as the T-318/T-320 measurements need.
+  Test `DiscoverIntroLogicTest.noSetupStepWhileTheAutomaticDeviceTestRuns` (6/6 locally with kotlinc + JUnit, not Gradle).
 - Next free after the merge: T-321, B-365, TESTING T184.
 
 ## UPDATE 2026-12-17 (42) - T-320b backdrop split and candidate bits (branch claude/pensive-feynman-4k6z11)
