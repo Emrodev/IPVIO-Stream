@@ -1,3 +1,11 @@
+## UPDATE 2026-12-17 (56) - T-321 UI chain merged into the T-322/T-323 branch (branch claude/gifted-planck-togyk5)
+
+- Merged `claude/t-321j-final-r2` and `claude/t-321b-bars-r2` so one build tests the rebuilt hub UI with T-322 (A, B, C, E, F) and T-323.
+- `SportHub.kt`: r2 UI kept, T-322 hooks and the T-323 Back handler applied on top. Superseded first-chain T-321a/b items dropped (old B-366, B-367, TESTING T185, T186, `LiveRowLogic`).
+- Renumbered (ID clash with the r2 chain): T-322/T-323 register entries now B-375 to B-378, TESTING rows T195 to T199. Older WORK_STATE entries (48) to (54) below keep their old numbers in "Next free" lines.
+- Checks: 197/197 pure sport tests (kotlinc 2.0.21); behaviour-check 1150 markers, 0 missing; ui, focus, untranslated, english and protected checks clean. Not run: Gradle, device.
+- Next: maintainer runs `tools\device-test\t322-sport-perf.cmd -Push` (new CI build, so the test app and playlist are reinstalled) and tests the r2 device list `docs/tasks/T-321-device-test-list.md`. Next free: T-324, B-379, TESTING T200.
+
 ## UPDATE 2026-12-17 (55) - T-321j Sports Hub final pass (branch claude/t-321j-final-r2) - END OF THE T-321 CHAIN
 
 - Done in code, **not built, not device tested**. Task file `docs/tasks/T-321j-final.md` (critique table, focus path table, docs check, open points). One list of device steps: `docs/tasks/T-321-device-test-list.md` (104 steps, B-366 to B-374 + part J).
