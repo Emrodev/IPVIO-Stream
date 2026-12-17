@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 (55) - T-322 step F: guide word index (branch claude/gifted-planck-togyk5)
+
+- E/C run 19:00 (English-only playlist): cold 3.9 s, warm 1 12.5 s = first full guide match after the scan; warm 2 0.3 s.
+- Done in code, **not device tested**: `GuideWordIndex` (`SportChannelIndexLogic.kt`), index built in `SportWatch.guideScan`, gate in `resolve`, `SportData.gameKeys`/`matchesKeys`. Register B-370 extended, TESTING T191, CHANGELOG.
+- Checks: 116/116 pure sport tests + `SportSlotsTest` 4/4 (kotlinc 2.0.21); behaviour-check 0 missing; ui/focus/english/protected clean. Not run: Gradle, device.
+- Next: maintainer runs `t322-sport-perf.cmd -Push`. Open: CI debug key (needs approval). Next free: T-324, B-372, TESTING T192.
+
 ## UPDATE 2026-12-17 (54) - T-323 Sports Hub Back to the tab row (branch claude/gifted-planck-togyk5)
 
 - Maintainer request during T-322: Back in the hub content went straight into the sidebar. Now: content -> chosen tab -> sidebar; "All Sports channels" -> "Channels" tab first. Task file `docs/tasks/T-323-sports-hub-back-to-tab.md`, register B-371, TESTING T190, CHANGELOG.

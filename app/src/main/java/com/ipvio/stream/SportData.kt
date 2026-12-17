@@ -549,6 +549,24 @@ object SportData {
         return matchesFolded(g, matchNormOf(text), startDiffSec)
     }
 
+    /** T-322 step F: the match keys of one game, looked up once per game instead of once per show. */
+    class GameKeys(val homeAll: List<String>, val awayAll: List<String>, val homeStrong: List<String>, val awayStrong: List<String>) {
+        /** Every key the rule may use (for [GuideWordIndex.gate]). */
+        val any: List<String> get() = homeAll + awayAll + homeStrong + awayStrong
+    }
+
+    /** The keys of [g], or null when [matchesAt] is false for every text (solo event or a team name missing). */
+    fun gameKeys(g: Game): GameKeys? {
+        if (g.solo || g.home.name.isBlank() || g.away.name.isBlank()) return null
+        val h = matchKeysOf(g.home)
+        val a = matchKeysOf(g.away)
+        return GameKeys(h.all, a.all, h.strong, a.strong)
+    }
+
+    /** [matchesFolded] with the keys looked up already ([gameKeys]); same rule. */
+    fun matchesKeys(k: GameKeys, folded: String, startDiffSec: Long?): Boolean =
+        SportMatchLogic.matches(folded, k.homeAll, k.awayAll, k.homeStrong, k.awayStrong, startDiffSec)
+
     /** T-322 step E: [matchesAt] for a text already folded with [SportMatchLogic.norm] (a guide show, see `SportLogic.Slot.folded`). */
     fun matchesFolded(g: Game, folded: String, startDiffSec: Long?): Boolean {
         if (g.solo || g.home.name.isBlank() || g.away.name.isBlank()) return false

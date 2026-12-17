@@ -105,11 +105,12 @@ object SportWatch {
      * T-322 step E: [showMatches] for a guide show: team matching on the show's text folded once ([SportLogic.Slot.folded]),
      * the race, golf and fight patterns on the raw text as before. Same rule, same hits.
      */
-    private fun slotMatches(g: SportData.Game, s: SportLogic.Slot, startDiffSec: Long?): Boolean = when (SportData.kindOf(g)) {
+    private fun slotMatches(kind: Int, keys: SportData.GameKeys?, s: SportLogic.Slot, startDiffSec: Long?): Boolean = when (kind) {
         SportData.KIND_RACE -> RACE.containsMatchIn(s.prog.title + " " + s.prog.desc)
         SportData.KIND_GOLF -> GOLF.containsMatchIn(s.prog.title + " " + s.prog.desc)
-        SportData.KIND_FIGHT -> UFC.containsMatchIn(s.prog.title + " " + s.prog.desc) || SportData.matchesFolded(g, s.folded(), startDiffSec)
-        else -> SportData.matchesFolded(g, s.folded(), startDiffSec)
+        SportData.KIND_FIGHT -> UFC.containsMatchIn(s.prog.title + " " + s.prog.desc) || (keys != null && SportData.matchesKeys(keys, s.folded(), startDiffSec))
+        // T-322 step F: kind and keys once per game ([resolve]); no keys = matchesAt was false for every show
+        else -> keys != null && SportData.matchesKeys(keys, s.folded(), startDiffSec)
     }
 
     private val cache = HashMap<String, Pair<Int, List<Hit>>>()
@@ -168,6 +169,8 @@ object SportWatch {
     private var scan: List<SportLogic.Slot>? = null
     private var scanSig = 0
     private var scanAt = 0L
+    /** T-322 step F: word index over the show texts of the stored scan (replaced with the scan). */
+    @Volatile private var guideIndex: GuideWordIndex<EpgEntry>? = null
 
     /**
      * All sports shows of the guide for [live] ([SportLogic.collect]): the stored scan while it is younger than
@@ -182,7 +185,9 @@ object SportWatch {
             val r = SportLogic.collect(live, { Xmltv.forItem(it) }, nowSec)
             val tf = SportPerf.now()
             r.forEach { it.folded() }   // T-322 step E: fold every show text here, in the background, once per scan
-            SportPerf.guideSlots(SportPerf.now() - ts, r.size, SportPerf.now() - tf)
+            val ti = SportPerf.now()
+            guideIndex = GuideWordIndex(r.map { it.prog }, r.map { it.folded() })   // T-322 step F
+            SportPerf.guideSlots(SportPerf.now() - ts, r.size, ti - tf, SportPerf.now() - ti)
             scan = r; scanSig = sig; scanAt = System.currentTimeMillis()
             return r
         }
@@ -232,11 +237,18 @@ object SportWatch {
         cand.addAll(window(g.start - 3 * 3600, g.start + 3 * 3600))
         if (g.state == 1) cand.addAll(running)
         if (multiDay && g.state != 2) cand.addAll(window(g.start, g.end))
+        // T-322 step F: team games check only the shows whose text holds a word of a team key (word index of the scan);
+        // race, golf and fight games keep every show of the window (their patterns read the raw text)
+        val kind = SportData.kindOf(g)
+        val keys = SportData.gameKeys(g)
+        val gate = if (kind == SportData.KIND_RACE || kind == SportData.KIND_GOLF || kind == SportData.KIND_FIGHT || keys == null) null
+            else guideIndex?.gate(keys.any)
         for (s in cand) {
+            if (gate != null && !gate(s.prog)) continue
             val diff = kotlin.math.abs(s.prog.start - g.start)
             val timeOk = (s.live && g.state == 1) || diff <= 3 * 3600 ||
                 (multiDay && s.prog.start in g.start..g.end && g.state != 2)
-            if (timeOk && slotMatches(g, s, diff)) out.add(Hit(s.ch, 1, s.prog.title))
+            if (timeOk && slotMatches(kind, keys, s, diff)) out.add(Hit(s.ch, 1, s.prog.title))
         }
         // T-232: without the sports channels yet (UI thread, still filtering) the channel-name hits are left out and the result
         // is not cached; reading [sportReady] makes the screen compute it again, complete, as soon as the list is ready

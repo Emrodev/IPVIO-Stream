@@ -1,6 +1,6 @@
 # T-322 – Sports Hub: the Overview appears faster (PLAN, awaiting approval)
 
-Status: **steps 0, A, B measured; E and narrowed C done in code (not device tested); D only if needed.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
+Status: **steps 0, A, B, E, C measured; F done in code (not device tested); D only if needed.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
 cause below is read from the code; how much each one costs on the stick is **unverified** (step 0 measures it).
 
 ## Goal
@@ -337,3 +337,17 @@ directly comparable with the runs before.
 - Same hits by the same argument as A, proven by a JVM test against the full window.
 - Also: `kindOf` and `matchKeysOf` once per game instead of once per show.
 - Expected: the first full match after the guide arrives drops from about 0.3 s to a few ms per game.
+
+## Step F – result in code (approved 17 Dec 2026)
+
+- `GuideWordIndex<T>` (pure, in `SportChannelIndexLogic.kt`): `SportChannelIndex.ofFolded` over the folded show texts of
+  one scan plus an identity map show -> position; `gate(keys)` lets a show through when its text holds the first word of one
+  of the keys, and always for a show that is not in this scan.
+- `SportWatch.guideScan` builds it right after folding (`guide-slots ... index=<ms>`), replaced together with the scan.
+- `resolve`: `kind` and `SportData.gameKeys(g)` once per game; for team games the gate (all four key lists: `both` needs a
+  home key, the same-start rule a strong key of either team); race, golf and fight games keep the full window.
+  `slotMatches(kind, keys, …)` with `SportData.matchesKeys` (same rule as `matchesFolded`).
+- Register: B-370 extended (two markers, step F text); markers of B-040 and B-369 updated (same behaviour). TESTING T191,
+  CHANGELOG.
+- Checks: 116/116 pure sport tests, `SportSlotsTest` 4/4 (kotlinc 2.0.21, JUnit 4.13.2); behaviour-check, ui-check,
+  focus-check, english-check, protected-check clean. Not run: Gradle, device.

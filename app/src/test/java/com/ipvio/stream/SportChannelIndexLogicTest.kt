@@ -85,4 +85,53 @@ class SportChannelIndexLogicTest {
         assertEquals("x", SportChannelIndexLogic.firstWord(" x"))
         assertNull(SportChannelIndexLogic.firstWord(""))
     }
+
+    // --- T-322 step F: word index over guide shows ---
+
+    private class Show(val text: String)
+
+    /** Every show the rule accepts for a game, with and without the gate; the same start time rule included. */
+    private fun compare(shows: List<Show>, ix: GuideWordIndex<Show>, hn: String, hs: String, an: String, ash: String, diff: Long?): Int {
+        val h = SportMatchLogic.keys(hn, hs); val a = SportMatchLogic.keys(an, ash)
+        val hS = SportMatchLogic.strongKeys(hn, hs); val aS = SportMatchLogic.strongKeys(an, ash)
+        fun ok(x: Show) = SportMatchLogic.matches(SportMatchLogic.norm(x.text), h, a, hS, aS, diff)
+        val gate = ix.gate(h + a + hS + aS)
+        val full = shows.filter { ok(it) }
+        assertEquals("$hn – $an diff=$diff", full, shows.filter { gate(it) && ok(it) })
+        return full.size
+    }
+
+    @Test fun guideGateKeepsEveryMatchingShow() {
+        val words = listOf(
+            "live", "bundesliga", "premier", "league", "highlights", "vor", "dem", "spiel", "-", "vs", ":", "|", "1.", "fc", "köln",
+            "bayern", "münchen", "munich", "dortmund", "bvb", "man", "utd", "united", "manchester", "city", "spurs", "tottenham", "psg",
+            "paris", "lyon", "olympique", "inter", "mailand", "milan", "ac", "lakers", "celtics", "galatasaray", "fenerbahçe", "zusammenfassung"
+        )
+        val rnd = Random(3221)
+        val shows = List(4000) { Show(List(2 + rnd.nextInt(9)) { words[rnd.nextInt(words.size)] }.joinToString(" ")) }
+        val ix = GuideWordIndex(shows, shows.map { SportMatchLogic.norm(it.text) })
+        var hits = 0
+        for ((hn, hs) in teams) for ((an, ash) in teams.shuffled(rnd).take(4)) {
+            if (hn == an) continue
+            for (diff in listOf<Long?>(null, 0L, SportMatchLogic.SAME_START_SEC, SportMatchLogic.SAME_START_SEC + 1, 3 * 3600L)) {
+                hits += compare(shows, ix, hn, hs, an, ash, diff)
+            }
+        }
+        assertTrue("the generated shows must hold matches (hits=$hits)", hits > 200)
+    }
+
+    @Test fun showsOfAnotherScanAreAlwaysChecked() {
+        val known = listOf(Show("bayern koln"), Show("news"))
+        val ix = GuideWordIndex(known, known.map { SportMatchLogic.norm(it.text) })
+        val gate = ix.gate(SportMatchLogic.keys("Bayern Munich", "Bayern"))
+        assertTrue(gate(known[0]))
+        assertTrue(!gate(known[1]))
+        assertTrue(gate(Show("news")))   // not in this scan: let through, the rule decides
+    }
+
+    @Test fun sameShowObjectTwiceInTheScan() {
+        val x = Show("bayern koln")
+        val ix = GuideWordIndex(listOf(x, Show("news"), x), listOf("bayern koln", "news", "bayern koln"))
+        assertTrue(ix.gate(listOf("bayern"))(x))
+    }
 }

@@ -336,7 +336,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: the TV guide shows of all channels are compared with the games (before: only about the first 1,200 shows in playlist order). Team names also match in other spellings and languages ("Köln" for "Cologne", "Man Utd", "Muenchen"); at the same start time (within 20 minutes) one clearly named team is enough. The "Now" and "Soon" lists of the Sport tab stay capped as before.
 - Marker: `fun collect(channels: List<Item>, progs: (Item) -> List<EpgEntry>, nowSec: Long): List<Slot>` in `app/src/main/java/com/ipvio/stream/SportLogic.kt`
 - Marker: `fun matchesAt(g: Game, text: String, startDiffSec: Long?): Boolean` in `app/src/main/java/com/ipvio/stream/SportData.kt`
-- Marker: `if (timeOk && slotMatches(g, s, diff))` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `if (timeOk && slotMatches(kind, keys, s, diff))` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Test steps: see `docs/tasks/T-101-sports-hub-channel-matching.md`.
 - Status: not device tested.
 
@@ -2996,7 +2996,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-369 Sports Hub: channel name match by word index, TV guide scan reused (T-322 steps A and B)
 
 - Expected: the Sports Hub finds **the same channels in the same order** for every game as before (play icons, "Watch live", Match Center "Channels (n)", featured game), but the first pass after the app start no longer checks every sports channel for every game: a word index of the sports channel names is built once in the background after the sports channels are filtered (test builds log `chan-index`), and a game checks only the channels that hold a word of both teams, with the unchanged rule. On the UI thread the index is never built; until it exists, the old full check runs there as before. The scan of the TV guide for sports shows is stored per channel list and guide load for 30 minutes and reused when the hub opens again (before: a new scan of 8 to 12 s at every opening); an unchanged list of sports shows no longer drops the stored channel hits. A new guide load, a new channel list or 30 minutes start a new scan, as before while the hub stayed open.
-- Marker: `class SportChannelIndex(names: List<String>)` in `app/src/main/java/com/ipvio/stream/SportChannelIndexLogic.kt`
+- Marker: `constructor(names: List<String>) : this(Array(names.size) { SportMatchLogic.norm(names[it]) })` in `app/src/main/java/com/ipvio/stream/SportChannelIndexLogic.kt`
 - Marker: `ix != null -> ix.matching(matchKeysOf(g.home).all, matchKeysOf(g.away).all).map { live[it] }` in `app/src/main/java/com/ipvio/stream/SportData.kt`
 - Marker: `runCatching { SportData.prepareIndex(r) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `object GuideScanLogic` in `app/src/main/java/com/ipvio/stream/SportWatchLogic.kt`
@@ -3012,6 +3012,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `r.forEach { it.folded() }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `buildOverview(feed.games, hub, sport, favOnly) { job.ensureActive() }` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Test steps (Fire TV stick with the large playlist, **not device tested**): 1. `tools\device-test\t322-sport-perf.cmd -Push` (with `-Run <id>` of an installed build to keep the playlist): cold `full` about 3 s as with A/B; warm 1 `maxChMs` far below the 13 to 18 s of the 18:06 run; `guide-slots` shows `fold=` (time to fold the show texts). 2. Leave the hub while games still load and open it again: `build-stopped` lines may appear, the Overview shows all games. 3. Three games with a channel only from the TV guide (no channel name with the teams): same channels and order on "Watch live" and the Match Center as before. 4. A Formula 1, golf and UFC event: still found by the race, golf and fight patterns.
+- Marker (T-322 step F): `guideIndex = GuideWordIndex(r.map { it.prog }, r.map { it.folded() })` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker (T-322 step F): `if (gate != null && !gate(s.prog)) continue` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Step F (same entry, same expected channels): for team games only the guide shows whose text holds a word of a team key are checked with the unchanged rule (word index built with the guide scan, test builds log `index=` in `guide-slots`); race, golf and fight games keep every show of the window. A show from another scan (the moment between two scans) is always checked in full. Device check: warm 1 of `t322-sport-perf.cmd` far below the 11.5 s of the 19:00 run; JVM test `SportChannelIndexLogicTest` (3 new: gate equal to the full check over 4,000 generated shows, with and without the same-start rule).
 - Status: **not device tested**. JVM tests `SportMatchLogicTest` (2 new: `has` equal to the old string test on fixed cases and on 20,000 generated texts with more than 1,000 hits), `SportSlotsTest` (1 new: folded text equals the old folding and survives a live change) run with kotlinc 2.0.21 and JUnit 4.13.2; the app code compiled by CI only.
 
 ### B-371 Sports Hub: Back goes to the tab row first, then into the sidebar (T-323)

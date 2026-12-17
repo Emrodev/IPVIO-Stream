@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sports Hub (T-322 F, B-370): the first match of the games with the TV guide after the guide is read checks only the shows that name a team word (word index built with the guide scan) instead of every show around the game time. Same channels as before. Not device tested.
 - Sports Hub (T-323, B-371): Back in the hub content now moves the focus to the chosen tab at the top first (for example "Overview"); only a second Back goes into the sidebar, like in Movies and Series. On "All Sports channels" Back first returns to the "Channels" tab. Not device tested.
 - Sports Hub (T-322 E and C, B-370): matching games with TV guide shows no longer creates large amounts of temporary text (each show is prepared once when the guide is scanned), and an Overview update of a hub that was left or replaced stops early instead of using the CPU to the end. Same channels as before. Not device tested.
 - Sports Hub (T-322 A and B, B-369): the Overview appears much sooner after the app start. Games are matched with channel names through a word index built once in the background (the same channels in the same order as before; on the stick the first pass took up to 25 s with a very large playlist). The TV guide scan for sports shows is kept for 30 minutes and no longer repeats at every opening of the hub (8 to 12 s each time). Not device tested.

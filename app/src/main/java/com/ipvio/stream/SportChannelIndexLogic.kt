@@ -9,9 +9,18 @@ package com.ipvio.stream
  * that hold the first word of some home key AND the first word of some away key can match; [matching] runs the unchanged
  * [SportMatchLogic.both] on exactly those and returns their positions in list order. Same result as checking every name.
  */
-class SportChannelIndex(names: List<String>) {
+class SportChannelIndex private constructor(
     /** [SportMatchLogic.norm] of every name, by position (the same folding the full scan used). */
-    val folded: Array<String> = Array(names.size) { SportMatchLogic.norm(names[it]) }
+    val folded: Array<String>
+) {
+    /** Folds every name with [SportMatchLogic.norm]. */
+    constructor(names: List<String>) : this(Array(names.size) { SportMatchLogic.norm(names[it]) })
+
+    companion object {
+        /** T-322 step F: an index over texts that are already folded with [SportMatchLogic.norm] (guide shows). */
+        fun ofFolded(folded: List<String>): SportChannelIndex = SportChannelIndex(folded.toTypedArray())
+    }
+
     private val byWord: HashMap<String, IntArray>
 
     init {
@@ -68,6 +77,27 @@ class SportChannelIndex(names: List<String>) {
         var n = 0
         fun add(v: Int) { if (n == a.size) a = a.copyOf(n * 2); a[n++] = v }
         fun toArray(): IntArray = a.copyOf(n)
+    }
+}
+
+/**
+ * T-322 step F: word index over the guide shows of one scan. [gate] tells for a show whether it can match a game with these
+ * keys: a show of this scan only when its folded text holds the first word of one of the keys (the same argument as
+ * [SportChannelIndex]); a show that does not belong to this scan (the shown list comes from another scan for a moment) is
+ * always let through, so it is checked in full. The caller passes every key the rule may use: the normal and the strong
+ * keys of both teams. Pure logic (`SportChannelIndexLogicTest`).
+ */
+class GuideWordIndex<T : Any>(items: List<T>, folded: List<String>) {
+    private val words = SportChannelIndex.ofFolded(folded)
+    private val pos = java.util.IdentityHashMap<T, Int>(items.size * 2).also { m -> items.forEachIndexed { i, t -> if (!m.containsKey(t)) m[t] = i } }
+
+    val size: Int get() = words.size
+
+    /** A test "may this show match?" for the [keys] of one game. */
+    fun gate(keys: List<String>): (T) -> Boolean {
+        val bits = java.util.BitSet(words.size)
+        for (i in words.candidates(keys)) bits.set(i)
+        return { t -> val p = pos[t]; p == null || bits.get(p) }
     }
 }
 
