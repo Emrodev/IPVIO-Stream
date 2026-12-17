@@ -546,10 +546,15 @@ object SportData {
      */
     fun matchesAt(g: Game, text: String, startDiffSec: Long?): Boolean {
         if (g.solo || g.home.name.isBlank() || g.away.name.isBlank()) return false
-        val n = matchNormOf(text)
+        return matchesFolded(g, matchNormOf(text), startDiffSec)
+    }
+
+    /** T-322 step E: [matchesAt] for a text already folded with [SportMatchLogic.norm] (a guide show, see `SportLogic.Slot.folded`). */
+    fun matchesFolded(g: Game, folded: String, startDiffSec: Long?): Boolean {
+        if (g.solo || g.home.name.isBlank() || g.away.name.isBlank()) return false
         val h = matchKeysOf(g.home)
         val a = matchKeysOf(g.away)
-        return SportMatchLogic.matches(n, h.all, a.all, h.strong, a.strong, startDiffSec)
+        return SportMatchLogic.matches(folded, h.all, a.all, h.strong, a.strong, startDiffSec)
     }
 
     private val chanCache = HashMap<String, Pair<Int, List<Item>>>()

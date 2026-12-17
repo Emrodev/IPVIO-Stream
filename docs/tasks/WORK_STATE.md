@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 (53) - T-322 steps E and C: guide matching without garbage, stale builds stop (branch claude/gifted-planck-togyk5)
+
+- Done in code, **not device tested**. Register B-370 (B-040 and Overview markers updated), TESTING T189, CHANGELOG.
+- Changed: `SportMatchLogic.kt` (`has`), `SportLogic.kt` (`Slot.folded`), `SportData.kt` (`matchesFolded`), `SportWatch.kt` (`slotMatches`, folding in `guideScan`), `SportHub.kt` (`buildOverview(alive)`, cancellation in `HubOverview`), `SportPerf.kt`, tests.
+- Checks: 96/96 pure sport tests + `SportSlotsTest` 4/4 (kotlinc 2.0.21); behaviour-check 0 missing; ui/focus/english/protected clean. Not run: Gradle, device.
+- Next: maintainer runs `t322-sport-perf.cmd -Push`. Open: CI debug key (needs approval). Next free: T-323, B-371, TESTING T190.
+
 ## UPDATE 2026-12-17 (52) - T-322 A/B measured: cold 3.0 s (was 25.4 s); warm 1 slow by guide text matching (branch claude/gifted-planck-togyk5)
 
 - Stick run `docs/quality/t322-sport-perf-20261217-1806/`. Cause of the 13 to 18 s builds (code reading, not proven): guide part of `resolve` after the scan sets `version` (string garbage in `SportMatchLogic.has`), plus a build of the cold opening that kept running.

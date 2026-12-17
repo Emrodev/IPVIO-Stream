@@ -46,6 +46,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -294,13 +296,14 @@ private class HubOverviewModel(
 )
 
 /** T-262b: the sport bar and "Favorites only" filter every section; [counts] stays unfiltered by sport so every chip shows its number. */
-private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?, favOnly: Boolean): HubOverviewModel {
+private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?, favOnly: Boolean, alive: () -> Unit = {}): HubOverviewModel {
     val all = current(raw)
     val counts = SportFilterLogic.counts(all, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val games = SportFilterLogic.filter(all, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val hasCh = HashMap<String, Boolean>()
     var chMs = 0L
     fun ch(g: SportData.Game): Boolean = hasCh.getOrPut(g.key) {
+        alive()   // T-322 step C: stops here when the hub was left or a newer build started
         val ts = SportPerf.now()
         hub.chans(g).isNotEmpty().also { chMs += SportPerf.now() - ts }
     }
@@ -330,7 +333,14 @@ private fun HubOverview(
         value = withContext(Dispatchers.Default) {
             val ts = SportPerf.now()
             val ready = SportWatch.readySportChannels(hub.live) != null
-            buildOverview(feed.games, hub, sport, favOnly).also { SportPerf.build(SportPerf.now() - ts, feed.games.size, it.checked, it.chMs, ready) }
+            // T-322 step C: a build of a closed or replaced Overview stops between games instead of running to the end
+            val job = coroutineContext.job
+            try {
+                buildOverview(feed.games, hub, sport, favOnly) { job.ensureActive() }.also { SportPerf.build(SportPerf.now() - ts, feed.games.size, it.checked, it.chMs, ready) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                SportPerf.buildStopped(SportPerf.now() - ts)
+                throw e
+            }
         }
     }
     val m = model

@@ -70,9 +70,15 @@ object SportPerf {
         emit(SportPerfLogic.line("chan-index", t0, now(), listOf("ms" to ms, "channels" to channels, "words" to words)))
     }
 
-    /** The scan of the TV guide for sports shows ([ms], [slots] found). */
-    @Synchronized fun guideSlots(ms: Long, slots: Int) {
+    /** The scan of the TV guide for sports shows ([ms] in total, [slots] found, [foldMs] of it folding the show texts). */
+    @Synchronized fun guideSlots(ms: Long, slots: Int, foldMs: Long) {
         if (!on) return
-        emit(SportPerfLogic.line("guide-slots", t0, now(), listOf("ms" to ms, "slots" to slots)))
+        emit(SportPerfLogic.line("guide-slots", t0, now(), listOf("ms" to ms, "slots" to slots, "fold" to foldMs)))
+    }
+
+    /** T-322 step C: an Overview build was stopped (hub left or a newer build) after [ms]. */
+    @Synchronized fun buildStopped(ms: Long) {
+        if (!on || t0 == 0L) return
+        emit(SportPerfLogic.line("build-stopped", t0, now(), listOf("ms" to ms)))
     }
 }

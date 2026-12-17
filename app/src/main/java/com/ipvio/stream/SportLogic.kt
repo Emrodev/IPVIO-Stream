@@ -28,7 +28,13 @@ object SportLogic {
     fun isSportEvent(title: String): Boolean = EVENT.containsMatchIn(title)
 
     /** A show in the sports area: channel, show, running now? */
-    class Slot(val ch: Item, val prog: EpgEntry, val live: Boolean)
+    class Slot(val ch: Item, val prog: EpgEntry, val live: Boolean) {
+        // T-322 step E: "title desc" folded for team matching (SportMatchLogic.norm), computed once per show and kept when
+        // [current] makes a new Slot for a changed live flag; the guide scan fills it in the background
+        @Volatile private var folded: String? = null
+        fun folded(): String = folded ?: SportMatchLogic.norm(prog.title + " " + prog.desc).also { folded = it }
+        internal fun copyFolded(from: Slot): Slot { folded = from.folded; return this }
+    }
 
     /**
      * What is running now and soon (up to [horizonSec]) on sports channels, plus sports shows on all other channels.
@@ -63,7 +69,7 @@ object SportLogic {
 
     /** T-101: the collected shows that run now or start within [horizonSec], with "now" set for [nowSec]. All of them. */
     fun current(all: List<Slot>, nowSec: Long, horizonSec: Long): List<Slot> =
-        all.filter { it.prog.end > nowSec && it.prog.start <= nowSec + horizonSec }.map { if (it.live == (it.prog.start <= nowSec)) it else Slot(it.ch, it.prog, it.prog.start <= nowSec) }
+        all.filter { it.prog.end > nowSec && it.prog.start <= nowSec + horizonSec }.map { if (it.live == (it.prog.start <= nowSec)) it else Slot(it.ch, it.prog, it.prog.start <= nowSec).copyFolded(it) }
 
     /** Display lists: now (sports events first, then by channel name) and soon (by start), at most [limit] each. */
     fun display(slots: List<Slot>, limit: Int): Pair<List<Slot>, List<Slot>> {

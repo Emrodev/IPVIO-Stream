@@ -1,6 +1,6 @@
 # T-322 – Sports Hub: the Overview appears faster (PLAN, awaiting approval)
 
-Status: **step 0 measured; steps A and B done in code (not device tested); C after T-321d, D only if needed.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
+Status: **steps 0, A, B measured; E and narrowed C done in code (not device tested); D only if needed.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
 cause below is read from the code; how much each one costs on the stick is **unverified** (step 0 measures it).
 
 ## Goal
@@ -287,3 +287,19 @@ What the lines show:
 - `build.yml` builds without a fixed debug key, so every CI run signs with a new one and the device script must uninstall
   the test app and add the playlist again (about 10 minutes). Fix: a fixed debug keystore from a GitHub secret in
   `build.yml`. CI workflow and signing change: needs approval (CLAUDE.md sections 6 and 12); key files are never committed.
+
+## Steps E and C – result in code (approved 17 Dec 2026)
+
+- **E:** `SportMatchLogic.has` finds the key with `indexOf` and checks a space or the text edge on both sides (proven equal to
+  the old `(" $text ").contains(" $key ")` on fixed and 20,000 generated cases). `SportLogic.Slot.folded()` keeps
+  `SportMatchLogic.norm(title + " " + desc)` once per show (copied by `current` when only the live flag changes);
+  `SportWatch.guideScan` folds every show in the background right after the scan (`guide-slots ... fold=<ms>`).
+  `resolve` uses `slotMatches` (team match on the folded text through the new `SportData.matchesFolded`, race, golf and
+  fight patterns on the raw text as before). Other callers of `showMatches` (archive) are unchanged and profit from `has`.
+- **C (narrowed):** `buildOverview` takes `alive`, called before each game's channel check; `HubOverview` passes
+  `job.ensureActive()` of its `produceState` coroutine and logs `build-stopped` in test builds. Two small spots in
+  `SportHub.kt` (signature and the `produceState` block): the only overlap with T-321d.
+- Register: B-370 new; markers of B-040 (`slotMatches`) and of the Overview entry (`buildOverview` signature) updated,
+  same behaviour. TESTING T189, CHANGELOG.
+- Checks: 96/96 pure sport tests, `SportSlotsTest` 4/4 (kotlinc 2.0.21, JUnit 4.13.2, `Item` stub); behaviour-check,
+  ui-check, focus-check, english-check, protected-check clean. Not run: Gradle, device.

@@ -101,6 +101,17 @@ object SportWatch {
         else -> SportData.matchesAt(g, text, startDiffSec)
     }
 
+    /**
+     * T-322 step E: [showMatches] for a guide show: team matching on the show's text folded once ([SportLogic.Slot.folded]),
+     * the race, golf and fight patterns on the raw text as before. Same rule, same hits.
+     */
+    private fun slotMatches(g: SportData.Game, s: SportLogic.Slot, startDiffSec: Long?): Boolean = when (SportData.kindOf(g)) {
+        SportData.KIND_RACE -> RACE.containsMatchIn(s.prog.title + " " + s.prog.desc)
+        SportData.KIND_GOLF -> GOLF.containsMatchIn(s.prog.title + " " + s.prog.desc)
+        SportData.KIND_FIGHT -> UFC.containsMatchIn(s.prog.title + " " + s.prog.desc) || SportData.matchesFolded(g, s.folded(), startDiffSec)
+        else -> SportData.matchesFolded(g, s.folded(), startDiffSec)
+    }
+
     private val cache = HashMap<String, Pair<Int, List<Hit>>>()
 
     // Event channels ("DAZN 3: Arsenal – Spurs") are sports channels: matching names only there keeps big playlists fast
@@ -169,7 +180,9 @@ object SportWatch {
             if (s != null && GuideScanLogic.reuse(scanSig, scanAt, sig, System.currentTimeMillis())) return s
             val ts = SportPerf.now()
             val r = SportLogic.collect(live, { Xmltv.forItem(it) }, nowSec)
-            SportPerf.guideSlots(SportPerf.now() - ts, r.size)
+            val tf = SportPerf.now()
+            r.forEach { it.folded() }   // T-322 step E: fold every show text here, in the background, once per scan
+            SportPerf.guideSlots(SportPerf.now() - ts, r.size, SportPerf.now() - tf)
             scan = r; scanSig = sig; scanAt = System.currentTimeMillis()
             return r
         }
@@ -223,7 +236,7 @@ object SportWatch {
             val diff = kotlin.math.abs(s.prog.start - g.start)
             val timeOk = (s.live && g.state == 1) || diff <= 3 * 3600 ||
                 (multiDay && s.prog.start in g.start..g.end && g.state != 2)
-            if (timeOk && showMatches(g, s.prog.title + " " + s.prog.desc, diff)) out.add(Hit(s.ch, 1, s.prog.title))
+            if (timeOk && slotMatches(g, s, diff)) out.add(Hit(s.ch, 1, s.prog.title))
         }
         // T-232: without the sports channels yet (UI thread, still filtering) the channel-name hits are left out and the result
         // is not cached; reading [sportReady] makes the screen compute it again, complete, as soon as the list is ready
