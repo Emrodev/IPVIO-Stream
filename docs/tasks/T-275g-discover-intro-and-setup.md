@@ -10,7 +10,7 @@ Plan section 7, row g: (a) a setup step for new users after the first playlist, 
 
 ## Decisions taken here (confirmed by the maintainer, 17 Dec 2026)
 
-The three decisions below were confirmed by the maintainer on 17 Dec 2026 (relayed by the T-275g session).
+The three decisions below were confirmed by the maintainer on 17 Dec 2026 (relayed by the T-275g session and confirmed again directly in the T-275h session).
 
 
 - **No new stored key.** The marker for "has answered" is the existing main switch `on` of `ipvio_discover`: no stored value = never answered = intro. Each answer stores `on` (`DiscoverStore.setFlag`), so the intro does not come back, and a new user who answered in setup never sees it in the screen. A separate "intro seen" key would be new storage and would also have to be added to the backup in T-275h; the existing key already carries the information. Users who switched Discover in Settings (stored value) also skip the intro: they already decided.
