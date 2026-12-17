@@ -367,7 +367,12 @@ fun Field(
     /** Height of the field (default 62 dp; the search screen uses a smaller one, #101). */
     height: Dp = 62.dp,
     /** T-140: small control at the right end inside the field (e.g. the eye of a password); it has its own focus. */
-    trailing: (@Composable () -> Unit)? = null
+    trailing: (@Composable () -> Unit)? = null,
+    /** T-321f: small icon at the start inside the field (Sports Hub Teams search); the text moves right by [LEADING_SPACE]. */
+    leading: (@Composable () -> Unit)? = null,
+    /** T-321f: text and hint size (default 20 sp as before) and inner start padding (default 20 dp as before). */
+    textSize: TextUnit = 20.sp,
+    padStart: Dp = 20.dp
 ) {
     var f by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(autoOpen) }
@@ -395,7 +400,7 @@ fun Field(
             .fieldRing(f)
             .clip(shape).background(DS.Overlay1)
             .border(DS.Line, if (f) Color.White else DS.GlassLine, shape)
-            .padding(horizontal = 20.dp),
+            .padding(start = padStart, end = 20.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         // Focus target while not editing; OK / tap starts editing
@@ -407,7 +412,7 @@ fun Field(
         )
         BasicTextField(
             value = value, onValueChange = onChange, singleLine = true, enabled = editing,
-            textStyle = TextStyle(color = Color.White, fontSize = 20.sp),
+            textStyle = TextStyle(color = Color.White, fontSize = textSize),
             cursorBrush = SolidColor(Accent2),
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
@@ -418,7 +423,7 @@ fun Field(
                 returnToBox = true
                 editing = false
             }),
-            modifier = Modifier.fillMaxWidth().padding(end = if (trailing != null) 48.dp else 0.dp)
+            modifier = Modifier.fillMaxWidth().padding(start = if (leading != null) LEADING_SPACE else 0.dp, end = if (trailing != null) 48.dp else 0.dp)
                 .focusRequester(textReq)
                 .onFocusChanged {
                     if (it.isFocused) { hadFocus = true; f = true }
@@ -433,10 +438,14 @@ fun Field(
                     } else false
                 }
         )
-        if (value.isEmpty()) Text(hint, color = Muted, fontSize = 20.sp)
+        if (leading != null) Box(Modifier.align(Alignment.CenterStart)) { leading() }
+        if (value.isEmpty()) Text(hint, color = Muted, fontSize = textSize, modifier = Modifier.padding(start = if (leading != null) LEADING_SPACE else 0.dp))
         if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
 }
+
+/** T-321f: space the optional leading icon of [Field] takes (18 dp icon + 12 dp gap). */
+private val LEADING_SPACE = 30.dp
 
 /** T-113: white ring with a gap around a focused input field, drawn outside the bounds (no layout change). */
 private fun Modifier.fieldRing(focused: Boolean): Modifier = focusRing(focused, DS.RadiusField)

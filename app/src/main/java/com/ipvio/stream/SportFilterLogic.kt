@@ -216,6 +216,18 @@ object SportFilterLogic {
     }
 
     /**
+     * T-321f: width in dp of one standings column on the Leagues tab. Providers send up to six columns (played, won, drawn, lost, goal
+     * difference, points); with five or more they get 34 dp so the team name keeps about 100 dp on half a 960 dp screen, otherwise 39 dp (draft).
+     */
+    fun standingsColDp(cols: Int): Int = if (cols <= 4) 39 else 34
+
+    /** T-321f: text size in sp of the standings header and cells: 15 sp, 14 sp with five or more columns. */
+    fun standingsFontSp(cols: Int): Float = if (cols <= 4) 15f else 14f
+
+    /** T-321f: the group name of a standings table is shown only when there are several groups (conferences); one group is the season title. */
+    fun showGroupName(groupCount: Int, name: String): Boolean = groupCount > 1 && name.isNotBlank()
+
+    /**
      * Initials for the round league mark while the logo loads ("Premier League" gives "PL", "Champions League" "CL"); a one-word
      * name gives its first three letters ("Bundesliga" gives "BUN"). Never more than three characters.
      */

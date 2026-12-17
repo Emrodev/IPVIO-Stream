@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 /**
@@ -133,10 +134,14 @@ internal fun HubChip(
  * (hub-local; [DropdownPill] stays as it is for the other screens). [value] is shown as given, [options] fill the popup.
  */
 @Composable
-internal fun HubDropdown(label: String, value: String, options: List<String>, selected: Int, active: Boolean, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
+internal fun HubDropdown(
+    label: String, value: String, options: List<String>, selected: Int, active: Boolean, modifier: Modifier = Modifier,
+    height: Dp = 39.dp, onPick: (Int) -> Unit
+) {
     var open by remember { mutableStateOf(false) }
     Box {
-        HubChip(Lang.tr(label) + ": " + value, null, active, modifier, caret = true, height = 39.dp) { open = true }
+        // T-321f: a blank [label] shows the value alone (Leagues table: "Bundesliga" with a caret, draft `.dd`)
+        HubChip(if (label.isBlank()) value else Lang.tr(label) + ": " + value, null, active, modifier, caret = true, height = height) { open = true }
         if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }
     }
 }
@@ -324,9 +329,13 @@ internal fun HubHint(parts: List<String>, modifier: Modifier = Modifier) {
  * [top] is the space above (21 dp between sections, draft 28 px); the space below is 9 dp. [title] is a German key (translated).
  */
 @Composable
-internal fun HubHead(title: String, modifier: Modifier = Modifier, count: Int? = null, top: Dp = 21.dp, action: String? = null, onAction: (() -> Unit)? = null) {
+internal fun HubHead(
+    title: String, modifier: Modifier = Modifier, count: Int? = null, top: Dp = 21.dp, action: String? = null, onAction: (() -> Unit)? = null,
+    /** T-321f: 18 sp for a sub-heading (draft: 24 px "Other competitions"), [raw] = [title] is already in the user's language. */
+    size: TextUnit = 22.5.sp, raw: Boolean = false
+) {
     Row(modifier.fillMaxWidth().padding(top = top, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = Tok.TextHi, fontSize = 22.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(title, color = Tok.TextHi, fontSize = size, fontWeight = FontWeight.Bold, maxLines = 1, raw = raw)
         if (count != null) Text(count.toString(), color = Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, raw = true, modifier = Modifier.padding(start = 7.5.dp))
         Spacer(Modifier.weight(1f))
         if (action != null && onAction != null) HubMore(action, onClick = onAction)

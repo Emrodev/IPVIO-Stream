@@ -63,9 +63,9 @@ class DictT321Test {
         assertEquals("Menu: Herinneren", I18nCore.translate("Menü: Erinnern", nl))
     }
 
-    @Test fun nineRowsInEveryBlock() {
-        assertEquals(9, rows(DictT321).size)
-        columns.forEach { assertEquals(9, rows(it).size) }
+    @Test fun tenRowsInEveryBlock() {
+        assertEquals(10, rows(DictT321).size)
+        columns.forEach { assertEquals(10, rows(it).size) }
     }
 
     @Test fun archiveHintPartsInEnglishAndDutch() {
@@ -88,5 +88,14 @@ class DictT321Test {
         assertEquals("+{0} zenders", I18nCore.translate("+{0} Sender", nl))
         assertEquals("Watch in the archive", I18nCore.translate("Im Archiv ansehen", en))
         assertEquals("Bekijk in het archief", I18nCore.translate("Im Archiv ansehen", nl))
+    }
+
+    @Test fun teamSearchHintInEnglishAndDutch() {
+        I18nCore.load(DictT321)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT321Nl)
+        val en = I18nCore.CODES.indexOf("en")
+        val nl = I18nCore.CODES.indexOf("nl")
+        assertEquals("Search team … (phone keyboard works)", I18nCore.translate("Team suchen … (Handy-Tastatur funktioniert)", en))
+        assertEquals("Team zoeken … (telefoontoetsenbord werkt)", I18nCore.translate("Team suchen … (Handy-Tastatur funktioniert)", nl))
     }
 }

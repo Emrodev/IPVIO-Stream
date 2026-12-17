@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -493,7 +494,7 @@ private fun LiveCrest(url: String?, abbr: String, size: Dp, focused: Boolean) {
  * [minHeight] in dp; the content sits in a column with 10.5 / 7.5 dp padding and 4.5 dp between the lines.
  */
 @Composable
-private fun HubCardFrame(modifier: Modifier, minHeight: Dp, onClick: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun HubCardFrame(modifier: Modifier, minHeight: Dp, onClick: () -> Unit, padH: Dp = 10.5.dp, content: @Composable ColumnScope.() -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "hubframe")
     val shape = RoundedCornerShape(DS.RadiusHub)
@@ -506,20 +507,20 @@ private fun HubCardFrame(modifier: Modifier, minHeight: Dp, onClick: () -> Unit,
             .trackFocus()
             .clickable(onClick = onClick)
             .heightIn(min = touchHeight(minHeight))
-            .padding(horizontal = 10.5.dp, vertical = 7.5.dp),
+            .padding(horizontal = padH, vertical = 7.5.dp),
         verticalArrangement = Arrangement.spacedBy(4.5.dp, Alignment.CenterVertically), content = content
     )
 }
 
 /** Row of the Overview lists (draft: `.row`): card fill, white with dark ink on focus (as [LiveRow]); [content] gets the focus state for its ink. */
 @Composable
-private fun HubRowFrame(minHeight: Dp, onClick: () -> Unit, content: @Composable RowScope.(Boolean) -> Unit) {
+private fun HubRowFrame(minHeight: Dp, onClick: () -> Unit, fill: Color = DS.Overlay1, content: @Composable RowScope.(Boolean) -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "hubrow")
     val shape = RoundedCornerShape(DS.RadiusHub)
     Row(
         Modifier.fillMaxWidth().focusZoom { sc }.clip(shape)
-            .background(if (f) DS.FocusFill else DS.Overlay1)
+            .background(if (f) DS.FocusFill else fill)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
@@ -607,6 +608,68 @@ internal fun HubLeagueTile(l: SportData.League, line: String, live: Boolean, fav
                 }
             }
             if (fav) AppIcon(AIcon.Star, DS.Gold, size = 13.5.dp)
+        }
+    }
+}
+
+// ───────── T-321f: Leagues and Teams pieces (hub-local; LogoTile, HubCardBox, FRow and standingsItems stay for the other screens) ─────────
+
+/**
+ * Tile of the Leagues and Teams grids (draft: `.tile`): round crest, name in up to two centred lines, star badge top right for a favourite.
+ * Same card as the Overview ([HubCardFrame]: faint fill, hairline, [DS.RadiusHub], focus = white frame and zoom 1.04). The crest is [LiveCrest]:
+ * the abbreviation shows only until the logo has loaded, so it no longer sits behind transparent logos (real screenshot: "CHA", "PRE").
+ * [crest] and [minHeight] in dp (Leagues 39 / 96, Teams 43.5 / 93); the name is cut at two lines. [name] is shown as given.
+ */
+@Composable
+internal fun HubTile(name: String, logo: String?, abbr: String, fav: Boolean, crest: Dp, minHeight: Dp, modifier: Modifier, onClick: () -> Unit) {
+    HubCardFrame(modifier, minHeight, onClick, padH = 3.dp) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.5.dp)) {
+                LiveCrest(logo, abbr, crest, false)
+                Text(raw = true, text = name, color = Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
+            if (fav) Box(
+                Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = (-1.5).dp).size(22.5.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center
+            ) { AppIcon(AIcon.Star, DS.Gold, size = 13.5.dp) }
+        }
+    }
+}
+
+/**
+ * Standings of one group for the Leagues tab (draft: `.tr`): header row in the muted ink (# / Team / the columns of the provider), then rows of
+ * 31.5 dp with a crest of 24 dp, every second row striped, the last column bold (draft: Pts). White row with dark ink on focus ([HubRowFrame]).
+ * The group name is drawn as a small heading only with several groups ([groupCount], e.g. conferences, see [SportFilterLogic.showGroupName]); with one group the name is the season title and the
+ * dropdown above already names the league. [onTeam] opens the Team Center. The shared [standingsItems] of the League and Team Center stay as they are.
+ */
+internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?) {
+    val n = grp.cols.size
+    val colW = SportFilterLogic.standingsColDp(n).dp
+    val fs = SportFilterLogic.standingsFontSp(n).sp
+    if (SportFilterLogic.showGroupName(groupCount, grp.name)) item(key = "n" + grp.name) {
+        Text(raw = true, text = grp.name, color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 12.dp, top = 9.dp, bottom = 3.dp))
+    }
+    item(key = "h" + grp.name + n) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(raw = true, text = "#", color = Tok.TextLow, fontSize = fs, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(22.5.dp + 10.5.dp))
+            Text("Team", color = Tok.TextLow, fontSize = fs, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+            grp.cols.forEach { c -> Text(raw = true, text = c, color = Tok.TextLow, fontSize = fs, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, textAlign = TextAlign.End, modifier = Modifier.width(colW)) }
+        }
+    }
+    items(grp.rows.size) { i ->
+        val r = grp.rows[i]
+        HubRowFrame(31.5.dp, { onTeam?.invoke(r.team) }, if (i % 2 == 1) DS.Overlay1 else Color.Transparent) { f ->
+            Text(raw = true, text = r.rank, color = if (f) DS.FocusInk else Tok.TextLow, fontSize = fs, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.width(22.5.dp))
+            LiveCrest(r.team.logo, r.team.abbr, 24.dp, f)
+            Text(raw = true, text = r.team.short, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (SportFavs.has(r.team)) AppIcon(AIcon.Star, if (f) DS.FocusInk else DS.Gold, size = 12.dp)
+            Row {
+                r.cells.forEachIndexed { k, c ->
+                    Text(raw = true, text = c, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = fs, fontWeight = if (k == r.cells.lastIndex) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = 1, softWrap = false, textAlign = TextAlign.End, modifier = Modifier.width(colW))
+                }
+            }
         }
     }
 }

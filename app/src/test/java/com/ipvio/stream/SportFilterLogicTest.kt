@@ -243,4 +243,12 @@ class SportFilterLogicTest {
     @Test fun archiveCricketScoreStaysHiddenWithHideResults() = assertFalse(SportFilterLogic.archiveScoreBelow(true, 2, "277/5 (63.4 ov)", "220/9"))
     @Test fun archiveShortScoreStaysInTheMiddle() = assertFalse(SportFilterLogic.archiveScoreBelow(false, 2, "2", "1"))
     @Test fun archiveBadgeIsInCapitals() { assertEquals("ARCHIVE", SportFilterLogic.archiveBadge("Archive")); assertEquals("ARCHIV", SportFilterLogic.archiveBadge(" Archiv ")) }
+
+    // T-321f: Leagues table
+    @Test fun standingsColumnsAreWiderWithFourOrFewer() { assertEquals(39, SportFilterLogic.standingsColDp(3)); assertEquals(39, SportFilterLogic.standingsColDp(4)) }
+    @Test fun standingsColumnsGetNarrowerWithFiveOrMore() { assertEquals(34, SportFilterLogic.standingsColDp(5)); assertEquals(34, SportFilterLogic.standingsColDp(6)) }
+    @Test fun standingsFontShrinksWithFiveOrMoreColumns() { assertEquals(15f, SportFilterLogic.standingsFontSp(4)); assertEquals(14f, SportFilterLogic.standingsFontSp(6)) }
+    @Test fun singleGroupShowsNoGroupName() = assertFalse(SportFilterLogic.showGroupName(1, "2026-27 English Premier"))
+    @Test fun severalGroupsShowTheGroupName() = assertTrue(SportFilterLogic.showGroupName(2, "Eastern Conference"))
+    @Test fun blankGroupNameIsNeverShown() = assertFalse(SportFilterLogic.showGroupName(3, "  "))
 }
