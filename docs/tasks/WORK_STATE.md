@@ -16,6 +16,13 @@
 - Discover first-run step skipped during the automatic device test: `DiscoverIntroLogic.askInSetup(..., autoTest)` returns false
   while `AutoTest.running`, so the test's playlist add on a fresh install ends on Home as the T-318/T-320 measurements need.
   Test `DiscoverIntroLogicTest.noSetupStepWhileTheAutomaticDeviceTestRuns` (6/6 locally with kotlinc + JUnit, not Gradle).
+- Result: commit `8cdc490e`, CI `build.yml` run **50041582520 green** (unit tests, debug and bench artifacts). Checks that ran:
+  behaviour-check 1070 markers 0 missing, english-check (only the existing Sports Hub dictionary keys), protected-check (only the
+  approved new pref `ipvio_discover`), ui-check 0 over baseline, focus-check 0, untranslated-check 0. The optimisation files
+  (`LoopAnimLogic`, `BillboardPerfLogic`, `AutoTest`, `AutoLogLogic`, `LivePreview`, `Ui`, `LoadingOverlay`, `BrowseScreen`,
+  `DetailScreen`, `tools/device-test/`) are byte-identical to before the merge; `HomeKeepLogic.homeIsBase` only gained a
+  `discover` parameter with default false. Menu indices 0-12 are unchanged (Discover is 13), so `autotest_tab` still works.
+  **Not device tested.** Next for the maintainer: `tools\device-test\t320-gpu-sweep.cmd -Run 50041582520 -Preset Backdrop`.
 - Next free after the merge: T-321, B-365, TESTING T184.
 
 ## UPDATE 2026-12-17 (42) - T-320b backdrop split and candidate bits (branch claude/pensive-feynman-4k6z11)
