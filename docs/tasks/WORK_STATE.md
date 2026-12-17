@@ -1,3 +1,12 @@
+## UPDATE 2026-12-17 (41) - T-320a test-build switches and GPU sweep script (branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested, script not run**, commit `6703a51`, CI `build.yml` run **50005316174 green** (debug and bench artifacts). Test builds and the device script only; the app for users is unchanged (mask 0). Task file `docs/tasks/T-320-home-gpu-cost.md` (list of 10 drawing steps with code references, bit table, decisions, risks).
+- 14 new bits in `bb_mask` (256 to 2097152): off switches `NO_HERO_PIC`, `NO_HERO_TEXT`, `NO_CARD_ZOOM`, `NO_LIST_LAYER`, `NO_LIST_CLIP`, `NO_BB_INFO`, `NO_BB_BACKDROP`; candidate fixes `HERO_LOW_RES` (half-size bake), `HERO_CUT`, `HERO_CALM_KEYS` (no slide change within 5 s of a key), `NO_WIDE_ZOOM`, `NO_PARALLAX`, `NO_HERO_LAYER`, `SCROLL_CUT`. Old bits unchanged. `BBMASK <n>` line in logcat when a mask arrives. Register B-335, TESTING T162, CHANGELOG line.
+- Script `tools/device-test/t320-gpu-sweep.cmd` (+ `.ps1`): playlist add with the debug APK of the run, bench APK install and compile, 16 masks x parts "top" and "rows" (30 s each), `SUMMARY-gpu.txt`, scrubbed copy to `docs/quality/fire-tv-gpu-sweep-<date>/`, commit and push (`-NoPush`, `-SkipAdd`, `-Masks "0,32768"`, `-StickIp`).
+- Checks that ran: `BillboardPerfLogicTest` + `HeroSlideLogicTest` 21/21 (kotlinc 2.0.21 + JUnit 4.13.2, not Gradle); behaviour-check 1001 markers 0 missing; english-check, protected-check (base HEAD) clean; ui-check 0 over baseline; CI green; bracket count of the script balanced. **Not done:** parsing the script with a PowerShell 7 parser: the download worked, but running the downloaded `pwsh` was refused by the session's permission check, so the script is **not parsed** and no dry run was made. Not run: Windows PowerShell 5.1, adb, the stick, Gradle tests on device.
+- Command for the maintainer: `tools\device-test\t320-gpu-sweep.cmd -Run 50005316174` (about 45 minutes; TV on, stick connected, `-StickIp <ip>` if needed). Send `docs/quality/fire-tv-gpu-sweep-<date>/SUMMARY-gpu.txt` (it is pushed by the script). Then T-320b (the fix).
+- Next free: T-321, B-336, TESTING T163.
+
 ## UPDATE 2026-12-17 (40) - T-318 comparison on the Fire TV stick evaluated (branch claude/pensive-feynman-4k6z11)
 
 - Maintainer's runs of 17 Dec (commit `38e0bfc`, `t318-compare.ps1`): evaluated in `docs/quality/fire-tv-t318-compare-2026-12-17.md`.
