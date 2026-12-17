@@ -37,7 +37,7 @@
 - **Font:** the app has no Outfit font; names and numbers use the app font, extra bold.
 - **Record:** the numbers come from the text ESPN delivers ("15 W · 6 D · 9 L"); sports with two parts show two numbers (green, red) and "W · L". If ESPN gives no record, a dash.
 - **Form strip:** only finished games with whole-number scores count (a cricket score like "180/5" does not); fewer than five squares when there are fewer results.
-- **"Hide results" on:** no W / D / L squares and no form strip content from scores? The strip in the box still shows W / D / L (it is derived from the scores, not shown as scores). **Decision for the maintainer:** hide the strip too while "Hide results" is on?
+- **"Hide results" on:** the W / D / L squares in the result rows are hidden, but the "Last 5 games" strip still shows W / D / L (it reveals outcomes). **Decision for the maintainer:** hide the strip too while "Hide results" is on?
 - Four new texts written by the assistant, not checked by native speakers; the Arabic and Hebrew "newest on the right" sentence is not checked against the mirrored layout.
 - Box height is at least 112.5 dp, not fixed (a large font grows the row).
 
