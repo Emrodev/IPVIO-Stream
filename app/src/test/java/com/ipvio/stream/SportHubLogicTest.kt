@@ -33,4 +33,26 @@ class SportHubLogicTest {
         assertTrue(SportHubLogic.sportShown(setOf("soccer"), "soccer"))
         assertFalse(SportHubLogic.sportShown(setOf("soccer"), "tennis"))
     }
+
+    // --- T-322 (maintainer): Back inside the hub goes up one level ---
+
+    @Test fun backFromTheContentGoesToTheTabFirst() {
+        assertEquals(SportHubLogic.Back.TO_TAB, SportHubLogic.back(hubFocused = true, inTabRow = false, pageOpen = false, quickOpen = false, allChannels = false))
+    }
+
+    @Test fun backFromTheTabRowIsLeftToHome() {
+        // Home's handler then moves the focus to the sidebar, as before
+        assertEquals(SportHubLogic.Back.PASS, SportHubLogic.back(hubFocused = true, inTabRow = true, pageOpen = false, quickOpen = false, allChannels = false))
+    }
+
+    @Test fun backOnAllSportsChannelsReturnsToTheChannelTab() {
+        assertEquals(SportHubLogic.Back.CLOSE_ALL_CHANNELS, SportHubLogic.back(hubFocused = true, inTabRow = false, pageOpen = false, quickOpen = false, allChannels = true))
+        assertEquals(SportHubLogic.Back.CLOSE_ALL_CHANNELS, SportHubLogic.back(hubFocused = true, inTabRow = true, pageOpen = false, quickOpen = false, allChannels = true))
+    }
+
+    @Test fun pagesQuickSettingsAndTheSidebarKeepTheirOwnBack() {
+        assertEquals(SportHubLogic.Back.PASS, SportHubLogic.back(hubFocused = false, inTabRow = false, pageOpen = false, quickOpen = false, allChannels = false))
+        assertEquals(SportHubLogic.Back.PASS, SportHubLogic.back(hubFocused = true, inTabRow = false, pageOpen = true, quickOpen = false, allChannels = false))
+        assertEquals(SportHubLogic.Back.PASS, SportHubLogic.back(hubFocused = true, inTabRow = false, pageOpen = false, quickOpen = true, allChannels = true))
+    }
 }

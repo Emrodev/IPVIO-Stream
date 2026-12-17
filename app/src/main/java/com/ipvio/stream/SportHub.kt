@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +29,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -197,9 +200,26 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     val tabChoice = remember { FocusChoice() }
     val oldChannels = tab == 6 && allChannels
     tabChoice.target = if (!oldChannels) ContentFocus.req else channelTabReq
-    Column(Modifier.fillMaxSize()) {
+    // T-322 (maintainer): Back in the hub content goes to the chosen tab at the top first, only from there into the sidebar
+    // (Home's handler), like Movies and Series. On "All sports channels" Back first returns to the channel tab.
+    val backScope = rememberCoroutineScope()
+    var hubFocused by remember { mutableStateOf(false) }
+    var inTabRow by remember { mutableStateOf(false) }
+    val backStep = SportHubLogic.back(hubFocused, inTabRow, nav.stack.isNotEmpty(), quickOpen, oldChannels)
+    BackHandler(enabled = backStep != SportHubLogic.Back.PASS) {
+        if (backStep == SportHubLogic.Back.CLOSE_ALL_CHANNELS) allChannels = false
+        // the chosen tab holds ContentFocus.req (also the channel tab once "All sports channels" is closed): after a page
+        // change the requester is attached a frame later, so try a few frames
+        backScope.launch {
+            repeat(8) {
+                if (runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false)) return@launch
+                delay(60)
+            }
+        }
+    }
+    Column(Modifier.fillMaxSize().onFocusChanged { hubFocused = it.hasFocus }) {
         // B-133: the top-level tabs are HubTab (square, underlined). T-321b: tab row as in the draft (HubTab: icon, label, green underline); the quick settings button sits at the right edge
-        Row(Modifier.fillMaxWidth().padding(vertical = dpx(10)), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = dpx(10)).onFocusChanged { inTabRow = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
             LazyRow(
                 Modifier.weight(1f).enterRemembered(tabChoice),
                 contentPadding = PaddingValues(start = DS.PageX, end = dpx(10)),

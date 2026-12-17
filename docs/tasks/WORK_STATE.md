@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 (54) - T-323 Sports Hub Back to the tab row (branch claude/gifted-planck-togyk5)
+
+- Maintainer request during T-322: Back in the hub content went straight into the sidebar. Now: content -> chosen tab -> sidebar; "All Sports channels" -> "Channels" tab first. Task file `docs/tasks/T-323-sports-hub-back-to-tab.md`, register B-371, TESTING T190, CHANGELOG.
+- Changed: `SportHubLogic.kt` (`back`), `SportHub.kt` (focus tracking and `BackHandler` above the tab row; overlaps with T-321 UI work only there), `SportHubLogicTest.kt`.
+- Checks: `SportHubLogicTest` 17/17 (kotlinc 2.0.21); behaviour-check, ui-check, focus-check clean. Not run: Gradle, device.
+- Next free: T-324, B-372, TESTING T191.
+
 ## UPDATE 2026-12-17 (53) - T-322 steps E and C: guide matching without garbage, stale builds stop (branch claude/gifted-planck-togyk5)
 
 - Done in code, **not device tested**. Register B-370 (B-040 and Overview markers updated), TESTING T189, CHANGELOG.

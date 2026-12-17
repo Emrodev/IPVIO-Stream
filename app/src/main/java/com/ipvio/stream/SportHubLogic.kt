@@ -30,6 +30,22 @@ object SportHubLogic {
     fun decode(text: String?): Set<Int> =
         (text ?: "").split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it in 0 until TAB_COUNT }.toSet()
 
+    /** What Back does inside the Sports Hub (T-322 maintainer request, same idea as Movies and Series: one level up at a time). */
+    enum class Back { PASS, TO_TAB, CLOSE_ALL_CHANNELS }
+
+    /**
+     * Back while the focus is in the hub: from the content first to the chosen tab at the top ([Back.TO_TAB]); on the full
+     * channel page ("All sports channels") first back to the channel tab ([Back.CLOSE_ALL_CHANNELS]); from the tab row, or when
+     * the focus is not in the hub, or a page or the quick settings are open, the hub does nothing ([Back.PASS]) and Home handles
+     * it (sidebar). Before, Back in the content went straight to the sidebar.
+     */
+    fun back(hubFocused: Boolean, inTabRow: Boolean, pageOpen: Boolean, quickOpen: Boolean, allChannels: Boolean): Back = when {
+        !hubFocused || pageOpen || quickOpen -> Back.PASS
+        allChannels -> Back.CLOSE_ALL_CHANNELS
+        inTabRow -> Back.PASS
+        else -> Back.TO_TAB
+    }
+
     /** Is the sport (key) one the user follows? An empty selection means all sports. */
     fun sportShown(selected: Set<String>, sport: String): Boolean = selected.isEmpty() || sport in selected
 }
