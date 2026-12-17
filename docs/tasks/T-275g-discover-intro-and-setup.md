@@ -8,7 +8,10 @@
 
 Plan section 7, row g: (a) a setup step for new users after the first playlist, which stores a choice `on` in `ipvio_discover`; (b) a first-run intro in the Discover screen for users who open Discover for the first time. One full-screen intro with three short lines (what it does, what it learns from, that it is optional) and three pills "Turn on Discover", "Customize", "Skip for now"; no dialog stack (design brief section 4, point 3).
 
-## Decisions taken here (please confirm)
+## Decisions taken here (confirmed by the maintainer, 17 Dec 2026)
+
+The three decisions below were confirmed by the maintainer on 17 Dec 2026 (relayed by the T-275g session).
+
 
 - **No new stored key.** The marker for "has answered" is the existing main switch `on` of `ipvio_discover`: no stored value = never answered = intro. Each answer stores `on` (`DiscoverStore.setFlag`), so the intro does not come back, and a new user who answered in setup never sees it in the screen. A separate "intro seen" key would be new storage and would also have to be added to the backup in T-275h; the existing key already carries the information. Users who switched Discover in Settings (stored value) also skip the intro: they already decided.
 - **"Skip for now" stores off.** Without a stored value a new user would count as on (`DiscoverSettingsLogic.effectiveOn` assumes an existing user, D3 reading), so skipping must be written down. For an existing user in the screen this turns Discover off: the screen shows "Discover is off" with "Turn on" (focused), and the menu entry is hidden after leaving (or dimmed, B-336). Back on the setup step counts as "Skip for now". Alternative (skip without storing, intro again next time) not taken, because in setup it would leave new users on.
@@ -67,6 +70,5 @@ Only existing parts and tokens: `EmptyState` (DESIGN 4.5 Empty: ghost posters wi
 ## Open points
 
 - Device test B-361 (needs a real fresh install for the setup step: uninstall first; `adb install -r` counts as an update).
-- Confirm the decisions above ("Skip for now" = off, "Customize" = on, fresh-install rule).
 - Native-speaker review of the 7 new texts.
 - Carried over, not decided here: D3 reading; place of "Discover" in the menu; `autoUpdate` not wired; "Start genre detection" from the coverage note (own task).
