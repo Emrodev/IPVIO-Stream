@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-// T-321a / T-321c / T-321d / T-321e / T-321f: texts of the rebuilt Sports Hub Live, Schedule and Overview (headings, key hints, "+N channels", archive link). Format as in DictT262f: main block
+// T-321a / T-321c / T-321d / T-321e / T-321f / T-321g: texts of the rebuilt Sports Hub Live, Schedule and Overview (headings, key hints, "+N channels", archive link). Format as in DictT262f: main block
 // de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it, the other languages in their own blocks (German key ¦ text). Written by the assistant;
 // not yet checked by native speakers. The German text is the translation key (CLAUDE.md section 5). "Match Center" uses the existing translations of that term (bs, hr and sr keep the English name, as in DictJ).
 
@@ -27,6 +27,8 @@ Im Archiv ansehen¦Watch in the archive¦Arşivde izle¦Gledaj u arhivi¦Gledaj 
 OK: von Anfang abspielen¦OK: play from the start¦OK: Baştan oynat¦OK: reproduciraj od početka¦OK: reproduciraj od početka¦OK: пусти од почетка¦OK: reproducir desde el principio¦OK : lire depuis le début¦OK: riproduci dall'inizio
 Nur Spiele auf Sendern mit Archiv¦Only games on channels with an archive¦Yalnızca arşivi olan kanallardaki maçlar¦Samo utakmice na kanalima s arhivom¦Samo utakmice na kanalima s arhivom¦Само утакмице на каналима са архивом¦Solo partidos en canales con archivo¦Uniquement les matchs sur des chaînes avec archive¦Solo partite sui canali con archivio
 Team suchen … (Handy-Tastatur funktioniert)¦Search team … (phone keyboard works)¦Takım ara … (telefon klavyesi çalışır)¦Traži tim … (tastatura telefona radi)¦Traži tim … (tipkovnica telefona radi)¦Тражи тим … (тастатура телефона ради)¦Buscar equipo … (el teclado del móvil funciona)¦Rechercher une équipe … (le clavier du téléphone fonctionne)¦Cerca squadra … (la tastiera del telefono funziona)
+{0} von {1}¦{0} of {1}¦{0} / {1}¦{0} od {1}¦{0} od {1}¦{0} од {1}¦{0} de {1}¦{0} sur {1}¦{0} di {1}
+Rechts: mehr¦Right: more¦Sağ: daha fazla¦Desno: više¦Desno: više¦Десно: више¦Derecha: más¦Droite : plus¦Destra: altro
 """
 
 val DictT321Nl = """
@@ -40,6 +42,8 @@ Im Archiv ansehen¦Bekijk in het archief
 OK: von Anfang abspielen¦OK: vanaf het begin afspelen
 Nur Spiele auf Sendern mit Archiv¦Alleen wedstrijden op zenders met archief
 Team suchen … (Handy-Tastatur funktioniert)¦Team zoeken … (telefoontoetsenbord werkt)
+{0} von {1}¦{0} van {1}
+Rechts: mehr¦Rechts: meer
 """
 
 val DictT321Ar = """
@@ -53,6 +57,8 @@ Im Archiv ansehen¦شاهد في الأرشيف
 OK: von Anfang abspielen¦OK: التشغيل من البداية
 Nur Spiele auf Sendern mit Archiv¦المباريات على القنوات ذات الأرشيف فقط
 Team suchen … (Handy-Tastatur funktioniert)¦ابحث عن فريق … (لوحة مفاتيح الهاتف تعمل)
+{0} von {1}¦{0} من {1}
+Rechts: mehr¦يمين: المزيد
 """
 
 val DictT321Pl = """
@@ -66,6 +72,8 @@ Im Archiv ansehen¦Obejrzyj w archiwum
 OK: von Anfang abspielen¦OK: odtwórz od początku
 Nur Spiele auf Sendern mit Archiv¦Tylko mecze na kanałach z archiwum
 Team suchen … (Handy-Tastatur funktioniert)¦Szukaj drużyny … (klawiatura telefonu działa)
+{0} von {1}¦{0} z {1}
+Rechts: mehr¦W prawo: więcej
 """
 
 val DictT321Zh = """
@@ -79,6 +87,8 @@ Im Archiv ansehen¦在存档中观看
 OK: von Anfang abspielen¦OK:从头播放
 Nur Spiele auf Sendern mit Archiv¦仅显示有回看的频道上的比赛
 Team suchen … (Handy-Tastatur funktioniert)¦搜索球队 …（手机键盘可用）
+{0} von {1}¦{0}/{1}
+Rechts: mehr¦向右：更多
 """
 
 val DictT321Pt = """
@@ -92,6 +102,8 @@ Im Archiv ansehen¦Ver no arquivo
 OK: von Anfang abspielen¦OK: reproduzir desde o início
 Nur Spiele auf Sendern mit Archiv¦Apenas jogos em canais com arquivo
 Team suchen … (Handy-Tastatur funktioniert)¦Pesquisar time … (o teclado do celular funciona)
+{0} von {1}¦{0} de {1}
+Rechts: mehr¦Direita: mais
 """
 
 val DictT321He = """
@@ -105,6 +117,8 @@ Im Archiv ansehen¦צפה בארכיון
 OK: von Anfang abspielen¦OK: הפעלה מההתחלה
 Nur Spiele auf Sendern mit Archiv¦רק משחקים בערוצים עם ארכיון
 Team suchen … (Handy-Tastatur funktioniert)¦חיפוש קבוצה … (מקלדת הטלפון עובדת)
+{0} von {1}¦{0} מתוך {1}
+Rechts: mehr¦ימינה: עוד
 """
 
 val DictT321Uk = """
@@ -118,4 +132,6 @@ Im Archiv ansehen¦Дивитися в архіві
 OK: von Anfang abspielen¦OK: відтворити з початку
 Nur Spiele auf Sendern mit Archiv¦Лише матчі на каналах з архівом
 Team suchen … (Handy-Tastatur funktioniert)¦Шукати команду … (клавіатура телефона працює)
+{0} von {1}¦{0} з {1}
+Rechts: mehr¦Праворуч: більше
 """

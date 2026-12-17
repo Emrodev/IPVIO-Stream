@@ -56,6 +56,12 @@ fun weekdayLabel(sec: Long): String = fmt("EEEE").format(Date(sec * 1000))
 /** Short date "Mon 21 Apr" (T-321c, second line of a Schedule day chip). */
 fun shortDateLabel(sec: Long): String = fmt("EEE d MMM").format(Date(sec * 1000))
 
+/** Short weekday "Tue" (T-321g, favourite team card). */
+fun weekdayShort(sec: Long): String = fmt("EEE").format(Date(sec * 1000))
+
+/** Weekday and day of the month "Tue 22" (T-321g, favourite games and broadcasts). */
+fun dayNumLabel(sec: Long): String = fmt("EEE d").format(Date(sec * 1000))
+
 /** Date of the Schedule heading "Saturday, 19 April" (T-321c). */
 fun headingDayLabel(sec: Long): String = fmt("EEEE, d MMMM").format(Date(sec * 1000))
 

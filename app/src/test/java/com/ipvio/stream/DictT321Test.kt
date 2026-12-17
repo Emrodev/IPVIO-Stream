@@ -63,9 +63,9 @@ class DictT321Test {
         assertEquals("Menu: Herinneren", I18nCore.translate("Menü: Erinnern", nl))
     }
 
-    @Test fun tenRowsInEveryBlock() {
-        assertEquals(10, rows(DictT321).size)
-        columns.forEach { assertEquals(10, rows(it).size) }
+    @Test fun twelveRowsInEveryBlock() {
+        assertEquals(12, rows(DictT321).size)
+        columns.forEach { assertEquals(12, rows(it).size) }
     }
 
     @Test fun archiveHintPartsInEnglishAndDutch() {
@@ -97,5 +97,16 @@ class DictT321Test {
         val nl = I18nCore.CODES.indexOf("nl")
         assertEquals("Search team … (phone keyboard works)", I18nCore.translate("Team suchen … (Handy-Tastatur funktioniert)", en))
         assertEquals("Team zoeken … (telefoontoetsenbord werkt)", I18nCore.translate("Team suchen … (Handy-Tastatur funktioniert)", nl))
+    }
+
+    @Test fun favoritesTextsInEnglishAndDutch() {
+        I18nCore.load(DictT321)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT321Nl)
+        val en = I18nCore.CODES.indexOf("en")
+        val nl = I18nCore.CODES.indexOf("nl")
+        assertEquals("{0} of {1}", I18nCore.translate("{0} von {1}", en))
+        assertEquals("Right: more", I18nCore.translate("Rechts: mehr", en))
+        assertEquals("{0} van {1}", I18nCore.translate("{0} von {1}", nl))
+        assertEquals("Rechts: meer", I18nCore.translate("Rechts: mehr", nl))
     }
 }

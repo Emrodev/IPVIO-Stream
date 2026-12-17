@@ -264,4 +264,26 @@ object SportFilterLogic {
 
     /** The "Archive" badge in capitals (draft: `ARCHIVE`); [text] is already in the user's language. */
     fun archiveBadge(text: String): String = text.trim().uppercase()
+
+    // ───────── T-321g: Favorites and Channels ─────────
+
+    /** Badge of a favourite team card (draft: "LIVE 34'"): the minute after "LIVE"; a status too long for a badge is just "LIVE". */
+    fun favLiveBadge(status: String): String = liveBadge(status).let { if (it == "LIVE") it else "LIVE $it" }
+
+    /**
+     * Day and time of a game in the favourites lists (draft: "Today 21:00", "Tue 22 · 21:00"). [rel] is the word for today in the user's
+     * language, [day] the day label; [dot] puts a "·" between day and time (list rows), the cards leave it out ("Tue 21:00").
+     */
+    fun favWhen(today: Boolean, rel: String, day: String, time: String, dot: Boolean): String = when {
+        today -> "$rel $time"
+        dot -> "$day · $time"
+        else -> "$day $time"
+    }
+
+    /** Line after the heading "My teams" (draft: "3 of 5 · Right: more"): null while every team is on screen ([total] at most [visible]). */
+    fun favSub(visible: Int, total: Int, ofText: String, moreText: String): String? =
+        if (total <= visible) null else ofText.replace("{0}", visible.toString()).replace("{1}", total.toString()) + " · " + moreText
+
+    /** Width of one team card of the favourites row: three cards, the "Add" tile and the gaps share [total] (all in dp). Never below 120. */
+    fun favCardWidth(total: Float, addWidth: Float, gap: Float): Float = maxOf(120f, (total - addWidth - gap * 3f) / 3f)
 }

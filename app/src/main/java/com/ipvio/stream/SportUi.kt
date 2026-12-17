@@ -473,7 +473,7 @@ private fun LiveTeam(t: SportData.Team, state: Int, end: Boolean, score: String?
 
 /** T-321a: round crest of the Live row (draft: `.crest`): faint disc and hairline, the abbreviation until the logo is there; dark on the white focus row. */
 @Composable
-private fun LiveCrest(url: String?, abbr: String, size: Dp, focused: Boolean) {
+internal fun LiveCrest(url: String?, abbr: String, size: Dp, focused: Boolean) {
     val ink = if (focused) DS.FocusInk else Tok.TextHi
     // T-321d: the abbreviation is only a stand-in; behind a logo with a transparent background it showed through (real screenshot: "CHA", "PRE" behind the league logos)
     var loaded by remember(url) { mutableStateOf(false) }
@@ -494,7 +494,11 @@ private fun LiveCrest(url: String?, abbr: String, size: Dp, focused: Boolean) {
  * [minHeight] in dp; the content sits in a column with 10.5 / 7.5 dp padding and 4.5 dp between the lines.
  */
 @Composable
-private fun HubCardFrame(modifier: Modifier, minHeight: Dp, onClick: () -> Unit, padH: Dp = 10.5.dp, content: @Composable ColumnScope.() -> Unit) {
+internal fun HubCardFrame(
+    modifier: Modifier, minHeight: Dp, onClick: () -> Unit, padH: Dp = 10.5.dp,
+    /** T-321g: [padV] / [gap] 0 and [exact] = true for a card whose parts reach the edges (channel tile); [exact] makes [minHeight] the height. */
+    padV: Dp = 7.5.dp, gap: Dp = 4.5.dp, exact: Boolean = false, content: @Composable ColumnScope.() -> Unit
+) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "hubframe")
     val shape = RoundedCornerShape(DS.RadiusHub)
@@ -506,15 +510,19 @@ private fun HubCardFrame(modifier: Modifier, minHeight: Dp, onClick: () -> Unit,
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
-            .heightIn(min = touchHeight(minHeight))
-            .padding(horizontal = padH, vertical = 7.5.dp),
-        verticalArrangement = Arrangement.spacedBy(4.5.dp, Alignment.CenterVertically), content = content
+            .then(if (exact) Modifier.height(touchHeight(minHeight)) else Modifier.heightIn(min = touchHeight(minHeight)))
+            .padding(horizontal = padH, vertical = padV),
+        verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically), content = content
     )
 }
 
 /** Row of the Overview lists (draft: `.row`): card fill, white with dark ink on focus (as [LiveRow]); [content] gets the focus state for its ink. */
 @Composable
-private fun HubRowFrame(minHeight: Dp, onClick: () -> Unit, fill: Color = DS.Overlay1, content: @Composable RowScope.(Boolean) -> Unit) {
+internal fun HubRowFrame(
+    minHeight: Dp, onClick: () -> Unit, fill: Color = DS.Overlay1,
+    /** T-321g: Menu key or long OK (long press on touch) runs this, e.g. "Remind me" (same handling as [FRow] and [ScheduleRow]). */
+    onMenu: (() -> Unit)? = null, content: @Composable RowScope.(Boolean) -> Unit
+) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "hubrow")
     val shape = RoundedCornerShape(DS.RadiusHub)
@@ -523,7 +531,7 @@ private fun HubRowFrame(minHeight: Dp, onClick: () -> Unit, fill: Color = DS.Ove
             .background(if (f) DS.FocusFill else fill)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
-            .clickable(onClick = onClick)
+            .then(if (onMenu != null) Modifier.favKeys(onMenu).tapOrHold(onMenu, onClick) else Modifier.clickable(onClick = onClick))
             .heightIn(min = touchHeight(minHeight))
             .padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.5.dp)
@@ -671,6 +679,99 @@ internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCou
                 }
             }
         }
+    }
+}
+
+// ───────── T-321g: Favorites and Channels pieces (hub-local; FRow, HubCardBox, LogoTile stay for the other screens) ─────────
+
+/**
+ * "Add" tile at the end of the favourite teams (draft: `.add`): dashed outline, plus sign and the text under it. Focus: white fill, dark ink.
+ * [height] in dp (the cards next to it are 160 dp). The text is a German key (translated).
+ */
+@Composable
+internal fun HubAddTile(height: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusHub)
+    val ink = if (f) DS.FocusInk else Tok.TextMid
+    val dash = if (f) DS.FocusFill else Color.White.copy(alpha = 0.25f)
+    Column(
+        modifier
+            .height(touchHeight(height))
+            .clip(shape)
+            .background(if (f) DS.FocusFill else Color.Transparent)
+            .drawBehind {
+                val w = 1.5.dp.toPx()
+                drawRoundRect(
+                    dash, topLeft = Offset(w / 2f, w / 2f), size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(DS.RadiusHub.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.5.dp.toPx())))
+                )
+            }
+            .onFocusChanged { f = it.isFocused }
+            .trackFocus()
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.5.dp, Alignment.CenterVertically)
+    ) {
+        AppIcon(AIcon.Plus, ink, size = 27.dp)
+        Text("Hinzufügen", color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/**
+ * Row of "Next games of your teams and leagues" (draft: day and time in bold | teams | competition | channels in light green, 42 dp, card fill).
+ * White row with dark ink on focus ([HubRowFrame]). [whenText] is already in the user's language ([SportFilterLogic.favWhen]);
+ * [channels] 0 leaves the last column empty (as before). OK = [onClick].
+ */
+@Composable
+internal fun HubFavNextRow(g: SportData.Game, whenText: String, channels: Int, onClick: () -> Unit) {
+    HubRowFrame(42.dp, onClick) { f ->
+        Text(raw = true, text = whenText, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = if (whenText.length > 11) 15.sp else 16.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.width(130.dp))
+        Text(raw = true, text = if (g.solo) listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · ") else g.home.short + " – " + g.away.short,
+            color = if (f) DS.FocusInk else Tok.TextHi, fontSize = 15.75.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(raw = true, text = g.groupName, color = if (f) DS.FocusInk else Tok.TextLow, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(142.dp))
+        Box(Modifier.width(98.dp), contentAlignment = Alignment.CenterEnd) {
+            if (channels > 0) Text(raw = true, text = Lang.tr(if (channels == 1) "1 Sender" else "$channels Sender"), color = if (f) DS.FocusInk else Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * Tile of a running sports show (draft: `.ch`, 150 px = 112.5 dp): the channel name centred on a faint field, a hairline, then the show and its
+ * start and end, and a thin accent line along the foot that shows how far the show is ([progress] 0..1). Same card as the Overview
+ * ([HubCardFrame]: faint fill, hairline, white frame and zoom 1.04 on focus). [channel], [show] and [time] are shown as given.
+ */
+@Composable
+internal fun HubChannelTile(channel: String, show: String, time: String, progress: Float, modifier: Modifier, onClick: () -> Unit) {
+    HubCardFrame(modifier, 112.5.dp, onClick, padH = 0.dp, padV = 0.dp, gap = 0.dp, exact = true) {
+        Box(Modifier.weight(1f).fillMaxWidth().background(Color.White.copy(alpha = 0.04f)).padding(horizontal = 7.5.dp), contentAlignment = Alignment.Center) {
+            Text(raw = true, text = channel, color = Tok.TextMid, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DS.Hairline))
+        Column(Modifier.fillMaxWidth().padding(start = 10.5.dp, end = 10.5.dp, top = 6.dp, bottom = 6.dp)) {
+            Text(raw = true, text = show, color = Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(raw = true, text = time, color = Tok.TextLow, fontSize = 15.sp, maxLines = 1)
+        }
+        Box(Modifier.fillMaxWidth().height(2.25.dp)) { Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(AccentMark)) }
+    }
+}
+
+/**
+ * Row of "Upcoming broadcasts" (draft: time | competition | show | channel | bell, 45 dp, card fill, 6 dp between rows).
+ * [day] is a small day label under the time when the show is not today. Bell: muted, in the accent colour when a reminder is set.
+ * White row with dark ink on focus. OK = [onClick] (plays the channel), Menu key or long OK = [onMenu] (reminder).
+ */
+@Composable
+internal fun HubBroadcastRow(time: String, day: String?, category: String, title: String, channel: String, reminder: Boolean, onMenu: () -> Unit, onClick: () -> Unit) {
+    HubRowFrame(45.dp, onClick, onMenu = onMenu) { f ->
+        val sub = if (f) DS.FocusInk else Tok.TextLow
+        Column(Modifier.width(84.dp)) {
+            Text(raw = true, text = time, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = if (time.length > 5) 15.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            if (day != null) Text(raw = true, text = day, color = sub, fontSize = 12.sp, maxLines = 1, softWrap = false)
+        }
+        Text(raw = true, text = category, color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(126.dp))
+        Text(raw = true, text = title, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = 15.75.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(raw = true, text = channel, color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(187.5.dp))
+        AppIcon(AIcon.Bell, if (f) DS.FocusInk else if (reminder) Accent2 else Tok.TextMid, size = 18.dp)
     }
 }
 

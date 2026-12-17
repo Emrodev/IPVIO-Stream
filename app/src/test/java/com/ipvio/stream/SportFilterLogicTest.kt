@@ -251,4 +251,15 @@ class SportFilterLogicTest {
     @Test fun singleGroupShowsNoGroupName() = assertFalse(SportFilterLogic.showGroupName(1, "2026-27 English Premier"))
     @Test fun severalGroupsShowTheGroupName() = assertTrue(SportFilterLogic.showGroupName(2, "Eastern Conference"))
     @Test fun blankGroupNameIsNeverShown() = assertFalse(SportFilterLogic.showGroupName(3, "  "))
+
+    // T-321g: Favorites and Channels
+    @Test fun favBadgeShowsTheMinuteAfterLive() = assertEquals("LIVE 34'", SportFilterLogic.favLiveBadge("34'"))
+    @Test fun favBadgeOfALongStatusIsJustLive() = assertEquals("LIVE", SportFilterLogic.favLiveBadge("Second half extra time"))
+    @Test fun favWhenTodayUsesTheWord() = assertEquals("Today 21:00", SportFilterLogic.favWhen(true, "Today", "Tue 22", "21:00", true))
+    @Test fun favWhenOtherDayInAListHasADot() = assertEquals("Tue 22 · 21:00", SportFilterLogic.favWhen(false, "Today", "Tue 22", "21:00", true))
+    @Test fun favWhenOtherDayOnACardHasNoDot() = assertEquals("Tue 21:00", SportFilterLogic.favWhen(false, "Today", "Tue", "21:00", false))
+    @Test fun favSubIsHiddenWhenEveryTeamFits() { assertNull(SportFilterLogic.favSub(3, 3, "{0} of {1}", "Right: more")); assertNull(SportFilterLogic.favSub(3, 0, "{0} of {1}", "Right: more")) }
+    @Test fun favSubNamesTheShownAndTheTotal() = assertEquals("3 of 5 · Right: more", SportFilterLogic.favSub(3, 5, "{0} of {1}", "Right: more"))
+    @Test fun favCardWidthSharesTheRowBetweenThreeCards() = assertEquals(229f, SportFilterLogic.favCardWidth(804f, 90f, 9f), 0.01f)
+    @Test fun favCardWidthHasAFloor() = assertEquals(120f, SportFilterLogic.favCardWidth(200f, 90f, 9f), 0.01f)
 }
