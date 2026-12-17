@@ -15,7 +15,7 @@ get.php. This change covers the get.php path that remains: addresses with furthe
 `IncompleteDownload`, so a reset escaped, never reached `apiInstead`, and `downloadWithRetry` repeated get.php three times.
 
 ## Change
-- `PlaylistStore.kt`: the Xtream branch also catches `IOException` and calls `apiInstead` when
+- `PlaylistStore.kt`: `downloadViaList` (before T-300: the Xtream branch of `download`) also catches `IOException` and calls `apiInstead` when
   `PlaylistLogic.apiAfterNoData` says so. `downloadList` records whether it has part of the list (`lastHasData`: bytes
   received now, or kept from an earlier attempt for resume). `apiInstead` takes `first: Exception`, so the original
   error is rethrown if the API fails too.
@@ -33,6 +33,18 @@ get.php. This change covers the get.php path that remains: addresses with furthe
 - `apiOrList` has the same uncaught `IOException` on its get.php fallback; out of scope.
 
 ## Test results
+
+After merging `dev` with T-300 (2026-12-18):
+
+- `./gradlew testDebugUnitTest assembleDebug`: build successful, 2661 tests, 0 failures, 2 skipped.
+- Android TV emulator, fake provider whose get.php resets without an answer:
+  - plain get.php address: the list loaded through the API; get.php was not requested (T-300).
+  - get.php address with one extra parameter: get.php was requested and reset, then the list loaded through the API.
+- With an extra parameter the API list replaces the filtered get.php list and the login stays on the API (an HTTP error
+  from get.php already behaves like this).
+- When the API failed first, the fallback asks the same API once more.
+
+The runs below were made before the merge, on code without T-300.
 
 - `./gradlew testDebugUnitTest assembleDebug` (2026-12-13): build successful, 1794 tests, 0 failures, 2 skipped. Both new tests passed.
 - `behaviour-check.sh`: 760 markers, 0 missing. `protected-check.sh`: no change in protected identifiers.
