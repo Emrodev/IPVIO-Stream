@@ -8,6 +8,7 @@
 - Discover (T-275i): "My profile" button shows what you liked and marked not interested, titles watched, points by genre and moods picked. Read only. Not device tested.
 - Discover (T-275i): "My profile" lists liked and "Not interested" titles by name, each with "Undo" to take it back. Not device tested.
 - Discover (T-275i): the genre row shows "Any", eight genres and "Show more"; the rest opens with it. Not device tested.
+- Discover (T-275i): layout pass on the Discover screen: header pills in one group, readable hint and section headings, clearer sections in "My profile". Not device tested.
 - Discover (T-275i): "Show all genres" widens a choice with few hits. Not device tested.
 
 - Phone remote (T-326a, security, B-218, not device tested): the API keys page on the phone asks for the four-digit code from the TV first. Before, the keys form was shown without a check, and the code was filled in from the browser. Now the form appears only after the right code; a wrong code is refused and five wrong codes lock the page for one minute, as on the other phone pages. Nothing else on the phone pages changed.

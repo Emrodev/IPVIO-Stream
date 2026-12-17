@@ -160,8 +160,10 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
                             (ses.coverage?.takeIf { S.lowCoverage(it) }?.let { "  ·  " + Lang.tr(S.COVERAGE_LABEL) + ": $it %" } ?: "")
                     ) else Text(DiscoverSettingsLogic.TILE_SUB, color = Tok.TextLow, fontSize = spx(19))
                 }
-                if (state == L.Screen.READY && !intro) SmallPill(S.PROFILE_BUTTON, icon = AIcon.Star) { ses.showProfile = !ses.showProfile }
-                SmallPill(L.SETTINGS, icon = AIcon.Gear) { openSettings(SettingsNav.DISCOVER) }
+                Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
+                    if (state == L.Screen.READY && !intro) SmallPill(S.PROFILE_BUTTON, icon = AIcon.Star) { ses.showProfile = !ses.showProfile }
+                    SmallPill(L.SETTINGS, icon = AIcon.Gear) { openSettings(SettingsNav.DISCOVER) }
+                }
             }
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 if (ses.showProfile && state == L.Screen.READY) DiscoverProfile(ctx, on) else when (state) {
@@ -393,9 +395,9 @@ private fun DiscoverResults(
             }
             SmallPill(S.NEXT, icon = AIcon.Right) { replace(card) }
         }
-        Text(S.ACTION_HINT, color = Tok.TextLow, fontSize = DS.TextHint)
+        Text(S.ACTION_HINT, color = Tok.TextMid, fontSize = DS.TextHint)
         Spacer(Modifier.weight(1f))
-        Text(S.SUGGESTIONS, color = Tok.TextMid, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
+        Text(S.SUGGESTIONS, color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(dpx(18)), verticalAlignment = Alignment.CenterVertically) {
             cards.forEachIndexed { i, c ->
                 androidx.compose.runtime.key(c.item.id) {
@@ -540,8 +542,10 @@ private fun DiscoverProfile(ctx: android.content.Context, on: Boolean) {
             Text(raw = true, text = Lang.tr(S.PROFILE_LIMIT) + " ${L.SIGNALS_MAX}", color = Tok.TextLow, fontSize = DS.TextHint)
         }
         item { Text(raw = true, text = Lang.tr(S.PROFILE_HISTORY) + ": ${p.history.size}", color = Tok.TextMid, fontSize = DS.TextHint) }
+        item { Spacer(Modifier.size(dpx(10))) }
         item { Text(raw = true, text = Lang.tr(S.PROFILE_GENRES), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
         items(genres) { (name, pts) -> Text(raw = true, text = Lang.tr(name) + ":  " + (if (pts > 0) "+" else "") + "$pts", color = Tok.TextMid, fontSize = DS.TextHint) }
+        item { Spacer(Modifier.size(dpx(10))) }
         item { Text(raw = true, text = Lang.tr(S.PROFILE_MOODS), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
         items(moods) { (name, n) -> Text(raw = true, text = Lang.tr(name) + ": $n", color = Tok.TextMid, fontSize = DS.TextHint) }
     }
