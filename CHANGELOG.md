@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Movies and Series > Categories (T-329): after opening a title from a subgroup (for example EN > Comedy), Back returns to that subgroup instead of the parent group. Not device tested.
 - Discover (T-275i): the picker starts with a genre choice (TMDB genres, "Any" by default), then mood, time and type. Moods are optional refinements.
 - Discover (T-275i): "More like this" keeps the cards on screen while it runs. Without TMDB "similar" titles it uses titles of the same kind that share a genre.
 - Discover (T-275i): the actions under the large title show a hint that they apply to that title, and the row of suggestions has a heading.

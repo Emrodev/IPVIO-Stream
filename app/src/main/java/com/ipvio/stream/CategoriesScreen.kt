@@ -162,7 +162,14 @@ fun CategoriesScreen(
     BackHandler(enabled = !inPills && !isTouch()) { runCatching { pillFocus.requestFocus() } }
     BackHandler(enabled = inPills || isTouch()) { onBack() }
     // #96: an open folder ("FR ›") — back leaves the folder first
-    var folder by remember { mutableStateOf<String?>(null) }
+    // T-329: a title opened from a subgroup leaves this page; on the way back the same subgroup opens again
+    var folder by remember {
+        mutableStateOf(CatFolderMemoryLogic.folderToRestore(
+            req.title, CatMemory.folder[req.title], CatMemory.restore,
+            CatFolderCache.v.get(req.provider) { folderViewOf(req.provider) }.first.map { it.prefix }
+        ))
+    }
+    SideEffect { if (folder != null) CatMemory.folder[req.title] = folder!! else CatMemory.folder.remove(req.title) }
     // T-230 (audit B2): opening or closing a folder replaces the focused row; the focus waits on an invisible anchor of the
     // screen meanwhile (FocusPark.kt) instead of falling into the sidebar for up to 6 frames
     val park = rememberFocusPark()
@@ -182,7 +189,7 @@ fun CategoriesScreen(
         val f = folderByLabel[name]
         if (mode == 1 && f != null) {
             // A folder opens with its first category selected (not where the last visit ended)
-            val t = req.title + "  ·  " + f.prefix
+            val t = CatFolderMemoryLogic.listTitle(req.title, f.prefix)
             CatMemory.sel.remove(t); CatMemory.selName.remove(t)
             if (FocusSwapLogic.swapParks(folder, f.prefix)) park.park()
             folder = f.prefix
@@ -213,7 +220,7 @@ fun CategoriesScreen(
     }
     val favSet = remember(entries, favVersion) { if (area == null) emptySet() else VodCatFavs.names(area).toHashSet() }
     BrowseSiblings.entries = entries   // #27: the Category pill of the opened list switches between these
-    val restoring = remember { CatMemory.restore[req.title] == true }
+    val restoring = remember { CatMemory.restore[req.title] == true || (folder != null && CatMemory.restore[CatFolderMemoryLogic.listTitle(req.title, folder!!)] == true) }
     var bgItem by remember { mutableStateOf<Item?>(null) }
     LaunchedEffect(Unit) { if (!restoring) runCatching { firstFocus.requestFocus() } }
 
@@ -289,7 +296,7 @@ fun CategoriesScreen(
                         else -> CatOrder.move(ctx, area, names, name, how)
                     }
                 } else null
-                val title = if (openFolder != null) req.title + "  ·  " + openFolder.prefix else req.title
+                val title = if (openFolder != null) CatFolderMemoryLogic.listTitle(req.title, openFolder.prefix) else req.title
                 // T-108e (E16): database mode: real counts per category (a folder adds up its categories) and the preview
                 val dbKind = req.dbKind?.takeIf { mode == 1 }
                 val dbCount: (String) -> Int? = { name -> req.counts[name] ?: folderByLabel[name]?.subs?.sumOf { req.counts[it.second] ?: 0 } }
@@ -322,8 +329,11 @@ object CatMemory {
     val selName = HashMap<String, String>()
     val item = HashMap<String, Int>()
     val restore = HashMap<String, Boolean>()
+    /** T-329: open subgroup per category page (page title to folder prefix); used with [restore] on the way back from a title. */
+    val folder = HashMap<String, String>()
 
     fun reset() {
+        folder.clear()
         sel.clear()
         selName.clear()
         item.clear()

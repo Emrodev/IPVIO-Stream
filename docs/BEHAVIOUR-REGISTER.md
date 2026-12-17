@@ -34,6 +34,13 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `CatMemory.selName` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Test steps: select a category other than the first, open a title, go back. The same category is selected and the focus is in it.
 
+### B-002b Movies and Series: the open subgroup is remembered
+
+- Expected (T-329): in Categories, a group with subgroups (for example EN, then Comedy) is opened, and a title is opened from the list. Back returns to the same subgroup, not to the parent group. A subgroup left with Back stays left (the parent group shows). Works for Movies and Series.
+- Marker: `CatFolderMemoryLogic.folderToRestore` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Test steps: Movies > Categories > a group with subgroups > a subgroup. Open a title, press Back: the subgroup is shown with the title focused. Repeat in Series. Back to the group, open another group and subgroup, open a title, Back: that last subgroup is shown.
+- Status: not device tested.
+
 ### B-003 Live TV: Left from the grid returns to the same category
 
 - Expected: same as B-001 for Live TV. Works since 1.4.x; checked on 25 Nov 2026.
