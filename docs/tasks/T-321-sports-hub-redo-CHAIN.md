@@ -32,7 +32,7 @@ The plan `T-262-sports-hub-layout-PLAN.md` wins over the draft where they disagr
 
 ## Open decisions for the maintainer
 - D1 radius app-wide (6 px, no pills): not applied; hub-only for now.
-- Reminder: switch (built) or "15 min before" selection (draft).
+- Reminder: **decided by the maintainer on 17 Dec 2026: keep the switch** (no "15 min before" selection, no storage change).
 
 ## Real app screenshots (maintainer, 17 Dec 2026, 1920 x 1080, German UI, build of `claude/pensive-feynman-4k6z11` before T-321a to c)
 Files: `docs/design/sports-hub/real-app-2026-12-17/<screen>.png`. Every session compares its screen with the PNG of the draft AND this screenshot. The screenshots are 1.5 x the draft scale (1920 px = 960 dp x 2).

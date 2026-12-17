@@ -25,7 +25,7 @@
 | 15 | Title "Home tab" (draft) | existing key "Startbereich" = "Start tab" | **kept** (existing translation) |
 
 ## Decisions / deviations (please check)
-- **D2 stays open:** the reminder is a switch; the draft shows a lead-time choice ("15 min before"). The lead time is fixed at ten minutes in the code. A choice would need a new stored value (storage change, CLAUDE.md section 6) and new texts. Maintainer decides: keep the switch, or add a lead-time choice (for example 5 / 10 / 15 / 30 min).
+- **D2 decided (maintainer, 17 Dec 2026): keep the switch.** Original note: the reminder is a switch; the draft shows a lead-time choice ("15 min before"). The lead time is fixed at ten minutes in the code. A choice would need a new stored value (storage change, CLAUDE.md section 6) and new texts. Maintainer decides: keep the switch, or add a lead-time choice (for example 5 / 10 / 15 / 30 min).
 - **NEW badges are static:** they never go away. Removing them later is one line (`SportQuickLogic.isNew`). A time-limited badge would need a stored "first seen" value (no storage change allowed here).
 - **No "On" / "Off" word next to the switch** (draft); the state shows by knob position and colour. The real app and the old code had the word. Easy to bring back if the maintainer wants it for readability.
 - **No caret on selection rows** (draft); the green value is the cue. The real app had a caret.
