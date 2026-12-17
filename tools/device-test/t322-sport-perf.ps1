@@ -179,7 +179,7 @@ $rows = @()
 Log "step 3: cold opening (app stopped, started, $HomeSeconds s on Home, then the Sports Hub). Do not use the remote."
 AdbT 15 @("shell", "am", "force-stop", $Pkg) | Out-Null
 Wake
-AdbT 15 @("shell", "am", "start", "-n", $Pkg + "/" + $Act) | Out-Null
+AdbT 15 @("shell", "am", "start", "-n", "$Pkg/$Act") | Out-Null
 Start-Sleep $HomeSeconds
 $rows += Row "cold" (OpenHub "cold")
 for ($w = 1; $w -le $Warm; $w++) {
