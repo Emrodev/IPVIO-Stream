@@ -55,3 +55,5 @@ Per screen:
 
 ## Restart (17 Dec 2026, after the screenshots)
 The first run (branches `claude/t-321a-live`, `t-321b-*`, `t-321c-*`, built from the draft only) was stopped by the maintainer. Those branches are not merged; a session may read them for ideas but must check every change against the PNG of the draft and the real screenshot. New order: **T-321b (shared tab bar, sport bar, chips, quick settings button) first**, then T-321a Live, then c, d, e, f, g, h, i, j. Branch per session: `claude/t-321<letter>-<name>-r2`, each started from the branch of the session before it.
+
+Chain ends after T-321h; i and j are not started. (Maintainer instruction relayed 17 Dec 2026: T-321h ends with the final report to the maintainer. Planned order: b, a, c, d, e, f, g, h.)
