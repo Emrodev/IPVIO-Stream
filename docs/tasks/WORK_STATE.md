@@ -1,3 +1,11 @@
+## UPDATE 2026-12-17 (46) - T-321a Sports Hub Live screen (branch claude/t-321a-live)
+
+- Done in code, **not device tested**, no Gradle here. Task file `docs/tasks/T-321a-live.md` (gap list, deviations, checks). Register B-366, TESTING T185, CHANGELOG line.
+- Changed: `SportHub.kt` (HubLive), `SportUi.kt` (LiveRow, LiveCrest, LiveTeam, HubDropdown, HubKeyHints), new `LiveRowLogic.kt`, `DictT321.kt`, `Lang.kt`, tests `LiveRowLogicTest`, `DictT321Test`.
+- Checks that ran: JUnit 13/13 (kotlinc 2.0.21), behaviour-check 0 missing, ui-check/focus-check/untranslated-check clean, protected-check and english-check (base HEAD) clean. Not run: Gradle, device.
+- Open: hint line omits "Menu: Remind me, Favorite" (see task file); maintainer screenshot wanted.
+- Next: T-321b (shared tab bar and sport bar). Next free: B-367, TESTING T186.
+
 ## UPDATE 2026-12-17 (45) - T-320c step 1: bake candidate switches and `-Preset Bake` (branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested, script not run**. Test builds and the device script only; the app for users is unchanged (mask 0, mask2 0). Task file `docs/tasks/T-320-home-gpu-cost.md` (section T-320c: mask design, bit table, decisions, risks).

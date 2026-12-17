@@ -1,6 +1,6 @@
 # T-321 Sports Hub redo: one screen per session (chain)
 
-Status: chain defined, R1 not started. Base: branch `claude/pensive-feynman-4k6z11` (contains the T-262 Sports Hub). Predecessor handoff:
+Status: T-321a done (branch `claude/t-321a-live`, not device tested), next T-321b. Base: branch `claude/pensive-feynman-4k6z11` (contains the T-262 Sports Hub). Predecessor handoff:
 `docs/tasks/HANDOFF-T-262-sports-hub-redo.md` (on `claude/relaxed-fermi-dslro4`). Reason: the maintainer says the T-262 result does not look like the draft.
 
 ## Reference

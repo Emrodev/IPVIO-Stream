@@ -2,8 +2,10 @@ package com.ipvio.stream
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -462,16 +464,19 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
     Column(Modifier.fillMaxSize()) {
         // T-262a: sport and "Favorites only" are the sport bar (same on every tab); the competition stays here
         HubSportBar(sport, counts, favOnly, sportReq, { onSport(it); comp = null }, onFavOnly)
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = dpx(4)), horizontalArrangement = Arrangement.spacedBy(dpx(10)), verticalAlignment = Alignment.CenterVertically) {
+        // T-321a (draft live.png): title "Live games" with red dot and count on the left, competition dropdown right on the same line
+        Row(Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = dpx(6)), verticalAlignment = Alignment.CenterVertically) {
+            Text("Live-Spiele", color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.Bold, maxLines = 1)
+            Box(Modifier.padding(start = dpx(9)).size(dpx(8)).clip(CircleShape).background(DS.Danger))
+            Text(raw = true, text = shown.size.toString(), color = Muted, fontSize = spx(15), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = dpx(9)))
+            Spacer(Modifier.weight(1f))
             val compLabels = listOf(Lang.tr("Alle Wettbewerbe")) + comps
             val ci = if (c == null) 0 else comps.indexOf(c) + 1
-            DropdownPill("Wettbewerb", compLabels[ci], compLabels, ci, active = c != null, modifier = Modifier.focusRequester(compReq), icon = FIcon.Grid) { i ->
+            HubDropdown("Wettbewerb", if (c == null) Lang.tr("Alle") else c, compLabels, ci, Modifier.focusRequester(compReq)) { i ->
                 comp = if (i == 0) null else comps[i - 1]
             }
-            // T-262c: title with the number of live games (the games of the current choice)
-            Text(raw = true, text = Lang.tr("Jetzt live") + " · " + shown.size, color = Muted, fontSize = spx(16), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = dpx(6)))
         }
-        LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(9)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
             when {
                 feed.loading -> item(key = "load") { HubLoading("Lade Spiele …") }
                 shown.isEmpty() -> {
@@ -486,9 +491,11 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
                         items(next, key = { "n" + it.key }) { g -> MatchRow(g, hub.chansShown(g).isNotEmpty(), timeFirst = true) { hub.select(g) } }
                     }
                 }
-                else -> items(shown, key = { "g" + it.key }) { g -> LiveRow(g, hub.chansShown(g).isNotEmpty()) { hub.select(g) } }
+                else -> items(shown, key = { "g" + it.key }) { g -> LiveRow(g, hub.chansShown(g).size, { hub.open(g) }) { hub.select(g) } }
             }
         }
+        // T-321a: key hints (OK starts the channel, long OK or Menu opens the Match Center)
+        HubKeyHints(LiveRowLogic.HINTS, Modifier.padding(start = DS.PageX, end = DS.PageX, bottom = dpx(23)))
     }
 }
 
