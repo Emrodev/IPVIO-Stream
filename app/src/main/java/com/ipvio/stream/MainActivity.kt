@@ -603,7 +603,7 @@ private fun AppContent() {
         }
         if (wasAdding && !adding && noPlaylistAtStart) {
             val fresh = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { it.firstInstallTime == it.lastUpdateTime } }.getOrDefault(false)
-            discoverSetup = DiscoverIntroLogic.askInSetup(
+            discoverSetup = DISCOVER_ENABLED && DiscoverIntroLogic.askInSetup(
                 noPlaylistAtStart, PlaylistStore.savedUrl(ctx) != null, fresh, DiscoverStore.settings(ctx).on, MetaRepo.enabled(), autoTest = AutoTest.running
             )
         }
