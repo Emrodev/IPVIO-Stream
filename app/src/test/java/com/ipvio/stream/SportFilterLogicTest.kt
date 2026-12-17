@@ -194,4 +194,15 @@ class SportFilterLogicTest {
     @Test fun chipCountIsPlainDigits() = assertEquals("42", SportFilterLogic.chipCount(42))
     @Test fun chipCountKeepsLargeNumbersUngrouped() = assertEquals("33735", SportFilterLogic.chipCount(33735))
     @Test fun chipCountIsAbsentForZeroOrLess() { assertNull(SportFilterLogic.chipCount(0)); assertNull(SportFilterLogic.chipCount(-1)) }
+
+    // T-321a: Live row
+    @Test fun cricketScoreIsLong() = assertTrue(SportFilterLogic.longScore("277/5 (63.4 ov)", null))
+    @Test fun longScoreCountsTheLongerSide() { assertTrue(SportFilterLogic.longScore("–", "277/5 (63.4 ov)")); assertTrue(SportFilterLogic.longScore("151", "54/0 (17 ov)")) }
+    @Test fun footballAndBasketballScoresAreShort() { assertFalse(SportFilterLogic.longScore("2", "0")); assertFalse(SportFilterLogic.longScore("58", "61")); assertFalse(SportFilterLogic.longScore("112", "108")) }
+    @Test fun noScoreIsNotLong() = assertFalse(SportFilterLogic.longScore(null, null))
+    @Test fun scoreOfExactlySixCharactersIsShort() { assertFalse(SportFilterLogic.longScore("123/10", null)); assertTrue(SportFilterLogic.longScore("123/10 ", "x")) }
+    @Test fun shortStatusFillsTheBadge() { assertEquals("41'", SportFilterLogic.liveBadge("41'")); assertEquals("Q3", SportFilterLogic.liveBadge(" Q3 ")); assertEquals("45'+2'", SportFilterLogic.liveBadge("45'+2'")) }
+    @Test fun longStatusBecomesLiveInTheBadge() = assertEquals("LIVE", SportFilterLogic.liveBadge("Stumps - Day 1"))
+    @Test fun longStatusIsKeptAsNote() { assertEquals("Stumps - Day 1", SportFilterLogic.liveNote(" Stumps - Day 1 ")); assertNull(SportFilterLogic.liveNote("41'")) }
+    @Test fun noStatusGivesNoBadgeTextAndNoNote() { assertEquals("", SportFilterLogic.liveBadge("")); assertNull(SportFilterLogic.liveNote("")) }
 }

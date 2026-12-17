@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -99,14 +100,14 @@ private fun Modifier.fadeEnd(): Modifier = this
 @Composable
 internal fun HubChip(
     name: String, count: String?, active: Boolean, modifier: Modifier = Modifier, aicon: AIcon? = null,
-    translate: Boolean = false, onClick: () -> Unit
+    translate: Boolean = false, caret: Boolean = false, height: Dp = 33.dp, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusHub)
     val ink = if (f) DS.FocusInk else Color.White
     Row(
         modifier
-            .height(touchHeight(33.dp))
+            .height(touchHeight(height))
             .clip(shape)
             .background(if (f) DS.FocusFill else if (active) AccentMark.copy(alpha = 0.14f) else DS.Overlay1)
             .border(if (active && !f) 1.5.dp else 1.dp, if (f) DS.FocusFill else if (active) AccentMark else DS.Hairline, shape)
@@ -118,6 +119,20 @@ internal fun HubChip(
         if (aicon != null) AppIcon(aicon, if (f) DS.FocusInk else Tok.TextMid, size = 15.dp)
         Text(name, color = if (f) DS.FocusInk else if (active) Color.White else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = !translate)
         if (count != null) Text(count, color = if (f) DS.FocusInk else Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, raw = true)
+        if (caret) AppIcon(AIcon.Caret, if (f) DS.FocusInk else Tok.TextMid, size = 14.dp)
+    }
+}
+
+/**
+ * T-321a: competition dropdown of the Live tab (draft: `.dd`, 39 dp high, "Competition: All" with a caret). Same look as [HubChip]
+ * (hub-local; [DropdownPill] stays as it is for the other screens). [value] is shown as given, [options] fill the popup.
+ */
+@Composable
+internal fun HubDropdown(label: String, value: String, options: List<String>, selected: Int, active: Boolean, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        HubChip(Lang.tr(label) + ": " + value, null, active, modifier, caret = true, height = 39.dp) { open = true }
+        if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }
     }
 }
 

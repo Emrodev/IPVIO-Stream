@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
@@ -383,32 +385,100 @@ internal fun MatchRow(g: SportData.Game, hasChan: Boolean, timeFirst: Boolean = 
 }
 
 /**
- * T-262c Live row: competition (logo and name) | home and crest | score | crest and away | minute badge | channel mark.
- * Field events (no two teams) show the title instead of the match. OK keeps the caller's select (play or Match Center).
+ * T-262c Live row, rebuilt in T-321a after the draft (`docs/design/sports-hub/live.html`, `.row`) and the real screenshot of 17 Dec 2026:
+ * card background | competition (logo, name; status that does not fit the badge under it) | home and crest | score | crest and away |
+ * minute badge | channel count. Field events (no two teams) show the title instead of the match.
+ *
+ * Long scores (cricket, see [SportFilterLogic.longScore]) do not fit the score column: the middle shows "vs" and each team's score
+ * sits on a second line under its name, so the columns stay where they are. Focus: white row, dark ink, a small zoom (as the draft).
+ * Hub-local: [FRow] stays for the other lists. OK = [onClick] (play or Match Center), long OK = [onLong] (Match Center).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun LiveRow(g: SportData.Game, hasChan: Boolean, onClick: () -> Unit) {
-    FRow(onClick) {
-        Row(Modifier.width(dpx(210)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-            TeamLogo(SportData.leagueOf(g)?.let { SportData.leagueLogos[it.path] }, "", dpx(24))
-            Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+internal fun LiveRow(g: SportData.Game, channels: Int, onLong: () -> Unit, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val sc by animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "liverow")
+    val shape = RoundedCornerShape(DS.RadiusHub)
+    val ink = if (f) DS.FocusInk else Tok.TextHi
+    val sub = if (f) DS.FocusInk else Tok.TextLow
+    val green = if (f) DS.FocusInk else Accent2
+    val status = statusText(g)
+    val note = SportFilterLogic.liveNote(status)
+    val long = !g.solo && SportFilterLogic.longScore(g.home.score, g.away.score)
+    Row(
+        Modifier.fillMaxWidth().focusZoom { sc }.clip(shape)
+            .background(if (f) DS.FocusFill else DS.Overlay1)
+            .onFocusChanged { f = it.isFocused }
+            .trackFocus()
+            .combinedClickable(onClick = onClick, onLongClick = onLong)
+            .heightIn(min = touchHeight(42.dp))
+            .padding(horizontal = 13.5.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.5.dp)
+    ) {
+        Row(Modifier.width(150.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LiveCrest(SportData.leagueOf(g)?.let { SportData.leagueLogos[it.path] }, "", 22.dp, f)
+            Column(Modifier.weight(1f)) {
+                Text(raw = true, text = g.groupName, color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (note != null) Text(raw = true, text = note, color = sub, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         if (g.solo) {
-            Text(raw = true, text = listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · "), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.SemiBold,
+            Text(raw = true, text = listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · "), color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         } else {
-            TeamName(g.home, g.state, Modifier.weight(1f), end = true)
-            Text(raw = true, text = scoreLine(g), color = Tok.TextHi, fontSize = spx(if ((g.home.score?.length ?: 0) > 6) 14 else 20), fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.width(dpx(if ((g.home.score?.length ?: 0) > 6) 240 else 110)))
-            TeamName(g.away, g.state, Modifier.weight(1f))
+            LiveTeam(g.home, g.state, true, if (long) (g.home.score ?: "–") else null, f, Modifier.weight(1f))
+            Text(
+                raw = true, text = if (long) "vs" else scoreLine(g), color = if (long) sub else ink, fontSize = if (long) 15.sp else 21.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.width(75.dp)
+            )
+            LiveTeam(g.away, g.state, false, if (long) (g.away.score ?: "–") else null, f, Modifier.weight(1f))
         }
-        Box(Modifier.width(dpx(110))) { MatchStatus(g) }
-        Row(Modifier.width(dpx(140)), horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(57.dp), contentAlignment = Alignment.Center) {
+            val bs = RoundedCornerShape(DS.RadiusHub)
+            Text(raw = true, text = SportFilterLogic.liveBadge(status), color = green, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                modifier = Modifier.border(1.1.dp, green, bs).padding(horizontal = 6.dp, vertical = 1.dp))
+        }
+        Row(Modifier.width(120.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
             // T-262f (D5): a reminder set before the kick-off keeps its bell while the game runs (running games get no "Remind me")
-            if (SportAlerts.hasReminder(g.key)) AppIcon(AIcon.Bell, Accent2, size = dpx(18))
-            if (hasChan) AppIcon(AIcon.Play, Accent2, size = dpx(18)) else Text(Lang.tr("Kein Sender"), color = Muted, fontSize = spx(13), maxLines = 1)
-            if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(18))
+            if (SportAlerts.hasReminder(g.key)) AppIcon(AIcon.Bell, green, size = 14.dp)
+            if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, if (f) DS.FocusInk else DS.Gold, size = 14.dp)
+            if (channels > 0) {
+                AppIcon(AIcon.Play, green, size = 13.5.dp)
+                Text(raw = true, text = Lang.tr(if (channels == 1) "1 Sender" else "$channels Sender"), color = green, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else Text(raw = true, text = Lang.tr("Kein Sender"), color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+/** T-321a: one side of a Live row: name next to the crest ([end] = name left of the crest), the team's score under the name when [score] is given. */
+@Composable
+private fun LiveTeam(t: SportData.Team, state: Int, end: Boolean, score: String?, focused: Boolean, modifier: Modifier) {
+    val ink = if (focused) DS.FocusInk else Tok.TextHi
+    val spoil = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, state)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp, if (end) Alignment.End else Alignment.Start)) {
+        val label = @Composable {
+            Column(horizontalAlignment = if (end) Alignment.End else Alignment.Start, modifier = Modifier.weight(1f, fill = false)) {
+                Text(raw = true, text = t.short, color = ink, fontSize = 16.sp, fontWeight = if (t.winner && !spoil) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = if (end) TextAlign.End else TextAlign.Start)
+                if (score != null) Text(raw = true, text = score, color = if (focused) DS.FocusInk else Tok.TextMid, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = if (end) TextAlign.End else TextAlign.Start)
+            }
+        }
+        if (end) { label(); LiveCrest(t.logo, t.abbr, 30.dp, focused) } else { LiveCrest(t.logo, t.abbr, 30.dp, focused); label() }
+    }
+}
+
+/** T-321a: round crest of the Live row (draft: `.crest`): faint disc and hairline, the abbreviation until the logo is there; dark on the white focus row. */
+@Composable
+private fun LiveCrest(url: String?, abbr: String, size: Dp, focused: Boolean) {
+    val ink = if (focused) DS.FocusInk else Tok.TextHi
+    Box(
+        Modifier.size(size).clip(CircleShape).background(if (focused) DS.FocusInk.copy(alpha = 0.06f) else DS.Overlay1)
+            .border(1.dp, if (focused) DS.FocusInk.copy(alpha = 0.25f) else DS.Hairline, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (abbr.isNotBlank()) Text(raw = true, text = abbr.take(3).uppercase(), color = ink, fontSize = (size.value * 0.32f).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().padding(size / 8), contentScale = ContentScale.Fit)
     }
 }
 

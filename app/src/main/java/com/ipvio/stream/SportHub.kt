@@ -39,6 +39,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -465,16 +468,22 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
     Column(Modifier.fillMaxSize()) {
         // T-262a: sport and "Favorites only" are the sport bar (same on every tab); the competition stays here
         HubSportBar(sport, counts, favOnly, sportReq, { onSport(it); comp = null }, onFavOnly)
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = dpx(4)), horizontalArrangement = Arrangement.spacedBy(dpx(10)), verticalAlignment = Alignment.CenterVertically) {
+        // T-321a: heading "Live games" with the red dot and the number of games (the games of the current choice) on the left,
+        // the competition dropdown on the right (draft: live.html); before: a small "Live now · 19" next to the dropdown
+        Row(Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = 10.5.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Live-Spiele", color = Tok.TextHi, fontSize = 25.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.size(6.dp).clip(CircleShape).background(DS.LiveRed))
+            Spacer(Modifier.width(7.dp))
+            Text(raw = true, text = shown.size.toString(), color = Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Spacer(Modifier.weight(1f))
             val compLabels = listOf(Lang.tr("Alle Wettbewerbe")) + comps
             val ci = if (c == null) 0 else comps.indexOf(c) + 1
-            DropdownPill("Wettbewerb", compLabels[ci], compLabels, ci, active = c != null, modifier = Modifier.focusRequester(compReq), icon = FIcon.Grid) { i ->
+            HubDropdown("Wettbewerb", if (c == null) Lang.tr("Alle") else c, compLabels, ci, active = c != null, modifier = Modifier.focusRequester(compReq)) { i ->
                 comp = if (i == 0) null else comps[i - 1]
             }
-            // T-262c: title with the number of live games (the games of the current choice)
-            Text(raw = true, text = Lang.tr("Jetzt live") + " · " + shown.size, color = Muted, fontSize = spx(16), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = dpx(6)))
         }
-        LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.5.dp)) {
             when {
                 feed.loading -> item(key = "load") { HubLoading("Lade Spiele …") }
                 shown.isEmpty() -> {
@@ -489,8 +498,14 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
                         items(next, key = { "n" + it.key }) { g -> MatchRow(g, hub.chansShown(g).isNotEmpty(), timeFirst = true) { hub.select(g) } }
                     }
                 }
-                else -> items(shown, key = { "g" + it.key }) { g -> LiveRow(g, hub.chansShown(g).isNotEmpty()) { hub.select(g) } }
+                else -> items(shown, key = { "g" + it.key }) { g -> LiveRow(g, hub.chansShown(g).size, { hub.open(g) }) { hub.select(g) } }
             }
+        }
+        // T-321a: key hint at the foot (draft: three parts with hairlines between); on touch a long press does the same, so no hint there
+        if (!isTouch() && shown.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("OK: Sender starten", color = Tok.TextLow, fontSize = 15.sp, maxLines = 1)
+            Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(16.dp).background(DS.Hairline))
+            Text("Lang OK: Match Center", color = Tok.TextLow, fontSize = 15.sp, maxLines = 1)
         }
     }
 }

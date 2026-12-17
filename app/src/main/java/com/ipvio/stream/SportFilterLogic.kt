@@ -156,4 +156,24 @@ object SportFilterLogic {
      * shows the name only. Plain digits, no grouping, as before the rebuild.
      */
     fun chipCount(n: Int): String? = if (n > 0) n.toString() else null
+
+    // ───────── T-321a: Live row ─────────
+
+    /** A score of more than this many characters (cricket: "277/5 (63.4 ov)") does not fit the narrow score column of a Live row. */
+    const val LONG_SCORE = 6
+
+    /** A status of more than this many characters does not fit the minute badge of a Live row. */
+    const val BADGE_MAX = 6
+
+    /**
+     * True when the Live row shows the score of each team on a second line under the team name instead of "2 : 0" in the middle
+     * (before: the long score wrapped to 2 or 3 lines in a 75 dp column and the row height jumped). Only the longer of the two scores counts.
+     */
+    fun longScore(home: String?, away: String?): Boolean = maxOf(home?.length ?: 0, away?.length ?: 0) > LONG_SCORE
+
+    /** Text of the minute badge: a short status ("41'", "Q3", "HT") as it is, a longer one as "LIVE". */
+    fun liveBadge(status: String): String = status.trim().let { if (it.length > BADGE_MAX) "LIVE" else it }
+
+    /** The status that did not fit the badge, shown small under the competition name; null when the badge shows it all. */
+    fun liveNote(status: String): String? = status.trim().takeIf { it.length > BADGE_MAX }
 }

@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 (47) - T-321a Live tab (branch claude/t-321a-live-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321a-live.md` (difference list against the draft and the real screenshot, decisions, risks). Register B-367 (B-352 marked as superseded in layout), TESTING T186, CHANGELOG line.
+- Changed: `SportUi.kt` (`LiveRow` rebuilt, `LiveTeam`, `LiveCrest`), `SportHub.kt` (`HubLive`: heading, dropdown right, hint line), `SportBar.kt` (`HubChip` + `caret`/`height`, `HubDropdown`), `SportFilterLogic` (`longScore`, `liveBadge`, `liveNote`), `DictT321.kt` + `Lang.kt` (3 texts, 16 languages), tests `SportFilterLogicTest` +9, `DictT321Test` 7. `FilterPill`, `DropdownPill`, `FRow`, `TeamName` untouched.
+- Open for the maintainer: hint line has no "Menu: Remind me, Favorite" (nothing to remind on a running game, no per-game favourite); long OK now opens the Match Center; focus path to the moved dropdown (unverified); competition column 150 dp.
+- Next: T-321c Schedule (branch claude/t-321c-schedule-r2, started from this branch).
+
 ## UPDATE 2026-12-17 (46) - T-321b shared tab bar and sport bar (branch claude/t-321b-bars-r2)
 
 - Done in code, **not built, not device tested**. Task file `docs/tasks/T-321b-bars.md` (difference list, decisions, risks). Register B-366, TESTING T185, CHANGELOG line, `DS.RadiusHub` (4.5 dp) in `Ui.kt` and `docs/DESIGN.md`.
