@@ -541,7 +541,7 @@ private fun DetailScreenFull(
                         if (!trailerVisible) {
                         if (meta?.overview == null && !metaDone) {
                             // Loading skeleton instead of briefly "No description found."
-                            val sk = shimmerColor()
+                            val sk = shimmerAlpha()
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 SkeletonBox(Modifier.fillMaxWidth(0.92f).height(16.dp), sk)
                                 SkeletonBox(Modifier.fillMaxWidth(0.86f).height(16.dp), sk)

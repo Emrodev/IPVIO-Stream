@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 - T-298 endless loading animations (branch claude/vesper-refactor)
+
+- Done in code, **not device tested**: spinner, grey placeholders, turning emblem and progress sweep read their animated value only while drawing (before: the loading screen and every placeholder were composed again on every frame), and start no animation with "Animations: off". Register B-307 (new), B-089 markers updated, TESTING T134. Details: `docs/tasks/T-298-idle-loading-animations.md`.
+- Checks: `IdleMotionLogicTest` 5/5 (kotlinc + JUnit); behaviour-check 905 markers, 0 missing; english-check, protected-check clean; ui-check clean (baseline lowered: HomeScreen, PlayerControls). CI: see the report.
+- Open: device test B-307; whether this changes idle_live is not measured.
+- Next free: T-299, B-308, TESTING T135.
+
 ## UPDATE 2026-12-16 - Device trace comparison recorded (no code change; branch claude/vesper-refactor)
 
 - The maintainer's trace results (old → new) are in `docs/quality/perf-trace-2026-12-16.md`: S2 main thread much faster (`doFrame` > 16.7 ms 178 → 18, average 16.6 → 9.6 ms) but render thread worse (`DrawFrame` > 16.7 ms 61 → 161); S4 and nav still 33–38 ms per `DrawFrame`; S5 unchanged; idle_live 223 `doFrame` calls while idle (old: almost none). No frame timeline in the traces.

@@ -33,7 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -61,10 +63,10 @@ import java.util.Locale
 fun PlaylistLoadingOverlay() {
     PlaylistStore.langAsk?.let { LangPicker(it); return }
     PlaylistStore.contentAsk?.let { ContentPicker(it); return }
-    val moving = Look.motion > 0
-    val t = rememberInfiniteTransition(label = "load")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(12000, easing = LinearEasing)), label = "spin")
-    val sweep by t.animateFloat(-0.3f, 1.05f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "sweep")
+    val moving = IdleMotionLogic.animates(Look.motion)
+    // T-298: read only while drawing (before, the whole loading screen was composed again on every frame, next to the parser)
+    val spin = loopValue(moving, 0f, 360f, 12000, "spin")
+    val sweep = loopValue(moving, -0.3f, 1.05f, 2400, "sweep")
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(if (moving) 700 else 0)) }
 
@@ -118,7 +120,7 @@ fun PlaylistLoadingOverlay() {
         ) {
             // T-137: the emblem turns slowly (still with Motion: off), the wordmark stays beside it
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                BrandMark(Modifier.size(96.dp).rotate(if (moving) spin else 0f))
+                BrandMark(Modifier.size(96.dp).graphicsLayer { rotationZ = if (moving) spin() else 0f })
                 BrandWordmark(Modifier.height(34.dp))
             }
             Spacer(Modifier.height(40.dp))
@@ -141,9 +143,9 @@ fun PlaylistLoadingOverlay() {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(frac).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(line))
                 } else {
                     val seg = barW * 0.28f
-                    val x = if (moving) (barW + seg) * sweep - seg else (barW - seg) / 2
                     Box(
-                        Modifier.offset(x = x).width(seg).fillMaxHeight()
+                        Modifier.offset { IntOffset(IdleMotionLogic.sweepX(barW.toPx(), seg.toPx(), sweep(), moving).roundToInt(), 0) }
+                            .width(seg).fillMaxHeight()
                             .background(Brush.horizontalGradient(listOf(Color.Transparent, line, Color.Transparent)))
                     )
                 }
@@ -387,10 +389,11 @@ fun PlaylistLoadInline() {
             else {
                 // Size unknown: a short segment moves through (still with "Animations: off", then it stays in the middle)
                 val seg = maxWidth * 0.28f
-                val t = rememberInfiniteTransition(label = "reloadSweep")
-                val sweep by t.animateFloat(-0.3f, 1.05f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "reloadSweepX")
-                val x = if (Look.motion > 0) (maxWidth + seg) * sweep - seg else (maxWidth - seg) / 2
-                Box(Modifier.offset(x = x).width(seg).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color.Transparent, line, Color.Transparent))))
+                // T-298: no animation with "Animations: off"; the position is read only while drawing
+                val moving = IdleMotionLogic.animates(Look.motion)
+                val sweep = loopValue(moving, -0.3f, 1.05f, 2400, "reloadSweep")
+                val full = maxWidth
+                Box(Modifier.offset { IntOffset(IdleMotionLogic.sweepX(full.toPx(), seg.toPx(), sweep(), moving).roundToInt(), 0) }.width(seg).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color.Transparent, line, Color.Transparent))))
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -399,3 +402,17 @@ fun PlaylistLoadInline() {
         }
     }
 }
+
+/**
+ * T-298: an endless linear value from [from] to [to] in [ms]; read it only in a draw or layer lambda.
+ * When [on] is false (no motion) no animation runs, so the screen asks for no frames.
+ */
+@Composable
+private fun loopValue(on: Boolean, from: Float, to: Float, ms: Int, label: String): () -> Float {
+    if (!on) return STILL_LOOP
+    val t = rememberInfiniteTransition(label = label)
+    val v = t.animateFloat(from, to, infiniteRepeatable(tween(ms, easing = LinearEasing)), label = label + "V")
+    return remember(v) { { v.value } }
+}
+
+private val STILL_LOOP: () -> Float = { 0f }

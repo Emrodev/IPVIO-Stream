@@ -49,7 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -451,12 +452,18 @@ internal fun Modifier.focusRing(focused: Boolean, radius: Dp): Modifier = drawWi
     )
 }
 
-/** Plain loading circle (replaces the one from material3). */
+/**
+ * Plain loading circle (replaces the one from material3). T-298: the angle is read only while drawing (before, the spinner
+ * was composed again on every frame), and with "Animations: off" no animation runs, so a still spinner asks for no frames.
+ */
 @Composable
 fun Spinner(color: Color, modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "spin")
-    val a by t.animateFloat(0f, 360f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "spinA")
-    Canvas(modifier.rotate(if (Look.motion > 0) a else 0f)) {
+    val angle: () -> Float = if (IdleMotionLogic.animates(Look.motion)) {
+        val t = rememberInfiniteTransition(label = "spin")
+        val a = t.animateFloat(0f, 360f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "spinA")
+        remember(a) { { a.value } }
+    } else STILL_ANGLE
+    Canvas(modifier.graphicsLayer { rotationZ = angle() }) {
         val w = size.minDimension * 0.09f
         val tl = androidx.compose.ui.geometry.Offset(w / 2, w / 2)
         val sz = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
@@ -465,18 +472,26 @@ fun Spinner(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Placeholder color that pulses gently (loading skeleton instead of a spinner). Calm with "Motion: off". */
+private val STILL_ANGLE: () -> Float = { 0f }
+private val STILL_SHIMMER: () -> Float = { IdleMotionLogic.SHIMMER_STILL }
+
+/**
+ * Alpha of the gently pulsing loading placeholder (loading skeleton instead of a spinner). Read it only while drawing
+ * (T-298: the colour was read while composing, so every placeholder was composed again on every frame).
+ * Calm with "Animations: off": a fixed value and no animation.
+ */
 @Composable
-fun shimmerColor(): Color {
+fun shimmerAlpha(): () -> Float {
+    if (!IdleMotionLogic.animates(Look.motion)) return STILL_SHIMMER
     val t = rememberInfiniteTransition(label = "sk")
-    val a by t.animateFloat(0.05f, 0.12f, infiniteRepeatable(tween(900), androidx.compose.animation.core.RepeatMode.Reverse), label = "ska")
-    return Color.White.copy(alpha = if (Look.motion > 0) a else 0.08f)
+    val a = t.animateFloat(0.05f, 0.12f, infiniteRepeatable(tween(900), androidx.compose.animation.core.RepeatMode.Reverse), label = "ska")
+    return remember(a) { { a.value } }
 }
 
-/** Gray placeholder in the shape of the later content. */
+/** Gray placeholder in the shape of the later content; [pulse] from [shimmerAlpha], shared by placeholders that pulse together. */
 @Composable
-fun SkeletonBox(modifier: Modifier, color: Color = shimmerColor(), shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(DS.RadiusXs)) {
-    Box(modifier.clip(shape).background(color))
+fun SkeletonBox(modifier: Modifier, pulse: () -> Float = shimmerAlpha(), shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(DS.RadiusXs)) {
+    Box(modifier.clip(shape).drawBehind { drawRect(Color.White.copy(alpha = pulse())) })
 }
 
 /**

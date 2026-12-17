@@ -718,8 +718,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-089 Loading screen: turning emblem and entry counts (T-137)
 
 - Expected: on the loading screen the neon emblem turns slowly (one turn in 12 s) and stays still with "Motion: off". The bold "IPVIO" wordmark stands beside it, not under it. Below the status text a line shows one total of the entries loaded so far ("N entries loaded", T-140; before: separate counts for channels, movies and series). The remote is centred in the ring in the emblem and in the lockup image.
-- Marker: `val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(12000, easing = LinearEasing)), label = "spin")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
-- Marker: `BrandMark(Modifier.size(96.dp).rotate(if (moving) spin else 0f))` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `val spin = loopValue(moving, 0f, 360f, 12000, "spin")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt` (T-298: the angle is read while drawing)
+- Marker: `BrandMark(Modifier.size(96.dp).graphicsLayer { rotationZ = if (moving) spin() else 0f })` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `fun BrandWordmark(modifier: Modifier = Modifier)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
 - Marker: `rc = (512, 512)` in `docs/brand/make_neon_logo.py`
 - Test steps (not device tested): 1. Start a playlist load: the emblem turns slowly, the wordmark sits to its right. 2. Settings > View > Motion off: the emblem stays still. 3. While the list loads, one total line ("N entries loaded") grows every few seconds. 4. Check on a 1080p TV that the emblem is sharp and the remote sits in the middle of the ring.
@@ -2662,3 +2662,13 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `BillboardSurface.sync(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (Fire TV, **not device tested**, bench or debug build): 1. `--ei bb_mask 16`: Home, move over titles: the picture follows after the rest, no black or empty billboard. 2. Rest on a title with a trailer: the video shows, afterwards the picture. 3. Open a title (detail page) and go back; start a channel and go back; press Home and return to the app: the billboard is there. 4. Live channel card: box with the preview. 5. Diagnostics: `Billboard mask: 16 (own layer on)`. 6. Perfetto: sections `bb.surface` only on a title change.
 - Status: **not device tested**; experimental.
+
+### B-307 Endless loading animations: read while drawing, none with "Animations: off" (T-298)
+
+- Expected: the loading spinner, the pulsing grey placeholders (Movies and Series grid, detail description, Home skeleton), the turning emblem and the progress sweep of the loading screen and of the reload line look and move as before. With Settings > View > "Animations: off" all of them stand still (the Home skeleton no longer pulses either) and the app asks for no frames for them. The animated values are read only while drawing, so a loading screen is no longer composed again on every frame.
+- Marker: `fun animates(motion: Int): Boolean = motion > 0` in `app/src/main/java/com/ipvio/stream/IdleMotionLogic.kt`
+- Marker: `fun shimmerAlpha(): () -> Float {` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `Canvas(modifier.graphicsLayer { rotationZ = angle() })` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `private fun loopValue(on: Boolean, from: Float, to: Float, ms: Int, label: String): () -> Float {` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Test steps (Fire TV, **not device tested**): 1. Add or reload a playlist: emblem turns, progress line (or the sweep when the size is unknown) moves as before. 2. Open Movies on a big list: the grey grid pulses until the posters come. 3. Open a title without a cached description: three grey lines pulse. 4. Settings > View > Animations off, repeat 1 to 3: everything stands still, nothing flickers. 5. Perfetto (optional): with Animations off and a placeholder on screen, no `Choreographer#doFrame` while idle.
+- Status: **not device tested**. JVM tests in `IdleMotionLogicTest`.

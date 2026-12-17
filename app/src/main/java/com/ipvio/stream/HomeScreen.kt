@@ -1543,14 +1543,20 @@ private fun Hero(
     }
 }
 
+private val SKELETON_STILL: () -> Float = { IdleMotionLogic.SKELETON_HOME_STILL }
+
 @Composable
 private fun SkeletonHome() {
-    val t = rememberInfiniteTransition(label = "sk")
-    val a = t.animateFloat(0.05f, 0.14f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "ska")
+    // T-298: with "Animations: off" the skeleton stands still and asks for no frames (it pulsed on before)
+    val a: () -> Float = if (IdleMotionLogic.animates(Look.motion)) {
+        val t = rememberInfiniteTransition(label = "sk")
+        val v = t.animateFloat(0.05f, 0.14f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "ska")
+        remember(v) { { v.value } }
+    } else SKELETON_STILL
     // T-096: the pulse is applied as layer opacity (draw phase only). Before, the color was read here and the skeleton
     // was recomposed on every frame while the first list loaded. The blocks do not overlap, so the look is the same.
     val col = Color.White
-    Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX).padding(top = 24.dp).graphicsLayer { alpha = a.value }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX).padding(top = 24.dp).graphicsLayer { alpha = a() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(DS.RadiusXl)).background(col))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             repeat(5) { Box(Modifier.width(150.dp).height(225.dp).clip(RoundedCornerShape(DS.RadiusCard)).background(col)) }

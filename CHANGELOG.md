@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Loading animations (T-298, B-307): the spinner, the grey placeholders, the turning emblem and the progress sweep read their animated value only while drawing, so a loading screen is no longer composed again on every frame. With "Animations: off" they start no animation at all (the Home skeleton no longer pulses there either) and ask for no frames.
 - Internal (T-297, B-306): experiment for the Home billboard on its own layer behind the window, switched on only by the measurement bit 16 in debug and bench builds. Off by default; nothing changes for users.
 - Home billboard (T-296, B-305): fills that nothing shows are no longer painted on every frame: the window background after the first frames, the app background while the billboard picture covers the whole screen, the background behind that picture, and the colour gradient behind a loaded card picture. Nothing changes on screen.
 - Home billboard (T-295, B-304): the cross-fade between two titles' pictures and the fade of the whole billboard are drawn in one step without a buffer the size of the screen. Same length and curve; the fade no longer dips towards the background in the middle.
