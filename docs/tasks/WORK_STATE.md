@@ -6,6 +6,8 @@
 - `t320-gpu-sweep.ps1 -Preset Bake` (10 runs, mask:mask2): 0:0, 16384:0, 2:0, 64:0, 0:1, 0:2, 0:4, 0:8, 0:15, 64:15. `-Masks "64:15"` is accepted too. Default list, `-Preset Backdrop`, `-Masks` as before.
 - Commit `6d3b694`, CI `build.yml` run **50052885389 green**. Checks that ran: JVM 66/66 (kotlinc 2.0.21 + JUnit, not Gradle), behaviour-check 1077 markers 0 missing (two old signature markers updated), english-check and protected-check (base HEAD) clean, ui-check 0 over baseline, focus-check 0, untranslated-check 0. Not run: PowerShell (script parse), device.
 - Register B-365, TESTING T184, CHANGELOG line. Next free: T-321, B-366, TESTING T185.
+- Orchestrator check: `t320-gpu-sweep.ps1` parses (PowerShell 7.4 parser, 0 errors); a dry run of `-Preset Bake` with stand-in adb and
+  gh went through all 10 runs and sent `--ei bb_mask2 <n>` only for the runs with a second mask. Not run: Windows PowerShell 5.1, the stick.
 - Next: the maintainer runs `tools\device-test\t320-gpu-sweep.cmd -Run <CI run> -SkipAdd -Preset Bake` (about 30 minutes); then T-320c step 2 (default change) from the numbers.
 
 ## UPDATE 2026-12-17 (44) - T-320b sweep evaluated (branch claude/pensive-feynman-4k6z11)
