@@ -1,14 +1,13 @@
 package com.ipvio.stream
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -21,9 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -145,20 +143,18 @@ internal fun HubArchive(
     )
     Column(Modifier.fillMaxSize()) {
         HubSportBar(sport, counts, favOnly, sportReq, onSport, onFavOnly)
-        // Day chips (today and back to the archive) and the "Hide results" switch at the right
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
+        // T-321e: day chips (today and back to the archive) and the "Hide results" switch at the right (draft: archive.html)
+        Row(Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 for (d in SportArchiveLogic.chips(range)) {
                     val sec = System.currentTimeMillis() / 1000 + d * 86_400L
                     val label = when (SportArchiveLogic.dayKind(d)) { 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Gestern"); else -> dayLabel(sec) }
-                    FilterPill(label, d == shownDay, Modifier.trackFocus(), raw = true) { day = d; SportArchiveMemory.day = d }
+                    HubChip(label, null, d == shownDay, Modifier.trackFocus(), height = 36.dp) { day = d; SportArchiveMemory.day = d }
                 }
             }
-            FilterPill("Ergebnisse verbergen", SportHubPrefs.hideResults, Modifier.trackFocus(), aicon = if (SportHubPrefs.hideResults) AIcon.EyeOff else AIcon.Eye) {
-                SportHubPrefs.setHideResults(ctx, !SportHubPrefs.hideResults)
-            }
+            HubToggle("Ergebnisse verbergen", SportHubPrefs.hideResults, Modifier.trackFocus()) { SportHubPrefs.setHideResults(ctx, !SportHubPrefs.hideResults) }
         }
-        LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(4)), modifier = Modifier.weight(1f)) {
+        LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(4.5.dp), modifier = Modifier.weight(1f)) {
             when {
                 pool == null || st == null -> item(key = "load") { HubLoading("Suche im Archiv …") }
                 pool.orEmpty().isEmpty() -> item(key = "nochannel") {
@@ -173,42 +169,24 @@ internal fun HubArchive(
                 shown.isEmpty() -> item(key = "search") { HubLoading("Suche im Archiv …") }
                 else -> {
                     items(shown, key = { "a" + it.first.key }) { (g, ranked) ->
-                        ArchiveRow(g, ranked.first()) {
+                        HubArchiveRow(g, ranked.first()) {
                             val h = ranked.first()
                             // The same hand-over as the Live TV Archive page: the player starts the show from the archive for this channel
                             AppNav.archiveShow = h.channel.id to h.show
                             hub.play(h.channel, ranked.map { it.channel })
                         }
                     }
-                    if (!st.done) item(key = "more") { Text("Suche im Archiv …", color = Muted, fontSize = spx(15), modifier = Modifier.padding(vertical = dpx(8))) }
+                    // T-321e: the search goes on below the rows: a small spinner and the text (before: the text alone)
+                    if (!st.done) item(key = "more") {
+                        Row(Modifier.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.5.dp)) {
+                            Spinner(Accent2, Modifier.size(18.dp))
+                            Text("Suche im Archiv …", color = Tok.TextLow, fontSize = 15.sp)
+                        }
+                    }
                 }
             }
         }
-        if (!isTouch()) Text("OK: von Anfang abspielen · Nur Spiele auf Sendern mit Archiv", color = Muted, fontSize = spx(14), maxLines = 1, modifier = Modifier.padding(horizontal = DS.PageX, vertical = dpx(8)))
-    }
-}
-
-/** One finished game with the channel that has it in its archive: time, competition, teams, score (or "– : –"), channel and the "Archive" badge. */
-@Composable
-private fun ArchiveRow(g: SportData.Game, hit: SportArchiveLogic.Hit<Item>, onClick: () -> Unit) {
-    FRow(onClick) {
-        Box(Modifier.width(dpx(110))) { Text(raw = true, text = hhmm(g.start), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold) }
-        Row(Modifier.width(dpx(210)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-            TeamLogo(SportData.leagueOf(g)?.let { SportData.leagueLogos[it.path] }, "", dpx(24))
-            Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (g.solo) {
-            Text(raw = true, text = listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · "), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        } else {
-            TeamName(g.home, g.state, Modifier.weight(1f), end = true)
-            Text(raw = true, text = scoreLine(g), color = Tok.TextHi, fontSize = spx(if ((g.home.score?.length ?: 0) > 6) 14 else 20),
-                fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.width(dpx(if ((g.home.score?.length ?: 0) > 6) 240 else 110)))
-            TeamName(g.away, g.state, Modifier.weight(1f))
-        }
-        Row(Modifier.width(dpx(260)), horizontalArrangement = Arrangement.spacedBy(dpx(10), Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-            Text(raw = true, text = hit.channel.title, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Badge("Archiv", fg = Accent2)
-        }
+        // T-321e: two parts with a hairline between them, 22.5 dp above the screen edge (draft); on touch a tap does the same, so no hint there
+        if (!isTouch()) HubHint(listOf("OK: von Anfang abspielen", "Nur Spiele auf Sendern mit Archiv"))
     }
 }

@@ -28,6 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -72,52 +74,44 @@ internal fun HubChannels(
     val zone = General.zone()
     Column(Modifier.fillMaxSize()) {
         HubSportBar(sport, counts, favOnly, sportReq, onSport, onFavOnly)
-        LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(10))) {
-            item(key = "nt") { HubSectionTitle("Sportsender jetzt", action = "Alle Sportsender") { onAll() } }
+        // T-321g: the page padding sits on the items, so the zoomed frame of a tile at the edge is not cut (as on Leagues and Favorites)
+        val pad = Modifier.padding(horizontal = DS.PageX)
+        LazyColumn(contentPadding = PaddingValues(vertical = 6.dp)) {
+            item(key = "nt") { HubHead("Sportsender jetzt", pad, top = 3.dp, action = "Alle Sportsender", onAction = { onAll() }) }
             when {
                 all == null -> item(key = "load") { HubLoading("Lade …") }
                 nowL.isEmpty() -> item(key = "none") {
-                    Text(if (Xmltv.channelCount == 0) "TV-Guide wird noch geladen" else "Keine Sendungen für diese Auswahl", color = Muted, fontSize = spx(15), modifier = Modifier.padding(vertical = dpx(8)))
+                    Text(if (Xmltv.channelCount == 0) "TV-Guide wird noch geladen" else "Keine Sendungen für diese Auswahl", color = Muted, fontSize = 15.sp, modifier = pad.padding(vertical = 8.dp))
                 }
-                else -> SportFilterLogic.rows(nowL.take(8), 4).forEachIndexed { i, row ->
-                    item(key = "r$i") {
-                        Row(Modifier.fillMaxWidth().padding(vertical = dpx(4)), horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
-                            row.forEach { s -> ChannelTile(s, nowSec, Modifier.weight(1f)) { hub.play(s.ch, nowL.map { it.ch }.distinctBy { it.id }) } }
-                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                else -> item(key = "tiles") {
+                    Box(pad) {
+                        HubGrid(nowL.take(8), 4) { s, m ->
+                            HubChannelTile(s.ch.title, s.prog.title, hhmm(s.prog.start) + " – " + hhmm(s.prog.end), SportFilterLogic.progress(s.prog.start, s.prog.end, nowSec), m) {
+                                hub.play(s.ch, nowL.map { it.ch }.distinctBy { it.id })
+                            }
                         }
                     }
                 }
             }
-            item(key = "ut") { HubSectionTitle("Kommende Sendungen") }
-            if (all != null && soonL.isEmpty()) item(key = "noup") { Text("Keine Sendungen für diese Auswahl", color = Muted, fontSize = spx(15), modifier = Modifier.padding(vertical = dpx(8))) }
+            item(key = "ut") { HubHead("Kommende Sendungen", pad, top = 22.5.dp) }
+            if (all != null && soonL.isEmpty()) item(key = "noup") { Text("Keine Sendungen für diese Auswahl", color = Muted, fontSize = 15.sp, modifier = pad.padding(vertical = 8.dp)) }
             items(soonL.distinctBy { it.ch.id + "|" + it.prog.start }.take(30), key = { "u" + it.ch.id + "|" + it.prog.start }) { s ->   // T-263: unique LazyColumn keys
                 val today = SportLogic.startsIn(1, s.prog.start, nowSec, zone)
                 val rkey = SportReminderLogic.broadcastKey(s.ch.id, s.prog.start)
                 // T-262f (D5): Menu key or long OK sets a reminder for the broadcast (bell: grey = none, accent = set)
-                FRow({ hub.play(s.ch, soonL.map { it.ch }.distinctBy { it.id }) }, onMenu = {
-                    val on = SportAlerts.toggleReminder(ctx, rkey, s.prog.start, s.prog.title + " · " + s.ch.title)
-                    AppToast.show(ctx, Lang.tr(if (on) "Erinnerung gesetzt" else "Erinnerung entfernt"))
-                }) {
-                    Text(raw = true, text = if (today) hhmm(s.prog.start) else dayTime(s.prog.start), color = Tok.TextHi, fontSize = spx(18), fontWeight = FontWeight.Bold, modifier = Modifier.width(dpx(150)), maxLines = 1)
-                    Text(text = catOf[System.identityHashCode(s)]?.takeIf { it != SportLogic.catName(SportLogic.OTHER) }.orEmpty(), color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(dpx(170)))
-                    Text(raw = true, text = s.prog.title, color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(raw = true, text = s.ch.title, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(dpx(260)), textAlign = TextAlign.End)
-                    AppIcon(AIcon.Bell, if (SportAlerts.hasReminder(rkey)) Accent2 else Muted, size = dpx(20))
+                // T-321g: rows are cards with a gap (real screenshot: no separation between the rows); the day is a small line under the time when it is not today
+                Box(pad.padding(bottom = 6.dp)) {
+                    HubBroadcastRow(
+                        hhmm(s.prog.start), if (today) null else dayNumLabel(s.prog.start),
+                        catOf[System.identityHashCode(s)]?.takeIf { it != SportLogic.catName(SportLogic.OTHER) }.orEmpty(), s.prog.title, s.ch.title,
+                        SportAlerts.hasReminder(rkey),
+                        onMenu = {
+                            val on = SportAlerts.toggleReminder(ctx, rkey, s.prog.start, s.prog.title + " · " + s.ch.title)
+                            AppToast.show(ctx, Lang.tr(if (on) "Erinnerung gesetzt" else "Erinnerung entfernt"))
+                        }
+                    ) { hub.play(s.ch, soonL.map { it.ch }.distinctBy { it.id }) }
                 }
             }
-        }
-    }
-}
-
-/** Tile of a running sports show: channel name, show, start and end, thin progress line (accent colour). OK plays the channel. */
-@Composable
-private fun ChannelTile(s: SportLogic.Slot, nowSec: Long, modifier: Modifier, onClick: () -> Unit) {
-    HubCardBox(modifier, onClick = onClick) {
-        Text(raw = true, text = s.ch.title, color = Tok.TextMid, fontSize = spx(18), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text(raw = true, text = s.prog.title, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(raw = true, text = hhmm(s.prog.start) + " – " + hhmm(s.prog.end), color = Muted, fontSize = spx(15), maxLines = 1)
-        Box(Modifier.fillMaxWidth().height(DS.ProgressHeight).background(Tok.Line)) {
-            Box(Modifier.fillMaxWidth(SportFilterLogic.progress(s.prog.start, s.prog.end, nowSec)).fillMaxHeight().background(Accent2))
         }
     }
 }

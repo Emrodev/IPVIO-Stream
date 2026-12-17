@@ -42,4 +42,4 @@ keep their position, as on a tab change), focus order, Home, Movies, Series, pag
 
 ## Status
 
-Done in code, **not device tested**. `SportHubLogicTest` 17/17 (kotlinc 2.0.21). Register B-371, TESTING T190, CHANGELOG.
+Done in code, **not device tested**. `SportHubLogicTest` 17/17 (kotlinc 2.0.21). Register B-378, TESTING T198, CHANGELOG.

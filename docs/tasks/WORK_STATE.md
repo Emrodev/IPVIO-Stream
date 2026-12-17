@@ -1,58 +1,136 @@
+## UPDATE 2026-12-17 (55) - T-321j Sports Hub final pass (branch claude/t-321j-final-r2) - END OF THE T-321 CHAIN
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321j-final.md` (critique table, focus path table, docs check, open points). One list of device steps: `docs/tasks/T-321-device-test-list.md` (104 steps, B-366 to B-374 + part J).
+- Changed: `SportTeam.kt` (`TeamTabs`: tab 0 had two focus requesters, now `trackFocus(first)`), `SportBar.kt` (unused value removed), docs (register B-373 status, B-374 step 11, TESTING T194, CHANGELOG, chain file, task file). No new colour, radius, text or dependency.
+- Checks: see the final report of the session. Not run: Gradle, lint, device. `/impeccable` ran as a single review (native platform, no detector).
+- Open: D1 app-wide radius; reminder decided (keep the switch); T-321i button text "Favorite" vs "Follow", five result rows, form strip while "Hide results" is on; native-speaker check of the new texts.
+- Next: the maintainer builds `claude/t-321j-final-r2`, runs the device list and sends screenshots. No further session in this chain.
+
+## UPDATE 2026-12-17 (54) - T-321i Team Center (branch claude/t-321i-team-center-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321i-team-center.md` (13-row difference list against the draft, critique, decisions, risks). No real-app screenshot exists for this page. Register B-374, TESTING T193, CHANGELOG line.
+- Changed: new `SportTeam.kt` (header line, Follow button, underline tabs, facts boxes, form badges, result row), `SportLeague.kt` (`TeamCenterPage` header and Overview), `SportUi.kt` (`HubPageFrame` parameter `heading`), `SportFilterLogic.kt` (+5 functions), `DictT321.kt` (+4 texts, 16 languages), tests `SportFilterLogicTest` +16, `DictT321Test` (19 rows, +1).
+- Checks that ran: JVM `SportFilterLogicTest` + `DictT321Test` 149/149 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 1133 markers 0 missing; ui-check 0 over baseline; protected-check no change; english-check TEXT/COMMENT/MSG 0; focus-check 0; untranslated-check 0. Not run: Gradle, lint, device. `/impeccable` was available as a skill: context loaded, critique written in the task file, no change after it.
+- Open for the maintainer: button text stays "Favorite" (draft "Follow"); five result rows (draft two); "Next games" kept below the results; form strip still shows W / D / L while "Hide results" is on (decide); four new texts not checked by native speakers.
+- Next: T-321j final pass (branch claude/t-321j-final-r2, started from this branch). The chain ends after T-321j.
+
+## UPDATE 2026-12-17 (53) - T-321h Quick settings panel (branch claude/t-321h-quick-settings-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321h-quick-settings.md` (15-row difference list against the draft and the real screenshot, decisions, risks). Register B-373 (B-359 marked as superseded in layout), TESTING T192, CHANGELOG line.
+- Changed: `SportQuick.kt` (panel rebuilt: 352.5 dp, dim 0.62, 22.5 sp heading, hub-local `QuickRow` / `QuickSwitchRow` / `QuickSelectRow`, description lines, NEW badges, focus requester on the first row itself), `SportQuickLogic.kt` (`isNew`, `title`, `description`), `DictT321.kt` (+3 texts, 16 languages), tests `SportQuickLogicTest` +4, `DictT321Test` (15 rows, +1). `ToggleRow`, `SelectRow`, `PillButton`, `FilterPill`, `TopTab`, `DropdownPill`, `FRow`, `TeamName`, the settings and their stored keys untouched.
+- Checks that ran: JVM `SportFilterLogicTest` + `DictT321Test` + `SportQuickLogicTest` 143/143 (Kotlin 2.0.21 compiler jars from /opt/gradle-8.14.3/lib + JUnit 4.13.2, not Gradle); behaviour-check 1127 markers 0 missing; ui-check 0 over baseline (a 3 dp knob radius was replaced by `DS.RadiusHub`); protected-check (base 79191b7) no change; english-check (base 79191b7) TEXT/COMMENT/MSG 0, CODE and KEY lines are German translation keys (same pattern as T-321a to g); focus-check 0; untranslated-check 0. Not run: Gradle, lint, device. `/impeccable` not available as a tool; the task file table is the critique. `/ui-system` followed.
+- Open for the maintainer: D2 reminder choice decided by the maintainer: keep the switch (draft's "15 min before" is not built); NEW badges are static; no "On" / "Off" word and no caret (draft); long reminder description kept (draft has a short one); "Start tab" label kept (draft "Home tab"); dim 0.62 covers the score overlay example; three new texts not checked by native speakers; first-row focus, popup anchor and zoom inside the scrolling column unverified on a device.
+- Next: T-321i Team Match Center (branch claude/t-321i-team-center-r2, started from this branch).
+
+## UPDATE 2026-12-17 (52) - T-321g Favorites and Channels tabs (branch claude/t-321g-favorites-channels-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321g-favorites-channels.md` (15-row difference list against the draft and the real screenshots, decisions, risks). Register B-372 (B-355 marked as superseded in layout), TESTING T191, CHANGELOG line.
+- Changed: `SportUi.kt` (`HubAddTile`, `HubFavNextRow`, `HubChannelTile`, `HubBroadcastRow`; `HubCardFrame`, `HubRowFrame`, `LiveCrest` now `internal`, `HubCardFrame` got `padV` / `gap` / `exact`, `HubRowFrame` got `onMenu`), `SportLeague.kt` (`HubFavorites` list, `FavTeamCard` rebuilt, `FavNextRow` removed), `SportChannels.kt` (list rebuilt, `ChannelTile` removed), `SportFilterLogic` (`favLiveBadge`, `favWhen`, `favSub`, `favCardWidth`), `Epg.kt` (`weekdayShort`, `dayNumLabel`), `DictT321.kt` (+2 texts, 16 languages), tests `SportFilterLogicTest` +9, `DictT321Test`. `FilterPill`, `TopTab`, `DropdownPill`, `FRow`, `TeamName`, `HubCardBox`, `LogoTile`, `MatchRow` untouched; data, filters, reminders, empty state and OK actions untouched.
+- Checks that ran: JVM `SportFilterLogicTest` + `DictT321Test` 131/131 (Kotlin 2.0.21 compiler jars from /opt/gradle-8.14.3/lib + JUnit 4.13.2, not Gradle); behaviour-check 1122 markers 0 missing; ui-check 0 over baseline; protected-check (base 79191b7) no change; english-check (base 79191b7) TEXT/COMMENT/MSG 0, the two CODE lines and the KEY lines are German translation keys passed to `HubHead` / `Text`; focus-check 0; untranslated-check 0. Not run: Gradle, lint, device. `/impeccable` not available as a tool; the task file tables are the critique. `/ui-system` followed.
+- Open for the maintainer: the sub-tabs Competitions, Players, Sports stay (draft shows only "My teams"), as chips at the right of the heading line; the empty state of Favorites is unchanged (the draft has none; the dashed boxes are only the new "Add" tile); fixed 160 dp card height; count line "3 of 5 · Right: more" only with more than three teams; the sport chip row cut by "Favorites only" was already closed in T-321b; two new texts not checked by native speakers; card width, zoom space and focus paths unverified.
+- Next: T-321h Quick settings panel (branch claude/t-321h-quick-settings-r2, started from this branch).
+
+## UPDATE 2026-12-17 (51) - T-321f Leagues and Teams tabs (branch claude/t-321f-leagues-teams-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321f-leagues-teams.md` (11-row difference list against the draft and the real screenshots, decisions, risks). Register B-371 (B-354 marked as superseded in layout), TESTING T190, CHANGELOG line.
+- Changed: `SportUi.kt` (`HubTile`, `hubStandingsItems`; `HubCardFrame` `padH`, `HubRowFrame` `fill`), `SportLeague.kt` (`HubLeagues`, `HubTeams` rebuilt, `TileRow` removed), `SportBar.kt` (`HubDropdown` blank label and `height`, `HubHead` `size` / `raw`), `Ui.kt` (`Field`: optional `leading`, `textSize`, `padStart`, defaults unchanged), `AppIcons.kt` (`AIcon.Search`), `SportFilterLogic` (`standingsColDp`, `standingsFontSp`, `showGroupName`), `DictT321.kt` (+1 text, 16 languages), tests `SportFilterLogicTest` +6, `DictT321Test`. `FilterPill`, `TopTab`, `DropdownPill`, `FRow`, `TeamName`, `LogoTile`, `standingsItems` untouched; data, filters and OK actions untouched.
+- Checks that ran: JVM `SportFilterLogicTest` + `DictT321Test` 121/121 (Kotlin 2.0.21 compiler jars from /opt/gradle-8.14.3/lib + JUnit 4.13.2, not Gradle); behaviour-check 1113 markers 0 missing; ui-check 0 over baseline; protected-check (base 79191b7) no change; english-check (base 79191b7) TEXT/COMMENT/MSG/CODE 0, KEY and UI lines are German translation keys; focus-check 0; untranslated-check 0. Not run: Gradle, lint, device. `/impeccable` not available as a tool; the task file tables are the critique. `/ui-system` followed.
+- Open for the maintainer: no "All leagues" button and heading "Popular leagues" instead of "Top leagues"; the Teams dropdown lists one league (draft: "All"); league name heading on Teams only with "My teams"; table crest 24 dp, last column bold by position; 34 dp columns with five or more columns; the new search hint text is not checked by native speakers; tile text width and the six-column table are unverified on a screen.
+- Next: T-321g Favorites and Channels (branch claude/t-321g-favorites-channels-r2, started from this branch).
+
+## UPDATE 2026-12-17 (50) - T-321e Archive tab (branch claude/t-321e-archive-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321e-archive.md` (11-row difference list against the draft and the real screenshot, decisions, risks). Register B-370 (B-358 marked as superseded in layout), TESTING T189, CHANGELOG line.
+- Changed: `SportBar.kt` (`HubToggle`, `HubHint`), `SportUi.kt` (`HubArchiveRow`), `SportArchive.kt` (day row with `HubChip` + `HubToggle`, search spinner, `HubHint`, private `ArchiveRow` removed), `SportFilterLogic` (`archiveScore`, `archiveScoreBelow`, `archiveBadge`), `DictT321.kt` (+2 texts, 16 languages, split from the old combined hint), tests `SportFilterLogicTest` +8, `DictT321Test`. `FilterPill`, `TopTab`, `DropdownPill`, `FRow`, `TeamName`, `Badge` untouched; Archive data, matching and the OK action untouched.
+- Checks that ran: JVM `SportFilterLogicTest` + `DictT321Test` 114/114 (Kotlin 2.0.21 compiler jars from /opt/gradle-8.14.3/lib + JUnit 4.13.2, not Gradle); behaviour-check 1107 markers 0 missing; ui-check 0 over baseline (a 3 dp knob radius was replaced by `DS.RadiusHub`); protected-check (base 79191b7) no change; english-check (base 79191b7) TEXT/COMMENT/MSG/CODE 0, KEY and UI lines are German translation keys; focus-check 0; untranslated-check 0. Not run: Gradle, lint, device. `/impeccable` not available as a tool; the task file table is the critique. `/ui-system` followed.
+- Open for the maintainer: competition column 150 dp (draft 120 dp); teams symmetric around the score (draft left-aligned block); the empty area under a short list is not filled (the draft pins the hint to the foot too); a long cricket score is never put under the names while "Hide results" is on (it would reveal the result); two new texts not checked by native speakers; channel column 195 dp and the day row without sideways scroll are unverified on a real screen.
+- Next: T-321f Leagues and Teams (branch claude/t-321f-leagues-teams-r2, started from this branch).
+
+## UPDATE 2026-12-17 (49) - T-321d Overview (branch claude/t-321d-overview-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321d-overview.md` (12-row difference list against the draft and the real screenshot, decisions, risks). Register B-369 (B-351 marked as superseded in layout), TESTING T188, CHANGELOG line.
+- Changed: `SportUi.kt` (`HubHero`, `HubLiveCard`, `HubResultCard`, `HubLeagueTile`, `HubTodayRow`, `HubUpcomingRow`, `HubGrid`; `LiveCrest` hides its abbreviation once the logo has loaded, which also affects Live and Schedule), `SportBar.kt` (`HubHead`, `HubMore`, `HubButton`), `SportHub.kt` (`HubOverviewBody`, `YourGamesPanel`, model `chanCount` / `liveTotal`), `SportLeague.kt` (news heading), `SportFilterLogic` (`cardScore`, `leagueAbbr`, `splitLeagueLine`), `DictT321.kt` (+2 texts, 16 languages), tests `SportFilterLogicTest` +10, `DictT321Test`. `FilterPill`, `TopTab`, `DropdownPill`, `FRow`, `TeamName`, `HubCardBox`, `LogoTile`, `HubSectionTitle` untouched. `MatchCard(compact)` / `CompactMatchCard` have no caller now (left in place).
+- Checks that ran: JVM `SportFilterLogicTest` + `DictT321Test` 105/105 (Kotlin 2.0.21 compiler jars from /opt/gradle-8.14.3/lib + JUnit 4.13.2, not Gradle); behaviour-check 1100 markers 0 missing; ui-check 0 over baseline; protected-check (base 79191b7) no change; english-check (base 79191b7) TEXT/COMMENT/MSG/CODE 0, the KEY and UI lines are German translation keys in `Lang.tr(...)` / `Text(...)` (same pattern as `LiveRow`); focus-check 0; untranslated-check 0. Not run: Gradle, lint, device. `/impeccable` not available as a tool; the task file table is the critique. `/ui-system` followed.
+- Open for the maintainer: up to 8 league tiles (draft: one row of 4); no tail on upcoming rows of "Your games today"; score separator stays " – " (draft " : "); "Watch live" green when not focused; fixed 189 dp hero row; new focus stops at the section buttons (unverified); two new texts not checked by native speakers.
+- Next: T-321e Archive (branch claude/t-321e-archive-r2, started from this branch).
+
+## UPDATE 2026-12-17 (48) - T-321c Schedule tab (branch claude/t-321c-schedule-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321c-schedule.md` (difference list against the draft and the real screenshot, decisions, risks). Register B-368 (B-353 marked as superseded in layout and OK action), TESTING T187, CHANGELOG line.
+- Changed: `SportBar.kt` (`HubDayChip`, `HubDayBar`), `SportUi.kt` (`ScheduleRow` rebuilt on the `LiveRow` pattern), `SportHub.kt` (`HubSchedule`), `SportFilterLogic` (`scheduleLead`, `dayHeading`), `Epg.kt` (three date labels), `DictT321.kt` (+2 texts, 16 languages), tests `SportFilterLogicTest` +9, `DictT321Test`. `FilterPill`, `TopTab`, `DropdownPill`, `FRow`, `TeamName` untouched. `DateSelector` now has no caller (left in place).
+- Open for the maintainer: OK on every Schedule row now opens the Match Center (a running game with a channel no longer starts it there); the draft's third hint part (Left / Right changes the day) is not built because Left / Right only moves the cursor; teams are centred around the score like on Live (draft left-aligns them); first column 78 dp; focus path of the day row (unverified).
+- Next: T-321d Overview (branch claude/t-321d-overview-r2, started from this branch).
+
+## UPDATE 2026-12-17 (47) - T-321a Live tab (branch claude/t-321a-live-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321a-live.md` (difference list against the draft and the real screenshot, decisions, risks). Register B-367 (B-352 marked as superseded in layout), TESTING T186, CHANGELOG line.
+- Changed: `SportUi.kt` (`LiveRow` rebuilt, `LiveTeam`, `LiveCrest`), `SportHub.kt` (`HubLive`: heading, dropdown right, hint line), `SportBar.kt` (`HubChip` + `caret`/`height`, `HubDropdown`), `SportFilterLogic` (`longScore`, `liveBadge`, `liveNote`), `DictT321.kt` + `Lang.kt` (3 texts, 16 languages), tests `SportFilterLogicTest` +9, `DictT321Test` 7. `FilterPill`, `DropdownPill`, `FRow`, `TeamName` untouched.
+- Open for the maintainer: hint line has no "Menu: Remind me, Favorite" (nothing to remind on a running game, no per-game favourite); long OK now opens the Match Center; focus path to the moved dropdown (unverified); competition column 150 dp.
+- Next: T-321c Schedule (branch claude/t-321c-schedule-r2, started from this branch).
+
+## UPDATE 2026-12-17 (46) - T-321b shared tab bar and sport bar (branch claude/t-321b-bars-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321b-bars.md` (difference list, decisions, risks). Register B-366, TESTING T185, CHANGELOG line, `DS.RadiusHub` (4.5 dp) in `Ui.kt` and `docs/DESIGN.md`.
+- Changed: `SportBar.kt` (`HubTab`, `HubChip`, `HubIconButton`, fade; `HubSportBar` rebuilt), `SportHub.kt` (tab row: quick settings button outside the scrolling row), `SportFilterLogic.chipCount`, `SportFilterLogicTest` +3. `FilterPill` and `TopTab` untouched. The old B-133 marker in the register now points at `HubTab(`.
+- Checks that ran: JVM `SportFilterLogicTest` 68/68 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 1081 markers 0 missing; ui-check 0 over baseline; protected-check and english-check (base 79191b7) clean; focus-check 0. Not run: Gradle, lint, device. `/ui-system` read and followed except one point: sizes are plain dp/sp from the draft (not `dpx`), see the task file. `/impeccable` not run as a tool; the draft comparison table in the task file is the critique.
+- Open for the maintainer: active chip text is white as in the draft PNG (brief said green text); bars are larger than before (draft sizes).
+- Next: T-321a Live (branch claude/t-321a-live-r2, started from this branch).
+
 ## UPDATE 2026-12-17 (55) - T-322 step F: guide word index (branch claude/gifted-planck-togyk5)
 
 - E/C run 19:00 (English-only playlist): cold 3.9 s, warm 1 12.5 s = first full guide match after the scan; warm 2 0.3 s.
-- Done in code, **not device tested**: `GuideWordIndex` (`SportChannelIndexLogic.kt`), index built in `SportWatch.guideScan`, gate in `resolve`, `SportData.gameKeys`/`matchesKeys`. Register B-370 extended, TESTING T191, CHANGELOG.
+- Done in code, **not device tested**: `GuideWordIndex` (`SportChannelIndexLogic.kt`), index built in `SportWatch.guideScan`, gate in `resolve`, `SportData.gameKeys`/`matchesKeys`. Register B-377 extended, TESTING T199, CHANGELOG.
 - Checks: 116/116 pure sport tests + `SportSlotsTest` 4/4 (kotlinc 2.0.21); behaviour-check 0 missing; ui/focus/english/protected clean. Not run: Gradle, device.
 - Next: maintainer runs `t322-sport-perf.cmd -Push`. Open: CI debug key (needs approval). Next free: T-324, B-372, TESTING T192.
 
 ## UPDATE 2026-12-17 (54) - T-323 Sports Hub Back to the tab row (branch claude/gifted-planck-togyk5)
 
-- Maintainer request during T-322: Back in the hub content went straight into the sidebar. Now: content -> chosen tab -> sidebar; "All Sports channels" -> "Channels" tab first. Task file `docs/tasks/T-323-sports-hub-back-to-tab.md`, register B-371, TESTING T190, CHANGELOG.
+- Maintainer request during T-322: Back in the hub content went straight into the sidebar. Now: content -> chosen tab -> sidebar; "All Sports channels" -> "Channels" tab first. Task file `docs/tasks/T-323-sports-hub-back-to-tab.md`, register B-378, TESTING T198, CHANGELOG.
 - Changed: `SportHubLogic.kt` (`back`), `SportHub.kt` (focus tracking and `BackHandler` above the tab row; overlaps with T-321 UI work only there), `SportHubLogicTest.kt`.
 - Checks: `SportHubLogicTest` 17/17 (kotlinc 2.0.21); behaviour-check, ui-check, focus-check clean. Not run: Gradle, device.
-- Next free: T-324, B-372, TESTING T191.
+- Next free: T-324, B-372, TESTING T199.
 
 ## UPDATE 2026-12-17 (53) - T-322 steps E and C: guide matching without garbage, stale builds stop (branch claude/gifted-planck-togyk5)
 
-- Done in code, **not device tested**. Register B-370 (B-040 and Overview markers updated), TESTING T189, CHANGELOG.
+- Done in code, **not device tested**. Register B-377 (B-040 and Overview markers updated), TESTING T197, CHANGELOG.
 - Changed: `SportMatchLogic.kt` (`has`), `SportLogic.kt` (`Slot.folded`), `SportData.kt` (`matchesFolded`), `SportWatch.kt` (`slotMatches`, folding in `guideScan`), `SportHub.kt` (`buildOverview(alive)`, cancellation in `HubOverview`), `SportPerf.kt`, tests.
 - Checks: 96/96 pure sport tests + `SportSlotsTest` 4/4 (kotlinc 2.0.21); behaviour-check 0 missing; ui/focus/english/protected clean. Not run: Gradle, device.
-- Next: maintainer runs `t322-sport-perf.cmd -Push`. Open: CI debug key (needs approval). Next free: T-323, B-371, TESTING T190.
+- Next: maintainer runs `t322-sport-perf.cmd -Push`. Open: CI debug key (needs approval). Next free: T-323, B-378, TESTING T198.
 
 ## UPDATE 2026-12-17 (52) - T-322 A/B measured: cold 3.0 s (was 25.4 s); warm 1 slow by guide text matching (branch claude/gifted-planck-togyk5)
 
 - Stick run `docs/quality/t322-sport-perf-20261217-1806/`. Cause of the 13 to 18 s builds (code reading, not proven): guide part of `resolve` after the scan sets `version` (string garbage in `SportMatchLogic.has`), plus a build of the cold opening that kept running.
 - Proposed: step E (allocation-free `has`, guide texts folded once in the scan), narrowed step C (cancel stale builds), CI debug key (needs approval). Details in the task file.
-- Next free: T-323, B-370, TESTING T189.
+- Next free: T-323, B-377, TESTING T197.
 
 ## UPDATE 2026-12-17 (51) - T-322 steps A and B: channel word index, guide scan reused (branch claude/gifted-planck-togyk5)
 
-- Done in code, **not device tested**, no Gradle here. Register B-369, TESTING T188, CHANGELOG. Details in the task file.
+- Done in code, **not device tested**, no Gradle here. Register B-376, TESTING T196, CHANGELOG. Details in the task file.
 - Changed: new `SportChannelIndexLogic.kt`, `SportChannelIndexLogicTest.kt`; `SportData.kt` (`prepareIndex`, `channelsFor`), `SportWatch.kt` (index after the filter, `guideScan`, `setSlots` early return), `SportWatchLogic.kt` (`GuideScanLogic`), `SportHub.kt` (guide `LaunchedEffect`, outside the Overview composables), `SportPerf.kt` (`chan-index` line), tests.
 - Checks: 94/94 pure sport tests (kotlinc 2.0.21), behaviour-check 0 missing, ui/focus/english/protected clean. Not run: Gradle, device.
-- Next: maintainer runs `tools\device-test\t322-sport-perf.cmd -Push`; then step C after T-321d. Next free: T-323, B-370, TESTING T189.
+- Next: maintainer runs `tools\device-test\t322-sport-perf.cmd -Push`; then step C after T-321d. Next free: T-323, B-377, TESTING T197.
 
 ## UPDATE 2026-12-17 (50) - T-322 step 0 measured on the stick, plan revised (branch claude/gifted-planck-togyk5)
 
 - Stick run `docs/quality/t322-sport-perf-20261217-1656/`: cold Overview with all 48 games after 25.4 s, almost all of it in the first per-game channel name match (`channelsFor`, chMs up to 17.2 s, builds running in parallel); warm 0.3 to 0.4 s. Sports channel filter and network are not the cause. The TV guide sports scan runs at every opening (7.7 to 11.8 s) and resets the stored hits.
 - Revised plan in the task file: A word index for `channelsFor` (same result), B guide scan once, C one build at a time (after T-321d), D only if needed. Old steps 2, 4, 5 postponed or dropped.
 - Script: reads until quiet, new columns `full`, `games`, `guide`. Parsed and dry-run here.
-- Next: maintainer decides E1 to E3. Next free: T-323, B-369, TESTING T188.
+- Next: maintainer decides E1 to E3. Next free: T-323, B-376, TESTING T196.
 
 ## UPDATE 2026-12-17 (49) - T-322 step 0: Sports Hub timing lines (branch claude/gifted-planck-togyk5)
 
-- Done in code, **not device tested**, no Gradle here. Test builds only; nothing changes for users. Register B-368, TESTING T187, CHANGELOG.
+- Done in code, **not device tested**, no Gradle here. Test builds only; nothing changes for users. Register B-375, TESTING T195, CHANGELOG.
 - Changed: new `SportPerfLogic.kt`, `SportPerf.kt`, `SportPerfLogicTest.kt`; hooks in `SportHub.kt` and `SportWatch.kt`.
 - Checks that ran: `SportPerfLogicTest` 5/5 (kotlinc 2.0.21), behaviour-check 1091/0, ui-check, focus-check, untranslated-check, english-check, protected-check clean. Not run: Gradle, device.
 - Device script `tools/device-test/t322-sport-perf.cmd` (CI build, install, cold and warm opening, summary) with the test-build extra `autotest_sport`; parsed and dry-run here, not run on Windows.
-- Next: maintainer runs `t322-sport-perf.cmd -Push` (or the B-368 steps by hand) and sends `SUMMARY-sport.txt`; then steps 2 and 4. Steps 1 and 3 wait for T-321d in `dev` (the maintainer works on the hub UI in parallel).
-- Next free: T-323, B-369, TESTING T188.
+- Next: maintainer runs `t322-sport-perf.cmd -Push` (or the B-375 steps by hand) and sends `SUMMARY-sport.txt`; then steps 2 and 4. Steps 1 and 3 wait for T-321d in `dev` (the maintainer works on the hub UI in parallel).
+- Next free: T-323, B-376, TESTING T196.
 
 ## UPDATE 2026-12-17 (48) - T-322 plan: Sports Hub overview appears faster (branch claude/gifted-planck-togyk5)
 
 - Plan only, awaiting approval: `docs/tasks/T-322-sports-hub-faster-overview-PLAN.md` (causes C1 to C6 read from the code, steps 0 to 5, decisions D1 to D4). Base `claude/t-321b-bars`.
 - Main suspect (not measured): `buildOverview` waits for the full sports channel filter and channel matching before anything shows.
-- Checks: none (no code changed). Next free: T-323, B-368, TESTING T187.
+- Checks: none (no code changed). Next free: T-323, B-375, TESTING T195.
 
 ## UPDATE 2026-12-17 (47) - T-321b Sports Hub tab bar and sport bar (branch claude/t-321b-bars)
 

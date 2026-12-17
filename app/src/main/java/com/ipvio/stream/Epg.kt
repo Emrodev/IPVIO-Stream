@@ -50,6 +50,21 @@ fun dayLabel(sec: Long): String = fmt("EE dd.MM.").format(Date(sec * 1000))
 /** Full date "Monday 19.10.2026" in the chosen time zone and language (T-262d, Schedule heading). */
 fun fullDayLabel(sec: Long): String = fmt("EEEE dd.MM.yyyy").format(Date(sec * 1000))
 
+/** Weekday name "Monday" (T-321c, first line of a Schedule day chip). */
+fun weekdayLabel(sec: Long): String = fmt("EEEE").format(Date(sec * 1000))
+
+/** Short date "Mon 21 Apr" (T-321c, second line of a Schedule day chip). */
+fun shortDateLabel(sec: Long): String = fmt("EEE d MMM").format(Date(sec * 1000))
+
+/** Short weekday "Tue" (T-321g, favourite team card). */
+fun weekdayShort(sec: Long): String = fmt("EEE").format(Date(sec * 1000))
+
+/** Weekday and day of the month "Tue 22" (T-321g, favourite games and broadcasts). */
+fun dayNumLabel(sec: Long): String = fmt("EEE d").format(Date(sec * 1000))
+
+/** Date of the Schedule heading "Saturday, 19 April" (T-321c). */
+fun headingDayLabel(sec: Long): String = fmt("EEEE, d MMMM").format(Date(sec * 1000))
+
 /** Shared network access for program info: one client (connections are reused) and at most 6 requests at the same time. */
 object EpgNet {
     val client = Net.withTimeouts(8, 12)

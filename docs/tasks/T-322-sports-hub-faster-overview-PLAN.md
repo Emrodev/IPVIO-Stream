@@ -132,8 +132,8 @@ untouched. Channel matching rules (`SportMatchLogic`, `matchesAt`, `channelsFor`
   `first-league` itself is the network (C4).
 - Checks: `SportPerfLogicTest` 5/5 (kotlinc 2.0.21, JUnit 4.13.2); behaviour-check 1091/0 missing; ui-check 0 over
   baseline; focus-check 0; untranslated-check 0; english-check and protected-check (base HEAD) clean. Not run: Gradle, device.
-- Register B-368, TESTING T187, CHANGELOG line.
-- Maintainer test: B-368 steps 1 to 4, then send the `SportPerf` lines of both openings (cold and warm).
+- Register B-375, TESTING T195, CHANGELOG line.
+- Maintainer test: B-375 steps 1 to 4, then send the `SportPerf` lines of both openings (cold and warm).
 - Device script (added the same day): `tools/device-test/t322-sport-perf.cmd` (`.ps1`): starts `build.yml` on the branch
   (workflow_dispatch) and waits, installs the debug APK with `adb install -r` (playlist kept; when the test app is missing
   or signed differently it calls `weak1-autotest.ps1 -Quick` to add the playlist), cold start + `-HomeSeconds` wait, opens
@@ -243,7 +243,7 @@ What the lines show:
 - Checks: `SportChannelIndexLogicTest` 6/6, `SportWatchLogicTest` 10/10, with `SportMatchLogicTest`, `SportPerfLogicTest`,
   `SportFilterLogicTest` 94/94 (kotlinc 2.0.21, JUnit 4.13.2); behaviour-check, ui-check, focus-check, english-check,
   protected-check clean. Not run: Gradle, device.
-- Register B-369, TESTING T188, CHANGELOG.
+- Register B-376, TESTING T196, CHANGELOG.
 - Next measurement: `t322-sport-perf.cmd -Push`; expected `full` cold well below 25 s, no `guide-slots` in warm openings.
 
 ## Result of steps A and B on the stick (17 Dec 2026, CI run 50109520032, `docs/quality/t322-sport-perf-20261217-1806/`)
@@ -299,8 +299,8 @@ What the lines show:
 - **C (narrowed):** `buildOverview` takes `alive`, called before each game's channel check; `HubOverview` passes
   `job.ensureActive()` of its `produceState` coroutine and logs `build-stopped` in test builds. Two small spots in
   `SportHub.kt` (signature and the `produceState` block): the only overlap with T-321d.
-- Register: B-370 new; markers of B-040 (`slotMatches`) and of the Overview entry (`buildOverview` signature) updated,
-  same behaviour. TESTING T189, CHANGELOG.
+- Register: B-377 new; markers of B-040 (`slotMatches`) and of the Overview entry (`buildOverview` signature) updated,
+  same behaviour. TESTING T197, CHANGELOG.
 - Checks: 96/96 pure sport tests, `SportSlotsTest` 4/4 (kotlinc 2.0.21, JUnit 4.13.2, `Item` stub); behaviour-check,
   ui-check, focus-check, english-check, protected-check clean. Not run: Gradle, device.
 
@@ -347,7 +347,7 @@ directly comparable with the runs before.
 - `resolve`: `kind` and `SportData.gameKeys(g)` once per game; for team games the gate (all four key lists: `both` needs a
   home key, the same-start rule a strong key of either team); race, golf and fight games keep the full window.
   `slotMatches(kind, keys, …)` with `SportData.matchesKeys` (same rule as `matchesFolded`).
-- Register: B-370 extended (two markers, step F text); markers of B-040 and B-369 updated (same behaviour). TESTING T191,
+- Register: B-377 extended (two markers, step F text); markers of B-040 and B-376 updated (same behaviour). TESTING T199,
   CHANGELOG.
 - Checks: 116/116 pure sport tests, `SportSlotsTest` 4/4 (kotlinc 2.0.21, JUnit 4.13.2); behaviour-check, ui-check,
   focus-check, english-check, protected-check clean. Not run: Gradle, device.

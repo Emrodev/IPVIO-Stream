@@ -1,6 +1,6 @@
 <#
  T-322 step 0: measures on the Fire TV stick how long the Sports Hub Overview takes to appear (docs/tasks/T-322-sports-hub-faster-overview-PLAN.md,
- register B-368). Everything runs from this PC:
+ register B-375). Everything runs from this PC:
 
    1. CI build: starts build.yml for -Branch (workflow_dispatch) and waits for it, or uses the run given with -Run;
    2. install: the debug APK of that run with "adb install -r" (the test app keeps its playlist). When the test app is missing or has

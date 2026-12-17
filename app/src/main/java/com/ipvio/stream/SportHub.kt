@@ -3,10 +3,8 @@ package com.ipvio.stream
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,6 +43,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -200,7 +202,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     val tabChoice = remember { FocusChoice() }
     val oldChannels = tab == 6 && allChannels
     tabChoice.target = if (!oldChannels) ContentFocus.req else channelTabReq
-    // T-322 (maintainer): Back in the hub content goes to the chosen tab at the top first, only from there into the sidebar
+    // T-323: Back in the hub content goes to the chosen tab at the top first, only from there into the sidebar
     // (Home's handler), like Movies and Series. On "All sports channels" Back first returns to the channel tab.
     val backScope = rememberCoroutineScope()
     var hubFocused by remember { mutableStateOf(false) }
@@ -218,12 +220,13 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         }
     }
     Column(Modifier.fillMaxSize().onFocusChanged { hubFocused = it.hasFocus }) {
-        // B-133: the top-level tabs are HubTab (square, underlined). T-321b: tab row as in the draft (HubTab: icon, label, green underline); the quick settings button sits at the right edge
-        Row(Modifier.fillMaxWidth().padding(vertical = dpx(10)).onFocusChanged { inTabRow = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
+        // T-321b: transparent tab bar after the draft (icons, accent underline on the chosen tab, no fill); the quick settings
+        // button is a square at the right end, outside the scrolling row
+        Row(Modifier.fillMaxWidth().enterRemembered(tabChoice).padding(vertical = 10.dp).onFocusChanged { inTabRow = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
             LazyRow(
-                Modifier.weight(1f).enterRemembered(tabChoice),
-                contentPadding = PaddingValues(start = DS.PageX, end = dpx(10)),
-                horizontalArrangement = Arrangement.spacedBy(dpx(2))
+                Modifier.weight(1f),
+                contentPadding = PaddingValues(start = DS.PageX, end = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 // T-262a: screen order (SportHubLogic.ORDER), the stored indices keep their meaning
                 items(SportHubLogic.visible(SportHubPrefs.hidden()), key = { it }) { i ->
@@ -238,7 +241,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             }
             // T-262a/T-262h: quick settings button at the end of the row, only an icon; it opens the quick settings panel
             // (SportQuick.kt), whose last row opens Settings > Sports Hub
-            HubIconButton(AIcon.Sliders, Lang.tr("Schnelleinstellungen"), Modifier.padding(end = DS.PageX).trackFocus()) { quickOpen = true }
+            HubIconButton(AIcon.Sliders, Modifier.padding(end = DS.PageX).trackFocus()) { quickOpen = true }
         }
         if (!General.sportLive && tab != 6) {
             HubEmpty(AIcon.Live, "Live-Ergebnisse sind aus", "Ergebnisse, Tabellen und Spielpläne kommen von ESPN (inoffizielle Quelle). Schalte sie ein, um den Sports Hub zu nutzen.",
@@ -300,7 +303,10 @@ private class HubOverviewModel(
     val upcoming: List<SportData.Game>,
     val finals: List<SportData.Game>,
     val top: SportData.Game?,
-    val withCh: Set<String>,
+    /** T-321d: channels per game key (from the background count; 0 = none), for the "Coming up" rows. */
+    val chanCount: Map<String, Int>,
+    /** T-321d: all running games under the current filter (the "Live now" cards show only those with a channel; "Show all" shows all). */
+    val liveTotal: Int,
     /** T-262b: "Your games today" (favourite games: live, next, results). */
     val yours: List<SportData.Game>,
     /** T-262b: favourite leagues, or the popular ones when there are none ([yourLeaguesFav] tells which). */
@@ -320,13 +326,13 @@ private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?
     val all = current(raw)
     val counts = SportFilterLogic.counts(all, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val games = SportFilterLogic.filter(all, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
-    val hasCh = HashMap<String, Boolean>()
+    val chCount = HashMap<String, Int>()
     var chMs = 0L
-    fun ch(g: SportData.Game): Boolean = hasCh.getOrPut(g.key) {
+    fun ch(g: SportData.Game): Boolean = chCount.getOrPut(g.key) {
         alive()   // T-322 step C: stops here when the hub was left or a newer build started
         val ts = SportPerf.now()
-        hub.chans(g).isNotEmpty().also { chMs += SportPerf.now() - ts }
-    }
+        hub.chans(g).size.also { chMs += SportPerf.now() - ts }
+    } > 0
     val liveG = games.filter { it.state == 1 }.sortedWith(compareBy({ if (SportHubFavs.isFavGame(it)) 0 else 1 }, { popularity(it) }))
     val liveMine = liveG.filter { ch(it) }
     val upcoming = games.filter { it.state == 0 && statusKind(it) == 0 }.sortedBy { it.start }
@@ -340,7 +346,7 @@ private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?
     val yourLeagues = keys.mapNotNull { k -> SportData.LEAGUES.firstOrNull { it.path == k } }.filter { sport == null || it.sport == sport }.take(12)
     val newsLeagues = (popular.filter { p -> games.any { it.league == p.name } } + games.mapNotNull { SportData.leagueOf(it) }).distinctBy { it.path }
     val leagueCounts = SportFilterLogic.leagueCounts(games, { it.league }, { it.state })
-    return HubOverviewModel(games, liveMine, upcoming, finals, top, hasCh.filterValues { it }.keys, yours, yourLeagues, favKeys.isNotEmpty(), leagueCounts, newsLeagues, counts, checked = hasCh.size, chMs = chMs)
+    return HubOverviewModel(games, liveMine, upcoming, finals, top, chCount.toMap(), liveG.size, yours, yourLeagues, favKeys.isNotEmpty(), leagueCounts, newsLeagues, counts, checked = chCount.size, chMs = chMs)
 }
 
 @Composable
@@ -372,40 +378,11 @@ private fun HubOverview(
     }
 }
 
-/** Compact cards, [per] in a row; the last row is filled with empty space so every card keeps the same width. */
-@Composable
-private fun CompactCardRows(games: List<SportData.Game>, hub: HubCtx, hasCh: (SportData.Game) -> Boolean, onClick: (SportData.Game) -> Unit) {
-    val per = 4
-    Column(verticalArrangement = Arrangement.spacedBy(dpx(14)), modifier = Modifier.padding(vertical = dpx(4))) {
-        SportFilterLogic.rows(games, per).forEach { r ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
-                r.forEach { g -> MatchCard(g, hasCh(g), Modifier.weight(1f), compact = true) { onClick(g) } }
-                repeat(per - r.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-/** "Your games today": up to three games of the user's teams and leagues (live first, then the next kick-offs, then results). */
-@Composable
-private fun YourGamesPanel(yours: List<SportData.Game>, hub: HubCtx, modifier: Modifier) {
-    HubPanel(modifier) {
-        Text("Heute für dich", color = Tok.TextHi, fontSize = spx(18), fontWeight = FontWeight.Bold)
-        if (yours.isEmpty()) Text("Heute keine Spiele deiner Favoriten.", color = Muted, fontSize = spx(15))
-        yours.forEach { g ->
-            FRow({ hub.select(g) }) {
-                Text(raw = true, text = statusText(g), color = if (g.state == 1) DS.LiveRed else Accent2, fontSize = spx(15), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.width(dpx(76)))
-                Column(Modifier.weight(1f)) {
-                    Text(raw = true, text = if (g.solo) g.title else g.home.short + " – " + g.away.short, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(13), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (g.state != 0 && !g.solo) Text(raw = true, text = scoreLine(g), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            }
-        }
-    }
-}
-
-/** T-262b: top row (featured game and "Your games today"), Live now, Your leagues, Coming up, Today's results, news. */
+/**
+ * T-321d: the Overview after the draft (`docs/design/sports-hub/overview.html`) and the real screenshot of 17 Dec 2026: featured game with
+ * "Your games today" beside it, then Live now, Your leagues, Coming up, Today's results (headings with a "Show all" button each), news.
+ * Spacing: 21 dp above a heading, 9 dp below, 9 dp between cards (before: 18 dp everywhere, no hierarchy).
+ */
 @Composable
 private fun HubOverviewBody(m: HubOverviewModel, feed: SportFeed.State, hub: HubCtx, favOnly: Boolean, onRetry: () -> Unit) {
     val games = m.games
@@ -413,12 +390,12 @@ private fun HubOverviewBody(m: HubOverviewModel, feed: SportFeed.State, hub: Hub
     val upcoming = m.upcoming
     val finals = m.finals
     val top = m.top
-    LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(18))) {
+    LazyColumn(contentPadding = PaddingValues(start = DS.PageX, end = DS.PageX, top = 8.dp, bottom = 24.dp)) {
         when {
             top != null -> item(key = "featured") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
-                    Box(Modifier.weight(2f)) { FeaturedPanel(top, hub) }
-                    YourGamesPanel(m.yours, hub, Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth().height(189.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.weight(1f)) { HubHero(top, hub.chansShown(top), { hub.watch(top) }, { hub.open(top) }) }   // T-279: stored channels only
+                    YourGamesPanel(m.yours, hub, Modifier.width(248.dp))
                 }
             }
             feed.loading -> item(key = "load") { HubLoading("Lade Spiele …") }
@@ -428,68 +405,56 @@ private fun HubOverviewBody(m: HubOverviewModel, feed: SportFeed.State, hub: Hub
             else -> item(key = "empty") { HubEmpty(AIcon.Info, "Heute keine Spiele gefunden.", "In deinen Ligen ist heute nichts angesetzt. Im Spielplan siehst du die nächsten Tage.", "Spielplan öffnen") { hub.goTab(2, null) } }
         }
         if (liveMine.isNotEmpty()) item(key = "live") {
-            HubSectionTitle("Jetzt live", action = "Alle zeigen") { hub.goTab(1, null) }
-            Spacer(Modifier.height(dpx(8)))
-            CompactCardRows(liveMine.take(8), hub, { true }) { hub.select(it) }
+            Column {
+                HubHead("Jetzt live", count = m.liveTotal, action = "Alle zeigen") { hub.goTab(1, null) }
+                HubGrid(liveMine.take(8)) { g, mod -> HubLiveCard(g, mod) { hub.select(g) } }
+            }
         }
         if (m.yourLeagues.isNotEmpty()) item(key = "leagues") {
-            HubSectionTitle(if (m.yourLeaguesFav) "Deine Ligen" else "Beliebte Ligen", action = "Alle Ligen") { hub.goTab(3, null) }
-            Spacer(Modifier.height(dpx(8)))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(8))) {
-                items(m.yourLeagues, key = { it.path }) { l ->
+            Column {
+                HubHead(if (m.yourLeaguesFav) "Deine Ligen" else "Beliebte Ligen", action = "Alle Ligen") { hub.goTab(3, null) }
+                HubGrid(m.yourLeagues.take(8)) { l, mod ->
                     val c = m.leagueCounts[l.name]
-                    val line = if (c == null) "" else "\n" + Lang.tr("{0} live · {1} heute").replace("{0}", c.live.toString()).replace("{1}", c.total.toString())
-                    LogoTile(l.name + line, SportData.leagueLogos[l.path], l.name, marked = SportHubFavs.leagues.contains(l.path)) { hub.nav.open(HubPage.League(l)) }
+                    val line = if (c == null) "" else Lang.tr("{0} live · {1} heute").replace("{0}", c.live.toString()).replace("{1}", c.total.toString())
+                    HubLeagueTile(l, line, (c?.live ?: 0) > 0, SportHubFavs.leagues.contains(l.path), mod) { hub.nav.open(HubPage.League(l)) }
                 }
             }
         }
         if (upcoming.isNotEmpty()) item(key = "up") {
-            HubSectionTitle("Demnächst", action = "Spielplan") { hub.goTab(2, null) }
-            Spacer(Modifier.height(dpx(8)))
-            upcoming.take(3).forEach { g ->
-                FRow({ hub.open(g) }) {
-                    Text(raw = true, text = hhmm(g.start), color = Accent2, fontSize = spx(17), fontWeight = FontWeight.Bold, modifier = Modifier.width(dpx(76)))
-                    Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(dpx(220)))
-                    Text(raw = true, text = if (g.solo) g.title else g.home.short + " – " + g.away.short, color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (g.key in m.withCh) AppIcon(AIcon.Play, Accent2, size = dpx(18))
-                    if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(18))
+            Column {
+                HubHead("Demnächst", action = "Spielplan") { hub.goTab(2, null) }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    upcoming.take(3).forEach { g -> HubUpcomingRow(g, m.chanCount[g.key] ?: 0) { hub.open(g) } }
                 }
             }
         }
         if (finals.isNotEmpty()) item(key = "fin") {
-            HubSectionTitle("Ergebnisse von heute")
-            Spacer(Modifier.height(dpx(8)))
-            CompactCardRows(finals.take(8), hub, { false }) { hub.open(it) }
+            Column {
+                HubHead("Ergebnisse von heute", action = "Im Archiv ansehen") { hub.goTab(7, null) }
+                HubGrid(finals.take(8)) { g, mod -> HubResultCard(g, mod) { hub.open(g) } }
+            }
         }
         // D3: the "Sports" row is gone (the sport bar replaces it); the news row stays
         if (m.newsLeagues.isNotEmpty()) item(key = "news") { HubNewsRow(m.newsLeagues) }
         if (!SportData.lastOk && games.isNotEmpty()) item(key = "stale") {
-            Text("Hinweis: Die letzte Aktualisierung hat nicht geklappt. Angezeigt wird der letzte Stand.", color = Muted, fontSize = spx(15))
+            Text("Hinweis: Die letzte Aktualisierung hat nicht geklappt. Angezeigt wird der letzte Stand.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(top = 21.dp))
         }
     }
 }
 
-/** Big panel of the featured game: competition, teams with logos, score or start time, Watch Live and Match Center. */
+/**
+ * "Your games today" beside the featured game (draft: 247 dp wide, same height): heading with "All" (opens Favorites), up to three rows.
+ * Without games of the user's favourites one calm line stands under the heading instead of a detached box (real screenshot).
+ */
 @Composable
-private fun FeaturedPanel(g: SportData.Game, hub: HubCtx) {
-    val shape = RoundedCornerShape(DS.RadiusL)
-    val chans = hub.chansShown(g)   // T-279: never resolved while composing
-    val l = SportData.leagueOf(g)
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(featuredBrush(g)).border(1.dp, Tok.Line, shape).padding(dpx(22)),
-        verticalArrangement = Arrangement.spacedBy(dpx(14))
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
-            if (l != null) TeamLogo(SportData.leagueLogos[l.path], "", dpx(30))
-            Text(raw = true, text = listOf(g.groupName, g.note).filter { it.isNotBlank() }.distinct().joinToString(" · "), color = Tok.TextHi, fontSize = spx(18),
-                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(22))
+private fun YourGamesPanel(yours: List<SportData.Game>, hub: HubCtx, modifier: Modifier) {
+    Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Heute für dich", color = Tok.TextHi, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+            HubMore("Alle", chevron = false) { hub.goTab(5, null) }
         }
-        MatchHeader(g, 72)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dpx(14), Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            WatchLiveButton(chans) { hub.watch(g) }
-            HeroButton("Match Center", AIcon.Info, false, Modifier, 46) { hub.open(g) }
-        }
+        if (yours.isEmpty()) Text("Heute keine Spiele deiner Favoriten.", color = Tok.TextLow, fontSize = 13.5.sp, modifier = Modifier.padding(horizontal = 3.dp))
+        yours.forEach { g -> HubTodayRow(g) { hub.select(g) } }
     }
 }
 
@@ -509,19 +474,22 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
     Column(Modifier.fillMaxSize()) {
         // T-262a: sport and "Favorites only" are the sport bar (same on every tab); the competition stays here
         HubSportBar(sport, counts, favOnly, sportReq, { onSport(it); comp = null }, onFavOnly)
-        // T-321a (draft live.png): title "Live games" with red dot and count on the left, competition dropdown right on the same line
-        Row(Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = dpx(6)), verticalAlignment = Alignment.CenterVertically) {
-            Text("Live-Spiele", color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.Bold, maxLines = 1)
-            Box(Modifier.padding(start = dpx(9)).size(dpx(8)).clip(CircleShape).background(DS.Danger))
-            Text(raw = true, text = shown.size.toString(), color = Muted, fontSize = spx(15), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = dpx(9)))
+        // T-321a: heading "Live games" with the red dot and the number of games (the games of the current choice) on the left,
+        // the competition dropdown on the right (draft: live.html); before: a small "Live now · 19" next to the dropdown
+        Row(Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = 10.5.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Live-Spiele", color = Tok.TextHi, fontSize = 25.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.size(6.dp).clip(CircleShape).background(DS.LiveRed))
+            Spacer(Modifier.width(7.dp))
+            Text(raw = true, text = shown.size.toString(), color = Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Spacer(Modifier.weight(1f))
             val compLabels = listOf(Lang.tr("Alle Wettbewerbe")) + comps
             val ci = if (c == null) 0 else comps.indexOf(c) + 1
-            HubDropdown("Wettbewerb", if (c == null) Lang.tr("Alle") else c, compLabels, ci, Modifier.focusRequester(compReq)) { i ->
+            HubDropdown("Wettbewerb", if (c == null) Lang.tr("Alle") else c, compLabels, ci, active = c != null, modifier = Modifier.focusRequester(compReq)) { i ->
                 comp = if (i == 0) null else comps[i - 1]
             }
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(9)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.5.dp)) {
             when {
                 feed.loading -> item(key = "load") { HubLoading("Lade Spiele …") }
                 shown.isEmpty() -> {
@@ -539,8 +507,12 @@ private fun HubLive(feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly:
                 else -> items(shown, key = { "g" + it.key }) { g -> LiveRow(g, hub.chansShown(g).size, { hub.open(g) }) { hub.select(g) } }
             }
         }
-        // T-321a: key hints (OK starts the channel, long OK or Menu opens the Match Center)
-        HubKeyHints(LiveRowLogic.HINTS, Modifier.padding(start = DS.PageX, end = DS.PageX, bottom = dpx(23)))
+        // T-321a: key hint at the foot (draft: three parts with hairlines between); on touch a long press does the same, so no hint there
+        if (!isTouch() && shown.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("OK: Sender starten", color = Tok.TextLow, fontSize = 15.sp, maxLines = 1)
+            Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(16.dp).background(DS.Hairline))
+            Text("Lang OK: Match Center", color = Tok.TextLow, fontSize = 15.sp, maxLines = 1)
+        }
     }
 }
 
@@ -578,17 +550,14 @@ private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq:
     Column(Modifier.fillMaxSize()) {
         // T-262a: the sport bar (same as on Live), then T-262d: day chips (Yesterday, Today, Tomorrow, weekdays) and the calendar button
         HubSportBar(sport, counts, favOnly, sportReq, onSport, onFavOnly)
-        DateSelector(day, SportFilterLogic.SCHEDULE_RANGE, SportFilterLogic.scheduleChips(day)) { day = it; HubMemory.day = it }
-        // Heading with the full date and the number of games
+        HubDayBar(day, SportFilterLogic.scheduleChips(day), SportFilterLogic.SCHEDULE_RANGE) { day = it; HubMemory.day = it }
+        // T-321c: heading "Today – Saturday, 19 April" (draft: Outfit 30 px = 22.5 sp); the number of games is on the sport chips, not repeated here
         val daySec = System.currentTimeMillis() / 1000 + day * 86_400L
-        val rel = when (SportFilterLogic.dayChipKind(day)) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" }
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = dpx(4)), verticalAlignment = Alignment.CenterVertically) {
-            Text(raw = true, text = rel + fullDayLabel(daySec) + (if (games != null) " · " + shown.size else ""), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold,
-                maxLines = 1, modifier = Modifier.weight(1f))
-            // T-262f (D5): key hint (the remote has Menu or a long OK; on touch a long press does the same, so no hint there)
-            if (!isTouch()) Text("OK: Spiel öffnen · Menü: Erinnern", color = Muted, fontSize = spx(14), maxLines = 1)
-        }
-        LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
+        val kindOfDay = SportFilterLogic.dayChipKind(day)
+        val rel = when (kindOfDay) { -1 -> Lang.tr("Gestern"); 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Morgen"); else -> "" }
+        Text(raw = true, text = SportFilterLogic.dayHeading(kindOfDay, rel, headingDayLabel(daySec)), color = Tok.TextHi, fontSize = 22.5.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = 10.5.dp))
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when {
                 games == null -> item(key = "load") { HubLoading("Lade Spiele …") }
                 list.isEmpty() && !SportData.lastOk -> item(key = "err") {
@@ -599,9 +568,17 @@ private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq:
                 }
                 else -> items(shown, key = { "g" + it.key }) { g ->
                     // T-262f (D5): "Remind me" (Menu key or long OK) only for games that have not started
-                    ScheduleRow(g, hub.chansShown(g).size, if (g.state == 0 && statusKind(g) == 0) ({ toggleGameReminder(ctx, g) }) else null) { hub.select(g) }
+                    // T-321c: OK opens the Match Center for every game (draft hint "OK: Match Center"); a running game's channel starts on the Live tab
+                    ScheduleRow(g, hub.chansShown(g).size, if (g.state == 0 && statusKind(g) == 0) ({ toggleGameReminder(ctx, g) }) else null) { hub.open(g) }
                 }
             }
+        }
+        // T-321c: key hint at the foot (draft: parts with hairlines between); on touch a long press does the same, so no hint there.
+        // The draft's third part "Left / Right in the day row: change day" is not shown: Left / Right only moves the focus between the chips, OK chooses the day.
+        if (!isTouch() && shown.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("OK: Match Center", color = Tok.TextLow, fontSize = 15.sp, maxLines = 1)
+            Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(16.dp).background(DS.Hairline))
+            Text("Menü: Erinnern", color = Tok.TextLow, fontSize = 15.sp, maxLines = 1)
         }
     }
 }

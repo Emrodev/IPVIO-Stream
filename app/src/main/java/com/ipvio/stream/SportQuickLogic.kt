@@ -18,4 +18,29 @@ object SportQuickLogic {
 
     /** The choice of an option: (on, corner). Corner is null when it is switched off (the stored corner stays). */
     fun overlayPick(index: Int): Pair<Boolean, Int?> = if (index <= 0) false to null else true to (index - 1).coerceIn(0, 3)
+
+    /** T-321h: rows that carry the "NEW" badge (draft: reminder and Hide results). Static; removing the badge later is one line here. */
+    fun isNew(row: Row): Boolean = row == Row.REMINDER || row == Row.HIDE_RESULTS
+
+    /** T-321h: title of a row (German key, translated by the caller). */
+    fun title(row: Row): String = when (row) {
+        Row.ALERTS -> "Hinweise bei Spielen deiner Teams"
+        Row.DELAY -> "Verzögerung"
+        Row.REMINDER -> "Erinnerung für markierte Spiele"
+        Row.OVERLAY -> "Score-Overlay"
+        Row.HIDE_RESULTS -> "Ergebnisse verbergen"
+        Row.START_TAB -> "Startbereich"
+        Row.ALL_SETTINGS -> "Alle Sports-Hub-Einstellungen"
+    }
+
+    /** T-321h: description line under the title (German key, translated by the caller); the link row has none. */
+    fun description(row: Row): String? = when (row) {
+        Row.ALERTS -> "Hinweise bei Anstoß und Toren"
+        Row.DELAY -> "Hinweis später, passend zum Stream"
+        Row.REMINDER -> "Hinweis kurz vor dem Anstoß, auch wenn die Hinweise für deine Teams aus sind"
+        Row.OVERLAY -> "Position auf dem Bildschirm"
+        Row.HIDE_RESULTS -> "Zeigt – : – statt der Ergebnisse beendeter Spiele"
+        Row.START_TAB -> "Bereich beim Öffnen"
+        Row.ALL_SETTINGS -> null
+    }
 }
