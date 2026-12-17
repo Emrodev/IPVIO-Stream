@@ -2660,3 +2660,10 @@ Option A implemented: `DetailScreen.kt` sets `FocusScrollMode.off` for the embed
 ## HANDOFF 2026-12-10 - issue pass on `claude/issue-68-release-provenance`
 
 Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, release blockers, reply drafts). Branch from `dev` at `470c8d6`, 33 commits, T-184 to T-207, B-186 to B-200. Not compiled, no tests run, no device test. No PR, no comment, nothing closed. Next step: Gradle build and tests, device tests of B-186 to B-200, translations, merge into `dev` (resolve CHANGELOG and register conflicts), then the replies to the reporters.
+
+## UPDATE - T-275i Discover redesign (working tree, not committed)
+- Maintainer approved: no genre detection button, fixed TMDB genre ids, full layout critique and redesign.
+- Done in code (see `docs/tasks/T-275i-discover-redesign.md`): genre row in the picker, "More like this" keeps cards and uses a genre fallback,
+  actions hint and suggestions heading, DictT275 rows, tests, CHANGELOG, B-360.
+- Checks: behaviour-check 2 missing markers in SettingsTabs.kt (pre-existing, not touched); ui-check 0 over baseline; JVM tests not run here.
+- Open: device test; not committed (commit only on request).

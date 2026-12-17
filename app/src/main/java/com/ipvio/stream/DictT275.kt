@@ -64,6 +64,9 @@ Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammel
 Nichts Passendes gefunden¦Nothing found¦Uygun bir şey bulunamadı¦Ništa odgovarajuće nije pronađeno¦Ništa odgovarajuće nije pronađeno¦Ništa odgovarajuće nije pronađeno¦No se encontró nada¦Rien trouvé¦Nessun risultato
 Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦Your playlist has no titles for this choice.¦Playlistinizde bu seçime uygun başlık yok.¦Vaša playlista nema naslova za ovaj izbor.¦Vaša playlista nema naslova za ovaj odabir.¦Vaša plejlista nema naslova za ovaj izbor.¦Tu lista no tiene títulos para esta elección.¦Votre playlist n’a aucun titre pour ce choix.¦La tua playlist non ha titoli per questa scelta.
 Jede Länge zeigen¦Show any length¦Her süreyi göster¦Prikaži bilo koju dužinu¦Prikaži bilo koju duljinu¦Prikaži bilo koju dužinu¦Mostrar cualquier duración¦Afficher toutes les durées¦Mostra qualsiasi durata
+Genre¦Genre¦Tür¦Žanr¦Žanr¦Žanr¦Género¦Genre¦Genere
+Alle Genres zeigen¦Show all genres¦Tüm türleri göster¦Prikaži sve žanrove¦Prikaži sve žanrove¦Prikaži sve žanrove¦Mostrar todos los géneros¦Afficher tous les genres¦Mostra tutti i generi
+Die Aktionen gelten für den großen Titel oben.¦The actions apply to the large title above.¦İşlemler yukarıdaki büyük başlık için geçerlidir.¦Radnje se odnose na veliki naslov iznad.¦Radnje se odnose na veliki naslov iznad.¦Radnje se odnose na veliki naslov iznad.¦Las acciones se aplican al título grande de arriba.¦Les actions s’appliquent au grand titre ci-dessus.¦Le azioni valgono per il titolo grande sopra.
 Filme und Serien zeigen¦Show movies and series¦Film ve dizileri göster¦Prikaži filmove i serije¦Prikaži filmove i serije¦Prikaži filmove i serije¦Mostrar películas y series¦Afficher films et séries¦Mostra film e serie
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Only a few of your movies and series have TMDB data so far. The suggestions come only from these titles.¦Film ve dizilerinizin şimdilik yalnızca azında TMDB verisi var. Öneriler yalnızca bu başlıklardan gelir.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Predlozi dolaze samo iz tih naslova.¦Por ahora, pocas de tus películas y series tienen datos de TMDB. Las sugerencias solo vienen de esos títulos.¦Pour l’instant, peu de vos films et séries ont des données TMDB. Les suggestions viennent uniquement de ces titres.¦Finora pochi dei tuoi film e serie hanno dati TMDB. I suggerimenti arrivano solo da questi titoli.
 Titel mit TMDB-Daten¦Titles with TMDB data¦TMDB verisi olan başlıklar¦Naslovi s TMDB podacima¦Naslovi s TMDB podacima¦Naslovi sa TMDB podacima¦Títulos con datos de TMDB¦Titres avec données TMDB¦Titoli con dati TMDB
@@ -135,6 +138,9 @@ Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammel
 Nichts Passendes gefunden¦Niets passends gevonden
 Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦Je playlist heeft geen titels voor deze keuze.
 Jede Länge zeigen¦Elke lengte tonen
+Genre¦Genre
+Alle Genres zeigen¦Alle genres tonen
+Die Aktionen gelten für den großen Titel oben.¦De acties gelden voor de grote titel hierboven.
 Filme und Serien zeigen¦Films en series tonen
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Nog maar weinig van je films en series hebben TMDB-gegevens. De suggesties komen alleen uit deze titels.
 Titel mit TMDB-Daten¦Titels met TMDB-gegevens
@@ -206,6 +212,9 @@ Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammel
 Nichts Passendes gefunden¦لم يُعثر على شيء مناسب
 Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦لا تحتوي قائمتك على عناوين لهذا الاختيار.
 Jede Länge zeigen¦عرض أي مدة
+Genre¦النوع
+Alle Genres zeigen¦عرض كل الأنواع
+Die Aktionen gelten für den großen Titel oben.¦تنطبق الإجراءات على العنوان الكبير أعلاه.
 Filme und Serien zeigen¦عرض الأفلام والمسلسلات
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦قليل فقط من أفلامك ومسلسلاتك لديه بيانات من TMDB حتى الآن. تأتي الاقتراحات من هذه العناوين فقط.
 Titel mit TMDB-Daten¦عناوين ببيانات TMDB
@@ -277,6 +286,9 @@ Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammel
 Nichts Passendes gefunden¦Nic nie znaleziono
 Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦Twoja playlista nie ma tytułów dla tego wyboru.
 Jede Länge zeigen¦Pokaż dowolną długość
+Genre¦Gatunek
+Alle Genres zeigen¦Pokaż wszystkie gatunki
+Die Aktionen gelten für den großen Titel oben.¦Akcje dotyczą dużego tytułu powyżej.
 Filme und Serien zeigen¦Pokaż filmy i seriale
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Na razie tylko niewiele twoich filmów i seriali ma dane z TMDB. Propozycje pochodzą tylko z tych tytułów.
 Titel mit TMDB-Daten¦Tytuły z danymi TMDB
@@ -348,6 +360,9 @@ Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammel
 Nichts Passendes gefunden¦未找到合适的内容
 Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦你的播放列表中没有符合此选择的标题。
 Jede Länge zeigen¦显示任意时长
+Genre¦类型
+Alle Genres zeigen¦显示所有类型
+Die Aktionen gelten für den großen Titel oben.¦这些操作针对上方的大标题。
 Filme und Serien zeigen¦显示电影和剧集
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦目前只有少数电影和剧集有 TMDB 数据。推荐只来自这些标题。
 Titel mit TMDB-Daten¦有 TMDB 数据的标题
@@ -419,6 +434,9 @@ Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammel
 Nichts Passendes gefunden¦Nada encontrado
 Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦A tua playlist não tem títulos para esta escolha.
 Jede Länge zeigen¦Mostrar qualquer duração
+Genre¦Gênero
+Alle Genres zeigen¦Mostrar todos os gêneros
+Die Aktionen gelten für den großen Titel oben.¦As ações valem para o título grande acima.
 Filme und Serien zeigen¦Mostrar filmes e séries
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Por enquanto, poucos dos teus filmes e séries têm dados do TMDB. As sugestões vêm apenas destes títulos.
 Titel mit TMDB-Daten¦Títulos com dados do TMDB
@@ -490,6 +508,9 @@ Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammel
 Nichts Passendes gefunden¦לא נמצא דבר מתאים
 Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦ברשימת ההשמעה שלך אין כותרים לבחירה הזו.
 Jede Länge zeigen¦הצג כל אורך
+Genre¦ז'אנר
+Alle Genres zeigen¦הצג את כל הז'אנרים
+Die Aktionen gelten für den großen Titel oben.¦הפעולות מתייחסות לכותרת הגדולה שמעל.
 Filme und Serien zeigen¦הצג סרטים וסדרות
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦לעת עתה רק למעט מהסרטים והסדרות שלך יש נתוני TMDB. ההצעות מגיעות רק מהכותרים האלה.
 Titel mit TMDB-Daten¦כותרים עם נתוני TMDB
@@ -561,6 +582,9 @@ Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammel
 Nichts Passendes gefunden¦Нічого не знайдено
 Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦У вашому плейлисті немає назв для цього вибору.
 Jede Länge zeigen¦Показати будь-яку тривалість
+Genre¦Жанр
+Alle Genres zeigen¦Показати всі жанри
+Die Aktionen gelten für den großen Titel oben.¦Дії стосуються великої назви вгорі.
 Filme und Serien zeigen¦Показати фільми й серіали
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Поки що лише небагато ваших фільмів і серіалів мають дані TMDB. Пропозиції надходять лише з цих назв.
 Titel mit TMDB-Daten¦Назви з даними TMDB

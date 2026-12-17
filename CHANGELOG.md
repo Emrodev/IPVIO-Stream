@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Discover (T-275i): the picker starts with a genre choice (TMDB genres, "Any" by default), then mood, time and type. Moods are optional refinements.
+- Discover (T-275i): "More like this" keeps the cards on screen while it runs. Without TMDB "similar" titles it uses titles of the same kind that share a genre.
+- Discover (T-275i): the actions under the large title show a hint that they apply to that title, and the row of suggestions has a heading.
+- Discover (T-275i): "Show all genres" widens a choice with few hits. Not device tested.
+
 - Phone remote (T-326a, security, B-218, not device tested): the API keys page on the phone asks for the four-digit code from the TV first. Before, the keys form was shown without a check, and the code was filled in from the browser. Now the form appears only after the right code; a wrong code is refused and five wrong codes lock the page for one minute, as on the other phone pages. Nothing else on the phone pages changed.
 - Player > Subtitles search: the subtitle names in the list are a little smaller (15 sp instead of 17 sp), so more results fit on the screen. The download counts and the order are unchanged. Not device tested. (T-325, issue #223)
 - Sports Hub (T-322 F, B-377): the first match of the games with the TV guide after the guide is read checks only the shows that name a team word (word index built with the guide scan) instead of every show around the game time. Same channels as before. Not device tested.

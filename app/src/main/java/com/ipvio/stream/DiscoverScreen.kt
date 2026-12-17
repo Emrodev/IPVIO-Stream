@@ -130,7 +130,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
     val intro = DiscoverIntroLogic.showIntro(keyWorks, settings.on)
     val openSettings: (Int) -> Unit = { page -> SettingsNav.openPage = page; onTab(MenuLogic.SETTINGS) }
     val ses = DiscoverSession
-    val showResults = state == L.Screen.READY && !intro && ses.stage == Stage.RESULTS && !ses.busy
+    val showResults = state == L.Screen.READY && !intro && ses.stage == Stage.RESULTS
     // T-275g: after "Skip for now" the intro's pills are gone; the focus moves to "Turn on" of the off state
     var refocus by remember { mutableIntStateOf(0) }
     LaunchedEffect(refocus) { if (refocus > 0) focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
@@ -249,7 +249,8 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
         return
     }
     when {
-        ses.busy -> Spinner(Accent2, Modifier.size(dpx(46)))
+        // T-275i: a new request keeps the cards on screen; the spinner shows only when there is nothing yet
+        ses.busy && ses.cards.isEmpty() -> Spinner(Accent2, Modifier.size(dpx(46)))
         ses.noPool -> EmptyState(AIcon.Sparkle, S.NO_POOL_TITLE, S.NO_POOL_TEXT)
         ses.cards.isEmpty() -> {
             val w = S.widen(choice)
@@ -298,10 +299,11 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
             .drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (lastTop + 14.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
         verticalArrangement = Arrangement.spacedBy(dpx(22))
     ) {
-        stepRow(0, DiscoverLogic.Mood.values().toList(), choice.mood, S::moodText) { choice.copy(mood = it) }
-        stepRow(1, DiscoverLogic.TimeSlot.values().toList(), choice.time, S::timeText) { choice.copy(time = it) }
+        stepRow(0, listOf<DiscoverLogic.GenreChoice?>(null) + DiscoverLogic.GenreChoice.values().toList(), choice.genre, S::genreText) { choice.copy(genre = it) }
+        stepRow(1, DiscoverLogic.Mood.values().toList(), choice.mood, S::moodText) { choice.copy(mood = it) }
+        stepRow(2, DiscoverLogic.TimeSlot.values().toList(), choice.time, S::timeText) { choice.copy(time = it) }
         Box(Modifier.onGloballyPositioned { lastTop = it.positionInParent().y }) {
-            stepRow(2, DiscoverLogic.ContentType.values().toList(), choice.type, S::typeText) { choice.copy(type = it) }
+            stepRow(3, DiscoverLogic.ContentType.values().toList(), choice.type, S::typeText) { choice.copy(type = it) }
         }
         Row(Modifier.padding(start = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
             // DESIGN.md 4.5: loading = spinner only, in accent; the picker stays usable
@@ -367,22 +369,24 @@ private fun DiscoverResults(
         if (ses.noSimilar) Text(S.NO_SIMILAR, color = Tok.TextLow, fontSize = DS.TextHint)
         Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
             PillButton(S.PLAY, Modifier.focusRequester(ContentFocus.req), icon = AIcon.Play) { onPlay(card.item) }
-            PillButton(S.MORE, icon = AIcon.Sparkle) {
+            SmallPill(S.MORE, icon = AIcon.Sparkle) {
                 DiscoverStore.like(ctx, on, signal(card))
                 onMore(card.item)
             }
-            PillButton(S.NOT_INTERESTED, icon = AIcon.EyeOff) {
+            SmallPill(S.NOT_INTERESTED, icon = AIcon.EyeOff) {
                 DiscoverStore.dislike(ctx, on, signal(card))
                 replace(card)
             }
             val inList = Library.isWatch(card.item.id)
-            PillButton(if (inList) S.IN_LIST else S.MY_LIST, icon = if (inList) AIcon.Check else AIcon.Plus) {
+            SmallPill(if (inList) S.IN_LIST else S.MY_LIST, icon = if (inList) AIcon.Check else AIcon.Plus) {
                 Library.toggleWatch(ctx, card.item.id)
                 if (!inList) DiscoverStore.like(ctx, on, signal(card))
             }
-            PillButton(S.NEXT, trailing = AIcon.Right) { replace(card) }
+            SmallPill(S.NEXT, icon = AIcon.Right) { replace(card) }
         }
+        Text(S.ACTION_HINT, color = Tok.TextLow, fontSize = DS.TextHint)
         Spacer(Modifier.weight(1f))
+        Text(S.SUGGESTIONS, color = Tok.TextMid, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(dpx(18)), verticalAlignment = Alignment.CenterVertically) {
             cards.forEachIndexed { i, c ->
                 androidx.compose.runtime.key(c.item.id) {
@@ -424,7 +428,9 @@ private suspend fun discoverCompute(
         val sessionIds = HashSet(skipIds)
         val sessionKeys = HashSet(skipKeys)
         if (seed != null) {
-            similar = withTimeoutOrNull(SIMILAR_TIMEOUT_MS) { similarIds(ctx, seed, marked) } ?: emptySet()
+            // T-275i: when TMDB has no "similar" titles for the seed, titles of the same kind that share a genre
+            val fromTmdb = withTimeoutOrNull(SIMILAR_TIMEOUT_MS) { similarIds(ctx, seed, marked) } ?: emptySet()
+            similar = fromTmdb.ifEmpty { marked.firstOrNull { it.itemId == seed.id }?.let { S.genreNeighbours(it, marked) } ?: emptySet() }
             if (similar.isEmpty()) return@withContext DiscoverResult(emptyList(), emptyList(), DiscoverLogic.Request(choice.mood, choice.time, choice.type), DiscoverLogic.Taste())
             cand = marked.filter { it.itemId in similar }
             sessionIds += seed.id
@@ -441,7 +447,8 @@ private suspend fun discoverCompute(
         }
         val taste = S.taste(s.personal, profile, watched, similar)
         val ex = S.exclusions(history, s.useHistory, profile.disliked.map { it.tmdbKey }, s.personal, sessionIds, sessionKeys, adultOff)
-        val req = DiscoverLogic.Request(choice.mood, choice.time, choice.type, seed = System.nanoTime())
+        // A genre filter applies to the browse request only; "More like this" keeps to the seed's neighbours
+        val req = DiscoverLogic.Request(choice.mood, choice.time, choice.type, seed = System.nanoTime(), genre = if (seed == null) choice.genre else null)
         var ranked = DiscoverLogic.rank(cand, req, taste, ex)
         // Runtime top-up (plan section 3.3): only when the time matters, at most 30 cached detail requests
         if (choice.time != DiscoverLogic.TimeSlot.ANY) {

@@ -39,8 +39,9 @@ class DiscoverScreenLogicTest {
         // OK on row 0 -> row 1, row 1 -> row 2, row 2 -> done (plan section 9, criterion 2)
         assertEquals(1, L.nextStep(0))
         assertEquals(2, L.nextStep(1))
-        assertNull(L.nextStep(2))
-        assertEquals(3, L.STEPS)
+        assertEquals(3, L.nextStep(2))
+        assertNull(L.nextStep(3))
+        assertEquals(4, L.STEPS)
         assertEquals(L.STEPS, L.STEP_TITLES.size)
     }
 
@@ -155,7 +156,7 @@ class DiscoverScreenLogicTest {
         // reused rows are not repeated in DictT275
         val main = DictT275.lineSequence().map { it.split('¦')[0].trim() }.toSet()
         L.REUSED.forEach { assertFalse("reused '$it' repeated", it in main) }
-        assertEquals(26, L.newTexts().size)
+        assertEquals(29, L.newTexts().size)
     }
 
     @Test fun englishLabels() {

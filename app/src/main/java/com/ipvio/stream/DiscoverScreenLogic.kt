@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import com.ipvio.stream.DiscoverLogic.ContentType
+import com.ipvio.stream.DiscoverLogic.GenreChoice
 import com.ipvio.stream.DiscoverLogic.Mood
 import com.ipvio.stream.DiscoverLogic.Scored
 import com.ipvio.stream.DiscoverLogic.TimeSlot
@@ -15,22 +16,25 @@ object DiscoverScreenLogic {
 
     // ---- The choice (mood, time, type) ----
 
-    data class Choice(val mood: Mood, val time: TimeSlot, val type: ContentType)
+    /** [genre] null = any genre (T-275i). */
+    data class Choice(val mood: Mood, val time: TimeSlot, val type: ContentType, val genre: GenreChoice? = null)
 
     /** First visit without a stored choice: "Surprise me", any length, movies and series. */
     val DEFAULT = Choice(Mood.SURPRISE, TimeSlot.ANY, ContentType.BOTH)
 
     /** Stored form of the last choice (`ipvio_discover`, key `last`): the three stable keys, e.g. `funny,u90,movies`. */
-    fun encodeChoice(c: Choice): String = c.mood.key + "," + c.time.key + "," + c.type.key
+    fun encodeChoice(c: Choice): String = c.mood.key + "," + c.time.key + "," + c.type.key + (c.genre?.let { "," + it.key } ?: "")
 
     /** Reads [encodeChoice]; a missing or broken value gives null. */
     fun decodeChoice(s: String?): Choice? {
         val p = s?.split(',') ?: return null
-        if (p.size != 3) return null
+        if (p.size != 3 && p.size != 4) return null
         val mood = Mood.of(p[0]) ?: return null
         val time = TimeSlot.of(p[1]) ?: return null
         val type = ContentType.of(p[2]) ?: return null
-        return Choice(mood, time, type)
+        // T-275i: the fourth part (genre) is optional; a choice stored before it existed has no genre
+        val genre = if (p.size == 4) GenreChoice.of(p[3]) ?: return null else null
+        return Choice(mood, time, type, genre)
     }
 
     /**
@@ -46,7 +50,7 @@ object DiscoverScreenLogic {
     // ---- Picker flow (plan T-275, section 4: OK marks and goes to the next row, Up goes back, Back leaves) ----
 
     /** Number of picker rows: mood, time, type. */
-    const val STEPS = 3
+    const val STEPS = 4
 
     /** The row after [step], or null after the last row (then the results are computed). */
     fun nextStep(step: Int): Int? = if (step + 1 < STEPS) step + 1 else null
@@ -65,6 +69,7 @@ object DiscoverScreenLogic {
     fun widen(c: Choice): Pair<Choice, String>? = when {
         c.time != TimeSlot.ANY -> c.copy(time = TimeSlot.ANY) to WIDEN_TIME
         c.type != ContentType.BOTH -> c.copy(type = ContentType.BOTH) to WIDEN_TYPE
+        c.genre != null -> c.copy(genre = null) to WIDEN_GENRE
         else -> null
     }
 
@@ -162,6 +167,43 @@ object DiscoverScreenLogic {
     /** Focus index after card [index] was removed from a list that now has [size] cards. */
     fun focusAfterRemove(index: Int, size: Int): Int = if (size <= 0) 0 else index.coerceIn(0, size - 1)
 
+    /**
+     * T-275i: "More like this" without TMDB "similar" titles (they exist for few titles): titles of the same kind (movie or
+     * series) that share a genre with [seed], the most shared genres first, at most [NEIGHBOUR_LIMIT].
+     */
+    fun genreNeighbours(seed: DiscoverLogic.Candidate, pool: List<DiscoverLogic.Candidate>): Set<String> {
+        if (seed.genreIds.isEmpty()) return emptySet()
+        val own = seed.genreIds.toHashSet()
+        return pool.asSequence()
+            .filter { it.itemId != seed.itemId && it.tmdbKey != seed.tmdbKey && it.isTv == seed.isTv }
+            .map { it to it.genreIds.count { g -> g in own } }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .take(NEIGHBOUR_LIMIT)
+            .mapTo(HashSet()) { it.first.itemId }
+    }
+
+    const val NEIGHBOUR_LIMIT = 40
+
+    /** The label of a genre in the picker: "Egal" for any genre. Each label is an existing dictionary row. */
+    fun genreText(g: GenreChoice?): String = when (g) {
+        null -> "Egal"
+        GenreChoice.COMEDY -> "Komödie"
+        GenreChoice.DRAMA -> "Drama"
+        GenreChoice.ACTION -> "Action"
+        GenreChoice.ADVENTURE -> "Abenteuer"
+        GenreChoice.CRIME -> "Krimi"
+        GenreChoice.THRILLER -> "Thriller"
+        GenreChoice.HORROR -> "Horror"
+        GenreChoice.ROMANCE -> "Romantik"
+        GenreChoice.FAMILY -> "Familie"
+        GenreChoice.ANIMATION -> "Animation"
+        GenreChoice.DOCUMENTARY -> "Dokumentation"
+    }
+
+    /** Genre labels of the picker (existing rows in the other dictionaries). */
+    val GENRE_LABELS = listOf("Komödie", "Drama", "Action", "Abenteuer", "Krimi", "Thriller", "Horror", "Romantik", "Familie", "Animation", "Dokumentation")
+
     // ---- Texts (German dictionary keys) ----
 
     fun moodText(m: Mood): String = when (m) {
@@ -193,7 +235,7 @@ object DiscoverScreenLogic {
     }
 
     /** Step titles of the picker rows (mood, time, type); the type row reuses an existing dictionary row. */
-    val STEP_TITLES = listOf("Stimmung", "Zeit", "Typ")
+    val STEP_TITLES = listOf("Genre", "Stimmung", "Zeit", "Typ")
 
     // Actions under the billboard. Play, My list, In my list and Next reuse existing dictionary rows.
     const val PLAY = "Abspielen"
@@ -209,9 +251,15 @@ object DiscoverScreenLogic {
     const val NONE_TEXT = "Für diese Auswahl gibt es in deiner Playlist keine passenden Titel."
     const val WIDEN_TIME = "Jede Länge zeigen"
     const val WIDEN_TYPE = "Filme und Serien zeigen"
+    /** T-275i: drops the genre filter. */
+    const val WIDEN_GENRE = "Alle Genres zeigen"
     const val COVERAGE_LOW = "Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln."
     const val COVERAGE_LABEL = "Titel mit TMDB-Daten"
     const val NO_SIMILAR = "Keine ähnlichen Titel in deiner Playlist"
+    /** T-275i: says which title the actions under the billboard act on. */
+    const val ACTION_HINT = "Die Aktionen gelten für den großen Titel oben."
+    /** T-275i: heading of the row of suggestions (existing dictionary row). */
+    const val SUGGESTIONS = "Vorschläge"
 
     /** Existing dictionary rows this screen reuses (not part of `DictT275.kt`). */
     val REUSED = setOf("Action", "Familie", "Überrasch mich", "Egal", "Filme", "Serien", "Typ", PLAY, MY_LIST, IN_LIST, NEXT)
@@ -220,7 +268,7 @@ object DiscoverScreenLogic {
     fun allTexts(): List<String> =
         Mood.values().map { moodText(it) } + TimeSlot.values().map { timeText(it) } + ContentType.values().map { typeText(it) } +
             STEP_TITLES + listOf(PLAY, MORE, NOT_INTERESTED, MY_LIST, IN_LIST, NEXT) +
-            listOf(NO_POOL_TITLE, NO_POOL_TEXT, NONE_TITLE, NONE_TEXT, WIDEN_TIME, WIDEN_TYPE, COVERAGE_LOW, COVERAGE_LABEL, NO_SIMILAR)
+            listOf(NO_POOL_TITLE, NO_POOL_TEXT, NONE_TITLE, NONE_TEXT, WIDEN_TIME, WIDEN_TYPE, COVERAGE_LOW, COVERAGE_LABEL, NO_SIMILAR, WIDEN_GENRE, ACTION_HINT)
 
     /** The new texts of this step: each needs a row in `DictT275.kt` (test). */
     fun newTexts(): List<String> = allTexts().filter { it !in REUSED }.distinct()
