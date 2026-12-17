@@ -81,6 +81,8 @@ function AdbT([int]$sec, [string[]]$a) {
   if ($o) { $o } else { "" }
 }
 function Wake { AdbT 10 @("shell", "input", "keyevent", "224") | Out-Null }
+# Fire OS sets persist.log.tag=I, which drops Log.d; the SportPerf lines are debug lines. Allow them for this tag (until the next reboot).
+AdbT 10 @("shell", "setprop", "log.tag.SportPerf", "D") | Out-Null
 
 Add-Content $summary "T-322 step 0: Sports Hub timing, $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
 Add-Content $summary ("device: " + ((& adb shell getprop ro.product.model 2>$null) -join "").Trim() + ", Android " + ((& adb shell getprop ro.build.version.release 2>$null) -join "").Trim())
