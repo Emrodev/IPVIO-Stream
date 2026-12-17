@@ -1,3 +1,9 @@
+## UPDATE 2026-12-17 (48) - T-322 plan: Sports Hub overview appears faster (branch claude/gifted-planck-togyk5)
+
+- Plan only, awaiting approval: `docs/tasks/T-322-sports-hub-faster-overview-PLAN.md` (causes C1 to C6 read from the code, steps 0 to 5, decisions D1 to D4). Base `claude/t-321b-bars`.
+- Main suspect (not measured): `buildOverview` waits for the full sports channel filter and channel matching before anything shows.
+- Checks: none (no code changed). Next free: T-323, B-368, TESTING T187.
+
 ## UPDATE 2026-12-17 (47) - T-321b Sports Hub tab bar and sport bar (branch claude/t-321b-bars)
 
 - Done in code, **not device tested**, no Gradle here. Task file `docs/tasks/T-321b-bars.md` (gap list, deviations, critique, checks). Register B-367 (B-133 marker moved to `HubTab`), TESTING T186, CHANGELOG line.
