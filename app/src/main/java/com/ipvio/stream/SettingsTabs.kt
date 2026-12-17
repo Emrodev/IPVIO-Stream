@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Row
@@ -67,9 +66,8 @@ internal fun SettingsTabBar(names: List<String>, selected: Int, selectOnFocus: B
         // onEnter and Up from the page landed on the nearest tab instead of the open one (B-180 never worked).
         // T-228: both focus targets of the row are levels, so Right from the sidebar finds the way back to a tab (the enter rule
         // above then picks the open tab, as before)
-        Row(Modifier.fillMaxWidth().returnLevel().horizontalScroll(rememberScrollState()).returnLevel()
-            .focusProperties { onEnter = { if (FocusReturnLogic.tabBarEntersChosen(requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) && runCatching { chosen.requestFocus() }.getOrDefault(false)) cancelFocusChange() } }
-            .focusGroup(),
+        Row(Modifier.fillMaxWidth().returnLevel().horizontalScroll(rememberScrollState())
+            .focusProperties { onEnter = { if (FocusReturnLogic.tabBarEntersChosen(requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) && runCatching { chosen.requestFocus() }.getOrDefault(false)) cancelFocusChange() } },
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             names.forEachIndexed { i, n -> SettingsTab(n, i == selected, selectOnFocus, if (i == selected) chosen else null) { onSelect(i) } }
         }
