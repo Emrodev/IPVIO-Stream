@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-// T-321a / T-321c / T-321d / T-321e / T-321f / T-321g: texts of the rebuilt Sports Hub Live, Schedule and Overview (headings, key hints, "+N channels", archive link). Format as in DictT262f: main block
+// T-321a / T-321c / T-321d / T-321e / T-321f / T-321g / T-321h: texts of the rebuilt Sports Hub Live, Schedule and Overview (headings, key hints, "+N channels", archive link). Format as in DictT262f: main block
 // de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it, the other languages in their own blocks (German key ¦ text). Written by the assistant;
 // not yet checked by native speakers. The German text is the translation key (CLAUDE.md section 5). "Match Center" uses the existing translations of that term (bs, hr and sr keep the English name, as in DictJ).
 
@@ -29,6 +29,9 @@ Nur Spiele auf Sendern mit Archiv¦Only games on channels with an archive¦Yaln�
 Team suchen … (Handy-Tastatur funktioniert)¦Search team … (phone keyboard works)¦Takım ara … (telefon klavyesi çalışır)¦Traži tim … (tastatura telefona radi)¦Traži tim … (tipkovnica telefona radi)¦Тражи тим … (тастатура телефона ради)¦Buscar equipo … (el teclado del móvil funciona)¦Rechercher une équipe … (le clavier du téléphone fonctionne)¦Cerca squadra … (la tastiera del telefono funziona)
 {0} von {1}¦{0} of {1}¦{0} / {1}¦{0} od {1}¦{0} od {1}¦{0} од {1}¦{0} de {1}¦{0} sur {1}¦{0} di {1}
 Rechts: mehr¦Right: more¦Sağ: daha fazla¦Desno: više¦Desno: više¦Десно: више¦Derecha: más¦Droite : plus¦Destra: altro
+Hinweis später, passend zum Stream¦Alert later, in step with the stream¦Uyarı daha geç, yayınla uyumlu¦Obavijest kasnije, usklađeno sa streamom¦Obavijest kasnije, usklađeno sa streamom¦Обавештење касније, усклађено са стримом¦Aviso más tarde, al ritmo del stream¦Alerte plus tard, en phase avec le flux¦Avviso più tardi, in linea con lo stream
+Position auf dem Bildschirm¦Position on screen¦Ekrandaki konum¦Položaj na ekranu¦Položaj na zaslonu¦Положај на екрану¦Posición en pantalla¦Position à l’écran¦Posizione sullo schermo
+Bereich beim Öffnen¦Tab on opening¦Açılışta sekme¦Kartica pri otvaranju¦Kartica pri otvaranju¦Картица при отварању¦Pestaña al abrir¦Onglet à l’ouverture¦Scheda all’apertura
 """
 
 val DictT321Nl = """
@@ -44,6 +47,9 @@ Nur Spiele auf Sendern mit Archiv¦Alleen wedstrijden op zenders met archief
 Team suchen … (Handy-Tastatur funktioniert)¦Team zoeken … (telefoontoetsenbord werkt)
 {0} von {1}¦{0} van {1}
 Rechts: mehr¦Rechts: meer
+Hinweis später, passend zum Stream¦Melding later, in de pas met de stream
+Position auf dem Bildschirm¦Positie op het scherm
+Bereich beim Öffnen¦Tabblad bij openen
 """
 
 val DictT321Ar = """
@@ -59,6 +65,9 @@ Nur Spiele auf Sendern mit Archiv¦المباريات على القنوات ذا
 Team suchen … (Handy-Tastatur funktioniert)¦ابحث عن فريق … (لوحة مفاتيح الهاتف تعمل)
 {0} von {1}¦{0} من {1}
 Rechts: mehr¦يمين: المزيد
+Hinweis später, passend zum Stream¦تنبيه لاحقاً، بما يتوافق مع البث
+Position auf dem Bildschirm¦الموضع على الشاشة
+Bereich beim Öffnen¦التبويب عند الفتح
 """
 
 val DictT321Pl = """
@@ -74,6 +83,9 @@ Nur Spiele auf Sendern mit Archiv¦Tylko mecze na kanałach z archiwum
 Team suchen … (Handy-Tastatur funktioniert)¦Szukaj drużyny … (klawiatura telefonu działa)
 {0} von {1}¦{0} z {1}
 Rechts: mehr¦W prawo: więcej
+Hinweis später, passend zum Stream¦Powiadomienie później, zgodnie ze streamem
+Position auf dem Bildschirm¦Pozycja na ekranie
+Bereich beim Öffnen¦Karta przy otwarciu
 """
 
 val DictT321Zh = """
@@ -89,6 +101,9 @@ Nur Spiele auf Sendern mit Archiv¦仅显示有回看的频道上的比赛
 Team suchen … (Handy-Tastatur funktioniert)¦搜索球队 …（手机键盘可用）
 {0} von {1}¦{0}/{1}
 Rechts: mehr¦向右：更多
+Hinweis später, passend zum Stream¦稍后提示，与直播同步
+Position auf dem Bildschirm¦屏幕上的位置
+Bereich beim Öffnen¦打开时的标签页
 """
 
 val DictT321Pt = """
@@ -104,6 +119,9 @@ Nur Spiele auf Sendern mit Archiv¦Apenas jogos em canais com arquivo
 Team suchen … (Handy-Tastatur funktioniert)¦Pesquisar time … (o teclado do celular funciona)
 {0} von {1}¦{0} de {1}
 Rechts: mehr¦Direita: mais
+Hinweis später, passend zum Stream¦Aviso mais tarde, em sintonia com a transmissão
+Position auf dem Bildschirm¦Posição no ecrã
+Bereich beim Öffnen¦Separador ao abrir
 """
 
 val DictT321He = """
@@ -119,6 +137,9 @@ Nur Spiele auf Sendern mit Archiv¦רק משחקים בערוצים עם ארכ�
 Team suchen … (Handy-Tastatur funktioniert)¦חיפוש קבוצה … (מקלדת הטלפון עובדת)
 {0} von {1}¦{0} מתוך {1}
 Rechts: mehr¦ימינה: עוד
+Hinweis später, passend zum Stream¦התראה מאוחר יותר, בהתאם לשידור
+Position auf dem Bildschirm¦מיקום על המסך
+Bereich beim Öffnen¦לשונית בפתיחה
 """
 
 val DictT321Uk = """
@@ -134,4 +155,7 @@ Nur Spiele auf Sendern mit Archiv¦Лише матчі на каналах з а
 Team suchen … (Handy-Tastatur funktioniert)¦Шукати команду … (клавіатура телефона працює)
 {0} von {1}¦{0} з {1}
 Rechts: mehr¦Праворуч: більше
+Hinweis später, passend zum Stream¦Підказка пізніше, відповідно до трансляції
+Position auf dem Bildschirm¦Розташування на екрані
+Bereich beim Öffnen¦Вкладка під час відкриття
 """

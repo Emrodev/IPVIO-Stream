@@ -63,9 +63,9 @@ class DictT321Test {
         assertEquals("Menu: Herinneren", I18nCore.translate("Menü: Erinnern", nl))
     }
 
-    @Test fun twelveRowsInEveryBlock() {
-        assertEquals(12, rows(DictT321).size)
-        columns.forEach { assertEquals(12, rows(it).size) }
+    @Test fun fifteenRowsInEveryBlock() {
+        assertEquals(15, rows(DictT321).size)
+        columns.forEach { assertEquals(15, rows(it).size) }
     }
 
     @Test fun archiveHintPartsInEnglishAndDutch() {
@@ -108,5 +108,16 @@ class DictT321Test {
         assertEquals("Right: more", I18nCore.translate("Rechts: mehr", en))
         assertEquals("{0} van {1}", I18nCore.translate("{0} von {1}", nl))
         assertEquals("Rechts: meer", I18nCore.translate("Rechts: mehr", nl))
+    }
+
+    @Test fun quickSettingsDescriptionsInEnglishAndDutch() {
+        I18nCore.load(DictT321)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT321Nl)
+        val en = I18nCore.CODES.indexOf("en")
+        val nl = I18nCore.CODES.indexOf("nl")
+        assertEquals("Alert later, in step with the stream", I18nCore.translate("Hinweis später, passend zum Stream", en))
+        assertEquals("Position on screen", I18nCore.translate("Position auf dem Bildschirm", en))
+        assertEquals("Tab on opening", I18nCore.translate("Bereich beim Öffnen", en))
+        assertEquals("Tabblad bij openen", I18nCore.translate("Bereich beim Öffnen", nl))
     }
 }
