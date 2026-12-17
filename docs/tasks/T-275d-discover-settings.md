@@ -8,9 +8,9 @@
 
 Place (2) of plan section 6: a Settings page "Discover" with the switches of `DiscoverStore` for the active profile, "Reset recommendation profile" and "Clear recommendation history" (danger style with confirmation, DESIGN 4.1), switching the main switch off calls `DiscoverPool.off()`. Dictionary rows for every new text in all 15 languages, including the explanations of `DiscoverLogic.Reason`. No menu entry and no Discover screen (T-275e/f).
 
-## Decision taken here (please confirm)
+## Decisions
 
-- **"Group" = a settings page (tile), not a sixth column.** The settings overview is one screen grid of at most 5 groups with at most 4 tiles each (T-161, `SettingsGroupsTest`). All 5 groups exist; only "Account" (`Konto`) had room. Discover is page 22 there (after Profiles, API keys, Parental controls): per profile and needs the TMDB key, both on that group's pages. Moving the tile into another group later changes no page (index = page).
+- **"Group" = a settings page (tile), not a sixth column** (confirmed by the maintainer, 17 Dec 2026: the tile stays in "Account"). The settings overview is one screen grid of at most 5 groups with at most 4 tiles each (T-161, `SettingsGroupsTest`). All 5 groups exist; only "Account" (`Konto`) had room. Discover is page 22 there (after Profiles, API keys, Parental controls): per profile and needs the TMDB key, both on that group's pages. Moving the tile into another group later changes no page (index = page).
 - **Main switch without a stored choice** (D3, reading still to be confirmed): shown and treated as on when a TMDB key works (`DiscoverSettingsLogic.effectiveOn` = `effectiveOn(stored, keyWorks, existingUser = true)`). New users get a stored choice from the setup step (T-275g); until T-275g exists, a new user with a working key also sees it on. One place to change if D3 is read otherwise.
 
 ## Files
@@ -55,4 +55,4 @@ Tile "Discover" / "Suggestions by mood and time"; "Use Discover"; "Show the menu
 - Device test of B-335 (steps in the register).
 - Native-speaker review of the 30 new translations.
 - `autoUpdate` is stored but not wired yet (T-275c open point; T-275f if needed). `useHistory`, `personal`, `explain`, `picker` take effect with the screen (T-275f); `menuOff` with the menu entry (T-275e).
-- D3 reading (see above) and the tile's group.
+- D3 reading (see above).
