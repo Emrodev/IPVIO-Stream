@@ -73,5 +73,5 @@ The version is not raised in this task (no `## Unreleased` rename, no `versionCo
 
 ## Open (not decided here)
 
-- D3 reading; place of "Discover" in the menu (in front of "Settings"); `autoUpdate` not wired; "Start genre detection" from the coverage note (Classifier, own task); native-speaker review; T-275g: "Skip for now" = off, "Customize" = on, "new user" = `firstInstallTime == lastUpdateTime`.
+- D3 reading; place of "Discover" in the menu (in front of "Settings"); `autoUpdate` not wired; "Start genre detection" from the coverage note (Classifier, own task); native-speaker review. (T-275g decisions confirmed by the maintainer on 17 Dec 2026, see the T-275g task file.)
 - Whether Discover data should belong to the history area on restore instead of settings (now: settings, no `SyncLogic` change).
