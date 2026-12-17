@@ -41,7 +41,7 @@ import kotlinx.coroutines.withContext
  * Which providers work: Xtream (`tv_archive`) and M3U with catch-up attributes, both through [Catchup]. Stalker has no catch-up
  * data in the app, so its channels never appear here (see `docs/tasks/T-262g-archive.md`).
  */
-private object ArchiveMemory {
+private object SportArchiveMemory {
     var day = 0
     /** Last finished result, so that coming back from the player does not read every guide again. */
     var key = ""
@@ -69,7 +69,7 @@ internal fun HubArchive(
 ) {
     val ctx = LocalContext.current
     SportHubPrefs.init(ctx)
-    var day by remember { mutableIntStateOf(ArchiveMemory.day) }
+    var day by remember { mutableIntStateOf(SportArchiveMemory.day) }
     var retry by remember { mutableIntStateOf(0) }
     val live = hub.live
     // Channels with an archive that can show sports: the sports channels (read off the main thread), with catch-up
@@ -87,7 +87,7 @@ internal fun HubArchive(
         if (channels == null) { value = null; return@produceState }
         if (channels.isEmpty()) { value = ArchiveState(emptyList(), emptyMap(), true, false); return@produceState }
         val key = "${System.identityHashCode(live)}|${live.size}|$catchupVersion|${channels.size}|$shownDay|$leaguesKey"
-        ArchiveMemory.state?.let { if (ArchiveMemory.key == key && it.done && retry == 0) { value = it; return@produceState } }
+        SportArchiveMemory.state?.let { if (SportArchiveMemory.key == key && it.done && retry == 0) { value = it; return@produceState } }
         value = null
         // 1. the finished games of the day (each league answers on its own, as on the Schedule)
         val ymd = SportData.ymd(shownDay, General.zone())
@@ -99,7 +99,7 @@ internal fun HubArchive(
         val games = all.filter { SportArchiveLogic.isCandidate(it.state, statusKind(it)) }
         if (games.isEmpty()) {
             val s = ArchiveState(emptyList(), emptyMap(), true, all.isEmpty() && !SportData.lastOk)
-            value = s; if (!s.failed) { ArchiveMemory.key = key; ArchiveMemory.state = s }
+            value = s; if (!s.failed) { SportArchiveMemory.key = key; SportArchiveMemory.state = s }
             return@produceState
         }
         // 2. channels to read: the ones already known for a game (assigned by hand, named in the channel name) first, then the other sports channels
@@ -125,7 +125,7 @@ internal fun HubArchive(
             }.joinAll()
         }
         val s = ArchiveState(games, hits.mapValues { it.value.toList() }, true, false)
-        value = s; ArchiveMemory.key = key; ArchiveMemory.state = s
+        value = s; SportArchiveMemory.key = key; SportArchiveMemory.state = s
     }
 
     // Rows: one per game with the nearest show; the sport bar counts only games that have one
@@ -151,7 +151,7 @@ internal fun HubArchive(
                 for (d in SportArchiveLogic.chips(range)) {
                     val sec = System.currentTimeMillis() / 1000 + d * 86_400L
                     val label = when (SportArchiveLogic.dayKind(d)) { 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Gestern"); else -> dayLabel(sec) }
-                    FilterPill(label, d == shownDay, Modifier.trackFocus(), raw = true) { day = d; ArchiveMemory.day = d }
+                    FilterPill(label, d == shownDay, Modifier.trackFocus(), raw = true) { day = d; SportArchiveMemory.day = d }
                 }
             }
             FilterPill("Ergebnisse verbergen", SportHubPrefs.hideResults, Modifier.trackFocus(), aicon = if (SportHubPrefs.hideResults) AIcon.EyeOff else AIcon.Eye) {
@@ -165,7 +165,7 @@ internal fun HubArchive(
                     HubEmpty(AIcon.Catchup, "Kein Sender mit Archiv", "Beendete Spiele erscheinen hier, wenn ihre Sendung im TV-Programm eines Senders mit Archiv steht. Ob es ein Archiv gibt und wie weit es zurückreicht, bestimmt dein Anbieter.")
                 }
                 st.failed -> item(key = "err") {
-                    HubEmpty(AIcon.Warning, "Daten konnten nicht geladen werden", "ESPN antwortet gerade nicht. Bitte versuche es erneut.", "Erneut versuchen", code = SportData.lastError) { ArchiveMemory.state = null; retry++ }
+                    HubEmpty(AIcon.Warning, "Daten konnten nicht geladen werden", "ESPN antwortet gerade nicht. Bitte versuche es erneut.", "Erneut versuchen", code = SportData.lastError) { SportArchiveMemory.state = null; retry++ }
                 }
                 shown.isEmpty() && st.done -> item(key = "empty") {
                     HubEmpty(AIcon.Info, "Keine Spiele im Archiv", "Beendete Spiele erscheinen hier, wenn ihre Sendung im TV-Programm eines Senders mit Archiv steht. Ob es ein Archiv gibt und wie weit es zurückreicht, bestimmt dein Anbieter.")
