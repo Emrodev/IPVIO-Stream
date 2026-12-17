@@ -128,5 +128,38 @@ Not made as a bit: "baked backdrop drawn once as a hardware bitmap without a per
 - JVM (kotlinc 2.0.21 + JUnit 4.13.2, not Gradle): `BillboardPerfLogicTest` + `HeroSlideLogicTest` 24/24.
 - See `WORK_STATE.md` (42) for the CI run and the script checks.
 
+### Result of the T-320b sweep (stick AFTKM, Android 11, bench of CI run 50041582520, 17 Dec 2026 12:38)
+Files: `docs/quality/fire-tv-gpu-sweep-2026-12-17/backdrop-run-1238/` (the T-320a run of the same day is in `t320a-run-0944/`).
+Same key pattern as T-320a (one key every 400 ms, 30 s per part). Frame time p95 / GPU p95 in ms:
+
+| Mask | Switch | top | rows |
+|---|---|---|---|
+| 0 | default | 77 / 52 | 85 / 73 |
+| 16384 | whole backdrop off | **19 / 11** | **12 / 18** |
+| 4194304 | live preview off | 73 / 66 (GPU median 39 -> 12) | 85 / 74 |
+| 8388608 | trailer off | 73 / 58 | 85 / 73 |
+| 16777216 | backdrop picture not drawn (still baked) | 73 / 58 | 85 / 73 |
+| 33554432 | backdrop cut, no cross-fade | 77 / 58 | 101 / 85 |
+| 67108864 | reading shade off (baked without it) | **44 / 25** | **57 / 46** |
+| 134217728 | live preview late (3 s) | 69 / 59 | 85 / 73 |
+| 268435456 | live preview stops on keys | 73 / 65 | 85 / 73 |
+| 536870912 | live preview in a SurfaceView | 73 / 64 | 85 / 74 |
+| 16 | own layer for the picture | 77 / 54 | 101 / 86 |
+| 973078528 | all backdrop candidates | 69 / 66 | 101 / 84 |
+
+The default row matches the T-320a run of the morning (73 / 53 and 85 / 74), so a single run is repeatable to a few ms.
+
+Reading of the numbers (code reading, **not proven**):
+- Drawing the picture, the cross-fade, the trailer and the live preview are not the cost: switching each off leaves p95 where it was.
+  The live preview only lowers the GPU median at the top (it draws video frames), not the p95.
+- What `NO_BB_BACKDROP` removes besides them is the work for every new title: the Coil decode of the source picture, the software bake
+  of a window-sized bitmap with its gradients (`BillboardBake.render`) and its hardware copy (`finish`, an upload of about 8 MB on
+  this stick). The key pattern rests 400 ms, longer than `BillboardSettleLogic.SETTLE_MS` (300 ms), so every key starts one bake.
+  `NO_BB_PIC` still bakes (no gain); a bake without the reading shade is one gradient pass less (half the cost). This fits the bake
+  and the upload as the cost, competing with the frames for CPU, memory and GPU.
+- Not usable as they are: the whole backdrop off removes the picture; the reading shade off makes the billboard text hard to read
+  (`shot-m67108864-rows.png`).
+
 ### Status
-T-320b steps 1 and 2: done in code, **not device tested**. T-320c (default change, from the numbers) not started.
+T-320b: done, sweep run on the stick (17 Dec 2026). T-320c (bake candidates: hardware copy off, half-size bake, longer rest before a
+title change, reading shade drawn live instead of baked; then the default change) not started.

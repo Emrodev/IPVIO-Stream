@@ -1,3 +1,16 @@
+## UPDATE 2026-12-17 (44) - T-320b sweep evaluated (branch claude/pensive-feynman-4k6z11)
+
+- The maintainer ran `t320-gpu-sweep.cmd -Run 50041582520 -Preset Backdrop` on the stick (merged build with Discover and Sports Hub;
+  the run ended on Home, no Discover step). Files in `docs/quality/fire-tv-gpu-sweep-2026-12-17/backdrop-run-1238/`; the morning run
+  is in `t320a-run-0944/`. Evaluation table in `docs/tasks/T-320-home-gpu-cost.md` (section "Result of the T-320b sweep").
+- Result: only the whole backdrop off (16384: top p95 19 ms, rows 12 ms) and the reading shade off (67108864: 44 / 57 ms) help. Live
+  preview, trailer, drawing the picture and the cross-fade are not the cost. Suspect (not proven): the per-title work (decode, software
+  bake, hardware copy), started by every key because the test rests 400 ms and the billboard follows after 300 ms.
+- Privacy fix: four copied `run.log` files held the Windows user path (copied by hand after a failed push, past the script's scrubbing);
+  replaced with `<repo>`. Older commits still hold it (no force push). The sweep script now names its folder with the time
+  (`fire-tv-gpu-sweep-<date>-<HHmm>`), so a second sweep on the same day no longer overwrites the first. PowerShell 7.4 parse: 0 errors.
+- Next: T-320c (bake candidates, then the default change). Next free: T-321, B-365, TESTING T184.
+
 ## UPDATE 2026-12-17 (43) - Discover and Sports Hub merged into the optimisation branch (branch claude/pensive-feynman-4k6z11)
 
 - Merged `origin/claude/test-discover-sports` (Discover T-275a-h, Sports Hub T-262a-h, T-263 compile review, the merge fix

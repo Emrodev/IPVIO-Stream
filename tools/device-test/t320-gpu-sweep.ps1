@@ -297,7 +297,7 @@ Add-Content $summary "screenshots: shot-m<mask>-<part>.png (a switch that remove
 Log "summary: $summary"
 
 # ---- 6. copy the readable files without personal data, commit, push
-$dest = Join-Path $repoDir ("docs\quality\fire-tv-gpu-sweep-" + (Get-Date -Format "yyyy-MM-dd"))
+$dest = Join-Path $repoDir ("docs\quality\fire-tv-gpu-sweep-" + (Get-Date -Format "yyyy-MM-dd-HHmm"))
 New-Item -ItemType Directory -Force $dest | Out-Null
 $repoRx = [regex]::Escape($repoDir)
 $hostRx = $null

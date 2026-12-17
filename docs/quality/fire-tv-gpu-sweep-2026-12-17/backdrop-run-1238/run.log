@@ -52,6 +52,6 @@
 13:12:26    cold start to the first frame: 749 ms; waiting 30 s
 13:13:34    top: 21 keys, 261 frames, p50 20 / p95 69 / p99 73 ms, >=200 ms: 0, main p95 6,1, render p95 20,1, GPU median 13,5 / p95 65,5
 13:14:16    rows: 21 keys, 845 frames, p50 9 / p95 101 / p99 113 ms, >=200 ms: 0, main p95 4, render p95 8,6, GPU median 17 / p95 83,9
-13:14:16  summary: C:\Users\ebegi\IPVIO-Stream\t320-gpu-sweep-20261217-1238\SUMMARY-gpu.txt
+13:14:16  summary: <repo>\t320-gpu-sweep-20261217-1238\SUMMARY-gpu.txt
 13:14:16  result files copied to docs\quality\fire-tv-gpu-sweep-2026-12-17
-13:14:20  push failed: send the folder C:\Users\ebegi\IPVIO-Stream\docs\quality\fire-tv-gpu-sweep-2026-12-17 instead
+13:14:20  push failed: send the folder <repo>\docs\quality\fire-tv-gpu-sweep-2026-12-17 instead
