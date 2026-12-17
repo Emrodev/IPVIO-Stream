@@ -22,7 +22,7 @@ The plan `T-262-sports-hub-layout-PLAN.md` wins over the draft where they disagr
 | T-321a | Live | live.png | Title "Live games" large (Outfit 34 px) with red dot and count on the left, competition dropdown right on the same line; rows: green minute badge with 6 px border, "2 channels" / "no channel" in green, no pills; key hint line (OK: start channel, Long OK: Match Center, Menu: Remind me, Favorite) |
 | T-321b | Shared tab bar and sport bar | part-tab-bar.html | tab bar with icons and underline, chips with counts, "Favorites only" button, quick settings button; 6 px corners |
 | T-321c | Schedule | schedule.png | two-line day chips, green channel count, heading "Today – Saturday", key hints, OK opens the Match Center |
-| T-321d | Overview | overview.png | |
+| T-321d | Overview | overview.png | done in code (r2), see `T-321d-overview.md`; not device tested |
 | T-321e | Archive | archive.png | "Hide results" toggle, capitals in badge |
 | T-321f | Leagues, Teams | leagues.png, teams.png | |
 | T-321g | Favorites, Channels | favorites.png, channels.png | |

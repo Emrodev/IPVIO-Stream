@@ -993,9 +993,8 @@ internal fun HubNewsRow(leagues: List<SportData.League>) {
     var open by remember { mutableStateOf<SportNews.Article?>(null) }
     if (news.isEmpty()) return
     Column {
-        HubSectionTitle("Nachrichten")
-        Spacer(Modifier.height(dpx(8)))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(8))) {
+        HubHead("Nachrichten")   // T-321d: same heading and spacing as the other Overview sections
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(dpx(14)), contentPadding = PaddingValues(vertical = dpx(4))) {
             items(news, key = { it.league + it.headline }) { a ->
                 HubCardBox(Modifier.width(dpx(320)), onClick = { open = a }) {
                     Box(Modifier.fillMaxWidth().height(dpx(150)).clip(RoundedCornerShape(DS.RadiusS)).background(Tok.CardFocus)) {

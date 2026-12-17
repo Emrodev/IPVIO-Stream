@@ -3,6 +3,7 @@ package com.ipvio.stream
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -244,5 +245,72 @@ internal fun HubDayBar(day: Int, chips: List<Int>, range: IntRange, onDay: (Int)
                 OptionPopup(labels, all.indexOf(day).coerceAtLeast(0), { open = false }) { onDay(all[it]); open = false }
             }
         }
+    }
+}
+
+/**
+ * T-321d: "Show all" style button at the right end of a section heading (draft: `.more`, 15 sp, 4.5 dp corners, chevron after the text).
+ * Focus: white fill, dark ink. Hub-local: [FilterPill] stays as it is for the other screens. [text] is a German key (translated).
+ */
+@Composable
+internal fun HubMore(text: String, modifier: Modifier = Modifier, chevron: Boolean = true, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusHub)
+    val ink = if (f) DS.FocusInk else Tok.TextMid
+    Row(
+        modifier
+            .height(touchHeight(33.dp))
+            .clip(shape)
+            .background(if (f) DS.FocusFill else Color.Transparent)
+            .onFocusChanged { f = it.isFocused }
+            .trackFocus()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.5.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.5.dp)
+    ) {
+        Text(text, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        if (chevron) AppIcon(AIcon.Right, ink, size = 13.5.dp)
+    }
+}
+
+/**
+ * T-321d: heading of an Overview section (draft: `.hd` + `.h2`): title 22.5 sp bold, the number muted after it, [action] right.
+ * [top] is the space above (21 dp between sections, draft 28 px); the space below is 9 dp. [title] is a German key (translated).
+ */
+@Composable
+internal fun HubHead(title: String, modifier: Modifier = Modifier, count: Int? = null, top: Dp = 21.dp, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(top = top, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = Tok.TextHi, fontSize = 22.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (count != null) Text(count.toString(), color = Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, raw = true, modifier = Modifier.padding(start = 7.5.dp))
+        Spacer(Modifier.weight(1f))
+        if (action != null && onAction != null) HubMore(action, onClick = onAction)
+    }
+}
+
+/**
+ * T-321d: button of the featured game (draft: `.btn`, 40.5 dp high, 4.5 dp corners). [primary] = accent fill (Watch live), else glass
+ * (Match Center). Focus: white fill, dark ink, zoom 1.04 (the draft shows the primary button focused). Hub-local: [HeroButton] is a pill and stays as it is.
+ */
+@Composable
+internal fun HubButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "hubbutton")
+    val shape = RoundedCornerShape(DS.RadiusHub)
+    val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
+    Row(
+        modifier
+            .focusZoom { sc }
+            .height(touchHeight(40.5.dp))
+            .clip(shape)
+            .background(if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay3)
+            .border(1.dp, if (f) DS.FocusFill else if (primary) Accent1 else DS.GlassLine, shape)
+            .onFocusChanged { f = it.isFocused }
+            .trackFocus()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.5.dp)
+    ) {
+        AppIcon(icon, ink, size = 15.dp)
+        Text(text, color = ink, fontSize = 15.75.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

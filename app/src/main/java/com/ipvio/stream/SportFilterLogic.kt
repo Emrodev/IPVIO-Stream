@@ -201,4 +201,36 @@ object SportFilterLogic {
 
     /** Heading of the day: yesterday, today and tomorrow get their name in front ("Today – Saturday, 19 April"), other days only the date. */
     fun dayHeading(chipKind: Int, rel: String, date: String): String = if (chipKind in -1..1 && rel.isNotBlank()) "$rel – $date" else date
+
+    // ───────── T-321d: Overview ─────────
+
+    /**
+     * Score on a compact card of the Overview ("Live now"): a long cricket score ("240/4 (86 ov)") loses the part in brackets (the overs),
+     * which the Live tab and the Match Center still show. A short score and a score without brackets stay as they are.
+     */
+    fun cardScore(score: String?): String {
+        val s = score?.trim().orEmpty()
+        if (s.length <= LONG_SCORE) return s
+        val cut = s.indexOf(" (")
+        return if (cut > 0) s.substring(0, cut).trim() else s
+    }
+
+    /**
+     * Initials for the round league mark while the logo loads ("Premier League" gives "PL", "Champions League" "CL"); a one-word
+     * name gives its first three letters ("Bundesliga" gives "BUN"). Never more than three characters.
+     */
+    fun leagueAbbr(name: String): String {
+        val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() && it[0].isLetterOrDigit() }
+        if (words.isEmpty()) return ""
+        return (if (words.size > 1) words.map { it[0] }.joinToString("") else words[0]).take(3).uppercase()
+    }
+
+    /**
+     * Splits the line of a league tile ("2 live · 9 today", already translated) at the first " · ": the first part is drawn in the live
+     * colour when a game runs, the rest muted. No separator: the whole line is the second part.
+     */
+    fun splitLeagueLine(line: String): Pair<String, String> {
+        val cut = line.indexOf(" · ")
+        return if (cut < 0) "" to line else line.substring(0, cut) to line.substring(cut)
+    }
 }

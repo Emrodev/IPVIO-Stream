@@ -221,4 +221,16 @@ class SportFilterLogicTest {
         assertEquals("Tomorrow – Sunday, 20 April", SportFilterLogic.dayHeading(1, "Tomorrow", "Sunday, 20 April"))
     }
     @Test fun headingOfAnotherDayIsTheDateOnly() = assertEquals("Monday, 21 April", SportFilterLogic.dayHeading(2, "", "Monday, 21 April"))
+
+    // T-321d: Overview cards and tiles
+    @Test fun cricketCardScoreLosesTheOvers() { assertEquals("240/4", SportFilterLogic.cardScore("240/4 (86 ov)")); assertEquals("282/3", SportFilterLogic.cardScore(" 282/3 (90 ov) ")) }
+    @Test fun shortCardScoreStaysAsItIs() { assertEquals("2", SportFilterLogic.cardScore("2")); assertEquals("100/9d", SportFilterLogic.cardScore("100/9d")); assertEquals("151", SportFilterLogic.cardScore("151")) }
+    @Test fun longScoreWithoutBracketsIsNotCut() = assertEquals("123/4 & 200/5", SportFilterLogic.cardScore("123/4 & 200/5"))
+    @Test fun noCardScoreIsEmpty() { assertEquals("", SportFilterLogic.cardScore(null)); assertEquals("", SportFilterLogic.cardScore("  ")) }
+    @Test fun scoreStartingWithBracketIsKept() = assertEquals("(86 ov) 240/4", SportFilterLogic.cardScore("(86 ov) 240/4"))
+    @Test fun leagueAbbrUsesInitialsOfSeveralWords() { assertEquals("PL", SportFilterLogic.leagueAbbr("Premier League")); assertEquals("CL", SportFilterLogic.leagueAbbr("Champions League")); assertEquals("MLS", SportFilterLogic.leagueAbbr("Major League Soccer")) }
+    @Test fun leagueAbbrOfOneWordIsItsFirstLetters() { assertEquals("BUN", SportFilterLogic.leagueAbbr("Bundesliga")); assertEquals("NBA", SportFilterLogic.leagueAbbr("nba")); assertEquals("LA", SportFilterLogic.leagueAbbr("La")) }
+    @Test fun leagueAbbrNeverExceedsThreeAndHandlesBlank() { assertEquals(3, SportFilterLogic.leagueAbbr("A B C D E").length); assertEquals("", SportFilterLogic.leagueAbbr("   ")) }
+    @Test fun leagueLineSplitsAtTheFirstDot() { assertEquals("2 live" to " · 9 today", SportFilterLogic.splitLeagueLine("2 live · 9 today")); assertEquals("1 live" to " · 6 today · x", SportFilterLogic.splitLeagueLine("1 live · 6 today · x")) }
+    @Test fun leagueLineWithoutDotIsAllSecondPart() = assertEquals("" to "2 live", SportFilterLogic.splitLeagueLine("2 live"))
 }

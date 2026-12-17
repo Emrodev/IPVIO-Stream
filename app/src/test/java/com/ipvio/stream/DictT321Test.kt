@@ -63,8 +63,19 @@ class DictT321Test {
         assertEquals("Menu: Herinneren", I18nCore.translate("Menü: Erinnern", nl))
     }
 
-    @Test fun fiveRowsInEveryBlock() {
-        assertEquals(5, rows(DictT321).size)
-        columns.forEach { assertEquals(5, rows(it).size) }
+    @Test fun sevenRowsInEveryBlock() {
+        assertEquals(7, rows(DictT321).size)
+        columns.forEach { assertEquals(7, rows(it).size) }
+    }
+
+    @Test fun overviewTextsInEnglishAndDutch() {
+        I18nCore.load(DictT321)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT321Nl)
+        val en = I18nCore.CODES.indexOf("en")
+        val nl = I18nCore.CODES.indexOf("nl")
+        assertEquals("+{0} channels", I18nCore.translate("+{0} Sender", en))
+        assertEquals("+{0} zenders", I18nCore.translate("+{0} Sender", nl))
+        assertEquals("Watch in the archive", I18nCore.translate("Im Archiv ansehen", en))
+        assertEquals("Bekijk in het archief", I18nCore.translate("Im Archiv ansehen", nl))
     }
 }
