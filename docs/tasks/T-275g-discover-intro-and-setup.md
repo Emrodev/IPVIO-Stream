@@ -62,6 +62,7 @@ Only existing parts and tokens: `EmptyState` (DESIGN 4.5 Empty: ghost posters wi
 - JVM (kotlinc 2.0.21, JUnit 4.13.2, scratch `Kind`/`Item` stub): `DiscoverIntroLogicTest` 5/5; all Discover tests 83/83.
 - Compose files (`DiscoverIntro.kt`, `DiscoverScreen.kt`, `MainActivity.kt`) not compiled here: CI.
 - Checks: see WORK_STATE (behaviour-check, english-check, protected-check, ui-check, focus-check, pre-release translation check, CI run).
+- CI `build.yml` run 50036148965 on a017d4a7 (all unit tests, debug build): green.
 
 ## Open points
 
