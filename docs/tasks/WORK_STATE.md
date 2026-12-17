@@ -1,3 +1,8 @@
+## HANDOFF 2026-12-17 - Sports Hub rebuild (T-262) looks wrong, redo screen by screen
+
+- State: T-262a to T-262h and the compile review T-263 are on `claude/t-262h-quick-settings`. The maintainer is very unhappy: the result does not look like the draft pictures. Full handoff: `docs/tasks/HANDOFF-T-262-sports-hub-redo.md` (gaps, plan, files, rules).
+- Next: get real screenshots from the maintainer, then fix one screen per session against `docs/design/sports-hub/*.png`.
+
 ## UPDATE 2026-12-16 (2) - T-262a Sports Hub step 1: tab bar and sport bar (branch claude/relaxed-fermi-dslro4)
 
 - Done: sport bar with "Favorites only" on Live and Schedule (session only, D2), tab order with the reserved Archive index 7 (hidden until step 7), quick settings button opening Settings > Sports Hub. Files: `SportHubLogic.kt`, `SportFilterLogic.kt` (new), `SportBar.kt` (new), `SportHub.kt`, `HomeScreen.kt`; tests `SportHubLogicTest`, `SportFilterLogicTest`; register B-273, TESTING T91, CHANGELOG, `docs/tasks/T-262a-tab-bar-and-sport-bar.md`.
