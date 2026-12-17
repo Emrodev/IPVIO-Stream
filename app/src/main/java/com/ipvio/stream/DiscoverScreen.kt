@@ -110,7 +110,8 @@ object DiscoverSession {
  * The Discover screen (menu area [MenuLogic.DISCOVER]). T-275e: header with the name, the subtitle and a "Settings" pill
  * (Settings > Discover); states ([L.screen]) no TMDB key, Discover off, ready. T-275f: the ready state is the picker (mood,
  * time, type as steps 1 — 2 — 3) and the results (billboard of the focused title with its explanation, the actions Play,
- * More like this, Not interested, My list, Next, and five poster cards). Everything is computed off the main thread
+ * More like this, Not interested, My list, Next, and five poster cards). T-275g: without a stored choice the ready state is
+ * the first-run intro ([DiscoverIntro]) until the user answers. Everything is computed off the main thread
  * ([DiscoverPool], `Dispatchers.Default`) and only while this screen is open; leaving the area frees the pool.
  *
  * [onPlay]: a movie starts, a series opens its detail page (as "Play" on Home). [onOpen]: a card opens the detail page.
@@ -125,9 +126,14 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
     val settings = remember(version, Profiles.active) { DiscoverStore.settings(ctx) }
     val on = DiscoverSettingsLogic.effectiveOn(settings.on, keyWorks)
     val state = L.screen(keyWorks, on)
+    // T-275g: first open without a stored choice (existing users with a key, D3): the intro instead of the picker
+    val intro = DiscoverIntroLogic.showIntro(keyWorks, settings.on)
     val openSettings: (Int) -> Unit = { page -> SettingsNav.openPage = page; onTab(MenuLogic.SETTINGS) }
     val ses = DiscoverSession
-    val showResults = state == L.Screen.READY && ses.stage == Stage.RESULTS && !ses.busy
+    val showResults = state == L.Screen.READY && !intro && ses.stage == Stage.RESULTS && !ses.busy
+    // T-275g: after "Skip for now" the intro's pills are gone; the focus moves to "Turn on" of the off state
+    var refocus by remember { mutableIntStateOf(0) }
+    LaunchedEffect(refocus) { if (refocus > 0) focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
     val focused = if (showResults) ses.cards.getOrNull(ses.index) else null
 
     // The sidebar padding goes on the content only (as on the Downloads tab)
@@ -164,7 +170,11 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
                         DiscoverStore.setFlag(ctx, DiscoverPrefsLogic.K_ON, true)
                         DiscoverGate.changed()
                     }
-                    L.Screen.READY -> DiscoverReady(settings, on, onPlay, onOpen)
+                    L.Screen.READY -> if (intro) DiscoverIntro(Modifier.focusRequester(ContentFocus.req)) { a ->
+                        discoverAnswer(ctx, a)
+                        if (DiscoverIntroLogic.opensSettings(a)) openSettings(SettingsNav.DISCOVER)
+                        else if (!DiscoverIntroLogic.storedOn(a)) refocus++
+                    } else DiscoverReady(settings, on, onPlay, onOpen)
                 }
             }
         }

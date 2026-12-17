@@ -527,9 +527,19 @@ private fun AppContent() {
     // Left the add screen without anything loaded (e.g. resuming cancelled): load the saved playlist.
     // Not when a list was already shown and is only empty because of the playlist mode (see AddFlowLogic).
     var wasAdding by remember { mutableStateOf(adding) }
+    // T-275g: the Discover setup step for new users, once, after the first playlist (DiscoverIntroLogic.askInSetup).
+    // Only a remembered flag at start; the rest is read when the add screen closes.
+    val noPlaylistAtStart = remember { PlaylistStore.savedUrl(ctx) == null }
+    var discoverSetup by remember { mutableStateOf(false) }
     LaunchedEffect(adding) {
         if (AddFlowLogic.shouldReloadAfterAddClosed(wasAdding, adding, PlaylistStore.channels.isEmpty(), PlaylistStore.loading, PlaylistStore.shownUrl != null)) {
             PlaylistStore.savedUrl(ctx)?.let { PlaylistStore.load(ctx, it, false, true) }
+        }
+        if (wasAdding && !adding && noPlaylistAtStart) {
+            val fresh = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { it.firstInstallTime == it.lastUpdateTime } }.getOrDefault(false)
+            discoverSetup = DiscoverIntroLogic.askInSetup(
+                noPlaylistAtStart, PlaylistStore.savedUrl(ctx) != null, fresh, DiscoverStore.settings(ctx).on, MetaRepo.enabled()
+            )
         }
         wasAdding = adding
     }
@@ -805,6 +815,7 @@ private fun AppContent() {
             b != null -> "Browse"
             c != null -> "Categories"
             adding -> "Add playlist"
+            discoverSetup -> "Discover setup"
             tab == 4 && searchOpen -> "Search"
             tab == MenuLogic.DOWNLOADS -> "Downloads"
             tab == MenuLogic.DISCOVER -> "Discover"
@@ -813,7 +824,7 @@ private fun AppContent() {
         ScreenTimer(shownName)
         // T-069b: the home screen is drawn first and stays composed, hidden and not laid out, under a detail or person page
         // opened from it, so Back shows it at once (rows, scroll positions, images). Every other screen replaces it as before.
-        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding, Boomer.enabled, tab == 4 && searchOpen, tab == MenuLogic.DOWNLOADS,
+        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding || discoverSetup, Boomer.enabled, tab == 4 && searchOpen, tab == MenuLogic.DOWNLOADS,
             discover = tab == MenuLogic.DISCOVER)
         val pageOnTop = personTop != null || d != null
         // Checked when a page opens and again when Android reports low memory (then the hidden home screen is let go)
@@ -915,6 +926,11 @@ private fun AppContent() {
                 onPlay = { i, t, url, pos -> start(i, t, url, pos) }
             ) }
             adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { adding = false } }
+            // T-275g: setup step of Discover (new users only, see above); "Customize" opens Settings > Discover
+            discoverSetup -> Box(Modifier.fillMaxSize().screenEnter()) { DiscoverSetupStep { a ->
+                discoverSetup = false
+                if (DiscoverIntroLogic.opensSettings(a)) { SettingsNav.openPage = SettingsNav.DISCOVER; goTab(MenuLogic.SETTINGS) }
+            } }
             // Boomer mode: very simple home screen with big channel tiles instead of the normal UI
             Boomer.enabled -> WithChannels { all, _ -> BoomerHome(
                 all, PlaylistStore.loading,
@@ -955,7 +971,7 @@ private fun AppContent() {
         // T-153: guide channel picker of the channel menu (Live TV and player)
         EpgPickerHost()
         // W-004: not over the player or the add screen, and not at the same time as the update dialog
-        if (p == null && !adding && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()
+        if (p == null && !adding && !discoverSetup && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()
         // Live preview of the View settings: bar at the bottom, the real app stays visible
         if (ViewLive.active) ViewLivePanel(ctx, goTab = { goTab(it) }, closeCats = { cats = null; browse = null }) {
             ViewLive.active = false
