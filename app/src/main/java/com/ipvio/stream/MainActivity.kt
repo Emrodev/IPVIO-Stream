@@ -451,7 +451,8 @@ private fun AppContent() {
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
-        rememberLazyListState(), rememberLazyListState()
+        rememberLazyListState(), rememberLazyListState(),
+        rememberLazyListState()   // T-275e: Discover (13); its screen has no list yet, the index stays valid
     )
     val states = remember { statesRaw }
 
@@ -802,12 +803,14 @@ private fun AppContent() {
             adding -> "Add playlist"
             tab == 4 && searchOpen -> "Search"
             tab == MenuLogic.DOWNLOADS -> "Downloads"
+            tab == MenuLogic.DISCOVER -> "Discover"
             else -> "Tab $tab"
         }
         ScreenTimer(shownName)
         // T-069b: the home screen is drawn first and stays composed, hidden and not laid out, under a detail or person page
         // opened from it, so Back shows it at once (rows, scroll positions, images). Every other screen replaces it as before.
-        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding, Boomer.enabled, tab == 4 && searchOpen, tab == MenuLogic.DOWNLOADS)
+        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding, Boomer.enabled, tab == 4 && searchOpen, tab == MenuLogic.DOWNLOADS,
+            discover = tab == MenuLogic.DISCOVER)
         val pageOnTop = personTop != null || d != null
         // Checked when a page opens and again when Android reports low memory (then the hidden home screen is let go)
         val heapTight = remember(top, Mem.trimTick) { Mem.heapTight(HomeKeepLogic.HEAP_LIMIT) }
@@ -936,6 +939,8 @@ private fun AppContent() {
             ) }
             tab == MenuLogic.DOWNLOADS -> Box(Modifier.fillMaxSize().screenEnter(tab)) { DownloadsTab(tab = tab, onTab = { goTab(it) },
                 onPlay = { e -> start(Item(e.id, Kind.MOVIE, e.title, null, e.url, null, "Downloads"), e.title, e.url, 0L) }) }
+            // T-275e: Discover replaces the home screen like Downloads (shell; picker and results in T-275f)
+            tab == MenuLogic.DISCOVER -> Box(Modifier.fillMaxSize().screenEnter(tab)) { DiscoverScreen(tab = tab, onTab = { goTab(it) }) }
             // Home screen: drawn above the screens (T-069b)
             else -> {}
         }

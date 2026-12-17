@@ -151,6 +151,15 @@ fun MenuIcon(id: Int, color: Color, modifier: Modifier = Modifier) {
                 line(.5f, .5f, .64f, .58f)
                 line(.18f, .3f, .24f, .5f); line(.18f, .3f, .38f, .34f)
             }
+            13 -> { // Discover (T-275e): a large and a small four-point sparkle, outline (as AIcon.Sparkle, drawn as a line)
+                fun star(cx: Float, cy: Float, r: Float, k: Float) = Path().apply {
+                    moveTo(cx * s, (cy - r) * s); lineTo((cx + k) * s, (cy - k) * s); lineTo((cx + r) * s, cy * s)
+                    lineTo((cx + k) * s, (cy + k) * s); lineTo(cx * s, (cy + r) * s); lineTo((cx - k) * s, (cy + k) * s)
+                    lineTo((cx - r) * s, cy * s); lineTo((cx - k) * s, (cy - k) * s); close()
+                }
+                drawPath(star(.42f, .44f, .32f, .09f), color, style = sw)
+                drawPath(star(.78f, .78f, .12f, .035f), color, style = sw)
+            }
             else -> {
                 for (y in listOf(.26f, .5f, .74f)) line(.12f, y, .88f, y)
             }
@@ -235,8 +244,15 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     }
     val ctx = LocalContext.current
     val touch = isTouch()
+    // T-275e: Discover has its own gate on top of menu_hidden (on: shown; off: hidden, or dimmed with "Off" by the user's
+    // choice). Read again when a Discover switch changes, the profile changes or another area opens (e.g. after a key was added).
+    val discover = remember(DiscoverGate.version, Profiles.active, tab) { discoverEntry(ctx) }
     // T-052a: the Downloads entry is shown only when at least one download exists
-    val visible = AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) }
+    val visible = DiscoverMenuLogic.gate(
+        AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) },
+        discover
+    )
+    val dimmedId = if (discover == DiscoverMenuLogic.Entry.DIMMED) MenuLogic.DISCOVER else -1
     val activeVisible = tab in visible
     // Entry that receives the "active" focus requester: the active tab, or the first entry when the active tab is hidden
     // (Search is hidden by default); without it Back from the search results had no sidebar item to go to (T-013)
@@ -298,7 +314,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
             Box(Modifier.size(dpx(40)), contentAlignment = Alignment.Center) { BrandMark(Modifier.fillMaxSize()) }
             Spacer(Modifier.width(dpx(18)))
             visible.forEach { id ->
-                SideItem(id, MENU_LABELS[id], id == tab, true, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier, horizontal = true) { onPick(id) }
+                SideItem(id, MENU_LABELS[id], id == tab, true, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier, horizontal = true, dimmed = id == dimmedId) { onPick(id) }
             }
             if (!touch) PhoneSearchItem(true, Modifier, horizontal = true)   // T-224d: no phone-search entry on touch (H2)
         }
@@ -335,7 +351,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
                 verticalArrangement = Arrangement.spacedBy(dpx(10))
             ) {
                 visible.forEach { id ->
-                    SideItem(id, MENU_LABELS[id], id == tab, expanded, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier) { onPick(id) }
+                    SideItem(id, MENU_LABELS[id], id == tab, expanded, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier, dimmed = id == dimmedId) { onPick(id) }
                 }
                 if (touch) Spacer(Modifier.height(dpx(22)))
             }
@@ -373,12 +389,13 @@ private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: B
 }
 
 @Composable
-private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, onClick: () -> Unit) {
+private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, dimmed: Boolean = false, onClick: () -> Unit) {
     var fRaw by remember { mutableStateOf(false) }
     val f = fRaw && !ViewLive.active
     val shape = RoundedCornerShape(DS.RadiusField)
     // Active: icon in the design color on a tinted surface. Focus: white surface, dark text (clearly "selected").
-    val ink = if (f) DS.FocusInk else if (active) AccentMark else SidebarInk
+    // T-275e: a dimmed entry (Discover off, shown by the user's choice) keeps the focus look; at rest it is faint, with "Off"
+    val ink = if (f) DS.FocusInk else if (active) AccentMark else if (dimmed) Tok.TextLow.copy(alpha = .6f) else SidebarInk
     Row(
         // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
         (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(56)))).clip(shape)
@@ -397,8 +414,12 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
         MenuIcon(id, ink, Modifier.size(dpx(26)))
         if (expanded) {
             Spacer(Modifier.width(dpx(18)))
-            Text(label, color = if (f) DS.FocusInk else Color.White, fontSize = spx(19),
+            Text(label, color = if (f) DS.FocusInk else if (dimmed) Tok.TextLow else Color.White, fontSize = spx(19),
                 fontWeight = if (active || f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+            if (dimmed) {
+                Spacer(Modifier.width(dpx(10)))
+                Text(DiscoverMenuLogic.OFF_MARK, color = if (f) DS.FocusInk else Tok.TextLow, fontSize = spx(15), maxLines = 1)
+            }
         }
     }
 }

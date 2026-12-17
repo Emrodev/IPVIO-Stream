@@ -27,6 +27,7 @@ internal fun DiscoverSettingsPage(ctx: Context) {
         DiscoverStore.setFlag(ctx, L.MAIN.key, v)
         if (L.stopsPool(on, v)) DiscoverPool.off()
         s = DiscoverStore.settings(ctx)
+        DiscoverGate.changed()   // T-275e: the sidebar entry follows the main switch
     }
     if (!keyWorks) Hint(L.NO_KEY)
 
@@ -34,6 +35,7 @@ internal fun DiscoverSettingsPage(ctx: Context) {
         ToggleRow(row.title, row.desc, L.shown(row, s, on)) { v ->
             DiscoverStore.setFlag(ctx, row.key, L.toStore(row, v))
             s = DiscoverStore.settings(ctx)
+            DiscoverGate.changed()   // T-275e: "Show the menu entry when Discover is off"
         }
     }
 

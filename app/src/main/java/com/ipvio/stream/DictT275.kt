@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 // T-275d: IPVIO Discover, Settings > Discover and the explanations of a suggestion (DiscoverSettingsLogic.kt).
+// T-275e: the no-key and off states of the Discover screen (DiscoverMenuLogic.kt), last five rows of each block.
 // "Discover" and "MoodPicker" are names and stay the same in every language. "Automatisch aktualisieren" reuses the older row.
 // Format: key¦English¦Turkish¦Bosnian¦Croatian¦Serbian¦Spanish¦French¦Italian. Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew and Ukrainian: own columns below.
 val DictT275 = """
@@ -34,6 +35,11 @@ Passt zu deiner Stimmung¦Fits your mood¦Ruh halinize uygun¦Odgovara vašem ra
 Passt in deine Zeit¦Fits your time¦Zamanınıza uygun¦Uklapa se u vaše vrijeme¦Uklapa se u vaše vrijeme¦Uklapa se u vaše vreme¦Cabe en tu tiempo¦Tient dans votre temps¦Rientra nel tuo tempo
 Sehr gut bewertet¦Highly rated¦Çok yüksek puanlı¦Vrlo dobro ocijenjeno¦Vrlo dobro ocijenjeno¦Veoma dobro ocenjeno¦Muy bien valorado¦Très bien noté¦Molto apprezzato
 Eine Überraschung für dich¦A surprise for you¦Sizin için bir sürpriz¦Iznenađenje za vas¦Iznenađenje za vas¦Iznenađenje za vas¦Una sorpresa para ti¦Une surprise pour vous¦Una sorpresa per te
+Kein TMDB-Schlüssel¦No TMDB key¦TMDB anahtarı yok¦Nema TMDB ključa¦Nema TMDB ključa¦Nema TMDB ključa¦Sin clave de TMDB¦Aucune clé TMDB¦Nessuna chiave TMDB
+Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist vor. Ohne Schlüssel sendet Discover keine Anfragen.¦With a TMDB key, Discover suggests movies and series from your playlist. Without a key, Discover sends no requests.¦TMDB anahtarıyla Discover, playlistinizden film ve dizi önerir. Anahtar olmadan Discover hiçbir istek göndermez.¦Uz TMDB ključ Discover predlaže filmove i serije iz vaše playliste. Bez ključa Discover ne šalje nikakve zahtjeve.¦Uz TMDB ključ Discover predlaže filmove i serije s vaše playliste. Bez ključa Discover ne šalje nikakve zahtjeve.¦Uz TMDB ključ Discover predlaže filmove i serije iz vaše plejliste. Bez ključa Discover ne šalje nikakve zahteve.¦Con una clave de TMDB, Discover sugiere películas y series de tu lista. Sin clave, Discover no envía ninguna solicitud.¦Avec une clé TMDB, Discover suggère des films et des séries de votre playlist. Sans clé, Discover n’envoie aucune requête.¦Con una chiave TMDB, Discover suggerisce film e serie dalla tua playlist. Senza chiave, Discover non invia richieste.
+TMDB-Schlüssel hinzufügen¦Add a TMDB key¦TMDB anahtarı ekle¦Dodaj TMDB ključ¦Dodaj TMDB ključ¦Dodaj TMDB ključ¦Añadir una clave de TMDB¦Ajouter une clé TMDB¦Aggiungi una chiave TMDB
+Discover ist aus¦Discover is off¦Discover kapalı¦Discover je isključen¦Discover je isključen¦Discover je isključen¦Discover está desactivado¦Discover est désactivé¦Discover è disattivato
+Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦When on, Discover suggests titles from your playlist that fit your mood and time. What Discover has learned is kept.¦Açıkken Discover, playlistinizden ruh halinize ve zamanınıza uygun başlıklar önerir. Discover'ın öğrendikleri korunur.¦Kada je uključen, Discover predlaže naslove iz vaše playliste prema raspoloženju i vremenu. Ono što je Discover naučio ostaje sačuvano.¦Kad je uključen, Discover predlaže naslove s vaše playliste prema raspoloženju i vremenu. Ono što je Discover naučio ostaje sačuvano.¦Kada je uključen, Discover predlaže naslove iz vaše plejliste prema raspoloženju i vremenu. Ono što je Discover naučio ostaje sačuvano.¦Activado, Discover sugiere títulos de tu lista según tu estado de ánimo y tu tiempo. Lo que Discover ha aprendido se conserva.¦Activé, Discover suggère des titres de votre playlist selon votre humeur et votre temps. Ce que Discover a appris est conservé.¦Se attivo, Discover suggerisce titoli dalla tua playlist in base all’umore e al tempo. Ciò che Discover ha imparato resta salvato.
 """
 
 val DictT275Nl = """
@@ -67,6 +73,11 @@ Passt zu deiner Stimmung¦Past bij je stemming
 Passt in deine Zeit¦Past in je tijd
 Sehr gut bewertet¦Zeer goed beoordeeld
 Eine Überraschung für dich¦Een verrassing voor jou
+Kein TMDB-Schlüssel¦Geen TMDB-sleutel
+Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist vor. Ohne Schlüssel sendet Discover keine Anfragen.¦Met een TMDB-sleutel stelt Discover films en series uit je playlist voor. Zonder sleutel verstuurt Discover geen verzoeken.
+TMDB-Schlüssel hinzufügen¦TMDB-sleutel toevoegen
+Discover ist aus¦Discover staat uit
+Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦Als Discover aanstaat, stelt het titels uit je playlist voor die passen bij je stemming en tijd. Wat Discover heeft geleerd, blijft bewaard.
 """
 
 val DictT275Ar = """
@@ -100,6 +111,11 @@ Passt zu deiner Stimmung¦يناسب مزاجك
 Passt in deine Zeit¦يناسب وقتك
 Sehr gut bewertet¦تقييم عالٍ جدًا
 Eine Überraschung für dich¦مفاجأة لك
+Kein TMDB-Schlüssel¦لا يوجد مفتاح TMDB
+Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist vor. Ohne Schlüssel sendet Discover keine Anfragen.¦مع مفتاح TMDB يقترح Discover أفلامًا ومسلسلات من قائمة التشغيل لديك. بدون مفتاح لا يرسل Discover أي طلبات.
+TMDB-Schlüssel hinzufügen¦أضف مفتاح TMDB
+Discover ist aus¦Discover متوقف
+Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦عند التشغيل يقترح Discover عناوين من قائمة التشغيل لديك تناسب مزاجك ووقتك. ما تعلّمه Discover يبقى محفوظًا.
 """
 
 val DictT275Pl = """
@@ -133,6 +149,11 @@ Passt zu deiner Stimmung¦Pasuje do Twojego nastroju
 Passt in deine Zeit¦Mieści się w Twoim czasie
 Sehr gut bewertet¦Bardzo dobrze oceniany
 Eine Überraschung für dich¦Niespodzianka dla Ciebie
+Kein TMDB-Schlüssel¦Brak klucza TMDB
+Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist vor. Ohne Schlüssel sendet Discover keine Anfragen.¦Z kluczem TMDB Discover proponuje filmy i seriale z Twojej playlisty. Bez klucza Discover nie wysyła żadnych zapytań.
+TMDB-Schlüssel hinzufügen¦Dodaj klucz TMDB
+Discover ist aus¦Discover jest wyłączony
+Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦Po włączeniu Discover proponuje tytuły z Twojej playlisty dopasowane do nastroju i czasu. To, czego Discover się nauczył, zostaje zachowane.
 """
 
 val DictT275Zh = """
@@ -166,6 +187,11 @@ Passt zu deiner Stimmung¦符合你的心情
 Passt in deine Zeit¦适合你的时间
 Sehr gut bewertet¦评分很高
 Eine Überraschung für dich¦给你的惊喜
+Kein TMDB-Schlüssel¦没有 TMDB 密钥
+Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist vor. Ohne Schlüssel sendet Discover keine Anfragen.¦有了 TMDB 密钥，Discover 会从你的播放列表中推荐电影和剧集。没有密钥时，Discover 不会发送任何请求。
+TMDB-Schlüssel hinzufügen¦添加 TMDB 密钥
+Discover ist aus¦Discover 已关闭
+Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦开启后，Discover 会从你的播放列表中推荐符合你心情和时间的标题。Discover 已学到的内容会保留。
 """
 
 val DictT275Pt = """
@@ -199,6 +225,11 @@ Passt zu deiner Stimmung¦Combina com seu humor
 Passt in deine Zeit¦Cabe no seu tempo
 Sehr gut bewertet¦Muito bem avaliado
 Eine Überraschung für dich¦Uma surpresa para você
+Kein TMDB-Schlüssel¦Sem chave TMDB
+Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist vor. Ohne Schlüssel sendet Discover keine Anfragen.¦Com uma chave TMDB, o Discover sugere filmes e séries da sua playlist. Sem chave, o Discover não envia nenhum pedido.
+TMDB-Schlüssel hinzufügen¦Adicionar uma chave TMDB
+Discover ist aus¦O Discover está desligado
+Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦Ligado, o Discover sugere títulos da sua playlist de acordo com o seu humor e o seu tempo. O que o Discover aprendeu é mantido.
 """
 
 val DictT275He = """
@@ -232,6 +263,11 @@ Passt zu deiner Stimmung¦מתאים למצב הרוח שלך
 Passt in deine Zeit¦מתאים לזמן שלך
 Sehr gut bewertet¦מדורג גבוה מאוד
 Eine Überraschung für dich¦הפתעה בשבילך
+Kein TMDB-Schlüssel¦אין מפתח TMDB
+Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist vor. Ohne Schlüssel sendet Discover keine Anfragen.¦עם מפתח TMDB, Discover מציע סרטים וסדרות מרשימת ההשמעה שלך. בלי מפתח Discover לא שולח בקשות.
+TMDB-Schlüssel hinzufügen¦הוסף מפתח TMDB
+Discover ist aus¦Discover כבוי
+Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦כשהוא פועל, Discover מציע כותרים מרשימת ההשמעה שלך לפי מצב הרוח והזמן. מה ש-Discover למד נשמר.
 """
 
 val DictT275Uk = """
@@ -265,4 +301,9 @@ Passt zu deiner Stimmung¦Відповідає вашому настрою
 Passt in deine Zeit¦Вкладається у ваш час
 Sehr gut bewertet¦Дуже високо оцінено
 Eine Überraschung für dich¦Сюрприз для вас
+Kein TMDB-Schlüssel¦Немає ключа TMDB
+Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist vor. Ohne Schlüssel sendet Discover keine Anfragen.¦З ключем TMDB Discover пропонує фільми й серіали з вашого плейлиста. Без ключа Discover не надсилає жодних запитів.
+TMDB-Schlüssel hinzufügen¦Додати ключ TMDB
+Discover ist aus¦Discover вимкнено
+Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦Коли Discover увімкнено, він пропонує назви з вашого плейлиста відповідно до настрою та часу. Те, чого Discover навчився, зберігається.
 """

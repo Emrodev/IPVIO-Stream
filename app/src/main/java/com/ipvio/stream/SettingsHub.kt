@@ -149,6 +149,8 @@ private val SETTING_HITS = listOf(
 /** Open a settings page directly (e.g. profile circle at the top with only one profile: page "Profiles"). */
 object SettingsNav {
     const val PROFILES = 10
+    /** T-275e: Settings > API keys (opened from the Discover screen when no TMDB key works). */
+    const val API_KEYS = 11
     const val HOME = 17
     /** "Reset all settings" page; the donate page is always the last one (one after this). */
     const val RESET_ALL = 20
@@ -304,7 +306,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 8 -> LivePage(ctx)
                 9 -> PlaylistPage(ctx, onAdd, reload) { go(7) }
                 10 -> ProfilesPage(ctx) { go(-1) }
-                11 -> ApiKeysPage(ctx)
+                SettingsNav.API_KEYS -> ApiKeysPage(ctx)
                 12 -> ParentalPage(ctx) { go(-1) }
                 13 -> StoragePage(ctx)
                 14 -> DiagPage(ctx)

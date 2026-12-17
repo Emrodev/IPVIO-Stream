@@ -106,8 +106,8 @@ class DiscoverSettingsLogicTest {
                 assertNotEquals("English copy for '$t'", row[1], v[1])
             }
         }
-        // no orphan rows: every dictionary row belongs to a text of the page
-        assertEquals(main.keys, L.allTexts().filter { it !in reused }.toSet())
+        // no orphan rows: every dictionary row belongs to a text of the page or of the Discover screen (T-275e)
+        assertEquals(main.keys, (L.allTexts().filter { it !in reused } + DiscoverMenuLogic.newTexts()).toSet())
         for (c in columns) assertEquals(main.keys, c.keys)
     }
 
