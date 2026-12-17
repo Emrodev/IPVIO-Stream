@@ -42,9 +42,9 @@ import androidx.compose.ui.unit.dp
 /** Line under the team name (draft: "Bundesliga | 4th | Signal Iduna Park"): the parts with a dim bar between them. */
 @Composable
 internal fun TeamHeaderLine(parts: List<String>) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(hd(6))) {
         parts.forEachIndexed { i, p ->
-            if (i > 0) Box(Modifier.width(1.5.dp).height(14.dp).background(DS.Hairline))
+            if (i > 0) Box(Modifier.width(hd(1.5)).height(hd(14)).background(DS.Hairline))
             Text(raw = true, text = p, color = Tok.TextMid, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
     }
@@ -58,16 +58,16 @@ internal fun TeamFollowButton(on: Boolean, modifier: Modifier = Modifier, onClic
     val shape = RoundedCornerShape(DS.RadiusHub)
     val ink = if (f) DS.FocusInk else Tok.TextHi
     Row(
-        modifier.focusZoom { sc }.height(touchHeight(39.dp)).clip(shape)
+        modifier.focusZoom { sc }.height(touchHeight(hd(39))).clip(shape)
             .background(if (f) DS.FocusFill else DS.Overlay1)
-            .border(1.dp, if (f) DS.FocusFill else DS.Hairline, shape)
+            .border(hd(1), if (f) DS.FocusFill else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.5.dp)
+            .padding(horizontal = hd(18)),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(hd(7.5))
     ) {
-        AppIcon(if (on) AIcon.Star else AIcon.StarOutline, if (on && !f) DS.Gold else ink, size = 16.5.dp)
+        AppIcon(if (on) AIcon.Star else AIcon.StarOutline, if (on && !f) DS.Gold else ink, size = hd(16.5))
         Text(if (on) "Favorit" else "Als Favorit merken", color = ink, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
@@ -79,7 +79,7 @@ internal fun TeamFollowButton(on: Boolean, modifier: Modifier = Modifier, onClic
 @Composable
 internal fun TeamTabs(tabs: List<String>, cur: String, first: FocusRequester?, onSel: (String) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(hd(3))) {
             itemsIndexed(tabs, key = { _, t -> t }) { i, t ->
                 var f by remember { mutableStateOf(false) }
                 val active = cur == t
@@ -87,19 +87,19 @@ internal fun TeamTabs(tabs: List<String>, cur: String, first: FocusRequester?, o
                 Box(
                     // one requester only: tab 0 takes [first] through trackFocus(first) (two focusRequester modifiers on one node break requestFocus, see Nav.kt)
                     (if (i == 0 && first != null) Modifier.trackFocus(first) else Modifier.trackFocus())
-                        .heightIn(min = touchHeight(39.dp)).clip(RoundedCornerShape(DS.RadiusHub))
+                        .heightIn(min = touchHeight(hd(39))).clip(RoundedCornerShape(DS.RadiusHub))
                         .background(if (f) DS.FocusFill else Color.Transparent)
                         .onFocusChanged { f = it.isFocused }
                         .clickable { onSel(t) }
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = hd(12)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(t, color = ink, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.25.dp).background(if (active && !f) AccentMark else Color.Transparent))
+                    Text(t, color = ink, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = hd(2)))
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(hd(2.25)).background(if (active && !f) AccentMark else Color.Transparent))
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DS.Hairline))
+        Box(Modifier.fillMaxWidth().height(hd(1)).background(DS.Hairline))
     }
 }
 
@@ -108,8 +108,8 @@ internal fun TeamTabs(tabs: List<String>, cur: String, first: FocusRequester?, o
 internal fun TeamBox(modifier: Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(DS.RadiusHub)
     Column(
-        modifier.clip(shape).background(DS.Overlay1).border(1.dp, DS.Hairline, shape).heightIn(min = 112.5.dp).padding(horizontal = 16.5.dp, vertical = 13.5.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        modifier.clip(shape).background(DS.Overlay1).border(hd(1), DS.Hairline, shape).heightIn(min = hd(112.5)).padding(horizontal = hd(16.5), vertical = hd(13.5)),
+        verticalArrangement = Arrangement.spacedBy(hd(9))
     ) { content() }
 }
 
@@ -127,7 +127,7 @@ internal fun TeamBig(text: String, color: Color = Tok.TextHi) {
 
 /** Result badge W / D / L (draft: `.fm`, 40 px = 30 dp, [DS.RadiusHub] corners; green, faint white, red). [letter] is 'W', 'D' or 'L'. */
 @Composable
-internal fun FormBadge(letter: Char, size: Dp = 30.dp) {
+internal fun FormBadge(letter: Char, size: Dp = hd(30)) {
     val (bg, ink, key) = when (letter) {
         'W' -> Triple(DS.Success, DS.FocusInk, "S")
         'L' -> Triple(DS.Error, DS.FocusInk, "N")
@@ -144,7 +144,7 @@ internal fun TeamFacts(
     rank: String, points: String, record: List<Int>, recordLabel: String, form: List<Char>, next: SportData.Game?, teamId: String,
     onNext: () -> Unit
 ) {
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.5.dp)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(hd(10.5))) {
         TeamBox(Modifier.weight(0.8f).fillMaxHeight()) {
             TeamBoxLabel("Position")
             TeamBig(if (rank.isBlank()) "–" else "$rank.")
@@ -152,7 +152,7 @@ internal fun TeamFacts(
         }
         TeamBox(Modifier.weight(1f).fillMaxHeight()) {
             TeamBoxLabel(recordLabel, raw = true)
-            Row(Modifier.padding(top = 4.5.dp), horizontalArrangement = Arrangement.spacedBy(16.5.dp)) {
+            Row(Modifier.padding(top = hd(4.5)), horizontalArrangement = Arrangement.spacedBy(hd(16.5))) {
                 if (record.isEmpty()) TeamBig("–")
                 record.forEachIndexed { i, n ->
                     TeamBig(n.toString(), if (i == 0) DS.Success else if (i == record.lastIndex && record.size > 1) DS.Error else Tok.TextHi)
@@ -163,7 +163,7 @@ internal fun TeamFacts(
             TeamBoxLabel("Letzte 5 Spiele")
             if (form.isEmpty()) TeamBoxLabel("Keine Ergebnisse")
             else {
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(7.5.dp)) { form.forEach { FormBadge(it) } }
+                Row(Modifier.padding(top = hd(6)), horizontalArrangement = Arrangement.spacedBy(hd(7.5))) { form.forEach { FormBadge(it) } }
                 TeamBoxLabel("neuestes rechts")
             }
         }
@@ -174,17 +174,17 @@ internal fun TeamFacts(
         val ink = if (f) DS.FocusInk else Tok.TextHi
         Column(
             Modifier.weight(1.45f).fillMaxHeight().focusZoom { sc }.clip(shape)
-                .background(if (f) DS.FocusFill else DS.Overlay1).border(1.dp, if (f) DS.FocusFill else DS.Hairline, shape)
+                .background(if (f) DS.FocusFill else DS.Overlay1).border(hd(1), if (f) DS.FocusFill else DS.Hairline, shape)
                 .then(if (next != null) Modifier.onFocusChanged { f = it.isFocused }.trackFocus().clickable(onClick = onNext) else Modifier)
-                .heightIn(min = 112.5.dp).padding(horizontal = 16.5.dp, vertical = 13.5.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+                .heightIn(min = hd(112.5)).padding(horizontal = hd(16.5), vertical = hd(13.5)),
+            verticalArrangement = Arrangement.spacedBy(hd(9))
         ) {
             TeamBoxLabel("Nächstes Spiel", color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Tok.TextLow)
             if (next == null) TeamBoxLabel("Kein Spiel geplant", color = Tok.TextMid)
             else {
                 val opp = if (next.home.id == teamId) next.away else next.home
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    LiveCrest(opp.logo, opp.abbr, 33.dp, f)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(hd(9))) {
+                    LiveCrest(opp.logo, opp.abbr, hd(33), f)
                     Text(raw = true, text = (if (next.home.id == teamId) "vs " else "@ ") + opp.name, color = ink, fontSize = spx(16.5f), fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Text(raw = true, text = dayLabel(next.start) + " · " + hhmm(next.start), color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Tok.TextMid, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -198,11 +198,11 @@ internal fun TeamFacts(
 internal fun TeamResultRow(g: SportData.Game, teamId: String, onClick: () -> Unit) {
     val r = SportFilterLogic.teamResult(teamId, g.home.id, g.away.id, g.home.score, g.away.score)
     val hide = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
-    HubRowFrame(45.dp, onClick) { f ->
+    HubRowFrame(hd(45), onClick) { f ->
         val ink = if (f) DS.FocusInk else Tok.TextHi
-        Text(raw = true, text = dayLabel(g.start), color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Tok.TextLow, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.width(112.5.dp))
+        Text(raw = true, text = dayLabel(g.start), color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Tok.TextLow, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.width(hd(112.5)))
         Text(raw = true, text = g.home.name + " – " + g.away.name, color = ink, fontSize = spx(15.75f), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(raw = true, text = scoreLine(g).takeIf { it != "vs" }.orEmpty(), color = ink, fontSize = spx(18), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.width(112.5.dp))
-        Box(Modifier.width(97.5.dp), contentAlignment = Alignment.CenterEnd) { if (r != null && !hide) FormBadge(r) }
+        Text(raw = true, text = scoreLine(g).takeIf { it != "vs" }.orEmpty(), color = ink, fontSize = spx(18), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.width(hd(112.5)))
+        Box(Modifier.width(hd(97.5)), contentAlignment = Alignment.CenterEnd) { if (r != null && !hide) FormBadge(r) }
     }
 }

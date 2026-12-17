@@ -1,3 +1,9 @@
+## UPDATE 2026-12-17 (56) - T-321k Sports Hub scale and two-line game rows (branch claude/t-321k-rows, from claude/t-321j-final-r2)
+
+- Cause of "does not look like the draft": literal dp / sp for a 960 dp screen on a 1440 dp screen (everything about 1/1.5 too small). Fixed with `hd()` / `hs()` (`DesignK.kt`, `HubScaleLogic.kt`); Live, Schedule and Archive rows rebuilt as two-line rows. Task file `docs/tasks/T-321k-scale-and-rows.md`, register B-375, TESTING T195, CHANGELOG.
+- Checks that ran: `HubScaleLogicTest` 3/3, behaviour-check 0 missing, ui-check and focus-check clean, protected-check no change, syntax check. **Not run:** Gradle, Compose compile, device.
+- Next: the maintainer builds `claude/t-321k-rows` and sends screenshots (Live, Schedule, Overview first). Next free: T-322, B-376, TESTING T196.
+
 ## UPDATE 2026-12-17 (55) - T-321j Sports Hub final pass (branch claude/t-321j-final-r2) - END OF THE T-321 CHAIN
 
 - Done in code, **not built, not device tested**. Task file `docs/tasks/T-321j-final.md` (critique table, focus path table, docs check, open points). One list of device steps: `docs/tasks/T-321-device-test-list.md` (104 steps, B-366 to B-374 + part J).

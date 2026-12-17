@@ -144,17 +144,17 @@ internal fun HubArchive(
     Column(Modifier.fillMaxSize()) {
         HubSportBar(sport, counts, favOnly, sportReq, onSport, onFavOnly)
         // T-321e: day chips (today and back to the archive) and the "Hide results" switch at the right (draft: archive.html)
-        Row(Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = hd(6)), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(hd(9))) {
                 for (d in SportArchiveLogic.chips(range)) {
                     val sec = System.currentTimeMillis() / 1000 + d * 86_400L
                     val label = when (SportArchiveLogic.dayKind(d)) { 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Gestern"); else -> dayLabel(sec) }
-                    HubChip(label, null, d == shownDay, Modifier.trackFocus(), height = 36.dp) { day = d; SportArchiveMemory.day = d }
+                    HubChip(label, null, d == shownDay, Modifier.trackFocus(), height = hd(36)) { day = d; SportArchiveMemory.day = d }
                 }
             }
             HubToggle("Ergebnisse verbergen", SportHubPrefs.hideResults, Modifier.trackFocus()) { SportHubPrefs.setHideResults(ctx, !SportHubPrefs.hideResults) }
         }
-        LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(4.5.dp), modifier = Modifier.weight(1f)) {
+        LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = hd(9)), verticalArrangement = Arrangement.spacedBy(hd(4.5)), modifier = Modifier.weight(1f)) {
             when {
                 pool == null || st == null -> item(key = "load") { HubLoading("Suche im Archiv …") }
                 pool.orEmpty().isEmpty() -> item(key = "nochannel") {
@@ -178,9 +178,9 @@ internal fun HubArchive(
                     }
                     // T-321e: the search goes on below the rows: a small spinner and the text (before: the text alone)
                     if (!st.done) item(key = "more") {
-                        Row(Modifier.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.5.dp)) {
-                            Spinner(Accent2, Modifier.size(18.dp))
-                            Text("Suche im Archiv …", color = Tok.TextLow, fontSize = 15.sp)
+                        Row(Modifier.padding(vertical = hd(9)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(hd(10.5))) {
+                            Spinner(Accent2, Modifier.size(hd(18)))
+                            Text("Suche im Archiv …", color = Tok.TextLow, fontSize = hs(15))
                         }
                     }
                 }

@@ -76,12 +76,12 @@ internal fun HubChannels(
         HubSportBar(sport, counts, favOnly, sportReq, onSport, onFavOnly)
         // T-321g: the page padding sits on the items, so the zoomed frame of a tile at the edge is not cut (as on Leagues and Favorites)
         val pad = Modifier.padding(horizontal = DS.PageX)
-        LazyColumn(contentPadding = PaddingValues(vertical = 6.dp)) {
-            item(key = "nt") { HubHead("Sportsender jetzt", pad, top = 3.dp, action = "Alle Sportsender", onAction = { onAll() }) }
+        LazyColumn(contentPadding = PaddingValues(vertical = hd(6))) {
+            item(key = "nt") { HubHead("Sportsender jetzt", pad, top = hd(3), action = "Alle Sportsender", onAction = { onAll() }) }
             when {
                 all == null -> item(key = "load") { HubLoading("Lade …") }
                 nowL.isEmpty() -> item(key = "none") {
-                    Text(if (Xmltv.channelCount == 0) "TV-Guide wird noch geladen" else "Keine Sendungen für diese Auswahl", color = Muted, fontSize = 15.sp, modifier = pad.padding(vertical = 8.dp))
+                    Text(if (Xmltv.channelCount == 0) "TV-Guide wird noch geladen" else "Keine Sendungen für diese Auswahl", color = Muted, fontSize = hs(15), modifier = pad.padding(vertical = hd(8)))
                 }
                 else -> item(key = "tiles") {
                     Box(pad) {
@@ -93,14 +93,14 @@ internal fun HubChannels(
                     }
                 }
             }
-            item(key = "ut") { HubHead("Kommende Sendungen", pad, top = 22.5.dp) }
-            if (all != null && soonL.isEmpty()) item(key = "noup") { Text("Keine Sendungen für diese Auswahl", color = Muted, fontSize = 15.sp, modifier = pad.padding(vertical = 8.dp)) }
+            item(key = "ut") { HubHead("Kommende Sendungen", pad, top = hd(22.5)) }
+            if (all != null && soonL.isEmpty()) item(key = "noup") { Text("Keine Sendungen für diese Auswahl", color = Muted, fontSize = hs(15), modifier = pad.padding(vertical = hd(8))) }
             items(soonL.distinctBy { it.ch.id + "|" + it.prog.start }.take(30), key = { "u" + it.ch.id + "|" + it.prog.start }) { s ->   // T-263: unique LazyColumn keys
                 val today = SportLogic.startsIn(1, s.prog.start, nowSec, zone)
                 val rkey = SportReminderLogic.broadcastKey(s.ch.id, s.prog.start)
                 // T-262f (D5): Menu key or long OK sets a reminder for the broadcast (bell: grey = none, accent = set)
                 // T-321g: rows are cards with a gap (real screenshot: no separation between the rows); the day is a small line under the time when it is not today
-                Box(pad.padding(bottom = 6.dp)) {
+                Box(pad.padding(bottom = hd(6))) {
                     HubBroadcastRow(
                         hhmm(s.prog.start), if (today) null else dayNumLabel(s.prog.start),
                         catOf[System.identityHashCode(s)]?.takeIf { it != SportLogic.catName(SportLogic.OTHER) }.orEmpty(), s.prog.title, s.ch.title,

@@ -62,14 +62,14 @@ internal fun SportQuickSettings(onClose: () -> Unit, onAll: () -> Unit) {
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(120)) { runCatching { first.requestFocus() }.getOrDefault(false) } }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            Row(Modifier.fillMaxHeight().width(352.5.dp).background(Tok.GlassStrong)) {
-                Box(Modifier.fillMaxHeight().width(1.dp).background(DS.Hairline))
+            Row(Modifier.fillMaxHeight().width(hd(352.5)).background(Tok.GlassStrong)) {
+                Box(Modifier.fillMaxHeight().width(hd(1)).background(DS.Hairline))
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 21.dp, vertical = 22.5.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = hd(21), vertical = hd(22.5)),
+                    verticalArrangement = Arrangement.spacedBy(hd(6))
                 ) {
-                    Text("Schnelleinstellungen", color = Tok.TextHi, fontSize = 22.5.sp, fontWeight = FontWeight.Bold)
-                    Text("Für den ganzen Sports Hub · Zurück schließt", color = Tok.TextLow, fontSize = 13.5.sp, modifier = Modifier.padding(bottom = 7.5.dp))
+                    Text("Schnelleinstellungen", color = Tok.TextHi, fontSize = hs(22.5), fontWeight = FontWeight.Bold)
+                    Text("Für den ganzen Sports Hub · Zurück schließt", color = Tok.TextLow, fontSize = hs(13.5), modifier = Modifier.padding(bottom = hd(7.5)))
                     for (row in SportQuickLogic.ROWS) {
                         // The first row takes the focus (the requester sits on the focusable row itself)
                         val m = if (row == SportQuickLogic.ROWS.first()) Modifier.focusRequester(first) else Modifier
@@ -105,9 +105,9 @@ internal fun SportQuickSettings(onClose: () -> Unit, onAll: () -> Unit) {
                                 QuickSelectRow(title, desc, isNew, Lang.tr(names[cur]), vis.map { Lang.tr(names[it]) }, vis.indexOf(cur).coerceAtLeast(0), true, m) { SportHubPrefs.setStart(ctx, vis[it]) }
                             }
                             SportQuickLogic.Row.ALL_SETTINGS ->
-                                QuickRow(m.padding(top = 4.5.dp), 39.dp, onClick = onAll) { f ->
-                                    Text(title, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                                    AppIcon(AIcon.Right, if (f) DS.FocusInk else Tok.TextMid, size = 15.dp)
+                                QuickRow(m.padding(top = hd(4.5)), hd(39), onClick = onAll) { f ->
+                                    Text(title, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = hs(15), fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                                    AppIcon(AIcon.Right, if (f) DS.FocusInk else Tok.TextMid, size = hd(15))
                                 }
                         }
                     }
@@ -133,24 +133,24 @@ private fun QuickRow(modifier: Modifier, minHeight: Dp, role: Role? = null, onCl
             .onFocusChanged { f = it.isFocused }
             .clickable(role = role, onClick = onClick)
             .heightIn(min = touchHeight(minHeight))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.5.dp)
+            .padding(horizontal = hd(12), vertical = hd(6)),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(hd(10.5))
     ) { content(f) }
 }
 
 /** Title (up to two lines), the "NEW" badge after it when [isNew], and the description line under it. [title] and [desc] are German keys. */
 @Composable
 private fun RowScope.QuickTexts(title: String, desc: String?, isNew: Boolean, f: Boolean) {
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(hd(1.5))) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(hd(6))) {
+            Text(title, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = hs(15), fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (isNew) {
                 val ink = if (f) DS.FocusInk else DS.Gold
-                Text(Lang.tr("Neu").uppercase(), raw = true, color = ink, fontSize = 10.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-                    modifier = Modifier.border(1.1.dp, ink, RoundedCornerShape(DS.RadiusHub)).padding(horizontal = 4.5.dp))
+                Text(Lang.tr("Neu").uppercase(), raw = true, color = ink, fontSize = hs(10.5), lineHeight = hs(15), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                    modifier = Modifier.border(hd(1.1), ink, RoundedCornerShape(DS.RadiusHub)).padding(horizontal = hd(4.5)))
             }
         }
-        if (desc != null) Text(desc, color = if (f) DS.FocusInk else Tok.TextLow, fontSize = 13.5.sp, lineHeight = 16.sp)
+        if (desc != null) Text(desc, color = if (f) DS.FocusInk else Tok.TextLow, fontSize = hs(13.5), lineHeight = hs(16))
     }
 }
 
@@ -158,14 +158,14 @@ private fun RowScope.QuickTexts(title: String, desc: String?, isNew: Boolean, f:
 @Composable
 private fun QuickSwitchRow(title: String, desc: String?, isNew: Boolean, on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
     val shape = RoundedCornerShape(DS.RadiusHub)
-    QuickRow(modifier, 49.5.dp, role = Role.Switch, onClick = { onChange(!on) }) { f ->
+    QuickRow(modifier, hd(49.5), role = Role.Switch, onClick = { onChange(!on) }) { f ->
         QuickTexts(title, desc, isNew, f)
         Box(
-            Modifier.size(width = 34.5.dp, height = 19.5.dp).clip(shape)
+            Modifier.size(width = hd(34.5), height = hd(19.5)).clip(shape)
                 .background(if (on) AccentMark else if (f) DS.FocusInk.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.22f)),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
         ) {
-            Box(Modifier.padding(2.25.dp).size(15.dp).clip(shape).background(if (on) DS.FocusInk else if (f) Color.White else Tok.TextHi))
+            Box(Modifier.padding(hd(2.25)).size(hd(15)).clip(shape).background(if (on) DS.FocusInk else if (f) Color.White else Tok.TextHi))
         }
     }
 }
@@ -178,10 +178,10 @@ private fun QuickSelectRow(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        QuickRow(modifier, 49.5.dp, onClick = { open = true }) { f ->
+        QuickRow(modifier, hd(49.5), onClick = { open = true }) { f ->
             QuickTexts(title, desc, isNew, f)
-            Text(value, raw = true, color = if (f) DS.FocusInk else if (active) Accent2 else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 130.dp))
+            Text(value, raw = true, color = if (f) DS.FocusInk else if (active) Accent2 else Tok.TextMid, fontSize = hs(15), fontWeight = FontWeight.SemiBold, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = hd(130)))
         }
         if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }
     }

@@ -30,3 +30,14 @@ fun spx(v: Number): TextUnit = typeSize(v.toFloat()).sp
  * text stays at least 13 sp (or 85% of the design value if smaller); large titles follow the design exactly.
  */
 fun typeSize(v: Float): Float = maxOf(v * Design.k, minOf(v * 0.85f, 13f))
+
+/**
+ * T-321k: the Sports Hub draft is measured on a 960 dp wide screen (1280 px / 1.33). The real screen is wider (Fire TV 1080p: about 1440 dp),
+ * so literal `dp` and `sp` values taken from the draft came out about one third too small (real screenshot, 17 Dec 2026). [hd] and [hs] turn a
+ * draft dp / sp value into the same proportion on the real screen width (like [dpx], but based on the 960 dp draft, not on the 1658 px design).
+ */
+/** Draft dp (960 dp wide screen) → dp on this screen. */
+fun hd(v: Number): Dp = (v.toFloat() * HubScaleLogic.factor(Design.k)).dp
+
+/** Draft sp (960 dp wide screen) → sp on this screen (no clamping: the draft sizes are already readable). */
+fun hs(v: Number): TextUnit = (v.toFloat() * HubScaleLogic.factor(Design.k)).sp
