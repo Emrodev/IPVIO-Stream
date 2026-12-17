@@ -62,7 +62,7 @@ Only existing parts and tokens: `Step` and `ModeTab` (DESIGN 4.3 Steps, 4.1 tabs
 ## Test results
 
 - JVM (kotlinc 2.0.21, JUnit 4.13.2, scratch `Kind`/`Item` stub instead of `Models.kt`): `DiscoverScreenLogicTest` 15/15; all Discover tests 78/78 (`DiscoverLogicTest`, `DiscoverPrefsLogicTest`, `DiscoverPoolLogicTest`, `DiscoverSettingsLogicTest`, `DiscoverMenuLogicTest`, `DiscoverScreenLogicTest`).
-- Compose files (`DiscoverScreen.kt`, `MainActivity.kt`, `AddPlaylistScreen.kt`) and `DiscoverPool.kt` not compiled here: CI.
+- Compose files (`DiscoverScreen.kt`, `MainActivity.kt`, `AddPlaylistScreen.kt`) and `DiscoverPool.kt` not compiled here; CI `build.yml` run 50007282249 on bf93bf5b (all unit tests, debug build): green.
 - Checks: see WORK_STATE (behaviour-check, english-check, protected-check, ui-check, focus-check, pre-release translation check, CI run).
 
 ## Open points
