@@ -2,7 +2,8 @@ package com.ipvio.stream
 
 // T-275d: IPVIO Discover, Settings > Discover and the explanations of a suggestion (DiscoverSettingsLogic.kt).
 // T-275e: the no-key and off states of the Discover screen (DiscoverMenuLogic.kt), the five rows after the explanations.
-// T-275f: the picker and the results of the Discover screen (DiscoverScreenLogic.kt), the last 26 rows of each block.
+// T-275f: the picker and the results of the Discover screen (DiscoverScreenLogic.kt), 26 rows after the T-275e rows.
+// T-275g: the first-run intro and setup step of Discover (DiscoverIntroLogic.kt), the last 7 rows of each block.
 // "Discover" and "MoodPicker" are names and stay the same in every language. "Automatisch aktualisieren" reuses the older row.
 // Format: key¦English¦Turkish¦Bosnian¦Croatian¦Serbian¦Spanish¦French¦Italian. Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew and Ukrainian: own columns below.
 val DictT275 = """
@@ -67,6 +68,13 @@ Filme und Serien zeigen¦Show movies and series¦Film ve dizileri göster¦Prika
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Only a few of your movies and series have TMDB data so far. The suggestions come only from these titles.¦Film ve dizilerinizin şimdilik yalnızca azında TMDB verisi var. Öneriler yalnızca bu başlıklardan gelir.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Predlozi dolaze samo iz tih naslova.¦Por ahora, pocas de tus películas y series tienen datos de TMDB. Las sugerencias solo vienen de esos títulos.¦Pour l’instant, peu de vos films et séries ont des données TMDB. Les suggestions viennent uniquement de ces titres.¦Finora pochi dei tuoi film e serie hanno dati TMDB. I suggerimenti arrivano solo da questi titoli.
 Titel mit TMDB-Daten¦Titles with TMDB data¦TMDB verisi olan başlıklar¦Naslovi s TMDB podacima¦Naslovi s TMDB podacima¦Naslovi sa TMDB podacima¦Títulos con datos de TMDB¦Titres avec données TMDB¦Titoli con dati TMDB
 Keine ähnlichen Titel in deiner Playlist¦No similar titles in your playlist¦Playlistinizde benzer başlık yok¦Nema sličnih naslova u vašoj playlisti¦Nema sličnih naslova na vašoj playlisti¦Nema sličnih naslova u vašoj plejlisti¦No hay títulos parecidos en tu lista¦Aucun titre similaire dans votre playlist¦Nessun titolo simile nella tua playlist
+Nicht sicher, was du schauen willst?¦Not sure what to watch?¦Ne izleyeceğinizden emin değil misiniz?¦Niste sigurni šta gledati?¦Niste sigurni što gledati?¦Niste sigurni šta da gledate?¦¿No sabes qué ver?¦Vous ne savez pas quoi regarder ?¦Non sai cosa guardare?
+Discover schlägt fünf Titel aus deiner Playlist vor, passend zu deiner Stimmung und deiner Zeit.¦Discover suggests five titles from your playlist that fit your mood and your time.¦Discover, playlistinizden ruh halinize ve zamanınıza uygun beş başlık önerir.¦Discover predlaže pet naslova iz vaše playliste, prema vašem raspoloženju i vremenu.¦Discover predlaže pet naslova s vaše playliste, prema vašem raspoloženju i vremenu.¦Discover predlaže pet naslova iz vaše plejliste, prema vašem raspoloženju i vremenu.¦Discover sugiere cinco títulos de tu lista según tu estado de ánimo y tu tiempo.¦Discover suggère cinq titres de votre playlist selon votre humeur et votre temps.¦Discover suggerisce cinque titoli dalla tua playlist in base al tuo umore e al tuo tempo.
+Es lernt aus deinen Reaktionen und deinem Verlauf, nur in diesem Profil.¦It learns from your reactions and your history, only in this profile.¦Tepkilerinizden ve geçmişinizden öğrenir, yalnızca bu profilde.¦Uči iz vaših reakcija i vaše historije, samo u ovom profilu.¦Uči iz vaših reakcija i vaše povijesti, samo u ovom profilu.¦Uči iz vaših reakcija i vaše istorije, samo u ovom profilu.¦Aprende de tus reacciones y tu historial, solo en este perfil.¦Il apprend de vos réactions et de votre historique, uniquement dans ce profil.¦Impara dalle tue reazioni e dalla tua cronologia, solo in questo profilo.
+Discover ist freiwillig. Du kannst das jederzeit unter Einstellungen > Discover ändern.¦Discover is optional. You can change this any time in Settings > Discover.¦Discover isteğe bağlıdır. Bunu istediğiniz zaman Ayarlar > Discover bölümünden değiştirebilirsiniz.¦Discover je neobavezan. Ovo možete promijeniti bilo kada u Postavke > Discover.¦Discover nije obavezan. To možete promijeniti bilo kada u Postavke > Discover.¦Discover nije obavezan. Ovo možete promeniti bilo kada u Podešavanja > Discover.¦Discover es opcional. Puedes cambiarlo cuando quieras en Ajustes > Discover.¦Discover est facultatif. Vous pouvez changer cela à tout moment dans Réglages > Discover.¦Discover è facoltativo. Puoi cambiarlo in qualsiasi momento in Impostazioni > Discover.
+Discover einschalten¦Turn on Discover¦Discover'ı aç¦Uključi Discover¦Uključi Discover¦Uključi Discover¦Activar Discover¦Activer Discover¦Attiva Discover
+Anpassen¦Customize¦Özelleştir¦Prilagodi¦Prilagodi¦Prilagodi¦Personalizar¦Personnaliser¦Personalizza
+Vorerst überspringen¦Skip for now¦Şimdilik atla¦Preskoči za sada¦Preskoči za sada¦Preskoči za sada¦Omitir por ahora¦Passer pour l’instant¦Salta per ora
 """
 
 val DictT275Nl = """
@@ -131,6 +139,13 @@ Filme und Serien zeigen¦Films en series tonen
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Nog maar weinig van je films en series hebben TMDB-gegevens. De suggesties komen alleen uit deze titels.
 Titel mit TMDB-Daten¦Titels met TMDB-gegevens
 Keine ähnlichen Titel in deiner Playlist¦Geen vergelijkbare titels in je playlist
+Nicht sicher, was du schauen willst?¦Weet je niet wat je wilt kijken?
+Discover schlägt fünf Titel aus deiner Playlist vor, passend zu deiner Stimmung und deiner Zeit.¦Discover stelt vijf titels uit je playlist voor die passen bij je stemming en je tijd.
+Es lernt aus deinen Reaktionen und deinem Verlauf, nur in diesem Profil.¦Het leert van je reacties en je geschiedenis, alleen in dit profiel.
+Discover ist freiwillig. Du kannst das jederzeit unter Einstellungen > Discover ändern.¦Discover is optioneel. Je kunt dit altijd wijzigen via Instellingen > Discover.
+Discover einschalten¦Discover inschakelen
+Anpassen¦Aanpassen
+Vorerst überspringen¦Nu overslaan
 """
 
 val DictT275Ar = """
@@ -195,6 +210,13 @@ Filme und Serien zeigen¦عرض الأفلام والمسلسلات
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦قليل فقط من أفلامك ومسلسلاتك لديه بيانات من TMDB حتى الآن. تأتي الاقتراحات من هذه العناوين فقط.
 Titel mit TMDB-Daten¦عناوين ببيانات TMDB
 Keine ähnlichen Titel in deiner Playlist¦لا توجد عناوين مشابهة في قائمتك
+Nicht sicher, was du schauen willst?¦لست متأكدًا مما تشاهده؟
+Discover schlägt fünf Titel aus deiner Playlist vor, passend zu deiner Stimmung und deiner Zeit.¦يقترح Discover خمسة عناوين من قائمة التشغيل لديك تناسب مزاجك ووقتك.
+Es lernt aus deinen Reaktionen und deinem Verlauf, nur in diesem Profil.¦يتعلّم من تفاعلاتك وسجلّك، في هذا الملف الشخصي فقط.
+Discover ist freiwillig. Du kannst das jederzeit unter Einstellungen > Discover ändern.¦Discover اختياري. يمكنك تغيير ذلك في أي وقت من الإعدادات > Discover.
+Discover einschalten¦تشغيل Discover
+Anpassen¦تخصيص
+Vorerst überspringen¦تخطَّ الآن
 """
 
 val DictT275Pl = """
@@ -259,6 +281,13 @@ Filme und Serien zeigen¦Pokaż filmy i seriale
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Na razie tylko niewiele twoich filmów i seriali ma dane z TMDB. Propozycje pochodzą tylko z tych tytułów.
 Titel mit TMDB-Daten¦Tytuły z danymi TMDB
 Keine ähnlichen Titel in deiner Playlist¦Brak podobnych tytułów na twojej playliście
+Nicht sicher, was du schauen willst?¦Nie wiesz, co obejrzeć?
+Discover schlägt fünf Titel aus deiner Playlist vor, passend zu deiner Stimmung und deiner Zeit.¦Discover proponuje pięć tytułów z Twojej playlisty, dopasowanych do nastroju i czasu.
+Es lernt aus deinen Reaktionen und deinem Verlauf, nur in diesem Profil.¦Uczy się na podstawie Twoich reakcji i historii, tylko w tym profilu.
+Discover ist freiwillig. Du kannst das jederzeit unter Einstellungen > Discover ändern.¦Discover jest opcjonalny. Możesz to zmienić w dowolnej chwili w Ustawienia > Discover.
+Discover einschalten¦Włącz Discover
+Anpassen¦Dostosuj
+Vorerst überspringen¦Pomiń na razie
 """
 
 val DictT275Zh = """
@@ -323,6 +352,13 @@ Filme und Serien zeigen¦显示电影和剧集
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦目前只有少数电影和剧集有 TMDB 数据。推荐只来自这些标题。
 Titel mit TMDB-Daten¦有 TMDB 数据的标题
 Keine ähnlichen Titel in deiner Playlist¦你的播放列表中没有类似的标题
+Nicht sicher, was du schauen willst?¦不知道看什么？
+Discover schlägt fünf Titel aus deiner Playlist vor, passend zu deiner Stimmung und deiner Zeit.¦Discover 从你的播放列表中推荐五个符合你心情和时间的影片。
+Es lernt aus deinen Reaktionen und deinem Verlauf, nur in diesem Profil.¦它会根据你的反应和观看记录学习，仅限当前用户档案。
+Discover ist freiwillig. Du kannst das jederzeit unter Einstellungen > Discover ändern.¦Discover 是可选的。你可以随时在 设置 > Discover 中更改。
+Discover einschalten¦开启 Discover
+Anpassen¦自定义
+Vorerst überspringen¦暂时跳过
 """
 
 val DictT275Pt = """
@@ -387,6 +423,13 @@ Filme und Serien zeigen¦Mostrar filmes e séries
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Por enquanto, poucos dos teus filmes e séries têm dados do TMDB. As sugestões vêm apenas destes títulos.
 Titel mit TMDB-Daten¦Títulos com dados do TMDB
 Keine ähnlichen Titel in deiner Playlist¦Não há títulos semelhantes na tua playlist
+Nicht sicher, was du schauen willst?¦Não sabe o que assistir?
+Discover schlägt fünf Titel aus deiner Playlist vor, passend zu deiner Stimmung und deiner Zeit.¦O Discover sugere cinco títulos da sua playlist de acordo com seu humor e seu tempo.
+Es lernt aus deinen Reaktionen und deinem Verlauf, nur in diesem Profil.¦Ele aprende com suas reações e seu histórico, apenas neste perfil.
+Discover ist freiwillig. Du kannst das jederzeit unter Einstellungen > Discover ändern.¦O Discover é opcional. Você pode mudar isso a qualquer momento em Configurações > Discover.
+Discover einschalten¦Ativar o Discover
+Anpassen¦Personalizar
+Vorerst überspringen¦Pular por enquanto
 """
 
 val DictT275He = """
@@ -451,6 +494,13 @@ Filme und Serien zeigen¦הצג סרטים וסדרות
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦לעת עתה רק למעט מהסרטים והסדרות שלך יש נתוני TMDB. ההצעות מגיעות רק מהכותרים האלה.
 Titel mit TMDB-Daten¦כותרים עם נתוני TMDB
 Keine ähnlichen Titel in deiner Playlist¦אין כותרים דומים ברשימת ההשמעה שלך
+Nicht sicher, was du schauen willst?¦לא בטוח מה לראות?
+Discover schlägt fünf Titel aus deiner Playlist vor, passend zu deiner Stimmung und deiner Zeit.¦Discover מציע חמישה כותרים מרשימת ההשמעה שלך, לפי מצב הרוח והזמן שלך.
+Es lernt aus deinen Reaktionen und deinem Verlauf, nur in diesem Profil.¦הוא לומד מהתגובות ומההיסטוריה שלך, רק בפרופיל הזה.
+Discover ist freiwillig. Du kannst das jederzeit unter Einstellungen > Discover ändern.¦Discover הוא אופציונלי. אפשר לשנות זאת בכל עת בהגדרות > Discover.
+Discover einschalten¦הפעלת Discover
+Anpassen¦התאמה אישית
+Vorerst überspringen¦דילוג בינתיים
 """
 
 val DictT275Uk = """
@@ -515,4 +565,11 @@ Filme und Serien zeigen¦Показати фільми й серіали
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Поки що лише небагато ваших фільмів і серіалів мають дані TMDB. Пропозиції надходять лише з цих назв.
 Titel mit TMDB-Daten¦Назви з даними TMDB
 Keine ähnlichen Titel in deiner Playlist¦У вашому плейлисті немає схожих назв
+Nicht sicher, was du schauen willst?¦Не знаєте, що подивитися?
+Discover schlägt fünf Titel aus deiner Playlist vor, passend zu deiner Stimmung und deiner Zeit.¦Discover пропонує п’ять назв із вашого плейлиста відповідно до настрою та часу.
+Es lernt aus deinen Reaktionen und deinem Verlauf, nur in diesem Profil.¦Він вчиться на ваших реакціях та історії, лише в цьому профілі.
+Discover ist freiwillig. Du kannst das jederzeit unter Einstellungen > Discover ändern.¦Discover необов’язковий. Це можна змінити будь-коли в Налаштування > Discover.
+Discover einschalten¦Увімкнути Discover
+Anpassen¦Налаштувати
+Vorerst überspringen¦Поки пропустити
 """
