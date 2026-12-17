@@ -1,3 +1,13 @@
+## UPDATE 2026-12-17 (42) - T-320b backdrop split and candidate bits (branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested, script not run**, commit `0d24536`, CI `build.yml` run **50036626665 green**. Test builds and the device script only; the app for users is unchanged (mask 0). Task file `docs/tasks/T-320-home-gpu-cost.md` (section T-320b: code reading with line references, bit table, decisions, risks).
+- 8 new bits in `bb_mask` from 4194304: off `NO_LIVE_PREVIEW`, `NO_TRAILER`, `NO_BB_PIC`, `NO_BB_FADE` (also a candidate), `NO_READ_SHADE`; candidates `LIVE_LATE` (3 s rest), `LIVE_KEYS` (a key stops the preview), `LIVE_SURFACE` (SurfaceView instead of TextureView, no shade over the video). `BACKDROP_CANDIDATES` = 973078528 (LIVE_LATE + LIVE_KEYS + LIVE_SURFACE + NO_BB_FADE). Old bits unchanged.
+- Code finding: the live preview (`LivePreview.kt`) uses an own ExoPlayer and a `TextureView` (a window redraw for every video frame, so a cost that does not depend on keys). Starts only after 1.5 s of rest, so a key every 400 ms may not reach it. Not proven; the masks decide. The trailer is a WebView under the Compose view and is not on the Live-first-row path.
+- Script: `t320-gpu-sweep.ps1 -Preset Backdrop` (12 masks: 0, 16384, the 8 bits, 16 own layer, 973078528); default list and `-Masks` unchanged. **Not parsed by PowerShell** (none here; bracket counts balanced, PowerShell 5.1 syntax): the orchestrator parses it.
+- Checks that ran: `BillboardPerfLogicTest` + `HeroSlideLogicTest` 24/24 (kotlinc 2.0.21 + JUnit 4.13.2, not Gradle); behaviour-check 1007 markers 0 missing (the marker of the reading shade line in B-index was updated); english-check, protected-check clean; ui-check 0 over baseline; CI green. Register B-336, TESTING T163, CHANGELOG line.
+- Command for the maintainer: `tools\device-test\t320-gpu-sweep.cmd -Run 50036626665 -Preset Backdrop` (about 35 minutes; add `-SkipAdd` only when the test app of that run already holds the playlist; `-StickIp <ip>` if needed). Send `docs/quality/fire-tv-gpu-sweep-<date>/SUMMARY-gpu.txt`. Then T-320c (default change from the numbers).
+- Next free: T-321, B-337, TESTING T164.
+
 ## UPDATE 2026-12-17 (41) - T-320a test-build switches and GPU sweep script (branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested, script not run**, commit `6703a51`, CI `build.yml` run **50005316174 green** (debug and bench artifacts). Test builds and the device script only; the app for users is unchanged (mask 0). Task file `docs/tasks/T-320-home-gpu-cost.md` (list of 10 drawing steps with code references, bit table, decisions, risks).
