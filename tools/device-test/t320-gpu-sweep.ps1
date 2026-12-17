@@ -14,16 +14,18 @@
 
  The playlist address is only read from %USERPROFILE%\.ipvio-autotest-url by weak1-autotest.ps1 (copied to the test app) and, for the
  scrubbing, its host name here (never printed). Needs: adb, gh logged in, the stick connected (adb connect <ip>:5555, or -StickIp),
- TV on and showing the stick, screensaver off. About 45 minutes for the 16 default masks (T-320b: -Preset Backdrop, 12 masks, about 35 minutes). Start it with tools\device-test\t320-gpu-sweep.cmd.
+ TV on and showing the stick, screensaver off. About 45 minutes for the 16 default masks (T-320b: -Preset Backdrop, 12 masks, about 35 minutes; T-320c: -Preset Bake, 10 runs, about 30 minutes). Start it with tools\device-test\t320-gpu-sweep.cmd.
  PowerShell 5.1 syntax, no modules. Not run by its author (no Windows in the cloud session): the first run may need small fixes.
 #>
 param(
   # the CI run (build.yml) whose debug and bench APKs are used
   [Parameter(Mandatory = $true)][string]$Run,
   # masks to measure, separated by commas (a text, so the command line cannot split it); empty = the default list
+  # (T-320c: "<mask>:<mask2>" also sets the second mask bb_mask2, e.g. "64:15")
   [string]$Masks = "",
   # T-320b: a named mask list instead of the T-320a default: "Backdrop" = 0, 16384, each backdrop bit alone, own layer (16), all backdrop
-  # candidates (12 masks, about 35 minutes). "-Masks" wins when both are given. Empty = the T-320a list (16 masks).
+  # candidates (12 masks, about 35 minutes). T-320c: "Bake" = 0, 16384, 2 (old live drawing), 64 (no hardware copy), each bake candidate of the
+  # second mask bb_mask2 alone, all four, and 64 with all four (10 runs, about 30 minutes). "-Masks" wins when both are given. Empty = the T-320a list (16 masks).
   [string]$Preset = "",
   [int]$KeySeconds = 30,
   [int]$WaitSeconds = 30,
@@ -69,6 +71,8 @@ $bitNames = @{
   1048576 = "Hero layer off"
   2097152 = "scroll cut"
   16      = "own layer for the picture"
+  2       = "old live drawing (no bake)"
+  64      = "no hardware copy"
   4194304   = "live preview off"
   8388608   = "trailer preview off"
   16777216  = "backdrop picture off"
@@ -88,19 +92,39 @@ $backdropCandidates = 973078528
 $bitNames[$backdropCandidates] = "all backdrop candidates"
 # the list of the preset "Backdrop": the same as BillboardPerfLogic.backdropSweepMasks()
 $backdropList = @(0, 16384) + $backdropBits + @(16, $backdropCandidates)
+# T-320c: the second mask (bb_mask2, BillboardBakeMask): BAKE_HALF 1, SETTLE_LONG 2, SHADE_LIVE 4, BAKE_IDLE 8. Old bits stay in the first mask.
+$bit2Names = @{ 1 = "bake half size"; 2 = "settle 700 ms"; 4 = "reading shade drawn live"; 8 = "bake waits for key rest" }
+$bit2Order = @(1, 2, 4, 8)
+# the list of the preset "Bake": pairs "<mask>:<mask2>", the same as BillboardBakeMask.sweepPairs()
+$bakeList = @("0:0", "16384:0", "2:0", "64:0", "0:1", "0:2", "0:4", "0:8", "0:15", "64:15")
+# one entry per run: Mask, Mask2 and a Label for file names and tables ("64" or "64-b15"; an old mask keeps its old label)
+function NewEntry([int]$m, [int]$m2) {
+  $l = if ($m2 -eq 0) { "$m" } else { "$m-b$m2" }
+  return [pscustomobject]@{ Mask = $m; Mask2 = $m2; Label = $l }
+}
 $maskList = New-Object System.Collections.ArrayList
 if ($Masks.Trim()) {
-  foreach ($t in ($Masks -split "[,; ]+")) { if ($t -match "^\d+$") { [void]$maskList.Add([int]$t) } elseif ($t) { Die "mask '$t' is not a number" } }
+  foreach ($t in ($Masks -split "[,; ]+")) {
+    if ($t -match "^(\d+):(\d+)$") { [void]$maskList.Add((NewEntry ([int]$Matches[1]) ([int]$Matches[2]))) }
+    elseif ($t -match "^\d+$") { [void]$maskList.Add((NewEntry ([int]$t) 0)) }
+    elseif ($t) { Die "mask '$t' is not a number" }
+  }
 } elseif ($Preset.Trim()) {
-  if ($Preset.Trim() -ne "Backdrop") { Die "unknown -Preset '$Preset' (known: Backdrop)" }
-  foreach ($k in $backdropList) { [void]$maskList.Add([int]$k) }
-} else { foreach ($k in $bitOrder) { [void]$maskList.Add([int]$k) } }
+  if ($Preset.Trim() -eq "Backdrop") { foreach ($k in $backdropList) { [void]$maskList.Add((NewEntry ([int]$k) 0)) } }
+  elseif ($Preset.Trim() -eq "Bake") { foreach ($k in $bakeList) { $pr = $k.Split(":"); [void]$maskList.Add((NewEntry ([int]$pr[0]) ([int]$pr[1]))) } }
+  else { Die "unknown -Preset '$Preset' (known: Backdrop, Bake)" }
+} else { foreach ($k in $bitOrder) { [void]$maskList.Add((NewEntry ([int]$k) 0)) } }
 if ($maskList.Count -eq 0) { Die "no mask to measure" }
-function MaskName([int]$m) {
-  if ($bitNames.ContainsKey($m)) { return [string]$bitNames[$m] }
+function MaskName([int]$m, [int]$m2 = 0) {
   $names = @()
-  foreach ($k in ($bitOrder + $backdropBits + @(16))) { if ($k -ne 0 -and $k -ne $candidates -and (($m -band [int]$k) -ne 0)) { $names += $bitNames[$k] } }
-  if ($names.Count -eq 0) { return "other bits" }
+  if ($bitNames.ContainsKey($m)) { if ($m -ne 0) { $names += [string]$bitNames[$m] } }
+  else {
+    foreach ($k in ($bitOrder + $backdropBits + @(16))) { if ($k -ne 0 -and $k -ne $candidates -and (($m -band [int]$k) -ne 0)) { $names += $bitNames[$k] } }
+    if ($names.Count -eq 0) { $names += "other bits" }
+  }
+  if ($m2 -eq 15) { $names += "all bake candidates" }
+  else { foreach ($k in $bit2Order) { if (($m2 -band $k) -ne 0) { $names += $bit2Names[$k] } } }
+  if ($names.Count -eq 0) { return [string]$bitNames[0] }
   return ($names -join " + ")
 }
 
@@ -179,7 +203,7 @@ function Over200([string]$g) {
 Add-Content $summary "T-320a GPU sweep, CI run $Run, $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
 Add-Content $summary ("device: " + ((& adb shell getprop ro.product.model 2>$null) -join "").Trim() + ", Android " + ((& adb shell getprop ro.build.version.release 2>$null) -join "").Trim())
 Add-Content $summary "key part top: Down and Up between the Hero and the first row; key part rows: Right and Left inside the rows; $KeySeconds s each, one key every 400 ms, wait $WaitSeconds s after the start"
-Log "masks: $($maskList -join ', '), CI run $Run. Keep the TV on and showing the stick; do not use the remote."
+Log "masks: $(($maskList | ForEach-Object { $_.Label }) -join ', '), CI run $Run. Keep the TV on and showing the stick; do not use the remote."
 
 # ---- 1. playlist with the debug APK of the run
 if (-not $SkipAdd) {
@@ -217,7 +241,7 @@ Log ("  compile: " + (($cr -split "`n" | Select-Object -First 2) -join " ").Trim
 
 # ---- 3. one key part
 $rows = New-Object System.Collections.ArrayList
-function KeyPart([int]$mask, [string]$part) {
+function KeyPart([string]$mask, [string]$part) {
   Wake
   GoHome
   Start-Sleep -Milliseconds 2000
@@ -259,35 +283,43 @@ function KeyPart([int]$mask, [string]$part) {
 
 # ---- 4. the sweep
 $applied = @{}
+$labelNames = @{}
 $mi = 0
-foreach ($mask in $maskList) {
+foreach ($entry in $maskList) {
+  $mask = $entry.Mask; $mask2 = $entry.Mask2; $label = $entry.Label
   $mi++
+  $labelNames[$label] = MaskName $mask $mask2
   if (-not (Reconnect)) { Log "stick not connected, waiting 60 s"; Start-Sleep 60; if (-not (Reconnect)) { Log "stick still not connected: mask $mask skipped"; continue } }
-  Log ("mask {0} of {1}: {2} ({3})" -f $mi, $maskList.Count, $mask, (MaskName $mask))
+  Log ("mask {0} of {1}: {2} ({3})" -f $mi, $maskList.Count, $label, (MaskName $mask $mask2))
   AdbT 30 @("shell", "am", "force-stop", $Pkg) | Out-Null
   Start-Sleep 3
   AdbT 20 @("logcat", "-c") | Out-Null
   Wake
-  $st = AdbT 90 @("shell", "am", "start", "-W", "-n", "$Pkg/$Act", "--ei", "bb_mask", "$mask")
+  # the second mask is sent only when it is not 0: every older run keeps its old command line (the app takes bb_mask alone as bb_mask2 = 0)
+  $maskArgs = @("--ei", "bb_mask", "$mask")
+  if ($mask2 -ne 0) { $maskArgs += @("--ei", "bb_mask2", "$mask2") }
+  $st = AdbT 90 (@("shell", "am", "start", "-W", "-n", "$Pkg/$Act") + $maskArgs)
   $cm = [regex]::Match($st, "TotalTime:\s*(\d+)").Groups[1].Value
-  if (-not $cm) { $cm = "?"; AdbT 30 @("shell", "am", "start", "-n", "$Pkg/$Act", "--ei", "bb_mask", "$mask") | Out-Null }
+  if (-not $cm) { $cm = "?"; AdbT 30 (@("shell", "am", "start", "-n", "$Pkg/$Act") + $maskArgs) | Out-Null }
   Log "  cold start to the first frame: $cm ms; waiting $WaitSeconds s"
   Start-Sleep $WaitSeconds
   # the app logs "BBMASK <n>" when the mask changes (not for 0, which is the start value)
   $lc = AdbT 30 @("logcat", "-d", "-v", "time", "-s", "IPVIO-AUTO:I")
+  # T-320c: the second mask has its own line "BBMASK2 <n>"
   $ok = if ($mask -eq 0) { $true } else { $lc -match ("BBMASK " + $mask + "\b") }
-  $applied[$mask] = $ok
-  if (-not $ok) { Log "  WARNING: the app did not report mask $mask (older APK, or the intent extra did not arrive)" }
-  KeyPart $mask "top"
-  KeyPart $mask "rows"
+  if ($ok -and $mask2 -ne 0) { $ok = [bool]($lc -match ("BBMASK2 " + $mask2 + "\b")) }
+  $applied[$label] = $ok
+  if (-not $ok) { Log "  WARNING: the app did not report mask $label (older APK, or the intent extra did not arrive)" }
+  KeyPart $label "top"
+  KeyPart $label "rows"
 }
 
 # ---- 5. summary
-$fmt = "{0,-8} {1,-26} {2,-5} {3,5} {4,6} {5,5} {6,5} {7,5} {8,6} {9,7} {10,8} {11,7} {12,7}"
+$fmt = "{0,-10} {1,-26} {2,-5} {3,5} {4,6} {5,5} {6,5} {7,5} {8,6} {9,7} {10,8} {11,7} {12,7}"
 Add-Content $summary ""
 Add-Content $summary ($fmt -f "mask", "name", "part", "keys", "frames", "p50", "p95", "p99", ">=200ms", "mainP95", "renderP95", "gpuMed", "gpuP95")
 foreach ($r in $rows) {
-  Add-Content $summary ($fmt -f $r.Mask, (MaskName $r.Mask), $r.Part, $r.Keys, $r.Frames, $r.P50, $r.P95, $r.P99, $r.Over200, $r.MainP95, $r.RenderP95, $r.GpuMed, $r.GpuP95)
+  Add-Content $summary ($fmt -f $r.Mask, [string]$labelNames[[string]$r.Mask], $r.Part, $r.Keys, $r.Frames, $r.P50, $r.P95, $r.P99, $r.Over200, $r.MainP95, $r.RenderP95, $r.GpuMed, $r.GpuP95)
 }
 Add-Content $summary ""
 Add-Content $summary "times in ms; p50/p95/p99 from gfxinfo of the whole part, main/render/GPU from framestats (the last 120 frames read every 8 s); GPU is empty before Android 8"

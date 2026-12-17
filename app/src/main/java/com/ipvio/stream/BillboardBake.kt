@@ -42,6 +42,9 @@ class BillboardShades(bg: Color, cinema: Boolean, readShade: Boolean, private va
     private val fade: Brush = verticalBrush(bg, cinema)
 
     /** [k] scales the two gradients (1 - calm fade; 0 = none), [dimK] the darkening of the search. */
+    /** T-320c (bit SHADE_LIVE): only the reading shade, scaled by [k], drawn over a picture that was baked without it. */
+    fun drawRead(scope: DrawScope, k: Float) { if (k > 0f) read?.let { scope.drawRect(it, alpha = k) } }
+
     fun draw(scope: DrawScope, k: Float, dimK: Float = 1f) {
         if (k > 0f) {
             read?.let { scope.drawRect(it, alpha = k) }
@@ -93,21 +96,21 @@ object BillboardBake {
     fun bytes(): Long = (cache.snapshot().values + heroCache.snapshot().values).sumOf { it.asAndroidBitmap().allocationByteCount.toLong() }
 
     /** The baked picture for [url], from the cache or made now (decoding by Coil, drawing on the default dispatcher); null if the picture cannot be loaded. */
-    suspend fun bake(ctx: Context, url: String, key: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color): ImageBitmap? {
+    suspend fun bake(ctx: Context, url: String, key: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color, half: Boolean = false): ImageBitmap? {
         cache.get(key)?.let { return it }
         val small = DevicePerf.profile.smallImages   // T-307d
         fit(small)
-        val src = source(ctx, url, small) ?: return null
-        val out = withContext(Dispatchers.Default) { bbTrace("bb.bake") { render(src, windowW, windowH, cinema, readShade, dim, bg, small) } }
+        val src = source(ctx, url, small, half) ?: return null
+        val out = withContext(Dispatchers.Default) { bbTrace("bb.bake") { render(src, windowW, windowH, cinema, readShade, dim, bg, small, half) } }
         cache.put(key, out)
         return out
     }
 
     /** The picture of [url] as a software bitmap (only a source for a bake; Coil's memory cache is not used). */
-    private suspend fun source(ctx: Context, url: String, small: Boolean): Bitmap? {
+    private suspend fun source(ctx: Context, url: String, small: Boolean, half: Boolean = false): Bitmap? {
         val app = ctx.applicationContext
         val req = ImageRequest.Builder(app).data(url)
-            .size(BillboardBakeLogic.maxW(small), BillboardBakeLogic.maxH(small))
+            .size(BillboardBakeLogic.srcMaxW(small, half), BillboardBakeLogic.srcMaxH(small, half))
             .allowHardware(false).allowRgb565(false).bitmapConfig(Bitmap.Config.ARGB_8888)
             .memoryCachePolicy(CachePolicy.DISABLED)   // the bitmap is only a source for the bake; the baked one is cached here
             .build()
@@ -156,8 +159,8 @@ object BillboardBake {
         return img
     }
 
-    private fun render(src: Bitmap, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color, small: Boolean): ImageBitmap {
-        val size = BillboardBakeLogic.bakeSize(windowW, windowH, src.width, small)
+    private fun render(src: Bitmap, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color, small: Boolean, half: Boolean = false): ImageBitmap {
+        val size = BillboardBakeLogic.bakeSize(windowW, windowH, src.width, small, half)
         val crop = BillboardBakeLogic.cropRect(src.width, src.height, size.w, size.h, if (cinema) 0.5f else 1f, if (cinema) 0.5f else 0f)
         val out = ImageBitmap(size.w, size.h, ImageBitmapConfig.Argb8888, hasAlpha = false)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(out), Size(size.w.toFloat(), size.h.toFloat())) {

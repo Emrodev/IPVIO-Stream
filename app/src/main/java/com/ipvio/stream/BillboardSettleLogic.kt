@@ -13,6 +13,9 @@ object BillboardSettleLogic {
     /** The focus must stay this long on a card before the billboard changes (before T-293: 280 ms). */
     const val SETTLE_MS = 300L
 
+    /** T-320c (test builds, bit SETTLE_LONG): the focus must rest this long before the billboard changes. */
+    const val SETTLE_LONG_MS = 700L
+
     /** Result of [waitMs]: the shown title already is the focused one. */
     const val NO_CHANGE = -1L
 
@@ -21,10 +24,10 @@ object BillboardSettleLogic {
      * (the first title, or the rest is switched off for a measurement). A new focus event cancels the wait and asks again,
      * so a return to the shown title within [SETTLE_MS] changes nothing.
      */
-    fun waitMs(shownId: String?, focusedId: String?, settleOn: Boolean = true): Long = when {
+    fun waitMs(shownId: String?, focusedId: String?, settleOn: Boolean = true, longRest: Boolean = false): Long = when {
         focusedId == shownId -> NO_CHANGE
         shownId == null || !settleOn -> 0L
-        else -> SETTLE_MS
+        else -> if (longRest) SETTLE_LONG_MS else SETTLE_MS
     }
 
     /** Length of a cross-fade: 0 with "Motion" off (a change without fading), else [baseMs]. */

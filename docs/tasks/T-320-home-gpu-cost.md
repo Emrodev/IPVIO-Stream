@@ -163,3 +163,47 @@ Reading of the numbers (code reading, **not proven**):
 ### Status
 T-320b: done, sweep run on the stick (17 Dec 2026). T-320c (bake candidates: hardware copy off, half-size bake, longer rest before a
 title change, reading shade drawn live instead of baked; then the default change) not started.
+
+## T-320c step 1 - test-build switches for the billboard bake and a sweep preset (the app for users does not change)
+
+### Goal
+The T-320b sweep left the work for each new billboard title as the suspect (Coil decode of the source picture, the software bake with its gradients, the hardware copy). Step 1 adds candidate switches to measure fixes, plus the two older bits that were never swept. Step 2 (changing a default) waits for the stick numbers.
+
+### Files
+- `BillboardPerfLogic.kt`: new `BillboardBakeMask` (second mask, bits, parsing, names, `sweepPairs`), `BakeIdleLogic`, `EXTRA2` / `PROP2`, `describe(mask, mask2)`, `bakeSweepPairs()`.
+- `BillboardPerf.kt` (`BbSwitch`): state `mask2`, `on2(bit)`, both extras read in `fromIntent`, both properties in `fromProperty`, a `BBMASK2 <n>` log line.
+- `BillboardBakeLogic.kt`: `bakeSize(..., half)`, `srcMaxW/H(small, half)`, `cacheKey(..., half)`, `modulateAlpha(..., shadeLive)`. `BillboardSettleLogic.kt`: `SETTLE_LONG_MS`, `waitMs(..., longRest)`.
+- `BillboardBake.kt`: `bake(..., half)`, `source(..., half)`, `BillboardShades.drawRead`. `BillboardBackdropBaked.kt`: the four bits applied. `HomeScreen.kt`: one argument for the settle wait. `MainActivity.kt`: one argument for the property read.
+- Tests: `BillboardPerfLogicTest`, `BillboardBakeLogicTest`, `BillboardSettleLogicTest`. `tools/device-test/t320-gpu-sweep.ps1` (`-Preset Bake`). Register B-365, TESTING T184, CHANGELOG line.
+
+### Mask design (decision and reason)
+`bb_mask` is an `Int`; bits up to 536870912 are used and only 1073741824 is free, so four bits do not fit. Options: (a) widen to `Long` (state, parser, intent extra, property, every old test and the script's `--ei` would change; an `--ei` extra read as a long needs care); (b) a second extra `bb_mask2` / property `debug.ipvio.bb2`. **Chosen: (b).** No old bit value, type or command line changes, so the T-320a/b presets run unchanged (the script sends `bb_mask2` only when it is not 0). One rule makes older command lines safe: an intent with `bb_mask` and without `bb_mask2` sets mask2 to 0 (the app may still hold a mask2 from an earlier start of the same process). The property for mask2 is read only when the start intent has neither extra. Release builds never read either extra (`allowed`). The script's check line for mask 2 is `BBMASK2 <n>`, a line of its own, so the old check of `BBMASK <n>` keeps working; `describe` and the Diagnostics line name both masks (`Billboard mask: 64 + 5 (...)`).
+
+### Bits of the second mask (`bb_mask2`)
+| Bit | Value | Effect |
+|---|---|---|
+| BAKE_HALF | 1 | the picture is baked at half the window width and height; the source is decoded at most half of `maxW/maxH` (640 x 360, small devices 480 x 270); drawn scaled to the full size as before; `|half` is part of the cache key |
+| SETTLE_LONG | 2 | the billboard follows the focus after 700 ms of rest instead of 300 ms (`BillboardSettleLogic.SETTLE_LONG_MS`) |
+| SHADE_LIVE | 4 | baked without the reading shade (the cache key already holds the shade flag); the reading shade (`BillboardLogic.READ_SHADE`, same colour) is drawn as one gradient in the draw step over the baked picture(s) |
+| BAKE_IDLE | 8 | a decode and bake start only after 300 ms without a key (`Billboard.keyTick` unchanged for one `BakeIdleLogic.REST_MS`); a new title cancels the wait; the old picture stays meanwhile |
+`BillboardBakeMask.ALL_CANDIDATES` = 15. Sweep list (`BillboardBakeMask.sweepPairs()`, script `-Preset Bake`, 10 runs, mask:mask2): 0:0, 16384:0 (whole backdrop off), 2:0 (NO_BAKE, the old live drawing), 64:0 (NO_HW_BITMAP, no hardware copy), 0:1, 0:2, 0:4, 0:8, 0:15, 64:15 (no hardware copy with all four). The default list, `-Preset Backdrop` and plain `-Masks 64,16384` stay as they were; `-Masks "64:15"` is new.
+
+### Decisions
+1. **SHADE_LIVE draws the shade once, after the pictures and inside the billboard's own layer**, so it fades with the whole billboard. Over a cross-fade between two pictures one gradient is exact (the shade blends towards the background colour, which is linear in the picture; the fade of two pictures is a mix). Over the fade of the whole billboard (`graphicsLayer` alpha) two draws (picture and shade) are not the same as one when drawn with paint alpha: the compositing strategy is `Auto` (a group buffer while the alpha is below 1) instead of `ModulateAlpha` (`BillboardBakeLogic.modulateAlpha(..., shadeLive)`). The trailer hole and the calm fade use the live shades that exist already, so they are unchanged (the baked path is not used then). A baked picture fading out to a title without a picture also draws the read shade, weighted with the fade, as an approximation of the shade it used to carry. With the own layer (bit OWN_LAYER) SHADE_LIVE is ignored (the layer holds the baked picture alone). With the search darkening (`dim` above 0, not on Home) the order is picture, fade, darkening, then the reading shade, so the left side is a little lighter than baked; Home has `dim` 0.
+2. **BAKE_HALF halves the result of the normal rule** (computed with the doubled source width, because the source is decoded at half), so the same window gives exactly half of today's size, never below 2.
+3. **BAKE_IDLE is kept, it does not duplicate SETTLE_LONG.** SETTLE_LONG delays the title change (picture and info text) after the focus; BAKE_IDLE lets the info text follow after 300 ms as today but holds back the decode and bake while keys keep coming. With a key every 400 ms the settle fires (300 ms), the bake then waits for 300 ms of quiet and is cancelled by the next title: the picture never changes while the test presses keys. That tests the "work per title" suspect more strongly than SETTLE_LONG (700 ms still lets one bake start per key at 800 ms spacing or slower). A real user would see the old picture with a new title text until the keys rest; only a measurement mode.
+4. **No default change.** Step 2 chooses from the stick numbers.
+
+### Risks
+- Compile errors in the app code are possible until CI has run (no Gradle here).
+- The PowerShell script was not run, and not parsed (no PowerShell in the cloud session): brackets balanced; PowerShell 5.1 syntax kept (no `?.`, no ternary, no `-Parallel`).
+- The look of SHADE_LIVE is not compared on a device (the register steps ask for it). The group buffer during the 520 ms fade-in of the billboard costs GPU time that the normal path does not have (candidate cost, visible in the numbers).
+- No change to `.github/workflows`, signing, versions, dependencies, stored keys, files or formats; `PlayerScreen.kt` untouched.
+
+### Test results
+- JVM (kotlinc 2.0.21 + JUnit 4.13.2, not Gradle): `BillboardPerfLogicTest`, `BillboardBakeLogicTest`, `BillboardSettleLogicTest`, `HeroSlideLogicTest` 66/66.
+- See `WORK_STATE.md` (45) for the other checks and the CI run.
+
+### Status
+Step 1 done in code, **not device tested, script not run**. Step 2 (default change) not started: it waits for the numbers of `-Preset Bake`.
+

@@ -52,6 +52,11 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     val ctx = LocalContext.current
     var win by remember { mutableStateOf(IntSize.Zero) }
     val deck = remember { BakedDeck() }
+    // T-320c (test builds, mask2): bake at half size, draw the reading shade live (not with the own layer: its picture is the baked one alone), wait for key rest
+    val half = BbSwitch.on2(BillboardBakeMask.BAKE_HALF)
+    val shadeLive = BbSwitch.on2(BillboardBakeMask.SHADE_LIVE) && !BbSwitch.off(BillboardPerfLogic.OWN_LAYER)
+    val bakeIdle = BbSwitch.on2(BillboardBakeMask.BAKE_IDLE)
+    val bakeShade = readShade && !shadeLive   // what goes into the bitmap
     val shades = remember(bgArgb, cinema, readShade, dim) { BillboardShades(bg, cinema, readShade, dim) }
     val fadeMs = if (BbSwitch.off(BillboardPerfLogic.OWN_LAYER) || BbSwitch.off(BillboardPerfLogic.NO_BB_FADE)) 0 else BillboardSettleLogic.fadeMs(Look.motion, 600)
     // T-295: the cross-fade between two pictures and the fade of the whole billboard without an intermediate buffer
@@ -65,13 +70,16 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     val ms = picItem?.let { rememberMetaState(it) }
     val url = picItem?.let { backdropUrl(it, ms?.meta, cinema) }
     val ready = ms == null || ms.done
-    LaunchedEffect(item?.id, url, ready, win, cinema, readShade, dim, bgArgb) {
+    LaunchedEffect(item?.id, url, ready, win, cinema, bakeShade, dim, bgArgb, half, bakeIdle) {
         if (win.width <= 0 || win.height <= 0) return@LaunchedEffect
         if (picItem == null) { deck.show(null, fadeMs); return@LaunchedEffect }
         if (!ready) { deck.finish(); return@LaunchedEffect }
         if (url == null) { deck.show(null, fadeMs); return@LaunchedEffect }
-        val key = BillboardBakeLogic.cacheKey(url, win.width, win.height, cinema, readShade, dim, bgArgb)
-        val img = BillboardBake.peek(key) ?: BillboardBake.bake(ctx, url, key, win.width, win.height, cinema, readShade, dim, bg)
+        val key = BillboardBakeLogic.cacheKey(url, win.width, win.height, cinema, bakeShade, dim, bgArgb, half)
+        val img = BillboardBake.peek(key) ?: run {
+            if (bakeIdle) awaitKeyRest()   // T-320c: the old picture stays while keys are pressed
+            BillboardBake.bake(ctx, url, key, win.width, win.height, cinema, bakeShade, dim, bg, half)
+        }
         deck.show(img, fadeMs)
     }
 
@@ -80,7 +88,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     val fadeMod = if (fade == null) Modifier else Modifier.graphicsLayer {
         alpha = fade()
         compositingStrategy =
-            if (BillboardBakeLogic.modulateAlpha(cheap, holeNow.value, deck.cur != null, deck.prev != null)) CompositingStrategy.ModulateAlpha else CompositingStrategy.Auto
+            if (BillboardBakeLogic.modulateAlpha(cheap, holeNow.value, deck.cur != null, deck.prev != null, shadeLive)) CompositingStrategy.ModulateAlpha else CompositingStrategy.Auto
     }
     // T-296: tells the root background when this picture paints the whole root opaque (the root then skips its fill, bit DRAW_HIDDEN draws it again)
     val bounds = remember { arrayOfNulls<Rect>(1) }
@@ -112,7 +120,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
                     own, deck.cur != null && BillboardSurface.shown === deck.cur, deck.prev != null, fadeNow.value?.invoke() ?: 1f,
                     BillboardBakeLogic.coversWindow(b.left, b.top, b.right, b.bottom, rootView.width, rootView.height)
                 )
-                drawBackdrop(deck, holeNow.value, cheap, layer, shades, calmFade)
+                drawBackdrop(deck, holeNow.value, cheap, layer, shades, calmFade, shadeLive)
             }
         }
     ) {
@@ -138,8 +146,19 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     }
 }
 
+/** T-320c (bit BAKE_IDLE): waits until no key arrived for [BakeIdleLogic.REST_MS]; a new title cancels the wait (the effect restarts). */
+private suspend fun awaitKeyRest() {
+    var tick = Billboard.keyTick
+    while (true) {
+        kotlinx.coroutines.delay(BakeIdleLogic.REST_MS)
+        val now = Billboard.keyTick
+        if (BakeIdleLogic.rested(tick, now)) return
+        tick = now
+    }
+}
+
 /** The draw step of [BakedBackdrop]: the baked picture alone, or the live pieces (see there). */
-private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap: Boolean, layer: Boolean, shades: BillboardShades, calmFade: () -> Float) {
+private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap: Boolean, layer: Boolean, shades: BillboardShades, calmFade: () -> Float, shadeLive: Boolean) {
     val pic = deck.cur
     val prev = deck.prev
     val fading = prev != null
@@ -149,11 +168,16 @@ private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap:
             if (prev != null) drawBaked(prev, 1f)
             drawBaked(pic, if (prev != null) deck.t.value else 1f)
         }
+        // T-320c (SHADE_LIVE): the pictures carry no reading shade; one gradient over both (also over a cross-fade, the shade is linear)
+        if (shadeLive) shades.drawRead(this, 1f)
         drawContent()
         return
     }
     // a baked picture fading out to a title without one: its alpha in the same pass (the old layer did the same)
-    if (!hole && cheap && prev != null) drawBaked(prev, 1f - deck.t.value)
+    if (!hole && cheap && prev != null) {
+        drawBaked(prev, 1f - deck.t.value)
+        if (shadeLive) shades.drawRead(this, 1f - deck.t.value)   // T-320c: the shade the old picture would have carried (fades out with it)
+    }
     drawContent()
     // live shades: not while a fade between two baked pictures runs (they carry their own shades); while a baked picture
     // fades out to a title without one, the live shades fade in

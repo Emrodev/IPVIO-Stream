@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
         // T-292: measurement mask of the billboard drawing (debug and bench builds only; a release build ignores it)
         BbSwitch.fromIntent(intent)
         RefreshTestHook.fromIntent(intent)   // T-318d: test builds only
-        BbSwitch.fromProperty(this, intent?.hasExtra(BillboardPerfLogic.EXTRA) == true)
+        BbSwitch.fromProperty(this, intent?.hasExtra(BillboardPerfLogic.EXTRA) == true, intent?.hasExtra(BillboardPerfLogic.EXTRA2) == true)
         watchFirstFrames()   // T-296
         BbSwitch.onChange = { applyWindowBackground(); BillboardSurface.sync(this) }   // a changed measurement mask takes effect at once
         // Load settings early so colors and size are right in the very first frame.

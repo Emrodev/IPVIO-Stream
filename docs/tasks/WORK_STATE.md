@@ -1,3 +1,12 @@
+## UPDATE 2026-12-17 (45) - T-320c step 1: bake candidate switches and `-Preset Bake` (branch claude/pensive-feynman-4k6z11)
+
+- Done in code, **not device tested, script not run**. Test builds and the device script only; the app for users is unchanged (mask 0, mask2 0). Task file `docs/tasks/T-320-home-gpu-cost.md` (section T-320c: mask design, bit table, decisions, risks).
+- Mask design: a **second mask** `bb_mask2` / property `debug.ipvio.bb2` (not a `Long`): the old mask is an `Int` with only bit 30 free, so no old value, type or command line changes and the T-320a/b presets run as before (the script sends `bb_mask2` only when not 0; an intent with `bb_mask` and without `bb_mask2` resets mask2 to 0). Log line `BBMASK2 <n>`; `describe` names both.
+- Bits of mask2: `BAKE_HALF` 1, `SETTLE_LONG` 2 (700 ms), `SHADE_LIVE` 4 (reading shade drawn live over the baked picture(s), group buffer instead of paint alpha while fading), `BAKE_IDLE` 8 (kept: not the same as SETTLE_LONG, see decision 3). All four = 15.
+- `t320-gpu-sweep.ps1 -Preset Bake` (10 runs, mask:mask2): 0:0, 16384:0, 2:0, 64:0, 0:1, 0:2, 0:4, 0:8, 0:15, 64:15. `-Masks "64:15"` is accepted too. Default list, `-Preset Backdrop`, `-Masks` as before.
+- Register B-365, TESTING T184, CHANGELOG line. Next free: T-321, B-366, TESTING T185.
+- Next: the maintainer runs `tools\device-test\t320-gpu-sweep.cmd -Run <CI run> -SkipAdd -Preset Bake` (about 30 minutes); then T-320c step 2 (default change) from the numbers.
+
 ## UPDATE 2026-12-17 (44) - T-320b sweep evaluated (branch claude/pensive-feynman-4k6z11)
 
 - The maintainer ran `t320-gpu-sweep.cmd -Run 50041582520 -Preset Backdrop` on the stick (merged build with Discover and Sports Hub;

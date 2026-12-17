@@ -184,4 +184,41 @@ class BillboardBakeLogicTest {
         val normal = BillboardBakeLogic.cacheSize(false) * 1280L * 720 * 4
         assertTrue(small * 3 < normal)
     }
+
+    // ---- T-320c: half-size bake, cache key, group buffer with a live shade
+
+    @Test fun halfBakeIsHalfOfTheNormalBake() {
+        val full = BillboardBakeLogic.bakeSize(1920, 1080, 1280)
+        val half = BillboardBakeLogic.bakeSize(1920, 1080, 640, half = true)   // the source is decoded at half the size
+        assertEquals(BillboardBakeLogic.Size(640, 360), half)
+        assertEquals(full.w / 2, half.w)
+        assertEquals(full.h / 2, half.h)
+        assertEquals(BillboardBakeLogic.Size(640, 360), BillboardBakeLogic.bakeSize(1920, 1080, 0, half = true))   // unknown source width: half of the cap
+        assertEquals(BillboardBakeLogic.Size(480, 270), BillboardBakeLogic.bakeSize(1920, 1080, 480, small = true, half = true))
+        assertEquals(BillboardBakeLogic.Size(2, 2), BillboardBakeLogic.bakeSize(0, 0, 640, half = true))
+        // without half nothing changed
+        assertEquals(BillboardBakeLogic.bakeSize(1920, 1080, 1280), BillboardBakeLogic.bakeSize(1920, 1080, 1280, half = false))
+    }
+
+    @Test fun halfDecodesTheSourceAtHalfTheSize() {
+        assertEquals(1280, BillboardBakeLogic.srcMaxW(false, false))
+        assertEquals(640, BillboardBakeLogic.srcMaxW(false, true))
+        assertEquals(360, BillboardBakeLogic.srcMaxH(false, true))
+        assertEquals(480, BillboardBakeLogic.srcMaxW(true, true))
+        assertEquals(270, BillboardBakeLogic.srcMaxH(true, true))
+    }
+
+    @Test fun halfAndNormalBakeNeverShareACacheKey() {
+        val normal = BillboardBakeLogic.cacheKey("u", 1920, 1080, false, true, 0f, -1)
+        val half = BillboardBakeLogic.cacheKey("u", 1920, 1080, false, true, 0f, -1, half = true)
+        assertNotEquals(normal, half)
+        assertEquals(normal, BillboardBakeLogic.cacheKey("u", 1920, 1080, false, true, 0f, -1, half = false))
+        // a picture baked without the reading shade (SHADE_LIVE) has its own key too
+        assertNotEquals(normal, BillboardBakeLogic.cacheKey("u", 1920, 1080, false, false, 0f, -1))
+    }
+
+    @Test fun aLiveShadeNeedsTheGroupBufferWhileFading() {
+        assertTrue(BillboardBakeLogic.modulateAlpha(cheap = true, hole = false, hasPicture = true, fading = false, shadeLive = false))
+        assertFalse(BillboardBakeLogic.modulateAlpha(cheap = true, hole = false, hasPicture = true, fading = false, shadeLive = true))
+    }
 }

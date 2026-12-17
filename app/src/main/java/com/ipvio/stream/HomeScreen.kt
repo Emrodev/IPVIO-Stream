@@ -967,7 +967,7 @@ fun HomeScreen(
         // T-293: the rule is in BillboardSettleLogic (300 ms; the bit NO_SETTLE of the measurement mask switches it off).
         // bbItemState is the shown title: picture and info of the billboard read only this, trailer / calm / keys read Billboard.focused
         snapshotFlow { Billboard.focused }.collectLatest { f ->
-            val w = BillboardSettleLogic.waitMs(bbItemState.value?.id, f?.id, !BbSwitch.off(BillboardPerfLogic.NO_SETTLE))
+            val w = BillboardSettleLogic.waitMs(bbItemState.value?.id, f?.id, !BbSwitch.off(BillboardPerfLogic.NO_SETTLE), BbSwitch.on2(BillboardBakeMask.SETTLE_LONG))
             if (w == BillboardSettleLogic.NO_CHANGE) return@collectLatest
             if (w > 0L) delay(w)
             bbTrace("bb.switch") { bbItemState.value = f }

@@ -67,4 +67,14 @@ class BillboardSettleLogicTest {
         assertEquals(600, BillboardSettleLogic.fadeMs(1, 600))
         assertEquals(450, BillboardSettleLogic.fadeMs(2, 450))
     }
+
+    @Test fun longRestWaitsSevenHundredMilliseconds() {
+        assertEquals(700L, BillboardSettleLogic.SETTLE_LONG_MS)
+        assertEquals(700L, BillboardSettleLogic.waitMs("a", "b", longRest = true))
+        assertEquals(300L, BillboardSettleLogic.waitMs("a", "b", longRest = false))
+        // the first title and "no rest" still switch at once, an unchanged title still changes nothing
+        assertEquals(0L, BillboardSettleLogic.waitMs(null, "b", longRest = true))
+        assertEquals(0L, BillboardSettleLogic.waitMs("a", "b", settleOn = false, longRest = true))
+        assertEquals(BillboardSettleLogic.NO_CHANGE, BillboardSettleLogic.waitMs("a", "a", longRest = true))
+    }
 }

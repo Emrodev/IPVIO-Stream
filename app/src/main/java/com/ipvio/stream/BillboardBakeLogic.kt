@@ -26,6 +26,10 @@ object BillboardBakeLogic {
 
     fun maxW(small: Boolean): Int = if (small) SMALL_MAX_W else MAX_W
     fun maxH(small: Boolean): Int = if (small) SMALL_MAX_H else MAX_H
+
+    /** T-320c: largest size the source picture is decoded at; with [half] (bit BAKE_HALF) half of [maxW] / [maxH]. */
+    fun srcMaxW(small: Boolean, half: Boolean): Int = if (half) maxOf(2, maxW(small) / 2) else maxW(small)
+    fun srcMaxH(small: Boolean, half: Boolean): Int = if (half) maxOf(2, maxH(small) / 2) else maxH(small)
     fun cacheSize(small: Boolean): Int = if (small) SMALL_CACHE_SIZE else CACHE_SIZE
 
     /** Size of the baked bitmap. */
@@ -36,8 +40,14 @@ object BillboardBakeLogic {
      * wider than the source picture [srcW] (0 = unknown) as long as that stays above [MIN_W]: more pixels than the source has
      * add nothing to the picture. The aspect ratio of the window is kept.
      */
-    fun bakeSize(windowW: Int, windowH: Int, srcW: Int, small: Boolean = false): Size {
+    fun bakeSize(windowW: Int, windowH: Int, srcW: Int, small: Boolean = false, half: Boolean = false): Size {
         if (windowW <= 0 || windowH <= 0) return Size(2, 2)
+        if (half) {
+            // T-320c (test builds, BAKE_HALF): half the width and height of the normal bake. The source is decoded at half the size ([srcMaxW]),
+            // so its width is doubled here to get the size the normal bake would have had.
+            val full = bakeSize(windowW, windowH, if (srcW > 0) srcW * 2 else 0, small)
+            return Size(maxOf(2, Math.round(full.w / 2f)), maxOf(2, Math.round(full.h / 2f)))
+        }
         val cap = minOf(1f, maxW(small).toFloat() / windowW, maxH(small).toFloat() / windowH)
         val floor = minOf(cap, MIN_W.toFloat() / windowW)
         val bySrc = if (srcW > 0) srcW.toFloat() / windowW else cap
@@ -66,8 +76,9 @@ object BillboardBakeLogic {
      * Key of a baked picture: everything that changes a pixel. The reading shade and darkening ([dim]) are part of the bitmap, so a
      * title seen in Search ([dim] 0.5) and on Home do not share an entry; [bgArgb] is the theme background (a theme change bakes again).
      */
-    fun cacheKey(url: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bgArgb: Int): String =
-        "$url|${windowW}x$windowH|${if (cinema) "c" else "k"}|${if (readShade) "s" else "-"}|${Math.round(dim * 1000)}|$bgArgb"
+    fun cacheKey(url: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bgArgb: Int, half: Boolean = false): String =
+        "$url|${windowW}x$windowH|${if (cinema) "c" else "k"}|${if (readShade) "s" else "-"}|${Math.round(dim * 1000)}|$bgArgb" +
+            (if (half) "|half" else "")   // T-320c: the half-size bake never mixes with the normal one; the normal key is unchanged
 
     /**
      * T-295: share of the live shades (reading shade, fade from the bottom, darkening) that are drawn over the content, 0..1.
@@ -86,7 +97,8 @@ object BillboardBakeLogic {
      * T-295: true when the fade of the whole billboard may go into the draw as paint alpha (`ModulateAlpha`) instead of a group buffer: only
      * while nothing but one opaque baked picture is drawn, because then both give the same pixels.
      */
-    fun modulateAlpha(cheap: Boolean, hole: Boolean, hasPicture: Boolean, fading: Boolean): Boolean = cheap && !hole && hasPicture && !fading
+    fun modulateAlpha(cheap: Boolean, hole: Boolean, hasPicture: Boolean, fading: Boolean, shadeLive: Boolean = false): Boolean =
+        cheap && !hole && hasPicture && !fading && !shadeLive   // T-320c: a picture plus a shade over it are two draws, so only a group buffer gives the same pixels
 
     /**
      * T-296: true when the billboard paints the whole root rect (r...) opaque in this frame, so the root background can be left out:

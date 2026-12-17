@@ -89,6 +89,10 @@ object BillboardPerfLogic {
     const val EXTRA = "bb_mask"
     const val PROP = "debug.ipvio.bb"
 
+    /** T-320c: name of the second intent extra (`--ei bb_mask2 <n>`) and of its system property (`debug.ipvio.bb2`); the bits are in [BillboardBakeMask]. */
+    const val EXTRA2 = "bb_mask2"
+    const val PROP2 = "debug.ipvio.bb2"
+
     /** Every bit that exists. A larger number is cut to these. */
     const val ALL_BITS = NO_SETTLE or NO_BAKE or NO_CHEAP_FADE or DRAW_HIDDEN or OWN_LAYER or NO_HERO_BAKE or NO_HW_BITMAP or NO_LEAN_CARDS or
         DIAGNOSIS or CANDIDATES or BACKDROP_DIAGNOSIS or BACKDROP_CANDIDATES
@@ -108,6 +112,9 @@ object BillboardPerfLogic {
         return listOf(0, NO_BB_BACKDROP) + bits + BACKDROP_CANDIDATES
     }
 
+    /** T-320c: the sweep of the bake candidates: pairs (mask, mask2), see [BillboardBakeMask.sweepPairs]. */
+    fun bakeSweepPairs(): List<Pair<Int, Int>> = BillboardBakeMask.sweepPairs()
+
     /** The mask counts only in a debug build or in the local bench build; [buildType] is `BuildConfig.BUILD_TYPE`. */
     fun allowed(debug: Boolean, buildType: String): Boolean = TestBuildLogic.allowed(debug, buildType)
 
@@ -120,7 +127,7 @@ object BillboardPerfLogic {
     fun has(mask: Int, bit: Int): Boolean = mask and bit != 0
 
     /** The mask for the Diagnostics log, e.g. `Billboard mask: 5 (focus rest off, cheap fade off)` or `Billboard mask: 0 (all new on)`. */
-    fun describe(mask: Int): String {
+    fun describe(mask: Int, mask2: Int = 0): String {
         val names = buildList {
             if (has(mask, NO_SETTLE)) add("focus rest off")
             if (has(mask, NO_BAKE)) add("baking off")
@@ -152,8 +159,9 @@ object BillboardPerfLogic {
             if (has(mask, LIVE_LATE)) add("live preview late")
             if (has(mask, LIVE_KEYS)) add("live preview stops on keys")
             if (has(mask, LIVE_SURFACE)) add("live preview in SurfaceView")
+            addAll(BillboardBakeMask.names(mask2))   // T-320c
         }
-        return "Billboard mask: $mask (" + (if (names.isEmpty()) "all new on" else names.joinToString(", ")) + ")"
+        return "Billboard mask: $mask" + (if (mask2 != 0) " + $mask2" else "") + " (" + (if (names.isEmpty()) "all new on" else names.joinToString(", ")) + ")"
     }
 }
 
@@ -167,4 +175,69 @@ object LivePreviewLogic {
 
     /** The key part of the preview's state key: with [enabled] every key press ([keyTick]) changes it (the preview stops and waits again), else always 0. */
     fun keyEpoch(keyTick: Int, enabled: Boolean): Int = if (enabled) keyTick else 0
+}
+
+/**
+ * T-320c: the second test-build mask (`--ei bb_mask2 <n>`, property `debug.ipvio.bb2`) with the bake candidates. Pure logic, no Android imports.
+ *
+ * Why a second mask and not a wider first one: `bb_mask` is an `Int` with bits up to 536870912 in use (only 1073741824 is free), the T-320a/b
+ * presets and the script send it as `--ei bb_mask <n>`, and a `Long` would change the type of the state, the parser and every old test. A second
+ * extra leaves every old value and command line as it is; mask 0 and mask2 0 together are today's behaviour. An intent with `bb_mask` but without
+ * `bb_mask2` sets mask2 to 0, so an older command line always means what it meant. Test builds only ([BillboardPerfLogic.allowed]).
+ */
+object BillboardBakeMask {
+    /** Candidate: the billboard picture is baked at half the window width and height (the source is decoded at half the size too); it is drawn scaled to the full size. */
+    const val BAKE_HALF = 1
+    /** Candidate: the billboard follows the focus after [BillboardSettleLogic.SETTLE_LONG_MS] (700 ms) of rest instead of 300 ms. */
+    const val SETTLE_LONG = 2
+    /** Candidate: the picture is baked without the reading shade; the shade is drawn as one gradient over the baked picture(s) in the draw step. */
+    const val SHADE_LIVE = 4
+    /** Candidate: no decode and no bake starts while keys are pressed (see [BakeIdleLogic]); the old picture stays, the info text follows as usual. */
+    const val BAKE_IDLE = 8
+
+    /** All four together. */
+    const val ALL_CANDIDATES = BAKE_HALF or SETTLE_LONG or SHADE_LIVE or BAKE_IDLE
+
+    /** Every bit that exists in mask2; a larger number is cut to these. */
+    const val ALL_BITS = ALL_CANDIDATES
+
+    fun has(mask2: Int, bit: Int): Boolean = mask2 and bit != 0
+
+    /** Reads a decimal number; empty, negative or unreadable text gives 0. Only the known bits stay. */
+    fun parse(text: String?): Int {
+        val n = text?.trim()?.toIntOrNull() ?: return 0
+        return if (n < 0) 0 else n and ALL_BITS
+    }
+
+    /** Names for the Diagnostics log, in bit order. */
+    fun names(mask2: Int): List<String> = buildList {
+        if (has(mask2, BAKE_HALF)) add("bake half size")
+        if (has(mask2, SETTLE_LONG)) add("settle 700 ms")
+        if (has(mask2, SHADE_LIVE)) add("reading shade drawn live")
+        if (has(mask2, BAKE_IDLE)) add("bake waits for key rest")
+    }
+
+    /**
+     * The T-320c sweep, `-Preset Bake` of `t320-gpu-sweep.ps1` (same list there): pairs (mask, mask2). 0, the whole backdrop off (16384),
+     * NO_BAKE (2, the old live drawing), NO_HW_BITMAP (64, no hardware copy), each new candidate alone, all four together, and NO_HW_BITMAP
+     * with all four. 10 pairs.
+     */
+    fun sweepPairs(): List<Pair<Int, Int>> = listOf(
+        0 to 0,
+        BillboardPerfLogic.NO_BB_BACKDROP to 0,
+        BillboardPerfLogic.NO_BAKE to 0,
+        BillboardPerfLogic.NO_HW_BITMAP to 0,
+        0 to BAKE_HALF, 0 to SETTLE_LONG, 0 to SHADE_LIVE, 0 to BAKE_IDLE,
+        0 to ALL_CANDIDATES,
+        BillboardPerfLogic.NO_HW_BITMAP to ALL_CANDIDATES
+    )
+}
+
+/** T-320c: rule of the bit BAKE_IDLE. */
+object BakeIdleLogic {
+    /** The keys must have rested this long before a decode or bake starts. */
+    const val REST_MS = 300L
+
+    /** True when no key arrived while waiting: [tickBefore] and [tickNow] are `Billboard.keyTick` at the start and the end of one rest of [REST_MS]. */
+    fun rested(tickBefore: Int, tickNow: Int): Boolean = tickBefore == tickNow
 }

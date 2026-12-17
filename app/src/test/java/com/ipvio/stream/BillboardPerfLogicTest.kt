@@ -139,4 +139,67 @@ class BillboardPerfLogicTest {
         assertEquals(7, LivePreviewLogic.keyEpoch(7, true))
         assertTrue(LivePreviewLogic.keyEpoch(8, true) != LivePreviewLogic.keyEpoch(7, true))
     }
+
+    // ---- T-320c: the second mask with the bake candidates
+
+    @Test fun secondMaskBitsAreDistinctAndTheOldMaskIsUntouched() {
+        assertEquals(1, BillboardBakeMask.BAKE_HALF)
+        assertEquals(2, BillboardBakeMask.SETTLE_LONG)
+        assertEquals(4, BillboardBakeMask.SHADE_LIVE)
+        assertEquals(8, BillboardBakeMask.BAKE_IDLE)
+        assertEquals(15, BillboardBakeMask.ALL_CANDIDATES)
+        // the first mask: no old value moved, the highest bit in use is still LIVE_SURFACE, bit 30 stays free
+        assertEquals(536870912, BillboardPerfLogic.LIVE_SURFACE)
+        assertEquals(0, BillboardPerfLogic.ALL_BITS and 1073741824)
+        assertEquals(2, BillboardPerfLogic.NO_BAKE)
+        assertEquals(64, BillboardPerfLogic.NO_HW_BITMAP)
+        assertEquals(16384, BillboardPerfLogic.NO_BB_BACKDROP)
+        // the first mask does not know the new bits as its own: a number is still cut to the old bits
+        assertEquals(BillboardPerfLogic.ALL_BITS, BillboardPerfLogic.parse("1073741823"))
+    }
+
+    @Test fun secondMaskParsing() {
+        assertEquals(0, BillboardBakeMask.parse(null))
+        assertEquals(0, BillboardBakeMask.parse(""))
+        assertEquals(0, BillboardBakeMask.parse("x"))
+        assertEquals(0, BillboardBakeMask.parse("-1"))
+        assertEquals(5, BillboardBakeMask.parse(" 5 "))
+        assertEquals(15, BillboardBakeMask.parse("255"))
+        assertEquals(0, BillboardBakeMask.parse("16"))
+    }
+
+    @Test fun describeKeepsTheOldTextAndNamesTheNewBits() {
+        assertEquals("Billboard mask: 0 (all new on)", BillboardPerfLogic.describe(0))
+        assertEquals(BillboardPerfLogic.describe(64), BillboardPerfLogic.describe(64, 0))
+        val d = BillboardPerfLogic.describe(64, 5)
+        assertTrue(d.startsWith("Billboard mask: 64 + 5 ("))
+        assertTrue(d.contains("hardware bitmaps off"))
+        assertTrue(d.contains("bake half size"))
+        assertTrue(d.contains("reading shade drawn live"))
+        assertFalse(d.contains("settle 700 ms"))
+        assertTrue(BillboardPerfLogic.describe(0, 15).contains("bake waits for key rest"))
+    }
+
+    @Test fun bakeSweepPairs() {
+        val l = BillboardBakeMask.sweepPairs()
+        assertEquals(10, l.size)
+        assertEquals(l.size, l.toSet().size)
+        assertEquals(0 to 0, l.first())
+        assertEquals(listOf(0 to 0, 16384 to 0, 2 to 0, 64 to 0), l.take(4))
+        assertEquals(listOf(1, 2, 4, 8), l.subList(4, 8).map { it.second })
+        assertTrue(l.subList(4, 8).all { it.first == 0 })
+        assertEquals(0 to 15, l[8])
+        assertEquals(64 to 15, l.last())
+        l.forEach { (m, m2) -> assertEquals(m, BillboardPerfLogic.parse(m.toString())); assertEquals(m2, BillboardBakeMask.parse(m2.toString())) }
+        assertEquals(l, BillboardPerfLogic.bakeSweepPairs())
+        // the older sweeps are unchanged
+        assertEquals(16, BillboardPerfLogic.sweepMasks().size)
+        assertEquals(12, BillboardPerfLogic.backdropSweepMasks().size)
+    }
+
+    @Test fun keyRestIsReachedOnlyWithoutAKey() {
+        assertEquals(300L, BakeIdleLogic.REST_MS)
+        assertTrue(BakeIdleLogic.rested(4, 4))
+        assertFalse(BakeIdleLogic.rested(4, 5))
+    }
 }
