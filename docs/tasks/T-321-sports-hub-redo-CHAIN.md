@@ -52,3 +52,6 @@ Per screen:
 - **Favorites:** empty state works; draft shows no big dashed boxes, check the draft first.
 - **Channels:** no row separation between the "Upcoming broadcasts" rows, title "Sportsender jetzt" and button "Alle Sportsender" are fine; the sport chip row is cut by the "Nur Favoriten" button ("C...").
 - **Quick settings:** panel is wide (about 40 percent), the first row is focused white and very large; description lines exist already here (they are there in the real app, the T-262h gap list was outdated); the panel title is very large (Outfit about 28 sp).
+
+## Restart (17 Dec 2026, after the screenshots)
+The first run (branches `claude/t-321a-live`, `t-321b-*`, `t-321c-*`, built from the draft only) was stopped by the maintainer. Those branches are not merged; a session may read them for ideas but must check every change against the PNG of the draft and the real screenshot. New order: **T-321b (shared tab bar, sport bar, chips, quick settings button) first**, then T-321a Live, then c, d, e, f, g, h, i, j. Branch per session: `claude/t-321<letter>-<name>-r2`, each started from the branch of the session before it.
