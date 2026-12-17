@@ -75,7 +75,7 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
     LaunchedEffect(lastBack) { if (lastBack > 0) { delay(3000); lastBack = 0L } }
     val backHint = System.currentTimeMillis() - lastBack < 3000
     val kept = ContentChoiceLogic.keptSummary(cats, excluded)
-    // T-262: on a TV the choice can be made on the phone. The TV waits for the phone's "Done"; it never decides on its own.
+    // T-324: on a TV the choice can be made on the phone. The TV waits for the phone's "Done"; it never decides on its own.
     val names = remember(ask) { cats.map { it.name } }
     val latest = remember(ask) { java.util.concurrent.atomic.AtomicReference(excluded) }
     SideEffect { latest.set(excluded) }
@@ -123,7 +123,7 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
 }
 
 /**
- * T-262: card over the content choice: address, QR code and code for the phone page. While the phone page is open the TV
+ * T-324: card over the content choice: address, QR code and code for the phone page. While the phone page is open the TV
  * says so and waits; "Choose on the TV" closes the card and the TV's own screen is the fallback (the phone page stays usable).
  */
 @Composable

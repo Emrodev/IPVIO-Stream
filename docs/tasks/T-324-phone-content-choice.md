@@ -1,4 +1,4 @@
-# T-262: Choose groups and languages on the phone
+# T-324: Choose groups and languages on the phone
 
 Status: implemented, not device tested (steps 1 to 5; step 4 limited, see below)
 Plan agreed with the maintainer (see also the plan in this chat): the TV waits on the content choice while the phone

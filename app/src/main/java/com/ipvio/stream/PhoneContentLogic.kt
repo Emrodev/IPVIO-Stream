@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-262: pure logic of the phone page for the content choice (plan docs/tasks/T-262-phone-content-choice.md).
+ * T-324: pure logic of the phone page for the content choice (plan docs/tasks/T-324-phone-content-choice.md).
  * The TV sends the categories as a numbered list; the phone sends back the numbers it keeps. Numbers, not names, go
  * over the wire: a name with odd characters cannot break the form, and only numbers of the list are accepted.
  * No Android, testable on the JVM.
