@@ -33,3 +33,22 @@ The plan `T-262-sports-hub-layout-PLAN.md` wins over the draft where they disagr
 ## Open decisions for the maintainer
 - D1 radius app-wide (6 px, no pills): not applied; hub-only for now.
 - Reminder: switch (built) or "15 min before" selection (draft).
+
+## Real app screenshots (maintainer, 17 Dec 2026, 1920 x 1080, German UI, build of `claude/pensive-feynman-4k6z11` before T-321a to c)
+Files: `docs/design/sports-hub/real-app-2026-12-17/<screen>.png`. Every session compares its screen with the PNG of the draft AND this screenshot. The screenshots are 1.5 x the draft scale (1920 px = 960 dp x 2).
+
+Differences seen on all screens (shared parts, T-321b):
+- Tab bar: the active tab is a light filled pill; the draft has a transparent bar with a green underline. Icons and spacing differ.
+- Sport chips and buttons are rounded pills with a border; the draft has 6 px rectangles, the active chip with a green outline and green text.
+- Quick settings button is a bordered pill in the real app; the draft has a small square button.
+
+Per screen:
+- **Overview:** hero panel has centred, cramped text and a long competition title that runs to the edge; the draft has a clear two-sided layout. The "Heute für dich" box sits detached at the top right. Cards of "Jetzt live" have a line of competition, then LIVE and status, then two team lines with scores: dense, no spacing hierarchy. "Beliebte Ligen" tiles are cut by the screen edge with logos that overlap (text behind the logo).
+- **Live:** rows have no card background; score column is far too narrow so cricket scores wrap to 2 to 3 lines and the row height jumps; the status text is cut ("Start..."); "Kein Sender" repeated in every row, no channel count; competition column truncated ("CSA 3-Day Series Di..."). No heading "Live games", the count is a small "Jetzt live · 19". Long scores need a rule (shorten or second line below the teams).
+- **Schedule:** two chip rows plus a heading with count; the draft has the day chips in two lines and the heading "Today – ...". The first column mixes the LIVE badge with a clipped status ("Cent...") and plain text ("Kuwait won by"): inconsistent. Same cricket score wrapping as Live.
+- **Archive:** empty area below two rows; "Archive" badge in each row is green outlined (fine); "Search in archive ..." has no spinner; key hint line sits at the very bottom edge.
+- **Leagues:** left tiles show the logo cut or overlapped by dark text ("CHA", "PRE" behind the logo) for Premier League, Champions League, LaLiga, NBA; table on the right is fine but the header "Tabelle" and the dropdown look detached.
+- **Teams:** search field is large and the competition dropdown sits beside it; cards are fine but the first line spacing differs from the draft.
+- **Favorites:** empty state works; draft shows no big dashed boxes, check the draft first.
+- **Channels:** no row separation between the "Upcoming broadcasts" rows, title "Sportsender jetzt" and button "Alle Sportsender" are fine; the sport chip row is cut by the "Nur Favoriten" button ("C...").
+- **Quick settings:** panel is wide (about 40 percent), the first row is focused white and very large; description lines exist already here (they are there in the real app, the T-262h gap list was outdated); the panel title is very large (Outfit about 28 sp).
