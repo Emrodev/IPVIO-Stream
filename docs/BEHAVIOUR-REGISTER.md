@@ -1062,8 +1062,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-133 Sports hub: the top-level tabs are underlined square tabs, not pills; the league and filter chips below stay chips (UI loop, two levels)
 
-- Expected: the top row of the sports hub (Live, Spiele, Spielplan, Ligen, Teams, and so on) uses square-cornered tabs (6 dp) with an accent underline on the chosen one, not pills. The league and filter chips below stay rounded rectangles (B-132), so the two levels look different. Focus still turns the tab white.
-- Marker: `// B-133: the top-level tabs are TopTab` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Expected: the top row of the sports hub (Live, Spiele, Spielplan, Ligen, Teams, and so on) uses square-cornered tabs (6 dp, T-321b: `HubTab`, icon and label, green underline) with an accent underline on the chosen one, not pills. The league and filter chips below stay rounded rectangles (B-132), so the two levels look different. Focus still turns the tab white.
+- Marker: `// B-133: the top-level tabs are HubTab` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `Top-level navigation tab (B-133)` in `app/src/main/java/com/ipvio/stream/TopTab.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Sports hub: the top tabs are square with a thin accent line under the chosen tab. 2. Open a team: the top tabs and the league row below look clearly different. 3. Move focus across the tabs: the focused tab is white with dark text. 4. The chosen tab opens its page as before.
 - Status: not device tested. Code only; no build here.
@@ -2968,6 +2968,17 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun channelsKey(n: Int): String?` in `app/src/main/java/com/ipvio/stream/LiveRowLogic.kt`
 - Test steps (Fire TV, **not device tested**): 1. Sports Hub > Live with games running: compare with the draft (title line, dropdown right, green minute badges, channel counts, hint line). 2. Move Down through the rows: the focused row is white with dark text, the badge border is dark. 3. OK on a game with a channel: the channel starts; OK on a game without a channel: Match Center opens. 4. Long OK (or Menu) on any row: Match Center opens; Back returns to the same row. 5. Open "Competition: All", pick a league: only its games show and the count changes; pick "All competitions" again. 6. Pick a sport in the sport bar: count and list follow. 7. Switch the app language (e.g. Dutch): title, hints and channel counts are translated and not cut off. 8. On a tablet: no hint line, tap opens, long press opens the Match Center.
 - Status: **not device tested**. Compose code compiled by CI only; `LiveRowLogicTest` and `DictT321Test` run with kotlinc 2.0.21 and JUnit.
+
+### B-367 Sports Hub tab bar and sport bar as in the draft (T-321b)
+
+- Expected: the tab row follows `docs/design/sports-hub/part-tab-bar.html`. Each tab has an icon and its label (Overview, Live, Schedule, Archive, Leagues, Teams, Favorites, Channels; hidden tabs stay hidden, stored tab numbers unchanged). The chosen tab has a green underline; the focused tab is white with dark ink and rounded on top only. The quick settings button is a square icon button (6 dp corners, fine line) at the right edge of the same row; OK opens the quick settings panel (B-359). Under the tabs a hairline, then the sport bar: chips "All 42", "Football 28", ... with the count in a softer ink (no count when 0); the chosen chip has a green tint and a green line; the focused chip is white with dark ink and grows slightly; at the right the chip "Favorites only" with a star (filled while on). Chips and tabs have 6 dp corners, no pills. Behaviour is as before: Down from the tab bar lands on the chosen chip, Up from the chips goes to the chosen tab, the chosen sport and "Favorites only" are shared by all tabs and kept for the session.
+- Marker: `internal fun HubTab(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `internal fun HubChip(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `internal fun HubIconButton(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `HubChip(Lang.tr("Nur Favoriten")` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `HubIconButton(AIcon.Sliders` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Test steps (Fire TV, **not device tested**): 1. Sports Hub: compare the top of the screen with the draft (icons, underline, chips with counts, "Favorites only"). 2. Move Left/Right over the tabs: the focused tab is white with dark text, the chosen tab keeps its green line when not focused. 3. Right past "Channels" lands on the quick settings button; OK opens the panel, Back closes it and focus returns. 4. Down from any tab lands on the chosen chip; Up from a chip lands on the chosen tab. 5. Pick "Football": the chip turns green, the list follows; pick it again: back to "All". 6. "Favorites only" on: star filled, counts change. 7. Hide a tab in Settings > Sports Hub: the row has no gap. 8. Switch the app language (e.g. Dutch, Arabic): tab labels and the row still fit or scroll. 9. Tablet and phone: tap works, buttons are at least 48 dp high.
+- Status: **not device tested**. Compose code compiled by CI only; pure visual change, no JVM test possible (no logic added).
 
 ### B-363 Settings > Discover: switches per profile, reset and clear (T-275d)
 

@@ -1,3 +1,11 @@
+## UPDATE 2026-12-17 (47) - T-321b Sports Hub tab bar and sport bar (branch claude/t-321b-bars)
+
+- Done in code, **not device tested**, no Gradle here. Task file `docs/tasks/T-321b-bars.md` (gap list, deviations, critique, checks). Register B-367 (B-133 marker moved to `HubTab`), TESTING T186, CHANGELOG line.
+- Changed: `SportBar.kt` (new hub-local `HubTab`, `HubChip`, `HubIconButton`, `HubSportBar` rebuilt), `SportHub.kt` (tab row: quick settings button fixed at the right edge). No new texts, shared `TopTab` and `FilterPill` unchanged.
+- Checks that ran: behaviour-check 1087/0 missing, ui-check 0 over baseline, focus-check 0, untranslated-check 0, protected-check and english-check (HEAD) clean. Not run: Gradle, JVM tests (no logic added), device.
+- Open: "More" chip of the draft not built; focus path from the last tab to the quick button unverified; maintainer screenshot wanted.
+- Next: T-321c (Schedule). Next free: B-368, TESTING T187.
+
 ## UPDATE 2026-12-17 (46) - T-321a Sports Hub Live screen (branch claude/t-321a-live)
 
 - Done in code, **not device tested**, no Gradle here. Task file `docs/tasks/T-321a-live.md` (gap list, deviations, checks). Register B-366, TESTING T185, CHANGELOG line.
