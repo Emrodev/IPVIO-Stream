@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 (5) - Test branch claude/test-discover-sports (Discover + Sports Hub rebuild, for one device test)
+
+- Maintainer's wish (17 Dec 2026): test Discover and the Sports Hub rebuild together. `claude/test-discover-sports` = `claude/t-275-discover` (35563cb6, T-275a to e) merged with `claude/t-262h-quick-settings` (b65ae1ed, T-262a to h + T-263 compile review). Test branch only: no pull request; `claude/t-275-discover` and the Sports Hub branches are unchanged. Discover f to h are still being made on `claude/t-275-discover` and must be merged in again for the full test.
+- Conflicts resolved: `HomeScreen.kt` (Vesper's Live TV/Sport routes with `snapOpen`, plus the hub's new `onSettings`), `SportHub.kt` and `SportLeague.kt` (hub rebuild taken; T-279 rule kept: four rows that resolved channels while drawing now use `hub.chansShown(g)`: Live rows, Schedule rows, Favorites live and next rows), CHANGELOG, TESTING, register, WORK_STATE (both sides kept).
+- **ID collision found:** the Sports Hub branches used B-273 to B-282 and TESTING T91 to T99, which the Vesper line already uses for other entries. In this test branch the Sports Hub ones are renumbered: B-273..B-282 → B-350..B-359, T91..T99 → T170..T178 (register, TESTING, CHANGELOG, WORK_STATE part and the T-262a..h task files). The same renumbering is needed when the Sports Hub goes into `dev`. Task IDs T-262 and T-263 also exist twice (Vesper: frame-time logging, root recomposition; Sports Hub: T-262a..h, compile review); not renamed here, decision for the maintainer.
+- Checks: behaviour-check 957 markers, 0 missing. No CI run existed for `claude/t-262h-quick-settings`; CI on this branch: see the report.
+
 ## UPDATE 2026-12-17 (4) - T-275e Discover menu entry and screen shell (branch claude/t-275-discover)
 
 - Done in code, **not device tested**: menu area 13 "Discover" (`MenuLogic.COUNT` 14, in front of Settings in the default and in stored orders), `DiscoverScreen.kt` shell (header "Discover" / "Suggestions by mood and time", "Settings" pill → Settings > Discover; "No TMDB key" + "Add a TMDB key" → Settings > API keys; "Discover is off" + "Turn on"; ready state = placeholder for T-275f). Visibility: own gate `DiscoverMenuLogic.entry(effectiveOn, menuOff)` on top of `menu_hidden` (shown / dimmed with "Off" / hidden); `DEFAULT_HIDDEN`, `menu_hidden`, `menu_ver` untouched (a `menu_ver` step would write stored data and contradict D3). `DiscoverGate.changed()` after each switch. 5 new rows in `DictT275.kt` (15 languages). Register B-336 (B-213 marker moved to the extended sidebar line), TESTING T164. Details: `docs/tasks/T-275e-discover-menu-and-screen.md`.
@@ -209,6 +216,100 @@ CI `build.yml` green for every commit: T-291d `41f79250` (run 49404384008), T-28
 - Open: strict "two per main genre" can give fewer than five results; `ipvio_discover` not yet in `Profiles.SCOPED` (profile delete); D3 reading still to be confirmed. See the task file.
 - Next: T-275c only after `claude/vesper-refactor` is in `dev`. No pull request yet (on request).
 - Next free: T-277 (T-276 is on `claude/serene-lamport-jxs5wk`), B-286, TESTING T107.
+
+## UPDATE 2026-12-16 (10) - T-263 Sports Hub compile review (branch claude/t-262h-quick-settings)
+
+- Task: review of all T-262a to T-262h code for compile and obvious runtime errors before the first Android Studio build. Task file `docs/tasks/T-263-sports-hub-compile-review.md`. Maintainer approved all fixes in the task text; recorded here, no questions asked.
+- Method: line-by-line review of the diff against `1d22c54f` (22 files in `app/src/main`) against the real definitions; pure files and tests compiled with kotlinc 2.0.21 and run (138 tests, all passed); Compose files syntax-checked with kotlinc (no syntax error; unresolved-symbol noise ignored, Compose and Android jars are not reachable here).
+- Fixed (commit 7636c27): `SportBar.kt` local `mod()` calls a composable, now `@Composable`; `SportLeague.kt` `if (c) { t -> } else null` is a syntax error, now parenthesised lambda; `SportHub.kt` `focusProperties down = sportReq` only while the bar is composed, and Live games de-duplicated by key (LazyColumn key crash); `SportChannels.kt` upcoming broadcasts de-duplicated by key.
+- Checks run: kotlinc 2.0.21 + JUnit (138 tests passed), behaviour-check 802 markers 0 missing, ui-check 0 over baseline, protected-check no change. **Not run:** Gradle, Compose compile, device.
+- Still unverified: type inference and smart casts that only the Compose compiler checks, focus behaviour, real data. CHANGELOG not changed (no user-visible change beyond crash prevention).
+- Next free: T-264, B-283, TESTING T100.
+
+## UPDATE 2026-12-16 (9) - T-262h Sports Hub step 8: quick settings panel, END OF THE T-262 CHAIN (branch claude/t-262h-quick-settings, from claude/t-262g-archive)
+
+- Maintainer approvals (as in the earlier steps, no questions asked): all plan decisions as recommended; D5 approved including the new rows of the panel. Decision recorded: the reminder is a **switch** (`remindersOn`, new additive key in `ipvio_sportalerts`, default on, missing = on), not the "15 min before" selection of the draft.
+- Done: `SportQuickLogic.kt` (row order, default, score overlay mapping), `SportReminderLogic.dueIf`, `SportAlerts` (`remindersOn`, `setRemindersOn`, `run` honours it), `SportQuick.kt` (`SportQuickSettings`, dialog on the right edge, rows reuse `ToggleRow` and `SelectRow`), `SportHub.kt` (button opens the panel, "All Sports Hub settings" opens Settings), `SportSettings.kt` (switch also in the alerts tab, `SPORT_AREA_NAMES`), `DictT262h.kt` (5 rows, 16 languages) + `DictT262hTest`, `Lang.kt`. Register B-359 (B-350 text updated), TESTING T178, CHANGELOG, TRANSLATION-QUEUE, task file `docs/tasks/T-262h-quick-settings.md`.
+- Checks run: JVM tests 28/28 (`SportQuickLogicTest`, `SportReminderLogicTest`, `DictT262hTest`) with kotlinc 2.0.21 and JUnit 4.13.2; behaviour-check 802 markers 0 missing; ui-check 0 over baseline; protected-check no change; english-check only German translation keys and the existing area name list; focus-check 0; untranslated-check only the old `Datum`. **Not run:** Gradle, Compose compile of `SportQuick.kt`, any device.
+
+### Summary of the T-262 chain (Sports Hub new layout)
+
+Branches (each starts from the one before; no pull requests, nothing pushed to `main` or `dev`):
+
+| Step | Branch | Content | Register | TESTING | Task file |
+|---|---|---|---|---|---|
+| a | `claude/relaxed-fermi-dslro4` | tab bar, sport bar, quick settings button | B-350 | T170 | T-262a-tab-bar-and-sport-bar.md |
+| b | `claude/t-262b-overview` | Overview | B-351 | T171 | T-262b-overview.md |
+| c | `claude/t-262c-live` | Live | B-352 | T172 | T-262c-live.md |
+| d | `claude/t-262d-schedule` | Schedule | B-353 | T173 | T-262d-schedule.md |
+| e | `claude/t-262e-leagues-teams` | Leagues and Teams | B-354 | T174 | T-262e-leagues-teams.md |
+| f | `claude/t-262f-favorites-channels` | Favorites, Channels, reminder, Hide results | B-355, B-356, B-357 | T175 | T-262f-favorites-channels.md |
+| g | `claude/t-262g-archive` | Archive | B-358 | T177 | T-262g-archive.md |
+| h | `claude/t-262h-quick-settings` | quick settings panel, reminder switch | B-359 | T178 | T-262h-quick-settings.md |
+
+Open device tests: B-350 to B-359 (steps in the register; **none** device tested, none built with Gradle, none compiled for Compose). Most important: focus path tab bar > sport bar > content (B-350), widths of cards and grids on Fire TV Stick and phone (B-351, B-354, B-355), the Archive with a real catch-up playlist and its guide cost (B-358), the reminder alert and "Hide results" (B-356, B-357), the quick settings panel focus on open and close and Back (B-359). Because no step was compiled, expect a first Gradle build to show type errors in `SportBar.kt`, `SportLeague.kt`, `SportChannels.kt`, `SportArchive.kt`, `SportQuick.kt` and the changed parts of `SportHub.kt` and `SportUi.kt`.
+
+Follow-ups and gaps to the draft (details in the task files): D1 corner radius of the draft (6 px, no pills) not applied app-wide (follow-up decision); day chips one-line instead of two-line (d, g); channel count in green and heading "Today – Saturday, 19 April" (d); the draft's key hints line only partly built (c, d, g); OK on a Schedule row keeps `hub.select` instead of opening the Match Center (d); Stalker has no archive (g, documented); "Hide results" pill instead of toggle and no capitals in the badge (g); reminder is a switch with a fixed ten minutes, no "NEW" badges, no description lines under the select rows, panel is 380 dp with a lighter dim (h); score overlay row in the panel turns the overlay on when a corner is chosen (h); first-row focus through a wrapper `FocusRequester` and focus after closing the panel unverified (h).
+
+- Next free: T-263, B-283, TESTING T100.
+
+## UPDATE 2026-12-16 (8) - T-262g Sports Hub step 7: Archive (branch claude/t-262g-archive, from claude/t-262f-favorites-channels)
+
+- Maintainer approvals (given in the task text, apply to T-262g and T-262h, do not ask again): all open decisions of the T-262 plan as recommended. D1 hub uses the draft's look through the shared components, no app-wide radius change (follow-up). D2 session only. D3 as recommended. D4 flat Live list. D5 approved: per-game reminder, "Hide results", the Archive tab, new rows in the quick settings panel; the minimal catch-up start in the player for the Archive is approved (keep existing Live TV archive behaviour). Section 6 approvals of CLAUDE.md for these items given. Never break stored data, no pull requests, no pushes to main or dev.
+- Analysis (task file `docs/tasks/T-262g-archive.md`): Xtream (`tv_archive`) **yes**; M3U with catch-up attributes **yes** where the playlist has a guide with past shows; M3U without catch-up **nothing to show**; Stalker **no** (no archive data or address code in the app, nothing is listed, documented). Catch-up start today: `Catchup.urlFor`, `AppNav.archiveShow`, `PlayerScreen.playArchive` (used by `ArchivePage.kt`).
+- Done: Archive tab (stored index 7, shown after Schedule): `SportArchiveLogic.kt` (pure), `SportArchive.kt` (day chips, sport bar, "Hide results" pill, rows with outline badge "Archive", OK plays from the start through the existing `AppNav.archiveShow` hand-over, so **PlayerScreen.kt is not changed**), `ARCHIVE_READY = true`, `BAR_TABS` 0..7, name "Archiv" at index 7 in `SportSettings.kt`, `DictT262g.kt` (4 rows, 16 languages) + `DictT262gTest`, `Lang.kt`. Register B-358 (B-350 marker updated), TESTING T177, CHANGELOG, TRANSLATION-QUEUE.
+- Checks run: JVM tests 111/111 (`SportArchiveLogicTest` 19 new, `SportHubLogicTest`, `SportFilterLogicTest`, `SportReminderLogicTest`) and `DictT262gTest` + `DictT262fTest` 13/13 with kotlinc 2.0.21 from `/opt/gradle-8.14.3/lib`; behaviour-check 797 markers 0 missing; ui-check 0 over baseline; protected-check no change; english-check only German translation keys; focus-check 0; untranslated-check only the old `Datum`. **Not run:** Gradle, Compose compile of `SportArchive.kt` (type errors and smart casts possible), device.
+- Visible change: new tab "Archive" appears for every install (can be hidden in Settings > Sports Hub). Open risks: guide reading cost on a big playlist (up to 120 channels per day, four at a time) unmeasured; matching needs team names in the guide.
+- Next: T-262h (quick settings panel with rows "Reminder for games you marked", "Hide results" plus alert, delay, score overlay position, start tab). Next free: T-263, B-359, TESTING T178.
+
+## UPDATE 2026-12-16 (7) - T-262f Sports Hub step 6: Favorites and Channels (branch claude/t-262f-favorites-channels, from claude/t-262e-leagues-teams)
+
+- Maintainer approvals (given in the task text, apply to T-262f to T-262h, do not ask again): all open decisions of the T-262 plan as recommended. D1 hub uses the draft's look through the shared components, no app-wide radius change (follow-up). D2 session only. D3 as recommended. D4 flat Live list. D5 approved: per-game reminder ("Remind me" and bell marker, additive new storage key only), "Hide results" switch, the Archive tab, new rows in the quick settings panel; the minimal catch-up start in the player for the Archive is approved (keep existing Live TV archive behaviour). CLAUDE.md section 6 approvals for these items are given. Still: never break stored data, no pull requests, no pushes to main or dev.
+- Done (commit 1): Favorites with large team cards (position, form, live or next), "Add" card, sub-tabs kept, "Next games of your teams and leagues" rows; Channels with "Sports channels now" tiles and "Upcoming broadcasts" rows built from `SportWatch.slots`; "All sports channels" opens the unchanged `SportTab` (B-040 matching, assign by hand kept). Tabs 5 and 6 in `BAR_TABS`. Files: `SportFilterLogic.kt`, `SportLeague.kt`, `SportChannels.kt` (new), `SportHub.kt`, `DictT262f.kt` (new, 16 languages), `Lang.kt`; tests `SportFilterLogicTest` 62/62, `DictT262fTest` 6/6 (kotlinc 2.0.21 + JUnit from `/opt/gradle-8.14.3/lib`); register B-355 (B-350 and B-249 markers updated), TESTING T175, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-262f-favorites-channels.md`.
+- Checks run: behaviour-check 783 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check only translation keys; focus-check 0 findings; untranslated-check only the old `Datum` finding. **Not run:** Gradle, Compose compile (type errors possible), device.
+- D5 commit (second commit): reminder (B-356) and "Hide results" (B-357) on the screens built so far, see `docs/tasks/T-262f-favorites-channels.md` section D5. JVM tests 79/79 (`SportFilterLogicTest`, `SportReminderLogicTest`), `DictT262fTest` 6/6; behaviour-check 791 markers 0 missing, ui-check 0 over baseline, protected-check clean, focus-check 0. Not run: Gradle, Compose compile, device.
+- Next: T-262g (Archive), T-262h (quick settings, add the rows "Reminder for games you marked" and "Hide results"). Next free: T-263, B-358, TESTING T177.
+
+## UPDATE 2026-12-16 (6) - T-262e Sports Hub step 5: Leagues and Teams (branch claude/t-262e-leagues-teams, from claude/t-262d-schedule)
+
+- Done: Leagues (tab 3): grid of top leagues of the chosen sport (4 per row, star on favourites), other competitions as chips, standings of the chosen league on the right with a league dropdown; OK on tile or chip opens the League Center, OK on a table row the Team Center. Teams (tab 4): search field, league dropdown, crest grid 6 per row, favourites first, "My teams" row kept above while nothing is searched. Both added to `SportFilterLogic.BAR_TABS` (indices 3 and 4 checked against `HUB_TABS`). D5 not built. Files: `SportFilterLogic.kt`, `SportLeague.kt`, `SportHub.kt`, `DictT262.kt` (1 row "Other competitions", TRANSLATION-QUEUE entry); test `SportFilterLogicTest` (15 new); register B-354 (B-350 marker updated), TESTING T174, CHANGELOG, `docs/tasks/T-262e-leagues-teams.md`.
+- Checks run: JVM tests `SportFilterLogicTest` 42/42 (including the 8 T-262d tests that were unrun) and `SportHubLogicTest` 13/13, with the kotlinc 2.0.21 jar from `/opt/gradle-8.14.3/lib` (`K2JVMCompiler` via `java -cp`, no download). behaviour-check 777 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check only translation keys. **Not run:** Gradle, Compose compile (`SportLeague.kt` and `SportHub.kt` are unverified for type errors), device.
+- Visible changes: Leagues no longer lists every league as a tile per sport (top leagues tiles, rest chips); Teams league pills became a dropdown, 6 per row (was 7); bar numbers on both tabs are leagues per sport.
+- Next: T-262f Favorites and Channels (keep the sub-tabs reachable). Next free: T-263, B-355, TESTING T175.
+
+## UPDATE 2026-12-16 (5) - T-262d Sports Hub step 4: Schedule (branch claude/t-262d-schedule, from claude/t-262c-live)
+
+- Done: Schedule has day chips (Yesterday, Today, Tomorrow, 4 more days; the chosen day gets its own chip) and a calendar button for -7..14 via `DateSelector` (new `chips` parameter, row scrolls sideways), heading with the full date and game count, flat list by kick-off time with `ScheduleRow` (time, league logo and name, crests, score, channel count or "No channel"). `HubMemory.day` kept; sport bar kept; B-017 marker untouched. No bell marker, no "Remind me" (D5 not approved). No new text, so no TRANSLATION-QUEUE entry. Files: `SportFilterLogic.kt`, `SportUi.kt`, `SportHub.kt`, `Epg.kt` (`fullDayLabel`); test `SportFilterLogicTest` (8 new); register B-353, TESTING T173, CHANGELOG, `docs/tasks/T-262d-schedule.md`. Unused `groupedGames` removed.
+- Checks run: behaviour-check 773 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check only translation keys (as in earlier steps). **Not run: the JVM tests** (the auto mode classifier denied running the downloaded kotlinc 2.0.21 in this session; the 8 new tests are written but unrun, the 33 earlier tests were not re-run), Gradle, Compose compile, device. Please run `SportFilterLogicTest` and `SportHubLogicTest` (CI or Android Studio).
+- Visible change: the Schedule list is no longer grouped by competition (D4).
+- Follow-up T-262d (checked against `docs/design/sports-hub/schedule.png` after the step was done): gaps to the draft, none blocking: day chips are two-line in the draft (weekday name above, "Sat 19 Apr" below) and ours are one line; the channel count reads "2 channels" in green in the draft (ours: play mark and number); the heading reads "Today – Saturday, 19 April" (ours: "Today · Saturday 19.10.2026 · N"); the draft shows the hint line "OK: Match Center | Menu: Remind me | Left / Right in the day row: change day" (we only could add the OK part; Remind me is D5). Draft OK opens the Match Center; ours keeps `hub.select` (plays a live channel, else Match Center). Not changed, needs a decision.
+- Next: T-262e Leagues and Teams. Add each wired tab to `SportFilterLogic.BAR_TABS`. Next free: T-263, B-354, TESTING T174.
+
+## UPDATE 2026-12-16 (4) - T-262c Sports Hub step 3: Live (branch claude/t-262c-live, from claude/t-262b-overview)
+
+- Done: Live is a flat list (D4), league logo and name in each row, same order as before (favourites, popularity, competition, start), competition dropdown kept with "Live now · N", sport bar from step 1 kept. D5 not built; the key hints line is left out (no long-OK or Menu action exists). Files: `SportFilterLogic.kt` (`liveOrder`, `competitions`), `SportUi.kt` (`LiveRow`), `SportHub.kt`, `DictT262.kt` ("No channel"); test `SportFilterLogicTest`; register B-352, TESTING T172, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-262c-live.md`.
+- Checks: JVM tests 33/33 (kotlinc 2.0.21); behaviour-check 770 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check no new findings (KEY entries are translation keys). Not run: Gradle, Compose compile, device (focus path, widths unverified).
+- Next: T-262d Schedule (day chips via `DateSelector`, keep `HubMemory.day`, no bell or Remind me). Next free: T-263, B-353, TESTING T173.
+
+## UPDATE 2026-12-16 (3) - T-262b Sports Hub step 2: Overview (branch from claude/relaxed-fermi-dslro4)
+
+- Done: Overview with sport bar (tab 0 in `SportFilterLogic.BAR_TABS`), featured game plus "Today for you", compact live and result cards (4 per row), "Your leagues" (favourites, else popular), "Coming up" as 3 rows, news row kept, "Sports" row removed (D3). Decisions D1 to D4 as recommended; D5 not built. Files: `SportFilterLogic.kt`, `SportUi.kt` (`MatchCard` parameter `compact`), `SportHub.kt`, `DictT262.kt` (new) and `Lang.kt`; test `SportFilterLogicTest` (30/30 with `SportHubLogicTest`); register B-351 (B-350 marker updated), TESTING T171, CHANGELOG, TRANSLATION-QUEUE, `docs/tasks/T-262b-overview.md`.
+- Checks: JVM tests 30/30 (kotlinc 2.0.21); behaviour-check 767 markers 0 missing; ui-check 0 over baseline; protected-check clean; english-check no new findings. Not run: Gradle, Compose compile, device (focus path and widths unverified).
+- Next: T-262c Live. Add each wired tab to `SportFilterLogic.BAR_TABS`. Next free: T-263, B-352, TESTING T172.
+
+## UPDATE 2026-12-16 (2) - T-262a Sports Hub step 1: tab bar and sport bar (branch claude/relaxed-fermi-dslro4)
+
+- Done: sport bar with "Favorites only" on Live and Schedule (session only, D2), tab order with the reserved Archive index 7 (hidden until step 7), quick settings button opening Settings > Sports Hub. Files: `SportHubLogic.kt`, `SportFilterLogic.kt` (new), `SportBar.kt` (new), `SportHub.kt`, `HomeScreen.kt`; tests `SportHubLogicTest`, `SportFilterLogicTest`; register B-350, TESTING T170, CHANGELOG, `docs/tasks/T-262a-tab-bar-and-sport-bar.md`.
+- Checks: JVM tests 23/23 (kotlinc 2.0.21); behaviour-check 763 markers 0 missing; protected-check clean; ui-check 0 over baseline. Not run: Gradle, Compose compile, device (focus path Tab bar > sport bar > content is unverified).
+- Next: T-262b (Overview, new session). Add each wired tab to `SportFilterLogic.BAR_TABS`. In step 7 set `ARCHIVE_READY` and add the Archive name in `SportSettings.kt`. Decisions D3 to D5 still open for steps 2, 4, 7, 8. Next free: T-263, B-351, TESTING T171.
+
+## UPDATE 2026-12-16 - T-262 Sports Hub new layout, plan only (branch claude/festive-feynman-kw9sms)
+
+- Maintainer approved the layout of a clickable draft (design canvas "Sports Hub layout draft" on claude.ai, owned by the maintainer). Colours, fonts and focus stay as in `docs/DESIGN.md`; only the layout changes.
+- Plan for a contributor: `docs/tasks/T-262-sports-hub-layout-PLAN.md` (8 steps, one pull request each; decisions D1 to D5 open: corner radius app-wide, session-only sport filter, Overview sections, flat Live list, new features Archive / reminder / hide results).
+- Key risk recorded: stored tab indices in `ipvio_sportset`; the new Archive tab must get index 7 with a separate display order.
+- Checks: english-check clean. No code changed; no Gradle, no device.
+- Next free: T-263 (subtasks of T-262 are named T-262a to T-262h).
 
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 

@@ -2,12 +2,25 @@ package com.ipvio.stream
 
 /** T-049d: tab choice of the Sports Hub (pure logic, no Android imports, covered by JVM tests). */
 object SportHubLogic {
-    /** Overview, Live, Schedule, Leagues, Teams, Favorites, Channels. */
-    const val TAB_COUNT = 7
+    /**
+     * Stored tab indices (protected: `ipvio_sportset` keys `start` and `hidden` keep these meanings):
+     * 0 Overview, 1 Live, 2 Schedule, 3 Leagues, 4 Teams, 5 Favorites, 6 Channels, 7 Archive (T-262a, new).
+     */
+    const val TAB_COUNT = 8
+    const val ARCHIVE = 7
 
-    /** Tabs that are shown, in order. At least one stays: if all were hidden, all are shown. */
+    /** T-262g: the Archive tab has its content (step 7 of the plan), so it is shown. */
+    const val ARCHIVE_READY = true
+
+    /** Order of the tabs on screen. The Archive sits after Schedule although its stored index is 7. */
+    val ORDER: List<Int> = listOf(0, 1, 2, 7, 3, 4, 5, 6)
+
+    /** Tabs that exist in this version, in screen order. */
+    fun available(): List<Int> = ORDER.filter { it != ARCHIVE || ARCHIVE_READY }
+
+    /** Tabs that are shown, in screen order. At least one stays: if all were hidden, all are shown. */
     fun visible(hidden: Set<Int>): List<Int> =
-        (0 until TAB_COUNT).filter { it !in hidden }.ifEmpty { (0 until TAB_COUNT).toList() }
+        available().filter { it !in hidden }.ifEmpty { available() }
 
     /** The tab to open: [tab] if it is shown, otherwise the first shown one. */
     fun resolve(tab: Int, hidden: Set<Int>): Int = visible(hidden).let { if (tab in it) tab else it.first() }

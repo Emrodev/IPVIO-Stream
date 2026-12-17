@@ -47,6 +47,9 @@ fun hhmm(sec: Long): String = fmt(SettingsLogic.timePattern(General.timeFmt, Gen
 /** Day "Mo 19.10." in the chosen time zone and language. */
 fun dayLabel(sec: Long): String = fmt("EE dd.MM.").format(Date(sec * 1000))
 
+/** Full date "Monday 19.10.2026" in the chosen time zone and language (T-262d, Schedule heading). */
+fun fullDayLabel(sec: Long): String = fmt("EEEE dd.MM.yyyy").format(Date(sec * 1000))
+
 /** Shared network access for program info: one client (connections are reused) and at most 6 requests at the same time. */
 object EpgNet {
     val client = Net.withTimeouts(8, 12)
