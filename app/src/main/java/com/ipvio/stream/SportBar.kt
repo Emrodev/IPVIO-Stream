@@ -329,9 +329,11 @@ internal fun HubHint(parts: List<String>, modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun HubHead(
-    title: String, modifier: Modifier = Modifier, count: Int? = null, top: Dp = 21.dp, action: String? = null, onAction: (() -> Unit)? = null,
+    title: String, modifier: Modifier = Modifier, count: Int? = null, top: Dp = 21.dp, action: String? = null,
     /** T-321f: 18 sp for a sub-heading (draft: 24 px "Other competitions"), [raw] = [title] is already in the user's language. */
-    size: TextUnit = 22.5.sp, raw: Boolean = false
+    size: TextUnit = 22.5.sp, raw: Boolean = false,
+    // last, so that a trailing lambda at the call site binds here (it bound to [raw] and broke the build)
+    onAction: (() -> Unit)? = null
 ) {
     Row(modifier.fillMaxWidth().padding(top = top, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = Tok.TextHi, fontSize = size, fontWeight = FontWeight.Bold, maxLines = 1, raw = raw)
