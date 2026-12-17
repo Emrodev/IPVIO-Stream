@@ -604,37 +604,73 @@ internal fun toggleGameReminder(ctx: android.content.Context, g: SportData.Game)
 }
 
 /**
- * T-262d Schedule row: kick-off time (or the status of a finished or live game) | competition (logo and name) |
- * home and crest, score or "–", crest and away | channel count. Field events show the title instead of the match.
+ * T-262d Schedule row, rebuilt in T-321c after the draft (`schedule.html`, `.row`) the same way as [LiveRow]: a card row (faint fill,
+ * [DS.RadiusHub] corners, 42 dp), white with dark ink and scale 1.02 on focus. Columns: first column (kick-off time, or one outlined badge
+ * for live, final, postponed and cancelled games, see [SportFilterLogic.scheduleLead]) | competition (logo, name, a long status small under
+ * it) | home and crest, score or "–", crest and away | bell, star, channel count in green ("No channel" grey). A cricket-length score
+ * goes under each team name ([SportFilterLogic.longScore]), as on Live. Field events show the title instead of the match.
+ * OK opens the Match Center ([onClick]); Menu or long OK runs [onMenu] ("Remind me", only for games that have not started).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ScheduleRow(g: SportData.Game, channels: Int, onMenu: (() -> Unit)? = null, onClick: () -> Unit) {
-    FRow(onClick, onMenu = onMenu) {
-        Box(Modifier.width(dpx(110))) {
-            if (g.state == 0 && statusKind(g) == 0) Text(raw = true, text = hhmm(g.start), color = Accent2, fontSize = spx(17), fontWeight = FontWeight.Bold)
-            else MatchStatus(g)
+    var f by remember { mutableStateOf(false) }
+    val sc by animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "schedrow")
+    val shape = RoundedCornerShape(DS.RadiusHub)
+    val ink = if (f) DS.FocusInk else Tok.TextHi
+    val sub = if (f) DS.FocusInk else Tok.TextLow
+    val green = if (f) DS.FocusInk else Accent2
+    val kind = statusKind(g)
+    val lead = SportFilterLogic.scheduleLead(kind, statusText(g))
+    val long = !g.solo && SportFilterLogic.longScore(g.home.score, g.away.score)
+    val noScore = g.state == 0 || (g.home.score == null && g.away.score == null)
+    Row(
+        Modifier.fillMaxWidth().focusZoom { sc }.clip(shape)
+            .background(if (f) DS.FocusFill else DS.Overlay1)
+            .onFocusChanged { f = it.isFocused }
+            .trackFocus()
+            .then(if (onMenu != null) Modifier.favKeys(onMenu).tapOrHold(onMenu, onClick) else Modifier.combinedClickable(onClick = onClick))
+            .heightIn(min = touchHeight(42.dp))
+            .padding(horizontal = 13.5.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.5.dp)
+    ) {
+        Box(Modifier.width(78.dp)) {
+            if (lead == null) {
+                val t = hhmm(g.start)
+                // 12-hour clock ("03:30 PM") is longer than the column: smaller then
+                Text(raw = true, text = t, color = ink, fontSize = if (t.length > 5) 15.sp else 19.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            } else {
+                val c = when (kind) { 1 -> green; 3 -> if (f) DS.FocusInk else DS.Warning; 4 -> if (f) DS.FocusInk else DS.Error; else -> sub }
+                Text(raw = true, text = lead.badge, color = c, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                    modifier = Modifier.border(1.1.dp, c, RoundedCornerShape(DS.RadiusHub)).padding(horizontal = 6.dp, vertical = 1.dp))
+            }
         }
-        Row(Modifier.width(dpx(210)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-            TeamLogo(SportData.leagueOf(g)?.let { SportData.leagueLogos[it.path] }, "", dpx(24))
-            Text(raw = true, text = g.groupName, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.width(150.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LiveCrest(SportData.leagueOf(g)?.let { SportData.leagueLogos[it.path] }, "", 22.dp, f)
+            Column(Modifier.weight(1f)) {
+                Text(raw = true, text = g.groupName, color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (lead?.note != null) Text(raw = true, text = lead.note, color = sub, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         if (g.solo) {
-            Text(raw = true, text = listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · "), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.SemiBold,
+            Text(raw = true, text = listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · "), color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         } else {
-            TeamName(g.home, g.state, Modifier.weight(1f), end = true)
-            Text(raw = true, text = scoreLine(g), color = if (g.state == 0) Muted else Tok.TextHi, fontSize = spx(if ((g.home.score?.length ?: 0) > 6) 14 else 20),
-                fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.width(dpx(if ((g.home.score?.length ?: 0) > 6) 240 else 110)))
-            TeamName(g.away, g.state, Modifier.weight(1f))
+            LiveTeam(g.home, g.state, true, if (long) (g.home.score ?: "–") else null, f, Modifier.weight(1f))
+            Text(
+                raw = true, text = if (long) "vs" else if (noScore) "–" else scoreLine(g), color = if (long || noScore) sub else ink, fontSize = if (long || noScore) 15.sp else 21.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.width(75.dp)
+            )
+            LiveTeam(g.away, g.state, false, if (long) (g.away.score ?: "–") else null, f, Modifier.weight(1f))
         }
-        Row(Modifier.width(dpx(140)), horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(120.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
             // T-262f (D5): bell marker when a reminder is set for this game
-            if (SportAlerts.hasReminder(g.key)) AppIcon(AIcon.Bell, Accent2, size = dpx(18))
+            if (SportAlerts.hasReminder(g.key)) AppIcon(AIcon.Bell, green, size = 14.dp)
+            if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, if (f) DS.FocusInk else DS.Gold, size = 14.dp)
             if (channels > 0) {
-                AppIcon(AIcon.Play, Accent2, size = dpx(18))
-                Text(raw = true, text = channels.toString(), color = Accent2, fontSize = spx(15), fontWeight = FontWeight.Bold)
-            } else Text(Lang.tr("Kein Sender"), color = Muted, fontSize = spx(13), maxLines = 1)
-            if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = dpx(18))
+                AppIcon(AIcon.Play, green, size = 13.5.dp)
+                Text(raw = true, text = Lang.tr(if (channels == 1) "1 Sender" else "$channels Sender"), color = green, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else Text(raw = true, text = Lang.tr("Kein Sender"), color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

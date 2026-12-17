@@ -544,17 +544,14 @@ private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq:
     Column(Modifier.fillMaxSize()) {
         // T-262a: the sport bar (same as on Live), then T-262d: day chips (Yesterday, Today, Tomorrow, weekdays) and the calendar button
         HubSportBar(sport, counts, favOnly, sportReq, onSport, onFavOnly)
-        DateSelector(day, SportFilterLogic.SCHEDULE_RANGE, SportFilterLogic.scheduleChips(day)) { day = it; HubMemory.day = it }
-        // Heading with the full date and the number of games
+        HubDayBar(day, SportFilterLogic.scheduleChips(day), SportFilterLogic.SCHEDULE_RANGE) { day = it; HubMemory.day = it }
+        // T-321c: heading "Today – Saturday, 19 April" (draft: Outfit 30 px = 22.5 sp); the number of games is on the sport chips, not repeated here
         val daySec = System.currentTimeMillis() / 1000 + day * 86_400L
-        val rel = when (SportFilterLogic.dayChipKind(day)) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" }
-        Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = dpx(4)), verticalAlignment = Alignment.CenterVertically) {
-            Text(raw = true, text = rel + fullDayLabel(daySec) + (if (games != null) " · " + shown.size else ""), color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold,
-                maxLines = 1, modifier = Modifier.weight(1f))
-            // T-262f (D5): key hint (the remote has Menu or a long OK; on touch a long press does the same, so no hint there)
-            if (!isTouch()) Text("OK: Spiel öffnen · Menü: Erinnern", color = Muted, fontSize = spx(14), maxLines = 1)
-        }
-        LazyColumn(contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
+        val kindOfDay = SportFilterLogic.dayChipKind(day)
+        val rel = when (kindOfDay) { -1 -> Lang.tr("Gestern"); 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Morgen"); else -> "" }
+        Text(raw = true, text = SportFilterLogic.dayHeading(kindOfDay, rel, headingDayLabel(daySec)), color = Tok.TextHi, fontSize = 22.5.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = 10.5.dp))
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when {
                 games == null -> item(key = "load") { HubLoading("Lade Spiele …") }
                 list.isEmpty() && !SportData.lastOk -> item(key = "err") {
@@ -565,9 +562,17 @@ private fun HubSchedule(hub: HubCtx, sport: String?, favOnly: Boolean, sportReq:
                 }
                 else -> items(shown, key = { "g" + it.key }) { g ->
                     // T-262f (D5): "Remind me" (Menu key or long OK) only for games that have not started
-                    ScheduleRow(g, hub.chansShown(g).size, if (g.state == 0 && statusKind(g) == 0) ({ toggleGameReminder(ctx, g) }) else null) { hub.select(g) }
+                    // T-321c: OK opens the Match Center for every game (draft hint "OK: Match Center"); a running game's channel starts on the Live tab
+                    ScheduleRow(g, hub.chansShown(g).size, if (g.state == 0 && statusKind(g) == 0) ({ toggleGameReminder(ctx, g) }) else null) { hub.open(g) }
                 }
             }
+        }
+        // T-321c: key hint at the foot (draft: parts with hairlines between); on touch a long press does the same, so no hint there.
+        // The draft's third part "Left / Right in the day row: change day" is not shown: Left / Right only moves the focus between the chips, OK chooses the day.
+        if (!isTouch() && shown.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("OK: Match Center", color = Tok.TextLow, fontSize = 15.sp, maxLines = 1)
+            Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(16.dp).background(DS.Hairline))
+            Text("Menü: Erinnern", color = Tok.TextLow, fontSize = 15.sp, maxLines = 1)
         }
     }
 }

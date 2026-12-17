@@ -176,4 +176,29 @@ object SportFilterLogic {
 
     /** The status that did not fit the badge, shown small under the competition name; null when the badge shows it all. */
     fun liveNote(status: String): String? = status.trim().takeIf { it.length > BADGE_MAX }
+
+    // ───────── T-321c: Schedule row ─────────
+
+    /** A status of more than this many characters does not fit the first column of a Schedule row as a badge. */
+    const val LEAD_MAX = 8
+
+    /** First column of a Schedule row: [badge] is the short text in the outlined badge, [note] the full status shown small under the competition name (or null). */
+    class Lead(val badge: String, val note: String?)
+
+    /**
+     * T-321c: one rule for the first column of a Schedule row (before: the LIVE badge with a cut status next to plain text like "Kuwait won by").
+     * [kind] as in `statusKind`: 1 live (same badge as the Live tab), 2 final, 3 postponed, 4 cancelled. A status that is too long for the badge
+     * shows a short code ("FT", "PPD", "CANC") and the full text moves to [Lead.note]. Upcoming games (0) show the time, not a badge: null.
+     */
+    fun scheduleLead(kind: Int, status: String): Lead? {
+        val s = status.trim()
+        return when (kind) {
+            1 -> Lead(liveBadge(s), liveNote(s))
+            2, 3, 4 -> if (s.length <= LEAD_MAX) Lead(s, null) else Lead(when (kind) { 2 -> "FT"; 3 -> "PPD"; else -> "CANC" }, s)
+            else -> null
+        }
+    }
+
+    /** Heading of the day: yesterday, today and tomorrow get their name in front ("Today – Saturday, 19 April"), other days only the date. */
+    fun dayHeading(chipKind: Int, rel: String, date: String): String = if (chipKind in -1..1 && rel.isNotBlank()) "$rel – $date" else date
 }

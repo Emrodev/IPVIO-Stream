@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 (48) - T-321c Schedule tab (branch claude/t-321c-schedule-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321c-schedule.md` (difference list against the draft and the real screenshot, decisions, risks). Register B-368 (B-353 marked as superseded in layout and OK action), TESTING T187, CHANGELOG line.
+- Changed: `SportBar.kt` (`HubDayChip`, `HubDayBar`), `SportUi.kt` (`ScheduleRow` rebuilt on the `LiveRow` pattern), `SportHub.kt` (`HubSchedule`), `SportFilterLogic` (`scheduleLead`, `dayHeading`), `Epg.kt` (three date labels), `DictT321.kt` (+2 texts, 16 languages), tests `SportFilterLogicTest` +9, `DictT321Test`. `FilterPill`, `TopTab`, `DropdownPill`, `FRow`, `TeamName` untouched. `DateSelector` now has no caller (left in place).
+- Open for the maintainer: OK on every Schedule row now opens the Match Center (a running game with a channel no longer starts it there); the draft's third hint part (Left / Right changes the day) is not built because Left / Right only moves the cursor; teams are centred around the score like on Live (draft left-aligns them); first column 78 dp; focus path of the day row (unverified).
+- Next: T-321d Overview (branch claude/t-321d-overview-r2, started from this branch).
+
 ## UPDATE 2026-12-17 (47) - T-321a Live tab (branch claude/t-321a-live-r2)
 
 - Done in code, **not built, not device tested**. Task file `docs/tasks/T-321a-live.md` (difference list against the draft and the real screenshot, decisions, risks). Register B-367 (B-352 marked as superseded in layout), TESTING T186, CHANGELOG line.

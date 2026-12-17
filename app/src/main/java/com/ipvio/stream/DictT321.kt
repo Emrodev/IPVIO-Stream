@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-// T-321a: texts of the rebuilt Sports Hub Live tab (heading and key hints). Format as in DictT262f: main block
+// T-321a / T-321c: texts of the rebuilt Sports Hub Live and Schedule tabs (heading and key hints). Format as in DictT262f: main block
 // de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it, the other languages in their own blocks (German key ¦ text). Written by the assistant;
 // not yet checked by native speakers. The German text is the translation key (CLAUDE.md section 5). "Match Center" uses the existing translations of that term (bs, hr and sr keep the English name, as in DictJ).
 
@@ -20,46 +20,62 @@ val DictT321 = """
 Live-Spiele¦Live games¦Canlı maçlar¦Utakmice uživo¦Utakmice uživo¦Утакмице уживо¦Partidos en directo¦Matchs en direct¦Partite in diretta
 OK: Sender starten¦OK: start channel¦OK: Kanalı başlat¦OK: pokreni kanal¦OK: pokreni kanal¦OK: покрени канал¦OK: abrir canal¦OK : lancer la chaîne¦OK: avvia canale
 Lang OK: Match Center¦Long OK: Match Center¦Uzun OK: Maç Merkezi¦Dugi OK: Match Center¦Dugi OK: Match Center¦Дуги OK: Match Center¦OK largo: Centro del partido¦OK long : Centre du match¦OK lungo: Centro partita
+OK: Match Center¦OK: Match Center¦OK: Maç Merkezi¦OK: Match Center¦OK: Match Center¦OK: Match Center¦OK: Centro del partido¦OK : Centre du match¦OK: Centro partita
+Menü: Erinnern¦Menu: Remind me¦Menü: Hatırlat¦Meni: Podsjeti me¦Meni: Podsjeti me¦Мени: Подсети ме¦Menú: Recordarme¦Menu : Me rappeler¦Menu: Ricordami
 """
 
 val DictT321Nl = """
 Live-Spiele¦Live wedstrijden
 OK: Sender starten¦OK: zender starten
 Lang OK: Match Center¦Lang OK: Wedstrijdcentrum
+OK: Match Center¦OK: Wedstrijdcentrum
+Menü: Erinnern¦Menu: Herinneren
 """
 
 val DictT321Ar = """
 Live-Spiele¦المباريات المباشرة
 OK: Sender starten¦موافق: تشغيل القناة
 Lang OK: Match Center¦موافق مطوّلًا: مركز المباراة
+OK: Match Center¦موافق: مركز المباراة
+Menü: Erinnern¦القائمة: تذكير
 """
 
 val DictT321Pl = """
 Live-Spiele¦Mecze na żywo
 OK: Sender starten¦OK: uruchom kanał
 Lang OK: Match Center¦Długie OK: Centrum meczu
+OK: Match Center¦OK: Centrum meczu
+Menü: Erinnern¦Menu: Przypomnij mi
 """
 
 val DictT321Zh = """
 Live-Spiele¦直播比赛
 OK: Sender starten¦确定：播放频道
 Lang OK: Match Center¦长按确定：比赛中心
+OK: Match Center¦确定：比赛中心
+Menü: Erinnern¦菜单：提醒我
 """
 
 val DictT321Pt = """
 Live-Spiele¦Jogos ao vivo
 OK: Sender starten¦OK: iniciar canal
 Lang OK: Match Center¦OK longo: Match Center
+OK: Match Center¦OK: Match Center
+Menü: Erinnern¦Menu: Lembrar
 """
 
 val DictT321He = """
 Live-Spiele¦משחקים בשידור חי
 OK: Sender starten¦אישור: הפעל ערוץ
 Lang OK: Match Center¦אישור ארוך: מרכז המשחק
+OK: Match Center¦אישור: מרכז המשחק
+Menü: Erinnern¦תפריט: הזכר לי
 """
 
 val DictT321Uk = """
 Live-Spiele¦Матчі наживо
 OK: Sender starten¦OK: запустити канал
 Lang OK: Match Center¦Довге OK: Центр матчів
+OK: Match Center¦OK: Центр матчів
+Menü: Erinnern¦Меню: Нагадати
 """

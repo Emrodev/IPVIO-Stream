@@ -53,8 +53,18 @@ class DictT321Test {
         assertEquals("Live-Spiele", I18nCore.translate("Live-Spiele", 0))
     }
 
-    @Test fun threeRowsInEveryBlock() {
-        assertEquals(3, rows(DictT321).size)
-        columns.forEach { assertEquals(3, rows(it).size) }
+    @Test fun scheduleHintsInEnglishAndDutch() {
+        I18nCore.load(DictT321)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT321Nl)
+        val en = I18nCore.CODES.indexOf("en")
+        val nl = I18nCore.CODES.indexOf("nl")
+        assertEquals("OK: Match Center", I18nCore.translate("OK: Match Center", en))
+        assertEquals("Menu: Remind me", I18nCore.translate("Menü: Erinnern", en))
+        assertEquals("Menu: Herinneren", I18nCore.translate("Menü: Erinnern", nl))
+    }
+
+    @Test fun fiveRowsInEveryBlock() {
+        assertEquals(5, rows(DictT321).size)
+        columns.forEach { assertEquals(5, rows(it).size) }
     }
 }

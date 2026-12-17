@@ -2,6 +2,7 @@ package com.ipvio.stream
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -205,4 +206,19 @@ class SportFilterLogicTest {
     @Test fun longStatusBecomesLiveInTheBadge() = assertEquals("LIVE", SportFilterLogic.liveBadge("Stumps - Day 1"))
     @Test fun longStatusIsKeptAsNote() { assertEquals("Stumps - Day 1", SportFilterLogic.liveNote(" Stumps - Day 1 ")); assertNull(SportFilterLogic.liveNote("41'")) }
     @Test fun noStatusGivesNoBadgeTextAndNoNote() { assertEquals("", SportFilterLogic.liveBadge("")); assertNull(SportFilterLogic.liveNote("")) }
+
+    // T-321c: Schedule row, first column and heading
+    @Test fun upcomingGameHasNoBadge() = assertNull(SportFilterLogic.scheduleLead(0, "15:30"))
+    @Test fun liveGameUsesTheLiveTabBadge() { val l = SportFilterLogic.scheduleLead(1, "41'")!!; assertEquals("41'", l.badge); assertNull(l.note) }
+    @Test fun longLiveStatusBecomesLiveWithANote() { val l = SportFilterLogic.scheduleLead(1, "Centr Districts won the toss")!!; assertEquals("LIVE", l.badge); assertEquals("Centr Districts won the toss", l.note) }
+    @Test fun shortFinalStatusFillsTheBadge() { val l = SportFilterLogic.scheduleLead(2, "Finished")!!; assertEquals("Finished", l.badge); assertNull(l.note) }
+    @Test fun longFinalStatusBecomesFtWithANote() { val l = SportFilterLogic.scheduleLead(2, "Kuwait won by 5 runs")!!; assertEquals("FT", l.badge); assertEquals("Kuwait won by 5 runs", l.note) }
+    @Test fun longPostponedAndCancelledGetCodes() { assertEquals("PPD", SportFilterLogic.scheduleLead(3, "Postponed - rain")!!.badge); assertEquals("CANC", SportFilterLogic.scheduleLead(4, "Cancelled - weather")!!.badge) }
+    @Test fun statusOfExactlyEightCharactersFitsTheBadge() { assertNull(SportFilterLogic.scheduleLead(2, "Finished")!!.note); assertNotNull(SportFilterLogic.scheduleLead(2, "Finished!")!!.note) }
+    @Test fun headingNamesYesterdayTodayAndTomorrow() {
+        assertEquals("Today – Saturday, 19 April", SportFilterLogic.dayHeading(0, "Today", "Saturday, 19 April"))
+        assertEquals("Yesterday – Friday, 18 April", SportFilterLogic.dayHeading(-1, "Yesterday", "Friday, 18 April"))
+        assertEquals("Tomorrow – Sunday, 20 April", SportFilterLogic.dayHeading(1, "Tomorrow", "Sunday, 20 April"))
+    }
+    @Test fun headingOfAnotherDayIsTheDateOnly() = assertEquals("Monday, 21 April", SportFilterLogic.dayHeading(2, "", "Monday, 21 April"))
 }

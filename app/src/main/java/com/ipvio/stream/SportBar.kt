@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -179,4 +181,68 @@ internal fun HubIconButton(aicon: AIcon, modifier: Modifier = Modifier, onClick:
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) { AppIcon(aicon, if (f) DS.FocusInk else Tok.TextMid, size = 16.dp) }
+}
+
+/**
+ * T-321c: day chip of the Schedule (draft: `.day`, 132 x 60 px = 99 x 45 dp): two lines, the day name in bold on top ("Today", "Monday"),
+ * the date under it ("Mon 21 Apr"). Chosen: accent outline and faint accent fill; focus: white fill, dark ink. Hub-local ([FilterPill] stays).
+ * Both lines are given in the user's language by the caller.
+ */
+@Composable
+internal fun HubDayChip(top: String, bottom: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusHub)
+    Column(
+        modifier
+            .widthIn(min = 99.dp)
+            .height(touchHeight(45.dp))
+            .clip(shape)
+            .background(if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = 0.12f) else DS.Overlay1)
+            .border(if (selected && !f) 1.5.dp else 1.dp, if (f) DS.FocusFill else if (selected) AccentMark else DS.Hairline, shape)
+            .onFocusChanged { f = it.isFocused }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Text(top, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = 15.75.sp, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
+        Text(bottom, color = if (f) DS.FocusInk else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
+    }
+}
+
+/**
+ * T-321c: the day row of the Schedule (draft: day chips with a 9 dp gap and a square calendar button): [chips] are day offsets to today
+ * ([SportFilterLogic.scheduleChips]), the calendar button lists the whole [range] in a popup. The row scrolls sideways on a narrow screen.
+ */
+@Composable
+internal fun HubDayBar(day: Int, chips: List<Int>, range: IntRange, onDay: (Int) -> Unit) {
+    val now = System.currentTimeMillis() / 1000
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = DS.PageX, end = DS.PageX, top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        chips.forEach { d ->
+            val sec = now + d * 86_400L
+            val top = when (SportFilterLogic.dayChipKind(d)) { -1 -> Lang.tr("Gestern"); 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Morgen"); else -> weekdayLabel(sec) }
+            HubDayChip(top, shortDateLabel(sec), d == day, Modifier.trackFocus()) { onDay(d) }
+        }
+        Box {
+            val shape = RoundedCornerShape(DS.RadiusHub)
+            var f by remember { mutableStateOf(false) }
+            Box(
+                Modifier.size(touchHeight(45.dp)).clip(shape).background(if (f) DS.FocusFill else DS.Overlay1)
+                    .border(1.dp, if (f) DS.FocusFill else DS.Hairline, shape)
+                    .onFocusChanged { f = it.isFocused }.trackFocus().clickable { open = true },
+                contentAlignment = Alignment.Center
+            ) { FilterIcon(FIcon.Year, if (f) DS.FocusInk else Tok.TextMid, 20.dp) }
+            if (open) {
+                val all = range.toList()
+                val labels = all.map { d ->
+                    val sec = now + d * 86_400L
+                    when (d) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" } + dayLabel(sec)
+                }
+                OptionPopup(labels, all.indexOf(day).coerceAtLeast(0), { open = false }) { onDay(all[it]); open = false }
+            }
+        }
+    }
 }
