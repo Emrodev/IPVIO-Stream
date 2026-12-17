@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -405,7 +406,7 @@ fun BoxScope.PSimplePanel(
 fun PPanelRow(
     text: String, selected: Boolean, modifier: Modifier = Modifier,
     trailing: String? = null, chevron: Boolean = false, tinted: Boolean = false,
-    trailingIcon: AIcon? = null, raw: Boolean = false, onClick: () -> Unit
+    trailingIcon: AIcon? = null, raw: Boolean = false, nameSize: TextUnit = 17.sp, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusS)
@@ -421,7 +422,7 @@ fun PPanelRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text, color = if (f) PT.Ink else Color.White, fontSize = 17.sp,
+            text, color = if (f) PT.Ink else Color.White, fontSize = nameSize,
             fontWeight = if (selected || f) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), raw = raw
         )

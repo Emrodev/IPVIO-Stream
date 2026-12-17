@@ -1504,6 +1504,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Set the app language to English. 2. Open a movie with several qualities (or a series). 3. The button under the action buttons reads "Playback options". 4. Press OK: the options open and the button reads "Hide options". 5. Repeat in another language, for example Spanish: "Opciones de reproducción" and "Ocultar opciones".
 - Status: not device tested. The translations of the 13 non-English languages are not checked by native speakers.
 
+### B-380 Subtitle search list: the subtitle names are smaller than before (T-325, issue #223)
+
+- Expected: in Player > Subtitles > search results, every name is drawn at 15 sp (before 17 sp, the same as the rest of the player menu). The download count and the provider stay on the right as before, the list order is unchanged, and the row under the cursor is still white with dark text. Other player menus keep 17 sp.
+- Marker: `nameSize: TextUnit = 17.sp` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `nameSize = 15.sp` in `app/src/main/java/com/ipvio/stream/SubSearchUi.kt`
+- Test steps (**not device tested**, Fire TV or Android TV): 1. Play a film, open the subtitle menu and start a search with a valid key. 2. Compare the names with a Movies or Settings row: the subtitle names are visibly smaller, the download count (for example "↓1.2k") stays readable. 3. Move the focus over the rows: the focused row turns white with dark text. 4. OK on a result still loads the subtitle.
+- Status: not device tested. No JVM test: the size is a Compose parameter; the marker check confirms the value is set.
+
 ### B-183 Online subtitle search: Portuguese also finds Brazilian subtitles on SubDL (T-182, issue #208)
 
 - Expected: when Portuguese is a wanted subtitle language (subtitle setting or app language), the SubDL request asks for both Portugal (`PT`) and Brazil (`BR_PT`). Brazilian results appear in the list as Portuguese. Other languages are requested as before.

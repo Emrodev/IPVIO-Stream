@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Player > Subtitles search: the subtitle names in the list are a little smaller (15 sp instead of 17 sp), so more results fit on the screen. The download counts and the order are unchanged. Not device tested. (T-325, issue #223)
 - Sports Hub (T-322 F, B-377): the first match of the games with the TV guide after the guide is read checks only the shows that name a team word (word index built with the guide scan) instead of every show around the game time. Same channels as before. Not device tested.
 - Sports Hub (T-323, B-378): Back in the hub content now moves the focus to the chosen tab at the top first (for example "Overview"); only a second Back goes into the sidebar, like in Movies and Series. On "All Sports channels" Back first returns to the "Channels" tab. Not device tested.
 - Sports Hub (T-322 E and C, B-377): matching games with TV guide shows no longer creates large amounts of temporary text (each show is prepared once when the guide is scanned), and an Overview update of a hub that was left or replaced stops early instead of using the CPU to the end. Same channels as before. Not device tested.
