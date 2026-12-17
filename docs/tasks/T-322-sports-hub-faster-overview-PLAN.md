@@ -303,3 +303,37 @@ What the lines show:
   same behaviour. TESTING T189, CHANGELOG.
 - Checks: 96/96 pure sport tests, `SportSlotsTest` 4/4 (kotlinc 2.0.21, JUnit 4.13.2, `Item` stub); behaviour-check,
   ui-check, focus-check, english-check, protected-check clean. Not run: Gradle, device.
+
+## Result of E, C and T-323 build on the stick (17 Dec 2026, CI run 50117674480, `docs/quality/t322-sport-perf-20261217-1900/`)
+
+Playlist with English only this time (fewer channels; 16,685 guide shows instead of about 34,000): channel times are not
+directly comparable with the runs before.
+
+| Opening | Overview complete | longest channel match | stopped builds |
+|---|---|---|---|
+| cold | 3.9 s | 0.7 s | 2 |
+| warm 1 | 12.5 s | 11.5 s | 2 |
+| warm 2 | 0.3 s | 2 ms | 1 |
+
+- C works: stale builds stop (`build-stopped`), no build of an earlier opening runs on.
+- **Why warm 1 is slow (lines plus code, not proven):** the same pattern as in the 18:06 run, now without the leftover
+  build. The cold builds all end before the guide scan (`guide-slots` +10.4 s), so they compare no guide shows. When the scan
+  is set, `version` rises and every stored hit is stale. The first build after that (warm 1, build#2, started at +0.9 s)
+  is the **first one that runs the guide part of `resolve` for all 36 games**: 11.5 s, about 0.3 s per game. Warm 2 reuses
+  those hits (2 ms). So it is not the reopening as such but the first full match after the guide arrived; it would hit
+  the cold opening as well if the hub stayed open past the scan.
+- After E the per-game cost is the work itself: every show in the ±3 h window plus all running shows (a few thousand) is
+  checked with every team key (`indexOf` over the folded title and description); per show also `kindOf` (linear search
+  of the league list) and the key lookup (`matchKeysOf`, string concatenation). Not split further without a profiler.
+- Folding the show texts costs 5.2 s of the 10.4 s scan (background).
+
+## Proposed step F – word index for the guide shows (same idea as A)
+
+- When the scan is made (background), build a word index over the folded show texts (`SportChannelIndex` already does
+  this for names; the same class over `Slot.folded()`).
+- In `resolve`, for team sports: candidates are only the shows in the time window that hold the first word of some key
+  (home or away, normal or strong keys: `both` needs a home key, the same-start rule needs a strong key of either team).
+  The unchanged rule then runs on those. Race, golf and fight games keep the full window (their patterns read the raw text).
+- Same hits by the same argument as A, proven by a JVM test against the full window.
+- Also: `kindOf` and `matchKeysOf` once per game instead of once per show.
+- Expected: the first full match after the guide arrives drops from about 0.3 s to a few ms per game.
