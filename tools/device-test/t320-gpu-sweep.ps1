@@ -14,7 +14,7 @@
 
  The playlist address is only read from %USERPROFILE%\.ipvio-autotest-url by weak1-autotest.ps1 (copied to the test app) and, for the
  scrubbing, its host name here (never printed). Needs: adb, gh logged in, the stick connected (adb connect <ip>:5555, or -StickIp),
- TV on and showing the stick, screensaver off. About 45 minutes for the 16 default masks. Start it with tools\device-test\t320-gpu-sweep.cmd.
+ TV on and showing the stick, screensaver off. About 45 minutes for the 16 default masks (T-320b: -Preset Backdrop, 12 masks, about 35 minutes). Start it with tools\device-test\t320-gpu-sweep.cmd.
  PowerShell 5.1 syntax, no modules. Not run by its author (no Windows in the cloud session): the first run may need small fixes.
 #>
 param(
@@ -22,6 +22,9 @@ param(
   [Parameter(Mandatory = $true)][string]$Run,
   # masks to measure, separated by commas (a text, so the command line cannot split it); empty = the default list
   [string]$Masks = "",
+  # T-320b: a named mask list instead of the T-320a default: "Backdrop" = 0, 16384, each backdrop bit alone, own layer (16), all backdrop
+  # candidates (12 masks, about 35 minutes). "-Masks" wins when both are given. Empty = the T-320a list (16 masks).
+  [string]$Preset = "",
   [int]$KeySeconds = 30,
   [int]$WaitSeconds = 30,
   # the playlist is already in the test app of this run
@@ -47,7 +50,7 @@ $summary = Join-Path $out "SUMMARY-gpu.txt"
 function Log($m) { $l = (Get-Date -Format "HH:mm:ss") + "  " + $m; Write-Host $l; Add-Content -Path (Join-Path $out "run.log") -Value $l }
 function Die($m) { Log "ERROR: $m"; Add-Content $summary "ERROR: $m"; exit 2 }
 
-# Bits of BillboardPerfLogic (T-320a). Keep in step with the Kotlin file; the JVM test BillboardPerfLogicTest pins the numbers.
+# Bits of BillboardPerfLogic (T-320a, T-320b). Keep in step with the Kotlin file; the JVM test BillboardPerfLogicTest pins the numbers.
 # a plain hashtable (an ordered dictionary would take an int as a position, not as a key); $bitOrder keeps the order
 $bitNames = @{
   0       = "all on (default)"
@@ -65,19 +68,38 @@ $bitNames = @{
   524288  = "parallax off"
   1048576 = "Hero layer off"
   2097152 = "scroll cut"
+  16      = "own layer for the picture"
+  4194304   = "live preview off"
+  8388608   = "trailer preview off"
+  16777216  = "backdrop picture off"
+  33554432  = "backdrop cut (no fade)"
+  67108864  = "reading shade off"
+  134217728 = "live preview late (3 s)"
+  268435456 = "live preview stops on keys"
+  536870912 = "live preview in SurfaceView"
 }
 $bitOrder = @(0, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152)
 $candidates = 4161536   # HERO_LOW_RES + HERO_CUT + HERO_CALM_KEYS + NO_WIDE_ZOOM + NO_PARALLAX + NO_HERO_LAYER + SCROLL_CUT
 $bitNames[$candidates] = "all candidate fixes"
 $bitOrder += $candidates
+# T-320b: the backdrop bits and their combination (BACKDROP_CANDIDATES = LIVE_LATE + LIVE_KEYS + LIVE_SURFACE + NO_BB_FADE)
+$backdropBits = @(4194304, 8388608, 16777216, 33554432, 67108864, 134217728, 268435456, 536870912)
+$backdropCandidates = 973078528
+$bitNames[$backdropCandidates] = "all backdrop candidates"
+# the list of the preset "Backdrop": the same as BillboardPerfLogic.backdropSweepMasks()
+$backdropList = @(0, 16384) + $backdropBits + @(16, $backdropCandidates)
 $maskList = New-Object System.Collections.ArrayList
 if ($Masks.Trim()) {
   foreach ($t in ($Masks -split "[,; ]+")) { if ($t -match "^\d+$") { [void]$maskList.Add([int]$t) } elseif ($t) { Die "mask '$t' is not a number" } }
+} elseif ($Preset.Trim()) {
+  if ($Preset.Trim() -ne "Backdrop") { Die "unknown -Preset '$Preset' (known: Backdrop)" }
+  foreach ($k in $backdropList) { [void]$maskList.Add([int]$k) }
 } else { foreach ($k in $bitOrder) { [void]$maskList.Add([int]$k) } }
 if ($maskList.Count -eq 0) { Die "no mask to measure" }
 function MaskName([int]$m) {
   if ($bitNames.ContainsKey($m)) { return [string]$bitNames[$m] }
-  $names = @(); foreach ($k in $bitOrder) { if ($k -ne 0 -and $k -ne $candidates -and (($m -band [int]$k) -ne 0)) { $names += $bitNames[$k] } }
+  $names = @()
+  foreach ($k in ($bitOrder + $backdropBits + @(16))) { if ($k -ne 0 -and $k -ne $candidates -and (($m -band [int]$k) -ne 0)) { $names += $bitNames[$k] } }
   if ($names.Count -eq 0) { return "other bits" }
   return ($names -join " + ")
 }

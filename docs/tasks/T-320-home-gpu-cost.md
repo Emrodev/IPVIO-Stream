@@ -1,6 +1,6 @@
 # T-320 - GPU cost at the top of Home
 
-**Status:** T-320a done in code (17 Dec 2026), **not device tested, the PowerShell script not run**. T-320b (the fix, chosen from the numbers) is not started. Follows `docs/quality/fire-tv-t318-compare-2026-12-17.md` (moving with the arrow keys on Home: frame time p95 73-89 ms, GPU p95 about 70 ms, main thread p95 8-20 ms; with the key test staying in the rows the settled GPU p95 was 19.5 ms, with a return to the top of Home every 15 s it was 67-68 ms). The cause at the top of Home is a suspicion, **not proven**.
+**Status:** T-320a done in code (17 Dec 2026), **not device tested, the PowerShell script not run**. T-320b step 1 and 2 (split and candidate bits, see below) are done in code, **not device tested**; the default change (T-320c) waits for the stick numbers. Follows `docs/quality/fire-tv-t318-compare-2026-12-17.md` (moving with the arrow keys on Home: frame time p95 73-89 ms, GPU p95 about 70 ms, main thread p95 8-20 ms; with the key test staying in the rows the settled GPU p95 was 19.5 ms, with a return to the top of Home every 15 s it was 67-68 ms). The cause at the top of Home is a suspicion, **not proven**.
 
 ## T-320a - test-build switches and a sweep script (the app for users does not change)
 
@@ -77,5 +77,56 @@ Unverified: whether Compose re-records the list's display list on every scroll f
 - JVM (kotlinc 2.0.21 + JUnit 4.13.2, not Gradle): `BillboardPerfLogicTest` + `HeroSlideLogicTest` 21/21.
 - See `WORK_STATE.md` (41) for the CI run and the script checks.
 
-## T-320b - the fix (not started)
-After the sweep: make the step(s) that cost the GPU time cheaper for everyone (within the T-318 approval: Home Hero and billboard may change visibly for performance), remove or keep the switches, register the new behaviour.
+## T-320b - split of the billboard backdrop (test builds only, the app for users does not change)
+
+### Result of the T-320a sweep (stick, bench, CI run 50005316174)
+Only mask 16384 (NO_BB_BACKDROP) helps: part "top" frame p95 73 -> 19 ms, GPU median 45.6 -> 4.6 ms, GPU p95 53 -> 11.7 ms; part "rows" frame p95 85 -> 12 ms. Every other switch leaves p95 at 65-89 ms. So the cost is inside the billboard backdrop, and a GPU median of 45 ms means something costs on every frame.
+
+### What the code does (line numbers of this commit)
+- `HomeScreen.kt:1584` `BillboardLayer` draws `BillboardBackdrop(...)` while a row is focused; `liveOn = full && !hidden && PlaybackPrefs.homePreview`, `trailerOn = General.trailerHome && ...`, `readShade = true`.
+- Default path `BakedBackdrop` (`BillboardBackdropBaked.kt:45`): a baked opaque picture per title (hardware bitmap, `drawBackdrop`), cross-fade 600 ms (`BillboardSettleLogic.fadeMs`), fade of the whole billboard through `graphicsLayer` (`CompositingStrategy.ModulateAlpha` only when a baked picture alone shows, else `Auto` = an offscreen buffer while the alpha is below 1).
+- **Live channel** (the first row on Home was Live TV, so the key test was on live items): the baked picture is not used. `BillboardBackdropBaked.kt:127` calls `LiveBackdropBox` (`Billboard.kt:135`): a 72 % wide 16:9 box with the still (`LiveStills`) or the logo, and on top `LivePreview` (`Billboard.kt:143`). The live shades (reading shade, bottom fade) are drawn live over it every frame in `drawBackdrop` (`shades.draw`), not baked.
+- **`LivePreview` (`LivePreview.kt`)**: starts after `BillboardLogic.LIVE_PREVIEW_DELAY_MS` = 1.5 s of rest on the channel (`LivePreview.kt:73`), creates an own `ExoPlayer` (`:100`), up to 1280x720 and 4 Mbit/s, muted, audio track disabled. The video goes to a **`TextureView`** (`:150`, `setVideoTextureView`), faded in with `graphicsLayer { alpha }` (500 ms). A TextureView is a hardware layer owned by the view tree: every decoded video frame (up to 25-30 per second) makes the window redraw, and with a `graphicsLayer` alpha it is composited through an extra layer. Because the page above it (shade gradients, the whole Home list, the Hero) is part of the same window, **the whole window is drawn again for every video frame**, so the GPU cost does not depend on a key press. This fits a GPU median of 45 ms in "top" and 4.6 ms with the backdrop off. **Not proven**; the masks below decide.
+- A still of the channel is taken 3 s after the first frame with `LiveStills.captureTexture` (`LivePreview.kt:139`, `TextureView.getBitmap`) once per channel.
+- **Trailer** (`TrailerPreview.kt`): a `WebView` in the activity's content frame under the Compose view (header comment of the file), only for movies and series, so it is not part of the Live-first-row key test.
+- **Key behaviour:** each focus change to another channel disposes and creates a new `ExoPlayer` after the 1.5 s rest (`remember(item.id)`), so a key every 400 ms never reaches the 1.5 s: during the key test the preview should not start at all except in rests. If the video plays in the test, the cost could also come from the player creation, the still and the cross-fade (`Crossfade(childItem)` with `fadeMs` 600 ms) every 400 ms: a new `Crossfade` layer pair while keys arrive faster than the 600 ms fade. Not proven.
+- Weak spots in the code worth the split: (a) the TextureView above, (b) `Crossfade` of live items (two `LiveBackdropBox` with their own `AsyncImage` and `LivePreview` composed at once during the fade), (c) the live shades drawn over the box on every frame with `CompositingStrategy.Auto` of the billboard fade, (d) the large still picture (`ContentScale.Crop` of the whole 72 % box).
+
+### Bits (in `bb_mask`, test builds only; next free bits from 4194304)
+| Bit | Value | Kind | Effect |
+|---|---|---|---|
+| NO_LIVE_PREVIEW | 4194304 | off | `LivePreview` is not composed (still and logo stay) |
+| NO_TRAILER | 8388608 | off | no trailer preview behind the billboard (both backdrop paths) |
+| NO_BB_PIC | 16777216 | off | backdrop picture not drawn: baked picture, live still and logo; the theme background is drawn |
+| NO_BB_FADE | 33554432 | off and candidate | the cross-fade between titles is a cut (both paths, `fadeMs` 0) |
+| NO_READ_SHADE | 67108864 | off | no reading shade (not drawn live, not baked: other cache key) |
+| LIVE_LATE | 134217728 | candidate | live preview starts after 3 s of rest (`LivePreviewLogic.LATE_DELAY_MS`) instead of 1.5 s |
+| LIVE_KEYS | 268435456 | candidate | every key on Home (`Billboard.keyTick`) disposes the live preview; it starts again after the delay (`LivePreviewLogic.keyEpoch`) |
+| LIVE_SURFACE | 536870912 | candidate | the live video goes to a `SurfaceView` (`setVideoSurfaceView`, part of Media3, no new dependency): no window redraw per video frame; no shade over the video (a surface is a hole in the window), no still capture, hidden until the first frame |
+`BACKDROP_CANDIDATES` = 973078528 = LIVE_LATE + LIVE_KEYS + LIVE_SURFACE + NO_BB_FADE ("all backdrop candidates"). Sweep list (`BillboardPerfLogic.backdropSweepMasks()`, script `-Preset Backdrop`, 12 masks): 0, 16384, each of the eight bits, 16 (existing OWN_LAYER: the baked picture in an own layer behind the window, prepared in T-297, **not** in the combination because it is a different, older idea), and 973078528.
+Not made as a bit: "baked backdrop drawn once as a hardware bitmap without a per-frame layer" - the baked picture already is a hardware bitmap since T-318e (`NO_HW_BITMAP` exists), and OWN_LAYER is its layer variant; both are in the sweep or the old bits. "Cross-fade cut on weak devices" is NO_BB_FADE.
+
+### Decisions
+1. **Bits read where each part is composed or drawn** with `BbSwitch.off`, like T-320a; `NO_BB_PIC` is in `drawBaked` (draws the theme background with the same alpha) so the opaque-cover logic of T-296 stays consistent.
+2. **LIVE_KEYS uses a key epoch as key of `remember`/`LaunchedEffect`** instead of a timer: the existing early return `if (!started) return` then disposes the player (its `DisposableEffect` is after it). One pure function (`keyEpoch`) is tested.
+3. **LIVE_SURFACE hides the surface with `visibility`** until the first frame (alpha of a surface is not reliable); the still capture is skipped. A visible limit for T-320c: no shade over the video.
+4. **NO_BB_FADE changes the fade of titles only**, not the fade-in of the whole billboard (`fade` from `HomeScreen`, 520 ms); that is a further candidate if the numbers point to it.
+5. **Default unchanged.** T-320c chooses from the stick numbers.
+
+### Acceptance
+- JVM: `BillboardPerfLogicTest` (24/24 together with `HeroSlideLogicTest`).
+- Mask 0 behaves as before (every new line is guarded by `BbSwitch.off(bit)`; `readShade0` renamed parameter only).
+- Maintainer: `t320-gpu-sweep.cmd -Run <CI run> -SkipAdd -Preset Backdrop`; `SUMMARY-gpu.txt` with 12 masks and no WARN.
+
+### Risks
+- Compile errors possible until CI has run (no Gradle here); `AndroidView` with a `SurfaceView` and an `update` lambda is the least checked line.
+- The PowerShell script was not parsed by this session (no PowerShell here; brace and bracket counts balanced); PowerShell 5.1 syntax kept.
+- If the key test stays on the live row, a plain live preview may never start (1.5 s rest needed); then LIVE_* bits show no difference and the cost is in the other parts (`NO_BB_PIC`, `NO_BB_FADE`, `NO_READ_SHADE`). The `logcat` or the screenshots of the run show whether the video played.
+- No change to `.github/workflows`, signing, versions, dependencies, stored keys, files or formats; `PlayerScreen.kt` untouched.
+
+### Test results
+- JVM (kotlinc 2.0.21 + JUnit 4.13.2, not Gradle): `BillboardPerfLogicTest` + `HeroSlideLogicTest` 24/24.
+- See `WORK_STATE.md` (42) for the CI run and the script checks.
+
+### Status
+T-320b steps 1 and 2: done in code, **not device tested**. T-320c (default change, from the numbers) not started.

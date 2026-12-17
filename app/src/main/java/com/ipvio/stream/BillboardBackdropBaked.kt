@@ -42,7 +42,8 @@ import kotlin.math.roundToInt
  *  - the first picture is still being made (the old one stays until the new one is ready).
  */
 @Composable
-internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerOn: Boolean, liveOn: Boolean, calmFade: () -> Float, cinema: Boolean, readShade: Boolean, fade: (() -> Float)?) {
+internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerOn: Boolean, liveOn: Boolean, calmFade: () -> Float, cinema: Boolean, readShade0: Boolean, fade: (() -> Float)?) {
+    val readShade = readShade0 && !BbSwitch.off(BillboardPerfLogic.NO_READ_SHADE)   // T-320b (test builds)
     // While a trailer plays under the page (TrailerPreview), the background leaves a hole and the picture steps aside
     val hole = trailerOn && TrailerHole.rect != null
     val holeNow = rememberUpdatedState(hole)
@@ -52,7 +53,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     var win by remember { mutableStateOf(IntSize.Zero) }
     val deck = remember { BakedDeck() }
     val shades = remember(bgArgb, cinema, readShade, dim) { BillboardShades(bg, cinema, readShade, dim) }
-    val fadeMs = if (BbSwitch.off(BillboardPerfLogic.OWN_LAYER)) 0 else BillboardSettleLogic.fadeMs(Look.motion, 600)
+    val fadeMs = if (BbSwitch.off(BillboardPerfLogic.OWN_LAYER) || BbSwitch.off(BillboardPerfLogic.NO_BB_FADE)) 0 else BillboardSettleLogic.fadeMs(Look.motion, 600)
     // T-295: the cross-fade between two pictures and the fade of the whole billboard without an intermediate buffer
     // (the bit NO_CHEAP_FADE of the measurement mask brings back the layers of the old way)
     val cheap = !BbSwitch.off(BillboardPerfLogic.NO_CHEAP_FADE)
@@ -128,7 +129,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
             else if (c != null) ArtPlaceholder(c, Modifier.fillMaxSize(), showTitle = false)
         }
         // Home screen option: the selected title's trailer after 2 s behind the picture (not for live channels)
-        if (trailerOn && item != null && item.kind != Kind.LIVE) {
+        if (trailerOn && !BbSwitch.off(BillboardPerfLogic.NO_TRAILER) && item != null && item.kind != Kind.LIVE) {
             val m = rememberFullMeta(item, rememberMeta(item))
             TrailerPreview(m?.trailerKey, active = true, trailerLang = m?.trailerLang,
                 // T-107: the trailer uses the whole screen, centred and not cut (largest 16:9 picture that fits)
@@ -161,6 +162,8 @@ private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap:
 }
 
 private fun DrawScope.drawBaked(img: ImageBitmap, alpha: Float) {
+    // T-320b (test builds, NO_BB_PIC): the theme background instead of the picture
+    if (BbSwitch.off(BillboardPerfLogic.NO_BB_PIC)) { drawRect(Bg, alpha = alpha); return }
     drawImage(
         img, IntOffset.Zero, IntSize(img.width, img.height), IntOffset.Zero, IntSize(size.width.roundToInt(), size.height.roundToInt()),
         alpha = alpha, filterQuality = FilterQuality.Low
