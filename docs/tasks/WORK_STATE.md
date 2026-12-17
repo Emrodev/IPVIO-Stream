@@ -1,3 +1,15 @@
+## UPDATE 2026-12-17 (59) - maintainer feedback batch: tasks T-327 to T-335 created (branch claude/awesome-rubin-j4q430)
+
+- Created `docs/tasks/T-327` to `T-335` from the maintainer's wish list. No code changed yet. Live preview redesign is a separate plan (not yet written).
+- T-327 (start in Sports Hub): not reproduced on `dev`. Test-build-only code path (`AutoTest`, `testSportSignal`). Waiting for the maintainer to confirm the installed build.
+- T-328 (only Tennis and Cricket): hypothesis in `SportLeagues` seed logic. Needs device data check. Needs approval before change.
+- T-329 and T-330: subgroup memory and category search (decided: match groups and subgroups, placeholder "Search category").
+- T-331, T-332, T-333, T-334: settings hub static, remove colour keys, remove Card width, compact menu.
+- T-335 (Backup): needs plan and approval; Drive status unverified.
+- Next free: T-336, B-no-new-entry-yet (check `docs/BEHAVIOUR-REGISTER.md` before writing one).
+- Checks: none run (no Gradle, no device). Nothing committed.
+- Next: maintainer confirms T-327 build type. Then T-329 plan, T-330 plan.
+
 ## UPDATE 2026-12-17 (58) - T-326a phone API keys: code first (branch claude/admiring-noether-ej7dyo)
 
 - Done in code, **not compiled, not device tested**: `GET /keys` shows only the code field; `POST /keys/open` checks the code and serves the keys form. The `sessionStorage` pre-fill is removed. Task `docs/tasks/T-326-phone-remote-feedback.md`, B-218, SECURITY row 18, CHANGELOG.
