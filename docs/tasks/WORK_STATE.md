@@ -6,6 +6,7 @@
 - Script: `t320-gpu-sweep.ps1 -Preset Backdrop` (12 masks: 0, 16384, the 8 bits, 16 own layer, 973078528); default list and `-Masks` unchanged. **Not parsed by PowerShell** (none here; bracket counts balanced, PowerShell 5.1 syntax): the orchestrator parses it.
 - Checks that ran: `BillboardPerfLogicTest` + `HeroSlideLogicTest` 24/24 (kotlinc 2.0.21 + JUnit 4.13.2, not Gradle); behaviour-check 1007 markers 0 missing (the marker of the reading shade line in B-index was updated); english-check, protected-check clean; ui-check 0 over baseline; CI green. Register B-336, TESTING T163, CHANGELOG line.
 - Command for the maintainer: `tools\device-test\t320-gpu-sweep.cmd -Run 50036626665 -Preset Backdrop` (about 35 minutes; add `-SkipAdd` only when the test app of that run already holds the playlist; `-StickIp <ip>` if needed). Send `docs/quality/fire-tv-gpu-sweep-<date>/SUMMARY-gpu.txt`. Then T-320c (default change from the numbers).
+- Orchestrator check: `t320-gpu-sweep.ps1` with `-Preset Backdrop` parses (PowerShell 7.4 parser) and a dry run with stand-in adb and gh went through all 12 masks, the summary table and the scrubbed copy. Not run: Windows PowerShell 5.1, the stick.
 - Next free: T-321, B-337, TESTING T164.
 
 ## UPDATE 2026-12-17 (41) - T-320a test-build switches and GPU sweep script (branch claude/pensive-feynman-4k6z11)
