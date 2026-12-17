@@ -218,6 +218,21 @@ object DiscoverScreenLogic {
     fun moodRows(moods: Map<String, Int>): List<Pair<String, Int>> =
         moods.mapNotNull { (k, n) -> Mood.of(k)?.let { moodText(it) to n } }.sortedByDescending { it.second }
 
+    // ---- T-275i: the genre row shows a short list; "Mehr anzeigen" shows all ----
+
+    /** Genres shown before "Show more" (plus "Any" = 9 pills in the row, with the "Show more" pill 10). */
+    const val GENRE_SHOWN = 8
+
+    /**
+     * The genre pills of the row and whether "Show more" is offered. Expanded or with a hidden genre chosen, all pills show
+     * and no "Show more" pill. Null (any genre) comes first.
+     */
+    fun genreRow(expanded: Boolean, selected: GenreChoice?): Pair<List<GenreChoice?>, Boolean> {
+        val all = listOf<GenreChoice?>(null) + GenreChoice.values().toList()
+        val hidden = selected != null && GenreChoice.values().indexOf(selected) >= GENRE_SHOWN
+        return if (expanded || hidden) all to false else all.take(GENRE_SHOWN + 1) to true
+    }
+
     // ---- Texts (German dictionary keys) ----
 
     fun moodText(m: Mood): String = when (m) {
@@ -280,6 +295,8 @@ object DiscoverScreenLogic {
     const val PROFILE_MOODS = "Gewählte Stimmungen"
     /** T-275i: "Undo" of a title in the profile, the note on the stored limit, and the empty list. */
     const val UNDO = "Rückgängig"
+    /** T-275i: opens all genres of the picker row. */
+    const val MORE_SHOW = "Mehr anzeigen"
     const val PROFILE_LIMIT = "Es werden höchstens so viele Einträge gespeichert:"
     const val PROFILE_EMPTY = "Noch nichts."
     /** T-275i: heading of the row of suggestions (existing dictionary row). */
@@ -292,7 +309,7 @@ object DiscoverScreenLogic {
     fun allTexts(): List<String> =
         Mood.values().map { moodText(it) } + TimeSlot.values().map { timeText(it) } + ContentType.values().map { typeText(it) } +
             STEP_TITLES + listOf(PLAY, MORE, NOT_INTERESTED, MY_LIST, IN_LIST, NEXT) +
-            listOf(NO_POOL_TITLE, NO_POOL_TEXT, NONE_TITLE, NONE_TEXT, WIDEN_TIME, WIDEN_TYPE, COVERAGE_LOW, COVERAGE_LABEL, NO_SIMILAR, WIDEN_GENRE, ACTION_HINT, PROFILE_BUTTON, PROFILE_LIKED, PROFILE_HISTORY, PROFILE_GENRES, PROFILE_MOODS, UNDO, PROFILE_LIMIT, PROFILE_EMPTY)
+            listOf(NO_POOL_TITLE, NO_POOL_TEXT, NONE_TITLE, NONE_TEXT, WIDEN_TIME, WIDEN_TYPE, COVERAGE_LOW, COVERAGE_LABEL, NO_SIMILAR, WIDEN_GENRE, ACTION_HINT, PROFILE_BUTTON, PROFILE_LIKED, PROFILE_HISTORY, PROFILE_GENRES, PROFILE_MOODS, UNDO, PROFILE_LIMIT, PROFILE_EMPTY, MORE_SHOW)
 
     /** The new texts of this step: each needs a row in `DictT275.kt` (test). */
     fun newTexts(): List<String> = allTexts().filter { it !in REUSED }.distinct()

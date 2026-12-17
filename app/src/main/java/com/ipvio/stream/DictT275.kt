@@ -75,6 +75,7 @@ Gewählte Stimmungen¦Moods picked¦Seçilen ruh halleri¦Odabrana raspoloženja
 Rückgängig¦Undo¦Geri al¦Poništi¦Poništi¦Poništi¦Deshacer¦Annuler¦Annulla
 Es werden höchstens so viele Einträge gespeichert:¦At most this many entries are kept:¦En fazla bu kadar kayıt tutulur:¦Čuva se najviše ovoliko stavki:¦Čuva se najviše ovoliko stavki:¦Čuva se najviše ovoliko stavki:¦Se guardan como máximo estas entradas:¦Au maximum ce nombre d’entrées est conservé :¦Vengono conservate al massimo queste voci:
 Noch nichts.¦Nothing yet.¦Henüz bir şey yok.¦Još ništa.¦Još ništa.¦Još ništa.¦Todavía nada.¦Rien pour l’instant.¦Ancora niente.
+Mehr anzeigen¦Show more¦Daha fazla göster¦Prikaži više¦Prikaži više¦Prikaži više¦Mostrar más¦Afficher plus¦Mostra altro
 Filme und Serien zeigen¦Show movies and series¦Film ve dizileri göster¦Prikaži filmove i serije¦Prikaži filmove i serije¦Prikaži filmove i serije¦Mostrar películas y series¦Afficher films et séries¦Mostra film e serie
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Only a few of your movies and series have TMDB data so far. The suggestions come only from these titles.¦Film ve dizilerinizin şimdilik yalnızca azında TMDB verisi var. Öneriler yalnızca bu başlıklardan gelir.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Predlozi dolaze samo iz tih naslova.¦Por ahora, pocas de tus películas y series tienen datos de TMDB. Las sugerencias solo vienen de esos títulos.¦Pour l’instant, peu de vos films et séries ont des données TMDB. Les suggestions viennent uniquement de ces titres.¦Finora pochi dei tuoi film e serie hanno dati TMDB. I suggerimenti arrivano solo da questi titoli.
 Titel mit TMDB-Daten¦Titles with TMDB data¦TMDB verisi olan başlıklar¦Naslovi s TMDB podacima¦Naslovi s TMDB podacima¦Naslovi sa TMDB podacima¦Títulos con datos de TMDB¦Titres avec données TMDB¦Titoli con dati TMDB
@@ -157,6 +158,7 @@ Gewählte Stimmungen¦Gekozen stemmingen
 Rückgängig¦Ongedaan maken
 Es werden höchstens so viele Einträge gespeichert:¦Er worden maximaal zoveel items bewaard:
 Noch nichts.¦Nog niets.
+Mehr anzeigen¦Meer tonen
 Filme und Serien zeigen¦Films en series tonen
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Nog maar weinig van je films en series hebben TMDB-gegevens. De suggesties komen alleen uit deze titels.
 Titel mit TMDB-Daten¦Titels met TMDB-gegevens
@@ -239,6 +241,7 @@ Gewählte Stimmungen¦المزاجات المختارة
 Rückgängig¦تراجع
 Es werden höchstens so viele Einträge gespeichert:¦يتم حفظ هذا العدد كحد أقصى:
 Noch nichts.¦لا شيء بعد.
+Mehr anzeigen¦عرض المزيد
 Filme und Serien zeigen¦عرض الأفلام والمسلسلات
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦قليل فقط من أفلامك ومسلسلاتك لديه بيانات من TMDB حتى الآن. تأتي الاقتراحات من هذه العناوين فقط.
 Titel mit TMDB-Daten¦عناوين ببيانات TMDB
@@ -321,6 +324,7 @@ Gewählte Stimmungen¦Wybrane nastroje
 Rückgängig¦Cofnij
 Es werden höchstens so viele Einträge gespeichert:¦Zapisywanych jest najwyżej tyle pozycji:
 Noch nichts.¦Na razie nic.
+Mehr anzeigen¦Pokaż więcej
 Filme und Serien zeigen¦Pokaż filmy i seriale
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Na razie tylko niewiele twoich filmów i seriali ma dane z TMDB. Propozycje pochodzą tylko z tych tytułów.
 Titel mit TMDB-Daten¦Tytuły z danymi TMDB
@@ -403,6 +407,7 @@ Gewählte Stimmungen¦所选情绪
 Rückgängig¦撤销
 Es werden höchstens so viele Einträge gespeichert:¦最多保存这么多条记录:
 Noch nichts.¦暂无。
+Mehr anzeigen¦显示更多
 Filme und Serien zeigen¦显示电影和剧集
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦目前只有少数电影和剧集有 TMDB 数据。推荐只来自这些标题。
 Titel mit TMDB-Daten¦有 TMDB 数据的标题
@@ -485,6 +490,7 @@ Gewählte Stimmungen¦Humores escolhidos
 Rückgängig¦Desfazer
 Es werden höchstens so viele Einträge gespeichert:¦No máximo, são guardados estes registros:
 Noch nichts.¦Ainda nada.
+Mehr anzeigen¦Mostrar mais
 Filme und Serien zeigen¦Mostrar filmes e séries
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Por enquanto, poucos dos teus filmes e séries têm dados do TMDB. As sugestões vêm apenas destes títulos.
 Titel mit TMDB-Daten¦Títulos com dados do TMDB
@@ -567,6 +573,7 @@ Gewählte Stimmungen¦מצבי רוח שנבחרו
 Rückgängig¦בטל
 Es werden höchstens so viele Einträge gespeichert:¦נשמרים לכל היותר כך הרבה פריטים:
 Noch nichts.¦עדיין כלום.
+Mehr anzeigen¦הצג עוד
 Filme und Serien zeigen¦הצג סרטים וסדרות
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦לעת עתה רק למעט מהסרטים והסדרות שלך יש נתוני TMDB. ההצעות מגיעות רק מהכותרים האלה.
 Titel mit TMDB-Daten¦כותרים עם נתוני TMDB
@@ -649,6 +656,7 @@ Gewählte Stimmungen¦Обрані настрої
 Rückgängig¦Скасувати
 Es werden höchstens so viele Einträge gespeichert:¦Зберігається не більше такої кількості записів:
 Noch nichts.¦Поки що нічого.
+Mehr anzeigen¦Показати більше
 Filme und Serien zeigen¦Показати фільми й серіали
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Поки що лише небагато ваших фільмів і серіалів мають дані TMDB. Пропозиції надходять лише з цих назв.
 Titel mit TMDB-Daten¦Назви з даними TMDB

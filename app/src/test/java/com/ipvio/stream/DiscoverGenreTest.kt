@@ -92,4 +92,18 @@ class DiscoverGenreTest {
         assertEquals(emptyList<DiscoverPrefsLogic.Signal>(), DiscoverPrefsLogic.undo(p, "m:2", true).disliked)
         assertEquals(p, DiscoverPrefsLogic.undo(p, "m:1", false))
     }
+
+    @Test fun genreRowShowsShortListUntilExpanded() {
+        val (short, more) = L.genreRow(false, null)
+        assertEquals(L.GENRE_SHOWN + 1, short.size)
+        assertTrue(more)
+        assertNull(short.first())
+        val (all, moreAll) = L.genreRow(true, null)
+        assertEquals(GenreChoice.values().size + 1, all.size)
+        assertFalse(moreAll)
+        // A hidden genre chosen (stored choice) opens the whole row
+        val (hidden, moreHidden) = L.genreRow(false, GenreChoice.DOCUMENTARY)
+        assertEquals(all.size, hidden.size)
+        assertFalse(moreHidden)
+    }
 }

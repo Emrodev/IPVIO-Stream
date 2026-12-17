@@ -279,7 +279,7 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
     LaunchedEffect(ses.step, ses.focusTick) { focusSoon(300) { runCatching { rows[ses.step].requestFocus() }.isSuccess } }
 
     @Composable
-    fun <T> stepRow(step: Int, values: List<T>, selected: T, label: (T) -> String, pick: (T) -> Choice) {
+    fun <T> stepRow(step: Int, values: List<T>, selected: T, label: (T) -> String, more: Boolean = false, onMore: () -> Unit = {}, pick: (T) -> Choice) {
         Column(verticalArrangement = Arrangement.spacedBy(dpx(10))) {
             Step(step + 1, S.STEP_TITLES[step])
             FlowRow(
@@ -294,6 +294,7 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
                         if (next != null) ses.step = next
                     }
                 }
+                if (more) ModeTab(S.MORE_SHOW, false, Modifier.widthIn(min = dpx(150))) { onMore() }
             }
         }
     }
@@ -305,7 +306,9 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
             .drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (lastTop + 14.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
         verticalArrangement = Arrangement.spacedBy(dpx(22))
     ) {
-        stepRow(0, listOf<DiscoverLogic.GenreChoice?>(null) + DiscoverLogic.GenreChoice.values().toList(), choice.genre, S::genreText) { choice.copy(genre = it) }
+        var genresAll by remember { mutableStateOf(false) }
+        val genreRow = S.genreRow(genresAll, choice.genre)
+        stepRow(0, genreRow.first, choice.genre, S::genreText, more = genreRow.second, onMore = { genresAll = true; ses.focusTick++ }) { choice.copy(genre = it) }
         stepRow(1, DiscoverLogic.Mood.values().toList(), choice.mood, S::moodText) { choice.copy(mood = it) }
         stepRow(2, DiscoverLogic.TimeSlot.values().toList(), choice.time, S::timeText) { choice.copy(time = it) }
         Box(Modifier.onGloballyPositioned { lastTop = it.positionInParent().y }) {

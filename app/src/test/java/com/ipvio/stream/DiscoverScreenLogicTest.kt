@@ -156,7 +156,7 @@ class DiscoverScreenLogicTest {
         // reused rows are not repeated in DictT275
         val main = DictT275.lineSequence().map { it.split('¦')[0].trim() }.toSet()
         L.REUSED.forEach { assertFalse("reused '$it' repeated", it in main) }
-        assertEquals(37, L.newTexts().size)
+        assertEquals(38, L.newTexts().size)
     }
 
     @Test fun englishLabels() {
