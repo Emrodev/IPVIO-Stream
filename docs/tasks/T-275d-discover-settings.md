@@ -48,7 +48,7 @@ Tile "Discover" / "Suggestions by mood and time"; "Use Discover"; "Show the menu
 - `DiscoverSettingsLogicTest` 9/9; with `DiscoverLogicTest` 19/19, `DiscoverPrefsLogicTest` 12/12, `DiscoverPoolLogicTest` 15/15: 55/55 (kotlinc 2.0.21, JUnit 4.13.2). Gradle not run. The first run found a German hint in the code that differed from its dictionary key; fixed.
 - `DiscoverSettingsPage.kt` type-checked with kotlinc against small stubs of Compose runtime and the app functions it calls: no error. `SettingsHub.kt`, `Lang.kt` and `SettingsGroupsTest` not compiled here (Compose/Android): CI.
 - `behaviour-check.sh` 905 markers, 0 missing (before the new entry); `english-check.sh origin/claude/t-275-discover`: TEXT/COMMENT/UI/MSG 0, CODE 14 = the German dictionary keys in `DiscoverSettingsLogic.kt`, KEY 1 (allowed); `protected-check.sh origin/claude/t-275-discover`: no change; `ui-check.sh`: 0 over baseline; pre-release-check section 2 against `origin/claude/t-275-discover`: PASS, all 30 new texts translated in every language, file registered.
-- CI: see WORK_STATE.
+- CI `build.yml` run 50002044524 on f1f4ab98 (unit tests incl. `SettingsGroupsTest`, debug build): green.
 
 ## Open points
 
