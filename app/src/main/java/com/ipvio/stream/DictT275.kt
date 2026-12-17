@@ -1,7 +1,8 @@
 package com.ipvio.stream
 
 // T-275d: IPVIO Discover, Settings > Discover and the explanations of a suggestion (DiscoverSettingsLogic.kt).
-// T-275e: the no-key and off states of the Discover screen (DiscoverMenuLogic.kt), last five rows of each block.
+// T-275e: the no-key and off states of the Discover screen (DiscoverMenuLogic.kt), the five rows after the explanations.
+// T-275f: the picker and the results of the Discover screen (DiscoverScreenLogic.kt), the last 26 rows of each block.
 // "Discover" and "MoodPicker" are names and stay the same in every language. "Automatisch aktualisieren" reuses the older row.
 // Format: key¦English¦Turkish¦Bosnian¦Croatian¦Serbian¦Spanish¦French¦Italian. Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew and Ukrainian: own columns below.
 val DictT275 = """
@@ -40,6 +41,32 @@ Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist
 TMDB-Schlüssel hinzufügen¦Add a TMDB key¦TMDB anahtarı ekle¦Dodaj TMDB ključ¦Dodaj TMDB ključ¦Dodaj TMDB ključ¦Añadir una clave de TMDB¦Ajouter une clé TMDB¦Aggiungi una chiave TMDB
 Discover ist aus¦Discover is off¦Discover kapalı¦Discover je isključen¦Discover je isključen¦Discover je isključen¦Discover está desactivado¦Discover est désactivé¦Discover è disattivato
 Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦When on, Discover suggests titles from your playlist that fit your mood and time. What Discover has learned is kept.¦Açıkken Discover, playlistinizden ruh halinize ve zamanınıza uygun başlıklar önerir. Discover'ın öğrendikleri korunur.¦Kada je uključen, Discover predlaže naslove iz vaše playliste prema raspoloženju i vremenu. Ono što je Discover naučio ostaje sačuvano.¦Kad je uključen, Discover predlaže naslove s vaše playliste prema raspoloženju i vremenu. Ono što je Discover naučio ostaje sačuvano.¦Kada je uključen, Discover predlaže naslove iz vaše plejliste prema raspoloženju i vremenu. Ono što je Discover naučio ostaje sačuvano.¦Activado, Discover sugiere títulos de tu lista según tu estado de ánimo y tu tiempo. Lo que Discover ha aprendido se conserva.¦Activé, Discover suggère des titres de votre playlist selon votre humeur et votre temps. Ce que Discover a appris est conservé.¦Se attivo, Discover suggerisce titoli dalla tua playlist in base all’umore e al tempo. Ciò che Discover ha imparato resta salvato.
+Lustig¦Funny¦Komik¦Smiješno¦Smiješno¦Smešno¦Divertido¦Drôle¦Divertente
+Gute Laune¦Feel-good¦Keyifli¦Dobro raspoloženje¦Dobro raspoloženje¦Dobro raspoloženje¦Buen rollo¦Bonne humeur¦Buonumore
+Romantisch¦Romantic¦Romantik¦Romantično¦Romantično¦Romantično¦Romántico¦Romantique¦Romantico
+Spannend¦Exciting¦Heyecanlı¦Napeto¦Napeto¦Napeto¦Emocionante¦Palpitant¦Avvincente
+Gruselig¦Scary¦Ürkütücü¦Strašno¦Strašno¦Strašno¦De miedo¦Effrayant¦Pauroso
+Kopfkino¦Mind-bending¦Kafa karıştırıcı¦Zbunjujuće¦Zbunjujuće¦Zbunjujuće¦Alucinante¦Déroutant¦Spiazzante
+Nachdenklich¦Thoughtful¦Düşündürücü¦Za razmišljanje¦Za razmišljanje¦Za razmišljanje¦Reflexivo¦Réfléchi¦Riflessivo
+Unter 30 Min.¦Under 30 min¦30 dk altı¦Ispod 30 min¦Ispod 30 min¦Ispod 30 min¦Menos de 30 min¦Moins de 30 min¦Meno di 30 min
+30–60 Min.¦30–60 min¦30–60 dk¦30–60 min¦30–60 min¦30–60 min¦30–60 min¦30–60 min¦30–60 min
+60–90 Min.¦60–90 min¦60–90 dk¦60–90 min¦60–90 min¦60–90 min¦60–90 min¦60–90 min¦60–90 min
+90–120 Min.¦90–120 min¦90–120 dk¦90–120 min¦90–120 min¦90–120 min¦90–120 min¦90–120 min¦90–120 min
+Über 2 Std.¦Over 2 h¦2 saatten uzun¦Preko 2 h¦Više od 2 h¦Preko 2 h¦Más de 2 h¦Plus de 2 h¦Oltre 2 ore
+Filme und Serien¦Movies and series¦Filmler ve diziler¦Filmovi i serije¦Filmovi i serije¦Filmovi i serije¦Películas y series¦Films et séries¦Film e serie
+Stimmung¦Mood¦Ruh hali¦Raspoloženje¦Raspoloženje¦Raspoloženje¦Estado de ánimo¦Humeur¦Umore
+Zeit¦Time¦Süre¦Vrijeme¦Vrijeme¦Vreme¦Tiempo¦Temps¦Tempo
+Mehr davon¦More like this¦Benzerleri¦Više ovakvog¦Više ovakvog¦Više ovakvog¦Más como este¦Plus comme ça¦Altri simili
+Kein Interesse¦Not interested¦İlgilenmiyorum¦Ne zanima me¦Ne zanima me¦Ne zanima me¦No me interesa¦Pas intéressé¦Non mi interessa
+Noch keine Vorschläge¦No suggestions yet¦Henüz öneri yok¦Još nema prijedloga¦Još nema prijedloga¦Još nema predloga¦Aún no hay sugerencias¦Pas encore de suggestions¦Ancora nessun suggerimento
+Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammelt sie im Hintergrund; versuche es später noch einmal.¦Discover needs movies and series with TMDB data. The genre detection collects it in the background; try again later.¦Discover, TMDB verisi olan film ve dizilere ihtiyaç duyar. Tür algılama bunları arka planda toplar; daha sonra tekrar deneyin.¦Discover treba filmove i serije s TMDB podacima. Prepoznavanje žanrova ih prikuplja u pozadini; pokušajte ponovo kasnije.¦Discover treba filmove i serije s TMDB podacima. Prepoznavanje žanrova prikuplja ih u pozadini; pokušajte ponovno kasnije.¦Discover treba filmove i serije sa TMDB podacima. Prepoznavanje žanrova ih prikuplja u pozadini; pokušajte ponovo kasnije.¦Discover necesita películas y series con datos de TMDB. La detección de géneros los reúne en segundo plano; inténtalo más tarde.¦Discover a besoin de films et de séries avec des données TMDB. La détection des genres les collecte en arrière-plan ; réessayez plus tard.¦Discover ha bisogno di film e serie con dati TMDB. Il rilevamento dei generi li raccoglie in background; riprova più tardi.
+Nichts Passendes gefunden¦Nothing found¦Uygun bir şey bulunamadı¦Ništa odgovarajuće nije pronađeno¦Ništa odgovarajuće nije pronađeno¦Ništa odgovarajuće nije pronađeno¦No se encontró nada¦Rien trouvé¦Nessun risultato
+Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦Your playlist has no titles for this choice.¦Playlistinizde bu seçime uygun başlık yok.¦Vaša playlista nema naslova za ovaj izbor.¦Vaša playlista nema naslova za ovaj odabir.¦Vaša plejlista nema naslova za ovaj izbor.¦Tu lista no tiene títulos para esta elección.¦Votre playlist n’a aucun titre pour ce choix.¦La tua playlist non ha titoli per questa scelta.
+Jede Länge zeigen¦Show any length¦Her süreyi göster¦Prikaži bilo koju dužinu¦Prikaži bilo koju duljinu¦Prikaži bilo koju dužinu¦Mostrar cualquier duración¦Afficher toutes les durées¦Mostra qualsiasi durata
+Filme und Serien zeigen¦Show movies and series¦Film ve dizileri göster¦Prikaži filmove i serije¦Prikaži filmove i serije¦Prikaži filmove i serije¦Mostrar películas y series¦Afficher films et séries¦Mostra film e serie
+Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Only a few of your movies and series have TMDB data so far. The suggestions come only from these titles.¦Film ve dizilerinizin şimdilik yalnızca azında TMDB verisi var. Öneriler yalnızca bu başlıklardan gelir.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Predlozi dolaze samo iz tih naslova.¦Por ahora, pocas de tus películas y series tienen datos de TMDB. Las sugerencias solo vienen de esos títulos.¦Pour l’instant, peu de vos films et séries ont des données TMDB. Les suggestions viennent uniquement de ces titres.¦Finora pochi dei tuoi film e serie hanno dati TMDB. I suggerimenti arrivano solo da questi titoli.
+Titel mit TMDB-Daten¦Titles with TMDB data¦TMDB verisi olan başlıklar¦Naslovi s TMDB podacima¦Naslovi s TMDB podacima¦Naslovi sa TMDB podacima¦Títulos con datos de TMDB¦Titres avec données TMDB¦Titoli con dati TMDB
+Keine ähnlichen Titel in deiner Playlist¦No similar titles in your playlist¦Playlistinizde benzer başlık yok¦Nema sličnih naslova u vašoj playlisti¦Nema sličnih naslova na vašoj playlisti¦Nema sličnih naslova u vašoj plejlisti¦No hay títulos parecidos en tu lista¦Aucun titre similaire dans votre playlist¦Nessun titolo simile nella tua playlist
 """
 
 val DictT275Nl = """
@@ -78,6 +105,32 @@ Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist
 TMDB-Schlüssel hinzufügen¦TMDB-sleutel toevoegen
 Discover ist aus¦Discover staat uit
 Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦Als Discover aanstaat, stelt het titels uit je playlist voor die passen bij je stemming en tijd. Wat Discover heeft geleerd, blijft bewaard.
+Lustig¦Grappig
+Gute Laune¦Vrolijk
+Romantisch¦Romantiek
+Spannend¦Spanning
+Gruselig¦Eng
+Kopfkino¦Hersenkraker
+Nachdenklich¦Bedachtzaam
+Unter 30 Min.¦Onder 30 min.
+30–60 Min.¦30–60 min.
+60–90 Min.¦60–90 min.
+90–120 Min.¦90–120 min.
+Über 2 Std.¦Meer dan 2 uur
+Filme und Serien¦Films en series
+Stimmung¦Stemming
+Zeit¦Tijd
+Mehr davon¦Meer zoals dit
+Kein Interesse¦Geen interesse
+Noch keine Vorschläge¦Nog geen suggesties
+Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammelt sie im Hintergrund; versuche es später noch einmal.¦Discover heeft films en series met TMDB-gegevens nodig. De genreherkenning verzamelt ze op de achtergrond; probeer het later opnieuw.
+Nichts Passendes gefunden¦Niets passends gevonden
+Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦Je playlist heeft geen titels voor deze keuze.
+Jede Länge zeigen¦Elke lengte tonen
+Filme und Serien zeigen¦Films en series tonen
+Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Nog maar weinig van je films en series hebben TMDB-gegevens. De suggesties komen alleen uit deze titels.
+Titel mit TMDB-Daten¦Titels met TMDB-gegevens
+Keine ähnlichen Titel in deiner Playlist¦Geen vergelijkbare titels in je playlist
 """
 
 val DictT275Ar = """
@@ -116,6 +169,32 @@ Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist
 TMDB-Schlüssel hinzufügen¦أضف مفتاح TMDB
 Discover ist aus¦Discover متوقف
 Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦عند التشغيل يقترح Discover عناوين من قائمة التشغيل لديك تناسب مزاجك ووقتك. ما تعلّمه Discover يبقى محفوظًا.
+Lustig¦مضحك
+Gute Laune¦مزاج جيد
+Romantisch¦رومانسي
+Spannend¦مشوّق
+Gruselig¦مخيف
+Kopfkino¦يحيّر العقل
+Nachdenklich¦للتأمل
+Unter 30 Min.¦أقل من 30 دقيقة
+30–60 Min.¦30–60 دقيقة
+60–90 Min.¦60–90 دقيقة
+90–120 Min.¦90–120 دقيقة
+Über 2 Std.¦أكثر من ساعتين
+Filme und Serien¦أفلام ومسلسلات
+Stimmung¦المزاج
+Zeit¦الوقت
+Mehr davon¦المزيد مثل هذا
+Kein Interesse¦غير مهتم
+Noch keine Vorschläge¦لا توجد اقتراحات بعد
+Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammelt sie im Hintergrund; versuche es später noch einmal.¦يحتاج Discover إلى أفلام ومسلسلات ببيانات من TMDB. يجمعها التعرّف على الأنواع في الخلفية؛ حاول مرة أخرى لاحقًا.
+Nichts Passendes gefunden¦لم يُعثر على شيء مناسب
+Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦لا تحتوي قائمتك على عناوين لهذا الاختيار.
+Jede Länge zeigen¦عرض أي مدة
+Filme und Serien zeigen¦عرض الأفلام والمسلسلات
+Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦قليل فقط من أفلامك ومسلسلاتك لديه بيانات من TMDB حتى الآن. تأتي الاقتراحات من هذه العناوين فقط.
+Titel mit TMDB-Daten¦عناوين ببيانات TMDB
+Keine ähnlichen Titel in deiner Playlist¦لا توجد عناوين مشابهة في قائمتك
 """
 
 val DictT275Pl = """
@@ -154,6 +233,32 @@ Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist
 TMDB-Schlüssel hinzufügen¦Dodaj klucz TMDB
 Discover ist aus¦Discover jest wyłączony
 Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦Po włączeniu Discover proponuje tytuły z Twojej playlisty dopasowane do nastroju i czasu. To, czego Discover się nauczył, zostaje zachowane.
+Lustig¦Zabawny
+Gute Laune¦Na dobry humor
+Romantisch¦Romantyczny
+Spannend¦Trzymający w napięciu
+Gruselig¦Straszny
+Kopfkino¦Zakręcony
+Nachdenklich¦Skłaniający do refleksji
+Unter 30 Min.¦Poniżej 30 min
+30–60 Min.¦30–60 min.
+60–90 Min.¦60–90 min.
+90–120 Min.¦90–120 min.
+Über 2 Std.¦Ponad 2 godz.
+Filme und Serien¦Filmy i seriale
+Stimmung¦Nastrój
+Zeit¦Czas
+Mehr davon¦Więcej takich
+Kein Interesse¦Nie interesuje mnie
+Noch keine Vorschläge¦Brak propozycji
+Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammelt sie im Hintergrund; versuche es später noch einmal.¦Discover potrzebuje filmów i seriali z danymi z TMDB. Rozpoznawanie gatunków zbiera je w tle; spróbuj ponownie później.
+Nichts Passendes gefunden¦Nic nie znaleziono
+Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦Twoja playlista nie ma tytułów dla tego wyboru.
+Jede Länge zeigen¦Pokaż dowolną długość
+Filme und Serien zeigen¦Pokaż filmy i seriale
+Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Na razie tylko niewiele twoich filmów i seriali ma dane z TMDB. Propozycje pochodzą tylko z tych tytułów.
+Titel mit TMDB-Daten¦Tytuły z danymi TMDB
+Keine ähnlichen Titel in deiner Playlist¦Brak podobnych tytułów na twojej playliście
 """
 
 val DictT275Zh = """
@@ -192,6 +297,32 @@ Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist
 TMDB-Schlüssel hinzufügen¦添加 TMDB 密钥
 Discover ist aus¦Discover 已关闭
 Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦开启后，Discover 会从你的播放列表中推荐符合你心情和时间的标题。Discover 已学到的内容会保留。
+Lustig¦搞笑
+Gute Laune¦轻松愉快
+Romantisch¦浪漫
+Spannend¦紧张刺激
+Gruselig¦恐怖
+Kopfkino¦烧脑
+Nachdenklich¦引人深思
+Unter 30 Min.¦30 分钟以内
+30–60 Min.¦30–60 分钟
+60–90 Min.¦60–90 分钟
+90–120 Min.¦90–120 分钟
+Über 2 Std.¦2 小时以上
+Filme und Serien¦电影和剧集
+Stimmung¦心情
+Zeit¦时长
+Mehr davon¦更多类似
+Kein Interesse¦不感兴趣
+Noch keine Vorschläge¦暂无推荐
+Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammelt sie im Hintergrund; versuche es später noch einmal.¦Discover 需要带有 TMDB 数据的电影和剧集。类型识别会在后台收集这些数据，请稍后再试。
+Nichts Passendes gefunden¦未找到合适的内容
+Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦你的播放列表中没有符合此选择的标题。
+Jede Länge zeigen¦显示任意时长
+Filme und Serien zeigen¦显示电影和剧集
+Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦目前只有少数电影和剧集有 TMDB 数据。推荐只来自这些标题。
+Titel mit TMDB-Daten¦有 TMDB 数据的标题
+Keine ähnlichen Titel in deiner Playlist¦你的播放列表中没有类似的标题
 """
 
 val DictT275Pt = """
@@ -230,6 +361,32 @@ Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist
 TMDB-Schlüssel hinzufügen¦Adicionar uma chave TMDB
 Discover ist aus¦O Discover está desligado
 Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦Ligado, o Discover sugere títulos da sua playlist de acordo com o seu humor e o seu tempo. O que o Discover aprendeu é mantido.
+Lustig¦Divertido
+Gute Laune¦Bom humor
+Romantisch¦Romântico
+Spannend¦Emocionante
+Gruselig¦Assustador
+Kopfkino¦Alucinante
+Nachdenklich¦Reflexivo
+Unter 30 Min.¦Menos de 30 min
+30–60 Min.¦30–60 min.
+60–90 Min.¦60–90 min.
+90–120 Min.¦90–120 min.
+Über 2 Std.¦Mais de 2 h
+Filme und Serien¦Filmes e séries
+Stimmung¦Humor
+Zeit¦Tempo
+Mehr davon¦Mais como este
+Kein Interesse¦Não tenho interesse
+Noch keine Vorschläge¦Ainda não há sugestões
+Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammelt sie im Hintergrund; versuche es später noch einmal.¦O Discover precisa de filmes e séries com dados do TMDB. A deteção de géneros recolhe-os em segundo plano; tenta novamente mais tarde.
+Nichts Passendes gefunden¦Nada encontrado
+Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦A tua playlist não tem títulos para esta escolha.
+Jede Länge zeigen¦Mostrar qualquer duração
+Filme und Serien zeigen¦Mostrar filmes e séries
+Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Por enquanto, poucos dos teus filmes e séries têm dados do TMDB. As sugestões vêm apenas destes títulos.
+Titel mit TMDB-Daten¦Títulos com dados do TMDB
+Keine ähnlichen Titel in deiner Playlist¦Não há títulos semelhantes na tua playlist
 """
 
 val DictT275He = """
@@ -268,6 +425,32 @@ Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist
 TMDB-Schlüssel hinzufügen¦הוסף מפתח TMDB
 Discover ist aus¦Discover כבוי
 Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦כשהוא פועל, Discover מציע כותרים מרשימת ההשמעה שלך לפי מצב הרוח והזמן. מה ש-Discover למד נשמר.
+Lustig¦מצחיק
+Gute Laune¦מצב רוח טוב
+Romantisch¦רומנטי
+Spannend¦מותח
+Gruselig¦מפחיד
+Kopfkino¦מסובב את הראש
+Nachdenklich¦מעורר מחשבה
+Unter 30 Min.¦פחות מ־30 דק׳
+30–60 Min.¦30–60 דק׳
+60–90 Min.¦60–90 דק׳
+90–120 Min.¦90–120 דק׳
+Über 2 Std.¦יותר משעתיים
+Filme und Serien¦סרטים וסדרות
+Stimmung¦מצב רוח
+Zeit¦זמן
+Mehr davon¦עוד כמו זה
+Kein Interesse¦לא מעניין אותי
+Noch keine Vorschläge¦אין עדיין הצעות
+Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammelt sie im Hintergrund; versuche es später noch einmal.¦Discover צריך סרטים וסדרות עם נתוני TMDB. זיהוי הז׳אנרים אוסף אותם ברקע; נסה שוב מאוחר יותר.
+Nichts Passendes gefunden¦לא נמצא דבר מתאים
+Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦ברשימת ההשמעה שלך אין כותרים לבחירה הזו.
+Jede Länge zeigen¦הצג כל אורך
+Filme und Serien zeigen¦הצג סרטים וסדרות
+Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦לעת עתה רק למעט מהסרטים והסדרות שלך יש נתוני TMDB. ההצעות מגיעות רק מהכותרים האלה.
+Titel mit TMDB-Daten¦כותרים עם נתוני TMDB
+Keine ähnlichen Titel in deiner Playlist¦אין כותרים דומים ברשימת ההשמעה שלך
 """
 
 val DictT275Uk = """
@@ -306,4 +489,30 @@ Mit einem TMDB-Schlüssel schlägt Discover Filme und Serien aus deiner Playlist
 TMDB-Schlüssel hinzufügen¦Додати ключ TMDB
 Discover ist aus¦Discover вимкнено
 Eingeschaltet schlägt Discover Titel aus deiner Playlist vor, passend zu Stimmung und Zeit. Was Discover gelernt hat, ist erhalten geblieben.¦Коли Discover увімкнено, він пропонує назви з вашого плейлиста відповідно до настрою та часу. Те, чого Discover навчився, зберігається.
+Lustig¦Смішне
+Gute Laune¦Для гарного настрою
+Romantisch¦Романтичне
+Spannend¦Захопливе
+Gruselig¦Страшне
+Kopfkino¦Заплутане
+Nachdenklich¦Для роздумів
+Unter 30 Min.¦До 30 хв
+30–60 Min.¦30–60 хв
+60–90 Min.¦60–90 хв
+90–120 Min.¦90–120 хв
+Über 2 Std.¦Понад 2 год
+Filme und Serien¦Фільми й серіали
+Stimmung¦Настрій
+Zeit¦Час
+Mehr davon¦Більше схожого
+Kein Interesse¦Не цікаво
+Noch keine Vorschläge¦Ще немає пропозицій
+Discover braucht Filme und Serien mit Daten von TMDB. Die Genre-Erkennung sammelt sie im Hintergrund; versuche es später noch einmal.¦Discover потрібні фільми й серіали з даними TMDB. Розпізнавання жанрів збирає їх у фоні; спробуйте пізніше.
+Nichts Passendes gefunden¦Нічого не знайдено
+Für diese Auswahl gibt es in deiner Playlist keine passenden Titel.¦У вашому плейлисті немає назв для цього вибору.
+Jede Länge zeigen¦Показати будь-яку тривалість
+Filme und Serien zeigen¦Показати фільми й серіали
+Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Поки що лише небагато ваших фільмів і серіалів мають дані TMDB. Пропозиції надходять лише з цих назв.
+Titel mit TMDB-Daten¦Назви з даними TMDB
+Keine ähnlichen Titel in deiner Playlist¦У вашому плейлисті немає схожих назв
 """

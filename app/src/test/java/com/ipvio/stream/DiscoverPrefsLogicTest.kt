@@ -18,8 +18,8 @@ class DiscoverPrefsLogicTest {
     @Test fun fileName_andKeys_areFixed() {
         assertEquals("ipvio_discover", DiscoverPrefsLogic.FILE)
         assertEquals(
-            listOf("on", "menuOff", "picker", "personal", "learn", "explain", "autoUpdate", "useHistory", "liked", "disliked", "moods", "history"),
-            with(DiscoverPrefsLogic) { listOf(K_ON, K_MENU_OFF, K_PICKER, K_PERSONAL, K_LEARN, K_EXPLAIN, K_AUTO_UPDATE, K_USE_HISTORY, K_LIKED, K_DISLIKED, K_MOODS, K_HISTORY) }
+            listOf("on", "menuOff", "picker", "personal", "learn", "explain", "autoUpdate", "useHistory", "liked", "disliked", "moods", "history", "last"),
+            with(DiscoverPrefsLogic) { listOf(K_ON, K_MENU_OFF, K_PICKER, K_PERSONAL, K_LEARN, K_EXPLAIN, K_AUTO_UPDATE, K_USE_HISTORY, K_LIKED, K_DISLIKED, K_MOODS, K_HISTORY, K_LAST) }
         )
     }
 
