@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 (50) - T-322 step 0 measured on the stick, plan revised (branch claude/gifted-planck-togyk5)
+
+- Stick run `docs/quality/t322-sport-perf-20261217-1656/`: cold Overview with all 48 games after 25.4 s, almost all of it in the first per-game channel name match (`channelsFor`, chMs up to 17.2 s, builds running in parallel); warm 0.3 to 0.4 s. Sports channel filter and network are not the cause. The TV guide sports scan runs at every opening (7.7 to 11.8 s) and resets the stored hits.
+- Revised plan in the task file: A word index for `channelsFor` (same result), B guide scan once, C one build at a time (after T-321d), D only if needed. Old steps 2, 4, 5 postponed or dropped.
+- Script: reads until quiet, new columns `full`, `games`, `guide`. Parsed and dry-run here.
+- Next: maintainer decides E1 to E3. Next free: T-323, B-369, TESTING T188.
+
 ## UPDATE 2026-12-17 (49) - T-322 step 0: Sports Hub timing lines (branch claude/gifted-planck-togyk5)
 
 - Done in code, **not device tested**, no Gradle here. Test builds only; nothing changes for users. Register B-368, TESTING T187, CHANGELOG.

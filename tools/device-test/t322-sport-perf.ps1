@@ -31,9 +31,10 @@ param(
   [int]$Warm = 2,
   # wait after the app start before the hub opens (the playlist loads in this time)
   [int]$HomeSeconds = 60,
-  # longest wait for the "shown" line after the hub opens
-  [int]$HubSeconds = 120,
-  # read again this long after "shown" (all-leagues, late builds)
+  # longest reading time per opening
+  [int]$HubSeconds = 180,
+  # the reading of an opening ends when "all-leagues" is there and no new SportPerf line came for this long
+  # (before: a fixed wait after "shown", which cut off late builds of the cold opening)
   [int]$AfterSeconds = 20,
   # always add the playlist with weak1-autotest.ps1 (replaces the test app and its data)
   [switch]$ForceAdd,
@@ -143,16 +144,17 @@ function OpenHub([string]$name) {
   $t = Get-Date
   AdbT 15 @("shell", "am", "start", "-n", "$Pkg/$Act", "--activity-single-top", "--ez", "autotest_sport", "true") | Out-Null
   $lines = @()
-  $shownAt = $null
+  $lastNew = Get-Date
+  $quiet = $false
   while (((Get-Date) - $t).TotalSeconds -lt $HubSeconds) {
     Start-Sleep 2
-    $lines = @((AdbT 15 @("logcat", "-d", "-s", "SportPerf:D")) -split "`r?`n" | Where-Object { $_ -match "SportPerf [a-z]" })
-    if ($lines | Where-Object { $_ -match "SportPerf shown " }) { $shownAt = Get-Date; break }
+    $now = @((AdbT 15 @("logcat", "-d", "-s", "SportPerf:D")) -split "`r?`n" | Where-Object { $_ -match "SportPerf [a-z]" })
+    if ($now.Count -ne $lines.Count) { $lines = $now; $lastNew = Get-Date }
+    $all = $lines | Where-Object { $_ -match "SportPerf all-leagues " }
+    if ($all -and ((Get-Date) - $lastNew).TotalSeconds -ge $AfterSeconds) { $quiet = $true; break }
   }
-  if ($shownAt) {
-    Start-Sleep $AfterSeconds
-    $lines = @((AdbT 15 @("logcat", "-d", "-s", "SportPerf:D")) -split "`r?`n" | Where-Object { $_ -match "SportPerf [a-z]" })
-  } else { Log "  no 'shown' line within $HubSeconds s (hub not on the Overview tab, no games, or still loading)" }
+  if (-not $quiet) { Log "  reading stopped after $HubSeconds s while lines still came (or no all-leagues line)" }
+  if (-not ($lines | Where-Object { $_ -match "SportPerf shown " })) { Log "  no 'shown' line (hub not on the Overview tab?)" }
   # keep only the part from "SportPerf" on (logcat time, pid and tag are dropped)
   # (the tag may be padded with spaces in logcat, so the message is found by "SportPerf" and a lower-case event name)
   $clean = @($lines | ForEach-Object { $_.Substring([regex]::Match($_, "SportPerf [a-z]").Index) })
@@ -173,8 +175,15 @@ function Row([string]$name, [string[]]$lines) {
     $c = [regex]::Match($b, " chMs=(\d+)"); if ($c.Success -and [int]$c.Groups[1].Value -gt $maxCh) { $maxCh = [int]$c.Groups[1].Value }
     $c = [regex]::Match($b, " ms=(\d+)"); if ($c.Success -and [int]$c.Groups[1].Value -gt $maxMs) { $maxMs = [int]$c.Groups[1].Value }
   }
-  "{0,-7} {1,8} {2,8} {3,8} {4,8} {5,8} {6,9} {7,9} {8,10}" -f $name, (Val $lines "shown" "at"), (Val $lines "first-league" "at"),
-    (Val $lines "all-leagues" "at"), (Val $lines "sport-filter" "ms"), $builds.Count, $maxMs, $maxCh, (Val $lines "feed" "peeked")
+  # "full": end of the first build with the most games (what the user sees as the complete Overview); "shown" is the first
+  # model, which can be the empty one (games=0)
+  $maxG = -1; $full = "-"
+  foreach ($b in $builds) {
+    $g = [regex]::Match($b, " games=(\d+)"); $a = [regex]::Match($b, " \+(\d+)ms")
+    if ($g.Success -and $a.Success -and [int]$g.Groups[1].Value -gt $maxG) { $maxG = [int]$g.Groups[1].Value; $full = $a.Groups[1].Value }
+  }
+  "{0,-7} {1,8} {2,8} {3,8} {4,8} {5,6} {6,8} {7,8} {8,9} {9,9} {10,7}" -f $name, (Val $lines "shown" "at"), $full, (Val $lines "first-league" "at"),
+    (Val $lines "all-leagues" "at"), $maxG, (Val $lines "guide-slots" "ms"), $builds.Count, $maxMs, $maxCh, (Val $lines "feed" "peeked")
 }
 
 $rows = @()
@@ -195,10 +204,11 @@ AdbT 15 @("shell", "am", "start", "-n", "$Pkg/$Act", "--activity-single-top", "-
 # ---- 5. summary
 Add-Content $summary ""
 Add-Content $summary "times in ms after the hub's feed start; '-' = no such line"
-Add-Content $summary ("{0,-7} {1,8} {2,8} {3,8} {4,8} {5,8} {6,9} {7,9} {8,10}" -f "opening", "shown", "1st-lg", "all-lg", "filter", "builds", "maxBuild", "maxChMs", "peeked")
+Add-Content $summary ("{0,-7} {1,8} {2,8} {3,8} {4,8} {5,6} {6,8} {7,8} {8,9} {9,9} {10,7}" -f "opening", "shown", "full", "1st-lg", "all-lg", "games", "guide", "builds", "maxBuild", "maxChMs", "peeked")
 $rows | ForEach-Object { Add-Content $summary $_ }
 Add-Content $summary ""
-Add-Content $summary "filter = sports channel filter time (only in the opening where it ran; '-' when it ran before or after the reading)"
+Add-Content $summary "shown = first Overview model (may be empty); full = end of the first build with the most games (games column)"
+Add-Content $summary "guide = TV guide sports scan (ms); sports channel filter lines, if any, are in the raw files"
 Add-Content $summary "maxChMs = longest time one Overview build spent matching channels; the raw lines are in cold.txt and warm*.txt"
 Get-Content $summary | ForEach-Object { Write-Host $_ }
 

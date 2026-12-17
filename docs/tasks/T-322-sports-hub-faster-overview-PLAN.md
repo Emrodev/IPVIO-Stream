@@ -1,6 +1,6 @@
 # T-322 – Sports Hub: the Overview appears faster (PLAN, awaiting approval)
 
-Status: **step 0 done in code (not device tested); steps 1 to 5 not started.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
+Status: **step 0 done and measured on the stick (17 Dec 2026); revised plan (steps A to D below) awaiting approval.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
 cause below is read from the code; how much each one costs on the stick is **unverified** (step 0 measures it).
 
 ## Goal
@@ -142,3 +142,78 @@ untouched. Channel matching rules (`SportMatchLogic`, `matchesAt`, `channelsFor`
   openings; writes `t322-sport-perf-<date>-<HHmm>/SUMMARY-sport.txt`; `-Push` copies it to `docs/quality/` and pushes.
   Checks: PowerShell 7.4 parse 0 errors, dry run with stand-in adb and gh (summary rows correct, padded logcat tag handled);
   `AutoLogLogicTest` 20/20. Not run on Windows or the stick.
+
+## Result of step 0 on the stick (17 Dec 2026, AFTKM, Android 11, CI run 50073021469)
+
+Files: `docs/quality/t322-sport-perf-20261217-1656/` (complete) and `docs/quality/t322-sport-perf-20261217-1559/` (cold
+opening cut off by the old 20 s reading). 21 leagues, 48 games today.
+
+| Opening | first model ("shown", empty) | all leagues | Overview with all 48 games | longest build | of it channel matching | guide scan |
+|---|---|---|---|---|---|---|
+| cold | 491 ms | 3.7 s | **25.4 s** | 17.3 s | 17.2 s | 11.8 s |
+| warm 1 | 288 ms | 1.3 s | 0.4 s | 84 ms | 18 ms | 8.1 s |
+| warm 2 | 227 ms | 1.1 s | 0.3 s | 116 ms | 30 ms | 7.7 s |
+
+What the lines show:
+
+- **"shown" is misleading**: it is the first model, built from 0 games. The real wait is the first build with all games
+  ("full" column of the script since this update).
+- **The sports channel filter is not the cause here**: `sportCh=true` at the feed start of every opening (the Home
+  prewarm had finished, the hub opened 60 s after the start). C2 and C5 do not apply to this run; they only matter when
+  the hub opens soon after the app start (not measured).
+- **The network is not the cause**: all 21 leagues answer within 3.7 s cold, 1.1 to 1.3 s warm (C4 small).
+- **The cost is the per-game channel name matching on the first pass after the app start** (`SportData.channelsFor`:
+  every game scans every sports channel, `SportMatchLogic.matches` per channel). Cold: build#2 1 game 6.9 s, build#3
+  4 games 7.7 s, build#4 12 games 8.5 s, build#5 38 games 17.2 s. Warm it is under 30 ms, because `chanCache` keeps the
+  result per game and list. Rough cost cold: about 0.5 s per game while other work runs (**unverified** split between
+  text folding of each channel name on first use, `matchNorm`, and the per-channel key checks).
+- **C3 confirmed**: builds #2, #3 and #4 started within 0.6 s of each other and ran at the same time, each matching the
+  same games (nothing shares a running match); build #5 then ran alone.
+- **C6 is larger than thought**: the TV guide sports scan (`SportLogic.collect`, about 33,600 shows) runs **at every
+  opening of the hub**, 11.8 s cold and 7.7 to 8.1 s warm, on the same CPU. Its end calls `SportWatch.setSlots`, which
+  raises `version` and so drops every stored `resolve` result (`hitSig` includes `version`); the rows then resolve again
+  (cheap only because `chanCache` still holds the name matches).
+- The 15 s builds of warm 1 in the 15:59 run started at +0.4 s while the cut-off cold builds of that run had most likely
+  not finished; consistent with the lines, **not proven**.
+
+## Revised plan (replaces the order of steps 1 to 5)
+
+### Step A – word index for the channel name match (largest gain, no UI code)
+- Build once per sports channel list (same signature as today) an index: folded word -> positions of the sports channels
+  whose folded name contains that word. `channelsFor(g)` takes as candidates the channels that contain the first word of
+  any home-team key (a key can only match as whole words, so a channel without that word can never match), runs the
+  **unchanged** `matches` on the candidates only, and returns them in the old order (sorted by position).
+- Same result by construction; a JVM test compares it with the full scan on a generated list (aliases, accents, short
+  names, field sports). Pure logic in a new `SportChannelIndexLogic.kt`; `SportData.kt` uses it.
+- Expected: per game from hundreds of ms to a few ms; the cold Overview limited by the slowest league (about 4 s) and
+  the one-time folding of the names. Files: `SportData.kt`, new logic file, test. Does not touch the Overview UI, so it
+  can go in while T-321d is open.
+
+### Step B – TV guide scan once, not at every opening (C6)
+- Keep the result of `SportLogic.collect` in `SportWatch`, keyed by the live list and the guide (`Xmltv.channelCount`
+  and the guide's own version, **to check**), and reuse it when the hub opens again; rescan after 30 minutes as today.
+- `setSlots` raises `version` only when the slots really changed, so stored channel hits survive a reopening.
+- Files: `SportWatch.kt`, the `LaunchedEffect` in `SportHub.kt` (a few lines, outside the Overview composables).
+
+### Step C – one overview build at a time (C3) – after T-321d
+- Conflate the league answers (at most one build every ~400 ms) and stop a stale build (`ensureActive()` between
+  sections). Files: `SportHub.kt` (`HubOverview`, feed). Waits for T-321d.
+
+### Step D – Overview first, channel hints second (old step 1) – only if A is not enough
+- After step A a new measurement decides; the visible change (featured game may switch) is then probably not needed.
+
+### Dropped or postponed (from the measurement)
+- Old step 2 (filter earlier) and 4 (faster filter): not the cause in this run; postponed until a run opens the hub
+  right after the start (`-HomeSeconds 5`).
+- Old step 5 (games on disk): the network is fast enough (D3 answered by the data: not needed now).
+
+### Measurement changes in this update
+- `t322-sport-perf.ps1`: an opening is read until `all-leagues` is there and no new line came for `-AfterSeconds`
+  (max `-HubSeconds` 180), so late cold builds are no longer cut off. New summary columns: `full` (end of the first build
+  with the most games), `games`, `guide` (scan ms). Parsed with PowerShell 7.4 (0 errors), dry run with stand-in adb.
+
+## Decisions needed (revised)
+
+- E1: Step A now (recommended, no UI code, parallel to T-321d)?
+- E2: Step B now as well (small change in `SportHub.kt` outside the Overview; recommended) or after T-321d?
+- E3: Step C after T-321d, step D only after a new measurement (recommended).
