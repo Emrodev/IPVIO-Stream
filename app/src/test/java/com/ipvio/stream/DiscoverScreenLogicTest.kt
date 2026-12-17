@@ -151,7 +151,8 @@ class DiscoverScreenLogicTest {
             assertTrue("missing '$t' in block $i", row != null)
             val cols = row!!.split('¦').map(String::trim)
             assertEquals("columns of '$t' in block $i", if (i == 0) 9 else 2, cols.size)
-            cols.drop(1).forEach { assertNotEquals("German copy of '$t' in block $i", t, it) }
+            // "Genre" is the same word in German and English, so its copy is allowed (no other text is exempt)
+            if (t != "Genre") cols.drop(1).forEach { assertNotEquals("German copy of '$t' in block $i", t, it) }
         }
         // reused rows are not repeated in DictT275
         val main = DictT275.lineSequence().map { it.split('¦')[0].trim() }.toSet()
