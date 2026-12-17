@@ -7,7 +7,10 @@
   the maintainer's PC: `docs/tasks/HANDOFF-T318-measure-on-pc.md` (baseline 49888224342 against new 49930126124, each
   playlist add with the debug APK of the same run, then `start-test.cmd -Bench -Run <id> -Restarts 3`, plus one
   `-RefreshDue` run for the new build; results to `docs/quality/fire-tv-t318-compare-<date>.md`).
-- Next: the PC session runs the steps and pushes the results; then evaluation and, for missed targets, further T-318 fix
+- One-step script for the maintainer: `tools/device-test/t318-compare.cmd` (+ `.ps1`): runs steps 1 to 6 of the handoff,
+  copies the readable result files (scrubbed) to `docs/quality/fire-tv-runs-<date>/` and pushes them. Checked in the cloud:
+  parses (PowerShell 7.4) and a dry run with stand-in adb and test script (renaming, retry, copy, scrubbing). Not run on Windows.
+- Next: the maintainer runs the script (or the PC session the handoff) and pushes the results; then evaluation and, for missed targets, further T-318 fix
   rows. Next free: T-320, B-335, TESTING T162.
 
 ## UPDATE 2026-12-17 (38) - T-319 measurement fix (branch claude/pensive-feynman-4k6z11)

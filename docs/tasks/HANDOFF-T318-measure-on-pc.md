@@ -37,6 +37,12 @@ PowerShell 5.1, adb, the intent extras on the stick.
 
 ## Steps
 
+**One script runs steps 1 to 6 and the copy of the result files:** `tools\device-test\t318-compare.cmd` (optional
+`-StickIp <ip>`, `-Steps 3,4,5` to go on after a stop, `-NoPush`). It renames each report folder to
+`t318-<step>-<label>-<time>`, repeats a step once on an error or timeout, copies `SUMMARY.txt`, `run.log`, `autotest-*.txt`,
+`files-ls.txt`, `memory-samples.csv` and `key-*.png` (no APK, no logcat) to `docs/quality/fire-tv-runs-<date>/` with Windows
+user paths, LAN addresses and web addresses replaced, and commits and pushes that folder. The steps it runs:
+
 Run in the repository folder. Each step writes one folder `weak1-report-<date-time>` with `SUMMARY.txt` and `run.log`.
 
 1. **Baseline, add the playlist (debug APK):**
