@@ -113,7 +113,9 @@ object SportWatch {
         private set
 
     private fun filterSport(sig: Int, live: List<Item>): List<Item> {
+        val ts = SportPerf.now()
         val r = try { live.filter { SportLogic.isSportChannel(it) } } catch (e: Throwable) { sport.release(sig); throw e }
+        SportPerf.filter(SportPerf.now() - ts, live.size, r.size)   // T-322 step 0, test builds only
         sport.publish(sig, r)
         mainHandler.post { sportReady++ }
         return r

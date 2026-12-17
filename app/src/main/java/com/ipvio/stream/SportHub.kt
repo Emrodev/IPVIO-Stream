@@ -157,11 +157,14 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         for (l in ls) SportData.peek(l, today)?.let { m[l.path] = it }
         val cached = m.values.flatten()
         value = SportFeed.State(cached, if (cached.isEmpty()) 0 else m.size, ls.size, false)
+        SportPerf.feedStart(m.size, ls.size, cached.size, SportWatch.readySportChannels(live) != null)   // T-322 step 0, test builds only
         coroutineScope {
             ls.forEach { l ->
                 launch {
                     while (true) {
+                        val ts = SportPerf.now()
                         val r = SportData.fetch(l, SportData.ymd(0, General.zone()), 15_000)
+                        SportPerf.leagueDone(l.path, SportPerf.now() - ts, r.size)
                         m[l.path] = r
                         SportFeed.put(r)
                         val all = m.values.flatten()
@@ -180,7 +183,10 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         var n = 0
         while (true) {
             val now = System.currentTimeMillis() / 1000
-            if (n % 30 == 0) all = withContext(Dispatchers.Default) { SportLogic.collect(live, { Xmltv.forItem(it) }, now) }
+            if (n % 30 == 0) all = withContext(Dispatchers.Default) {
+                val ts = SportPerf.now()
+                SportLogic.collect(live, { Xmltv.forItem(it) }, now).also { SportPerf.guideSlots(SportPerf.now() - ts, it.size) }
+            }
             n++
             SportWatch.setSlots(withContext(Dispatchers.Default) { SportLogic.current(all, now, 48 * 3600L) })
             delay(60_000)
@@ -286,7 +292,10 @@ private class HubOverviewModel(
     val leagueCounts: Map<String, SportFilterLogic.LeagueCount>,
     val newsLeagues: List<SportData.League>,
     /** Games per sport for the sport bar (the chosen sport is not applied). */
-    val counts: Map<String, Int>
+    val counts: Map<String, Int>,
+    /** T-322 step 0 (measurement): games whose channels were checked, and the time spent in that check. */
+    val checked: Int = 0,
+    val chMs: Long = 0
 )
 
 /** T-262b: the sport bar and "Favorites only" filter every section; [counts] stays unfiltered by sport so every chip shows its number. */
@@ -295,7 +304,11 @@ private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?
     val counts = SportFilterLogic.counts(all, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val games = SportFilterLogic.filter(all, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val hasCh = HashMap<String, Boolean>()
-    fun ch(g: SportData.Game): Boolean = hasCh.getOrPut(g.key) { hub.chans(g).isNotEmpty() }
+    var chMs = 0L
+    fun ch(g: SportData.Game): Boolean = hasCh.getOrPut(g.key) {
+        val ts = SportPerf.now()
+        hub.chans(g).isNotEmpty().also { chMs += SportPerf.now() - ts }
+    }
     val liveG = games.filter { it.state == 1 }.sortedWith(compareBy({ if (SportHubFavs.isFavGame(it)) 0 else 1 }, { popularity(it) }))
     val liveMine = liveG.filter { ch(it) }
     val upcoming = games.filter { it.state == 0 && statusKind(it) == 0 }.sortedBy { it.start }
@@ -309,7 +322,7 @@ private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?
     val yourLeagues = keys.mapNotNull { k -> SportData.LEAGUES.firstOrNull { it.path == k } }.filter { sport == null || it.sport == sport }.take(12)
     val newsLeagues = (popular.filter { p -> games.any { it.league == p.name } } + games.mapNotNull { SportData.leagueOf(it) }).distinctBy { it.path }
     val leagueCounts = SportFilterLogic.leagueCounts(games, { it.league }, { it.state })
-    return HubOverviewModel(games, liveMine, upcoming, finals, top, hasCh.filterValues { it }.keys, yours, yourLeagues, favKeys.isNotEmpty(), leagueCounts, newsLeagues, counts)
+    return HubOverviewModel(games, liveMine, upcoming, finals, top, hasCh.filterValues { it }.keys, yours, yourLeagues, favKeys.isNotEmpty(), leagueCounts, newsLeagues, counts, checked = hasCh.size, chMs = chMs)
 }
 
 @Composable
@@ -319,9 +332,14 @@ private fun HubOverview(
 ) {
     // produceState keeps the last value while a new filter is computed, so the page does not flash empty on a chip change
     val model by produceState<HubOverviewModel?>(null, feed.games, sport, favOnly) {
-        value = withContext(Dispatchers.Default) { buildOverview(feed.games, hub, sport, favOnly) }
+        value = withContext(Dispatchers.Default) {
+            val ts = SportPerf.now()
+            val ready = SportWatch.readySportChannels(hub.live) != null
+            buildOverview(feed.games, hub, sport, favOnly).also { SportPerf.build(SportPerf.now() - ts, feed.games.size, it.checked, it.chMs, ready) }
+        }
     }
     val m = model
+    if (m != null) LaunchedEffect(Unit) { SportPerf.shown(m.games.size) }   // T-322 step 0: first model on screen
     Column(Modifier.fillMaxSize()) {
         HubSportBar(sport, m?.counts ?: emptyMap(), favOnly, sportReq, onSport, onFavOnly)
         if (m == null) { HubLoading("Lade Spiele …"); return@Column }

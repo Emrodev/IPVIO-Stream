@@ -1,6 +1,6 @@
 # T-322 – Sports Hub: the Overview appears faster (PLAN, awaiting approval)
 
-Status: **plan only, nothing implemented.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
+Status: **step 0 done in code (not device tested); steps 1 to 5 not started.** Base: `claude/t-321b-bars` (T-321b). Not measured on a device: every
 cause below is read from the code; how much each one costs on the stick is **unverified** (step 0 measures it).
 
 ## Goal
@@ -110,3 +110,27 @@ untouched. Channel matching rules (`SportMatchLogic`, `matchesAt`, `channelsFor`
 - D2: Step 1 variant: 1b (featured game stays) or 1a (featured game may switch to one with a channel).
 - D3: Step 5 (new cache file under `cacheDir`): yes / no.
 - D4: One PR with step commits, or one PR per step (recommended: step 0 alone first, then 1 to 4, then 5).
+
+## Decisions recorded (maintainer, 17 Dec 2026)
+
+- Step 0 approved and built first. The maintainer works on the hub UI (T-321 chain) at the same time, on another branch.
+- Order agreed in chat: steps 2 and 4 can run in parallel with the UI work (no Overview code); steps 1 and 3 change
+  `buildOverview`/`HubOverview` and wait until T-321d (Overview redo) is in `dev`.
+- D2, D3 and D4 still open.
+
+## Step 0 – result in code
+
+- New `SportPerfLogic.kt` (pure: line format, time since start, slowest league) and `SportPerf.kt` (test builds only,
+  `TestBuildLogic.allowed`; logcat tag `SportPerf` and Settings > Diagnostics through `Diag.note`).
+- Hooks: `SportHub.kt` (feed start, each league's first answer, guide slot scan, each Overview build with the channel
+  match time and count, first model shown; `HubOverviewModel` got two measurement fields `checked`, `chMs` with defaults),
+  `SportWatch.kt` (`filterSport` duration and counts). No behaviour change in any build.
+- Lines per opening: `feed`, `first-league`, `all-leagues`, `build#1..30`, `shown`, `sport-filter` (once per live list),
+  `guide-slots` (once per 30 minutes). Example: `SportPerf build#3 +2140ms ms=1810 games=48 checked=31 chMs=1760 sportCh=false`
+  would mean that build 3 spent almost all its time on channel matching while the sports channels were not ready (C1).
+- How to read them: `shown` minus `first-league` is the time lost after data was there (C1, C3); `sport-filter ms` is C2/C5;
+  `first-league` itself is the network (C4).
+- Checks: `SportPerfLogicTest` 5/5 (kotlinc 2.0.21, JUnit 4.13.2); behaviour-check 1091/0 missing; ui-check 0 over
+  baseline; focus-check 0; untranslated-check 0; english-check and protected-check (base HEAD) clean. Not run: Gradle, device.
+- Register B-368, TESTING T187, CHANGELOG line.
+- Maintainer test: B-368 steps 1 to 4, then send the `SportPerf` lines of both openings (cold and warm).

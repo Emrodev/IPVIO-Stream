@@ -1,3 +1,11 @@
+## UPDATE 2026-12-17 (49) - T-322 step 0: Sports Hub timing lines (branch claude/gifted-planck-togyk5)
+
+- Done in code, **not device tested**, no Gradle here. Test builds only; nothing changes for users. Register B-368, TESTING T187, CHANGELOG.
+- Changed: new `SportPerfLogic.kt`, `SportPerf.kt`, `SportPerfLogicTest.kt`; hooks in `SportHub.kt` and `SportWatch.kt`.
+- Checks that ran: `SportPerfLogicTest` 5/5 (kotlinc 2.0.21), behaviour-check 1091/0, ui-check, focus-check, untranslated-check, english-check, protected-check clean. Not run: Gradle, device.
+- Next: maintainer runs B-368 steps (cold and warm opening) and sends the `SportPerf` lines; then steps 2 and 4. Steps 1 and 3 wait for T-321d in `dev` (the maintainer works on the hub UI in parallel).
+- Next free: T-323, B-369, TESTING T188.
+
 ## UPDATE 2026-12-17 (48) - T-322 plan: Sports Hub overview appears faster (branch claude/gifted-planck-togyk5)
 
 - Plan only, awaiting approval: `docs/tasks/T-322-sports-hub-faster-overview-PLAN.md` (causes C1 to C6 read from the code, steps 0 to 5, decisions D1 to D4). Base `claude/t-321b-bars`.
