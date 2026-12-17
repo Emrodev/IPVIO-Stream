@@ -196,6 +196,8 @@ Automatic checks:
 | T177 | Sports Hub Archive tab (T-262g): day range from the archive (today back, at most 7 days, today only without an archive), chips newest first, only finished games are candidates, show start within 3 hours of the kick-off, best show (nearest start, ended, playable, named by the game), hits ranked one per channel, channel read order and cap, list order, tab visible and old stored settings keep their meaning | exists (`SportArchiveLogicTest` 19, `SportHubLogicTest`, `SportFilterLogicTest` updated, `DictT262gTest` 7); 111/111 run with kotlinc 2.0.21, not yet with Gradle |
 | T178 | Sports Hub quick settings (T-262h): the reminder switch (`remindersOn`, default on): reminders are shown only when on, stay stored while off, stale ones are still dropped; panel row order (alerts, delay, reminder, overlay, hide results, start tab, all settings); score overlay row maps off and the four corners both ways | exists (`SportQuickLogicTest` 6, `SportReminderLogicTest`, `DictT262hTest` 7); 28/28 run with kotlinc 2.0.21, not yet with Gradle |
 
+| T91 | Content choice on the phone (T-262): `PhoneContentLogicTest` (keep set, whole-word code, search, select/clear shown), `PhoneContentPageTest` (page data and escaping, one Done button, code page), `RemoteLogicTest` (44 px controls). Device steps: B-269. | written, **not run** (no Gradle or Kotlin compiler here); page script checked under Node |
+
 Manual checks on a device or Fire TV, for each release:
 
 | # | Check | Status |
