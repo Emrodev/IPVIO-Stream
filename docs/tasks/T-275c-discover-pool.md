@@ -58,6 +58,7 @@ The list of playlist titles Discover may pick from, built from the TMDB slim ind
 - `DiscoverPoolLogicTest` 15/15, together with `DiscoverLogicTest` 19/19 and `DiscoverPrefsLogicTest` 12/12 (46/46), kotlinc 2.0.21 and JUnit 4.13.2. Gradle not run.
 - `DiscoverPool.kt` compiled with kotlinc 2.0.21 against small stubs of the app classes it uses and the bundled kotlinx-coroutines jar (type check only, no Android classpath): no error. `Profiles.kt` change not compiled here (one list entry, a `const val` of the same package).
 - `behaviour-check.sh` 905 markers, 0 missing; `english-check.sh origin/claude/vesper-refactor` no finding; `protected-check.sh origin/claude/vesper-refactor` only the new name `ipvio_discover` (from T-275b, reason D1); `ui-check.sh` 0 over baseline.
+- CI `build.yml` run 49999131567 on d1bc8070 (unit tests and debug build): green.
 - No register entry: nothing user-visible (CLAUDE.md section 7a). Profile delete now also clears the Discover file of that profile; that file is not written by anything yet.
 
 ## Open points
