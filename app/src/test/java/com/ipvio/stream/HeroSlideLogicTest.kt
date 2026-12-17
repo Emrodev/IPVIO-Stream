@@ -47,4 +47,12 @@ class HeroSlideLogicTest {
         assertEquals(300, HeroSlideLogic.fadeMs(2, 1))
         assertTrue(HeroSlideLogic.FADE_MS <= 300)
     }
+
+    @Test fun t320aSlideChangeWaitsAfterAKeyOnlyWhenTheBitIsOn() {
+        assertTrue(HeroSlideLogic.pausedByKeys(10_000L, 8_000L, true))
+        assertFalse(HeroSlideLogic.pausedByKeys(10_000L, 8_000L, false))
+        assertFalse(HeroSlideLogic.pausedByKeys(20_000L, 8_000L, true))
+        assertFalse(HeroSlideLogic.pausedByKeys(10_000L, 0L, true))
+        assertFalse(HeroSlideLogic.pausedByKeys(8_000L + HeroSlideLogic.KEY_PAUSE_MS, 8_000L, true))
+    }
 }

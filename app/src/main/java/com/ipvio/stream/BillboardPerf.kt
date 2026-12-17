@@ -45,6 +45,8 @@ object BbSwitch {
         if (m == mask) return
         mask = m
         Diag.note(BillboardPerfLogic.describe(m))
+        // T-320a: the device script checks this line to see that the mask reached the app (test builds only: [set] is not reached otherwise)
+        android.util.Log.i("IPVIO-AUTO", "BBMASK $m")
         onChange?.invoke()
     }
 

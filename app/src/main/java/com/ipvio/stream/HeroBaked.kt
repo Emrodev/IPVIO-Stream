@@ -39,21 +39,26 @@ internal fun HeroBakedPicture(item: Item, fadeMs: Int, scrollY: () -> Int, modif
     val deck = remember { BakedDeck() }
     val shades = remember(bgArgb) { HeroShades(bg) }
     val url = rememberMeta(item)?.backdrop
-    LaunchedEffect(url, win, bgArgb, fadeMs) {
+    // T-320a (test builds): the bit HERO_LOW_RES bakes at half the width and height; the key holds the size, so the two never mix
+    val div = if (BbSwitch.off(BillboardPerfLogic.HERO_LOW_RES)) 2 else 1
+    LaunchedEffect(url, win, bgArgb, fadeMs, div) {
         if (win.width <= 0 || win.height <= 0) return@LaunchedEffect
         if (url == null) { deck.show(null, 0); return@LaunchedEffect }
-        val key = HomeFrameLogic.heroKey(url, win.width, win.height, bgArgb)
-        val img = BillboardBake.peekHero(key) ?: BillboardBake.bakeHero(ctx, url, key, win.width, win.height, bg)
+        val bw = win.width / div
+        val bh = win.height / div
+        val key = HomeFrameLogic.heroKey(url, bw, bh, bgArgb)
+        val img = BillboardBake.peekHero(key) ?: BillboardBake.bakeHero(ctx, url, key, bw, bh, bg)
         deck.show(img, if (img == null) 0 else fadeMs)
     }
     Box(modifier.fillMaxSize().onSizeChanged { win = it }.drawBehind {
         val pic = deck.cur
+        if (BbSwitch.off(BillboardPerfLogic.NO_HERO_PIC)) { drawRect(bg); return@drawBehind }
         if (pic == null) {
             drawRect(bg)
             shades.draw(this)
             return@drawBehind
         }
-        val dy = HomeFrameLogic.parallaxPx(scrollY(), Look.motion == 0)
+        val dy = HomeFrameLogic.parallaxPx(scrollY(), Look.motion == 0 || BbSwitch.off(BillboardPerfLogic.NO_PARALLAX))
         val strip = HomeFrameLogic.stripPx(dy, size.height)
         if (strip > 0f) drawRect(bg, size = Size(size.width, strip))
         translate(top = dy) {

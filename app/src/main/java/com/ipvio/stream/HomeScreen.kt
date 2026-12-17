@@ -1092,7 +1092,7 @@ fun HomeScreen(
                 else -> CompositionLocalProvider(
                     LocalCardGrid provides grid, LocalScrollTop provides { states[tab].scrollToItem(0) },
                     androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides (if (bbTab) pivotSpec else SmoothSpec)
-                ) { LazyColumn(Modifier.returnLevel().fillMaxSize().graphicsLayer { alpha = 1f - calmA() }.onGloballyPositioned { listTop[0] = it.positionInRoot().y }.drawWithContent {
+                ) { LazyColumn(Modifier.returnLevel().fillMaxSize().then(if (BbSwitch.off(BillboardPerfLogic.NO_LIST_LAYER)) Modifier else Modifier.graphicsLayer { alpha = 1f - calmA() }).onGloballyPositioned { listTop[0] = it.positionInRoot().y }.drawWithContent {
                     // While the info is at the top (also while fading out): everything above the selected row is gone, the big picture always.
                     val ct = if (bbTab && bbA() > 0.01f) {
                         val li = states[tab].layoutInfo
@@ -1106,7 +1106,7 @@ fun HomeScreen(
                         li.visibleItemsInfo.firstOrNull { it.index == 0 }?.let { edge = maxOf(edge, (it.offset + it.size).toFloat()) }
                         edge.coerceIn(0f, size.height * 0.75f)
                     } else 0f
-                    if (ct > 1f) clipRect(top = ct) { this@drawWithContent.drawContent() } else drawContent()
+                    if (ct > 1f && !BbSwitch.off(BillboardPerfLogic.NO_LIST_CLIP)) clipRect(top = ct) { this@drawWithContent.drawContent() } else drawContent()
                 }, state = states[tab], contentPadding = PaddingValues(bottom = dpx(420))) {
                     when (tab) {
                         0 -> {
@@ -1422,7 +1422,7 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
 private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifier, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val m = rememberMeta(item)
     var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "wide")
+    val sc by animateFloatAsState(if (f && !BbSwitch.off(BillboardPerfLogic.NO_WIDE_ZOOM)) focusScale(1.06f) else 1f, focusTween(), label = "wide")
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "wideFb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     val img = m?.backdrop ?: m?.poster ?: item.logo
@@ -1469,13 +1469,14 @@ private fun Hero(
             val on = HeroSlideLogic.running(now, StartGate.homeShownAtMs, Calm.lastKeyUptime())
             if (on && !wasRunning) shownSince = now
             wasRunning = on
-            if (on && HeroSlideLogic.due(now, shownSince, General.heroSec) && !Billboard.active) {
+            if (on && HeroSlideLogic.due(now, shownSince, General.heroSec) && !Billboard.active &&
+                !HeroSlideLogic.pausedByKeys(now, Calm.lastKeyUptime(), BbSwitch.off(BillboardPerfLogic.HERO_CALM_KEYS))) {
                 idx = (idx + 1) % featured.size
                 shownSince = now
             }
         }
     }
-    val fadeMs = HeroSlideLogic.fadeMs(Mem.tier(ctx), Look.motion)
+    val fadeMs = if (BbSwitch.off(BillboardPerfLogic.HERO_CUT)) 0 else HeroSlideLogic.fadeMs(Mem.tier(ctx), Look.motion)
     val item = featured[idx.coerceIn(0, featured.lastIndex)]
 
     // Picture across the full width (also behind the header), faded into the background at the left and bottom.
@@ -1484,7 +1485,9 @@ private fun Hero(
     // Hidden while a home screen trailer plays under the page (it would cover the video)
     // T-318e: one baked picture with its gradients (the bit NO_HERO_BAKE of the measurement mask brings back the layers of the old drawing)
     val baked = !BbSwitch.off(BillboardPerfLogic.NO_HERO_BAKE)
-    Box(Modifier.fillMaxWidth().height(heroH).graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }.then(if (baked) Modifier else Modifier.background(Bg)).clipToBounds().onFocusChanged { if (it.hasFocus) Billboard.cardFocus = false }) {
+    // T-320a (test builds): the bit NO_HERO_LAYER keeps the layer only while a trailer hole needs the alpha
+    val heroLayer = !BbSwitch.off(BillboardPerfLogic.NO_HERO_LAYER) || TrailerHole.rect != null
+    Box(Modifier.fillMaxWidth().height(heroH).then(if (heroLayer) Modifier.graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f } else Modifier).then(if (baked) Modifier else Modifier.background(Bg)).clipToBounds().onFocusChanged { if (it.hasFocus) Billboard.cardFocus = false }) {
         if (baked) HeroBakedPicture(item, fadeMs, scrollY) else {
             Crossfade(item, animationSpec = tween(fadeMs), label = "heroBg") { c ->
                 val m = rememberMeta(c)
@@ -1505,7 +1508,7 @@ private fun Hero(
             Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx(if (home) 34 else 26)).widthIn(max = dpx(780)),
             verticalArrangement = Arrangement.spacedBy(dpx(10))
         ) {
-            Crossfade(item, animationSpec = tween(0), label = "heroText") { c ->
+            if (!BbSwitch.off(BillboardPerfLogic.NO_HERO_TEXT)) Crossfade(item, animationSpec = tween(0), label = "heroText") { c ->
                 // with IMDb and Rotten Tomatoes rating (fetched the first time, then remembered on the device)
                 val m = rememberFullMeta(c, rememberMeta(c))
                 Column(verticalArrangement = Arrangement.spacedBy(dpx(if (home) 10 else 8))) {
@@ -1578,8 +1581,8 @@ private fun BillboardLayer(fade: () -> Float, calm: () -> Float, item: State<Ite
     // T-104: the muted live preview only while the picture is fully there and the home screen is not hidden under a page
     // no trailer either while this screen is kept hidden under a detail or person page (it played on, with sound,
     // under the page; the home trailer is on by default)
-    BillboardBackdrop(bi, Modifier.fillMaxSize(), fade = fade, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden && PlaybackPrefs.homePreview, calmFade = calm, cinema = !General.homeClassic, readShade = true)
-    bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade() * (1f - calm()); translationY = (1f - fade()) * 20.dp.toPx() }) }
+    if (!BbSwitch.off(BillboardPerfLogic.NO_BB_BACKDROP)) BillboardBackdrop(bi, Modifier.fillMaxSize(), fade = fade, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden && PlaybackPrefs.homePreview, calmFade = calm, cinema = !General.homeClassic, readShade = true)
+    if (!BbSwitch.off(BillboardPerfLogic.NO_BB_INFO)) bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade() * (1f - calm()); translationY = (1f - fade()) * 20.dp.toPx() }) }
 }
 
 /** Home rows without adult titles when Parental control > "never on the home pages" is on ([on]). */

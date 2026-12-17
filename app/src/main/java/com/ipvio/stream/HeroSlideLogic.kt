@@ -42,4 +42,11 @@ object HeroSlideLogic {
 
     /** Length of the picture cross-fade: 0 = cut. */
     fun fadeMs(memTier: Int, motion: Int): Int = if (motion > 0 && memTier >= 2) FADE_MS else 0
+
+    /** T-320a (test builds, bit HERO_CALM_KEYS): no slide change within this long after a key. */
+    const val KEY_PAUSE_MS = 5_000L
+
+    /** True when a slide change must wait because a key was pressed less than [KEY_PAUSE_MS] ago ([enabled] = the measurement bit). */
+    fun pausedByKeys(nowMs: Long, lastKeyMs: Long, enabled: Boolean): Boolean =
+        enabled && lastKeyMs > 0L && nowMs - lastKeyMs < KEY_PAUSE_MS
 }
