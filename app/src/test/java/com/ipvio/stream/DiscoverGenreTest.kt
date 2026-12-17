@@ -85,4 +85,11 @@ class DiscoverGenreTest {
     @Test fun profileMoodRowsMostPickedFirst() {
         assertEquals(listOf(L.moodText(Mood.SCARY) to 4, L.moodText(Mood.FUNNY) to 2), L.moodRows(mapOf("funny" to 2, "scary" to 4, "unknown" to 9)))
     }
+
+    @Test fun undoRemovesTitleFromLikedAndDisliked() {
+        val p = DiscoverPrefsLogic.Profile(liked = listOf(DiscoverPrefsLogic.Signal("m:1")), disliked = listOf(DiscoverPrefsLogic.Signal("m:2")))
+        assertEquals(emptyList<DiscoverPrefsLogic.Signal>(), DiscoverPrefsLogic.undo(p, "m:1", true).liked)
+        assertEquals(emptyList<DiscoverPrefsLogic.Signal>(), DiscoverPrefsLogic.undo(p, "m:2", true).disliked)
+        assertEquals(p, DiscoverPrefsLogic.undo(p, "m:1", false))
+    }
 }

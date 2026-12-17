@@ -278,6 +278,10 @@ object DiscoverScreenLogic {
     const val PROFILE_HISTORY = "Gesehene Titel"
     const val PROFILE_GENRES = "Punkte nach Genre"
     const val PROFILE_MOODS = "Gewählte Stimmungen"
+    /** T-275i: "Undo" of a title in the profile, the note on the stored limit, and the empty list. */
+    const val UNDO = "Rückgängig"
+    const val PROFILE_LIMIT = "Es werden höchstens so viele Einträge gespeichert:"
+    const val PROFILE_EMPTY = "Noch nichts."
     /** T-275i: heading of the row of suggestions (existing dictionary row). */
     const val SUGGESTIONS = "Vorschläge"
 
@@ -288,7 +292,7 @@ object DiscoverScreenLogic {
     fun allTexts(): List<String> =
         Mood.values().map { moodText(it) } + TimeSlot.values().map { timeText(it) } + ContentType.values().map { typeText(it) } +
             STEP_TITLES + listOf(PLAY, MORE, NOT_INTERESTED, MY_LIST, IN_LIST, NEXT) +
-            listOf(NO_POOL_TITLE, NO_POOL_TEXT, NONE_TITLE, NONE_TEXT, WIDEN_TIME, WIDEN_TYPE, COVERAGE_LOW, COVERAGE_LABEL, NO_SIMILAR, WIDEN_GENRE, ACTION_HINT, PROFILE_BUTTON, PROFILE_LIKED, PROFILE_HISTORY, PROFILE_GENRES, PROFILE_MOODS)
+            listOf(NO_POOL_TITLE, NO_POOL_TEXT, NONE_TITLE, NONE_TEXT, WIDEN_TIME, WIDEN_TYPE, COVERAGE_LOW, COVERAGE_LABEL, NO_SIMILAR, WIDEN_GENRE, ACTION_HINT, PROFILE_BUTTON, PROFILE_LIKED, PROFILE_HISTORY, PROFILE_GENRES, PROFILE_MOODS, UNDO, PROFILE_LIMIT, PROFILE_EMPTY)
 
     /** The new texts of this step: each needs a row in `DictT275.kt` (test). */
     fun newTexts(): List<String> = allTexts().filter { it !in REUSED }.distinct()

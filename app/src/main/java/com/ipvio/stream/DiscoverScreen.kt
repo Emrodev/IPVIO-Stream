@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -163,7 +164,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
                 SmallPill(L.SETTINGS, icon = AIcon.Gear) { openSettings(SettingsNav.DISCOVER) }
             }
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                if (ses.showProfile && state == L.Screen.READY) DiscoverProfile(ctx) else when (state) {
+                if (ses.showProfile && state == L.Screen.READY) DiscoverProfile(ctx, on) else when (state) {
                     L.Screen.NO_KEY -> EmptyState(
                         AIcon.Star, L.NO_KEY_TITLE, L.NO_KEY_TEXT,
                         action = L.NO_KEY_ACTION, actionModifier = Modifier.focusRequester(ContentFocus.req)
@@ -499,24 +500,57 @@ private suspend fun discoverNext(ranked: List<Scored>, cards: List<Scored>, inde
         null
     }
 
-/** T-275i: "My profile": counts of liked, not interested and watched titles, points by genre and moods picked. Read only. */
+/** T-275i: "My profile": liked and "Not interested" titles with "Undo" per title, titles watched, points by genre, moods picked. */
 @Composable
-private fun DiscoverProfile(ctx: android.content.Context) {
+private fun DiscoverProfile(ctx: android.content.Context, on: Boolean) {
     val ses = DiscoverSession
     BackHandler { ses.showProfile = false }
     val p = remember(DiscoverGate.version, Profiles.active) { DiscoverStore.profile(ctx) }
     val genres = remember(p) { S.genreRows(DiscoverLogic.genreAffinity(p.liked.map { it.genreIds }, p.disliked.map { it.genreIds })) }
     val moods = remember(p) { S.moodRows(p.moods) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
-        Text(raw = true, text = Lang.tr(S.PROFILE_BUTTON), color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.ExtraBold)
-        Text(raw = true, text = Lang.tr(S.PROFILE_LIKED) + ": ${p.liked.size}", color = Tok.TextMid, fontSize = DS.TextHint)
-        Text(raw = true, text = Lang.tr(S.NOT_INTERESTED) + ": ${p.disliked.size}", color = Tok.TextMid, fontSize = DS.TextHint)
-        Text(raw = true, text = Lang.tr(S.PROFILE_HISTORY) + ": ${p.history.size}", color = Tok.TextMid, fontSize = DS.TextHint)
-        Spacer(Modifier.size(dpx(6)))
-        Text(raw = true, text = Lang.tr(S.PROFILE_GENRES), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
-        for ((name, pts) in genres) Text(raw = true, text = Lang.tr(name) + ":  " + (if (pts > 0) "+" else "") + "$pts", color = Tok.TextMid, fontSize = DS.TextHint)
-        Spacer(Modifier.size(dpx(6)))
-        Text(raw = true, text = Lang.tr(S.PROFILE_MOODS), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
-        for ((name, n) in moods) Text(raw = true, text = Lang.tr(name) + ": $n", color = Tok.TextMid, fontSize = DS.TextHint)
+    // No title name is stored: names come from the candidate pool; a title no longer there shows its key
+    val names by produceState(emptyMap<String, Pair<String, String>>(), p) {
+        val keys = (p.liked + p.disliked).mapTo(HashSet()) { it.tmdbKey }
+        val hits = (DiscoverPool.get(ctx, on) ?: emptyList()).filter { it.tmdbKey in keys }
+        val items = withContext(BgWork.io) { DiscoverPool.items(hits.map { it.itemId }) }.associateBy { it.id }
+        value = hits.mapNotNull { c -> items[c.itemId]?.let { c.tmdbKey to (c.itemId to it.title) } }.toMap()
+    }
+    fun undo(key: String) {
+        DiscoverStore.undo(ctx, on, key)
+        ses.skipKeys.remove(key)
+        names[key]?.let { ses.skipIds.remove(it.first) }
+        DiscoverGate.changed()
+    }
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
+        item { Text(raw = true, text = Lang.tr(S.PROFILE_BUTTON), color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.ExtraBold) }
+        item { Text(raw = true, text = Lang.tr(S.PROFILE_LIKED) + ": ${p.liked.size}", color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
+        if (p.liked.isEmpty()) item { Text(Lang.tr(S.PROFILE_EMPTY), color = Tok.TextLow, fontSize = DS.TextHint) }
+        items(p.liked, key = { "l" + it.tmdbKey }) { sig ->
+            ProfileRow(names[sig.tmdbKey]?.second ?: sig.tmdbKey) { undo(sig.tmdbKey) }
+        }
+        item { Text(raw = true, text = Lang.tr(S.NOT_INTERESTED) + ": ${p.disliked.size}", color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
+        if (p.disliked.isEmpty()) item { Text(Lang.tr(S.PROFILE_EMPTY), color = Tok.TextLow, fontSize = DS.TextHint) }
+        items(p.disliked, key = { "d" + it.tmdbKey }) { sig ->
+            ProfileRow(names[sig.tmdbKey]?.second ?: sig.tmdbKey) { undo(sig.tmdbKey) }
+        }
+        if (p.liked.size >= L.SIGNALS_MAX || p.disliked.size >= L.SIGNALS_MAX) item {
+            Text(raw = true, text = Lang.tr(S.PROFILE_LIMIT) + " ${L.SIGNALS_MAX}", color = Tok.TextLow, fontSize = DS.TextHint)
+        }
+        item { Text(raw = true, text = Lang.tr(S.PROFILE_HISTORY) + ": ${p.history.size}", color = Tok.TextMid, fontSize = DS.TextHint) }
+        item { Text(raw = true, text = Lang.tr(S.PROFILE_GENRES), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
+        items(genres) { (name, pts) -> Text(raw = true, text = Lang.tr(name) + ":  " + (if (pts > 0) "+" else "") + "$pts", color = Tok.TextMid, fontSize = DS.TextHint) }
+        item { Text(raw = true, text = Lang.tr(S.PROFILE_MOODS), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
+        items(moods) { (name, n) -> Text(raw = true, text = Lang.tr(name) + ": $n", color = Tok.TextMid, fontSize = DS.TextHint) }
+    }
+}
+
+/** T-275i: one title of the profile with its "Undo" pill (focusable, so the D-pad reaches every row). */
+@Composable
+private fun ProfileRow(title: String, onUndo: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
+        Box(Modifier.weight(1f)) {
+            Text(raw = true, text = title, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        SmallPill(S.UNDO) { onUndo() }
     }
 }

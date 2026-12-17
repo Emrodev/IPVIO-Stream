@@ -65,6 +65,7 @@ object DiscoverStore {
 
     fun like(c: Context, on: Boolean, sig: L.Signal) = learn(c, on) { p, ok -> L.like(p, sig, ok) }
     fun dislike(c: Context, on: Boolean, sig: L.Signal) = learn(c, on) { p, ok -> L.dislike(p, sig, ok) }
+    fun undo(c: Context, on: Boolean, tmdbKey: String) = learn(c, on) { p, ok -> L.undo(p, tmdbKey, ok) }
     fun countMood(c: Context, on: Boolean, moodKey: String) = learn(c, on) { p, ok -> L.countMood(p, moodKey, ok) }
     fun addHistory(c: Context, on: Boolean, itemIds: List<String>) = learn(c, on) { p, ok -> L.addHistory(p, itemIds, ok) }
 
