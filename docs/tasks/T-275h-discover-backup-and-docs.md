@@ -63,7 +63,7 @@ The version is not raised in this task (no `## Unreleased` rename, no `versionCo
 - `ui-check.sh`: 0 over baseline (no UI change).
 - `pre-release-check.py --base origin/claude/t-275-discover`: section 2 (translations) PASS, no new dictionary rows. Section 1 ERRORs (version not raised) are expected: no version change in this task.
 - `check-release-notes.sh docs/release-notes/DRAFT-discover.md`: highlights 251 of 300; no path or task ID; one ERROR expected for a draft ("CHANGELOG.md has no section '## DRAFT-discover'") and the WARN that `## Unreleased` is not empty; both go away when the release is prepared.
-- CI `build.yml`: see WORK_STATE.
+- CI `build.yml` run 50038520161 on a1b9d6b5 (unit tests, debug build): green.
 
 ## Risks
 
