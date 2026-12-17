@@ -197,7 +197,8 @@ Automatic checks:
 | T178 | Sports Hub quick settings (T-262h): the reminder switch (`remindersOn`, default on): reminders are shown only when on, stay stored while off, stale ones are still dropped; panel row order (alerts, delay, reminder, overlay, hide results, start tab, all settings); score overlay row maps off and the four corners both ways | exists (`SportQuickLogicTest` 6, `SportReminderLogicTest`, `DictT262hTest` 7); 28/28 run with kotlinc 2.0.21, not yet with Gradle |
 
 | T200 | Content choice on the phone (T-324): `PhoneContentLogicTest` (keep set, whole-word code, search, select/clear shown), `PhoneContentPageTest` (page data and escaping, one Done button, code page), `RemoteLogicTest` (44 px controls). Device steps: B-379. | written, **not run** (no Gradle or Kotlin compiler here); page script checked under Node |
-| T201 | get.php delivers nothing (T-325, #282): `PlaylistLogicTest` `apiIsTriedWhenGetPhpDeliversNothing` and `resetFromARealSocketLeadsToTheApi` (a reset, a dropped stream and a timeout try the API; a list already partly there, an unreachable server, a refused certificate and full storage do not). Device steps: B-380. | exists; see the task file for runs |
+| T201 | Subtitle name size in the search list (T-325, issue #223): no JVM test (Compose size parameter). Device steps: B-380 | marker check only; not device tested |
+| T202 | get.php delivers nothing (T-326, #282): `PlaylistLogicTest` `apiIsTriedWhenGetPhpDeliversNothing` and `resetFromARealSocketLeadsToTheApi` (a reset, a dropped stream and a timeout try the API; a list already partly there, an unreachable server, a refused certificate and full storage do not). Device steps: B-381. | exists; see the task file for runs |
 
 Manual checks on a device or Fire TV, for each release:
 

@@ -1,7 +1,13 @@
-## UPDATE 2026-12-18 - T-325, issue #282 (branch fix/282-xtream-reset-fallback)
+## UPDATE 2026-12-18 - T-326, issue #282 (branch fix/282-xtream-reset-fallback)
 
-- Xtream: a get.php that delivers nothing loads through the API (`PlaylistLogic.apiAfterNoData`, `PlaylistStore.kt`). Since T-300 this concerns only logins that still load through get.php. Task file `docs/tasks/T-325-issue-282-xtream-no-answer-fallback.md`, B-380, T201.
-- Next free: T-326, B-381, TESTING T202.
+- Xtream: a get.php that delivers nothing loads through the API (`PlaylistLogic.apiAfterNoData`, `PlaylistStore.kt`). Since T-300 this concerns only logins that still load through get.php. Task file `docs/tasks/T-326-issue-282-xtream-no-answer-fallback.md`, B-381, T202.
+- Next free: T-327, B-382, TESTING T203.
+
+## UPDATE 2026-12-17 (57) - T-325 smaller subtitle names (issue #223), branch claude/fervent-johnson-v6g8sj
+
+- Done in code, **not device tested**: subtitle search names at 15 sp (`PPanelRow` `nameSize`, default 17 sp unchanged). Task `docs/tasks/T-325-subtitle-name-size.md`, B-380, TESTING T201, CHANGELOG.
+- Checks: behaviour-check run; no Gradle, no device.
+- Next: maintainer device test B-380; merge into dev after approval. Next free: T-326, B-381, TESTING T202.
 
 ## UPDATE 2026-12-17 (56) - T-321 UI chain merged into the T-322/T-323 branch (branch claude/gifted-planck-togyk5)
 

@@ -1504,6 +1504,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Test steps (**not device tested**): 1. Set the app language to English. 2. Open a movie with several qualities (or a series). 3. The button under the action buttons reads "Playback options". 4. Press OK: the options open and the button reads "Hide options". 5. Repeat in another language, for example Spanish: "Opciones de reproducción" and "Ocultar opciones".
 - Status: not device tested. The translations of the 13 non-English languages are not checked by native speakers.
 
+### B-380 Subtitle search list: the subtitle names are smaller than before (T-325, issue #223)
+
+- Expected: in Player > Subtitles > search results, every name is drawn at 15 sp (before 17 sp, the same as the rest of the player menu). The download count and the provider stay on the right as before, the list order is unchanged, and the row under the cursor is still white with dark text. Other player menus keep 17 sp.
+- Marker: `nameSize: TextUnit = 17.sp` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `nameSize = 15.sp` in `app/src/main/java/com/ipvio/stream/SubSearchUi.kt`
+- Test steps (**not device tested**, Fire TV or Android TV): 1. Play a film, open the subtitle menu and start a search with a valid key. 2. Compare the names with a Movies or Settings row: the subtitle names are visibly smaller, the download count (for example "↓1.2k") stays readable. 3. Move the focus over the rows: the focused row turns white with dark text. 4. OK on a result still loads the subtitle.
+- Status: not device tested. No JVM test: the size is a Compose parameter; the marker check confirms the value is set.
+
 ### B-183 Online subtitle search: Portuguese also finds Brazilian subtitles on SubDL (T-182, issue #208)
 
 - Expected: when Portuguese is a wanted subtitle language (subtitle setting or app language), the SubDL request asks for both Portugal (`PT`) and Brazil (`BR_PT`). Brazilian results appear in the list as Portuguese. Other languages are requested as before.
@@ -3285,7 +3293,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Test steps (**not device tested**, Android TV or Fire TV and a phone in the same Wi-Fi): 1. Add a playlist with many categories. The TV shows the card with QR code, address and code. 2. Scan the QR code. The phone page opens with the TV's choice (the app language and English start on). The TV card says the phone is choosing. 3. Type "DE" in the search or tap the "DE" quick filter, then "Select shown": all shown groups are on; "Clear shown" turns them off. 4. Tap single groups: the switch shows On or Off at once, the summary changes. 5. Turn everything off: "Done" is disabled and the page says to choose one group. 6. Tap "Done": the page shows "Done", the TV loads the playlist with exactly that choice (Settings > Playlists > "Choose content" shows it). 7. Open the address without the code: the page asks for the code; a wrong code is refused. 8. On the TV press "Choose on the TV": the TV screens work, the phone stays usable and "Done" still applies. 9. Back on the card closes it. 10. Phone and tablet as the main device: no card, the choice works as before. 11. Remote page `/r`: tabs, category chips and filter buttons are easy to hit (44 px high).
 - Status: not device tested. JVM tests `PhoneContentLogicTest` and `PhoneContentPageTest` written, **not run** in this session (no Gradle, no Kotlin compiler on the machine). The in-page script was run under Node with a stub page: language filter, whole-word code, search, "Select shown" and "Clear shown" gave the expected sets. Compose layout and focus of the card are **unverified**. Search covers group names and language codes only: titles and channels are not known before the playlist is loaded.
 
-### B-380 Xtream: a reset of get.php loads the list through the API (T-325, issue #282)
+### B-381 Xtream: a reset of get.php loads the list through the API (T-326, issue #282)
 
 - Expected: a login that loads through get.php (the address has a parameter besides username, password, type and output, or the API did not deliver first) and whose get.php resets before any part of the list arrives, loads through player_api.php if that works; later reloads use the API at once. A list that breaks off in the middle is retried and resumed as before. With the server unreachable the usual connection error shows.
 - Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
