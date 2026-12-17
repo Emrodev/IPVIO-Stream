@@ -1,3 +1,11 @@
+## UPDATE 2026-12-17 (50) - T-321e Archive tab (branch claude/t-321e-archive-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321e-archive.md` (11-row difference list against the draft and the real screenshot, decisions, risks). Register B-370 (B-358 marked as superseded in layout), TESTING T189, CHANGELOG line.
+- Changed: `SportBar.kt` (`HubToggle`, `HubHint`), `SportUi.kt` (`HubArchiveRow`), `SportArchive.kt` (day row with `HubChip` + `HubToggle`, search spinner, `HubHint`, private `ArchiveRow` removed), `SportFilterLogic` (`archiveScore`, `archiveScoreBelow`, `archiveBadge`), `DictT321.kt` (+2 texts, 16 languages, split from the old combined hint), tests `SportFilterLogicTest` +8, `DictT321Test`. `FilterPill`, `TopTab`, `DropdownPill`, `FRow`, `TeamName`, `Badge` untouched; Archive data, matching and the OK action untouched.
+- Checks that ran: JVM `SportFilterLogicTest` + `DictT321Test` 114/114 (Kotlin 2.0.21 compiler jars from /opt/gradle-8.14.3/lib + JUnit 4.13.2, not Gradle); behaviour-check 1107 markers 0 missing; ui-check 0 over baseline (a 3 dp knob radius was replaced by `DS.RadiusHub`); protected-check (base 79191b7) no change; english-check (base 79191b7) TEXT/COMMENT/MSG/CODE 0, KEY and UI lines are German translation keys; focus-check 0; untranslated-check 0. Not run: Gradle, lint, device. `/impeccable` not available as a tool; the task file table is the critique. `/ui-system` followed.
+- Open for the maintainer: competition column 150 dp (draft 120 dp); teams symmetric around the score (draft left-aligned block); the empty area under a short list is not filled (the draft pins the hint to the foot too); a long cricket score is never put under the names while "Hide results" is on (it would reveal the result); two new texts not checked by native speakers; channel column 195 dp and the day row without sideways scroll are unverified on a real screen.
+- Next: T-321f Leagues and Teams (branch claude/t-321f-leagues-teams-r2, started from this branch).
+
 ## UPDATE 2026-12-17 (49) - T-321d Overview (branch claude/t-321d-overview-r2)
 
 - Done in code, **not built, not device tested**. Task file `docs/tasks/T-321d-overview.md` (12-row difference list against the draft and the real screenshot, decisions, risks). Register B-369 (B-351 marked as superseded in layout), TESTING T188, CHANGELOG line.

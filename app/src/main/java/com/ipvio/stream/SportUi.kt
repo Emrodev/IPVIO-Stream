@@ -911,6 +911,46 @@ internal fun ScheduleRow(g: SportData.Game, channels: Int, onMenu: (() -> Unit)?
     }
 }
 
+/**
+ * T-321e: one finished game of the Archive tab (draft: `archive.html` `.row`): card row like [LiveRow] and [ScheduleRow] (faint fill, white
+ * with dark ink on focus), columns time / competition / teams with the score between them / channel with the outlined badge in capitals.
+ * No competition crest (the draft has none), so the name keeps 150 dp (draft 120 dp: the real screenshot cut names like "Women's National C...").
+ * A long score (cricket) goes under the team names as on Live, but never while "Hide results" is on ([SportFilterLogic.archiveScoreBelow]).
+ * OK = [onClick] (plays the show from its start). Hub-local: [FRow] stays for the other lists.
+ */
+@Composable
+internal fun HubArchiveRow(g: SportData.Game, hit: SportArchiveLogic.Hit<Item>, onClick: () -> Unit) {
+    val hide = SportHubPrefs.hideResults
+    val below = !g.solo && SportFilterLogic.archiveScoreBelow(hide, g.state, g.home.score, g.away.score)
+    HubRowFrame(42.dp, onClick) { f ->
+        val ink = if (f) DS.FocusInk else Tok.TextHi
+        val sub = if (f) DS.FocusInk else Tok.TextLow
+        val green = if (f) DS.FocusInk else Accent2
+        val t = hhmm(g.start)
+        Box(Modifier.width(66.dp)) {
+            // 12-hour clock ("03:30 PM") is longer than the column: smaller then
+            Text(raw = true, text = t, color = ink, fontSize = if (t.length > 5) 15.sp else 16.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
+        Text(raw = true, text = g.groupName, color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(150.dp))
+        if (g.solo) {
+            Text(raw = true, text = listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · "), color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        } else {
+            LiveTeam(g.home, g.state, true, if (below) (g.home.score ?: "–") else null, f, Modifier.weight(1f))
+            Text(
+                raw = true, text = if (below) "vs" else SportFilterLogic.archiveScore(hide, g.state, g.home.score, g.away.score), color = if (below) sub else ink,
+                fontSize = if (below) 15.sp else 16.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.width(66.dp)
+            )
+            LiveTeam(g.away, g.state, false, if (below) (g.away.score ?: "–") else null, f, Modifier.weight(1f))
+        }
+        Row(Modifier.width(195.dp), horizontalArrangement = Arrangement.spacedBy(7.5.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            Text(raw = true, text = hit.channel.title, color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(raw = true, text = SportFilterLogic.archiveBadge(Lang.tr("Archiv")), color = green, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                modifier = Modifier.border(1.1.dp, green, RoundedCornerShape(DS.RadiusHub)).padding(horizontal = 6.dp, vertical = 1.dp))
+        }
+    }
+}
+
 @Composable
 internal fun HubLoading(text: String = "Lade Daten …") {
     Box(Modifier.fillMaxWidth().padding(dpx(40)), contentAlignment = Alignment.Center) {

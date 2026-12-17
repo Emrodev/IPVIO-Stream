@@ -233,4 +233,14 @@ class SportFilterLogicTest {
     @Test fun leagueAbbrNeverExceedsThreeAndHandlesBlank() { assertEquals(3, SportFilterLogic.leagueAbbr("A B C D E").length); assertEquals("", SportFilterLogic.leagueAbbr("   ")) }
     @Test fun leagueLineSplitsAtTheFirstDot() { assertEquals("2 live" to " · 9 today", SportFilterLogic.splitLeagueLine("2 live · 9 today")); assertEquals("1 live" to " · 6 today · x", SportFilterLogic.splitLeagueLine("1 live · 6 today · x")) }
     @Test fun leagueLineWithoutDotIsAllSecondPart() = assertEquals("" to "2 live", SportFilterLogic.splitLeagueLine("2 live"))
+
+    // T-321e: Archive row
+    @Test fun archiveScoreShowsTheResult() = assertEquals("2 – 1", SportFilterLogic.archiveScore(false, 2, "2", "1"))
+    @Test fun archiveScoreIsHiddenWithHideResults() = assertEquals(SportFilterLogic.HIDDEN_SCORE, SportFilterLogic.archiveScore(true, 2, "2", "1"))
+    @Test fun archiveGameWithoutScoreShowsThePlaceholder() = assertEquals("– : –", SportFilterLogic.archiveScore(false, 2, null, null))
+    @Test fun archiveScoreWithOneSideMissingKeepsADash() = assertEquals("3 – –", SportFilterLogic.archiveScore(false, 2, "3", null))
+    @Test fun archiveCricketScoreGoesUnderTheNames() = assertTrue(SportFilterLogic.archiveScoreBelow(false, 2, "277/5 (63.4 ov)", "220/9"))
+    @Test fun archiveCricketScoreStaysHiddenWithHideResults() = assertFalse(SportFilterLogic.archiveScoreBelow(true, 2, "277/5 (63.4 ov)", "220/9"))
+    @Test fun archiveShortScoreStaysInTheMiddle() = assertFalse(SportFilterLogic.archiveScoreBelow(false, 2, "2", "1"))
+    @Test fun archiveBadgeIsInCapitals() { assertEquals("ARCHIVE", SportFilterLogic.archiveBadge("Archive")); assertEquals("ARCHIV", SportFilterLogic.archiveBadge(" Archiv ")) }
 }

@@ -233,4 +233,23 @@ object SportFilterLogic {
         val cut = line.indexOf(" · ")
         return if (cut < 0) "" to line else line.substring(0, cut) to line.substring(cut)
     }
+
+    // ───────── T-321e: Archive row ─────────
+
+    /**
+     * Score column of an Archive row. With "Hide results" on, a finished game shows [HIDDEN_SCORE]; a game without any score shows it too
+     * (draft: "– : –"). Otherwise "2 – 1" (the same separator as `scoreLine`).
+     */
+    fun archiveScore(hideResults: Boolean, state: Int, home: String?, away: String?): String =
+        if (hidesScore(hideResults, state) || (home == null && away == null)) HIDDEN_SCORE else (home ?: "–") + " – " + (away ?: "–")
+
+    /**
+     * True when an Archive row puts the team scores under the team names (cricket: "277/5 (63.4 ov)"). Never while "Hide results" hides the
+     * score: that layout would show the result the viewer asked not to see.
+     */
+    fun archiveScoreBelow(hideResults: Boolean, state: Int, home: String?, away: String?): Boolean =
+        !hidesScore(hideResults, state) && longScore(home, away)
+
+    /** The "Archive" badge in capitals (draft: `ARCHIVE`); [text] is already in the user's language. */
+    fun archiveBadge(text: String): String = text.trim().uppercase()
 }

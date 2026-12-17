@@ -24,6 +24,8 @@ OK: Match Center¦OK: Match Center¦OK: Maç Merkezi¦OK: Match Center¦OK: Matc
 Menü: Erinnern¦Menu: Remind me¦Menü: Hatırlat¦Meni: Podsjeti me¦Meni: Podsjeti me¦Мени: Подсети ме¦Menú: Recordarme¦Menu : Me rappeler¦Menu: Ricordami
 +{0} Sender¦+{0} channels¦+{0} kanal¦+{0} kanala¦+{0} kanala¦+{0} канала¦+{0} canales¦+{0} chaînes¦+{0} canali
 Im Archiv ansehen¦Watch in the archive¦Arşivde izle¦Gledaj u arhivi¦Gledaj u arhivi¦Гледај у архиви¦Ver en el archivo¦Voir dans les archives¦Guarda nell'archivio
+OK: von Anfang abspielen¦OK: play from the start¦OK: Baştan oynat¦OK: reproduciraj od početka¦OK: reproduciraj od početka¦OK: пусти од почетка¦OK: reproducir desde el principio¦OK : lire depuis le début¦OK: riproduci dall'inizio
+Nur Spiele auf Sendern mit Archiv¦Only games on channels with an archive¦Yalnızca arşivi olan kanallardaki maçlar¦Samo utakmice na kanalima s arhivom¦Samo utakmice na kanalima s arhivom¦Само утакмице на каналима са архивом¦Solo partidos en canales con archivo¦Uniquement les matchs sur des chaînes avec archive¦Solo partite sui canali con archivio
 """
 
 val DictT321Nl = """
@@ -34,6 +36,8 @@ OK: Match Center¦OK: Wedstrijdcentrum
 Menü: Erinnern¦Menu: Herinneren
 +{0} Sender¦+{0} zenders
 Im Archiv ansehen¦Bekijk in het archief
+OK: von Anfang abspielen¦OK: vanaf het begin afspelen
+Nur Spiele auf Sendern mit Archiv¦Alleen wedstrijden op zenders met archief
 """
 
 val DictT321Ar = """
@@ -44,6 +48,8 @@ OK: Match Center¦موافق: مركز المباراة
 Menü: Erinnern¦القائمة: تذكير
 +{0} Sender¦+{0} قناة
 Im Archiv ansehen¦شاهد في الأرشيف
+OK: von Anfang abspielen¦OK: التشغيل من البداية
+Nur Spiele auf Sendern mit Archiv¦المباريات على القنوات ذات الأرشيف فقط
 """
 
 val DictT321Pl = """
@@ -54,6 +60,8 @@ OK: Match Center¦OK: Centrum meczu
 Menü: Erinnern¦Menu: Przypomnij mi
 +{0} Sender¦+{0} kanałów
 Im Archiv ansehen¦Obejrzyj w archiwum
+OK: von Anfang abspielen¦OK: odtwórz od początku
+Nur Spiele auf Sendern mit Archiv¦Tylko mecze na kanałach z archiwum
 """
 
 val DictT321Zh = """
@@ -64,6 +72,8 @@ OK: Match Center¦确定：比赛中心
 Menü: Erinnern¦菜单：提醒我
 +{0} Sender¦+{0} 个频道
 Im Archiv ansehen¦在存档中观看
+OK: von Anfang abspielen¦OK:从头播放
+Nur Spiele auf Sendern mit Archiv¦仅显示有回看的频道上的比赛
 """
 
 val DictT321Pt = """
@@ -74,6 +84,8 @@ OK: Match Center¦OK: Match Center
 Menü: Erinnern¦Menu: Lembrar
 +{0} Sender¦+{0} canais
 Im Archiv ansehen¦Ver no arquivo
+OK: von Anfang abspielen¦OK: reproduzir desde o início
+Nur Spiele auf Sendern mit Archiv¦Apenas jogos em canais com arquivo
 """
 
 val DictT321He = """
@@ -84,6 +96,8 @@ OK: Match Center¦אישור: מרכז המשחק
 Menü: Erinnern¦תפריט: הזכר לי
 +{0} Sender¦+{0} ערוצים
 Im Archiv ansehen¦צפה בארכיון
+OK: von Anfang abspielen¦OK: הפעלה מההתחלה
+Nur Spiele auf Sendern mit Archiv¦רק משחקים בערוצים עם ארכיון
 """
 
 val DictT321Uk = """
@@ -94,4 +108,6 @@ OK: Match Center¦OK: Центр матчів
 Menü: Erinnern¦Меню: Нагадати
 +{0} Sender¦+{0} каналів
 Im Archiv ansehen¦Дивитися в архіві
+OK: von Anfang abspielen¦OK: відтворити з початку
+Nur Spiele auf Sendern mit Archiv¦Лише матчі на каналах з архівом
 """

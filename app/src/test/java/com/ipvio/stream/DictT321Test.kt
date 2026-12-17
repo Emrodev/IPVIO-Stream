@@ -63,9 +63,20 @@ class DictT321Test {
         assertEquals("Menu: Herinneren", I18nCore.translate("Menü: Erinnern", nl))
     }
 
-    @Test fun sevenRowsInEveryBlock() {
-        assertEquals(7, rows(DictT321).size)
-        columns.forEach { assertEquals(7, rows(it).size) }
+    @Test fun nineRowsInEveryBlock() {
+        assertEquals(9, rows(DictT321).size)
+        columns.forEach { assertEquals(9, rows(it).size) }
+    }
+
+    @Test fun archiveHintPartsInEnglishAndDutch() {
+        I18nCore.load(DictT321)
+        I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT321Nl)
+        val en = I18nCore.CODES.indexOf("en")
+        val nl = I18nCore.CODES.indexOf("nl")
+        assertEquals("OK: play from the start", I18nCore.translate("OK: von Anfang abspielen", en))
+        assertEquals("Only games on channels with an archive", I18nCore.translate("Nur Spiele auf Sendern mit Archiv", en))
+        assertEquals("OK: vanaf het begin afspelen", I18nCore.translate("OK: von Anfang abspielen", nl))
+        assertEquals("Alleen wedstrijden op zenders met archief", I18nCore.translate("Nur Spiele auf Sendern mit Archiv", nl))
     }
 
     @Test fun overviewTextsInEnglishAndDutch() {

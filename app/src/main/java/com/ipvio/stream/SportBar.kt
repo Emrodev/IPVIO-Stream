@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -270,6 +272,50 @@ internal fun HubMore(text: String, modifier: Modifier = Modifier, chevron: Boole
     ) {
         Text(text, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         if (chevron) AppIcon(AIcon.Right, ink, size = 13.5.dp)
+    }
+}
+
+/**
+ * T-321e: switch button of the Archive day row (draft: `.tg` + `.sw`, 36 dp high, 4.5 dp corners): [text] and a small switch (33 x 18 dp,
+ * accent track and dark knob at the right when [on]; faint track and light knob at the left when off). Focus: white fill, dark ink.
+ * Hub-local: [FilterPill] stays as it is for the other screens. [text] is a German key (translated).
+ */
+@Composable
+internal fun HubToggle(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusHub)
+    Row(
+        modifier
+            .height(touchHeight(36.dp))
+            .clip(shape)
+            .background(if (f) DS.FocusFill else DS.Overlay1)
+            .border(1.dp, if (f) DS.FocusFill else DS.Hairline, shape)
+            .onFocusChanged { f = it.isFocused }
+            .clickable(role = Role.Switch, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Text(text, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Box(
+            Modifier.size(width = 33.dp, height = 18.dp).clip(shape).background(if (on) AccentMark else Color.White.copy(alpha = 0.2f)),
+            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
+        ) {
+            Box(Modifier.padding(2.25.dp).size(13.5.dp).clip(shape).background(if (on) DS.FocusInk else Tok.TextMid))
+        }
+    }
+}
+
+/**
+ * T-321e: key hint line at the foot of a tab (draft: parts in the muted ink with a hairline between them, 22.5 dp above the screen edge).
+ * [parts] are German keys (translated); the last one is cut with "..." when the line is too long. Not drawn on touch by the caller.
+ */
+@Composable
+internal fun HubHint(parts: List<String>, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = 12.dp, bottom = 22.5.dp), verticalAlignment = Alignment.CenterVertically) {
+        parts.forEachIndexed { i, p ->
+            if (i > 0) Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(16.dp).background(DS.Hairline))
+            Text(p, color = Tok.TextLow, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (i == parts.lastIndex) Modifier.weight(1f, fill = false) else Modifier)
+        }
     }
 }
 
