@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -91,6 +93,8 @@ object DiscoverSession {
     var coverage by mutableStateOf<Int?>(null)
     /** Bumped when new results arrive: the Play pill takes the focus. */
     var focusTick by mutableIntStateOf(0)
+    /** T-275i: the "My profile" info replaces the picker and the results while it is open. */
+    var showProfile by mutableStateOf(false)
     var started = false
     var ranked: List<Scored> = emptyList()
     var request: DiscoverLogic.Request? = null
@@ -100,7 +104,7 @@ object DiscoverSession {
     val skipKeys = HashSet<String>()
 
     fun clear() {
-        profile = -1; choice = null; stage = Stage.PICKER; step = 0; cards = emptyList(); index = 0; busy = false
+        showProfile = false; profile = -1; choice = null; stage = Stage.PICKER; step = 0; cards = emptyList(); index = 0; busy = false
         noPool = false; noSimilar = false; coverage = null; started = false
         ranked = emptyList(); request = null; taste = DiscoverLogic.Taste(); skipIds.clear(); skipKeys.clear()
     }
@@ -155,10 +159,11 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
                             (ses.coverage?.takeIf { S.lowCoverage(it) }?.let { "  ·  " + Lang.tr(S.COVERAGE_LABEL) + ": $it %" } ?: "")
                     ) else Text(DiscoverSettingsLogic.TILE_SUB, color = Tok.TextLow, fontSize = spx(19))
                 }
+                if (state == L.Screen.READY && !intro) SmallPill(S.PROFILE_BUTTON, icon = AIcon.Star) { ses.showProfile = !ses.showProfile }
                 SmallPill(L.SETTINGS, icon = AIcon.Gear) { openSettings(SettingsNav.DISCOVER) }
             }
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                when (state) {
+                if (ses.showProfile && state == L.Screen.READY) DiscoverProfile(ctx) else when (state) {
                     L.Screen.NO_KEY -> EmptyState(
                         AIcon.Star, L.NO_KEY_TITLE, L.NO_KEY_TEXT,
                         action = L.NO_KEY_ACTION, actionModifier = Modifier.focusRequester(ContentFocus.req)
@@ -493,3 +498,25 @@ private suspend fun discoverNext(ranked: List<Scored>, cards: List<Scored>, inde
         }
         null
     }
+
+/** T-275i: "My profile": counts of liked, not interested and watched titles, points by genre and moods picked. Read only. */
+@Composable
+private fun DiscoverProfile(ctx: android.content.Context) {
+    val ses = DiscoverSession
+    BackHandler { ses.showProfile = false }
+    val p = remember(DiscoverGate.version, Profiles.active) { DiscoverStore.profile(ctx) }
+    val genres = remember(p) { S.genreRows(DiscoverLogic.genreAffinity(p.liked.map { it.genreIds }, p.disliked.map { it.genreIds })) }
+    val moods = remember(p) { S.moodRows(p.moods) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
+        Text(raw = true, text = Lang.tr(S.PROFILE_BUTTON), color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.ExtraBold)
+        Text(raw = true, text = Lang.tr(S.PROFILE_LIKED) + ": ${p.liked.size}", color = Tok.TextMid, fontSize = DS.TextHint)
+        Text(raw = true, text = Lang.tr(S.NOT_INTERESTED) + ": ${p.disliked.size}", color = Tok.TextMid, fontSize = DS.TextHint)
+        Text(raw = true, text = Lang.tr(S.PROFILE_HISTORY) + ": ${p.history.size}", color = Tok.TextMid, fontSize = DS.TextHint)
+        Spacer(Modifier.size(dpx(6)))
+        Text(raw = true, text = Lang.tr(S.PROFILE_GENRES), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
+        for ((name, pts) in genres) Text(raw = true, text = Lang.tr(name) + ":  " + (if (pts > 0) "+" else "") + "$pts", color = Tok.TextMid, fontSize = DS.TextHint)
+        Spacer(Modifier.size(dpx(6)))
+        Text(raw = true, text = Lang.tr(S.PROFILE_MOODS), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
+        for ((name, n) in moods) Text(raw = true, text = Lang.tr(name) + ": $n", color = Tok.TextMid, fontSize = DS.TextHint)
+    }
+}

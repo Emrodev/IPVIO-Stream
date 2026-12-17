@@ -67,6 +67,11 @@ Jede Länge zeigen¦Show any length¦Her süreyi göster¦Prikaži bilo koju du�
 Genre¦Genre¦Tür¦Žanr¦Žanr¦Žanr¦Género¦Genre¦Genere
 Alle Genres zeigen¦Show all genres¦Tüm türleri göster¦Prikaži sve žanrove¦Prikaži sve žanrove¦Prikaži sve žanrove¦Mostrar todos los géneros¦Afficher tous les genres¦Mostra tutti i generi
 Die Aktionen gelten für den großen Titel oben.¦The actions apply to the large title above.¦İşlemler yukarıdaki büyük başlık için geçerlidir.¦Radnje se odnose na veliki naslov iznad.¦Radnje se odnose na veliki naslov iznad.¦Radnje se odnose na veliki naslov iznad.¦Las acciones se aplican al título grande de arriba.¦Les actions s’appliquent au grand titre ci-dessus.¦Le azioni valgono per il titolo grande sopra.
+Mein Profil¦My profile¦Profilim¦Moj profil¦Moj profil¦Moj profil¦Mi perfil¦Mon profil¦Il mio profilo
+Gefällt mir¦Liked¦Beğenilen¦Sviđa mi se¦Sviđa mi se¦Sviđa mi se¦Me gusta¦Aimé¦Mi piace
+Gesehene Titel¦Titles watched¦İzlenen başlıklar¦Pogledani naslovi¦Pogledani naslovi¦Pogledani naslovi¦Títulos vistos¦Titres vus¦Titoli visti
+Punkte nach Genre¦Points by genre¦Türe göre puanlar¦Bodovi po žanru¦Bodovi po žanru¦Bodovi po žanru¦Puntos por género¦Points par genre¦Punti per genere
+Gewählte Stimmungen¦Moods picked¦Seçilen ruh halleri¦Odabrana raspoloženja¦Odabrana raspoloženja¦Odabrana raspoloženja¦Estados de ánimo elegidos¦Humeurs choisies¦Umori scelti
 Filme und Serien zeigen¦Show movies and series¦Film ve dizileri göster¦Prikaži filmove i serije¦Prikaži filmove i serije¦Prikaži filmove i serije¦Mostrar películas y series¦Afficher films et séries¦Mostra film e serie
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Only a few of your movies and series have TMDB data so far. The suggestions come only from these titles.¦Film ve dizilerinizin şimdilik yalnızca azında TMDB verisi var. Öneriler yalnızca bu başlıklardan gelir.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Prijedlozi dolaze samo iz tih naslova.¦Tek nekoliko vaših filmova i serija ima TMDB podatke. Predlozi dolaze samo iz tih naslova.¦Por ahora, pocas de tus películas y series tienen datos de TMDB. Las sugerencias solo vienen de esos títulos.¦Pour l’instant, peu de vos films et séries ont des données TMDB. Les suggestions viennent uniquement de ces titres.¦Finora pochi dei tuoi film e serie hanno dati TMDB. I suggerimenti arrivano solo da questi titoli.
 Titel mit TMDB-Daten¦Titles with TMDB data¦TMDB verisi olan başlıklar¦Naslovi s TMDB podacima¦Naslovi s TMDB podacima¦Naslovi sa TMDB podacima¦Títulos con datos de TMDB¦Titres avec données TMDB¦Titoli con dati TMDB
@@ -141,6 +146,11 @@ Jede Länge zeigen¦Elke lengte tonen
 Genre¦Genre
 Alle Genres zeigen¦Alle genres tonen
 Die Aktionen gelten für den großen Titel oben.¦De acties gelden voor de grote titel hierboven.
+Mein Profil¦Mijn profiel
+Gefällt mir¦Geliked
+Gesehene Titel¦Bekeken titels
+Punkte nach Genre¦Punten per genre
+Gewählte Stimmungen¦Gekozen stemmingen
 Filme und Serien zeigen¦Films en series tonen
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Nog maar weinig van je films en series hebben TMDB-gegevens. De suggesties komen alleen uit deze titels.
 Titel mit TMDB-Daten¦Titels met TMDB-gegevens
@@ -215,6 +225,11 @@ Jede Länge zeigen¦عرض أي مدة
 Genre¦النوع
 Alle Genres zeigen¦عرض كل الأنواع
 Die Aktionen gelten für den großen Titel oben.¦تنطبق الإجراءات على العنوان الكبير أعلاه.
+Mein Profil¦ملفي
+Gefällt mir¦أعجبني
+Gesehene Titel¦العناوين المشاهدة
+Punkte nach Genre¦النقاط حسب النوع
+Gewählte Stimmungen¦المزاجات المختارة
 Filme und Serien zeigen¦عرض الأفلام والمسلسلات
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦قليل فقط من أفلامك ومسلسلاتك لديه بيانات من TMDB حتى الآن. تأتي الاقتراحات من هذه العناوين فقط.
 Titel mit TMDB-Daten¦عناوين ببيانات TMDB
@@ -289,6 +304,11 @@ Jede Länge zeigen¦Pokaż dowolną długość
 Genre¦Gatunek
 Alle Genres zeigen¦Pokaż wszystkie gatunki
 Die Aktionen gelten für den großen Titel oben.¦Akcje dotyczą dużego tytułu powyżej.
+Mein Profil¦Mój profil
+Gefällt mir¦Polubione
+Gesehene Titel¦Obejrzane tytuły
+Punkte nach Genre¦Punkty według gatunku
+Gewählte Stimmungen¦Wybrane nastroje
 Filme und Serien zeigen¦Pokaż filmy i seriale
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Na razie tylko niewiele twoich filmów i seriali ma dane z TMDB. Propozycje pochodzą tylko z tych tytułów.
 Titel mit TMDB-Daten¦Tytuły z danymi TMDB
@@ -363,6 +383,11 @@ Jede Länge zeigen¦显示任意时长
 Genre¦类型
 Alle Genres zeigen¦显示所有类型
 Die Aktionen gelten für den großen Titel oben.¦这些操作针对上方的大标题。
+Mein Profil¦我的资料
+Gefällt mir¦喜欢
+Gesehene Titel¦已观看的标题
+Punkte nach Genre¦按类型的分数
+Gewählte Stimmungen¦所选情绪
 Filme und Serien zeigen¦显示电影和剧集
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦目前只有少数电影和剧集有 TMDB 数据。推荐只来自这些标题。
 Titel mit TMDB-Daten¦有 TMDB 数据的标题
@@ -437,6 +462,11 @@ Jede Länge zeigen¦Mostrar qualquer duração
 Genre¦Gênero
 Alle Genres zeigen¦Mostrar todos os gêneros
 Die Aktionen gelten für den großen Titel oben.¦As ações valem para o título grande acima.
+Mein Profil¦Meu perfil
+Gefällt mir¦Curtidos
+Gesehene Titel¦Títulos assistidos
+Punkte nach Genre¦Pontos por gênero
+Gewählte Stimmungen¦Humores escolhidos
 Filme und Serien zeigen¦Mostrar filmes e séries
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Por enquanto, poucos dos teus filmes e séries têm dados do TMDB. As sugestões vêm apenas destes títulos.
 Titel mit TMDB-Daten¦Títulos com dados do TMDB
@@ -511,6 +541,11 @@ Jede Länge zeigen¦הצג כל אורך
 Genre¦ז'אנר
 Alle Genres zeigen¦הצג את כל הז'אנרים
 Die Aktionen gelten für den großen Titel oben.¦הפעולות מתייחסות לכותרת הגדולה שמעל.
+Mein Profil¦הפרופיל שלי
+Gefällt mir¦אהבתי
+Gesehene Titel¦כותרות שנצפו
+Punkte nach Genre¦נקודות לפי ז'אנר
+Gewählte Stimmungen¦מצבי רוח שנבחרו
 Filme und Serien zeigen¦הצג סרטים וסדרות
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦לעת עתה רק למעט מהסרטים והסדרות שלך יש נתוני TMDB. ההצעות מגיעות רק מהכותרים האלה.
 Titel mit TMDB-Daten¦כותרים עם נתוני TMDB
@@ -585,6 +620,11 @@ Jede Länge zeigen¦Показати будь-яку тривалість
 Genre¦Жанр
 Alle Genres zeigen¦Показати всі жанри
 Die Aktionen gelten für den großen Titel oben.¦Дії стосуються великої назви вгорі.
+Mein Profil¦Мій профіль
+Gefällt mir¦Сподобалось
+Gesehene Titel¦Переглянуті назви
+Punkte nach Genre¦Бали за жанром
+Gewählte Stimmungen¦Обрані настрої
 Filme und Serien zeigen¦Показати фільми й серіали
 Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln.¦Поки що лише небагато ваших фільмів і серіалів мають дані TMDB. Пропозиції надходять лише з цих назв.
 Titel mit TMDB-Daten¦Назви з даними TMDB

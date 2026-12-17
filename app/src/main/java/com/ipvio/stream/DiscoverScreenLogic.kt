@@ -204,6 +204,20 @@ object DiscoverScreenLogic {
     /** Genre labels of the picker (existing rows in the other dictionaries). */
     val GENRE_LABELS = listOf("Komödie", "Drama", "Action", "Abenteuer", "Krimi", "Thriller", "Horror", "Romantik", "Familie", "Animation", "Dokumentation")
 
+    // ---- T-275i: "My profile" (read only) ----
+
+    /** The picker label of a TMDB movie genre id, or null for a genre the picker does not offer. */
+    fun genreName(id: Int): String? = DiscoverLogic.GenreChoice.values().firstOrNull { it.movie == id }?.let { genreText(it) }
+
+    /** Points by genre in percent (sign shown by the screen), largest magnitude first; genres the picker does not offer are left out. */
+    fun genreRows(affinity: Map<Int, Double>): List<Pair<String, Int>> =
+        affinity.mapNotNull { (id, v) -> genreName(id)?.let { it to kotlin.math.round(v * 100).toInt() } }
+            .sortedByDescending { kotlin.math.abs(it.second) }
+
+    /** Picked moods with their counts, most picked first. */
+    fun moodRows(moods: Map<String, Int>): List<Pair<String, Int>> =
+        moods.mapNotNull { (k, n) -> Mood.of(k)?.let { moodText(it) to n } }.sortedByDescending { it.second }
+
     // ---- Texts (German dictionary keys) ----
 
     fun moodText(m: Mood): String = when (m) {
@@ -258,6 +272,12 @@ object DiscoverScreenLogic {
     const val NO_SIMILAR = "Keine ähnlichen Titel in deiner Playlist"
     /** T-275i: says which title the actions under the billboard act on. */
     const val ACTION_HINT = "Die Aktionen gelten für den großen Titel oben."
+    /** T-275i: "My profile" info (read only): button and labels. "Kein Interesse" (NOT_INTERESTED) is reused for the count. */
+    const val PROFILE_BUTTON = "Mein Profil"
+    const val PROFILE_LIKED = "Gefällt mir"
+    const val PROFILE_HISTORY = "Gesehene Titel"
+    const val PROFILE_GENRES = "Punkte nach Genre"
+    const val PROFILE_MOODS = "Gewählte Stimmungen"
     /** T-275i: heading of the row of suggestions (existing dictionary row). */
     const val SUGGESTIONS = "Vorschläge"
 
@@ -268,7 +288,7 @@ object DiscoverScreenLogic {
     fun allTexts(): List<String> =
         Mood.values().map { moodText(it) } + TimeSlot.values().map { timeText(it) } + ContentType.values().map { typeText(it) } +
             STEP_TITLES + listOf(PLAY, MORE, NOT_INTERESTED, MY_LIST, IN_LIST, NEXT) +
-            listOf(NO_POOL_TITLE, NO_POOL_TEXT, NONE_TITLE, NONE_TEXT, WIDEN_TIME, WIDEN_TYPE, COVERAGE_LOW, COVERAGE_LABEL, NO_SIMILAR, WIDEN_GENRE, ACTION_HINT)
+            listOf(NO_POOL_TITLE, NO_POOL_TEXT, NONE_TITLE, NONE_TEXT, WIDEN_TIME, WIDEN_TYPE, COVERAGE_LOW, COVERAGE_LABEL, NO_SIMILAR, WIDEN_GENRE, ACTION_HINT, PROFILE_BUTTON, PROFILE_LIKED, PROFILE_HISTORY, PROFILE_GENRES, PROFILE_MOODS)
 
     /** The new texts of this step: each needs a row in `DictT275.kt` (test). */
     fun newTexts(): List<String> = allTexts().filter { it !in REUSED }.distinct()

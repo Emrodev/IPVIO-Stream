@@ -75,4 +75,14 @@ class DiscoverGenreTest {
         assertEquals(GenreChoice.values().size, L.GENRE_LABELS.toSet().size)
         assertEquals("Egal", L.genreText(null))
     }
+
+    @Test fun profileGenreRowsUseNamesAndPercent() {
+        val rows = L.genreRows(mapOf(35 to 1.0, 27 to -0.5, 99999 to 0.9))
+        assertEquals(listOf(L.genreText(DiscoverLogic.GenreChoice.COMEDY) to 100, L.genreText(DiscoverLogic.GenreChoice.HORROR) to -50), rows)
+        assertNull(L.genreName(99999))
+    }
+
+    @Test fun profileMoodRowsMostPickedFirst() {
+        assertEquals(listOf(L.moodText(Mood.SCARY) to 4, L.moodText(Mood.FUNNY) to 2), L.moodRows(mapOf("funny" to 2, "scary" to 4, "unknown" to 9)))
+    }
 }
