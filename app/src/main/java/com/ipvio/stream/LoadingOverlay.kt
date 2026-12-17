@@ -4,11 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,11 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontStyle
@@ -62,9 +58,10 @@ fun PlaylistLoadingOverlay() {
     PlaylistStore.langAsk?.let { LangPicker(it); return }
     PlaylistStore.contentAsk?.let { ContentPicker(it); return }
     val moving = Look.motion > 0
-    val t = rememberInfiniteTransition(label = "load")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(12000, easing = LinearEasing)), label = "spin")
-    val sweep by t.animateFloat(-0.3f, 1.05f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "sweep")
+    // T-310: no transition with "Motion: off"; on a weak device one step per second instead of every frame
+    val spinP = rememberLoopPhase(12000, stepMs = LoopAnimLogic.BAR_STEP_MS)
+    val sweepP = rememberLoopPhase(2400, stepMs = LoopAnimLogic.BAR_STEP_MS)
+    val sweep = -0.3f + 1.35f * sweepP.value
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(if (moving) 700 else 0)) }
 
@@ -118,7 +115,7 @@ fun PlaylistLoadingOverlay() {
         ) {
             // T-137: the emblem turns slowly (still with Motion: off), the wordmark stays beside it
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                BrandMark(Modifier.size(96.dp).rotate(if (moving) spin else 0f))
+                BrandMark(Modifier.size(96.dp).graphicsLayer { rotationZ = if (moving) spinP.value * 360f else 0f })
                 BrandWordmark(Modifier.height(34.dp))
             }
             Spacer(Modifier.height(40.dp))
@@ -387,8 +384,8 @@ fun PlaylistLoadInline() {
             else {
                 // Size unknown: a short segment moves through (still with "Animations: off", then it stays in the middle)
                 val seg = maxWidth * 0.28f
-                val t = rememberInfiniteTransition(label = "reloadSweep")
-                val sweep by t.animateFloat(-0.3f, 1.05f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "reloadSweepX")
+                val sweepP = rememberLoopPhase(2400, stepMs = LoopAnimLogic.BAR_STEP_MS)   // T-310
+                val sweep = -0.3f + 1.35f * sweepP.value
                 val x = if (Look.motion > 0) (maxWidth + seg) * sweep - seg else (maxWidth - seg) / 2
                 Box(Modifier.offset(x = x).width(seg).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color.Transparent, line, Color.Transparent))))
             }

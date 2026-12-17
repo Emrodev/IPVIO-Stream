@@ -64,7 +64,7 @@ object PhoneImportLogic {
     }
 
     /** German text, otherwise translation from the app's dictionaries; if missing, the English text. */
-    private fun tr(li: Int, de: String, en: String): String = when (li) {
+    fun tr(li: Int, de: String, en: String): String = when (li) {
         0 -> de
         1 -> en
         else -> I18nCore.translate(de, li).takeIf { it != de } ?: en
@@ -271,6 +271,16 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 }
 
 /**
+ * T-324: what the phone page `/choose` needs from the TV. [names], [counts] and [langs] are the numbered categories; [current]
+ * gives what the TV keeps right now (numbers), [opened] is called when the phone page was opened with the right code, [done]
+ * with the numbers the phone keeps. All calls come from the server thread, so the callbacks post to the main thread themselves.
+ */
+class PhoneChoiceBridge(
+    val names: List<String>, val counts: List<Int>, val langs: List<String>,
+    val current: () -> Set<Int>, val opened: () -> Unit, val done: (Set<Int>) -> Unit
+)
+
+/**
  * Small server in the local network: the phone opens the displayed address and sends the playlist,
  * so nothing has to be typed on the TV. Runs only while the screen for it is open.
  * Protected by a four-digit code and a lock after 5 failed attempts.
@@ -313,6 +323,8 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     var traktFinish: ((String, String) -> TraktAuth.Outcome)? = null
     /** T-082: playlists of the TV for editing on the phone (the /edit pages); set = the pages are active. */
     var playlistEdit: PhoneEditBridge? = null
+    /** T-324: the content choice of a new playlist on the phone (the /choose page); set = the page is active. */
+    @Volatile var choice: PhoneChoiceBridge? = null
 
     fun start(): Boolean {
         if (server != null) return true
@@ -353,8 +365,8 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         return Head(first[0], target.substringBefore('?'), q, len, lang)
     }
 
-    private fun readSmall(ins: InputStream, len: Long): String? {
-        if (len > 8192) return null
+    private fun readSmall(ins: InputStream, len: Long, max: Long = 8192): String? {
+        if (len > max) return null
         val body = ByteArray(len.toInt())
         var n = 0
         while (n < len) { val r = ins.read(body, n, len.toInt() - n); if (r < 0) break; n += r }
@@ -498,6 +510,36 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                     }
                     403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
                     else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
+            // T-324: choose the groups of a new playlist on the phone (the code is checked on every step)
+            "GET /choose" -> {
+                val b = choice
+                val given = h.query["code"]
+                if (b == null) html(404, PhoneImportLogic.message(li, "bad"))
+                else if (given == null) html(200, PhoneContentPage.codePage(I18nCore.CODES.getOrElse(li) { "en" }) { a, e -> PhoneImportLogic.tr(li, a, e) })
+                else when (val c = codeOk(given)) {
+                    200 -> {
+                        b.opened()
+                        html(200, PhoneContentPage.page(I18nCore.CODES.getOrElse(li) { "en" }, { a, e -> PhoneImportLogic.tr(li, a, e) }, code, b.names, b.counts, b.langs, b.current()))
+                    }
+                    403 -> html(403, PhoneImportLogic.message(li, "code"))
+                    else -> html(c, PhoneImportLogic.message(li, "lock"))
+                }
+            }
+            "POST /choose" -> {
+                val b = choice
+                val f = if (h.len in 1..PhoneContentPage.MAX_BODY) PhoneImportLogic.parseForm(readSmall(ins, h.len, PhoneContentPage.MAX_BODY) ?: "") else null
+                if (b == null) html(404, PhoneImportLogic.message(li, "bad"))
+                else if (f == null) html(413, PhoneImportLogic.message(li, "bad"))
+                else when (val c = codeOk(f["code"])) {
+                    200 -> {
+                        val keep = PhoneContentLogic.parseKeep(f["keep"], b.names.size)
+                        if (keep.isEmpty()) html(400, PhoneImportLogic.message(li, "bad"))
+                        else { b.done(keep); html(200, PhoneImportLogic.message(li, "ok")) }
+                    }
+                    403 -> html(403, PhoneImportLogic.message(li, "code"))
+                    else -> html(c, PhoneImportLogic.message(li, "lock"))
                 }
             }
             "POST /keys" -> {

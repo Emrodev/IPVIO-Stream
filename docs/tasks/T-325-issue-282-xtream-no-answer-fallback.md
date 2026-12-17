@@ -1,11 +1,16 @@
-# T-262 – Xtream: fall back to the API when get.php does not answer (issue #282)
+# T-325 – Xtream: fall back to the API when get.php does not answer (issue #282)
 
 Continues pull request #287 (branch `claude/fix-282-xtream-reset-fallback`, closed without merge).
 
 ## Goal
 An Xtream account whose `get.php` resets the connection but whose `player_api.php` works must load through the API.
 
-## Cause (read in code)
+## Scope after T-300
+Since T-300 a login asks the API first, so the case of #282 (a normal login, working API, resetting get.php) no longer reaches
+get.php. This change covers the get.php path that remains: addresses with further parameters, logins stored as
+`xt_api_<key>` = false, and the get.php attempt after the API failed.
+
+## Cause (read in code, before T-300)
 `downloadList` calls `cl.execute()` without catching `IOException`. The Xtream branch of `download` caught only `PlaylistError` and
 `IncompleteDownload`, so a reset escaped, never reached `apiInstead`, and `downloadWithRetry` repeated get.php three times.
 

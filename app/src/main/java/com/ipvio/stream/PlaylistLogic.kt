@@ -3,8 +3,11 @@ package com.ipvio.stream
 import java.net.URLEncoder
 
 /** Own error message when loading the playlist (text is meant for the user and never contains the address). */
-/** Wrong/failed load. [incomplete] = the provider answered, but a whole part of the list (e.g. all films) is missing. */
-class PlaylistError(msg: String, val incomplete: Boolean = false) : Exception(msg)
+/**
+ * Wrong/failed load. [incomplete] = the provider answered, but a whole part of the list (e.g. all films) is missing.
+ * [status] = HTTP status of the answer that caused it, 0 = not an HTTP answer (R-17: a refused login is not asked again).
+ */
+class PlaylistError(msg: String, val incomplete: Boolean = false, val status: Int = 0) : Exception(msg)
 
 /** Validation of playlist inputs and understandable error texts (without Android, testable). */
 object PlaylistLogic {

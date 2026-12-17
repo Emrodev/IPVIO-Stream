@@ -313,6 +313,9 @@ fun CategoriesScreen(
 private const val MOVE_TOP = Int.MIN_VALUE
 private const val MOVE_BOTTOM = Int.MAX_VALUE
 
+/** T-265: held-key throttle of the title grid of Movies and Series (own tracker). */
+private val catGridHeld = HeldKeyLogic.Tracker()
+
 object CatMemory {
     val sel = HashMap<String, Int>()
     /** #65: name of the selected category per list. Restored by name, because an index can point to another row after a rebuild. */
@@ -442,7 +445,7 @@ private fun ListMode(
     }
     Row(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }) { i, e ->
+            itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }, contentType = { _, _ -> "cat" }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
                 val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
                 val isFloating = floating == e.first
@@ -516,6 +519,17 @@ private fun ListMode(
             val byWidth = (maxWidth - gap * (cols - 1)) / cols
             val posterW = minOf(byWidth, ((maxHeight - gap - 48.dp) / 2f) / 1.5f)
             if (cur != null) Box(Modifier.fillMaxSize()) {
+                // T-266: unique keys (a title can be in a category twice); the index stays the focus position
+                val prevKeys = remember(prev) { LazyKeysLogic.uniqueBy(prev) { it.id } }
+                // R-11: keys keep the first visible title in place when titles arrive in front of it (portal prefetch, database
+                // preview): go back to the first row when the first title changed and the focus is not in the grid
+                val firstKeySeen = remember(cur?.first) { arrayOfNulls<String>(1) }
+                val firstKey = prevKeys.firstOrNull()
+                LaunchedEffect(firstKey) {
+                    val before = firstKeySeen[0]
+                    firstKeySeen[0] = firstKey
+                    if (PreviewGridLogic.scrollToTop(before, firstKey, inPreview, restoreIdx)) previewState.requestScrollToItem(0)
+                }
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                     columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
                     state = previewState,
@@ -524,15 +538,20 @@ private fun ListMode(
                     verticalArrangement = Arrangement.spacedBy(gap),
                     modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title
                 ) {
-                    itemsIndexed(prev) { i, item ->
+                    itemsIndexed(prev, key = { i, _ -> prevKeys[i] }, contentType = { _, _ -> "poster" }) { i, item ->
                         RowPosterCard(
                             item, posterW,
                             Modifier.onPreviewKeyEvent { ev ->
-                                if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && i < cols) {
+                                val code = ev.nativeKeyEvent.keyCode
+                                if (ev.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { catGridHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
+                                else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && i < cols) {
                                     runCatching { pillFocus.requestFocus() }; true
                                 } else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft && i % cols == 0 && ev.nativeKeyEvent.repeatCount == 0) {
                                     backToCategory(); true
-                                } else false
+                                }
+                                // T-265: a held arrow in the grid is throttled after the actions above (Left back to the category stays as it was)
+                                else if (ev.type == KeyEventType.KeyDown && HeldKeyLogic.isDpad(code)) catGridHeld.press(code, ev.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis())
+                                else false
                             }.onFocusChanged {
                                 if (it.hasFocus) {
                                     focusedItem = item; onFocusItem(item)
@@ -600,6 +619,8 @@ private fun TileMode(
     entries: List<Pair<String, List<Item>>>, sort: Int, firstFocus: FocusRequester, onPick: (String, List<Item>, Int) -> Unit,
     countOf: (String) -> Int? = { null }
 ) {
+    // T-266: unique keys (a duplicate key would crash the grid); the index stays the focus position
+    val tileKeys = remember(entries) { LazyKeysLogic.unique(entries.map { it.first }) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -607,7 +628,7 @@ private fun TileMode(
         contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
         modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the tile
     ) {
-        itemsIndexed(entries) { i, e ->
+        itemsIndexed(entries, key = { i, _ -> tileKeys[i] }, contentType = { _, _ -> "tile" }) { i, e ->
             CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, countOf(e.first)) { onPick(e.first, e.second, sortFor(e.first, sort)) }
         }
     }
@@ -690,8 +711,15 @@ private fun AutoGenresOff() {
         Modifier.widthIn(max = 720.dp).clip(shape).background(Surf).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Automatische Genres sind für diese Auswahl ausgeschaltet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = Muted, fontSize = 15.sp, lineHeight = 21.sp)
+        // T-291d: a database list above the limit has genres for the newest titles (T-291b/c); the page only waits for the first ones
+        val bigDb = MetaRepo.enabled() && HomeDbLogic.genresFromDatabase(PlaylistStore.dbVodTotal, Classifier.MAX_TITLES)
+        Text(if (bigDb) "Genres werden erkannt" else "Automatische Genres sind für diese Auswahl ausgeschaltet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        if (bigDb) Text(
+            "Deine Bibliothek hat " + nf.format(PlaylistStore.dbVodTotal ?: n) + " Filme und Serien. Bei so großen Bibliotheken erkennt die App Genres zuerst für die neuesten Titel und deine eigenen Titel (rund " +
+                nf.format(ClassifierLogic.GENRE_TARGET) + "). Das läuft im Hintergrund, die Genres erscheinen nach und nach.",
+            color = Muted, fontSize = 15.sp, lineHeight = 21.sp
+        )
+        else if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = Muted, fontSize = 15.sp, lineHeight = 21.sp)
         else Text(
             "Deine Bibliothek hat " + nf.format(n) + " Filme und Serien – die Grenze für automatische Genres liegt bei " + nf.format(Classifier.MAX_TITLES) +
                 ". Blende in Einstellungen > Playlists > „Sprachen der Inhalte“ die Sprachen aus, die du nicht brauchst. Danach werden die Genres im Hintergrund erkannt.",
