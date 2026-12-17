@@ -1,22 +1,53 @@
 package com.ipvio.stream
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * T-262a: the sport bar under the tabs of the Sports Hub, the same on every tab that uses it (see [SportFilterLogic.BAR_TABS]).
- * "All" and every sport with games, each with its number, and the "Favorites only" switch at the right.
+ * "All" and every sport with games, each with its number after the name, and the "Favorites only" button at the right.
  * [chosenReq] sits on the chosen chip: Down from the tab bar lands there (not on the nearest chip). The choice is kept in
  * memory for the session only.
+ *
+ * T-321b: rebuilt after the draft (`docs/design/sports-hub/part-tab-bar.html`): a hairline above the row, rectangular chips
+ * ([HubChip], 4.5 dp corners, the chosen one with an accent outline), the number in a muted weight after the name, a gap
+ * before the button and a soft fade where the chip row runs under the button (before: a half chip showed next to it).
  */
 @Composable
 internal fun HubSportBar(
@@ -26,19 +57,111 @@ internal fun HubSportBar(
     val sports = SportFilterLogic.chips(SportData.SPORTS.map { it.key }, counts, sel).mapNotNull { k -> SportData.SPORTS.firstOrNull { it.key == k } }
     val total = counts.values.sum()
     @Composable fun mod(chosen: Boolean) = if (chosen) Modifier.trackFocus(chosenReq) else Modifier.trackFocus()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LazyRow(
-            Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(dpx(10)),
-            contentPadding = PaddingValues(start = DS.PageX, end = dpx(10), top = dpx(4), bottom = dpx(4))
-        ) {
-            item(key = "all") {
-                FilterPill(Lang.tr("Alle") + (if (total > 0) "  $total" else ""), sel == null, mod(sel == null), raw = true) { onSport(null) }
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.padding(horizontal = DS.PageX).fillMaxWidth().height(1.dp).background(DS.Hairline))
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(
+                Modifier.weight(1f).fadeEnd(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(start = DS.PageX, end = 24.dp, top = 2.dp, bottom = 2.dp)
+            ) {
+                item(key = "all") {
+                    HubChip(Lang.tr("Alle"), SportFilterLogic.chipCount(total), sel == null, mod(sel == null)) { onSport(null) }
+                }
+                items(sports, key = { it.key }) { s ->
+                    HubChip(Lang.tr(s.label), SportFilterLogic.chipCount(counts[s.key] ?: 0), sel == s.key, mod(sel == s.key)) { onSport(if (sel == s.key) null else s.key) }
+                }
             }
-            items(sports, key = { it.key }) { s ->
-                val n = counts[s.key] ?: 0
-                FilterPill(Lang.tr(s.label) + (if (n > 0) "  $n" else ""), sel == s.key, mod(sel == s.key), raw = true) { onSport(if (sel == s.key) null else s.key) }
-            }
+            Spacer(Modifier.width(6.dp))
+            HubChip("Nur Favoriten", null, favOnly, Modifier.trackFocus(), aicon = if (favOnly) AIcon.Star else AIcon.StarOutline, translate = true) { onFavOnly(!favOnly) }
+            Spacer(Modifier.width(DS.PageX))
         }
-        FilterPill("Nur Favoriten", favOnly, Modifier.padding(end = DS.PageX).trackFocus(), aicon = if (favOnly) AIcon.Star else AIcon.StarOutline) { onFavOnly(!favOnly) }
     }
+}
+
+/** T-321b: fades the last 24 dp of a scrolling row to transparent, so a chip cut by the button next to it is not read as a chip. */
+private fun Modifier.fadeEnd(): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val w = 24.dp.toPx()
+        drawRect(
+            Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - w, endX = size.width),
+            topLeft = Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height), blendMode = BlendMode.DstIn
+        )
+    }
+
+/**
+ * T-321b: sport chip and bar button of the Sports Hub (draft: `.sp`). 33 dp high (48 real dp on touch), [DS.RadiusHub] corners,
+ * no pill. At rest a faint fill and hairline; chosen: accent outline and faint accent fill; focus: white fill, dark ink (as
+ * everywhere). [count] is drawn after the name in a muted weight. Hub-local on purpose: [FilterPill] is used app-wide and stays as it is.
+ * [translate] = false for names that are already in the user's language (sport names pass through [Lang.tr] by the caller).
+ */
+@Composable
+internal fun HubChip(
+    name: String, count: String?, active: Boolean, modifier: Modifier = Modifier, aicon: AIcon? = null,
+    translate: Boolean = false, onClick: () -> Unit
+) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusHub)
+    val ink = if (f) DS.FocusInk else Color.White
+    Row(
+        modifier
+            .height(touchHeight(33.dp))
+            .clip(shape)
+            .background(if (f) DS.FocusFill else if (active) AccentMark.copy(alpha = 0.14f) else DS.Overlay1)
+            .border(if (active && !f) 1.5.dp else 1.dp, if (f) DS.FocusFill else if (active) AccentMark else DS.Hairline, shape)
+            .onFocusChanged { f = it.isFocused }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (aicon != null) AppIcon(aicon, if (f) DS.FocusInk else Tok.TextMid, size = 15.dp)
+        Text(name, color = if (f) DS.FocusInk else if (active) Color.White else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = !translate)
+        if (count != null) Text(count, color = if (f) DS.FocusInk else Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, raw = true)
+    }
+}
+
+/**
+ * T-321b: tab of the Sports Hub tab bar (draft: `.tab`). No fill at rest, icon and name; the chosen tab has a 2.25 dp accent
+ * underline and brighter ink; focus: white fill with [DS.RadiusHub] top corners and dark ink (the underline is white then).
+ * Hub-local: [TopTab] stays for the other screens.
+ */
+@Composable
+internal fun HubTab(text: String, active: Boolean, modifier: Modifier = Modifier, aicon: AIcon? = null, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(topStart = DS.RadiusHub, topEnd = DS.RadiusHub)
+    val ink = if (f) DS.FocusInk else if (active) Tok.TextHi else Tok.TextLow
+    Row(
+        modifier
+            .height(touchHeight(37.5.dp))
+            .clip(shape)
+            .background(if (f) DS.FocusFill else Color.Transparent)
+            .drawBehind {
+                if (active && !f) drawRect(AccentMark, topLeft = Offset(0f, size.height - 2.25.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width, 2.25.dp.toPx()))
+            }
+            .onFocusChanged { f = it.isFocused }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        if (aicon != null) AppIcon(aicon, ink, size = 15.dp)
+        Text(text, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** T-321b: the square quick settings button at the end of the tab bar (draft: `.ib`, 37.5 dp, hairline border, [DS.RadiusHub] corners). */
+@Composable
+internal fun HubIconButton(aicon: AIcon, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusHub)
+    Box(
+        modifier
+            .size(touchHeight(37.5.dp))
+            .clip(shape)
+            .background(if (f) DS.FocusFill else Color.Transparent)
+            .border(1.dp, if (f) DS.FocusFill else DS.Hairline, shape)
+            .onFocusChanged { f = it.isFocused }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { AppIcon(aicon, if (f) DS.FocusInk else Tok.TextMid, size = 16.dp) }
 }

@@ -150,4 +150,10 @@ object SportFilterLogic {
 
     /** True when the score of a game in [state] (0 upcoming, 1 live, 2 final) is hidden: only finished games, never a running game. */
     fun hidesScore(hideResults: Boolean, state: Int): Boolean = hideResults && state == 2
+
+    /**
+     * T-321b: the number shown after the name on a sport chip ("Football 28"), null when there is none (0 or less), so the chip
+     * shows the name only. Plain digits, no grouping, as before the rebuild.
+     */
+    fun chipCount(n: Int): String? = if (n > 0) n.toString() else null
 }

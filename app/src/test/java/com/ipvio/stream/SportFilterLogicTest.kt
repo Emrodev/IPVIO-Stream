@@ -2,6 +2,7 @@ package com.ipvio.stream
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -188,4 +189,9 @@ class SportFilterLogicTest {
     }
     @Test fun resultsAreShownWhenHidingIsOff() = assertFalse(SportFilterLogic.hidesScore(false, 2))
     @Test fun hiddenScoreHasNoDigits() = assertFalse(SportFilterLogic.HIDDEN_SCORE.any { it.isDigit() })
+
+    // T-321b: the number after the sport name on a chip
+    @Test fun chipCountIsPlainDigits() = assertEquals("42", SportFilterLogic.chipCount(42))
+    @Test fun chipCountKeepsLargeNumbersUngrouped() = assertEquals("33735", SportFilterLogic.chipCount(33735))
+    @Test fun chipCountIsAbsentForZeroOrLess() { assertNull(SportFilterLogic.chipCount(0)); assertNull(SportFilterLogic.chipCount(-1)) }
 }

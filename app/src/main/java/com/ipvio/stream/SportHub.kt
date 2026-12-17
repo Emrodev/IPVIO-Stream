@@ -193,25 +193,28 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     val oldChannels = tab == 6 && allChannels
     tabChoice.target = if (!oldChannels) ContentFocus.req else channelTabReq
     Column(Modifier.fillMaxSize()) {
-        LazyRow(
-            Modifier.enterRemembered(tabChoice),
-            contentPadding = PaddingValues(horizontal = DS.PageX, vertical = dpx(10)),
-            horizontalArrangement = Arrangement.spacedBy(dpx(10))
-        ) {
-            // T-262a: screen order (SportHubLogic.ORDER), the stored indices keep their meaning
-            items(SportHubLogic.visible(SportHubPrefs.hidden()), key = { it }) { i ->
-                val t = HUB_TABS[i]
-                // The chosen tab is where the focus lands when coming from the sidebar (the channel tab has its own target)
-                val base = if (i == tab && !oldChannels) Modifier.focusRequester(ContentFocus.req) else if (i == tab) Modifier.trackFocus(channelTabReq) else Modifier.trackFocus()
-                // Live tab: Down goes to the sport filter first (not to the competition row below it)
-                // B-133: the top-level tabs are TopTab (underlined, square); the league and filter chips below stay pills
-                TopTab(t, tab == i, if (SportFilterLogic.usesBar(tab) && !oldChannels && (General.sportLive || tab == 6)) base.focusProperties { down = sportReq } else base, aicon = HUB_ICONS.getOrNull(i)) {
-                    tab = i; HubMemory.tab = i; allChannels = false
+        // T-321b: transparent tab bar after the draft (icons, accent underline on the chosen tab, no fill); the quick settings
+        // button is a square at the right end, outside the scrolling row
+        Row(Modifier.fillMaxWidth().enterRemembered(tabChoice).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(
+                Modifier.weight(1f),
+                contentPadding = PaddingValues(start = DS.PageX, end = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                // T-262a: screen order (SportHubLogic.ORDER), the stored indices keep their meaning
+                items(SportHubLogic.visible(SportHubPrefs.hidden()), key = { it }) { i ->
+                    val t = HUB_TABS[i]
+                    // The chosen tab is where the focus lands when coming from the sidebar (the channel tab has its own target)
+                    val base = if (i == tab && !oldChannels) Modifier.focusRequester(ContentFocus.req) else if (i == tab) Modifier.trackFocus(channelTabReq) else Modifier.trackFocus()
+                    // Live tab: Down goes to the sport filter first (not to the competition row below it)
+                    HubTab(t, tab == i, if (SportFilterLogic.usesBar(tab) && !oldChannels && (General.sportLive || tab == 6)) base.focusProperties { down = sportReq } else base, aicon = HUB_ICONS.getOrNull(i)) {
+                        tab = i; HubMemory.tab = i; allChannels = false
+                    }
                 }
             }
             // T-262a/T-262h: quick settings button at the end of the row, only an icon; it opens the quick settings panel
             // (SportQuick.kt), whose last row opens Settings > Sports Hub
-            item(key = "quick") { FilterPill("", false, Modifier.trackFocus(), aicon = AIcon.Sliders) { quickOpen = true } }
+            HubIconButton(AIcon.Sliders, Modifier.padding(end = DS.PageX).trackFocus()) { quickOpen = true }
         }
         if (!General.sportLive && tab != 6) {
             HubEmpty(AIcon.Live, "Live-Ergebnisse sind aus", "Ergebnisse, Tabellen und Spielpläne kommen von ESPN (inoffizielle Quelle). Schalte sie ein, um den Sports Hub zu nutzen.",

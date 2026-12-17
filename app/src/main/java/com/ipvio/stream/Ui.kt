@@ -133,6 +133,8 @@ object DS {
     val RadiusXl = 24.dp
     /** T-113 radius scale (docs/DESIGN.md 2.3): posters, live tiles, popups, notices. */
     val RadiusCard = 6.dp
+    /** T-321b: corner of the Sports Hub tab bar, sport chips and bar buttons (draft: 6 px on a 1280 px screen = 4.5 dp). Hub only. */
+    val RadiusHub = 4.5.dp
     /** T-113: input fields, sidebar items. */
     val RadiusField = 12.dp
     /** T-113: dialogs, toggle and select rows. */

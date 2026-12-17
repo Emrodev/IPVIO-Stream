@@ -1,3 +1,11 @@
+## UPDATE 2026-12-17 (46) - T-321b shared tab bar and sport bar (branch claude/t-321b-bars-r2)
+
+- Done in code, **not built, not device tested**. Task file `docs/tasks/T-321b-bars.md` (difference list, decisions, risks). Register B-366, TESTING T185, CHANGELOG line, `DS.RadiusHub` (4.5 dp) in `Ui.kt` and `docs/DESIGN.md`.
+- Changed: `SportBar.kt` (`HubTab`, `HubChip`, `HubIconButton`, fade; `HubSportBar` rebuilt), `SportHub.kt` (tab row: quick settings button outside the scrolling row), `SportFilterLogic.chipCount`, `SportFilterLogicTest` +3. `FilterPill` and `TopTab` untouched. The old B-133 marker in the register now points at `HubTab(`.
+- Checks that ran: JVM `SportFilterLogicTest` 68/68 (kotlinc 2.0.21 + JUnit, not Gradle); behaviour-check 1081 markers 0 missing; ui-check 0 over baseline; protected-check and english-check (base 79191b7) clean; focus-check 0. Not run: Gradle, lint, device. `/ui-system` read and followed except one point: sizes are plain dp/sp from the draft (not `dpx`), see the task file. `/impeccable` not run as a tool; the draft comparison table in the task file is the critique.
+- Open for the maintainer: active chip text is white as in the draft PNG (brief said green text); bars are larger than before (draft sizes).
+- Next: T-321a Live (branch claude/t-321a-live-r2, started from this branch).
+
 ## UPDATE 2026-12-17 (45) - T-320c step 1: bake candidate switches and `-Preset Bake` (branch claude/pensive-feynman-4k6z11)
 
 - Done in code, **not device tested, script not run**. Test builds and the device script only; the app for users is unchanged (mask 0, mask2 0). Task file `docs/tasks/T-320-home-gpu-cost.md` (section T-320c: mask design, bit table, decisions, risks).
