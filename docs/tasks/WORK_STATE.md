@@ -1,3 +1,10 @@
+## UPDATE 2026-12-17 (58) - T-326a phone API keys: code first (branch claude/admiring-noether-ej7dyo)
+
+- Done in code, **not compiled, not device tested**: `GET /keys` shows only the code field; `POST /keys/open` checks the code and serves the keys form. The `sessionStorage` pre-fill is removed. Task `docs/tasks/T-326-phone-remote-feedback.md`, B-218, SECURITY row 18, CHANGELOG.
+- Tests: `PhoneImportTest` updated (4 page tests, 2 socket tests). Not run here (no Gradle, no Kotlin compiler).
+- Checks: behaviour-check run: 2 missing markers in `SettingsTabs.kt`, existing, not from this change.
+- Open: CLAUDE.md section 6 maintainer approval before merge; T-326b to T-326h not started. Next: maintainer device test of B-218 steps 1 to 6.
+
 ## UPDATE 2026-12-17 (57) - T-325 smaller subtitle names (issue #223), branch claude/fervent-johnson-v6g8sj
 
 - Done in code, **not device tested**: subtitle search names at 15 sp (`PPanelRow` `nameSize`, default 17 sp unchanged). Task `docs/tasks/T-325-subtitle-name-size.md`, B-380, TESTING T201, CHANGELOG.

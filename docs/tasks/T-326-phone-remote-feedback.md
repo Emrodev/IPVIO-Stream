@@ -1,6 +1,14 @@
 # T-326 Phone remote feedback batch (plan, not approved yet)
 
-Status: **planned, waiting for maintainer approval** (CLAUDE.md sections 6 and 7). No code changed.
+Status: **T-326a implemented on the branch, not device tested, not compiled** (no Gradle here). T-326b to T-326h: planned, not started. CLAUDE.md section 6 (phone-to-TV transfer) still needs the maintainer's yes before merge into `dev`; the work was started on the automated instruction for this branch.
+
+## T-326a result (this branch)
+
+- Changed: `PhoneImport.kt`: `GET /keys` serves only a code field (`PhoneImportLogic.keysLoginPage`); the new `POST /keys/open` checks the code with `codeOk` and serves the keys form (`keysPage(li, code)`) only on 200. The verified code goes into the form as a hidden field (digits only). The `sessionStorage` pre-fill is removed. `POST /keys` is unchanged (still checks the code).
+- Checked and unchanged: `GET /` has no pre-fill (no `sessionStorage` there); `/edit` already uses a login page and a hidden code; `/transfer` and `/restore` show no data before the code check (their forms check the code on POST). Not changed in T-326a.
+- Tests: `PhoneImportTest` (replaced the pre-fill test with 4 page tests and 2 socket tests: the code is needed before the keys form, and five wrong codes lock `/keys/open`). **Not run** (no Gradle, no Kotlin compiler on this machine). CI or the maintainer must run them.
+- Register: B-218 updated (expected, markers, test steps). SECURITY.md row 18 updated. CHANGELOG entry added.
+- Checks run: `.claude/scripts/behaviour-check.sh`: 1157 markers, 2 missing in `SettingsTabs.kt` (`.focusGroup(),` and a `Row(...)` line). Both files were not touched by this change, so the two are **existing** findings, not caused here.
 Branch for the work: `claude/admiring-noether-ej7dyo` (to be branched from `dev` before implementation).
 Dependencies: T-326a is a security fix and goes first. T-326b depends on T-326a (same code path). T-326c to T-326f are independent of each other.
 
