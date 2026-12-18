@@ -10,6 +10,13 @@
 - C (cut guide, 494 of 2,623 channels): analysis only. Cut by the 70% heap check in `Xmltv.parse`, then stored with `truncated=true` and reused for 12 h. Fix would be a visible behaviour change: proposed T-338, needs approval.
 - Checks: `ChannelPendingLogicTest` 4/4 (kotlinc 2.0.21). Not run: Gradle, device.
 - Next: maintainer runs B-384 and `perf-run.sh` with the debug APK of the merge commit. Open: home snapshot only written on the Home tab (separate task). Next free: T-338, B-385, TESTING T204.
+## UPDATE 2026-12-18 (63) - T-339 start timing (bench) and screen awake default (branch claude/t339-start-speed)
+
+- Done in code, **not built, not device tested**: `StartPerf` timing lines (tag `StartPerf`, test builds only) for every init step of `onCreate`, first composition, first frame, stored list read, Home rows shown; script `tools/device-test/t339-start-perf.cmd` (3 cold starts, median); `docs/quality/start-perf-howto.md`. Task `docs/tasks/T-339-start-timing-and-first-frame.md`, register B-386, B-387, TESTING T205, T206, CHANGELOG.
+- No start-time fix made: the code shows no justified waste (prefs preloaded, threads exist). Plan P1 to P6 with expected gain (not measured) and risk is in the task file. Suspected wait: `PlaylistStore.savedUrl` blocks on the preread thread (`ensureOnce`), measured by the new step.
+- Also (maintainer request): "Keep screen awake while browsing" on for everyone once (`KeepAwakeDefaultLogic`, new marker key `keep_awake_browse_on_v1`).
+- Checks: `StartPerfLogicTest` 7/7, `KeepAwakeDefaultLogicTest` 5/5 (kotlinc 2.0.21); behaviour-check 1177/0 missing; ui, english, protected, untranslated clean; focus-check 1 existing finding (`SettingsTabs.kt:70`). Not run: Gradle, device, the PowerShell script.
+- Next: maintainer installs the bench APK of the merge commit, runs `t339-start-perf.cmd`, sends `SUMMARY.txt`; then decide P1 to P6. Next free after this: T-340, B-388, TESTING T207 (B-384, B-385, T203, T204 reserved for T-337, T-338).
 
 ## UPDATE 2026-12-18 (60) - T-336 Sports Hub games before channels (branch claude/youthful-wright-o2lvnl)
 

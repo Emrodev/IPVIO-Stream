@@ -199,8 +199,13 @@ Automatic checks:
 | T200 | Content choice on the phone (T-324): `PhoneContentLogicTest` (keep set, whole-word code, search, select/clear shown), `PhoneContentPageTest` (page data and escaping, one Done button, code page), `RemoteLogicTest` (44 px controls). Device steps: B-379. | written, **not run** (no Gradle or Kotlin compiler here); page script checked under Node |
 | T201 | Subtitle name size in the search list (T-325, issue #223): no JVM test (Compose size parameter). Device steps: B-380 | marker check only; not device tested |
 | T202 | Sports Hub games before channels (T-336): `SportOverviewLogicTest` (5: loading state only when the model had no games and the feed has some, kept featured game listed and not ended, none when ended, missing or no pin, group-cached filter equal to testing every channel and each group tested once); `SportBackgroundTest` new case (`SportLogic.sportChannels` equals the old filter, VOD in a sports group stays out). Device steps: B-383 | `SportOverviewLogicTest` 5/5 run with kotlinc 2.0.21 and JUnit 4.13.2; filter equality checked on 80,001 generated channels with a scratch `Item` stub; `SportBackgroundTest` case runs in CI; not device tested |
+| T205 | Start timing lines (T-339): `StartPerfLogicTest` (7: process start missing or odd gives `?`, line with and without delta, slow steps, summary, median). Run with kotlinc 2.0.21 + JUnit 4.13.2, not Gradle. Device: `tools/device-test/t339-start-perf.cmd` with the bench APK (`docs/quality/start-perf-howto.md`), not run. |
+| T206 | Keep screen awake default (T-339): `KeepAwakeDefaultLogicTest` (5: fresh install, one-time raise of an off value, later choice kept, missing value, marker key). Run with kotlinc 2.0.21 + JUnit 4.13.2. Device: not run (B-387). |
 
 Manual checks on a device or Fire TV, for each release:
+
+- Start check (T-339): `tools\device-test\t339-start-perf.cmd` with the bench APK: open time, keys right after the start (janky %, p99, frames of 200 ms or more), Sports Hub time. Compare the medians with the last run in `docs/quality/`.
+
 
 | # | Check | Status |
 |---|---|---|
