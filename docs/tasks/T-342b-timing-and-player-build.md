@@ -106,3 +106,22 @@ The maintainer asked for b5 (guide preview in the player and back to the Home pr
 - **Cause of the missing opens: the script's key paths** (found by the maintainer by hand): after `autotest_home` the focus is on "Watch now" of the big picture (a movie), not on the live row, so OK opens a movie; after Back the Live TV focus jumps to "Recently watched"; `21,20,23` can open the TV guide, where OK sets a reminder (a reminder "4K: ELEVEN SPORTS 1 UHD" 19:15 was set in the test app by the maintainer's retrace).
 - **Cause of the missing `load` and `media`:** a live MPEG-TS stream is one load that never completes, so `onLoadCompleted` does not come. Fixed in `ChannelOpenPerf`: the first parsed data (`onDownstreamFormatChanged`) counts as `load`, the first video format as `media`. Not yet run on the device.
 - **Done after the maintainer's go (18 Dec 2026):** test-build extra `autotest_open=<n>` (`AppNav.testOpenSignal`, `KeyTestLogic.openIndex`, effect in `MainActivity` after `start`): opens the n-th live channel through the same `start` as OK. The script's second part uses it (channels 20, 21, ...; no keys): `path=new`, then `path=kept` after the first Back. For the handover the Home preview must really play, so the script's Home part walks the Home focus with `-HomeWalkKeys` until the app logs `preview-frame item=<id>` (new, test builds only, from `LivePreview`), then presses OK; opens without a preview are reported as skipped. The Live TV key phase was removed. Run the script with `-Compare` again; no new APK install is needed beyond the one of this PR's new CI run.
+
+## Second device run (18 Dec 2026, 16:44, bench APK of `98b0743`, AFTKM Android 11, 1.5.7, Home preview on)
+Files: `t342b-channel-open-20261218-1644` (SUMMARY, `off3-*` = switches off, `off0-*` = switches on). Too few opens for a verdict: Home gave 1 of 10 per mode (9 skipped: no preview picture, the focus search found no live card with a playing preview after the first Back), direct opens 3 and 5 of 10 (the others wrote no line within 12 s).
+
+| Mode | Part | path | opens | total (ms) | built | resolved | load | frame |
+|---|---|---|---|---|---|---|---|---|
+| off (`ph_off 3`) | Home | new | 1 | 2037 | 309 | 557 | 750 | 421 |
+| off | direct | new | 3 | 1205, 1206, 3017 (median 1206) | 76, 19, 21 | 107, 100, 86 | 757, 917, 2658 | 265, 170, 252 |
+| on (`ph_off 0`) | Home | handover | 1 | **101** | 101 | - | - | 0 |
+| on | direct | new | 1 | 2162 | 26 | 177 | 900 | 1059 |
+| on | direct | kept | 4 | 1746, 4679, 5638, 7070 (median 5158) | 13, 72, 13, 15 | 139, 532, 155, 122 | 1119, 2968, 4512, 5845 | 474, 1107, 958, 1088 |
+
+What the numbers allow (and what they do not):
+- **Handover (b3):** one open took 101 ms against 2037 ms for a new player from Home. One value per mode: promising, not proven. `built` (101 ms) of a handover is the time to take the preview, take preview mode off and compose the player screen.
+- **Kept player (b4):** the player build is about 13 to 26 ms (outliers 76 and 309 ms) in `new` opens; a kept player can save at most that. The `kept` opens were slower in total (median 5.2 s against 1.2 to 2.2 s), but all of it is in `load`, the provider's first answer, and `load` grows with every open in a row in both modes (on: 1119, 900, 2968, 4512, 5845 ms; off: 757, 917, 2658 ms). That is not caused by the player (not by a kept state: the `new` opens show the same growth). Unverified guesses: the provider frees the connection of the previous channel late (the script goes Back after 3 s and opens the next at once), or channels 20 and up answer slowly. The opens without a line (5 of 10 per mode) probably took longer than the 12 s the script waits.
+- One `new` open between `kept` ones in the "on" run: the kept player was not used there. Probably released on purpose (a changed buffer setting makes the signature differ, or an error); not verified.
+- `frame` (decode to first picture) is 170 to 1100 ms, `resolved` 90 to 180 ms (557 ms once).
+
+Open: more opens (about 30 per mode), spaced out (`-BackSeconds 8`), channels that answer quickly, and a Home part that finds a live card with a playing preview after Back (restart the app per open, or a test extra that starts the Home preview of channel n).
