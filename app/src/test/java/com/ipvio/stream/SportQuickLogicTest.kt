@@ -37,11 +37,6 @@ class SportQuickLogicTest {
         for (i in 0..3) assertEquals(i + 1, SportQuickLogic.overlayIndex(true, SportQuickLogic.overlayPick(i + 1).second!!))
     }
 
-    // T-321h
-    @Test fun onlyReminderAndHideResultsCarryTheNewBadge() {
-        assertEquals(listOf(SportQuickLogic.Row.REMINDER, SportQuickLogic.Row.HIDE_RESULTS), SportQuickLogic.ROWS.filter { SportQuickLogic.isNew(it) })
-    }
-
     @Test fun everyRowHasATitleAndEveryRowButTheLinkHasADescription() {
         SportQuickLogic.ROWS.forEach { assertTrue(SportQuickLogic.title(it).isNotBlank()) }
         SportQuickLogic.ROWS.filter { it != SportQuickLogic.Row.ALL_SETTINGS }.forEach { assertTrue("no description: $it", !SportQuickLogic.description(it).isNullOrBlank()) }

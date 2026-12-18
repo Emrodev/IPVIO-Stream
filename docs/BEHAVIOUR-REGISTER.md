@@ -48,7 +48,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Detail page of a title with a trailer, trailer plays. Press Back: the trailer stops, the page stays, the button reads "Trailer weiter". 2. Press Back again: the detail page closes. 3. Press "Trailer stoppen" then Back: the page closes at once.
 - Status: not device tested. Compose change, no JVM test possible.
 
-### B-396 Resume: the language chosen on the detail page is played (T-346, issue #389)
+### B-401 Resume: the language chosen on the detail page is played (T-346, issue #389)
 
 - Expected: on the detail page the "Sprache" pill chooses the source of that language. The language also replaces the audio track remembered for this title in the player, so "Fortsetzen" plays the language chosen last. Subtitles remembered for the title stay as they were. "Automatisch" changes nothing.
 - Marker: `fun withAudio(old: Pair<String?, String?>?, audio: String)` in `app/src/main/java/com/ipvio/stream/PlaybackLogic.kt`
@@ -3177,7 +3177,7 @@ _Layout superseded by B-370 (T-321e: day chips, switch, card rows, hint line); t
 
 ### B-359 Sports Hub: quick settings panel and the switch "Reminder for games you marked" (T-262h, decision D5)
 
-_Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description lines, NEW badges); the rows, the stored settings and the Back and focus behaviour hold._
+_Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description lines); the "NEW" badges were removed (T-350); the rows, the stored settings and the Back and focus behaviour hold._
 
 - Expected: the icon button at the end of the tab bar opens a panel on the right edge (glass, the first row has the focus, Back closes it). Rows in this order: "Alerts for games of your teams" (same switch as in Settings > Sports Hub), "Delay" (same value), "Reminder for games you marked" (new switch, on by default), "Score overlay" (off or one of the four corners; choosing a corner switches the overlay on, an example is shown while the panel is open), "Hide results" (B-357), "Start area" (start tab, only visible areas), and "All Sports Hub settings" (closes the panel and opens Settings > Sports Hub). Every row changes the same stored setting as before, so the Settings page and the panel always agree. The reminder switch is stored as the new key `remindersOn` of `ipvio_sportalerts` (missing = on, so old installs keep their reminders). With it off no reminder alert is shown; the reminders stay stored and show again when it is switched on, unless more than 30 minutes past the start (then they are dropped as before). The switch is also in Settings > Sports Hub > Alerts. Alerts for your teams (kick-off, goals) are not affected by it.
 - Marker: `SportQuickSettings(onClose = { quickOpen = false }` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
@@ -3310,7 +3310,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `private fun QuickSwitchRow(` in `app/src/main/java/com/ipvio/stream/SportQuick.kt`
 - Marker: `private fun QuickSelectRow(` in `app/src/main/java/com/ipvio/stream/SportQuick.kt`
 - Marker: `setDimAmount(0.62f)` in `app/src/main/java/com/ipvio/stream/SportQuick.kt`
-- Marker: `fun isNew(row: Row): Boolean` in `app/src/main/java/com/ipvio/stream/SportQuickLogic.kt`
+- Marker: `fun overlayPick(index: Int): Pair<Boolean, Int?>` in `app/src/main/java/com/ipvio/stream/SportQuickLogic.kt`
 - Marker: `fun description(row: Row): String?` in `app/src/main/java/com/ipvio/stream/SportQuickLogic.kt`
 - Test steps (Fire TV, **not device tested**): 1. Open the quick settings button at the end of the tab bar: the panel is about a third of the screen wide, the hub behind it is clearly dark, the first row ("Alerts for games of your teams") is white with dark ink and only slightly larger than the others. 2. All seven rows fit without scrolling on a 1080p screen (or scroll with Down); each has a title and a muted line under it except the last. 3. "Reminder for games you marked" and "Hide results" show the gold "NEW" badge after the title; no other row does. 4. Switch rows: OK flips the switch (knob and colour change, nothing else moves); with the cursor on an off switch the track and knob are still visible on the white row. 5. Delay, Score overlay, Start area: the value stands at the right in green (score overlay "Off" in grey), OK opens the list below the row, picking a value closes the list and changes the value; the Settings page shows the same values. 6. Back closes the panel; the score overlay example is shown while it is open (a corner on the left is easier to see, the panel covers the right side). 7. Switch the app language (for example Dutch): titles, description lines and the badge are translated. 8. A long German title (for example "Reminder for games you marked" in a narrow translation) wraps to two lines and the badge stays next to it.
 - Status: not device tested. JVM `SportQuickLogicTest` (`isNew`, `title`, `description`) and `DictT321Test` 143/143 run with kotlinc 2.0.21. The Compose code is not compiled here: the first-row focus, the popup anchor and the zoom inside the scrolling column are **unverified**.
