@@ -1,6 +1,8 @@
 package com.ipvio.stream
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ipvio.stream.DiscoverLogic.Reason
 import com.ipvio.stream.DiscoverLogic.Scored
 import com.ipvio.stream.DiscoverScreenLogic.Choice
@@ -152,7 +155,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     // "Discover" is a name and is not translated (as the settings tile)
-                    Text("Discover", color = Tok.TextHi, fontSize = spx(36), fontWeight = FontWeight.ExtraBold)
+                    Text("Discover", color = Tok.TextHi, fontSize = spx(44), fontWeight = FontWeight.Bold)   // DESIGN.md 2.2: page title 44 bold
                     val c = ses.choice
                     if (showResults && c != null) Text(
                         raw = true, color = Tok.TextLow, fontSize = spx(19), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -283,20 +286,20 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
     @Composable
     fun <T> stepRow(step: Int, values: List<T>, selected: T, label: (T) -> String, more: Boolean = false, onMore: () -> Unit = {}, pick: (T) -> Choice) {
         Column(verticalArrangement = Arrangement.spacedBy(dpx(10))) {
-            Step(step + 1, S.STEP_TITLES[step])
+            PickerStep(step + 1, S.STEP_TITLES[step], active = ses.step == step)
             FlowRow(
                 Modifier.padding(start = 40.dp).onFocusChanged { if (it.hasFocus && ses.step != step) ses.step = step },
-                horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(10))
+                horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(12))
             ) {
                 for (v in values) {
                     val sel = v == selected
-                    ModeTab(label(v), sel, (if (sel) Modifier.focusRequester(rows[step]) else Modifier).widthIn(min = dpx(150))) {
+                    ModeTab(label(v), sel, (if (sel) Modifier.focusRequester(rows[step]) else Modifier).widthIn(min = dpx(170))) {
                         val next = S.nextStep(step)
                         onChoice(pick(v), next == null)
                         if (next != null) ses.step = next
                     }
                 }
-                if (more) ModeTab(S.MORE_SHOW, false, Modifier.widthIn(min = dpx(150))) { onMore() }
+                if (more) ModeTab(S.MORE_SHOW, false, Modifier.widthIn(min = dpx(170))) { onMore() }
             }
         }
     }
@@ -321,6 +324,22 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
             if (busy) Spinner(Accent2, Modifier.size(dpx(36)))
             ses.coverage?.takeIf { S.lowCoverage(it) }?.let { Notice(S.COVERAGE_LABEL, it, S.COVERAGE_LOW) }
         }
+    }
+}
+
+/**
+ * One picker step: the numbered circle (28 dp, the connecting line is drawn through its centre) and the question at a size
+ * that reads from the sofa. The step the focus is on is white, the others are dimmed, so the eye finds the active row.
+ */
+@Composable
+private fun PickerStep(n: Int, text: String, active: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(28.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Surf)
+                .border(DS.Line, AccentMark, RoundedCornerShape(DS.RadiusPillPercent)),
+            contentAlignment = Alignment.Center
+        ) { Text(n.toString(), color = AccentMark, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+        Text(text, color = if (active) Tok.TextHi else Tok.TextLow, fontSize = spx(24), fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -395,13 +414,13 @@ private fun DiscoverResults(
             }
             SmallPill(S.NEXT, icon = AIcon.Right) { replace(card) }
         }
-        Text(S.ACTION_HINT, color = Tok.TextMid, fontSize = DS.TextHint)
+        Text(S.ACTION_HINT, color = Tok.TextLow, fontSize = DS.TextHint)
         Spacer(Modifier.weight(1f))
-        Text(S.SUGGESTIONS, color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(dpx(18)), verticalAlignment = Alignment.CenterVertically) {
+        Text(S.SUGGESTIONS, color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.Bold)   // DESIGN.md 2.2 section header
+        Row(horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalAlignment = Alignment.CenterVertically) {   // DESIGN.md 2.4: gap 12
             cards.forEachIndexed { i, c ->
                 androidx.compose.runtime.key(c.item.id) {
-                    PosterCard(c.item, onClick = { onOpen(c.item) }, modifier = Modifier.width(dpx(150)), onFocus = { ses.index = i })
+                    PosterCard(c.item, onClick = { onOpen(c.item) }, modifier = Modifier.width(dpx(170)), onFocus = { ses.index = i })
                 }
             }
             // Fewer than five: show what there is plus one pill that widens the choice
@@ -526,14 +545,14 @@ private fun DiscoverProfile(ctx: android.content.Context, on: Boolean) {
         names[key]?.let { ses.skipIds.remove(it.first) }
         DiscoverGate.changed()
     }
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
+    LazyColumn(Modifier.widthIn(max = dpx(900)).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(10))) {
         item { Text(raw = true, text = Lang.tr(S.PROFILE_BUTTON), color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.ExtraBold) }
-        item { Text(raw = true, text = Lang.tr(S.PROFILE_LIKED) + ": ${p.liked.size}", color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
+        item { Text(raw = true, text = Lang.tr(S.PROFILE_LIKED) + ": ${p.liked.size}", color = Tok.TextHi, fontSize = spx(22), fontWeight = FontWeight.SemiBold) }
         if (p.liked.isEmpty()) item { Text(Lang.tr(S.PROFILE_EMPTY), color = Tok.TextLow, fontSize = DS.TextHint) }
         items(p.liked, key = { "l" + it.tmdbKey }) { sig ->
             ProfileRow(names[sig.tmdbKey]?.second ?: sig.tmdbKey) { undo(sig.tmdbKey) }
         }
-        item { Text(raw = true, text = Lang.tr(S.NOT_INTERESTED) + ": ${p.disliked.size}", color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
+        item { Text(raw = true, text = Lang.tr(S.NOT_INTERESTED) + ": ${p.disliked.size}", color = Tok.TextHi, fontSize = spx(22), fontWeight = FontWeight.SemiBold) }
         if (p.disliked.isEmpty()) item { Text(Lang.tr(S.PROFILE_EMPTY), color = Tok.TextLow, fontSize = DS.TextHint) }
         items(p.disliked, key = { "d" + it.tmdbKey }) { sig ->
             ProfileRow(names[sig.tmdbKey]?.second ?: sig.tmdbKey) { undo(sig.tmdbKey) }
@@ -543,10 +562,10 @@ private fun DiscoverProfile(ctx: android.content.Context, on: Boolean) {
         }
         item { Text(raw = true, text = Lang.tr(S.PROFILE_HISTORY) + ": ${p.history.size}", color = Tok.TextMid, fontSize = DS.TextHint) }
         item { Spacer(Modifier.size(dpx(10))) }
-        item { Text(raw = true, text = Lang.tr(S.PROFILE_GENRES), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
+        item { Text(raw = true, text = Lang.tr(S.PROFILE_GENRES), color = Tok.TextHi, fontSize = spx(22), fontWeight = FontWeight.SemiBold) }
         items(genres) { (name, pts) -> Text(raw = true, text = Lang.tr(name) + ":  " + (if (pts > 0) "+" else "") + "$pts", color = Tok.TextMid, fontSize = DS.TextHint) }
         item { Spacer(Modifier.size(dpx(10))) }
-        item { Text(raw = true, text = Lang.tr(S.PROFILE_MOODS), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
+        item { Text(raw = true, text = Lang.tr(S.PROFILE_MOODS), color = Tok.TextHi, fontSize = spx(22), fontWeight = FontWeight.SemiBold) }
         items(moods) { (name, n) -> Text(raw = true, text = Lang.tr(name) + ": $n", color = Tok.TextMid, fontSize = DS.TextHint) }
     }
 }
@@ -556,7 +575,7 @@ private fun DiscoverProfile(ctx: android.content.Context, on: Boolean) {
 private fun ProfileRow(title: String, onUndo: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
         Box(Modifier.weight(1f)) {
-            Text(raw = true, text = title, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(raw = true, text = title, color = Tok.TextHi, fontSize = DS.TextBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         SmallPill(S.UNDO) { onUndo() }
     }
