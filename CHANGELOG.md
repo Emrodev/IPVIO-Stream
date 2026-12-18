@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home (T-351, B-402): the title cards in the Home rows open a small menu with the Menu key or a long OK (on touch: a long press): add to or remove from Favorites, My list, and mark as seen (a movie, or all episodes of a series). Before, a long OK on these cards did nothing. Not device tested.
 - Sports Hub (T-350): the quick settings panel no longer marks the reminder switch and "Hide results" with a yellow "NEW" badge. Nothing else changes. Not device tested.
 - Detail page (T-349, B-400): the trailer behind the header plays only while the cursor is still. A key press stops it; it starts again after 3 seconds without a key. Not device tested.
 - Bell (T-348, B-399, issue #333): new episodes are also found for favorite series you have not opened yet (Xtream and Stalker give the episodes only on open). Not device tested.
