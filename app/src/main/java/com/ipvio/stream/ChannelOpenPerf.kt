@@ -47,7 +47,7 @@ object ChannelOpenPerf {
         trace?.path = path
     }
 
-    /** Listens on [player] for the first completed load, the first completed media load and the first frame. Lives as long as the player. */
+    /** Listens on [player] for the first answer (completed load or first parsed data), the first media and the first frame. Lives as long as the player. */
     @OptIn(UnstableApi::class)
     fun watch(player: ExoPlayer) {
         if (!on) return
@@ -56,6 +56,13 @@ object ChannelOpenPerf {
                 if (PlayerHandover.isPreviewing(player)) return   // the Home preview is not the open
                 mark(ChannelOpenPerfLogic.LOAD)
                 if (mediaLoadData.dataType == C.DATA_TYPE_MEDIA) mark(ChannelOpenPerfLogic.MEDIA)
+            }
+            // A live MPEG-TS stream is one load that never completes, so onLoadCompleted does not come: the first data that the
+            // player parsed (its format is known) counts as the first answer, the first video format as the first media.
+            override fun onDownstreamFormatChanged(eventTime: AnalyticsListener.EventTime, mediaLoadData: MediaLoadData) {
+                if (PlayerHandover.isPreviewing(player)) return
+                mark(ChannelOpenPerfLogic.LOAD)
+                if (mediaLoadData.trackType == C.TRACK_TYPE_VIDEO) mark(ChannelOpenPerfLogic.MEDIA)
             }
         })
         player.addListener(object : Player.Listener {
