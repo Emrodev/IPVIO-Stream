@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sidebar (T-334): on a TV the menu list now fits on screen, including Settings. Entries get a smaller height and gap when the column is too short. Order and hidden entries are unchanged. Not device tested.
 - Settings > View (T-333): the "Card size (rows)" row (Home screen) and the "Card width" row in the live preview are removed because they had no effect on the home rows. The stored value (`card_w`) and `AppSettings.cardW` are kept so saved profiles still load; the mini preview still reads it. No register entry covered either row. Not device tested.
 - Settings > General (T-332): the "Color keys" section is removed (it was already hidden on phones). Colour keys still work from the phone remote and from remotes with colour keys; saved bindings are kept. The register entry for the General page section is removed; B-153 and B-236 are adjusted. Not device tested.
 - Settings (T-331): after Back from a sub-page the overview always starts at the top, even if the sub-page was scrolled down. Not device tested.
