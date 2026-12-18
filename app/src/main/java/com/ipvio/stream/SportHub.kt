@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -87,6 +89,9 @@ object SportFeed {
         }
     }
 }
+
+/** T-337: the channel match of the hub is still running (see [SportWatch.matchPending]); read by the "no channel" texts. */
+internal val LocalMatchPending = compositionLocalOf { false }
 
 /** What the tabs and pages of the hub need: page stack, channels, play, change tab. */
 class HubCtx(val nav: HubNav, val live: List<Item>, private val onPlay: (Item, List<Item>) -> Unit, val goTab: (Int, String?) -> Unit) {
@@ -219,6 +224,8 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             }
         }
     }
+    // T-337: true while the channel match runs; the rows and the hero then show no "no channel" text (not indented on purpose)
+    CompositionLocalProvider(LocalMatchPending provides SportWatch.matchPending(live)) {
     Column(Modifier.fillMaxSize().onFocusChanged { hubFocused = it.hasFocus }) {
         // T-321b: transparent tab bar after the draft (icons, accent underline on the chosen tab, no fill); the quick settings
         // button is a square at the right end, outside the scrolling row
@@ -273,6 +280,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
                 is HubPage.Watch -> WatchPage(p.g, hub)
             }
         }
+    }
     }
 }
 
