@@ -1,6 +1,6 @@
 # T-335 Backup: its own tab under Memory and a clearer flow
 
-- **Status:** In progress. Approved by the maintainer: (1) Backup tab under Memory with Create and Restore sections, (2) choose what to include on Create (default all), (3) Drive buttons shown only when Drive is connected.
+- **Status:** Implemented in three commits, not device tested. Approved by the maintainer: (1) Backup tab under Memory with Create and Restore sections, (2) choose what to include on Create (default all), (3) Drive buttons shown only when Drive is connected.
 - **Dependencies:** T-205 and T-275h (Drive backup, history). Check `docs/GOOGLE_DRIVE.md` and `DriveSync.kt` first. Google Drive state is **unverified**; the maintainer is not sure it works.
 
 ## Goal
@@ -48,4 +48,5 @@ Not changed: `NAMES`, backup JSON keys, file names, profile suffix, restore logi
 `docs/GOOGLE_DRIVE.md`, `docs/BACKUP` (if it exists, else `docs/FEATURES.md`), `docs/BEHAVIOUR-REGISTER.md`, CHANGELOG.
 
 ## Test results
-- Not run.
+- JVM `BackupSelectLogicTest` written, not run (no Gradle, no kotlinc). Behaviour, protected and english checks: see the PR.
+- Device tests: not run.

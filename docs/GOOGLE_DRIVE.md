@@ -24,6 +24,13 @@ The app only uses the scope `https://www.googleapis.com/auth/drive.file`: it cre
 in the user's Drive and can only see the folder and files it created itself, nothing else.
 (The hidden app folder, scope `drive.appdata`, is refused by Google in the TV sign-in with `invalid_scope`.)
 
+Backup tab (T-335): Settings > Memory > Backup has "Save Backup to Google Drive" (section Create backup) and
+"Import Backup from Google Drive" (section Restore backup). They appear only when the BuildConfig values below are set and the
+user is connected. Saving uses the switches of the Create section (favorites and lists, history and continue watching, settings
+and profiles) and uploads this device's sync file without playlists; playlists still need the sync password in the Google Drive
+section. Importing lists the backups and opens the same restore flow as the Google Drive section (category choice, safety copy).
+The BuildConfig fields `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and the backup keys are unchanged.
+
 Without the two values below the Google Drive section stays hidden. The transfer over Wi-Fi
 (Settings > Storage > Transfer over Wi-Fi) always works without any setup.
 
