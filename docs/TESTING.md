@@ -204,6 +204,7 @@ Automatic checks:
 | T207 | Main-thread stall log (T-340): `StallPerfLogicTest` (7: looper lines, handler text cut, stall threshold, stall line, slow/frozen frame counts, empty frames, percentile). Run with kotlinc 2.0.21 + JUnit 4.13.2. Device: not run (B-388, B-389). |
 | T208 | Test extras on relaunch (T-341): `KeyTestHonourLogicTest` (4). Run with kotlinc 2.0.21 + JUnit 4.13.2. Device: not run (B-390). |
 | T209 | Light billboard background (T-342a, test builds): `BillboardPerfLogicTest` +3 (bit 16 apart from the bake candidates, `lightSweepPairs`, fade stops edge to edge) and 2 changed lines (`BillboardBakeMask.parse` keeps bit 16). Run with kotlinc 2.0.21 + JUnit 4.13.2, 24/24. Device: `tools/device-test/t320-gpu-sweep.cmd -Preset Light`, not run (B-391). |
+| T210 | Channel open timing (T-342b b1, test builds): `ChannelOpenPerfLogicTest` 7/7 (stage order, deltas from the last stage seen, `-` for a missing stage, first mark wins, marks before OK or after the end dropped, numbers read back). Run with kotlinc 2.0.21 + JUnit 4.13.2. b2 (`buildMainPlayer`) is a pure move with no pure logic to test; CI compiles it. Device: `tools/device-test/t342b-channel-open.cmd`, not run (B-392, B-393). |
 
 Manual checks on a device or Fire TV, for each release:
 

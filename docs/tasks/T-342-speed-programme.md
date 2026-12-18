@@ -168,6 +168,7 @@ Measure whether IMD TV's layout (picture in a box at the top right, plain backgr
 ### Status
 T-342a done in code on branch `claude/zen-cerf-oymdgm` (from `dev` at `d529e49`, pull request #413), **not built, not device
 tested**. T-342b planned (section below), waiting for approval. T-342a2, T-342c, T-342d not started.
+T-342b steps b1 and b2 (timing lines, player construction moved to `PlayerBuild.kt`) approved and done in code on branch `claude/t342b-player-timing`, **not built, not device tested**: `docs/tasks/T-342b-timing-and-player-build.md`. b3 to b5 not started, each needs approval.
 
 ## T-342b - plan: one player for preview and full screen (needs approval)
 

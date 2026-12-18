@@ -675,6 +675,7 @@ private fun AppContent() {
             AppToast.show(ctx, Lang.tr("Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen."))
             return
         }
+        if (item.kind == Kind.LIVE) ChannelOpenPerf.begin(NavState.tab)   // T-342b (b1): test builds only, timing of a channel open
         // T-104: end the muted live preview of the home screen first (one connection per login with many providers)
         LivePreviewHub.stopNow()
         History.add(ctx, item.id)

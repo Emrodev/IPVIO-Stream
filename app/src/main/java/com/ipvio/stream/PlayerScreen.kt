@@ -105,41 +105,11 @@ data class PlayReq(
 fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesItem: Item? = null, onBack: () -> Unit) {
     val ctx = LocalContext.current
     CatFavs.init(ctx)
-    // Own HTTP settings: follows redirects even from http to https (many IPTV servers do that)
-    // and gives up after 10 s connect time or 15 s read time instead of waiting forever.
-    // T-269: told per stream whether it is on demand (movie, episode, catch-up), see OnDemandLoadControl
-    val loadControl = remember { Mem.loadControl(ctx) }
-    // T-268: told per stream whether it is a live channel; the TS extractor keeps live sample times continuous only then
-    val tsSplice = remember { TsSpliceSwitch() }
-    val player = remember {
-        val plainHttp = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(10_000)
-            .setReadTimeoutMs(15_000)
-        // T-235 (#104, #108): each request carries its playlist's User-Agent instead of the Android default (PlayerUaHttp)
-        val http = PlayerUaHttp.wrap(ctx, plainHttp)
-        // W-005/W-007: renderers wrapped for the subtitle and audio delay (no change while both are 0)
-        ExoPlayer.Builder(ctx, PlayerSync.wrap(SoftAudio.factory(ctx)))
-            .setLoadControl(loadControl)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
-            // "tap://" = live buffer on the device (rewind, recording), everything else as before
-            .setMediaSourceFactory(
-                // T-152: HLS whose live channels have no IDR frames (open GOP) only starts with non-IDR keyframes allowed
-                NonIdrHlsMediaSourceFactory(
-                    TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http)))),
-                    // MKV files without a Cues index stay seekable (#10, see CuelessMkvExtractor)
-                    // T-268: live MPEG-TS keeps its sample times continuous when the provider's clock jumps (see TsSpliceExtractor)
-                    { dsf -> DefaultMediaSourceFactory(ctx, TsSpliceExtractor.Factory(CuelessMkvExtractor.Factory(), tsSplice)).setDataSourceFactory(dsf) },
-                    // Short network hiccups are retried inside the player (several times) instead of ending in an error
-                    IptvLoadErrorPolicy()
-                )
-            )
-            .build()
-            .also {
-                // Frame rate: only switch if the TV can do it seamlessly (no flashing); can be turned off under Settings > Player
-                it.videoChangeFrameRateStrategy = if (AppSettings.autoFps) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
-            }
-    }
+    // T-342b (b2): player, load control and TS switch are built in PlayerBuild.kt (moved without a change)
+    val built = remember { buildMainPlayer(ctx).also { ChannelOpenPerf.watch(it.player); ChannelOpenPerf.mark(ChannelOpenPerfLogic.BUILT) } }
+    val player = built.player
+    val loadControl = built.loadControl
+    val tsSplice = built.tsSplice
     val h = remember { Handler(Looper.getMainLooper()) }
     // State for keeping the screen awake: applies while playing, buffering or paused by the user
     // (not after the sleep timer, at the end, on error or in the background).
@@ -947,6 +917,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             return@LaunchedEffect
         }
         resolvedUrl = playUrl
+        ChannelOpenPerf.mark(ChannelOpenPerfLogic.RESOLVED)   // T-342b (b1): test builds only
         if (cur.live && cur.archive == null && (LiveTimeshift.wanted(playUrl) || Recorder.isRecording(cur.itemId))) {
             // Live via the buffer on the device (rewind; with a running recording the same connection)
             if (!LiveTimeshift.start(ctx, player, playUrl)) {

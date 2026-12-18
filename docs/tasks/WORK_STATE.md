@@ -1,3 +1,10 @@
+## UPDATE 2026-12-18 (67) - T-342b steps b1 and b2: channel open timing, player construction moved (branch claude/t342b-player-timing)
+
+- Done in code, **not built, not device tested**: b1 `ChannelOpenPerf`/`ChannelOpenPerfLogic` (test builds only, one `channel-open` line per live open: built, resolved, load, media, frame; tag `StartPerf`), script `tools/device-test/t342b-channel-open.cmd` (about 10 opens from Home and from Live TV, medians per step). b2 `PlayerBuild.kt` (`BuiltPlayer`, `buildMainPlayer`): the player block of `PlayerScreen` moved without a change. Task `docs/tasks/T-342b-timing-and-player-build.md`, register B-392, B-393, TESTING T210, CHANGELOG.
+- Based on #413 (T-342a); the branch holds its commits until #413 is merged. b3 to b5 not started (each needs approval).
+- Checks: `ChannelOpenPerfLogicTest` 7/7 (kotlinc 2.0.21); behaviour-check 1203/0 missing (three older markers moved to `PlayerBuild.kt`); ui-check 0 over baseline; english-check and protected-check (against `origin/dev`) clean; focus-check 1 existing finding (`SettingsTabs.kt:70`). Not run: Gradle, CI, device, the PowerShell script.
+- Next: maintainer installs the bench APK of the PR's CI run, runs `t342b-channel-open.cmd`, sends `SUMMARY.txt`; then decides b3. Next free: T-343, B-394, TESTING T211.
+
 ## UPDATE 2026-12-18 (66) - T-342 speed programme: IMD TV and VesperTV compared, T-342a light background (branch claude/zen-cerf-oymdgm)
 
 - Analysis: `docs/tasks/T-342-speed-programme.md` (IMD TV and VesperTV against IPVIO, with the T-318/T-320 stick numbers). Main points: Home moving is slow only because of the full-window billboard background (off: p95 12-20 ms, on: 73-85 ms; nine single fixes did not help); IMD TV draws the picture in a box at the top right; IMD TV moves one running player between preview and full screen (`switchTargetView`), IPVIO starts the stream again; IMD TV has one store (Room), IPVIO keeps the list in memory and in the database.
