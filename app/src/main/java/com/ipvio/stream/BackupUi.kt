@@ -23,6 +23,8 @@ import kotlinx.coroutines.withContext
 internal fun BackupTab(ctx: Context) {
     val scope = rememberCoroutineScope()
     var backupMsg by remember { mutableStateOf<String?>(null) }
+    // What a new backup contains; all parts by default (the same file as before the choice existed)
+    var chosen by remember { mutableStateOf(BackupSelectLogic.ALL) }
     val noPicker = "This device has no file picker. Use \"Create backup\" instead."
 
     // Save to a freely chosen place (Google Drive, Downloads, USB ...) or load from there
@@ -30,7 +32,7 @@ internal fun BackupTab(ctx: Context) {
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    val txt = Backup.exportText(ctx, false) ?: return@runCatching false
+                    val txt = Backup.exportText(ctx, false, chosen) ?: return@runCatching false
                     ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
                 }.getOrDefault(false)
             }
@@ -42,7 +44,7 @@ internal fun BackupTab(ctx: Context) {
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    val txt = Backup.exportText(ctx, true) ?: return@runCatching false
+                    val txt = Backup.exportText(ctx, true, chosen) ?: return@runCatching false
                     ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
                 }.getOrDefault(false)
             }
@@ -62,10 +64,14 @@ internal fun BackupTab(ctx: Context) {
     }
 
     SectionTitle("Create backup")
+    Hint("Choose what the backup contains. Everything is on by default.")
+    ToggleRow("Favorites and lists", null, SyncLogic.Category.FAVORITES in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.FAVORITES) }
+    ToggleRow("History and continue watching", null, SyncLogic.Category.HISTORY in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.HISTORY) }
+    ToggleRow("Settings, profiles and hidden items", null, SyncLogic.Category.SETTINGS in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.SETTINGS) }
     PillRow {
         PillButton("Sicherung erstellen") {
             scope.launch {
-                val f = withContext(Dispatchers.IO) { Backup.export(ctx) }
+                val f = withContext(Dispatchers.IO) { Backup.export(ctx, chosen) }
                 backupMsg = if (f != null) "Gespeichert: " + f.absolutePath else "Sicherung fehlgeschlagen."
             }
         }
