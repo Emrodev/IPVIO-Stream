@@ -273,6 +273,12 @@ fun SearchScreen(
         }
         if (res != null) value = q to res
     }
+    // T-321: a Stalker portal's titles that the first load left out: look on the portal too, once per text, after typing stops.
+    // New titles change the list, so the index and the hits above are made again by themselves.
+    LaunchedEffect(q) {
+        StalkerFind.typing(q)
+        if (q.trim().length >= StalkerFindLogic.MIN_QUERY && !DemoMode.active) { delay(1500); StalkerFind.search(ctx, q) }
+    }
     val searching = q.length >= 2 && found.first != q
     val (rm0, rs0, rl0) = if (q.length < 2 || searching) none else found.second
     val fl = SearchState.filter

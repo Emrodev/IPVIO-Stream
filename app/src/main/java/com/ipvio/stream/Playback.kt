@@ -296,7 +296,7 @@ object Sources {
         // T-108e (E17): database mode: every entry of the title is in the database (memory holds the window). Read on the
         // detail page (background) and kept for Play, which runs on the main thread and must not read the database.
         if (PlaylistStore.dbKey != null && item.kind == Kind.MOVIE) {
-            dbAlts[item.id]?.let { return it }
+            dbAlts[item.id]?.let { return withFound(item, it, all) }
             if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
                 PlaylistStore.catalogNow()?.let { cat ->
                     val rows = runCatching { cat.sameTitle(item.mk) }.getOrNull()
@@ -305,7 +305,7 @@ object Sources {
                         val r = MovieSourcesLogic.fromRows(item, rows.filter(filter))
                         if (dbAlts.size > 100) dbAlts.clear()
                         dbAlts[item.id] = r
-                        return r
+                        return withFound(item, r, all)
                     }
                 }
             }
@@ -314,6 +314,15 @@ object Sources {
         val others = LangVersions.others(item)
         if (item.kind != Kind.MOVIE || others.isEmpty()) return own
         return (own + others.flatMap { alternatives(it, all) }).distinctBy { it.id }
+    }
+
+    /**
+     * T-321: [list] plus the versions of [item] in other languages that were found on the portal after the first load
+     * (database mode: they are not in the database, see [LangVersions.addFound]), each with its own sources.
+     */
+    private fun withFound(item: Item, list: List<Item>, all: List<Item>): List<Item> {
+        val others = LangVersions.others(item).filter { o -> list.none { it.id == o.id || it.lang == o.lang } }
+        return if (others.isEmpty()) list else (list + others.flatMap { alternatives(it, all).ifEmpty { listOf(it) } }).distinctBy { it.id }
     }
 
     fun asVariants(list: List<Item>): List<Variant> {

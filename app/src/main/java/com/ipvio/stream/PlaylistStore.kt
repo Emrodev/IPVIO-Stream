@@ -1763,7 +1763,7 @@ object PlaylistStore {
         if (!part.renameTo(raw)) throw IOException("Datei konnte nicht umbenannt werden")
         // Only after a successful load: which categories are loaded further on opening
         runCatching { stalkerMoreFile(c, u).writeText(StalkerLogic.encodeCats(more)) }
-        StalkerMore.reset()
+        StalkerMore.reset(); StalkerFind.reset()
         return raw to Charsets.UTF_8
     }
 

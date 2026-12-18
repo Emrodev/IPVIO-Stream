@@ -18,7 +18,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Xtream Codes playlists | `XtreamApi.kt`, `XtreamLogic.kt` | yes | unknown | Falls back to `player_api.php` when `get.php` fails |
 | Xtream backup servers with failover | `HostFailover.kt` | yes | no | T-009. See `docs/tasks/T-009-xtream-backup-servers.md` |
 | M3U playlists (URL and file) | `Models.kt`, `CatchupLogic.kt` | yes | unknown | |
-| Stalker/Ministra portals | `StalkerApi.kt`, `StalkerLogic.kt`, `StalkerMore.kt` | yes | unknown | Series load on open |
+| Stalker/Ministra portals | `StalkerApi.kt`, `StalkerLogic.kt`, `StalkerMore.kt`, `StalkerFind.kt` | yes | unknown | Series load on open. Only page 1 of each category loads at start; the detail page and search look for other titles on the portal by name (T-321) |
 | Several playlists at once (multi view, "All playlists") | `MultiLogic.kt`, `AreaSource.kt`, `SectionPlaylistUi.kt`, `MultiView.kt`, `Header.kt`, `LiveTab.kt` | yes | no | Per section (T-051): Live TV, Movies and Series each pick any number of playlists, "All playlists" on top; ticking a playlist that is not loaded loads it next to the main list. Start page and search still use the shown set. The earlier "All playlists" entry depended on two or more shown playlists, see Known issues |
 | Playlist edit window and per-playlist refresh plan | `PlaylistStore.kt`, `PlaylistRefresh.kt`, `PlaylistRefreshLogic.kt` | yes | no | 1.4.8 |
 | Download location (internal storage or SD card / USB stick), moving the downloads | `DownloadStore.kt` (`baseDirs`, `moveTo`), `DownloadMoveLogic.kt`, `DownloadUi.kt` | yes | no | T-084. Local storage only, no cloud upload |

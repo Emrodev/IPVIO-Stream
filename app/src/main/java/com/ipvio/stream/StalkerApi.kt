@@ -336,6 +336,97 @@ object StalkerApi {
         return Chunk(sb.toString(), cur, r.ok && !r.more, r.ok)
     }
 
+    /** T-321: one page of a category sorted by name; null = no answer or the request budget [left] is used up. */
+    private class NamePage(val rows: List<JSONObject>, val total: Int, val per: Int) {
+        val names: List<String> get() = rows.map { it.optString("name").ifBlank { it.optString("title") } }
+    }
+
+    /**
+     * T-321: name-sorted pages read in this session. Typing a word starts one search per prefix ("mic", "mich", ...), and
+     * they read mostly the same pages: from here they cost no request. Small (pages hold full rows), cleared with
+     * [clearNamePages] when a new list loads.
+     */
+    private val namePages = object : LinkedHashMap<String, NamePage>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, NamePage>?) = size > NAME_PAGES_MAX
+    }
+    private const val NAME_PAGES_MAX = 150
+
+    fun clearNamePages() = synchronized(namePages) { namePages.clear() }
+
+    private fun namePage(src: StalkerLogic.Source, type: String, cid: String, p: Int, left: IntArray): NamePage? {
+        val key = "${src.key}|$type|$cid|$p"
+        synchronized(namePages) { namePages[key] }?.let { return it }
+        if (left[0] <= 0) return null
+        left[0]--
+        Thread.sleep(PAGE_PAUSE_MS)
+        var o: JSONObject? = null
+        for (attempt in 0 until 2) {
+            val s = runCatching { login(src, force = attempt > 0) }.getOrNull() ?: break
+            o = js(src, StalkerLogic.api(s.endpoint, type, "get_ordered_list", "&category=${enc(cid)}&genre=*&sortby=name&p=$p"), s.token) as? JSONObject
+            if (o != null || note == "HTTP 429") break
+        }
+        val obj = o ?: return null
+        val a = obj.optJSONArray("data") ?: return NamePage(emptyList(), 0, 14)
+        val rows = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+        val pg = NamePage(rows, obj.optInt("total_items", rows.size), obj.optInt("max_page_items", rows.size).coerceAtLeast(1))
+        synchronized(namePages) { namePages[key] = pg }
+        return pg
+    }
+
+    /**
+     * Result of [findTitle]: new M3U lines, portal requests used, categories that ignore sorting by name, categories skipped
+     * for the budget, and whether the caller stopped the search early ([findTitle]'s `keepGoing`).
+     */
+    class Found(val m3u: String, val requests: Int, val unsorted: Int, val skipped: Int = 0, val stopped: Boolean = false)
+
+    /**
+     * T-321: titles whose name starts with [title] in the categories [cats] (best first, see [StalkerFindLogic.candidates]),
+     * found by name-sorted paging and a binary search over the pages ([StalkerFindLogic.startPage]). At most [budget]
+     * requests in all; a category is skipped when the rest of the budget cannot cover it. Portals that ignore
+     * `sortby=name` cost two requests per category and are counted in [Found.unsorted]. [keepGoing] is asked before each
+     * request; when it answers false the search ends and returns what it found so far ([Found.stopped]). With
+     * [stopAtFirst] the search ends after the first category that has a match (detail page: one version is enough).
+     */
+    fun findTitle(
+        src: StalkerLogic.Source, cats: List<StalkerFindLogic.Cat>, title: String, budget: Int, prefix: Boolean = false,
+        stopAtFirst: Boolean = false, keepGoing: () -> Boolean = { true },
+    ): Found {
+        val left = intArrayOf(budget)
+        val sb = StringBuilder()
+        val em = Emitter(src) { sb.append(it).append('\n') }
+        var unsorted = 0
+        var skipped = 0
+        var stopped = false
+        fun go(): Boolean = keepGoing().also { if (!it) stopped = true }
+        fun take(pg: NamePage, c: StalkerFindLogic.Cat) =
+            pg.rows.forEach { r -> if (StalkerFindLogic.matches(r.optString("name"), title, prefix)) em.video(r, c.type, c.id, c.name) }
+        for (c in cats) {
+            if (!go()) break
+            if (left[0] < StalkerFindLogic.cost(c.total, 14)) { skipped++; continue }
+            val first = namePage(src, c.type, c.id, 1, left) ?: continue
+            val pages = ((first.total + first.per - 1) / first.per).coerceAtLeast(1)
+            if (pages == 1) { take(first, c); if (stopAtFirst && sb.isNotEmpty()) break; continue }
+            if (!go()) break
+            val last = namePage(src, c.type, c.id, pages, left) ?: continue
+            val order = StalkerFindLogic.order(first.names, last.names)
+            if (order == StalkerFindLogic.Order.UNSORTED) { unsorted++; continue }
+            val cache = hashMapOf(1 to first, pages to last)
+            fun page(p: Int): NamePage? = cache[p] ?: if (!go()) null else namePage(src, c.type, c.id, p, left)?.also { cache[p] = it }
+            val start = StalkerFindLogic.startPage(pages, title, order, first.names.firstOrNull().orEmpty(), last.names.firstOrNull().orEmpty()) { p ->
+                page(p)?.names?.firstOrNull()
+            } ?: continue
+            var p = start
+            while (p <= pages) {
+                val pg = page(p) ?: break
+                take(pg, c)
+                if (!StalkerFindLogic.continuesAfter(pg.names, title, order)) break
+                p++
+            }
+            if (stopped || (stopAtFirst && sb.isNotEmpty())) break
+        }
+        return Found(sb.toString(), budget - left[0], unsorted, skipped, stopped)
+    }
+
     private val probed = HashSet<Int>()
     private val probeScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO + BgWork.guard)
 

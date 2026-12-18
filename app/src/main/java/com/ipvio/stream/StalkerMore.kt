@@ -83,6 +83,9 @@ object StalkerMore {
 
     private fun refKey(r: StalkerLogic.CatRef) = r.type + "\t" + r.id
 
+    /** T-321: categories of playlist [u] that still have titles on the portal that were not loaded. */
+    fun pending(c: Context, u: String): List<StalkerLogic.CatRef> = synchronized(lock) { refsOf(c, u).values.toList() }
+
     private fun refsOf(c: Context, u: String): MutableMap<String, StalkerLogic.CatRef> = synchronized(lock) {
         refs.getOrPut(u) {
             val l = StalkerLogic.decodeCats(runCatching { PlaylistStore.stalkerMoreFile(c, u).takeIf { it.exists() }?.readText() }.getOrNull())

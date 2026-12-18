@@ -1010,10 +1010,13 @@ private fun AppContent() {
             // Round 17: every screen fades in softly (screenEnter); the player deliberately without an effect
             personTop != null -> key(personTop.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ -> PersonScreen(personTop, all, onOpen = { pushTop(it) }, onBack = { popTop() }) } } }
             d != null -> key(d.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ ->
-                DetailScreen(
-                    d, all, onPlay = { url, t, pos -> start(d, t, url, pos) },
+                // T-321: the version shown (a series may switch to its version in a preferred language) is played and recorded
+                val shown = rememberShownVersion(d)
+                // the page keeps its state per id, which the language versions of a series share: rebuild it per language
+                key(shown.lang) { DetailScreen(
+                    shown, all, onPlay = { url, t, pos -> start(shown, t, url, pos) },
                     onPerson = { pushTop(it) }, onOpenItem = { pushTop(it) }, onBack = { popTop() }
-                )
+                ) }
             } } }
             b != null -> Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ -> BrowseScreen(
                 b, gridState, tab, onOpen = open,

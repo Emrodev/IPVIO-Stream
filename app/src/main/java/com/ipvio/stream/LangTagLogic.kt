@@ -177,7 +177,18 @@ object LangTagLogic {
             ParseFastLogic.NO -> {}
             else -> TAG_END.find(name)?.let { m -> CODES[m.groupValues[1].uppercase()]?.let { return it } }
         }
-        return null
+        return detectWordSuffix(name)
+    }
+
+    /** T-321: a language word in brackets at the end ("Michael 4K (French)", "Hope [Hindi] (2026)"), as some Stalker portals name versions; a year in brackets may follow. */
+    private val WORD_END = Regex("""[\[(]\s*(\p{L}{4,})\s*[\])]\s*(?:\(\d{4}\)\s*)?$""")
+
+    /** Language of a bracketed language word at the end of [name], or null. Cheap check first: the name must end with ) or ]. */
+    fun detectWordSuffix(name: String): String? {
+        val t = name.trimEnd()
+        if (t.isEmpty() || (t.last() != ')' && t.last() != ']')) return null
+        val m = WORD_END.find(t) ?: return null
+        return WORDS[m.groupValues[1].uppercase()]
     }
 
     /** Unicode script to language for [detectScript] (T-109a). Latin, digits and symbols are not listed: they say nothing. */

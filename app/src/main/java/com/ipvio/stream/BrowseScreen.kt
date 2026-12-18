@@ -863,14 +863,17 @@ private fun CinemaView(
             key(it0.id) {
                 Box(Modifier.fillMaxSize().offset { androidx.compose.ui.unit.IntOffset(0, (peekY.toPx() * (1f - t)).toInt()) }
                     .onFocusChanged { if (it.hasFocus && !open) open = true }) {
-                    DetailScreen(
-                        it0, all, onPlay = { url, ti, pos -> onPlay(it0, ti, url, pos) },
+                    // T-321: the version shown (a series may switch to its version in a preferred language) is played
+                    val shownV = rememberShownVersion(it0)
+                    // the page keeps its state per id, which the language versions of a series share: rebuild it per language
+                    key(shownV.lang) { DetailScreen(
+                        shownV, all, onPlay = { url, ti, pos -> onPlay(shownV, ti, url, pos) },
                         onPerson = onPerson, onOpenItem = onOpen, onBack = {},
                         embedded = true, autoFocus = open, showActions = open,
                         onTopUp = close,
                         // T-225: back from a director's page: open the detail, so its chip can take the focus again
                         onRestoreOpen = { open = true }
-                    )
+                    ) }
                 }
             }
         }

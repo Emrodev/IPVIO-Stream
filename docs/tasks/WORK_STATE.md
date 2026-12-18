@@ -1067,6 +1067,13 @@ Follow-ups and gaps to the draft (details in the task files): D1 corner radius o
 - Checks run: page script under Node (filters, select/clear), behaviour-check 764 markers 0 missing, ui-check no new values, brace balance. Not run: Gradle, JVM tests (no Kotlin compiler here), device.
 - Open: device test B-379; redesign of `/r` beyond touch targets needs its own plan; search covers group names and language codes only.
 - Next free at the time of this entry: T-325, B-380, TESTING T201 (the IDs of this branch are T-324, B-379, TESTING T200).
+## UPDATE 2026-12-16 - T-321 Stalker language versions, T-322 set L (branch fix/T-321-stalker-language-versions, from dev)
+
+- Done: T-321 steps 1 to 5 (audio language decides the version; bracket language word; portal look-up on the detail page and in search with request budgets and a page cache; Play picks the preferred version; "FR" code in the header). Files: `StalkerFind.kt`, `StalkerFindLogic.kt` (new), `StalkerApi.kt`, `StalkerMore.kt`, `LangVersions.kt`, `LangMergeLogic.kt`, `LangTagLogic.kt`, `Playback.kt`, `DetailScreen.kt`, `SearchScreen.kt`, `PlaylistStore.kt`. B-335, CHANGELOG, TESTING, FEATURES, mock README.
+- Test tools: replica mock (`portal_snapshot.py`, `replica.py`, profile `replica`), `api_check.py --replica`, `tools/device-test/eval-language-versions.sh` (T-322 set L: L1, L5, L6, L9).
+- Checks run: `testDebugUnitTest` 1813 tests, 0 failures; `assembleDebug`; behaviour-check 765 markers, 0 missing; api_check --replica 35/35; emulator set L: release 1.5.7 fails L1/L5, this branch passes L1, L5, L6, L9.
+- Open: T-321 step 6 (track labels), the search note for portals that ignore `sortby=name`, device test on Shield/Fire TV, real-portal test with the fixed build, database mode. Not committed (maintainer decides).
+- Next free: T-323, B-336 (T-262 to T-320 and B-274 to B-334 are used by upstream branches not yet in dev).
 
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 
