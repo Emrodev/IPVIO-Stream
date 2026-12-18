@@ -204,6 +204,9 @@ Automatic checks:
 
 Manual checks on a device or Fire TV, for each release:
 
+- Start check (T-339): `tools\device-test\t339-start-perf.cmd` with the bench APK: open time, keys right after the start (janky %, p99, frames of 200 ms or more), Sports Hub time. Compare the medians with the last run in `docs/quality/`.
+
+
 | # | Check | Status |
 |---|---|---|
 | M1 | Playback of HLS, DASH and provider streams | per release |

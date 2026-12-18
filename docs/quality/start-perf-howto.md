@@ -7,9 +7,14 @@ The debug APK is debuggable, not R8-optimized and does not use the baseline prof
 
 ## Steps
 1. Install the debug APK of a CI run once and add the playlist (as before). Then `adb install -r` the **bench** APK of the **same run**; the playlist stays (same signing key).
-2. Run `tools\device-test\t339-start-perf.cmd` (optional `-StickIp <ip>`, `-Runs 3`). It force-stops the app, clears logcat, starts it cold with `am start -W`, waits 45 s and reads logcat with tag `StartPerf`.
-3. Send `t339-start-perf-<date>-<time>\SUMMARY.txt` (it ends with the median of the runs).
-4. Without the script: `adb logcat -c`, start the app, then `adb logcat -d -s StartPerf:D`.
+2. Run `tools\device-test\t339-start-perf.cmd` (optional `-StickIp <ip>`, `-Runs 3`, `-NoSports`). Do not touch the remote during a run. Per cold start it measures the three questions of the goal "the app opens and is usable at once":
+   1. **Open:** `am start -W` time, first frame, stored list read, Home rows shown (lines `StartPerf`).
+   2. **Usable right after the start:** arrow keys from 2 s after the start for 20 s; frame times from `dumpsys gfxinfo` (janky %, p90, p99, frames of 200 ms or more) and the `Choreographer: Skipped N frames` lines (a main thread that did not answer).
+   3. **Sports Hub:** opened 45 s after the start by the test extra; time until the Overview shows games (`SportPerf shown`) and until all leagues are in (`all-leagues`). The hub must start on its Overview tab (Settings > Sports Hub).
+3. Send `t339-start-perf-<date>-<time>\SUMMARY.txt` (one block per run and a median block).
+4. Without the script: `adb shell setprop log.tag.StartPerf D` (Fire OS drops debug lines otherwise), `adb logcat -c`, start the app, then `adb logcat -d -s StartPerf:D`.
+
+Standing check for `dev`: run it with the bench APK of every merge into `dev` that touches the start, Home or the Sports Hub, and keep the SUMMARY in `docs/quality/`. Compare medians with the run before.
 
 ## Lines (tag `StartPerf`; `at=` is milliseconds after process start)
 | Line | Meaning |

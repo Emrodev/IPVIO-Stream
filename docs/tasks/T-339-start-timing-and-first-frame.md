@@ -20,7 +20,7 @@ Cold start to first picture 6.5 s, large picture 8.9 s, Home rows 9.6 s, full li
 | `StartPerfLogic.kt` (new) | formatting: `since`, `line`, `slow`, `summary`, `median`. No Android imports. |
 | `StartPerf.kt` (new) | test builds only (`TestBuildLogic.allowed`): `begin`, `step`, `event`, `created`, `watchGates` (low-priority thread polls `StartGate.listRead` and `homeShown` every 20 ms for 40 s, so `HomeScreen.kt` stays untouched). Logcat tag `StartPerf`. |
 | `MainActivity.kt` | one `StartPerf.step(...)` after each init of `onCreate`; events at first composition, applied, first frame, `AppContent` inits. No other change. |
-| `tools/device-test/t339-start-perf.ps1/.cmd` (new) | three cold starts with the bench APK, `SUMMARY.txt` with the lines and the median. Does not install. **PowerShell script not run** (no PowerShell, no device here). |
+| `tools/device-test/t339-start-perf.ps1/.cmd` (new) | one run answers the three goals of the maintainer for each of three cold starts with the bench APK: (1) open time (`am start -W`, `StartPerf` lines), (2) use right after the start (arrow keys +2 s for 20 s, `gfxinfo` janky %, p90, p99, frames of 200 ms or more, Choreographer "Skipped" lines), (3) Sports Hub (`SportPerf` shown and all-leagues, opened +45 s). Sets `log.tag.StartPerf` and `log.tag.SportPerf` to D (Fire OS drops debug lines). `SUMMARY.txt` with one block per run and the medians. Does not install. Reuses the methods of `weak1-autotest.ps1` and `t322-sport-perf.ps1`. **PowerShell script not run** (no PowerShell, no device here). |
 | `docs/quality/start-perf-howto.md` (new) | how to run it and read the lines. |
 | tests | `StartPerfLogicTest` 7/7. |
 
