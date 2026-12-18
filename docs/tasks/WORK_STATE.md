@@ -1,3 +1,9 @@
+## UPDATE 2026-12-18 (60) - T-336 Sports Hub games before channels (branch claude/youthful-wright-o2lvnl)
+
+- Done in code, **not built, not device tested**: quick Overview without channel match while the sports channels or their index are not ready, full build after (featured game kept, variant 1b); "Loading games" instead of "No games found today" while a build is pending; sports channel filter with one regex test per group. Task `docs/tasks/T-336-sports-hub-games-before-channels.md`, register B-383, TESTING T202, CHANGELOG.
+- Checks: `SportOverviewLogicTest` 5/5 and filter equality (80,001 channels) with kotlinc 2.0.21; behaviour-check 1172/0 missing; ui, protected, untranslated checks clean; focus-check 1 existing finding. Not run: Gradle, device.
+- Next: maintainer runs B-383 (best `t322-sport-perf.cmd -HomeSeconds 5`). Open: app start measured with the `bench` build, prewarm earlier (old T-322 step 2). Next free: T-337, B-384, TESTING T203.
+
 ## UPDATE 2026-12-17 (59) - maintainer feedback batch: tasks T-327 to T-335 created (branch claude/awesome-rubin-j4q430)
 
 - Created `docs/tasks/T-327` to `T-335` from the maintainer's wish list. No code changed yet. Live preview redesign is a separate plan (not yet written).

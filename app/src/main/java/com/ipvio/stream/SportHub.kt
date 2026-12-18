@@ -318,17 +318,27 @@ private class HubOverviewModel(
     val counts: Map<String, Int>,
     /** T-322 step 0 (measurement): games whose channels were checked, and the time spent in that check. */
     val checked: Int = 0,
-    val chMs: Long = 0
+    val chMs: Long = 0,
+    /** T-336: number of feed games this model was built from (0 = built before any game arrived). */
+    val source: Int = 0
 )
 
-/** T-262b: the sport bar and "Favorites only" filter every section; [counts] stays unfiltered by sport so every chip shows its number. */
-private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?, favOnly: Boolean, alive: () -> Unit = {}): HubOverviewModel {
+/**
+ * T-262b: the sport bar and "Favorites only" filter every section; [counts] stays unfiltered by sport so every chip shows its number.
+ * [quick] (T-336): no channel match at all (the sports channels or their word index are not ready yet, so a match would wait
+ * up to about 13 s after a cold start): no game counts as "on your channels", the featured game is chosen without that
+ * condition. [keepTop]: key of the featured game of an earlier quick build, kept while it is listed and not ended (variant 1b).
+ */
+private fun buildOverview(
+    raw: List<SportData.Game>, hub: HubCtx, sport: String?, favOnly: Boolean,
+    quick: Boolean = false, keepTop: String? = null, alive: () -> Unit = {}
+): HubOverviewModel {
     val all = current(raw)
     val counts = SportFilterLogic.counts(all, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val games = SportFilterLogic.filter(all, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
     val chCount = HashMap<String, Int>()
     var chMs = 0L
-    fun ch(g: SportData.Game): Boolean = chCount.getOrPut(g.key) {
+    fun ch(g: SportData.Game): Boolean = !quick && chCount.getOrPut(g.key) {
         alive()   // T-322 step C: stops here when the hub was left or a newer build started
         val ts = SportPerf.now()
         hub.chans(g).size.also { chMs += SportPerf.now() - ts }
@@ -338,7 +348,7 @@ private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?
     val upcoming = games.filter { it.state == 0 && statusKind(it) == 0 }.sortedBy { it.start }
     upcoming.take(30).forEach { ch(it) }
     val finals = games.filter { it.state == 2 }.sortedByDescending { it.start }
-    val top = featured(games) { ch(it) }
+    val top = SportOverviewLogic.keptTop(keepTop, games, { it.key }, { it.state == 2 }) ?: featured(games) { ch(it) }
     val yours = SportFilterLogic.yourGames(games, { it.state }, { it.start }, { SportHubFavs.isFavGame(it) })
     val popular = SportData.POPULAR.mapNotNull { SportData.league(it) }.filter { SportLeagues.on(it) }
     val favKeys = SportHubFavs.leagues.toList().filter { p -> SportData.LEAGUES.any { it.path == p } }
@@ -346,7 +356,7 @@ private fun buildOverview(raw: List<SportData.Game>, hub: HubCtx, sport: String?
     val yourLeagues = keys.mapNotNull { k -> SportData.LEAGUES.firstOrNull { it.path == k } }.filter { sport == null || it.sport == sport }.take(12)
     val newsLeagues = (popular.filter { p -> games.any { it.league == p.name } } + games.mapNotNull { SportData.leagueOf(it) }).distinctBy { it.path }
     val leagueCounts = SportFilterLogic.leagueCounts(games, { it.league }, { it.state })
-    return HubOverviewModel(games, liveMine, upcoming, finals, top, chCount.toMap(), liveG.size, yours, yourLeagues, favKeys.isNotEmpty(), leagueCounts, newsLeagues, counts, checked = chCount.size, chMs = chMs)
+    return HubOverviewModel(games, liveMine, upcoming, finals, top, chCount.toMap(), liveG.size, yours, yourLeagues, favKeys.isNotEmpty(), leagueCounts, newsLeagues, counts, checked = chCount.size, chMs = chMs, source = raw.size)
 }
 
 @Composable
@@ -354,20 +364,32 @@ private fun HubOverview(
     feed: SportFeed.State, hub: HubCtx, sport: String?, favOnly: Boolean, sportReq: FocusRequester,
     onSport: (String?) -> Unit, onFavOnly: (Boolean) -> Unit, onRetry: () -> Unit
 ) {
+    // T-336 (variant 1b): featured game of the last quick build; full builds keep it while it is listed and not ended
+    val pin = remember { java.util.concurrent.atomic.AtomicReference<String?>(null) }
     // produceState keeps the last value while a new filter is computed, so the page does not flash empty on a chip change
     val model by produceState<HubOverviewModel?>(null, feed.games, sport, favOnly) {
-        value = withContext(Dispatchers.Default) {
+        // T-322 step C: a build of a closed or replaced Overview stops between games instead of running to the end
+        val job = coroutineContext.job
+        suspend fun build(quick: Boolean): HubOverviewModel = withContext(Dispatchers.Default) {
             val ts = SportPerf.now()
             val ready = SportWatch.readySportChannels(hub.live) != null
-            // T-322 step C: a build of a closed or replaced Overview stops between games instead of running to the end
-            val job = coroutineContext.job
             try {
-                buildOverview(feed.games, hub, sport, favOnly) { job.ensureActive() }.also { SportPerf.build(SportPerf.now() - ts, feed.games.size, it.checked, it.chMs, ready) }
+                buildOverview(feed.games, hub, sport, favOnly, quick, if (quick) null else pin.get()) { job.ensureActive() }
+                    .also { SportPerf.build(SportPerf.now() - ts, feed.games.size, it.checked, it.chMs, ready) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 SportPerf.buildStopped(SportPerf.now() - ts)
                 throw e
             }
         }
+        // T-336: while the sports channels or their word index are not ready (about 13 s after a cold start on a big list), the
+        // games are shown at once without channel hits; the full build follows as soon as the channel match can run
+        if (!SportWatch.channelMatchReady(hub.live)) {
+            val q = build(true)
+            q.top?.let { pin.set(it.key) }
+            value = q
+            withContext(Dispatchers.IO) { runCatching { SportWatch.prepareChannelMatch(hub.live) } }
+        }
+        value = build(false)
     }
     val m = model
     if (m != null) LaunchedEffect(Unit) { SportPerf.shown(m.games.size) }   // T-322 step 0: first model on screen
@@ -398,7 +420,7 @@ private fun HubOverviewBody(m: HubOverviewModel, feed: SportFeed.State, hub: Hub
                     YourGamesPanel(m.yours, hub, Modifier.width(248.dp))
                 }
             }
-            feed.loading -> item(key = "load") { HubLoading("Lade Spiele …") }
+            feed.loading || SportOverviewLogic.waitingForBuild(m.source, feed.games.size) -> item(key = "load") { HubLoading("Lade Spiele …") }
             feed.failed -> item(key = "err") {
                 HubEmpty(AIcon.Warning, "Daten konnten nicht geladen werden", "ESPN antwortet gerade nicht. Prüfe die Internetverbindung und versuche es erneut.", "Erneut versuchen", code = SportData.lastError) { onRetry() }
             }

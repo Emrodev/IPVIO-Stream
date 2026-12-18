@@ -198,6 +198,7 @@ Automatic checks:
 
 | T200 | Content choice on the phone (T-324): `PhoneContentLogicTest` (keep set, whole-word code, search, select/clear shown), `PhoneContentPageTest` (page data and escaping, one Done button, code page), `RemoteLogicTest` (44 px controls). Device steps: B-379. | written, **not run** (no Gradle or Kotlin compiler here); page script checked under Node |
 | T201 | Subtitle name size in the search list (T-325, issue #223): no JVM test (Compose size parameter). Device steps: B-380 | marker check only; not device tested |
+| T202 | Sports Hub games before channels (T-336): `SportOverviewLogicTest` (5: loading state only when the model had no games and the feed has some, kept featured game listed and not ended, none when ended, missing or no pin, group-cached filter equal to testing every channel and each group tested once); `SportBackgroundTest` new case (`SportLogic.sportChannels` equals the old filter, VOD in a sports group stays out). Device steps: B-383 | `SportOverviewLogicTest` 5/5 run with kotlinc 2.0.21 and JUnit 4.13.2; filter equality checked on 80,001 generated channels with a scratch `Item` stub; `SportBackgroundTest` case runs in CI; not device tested |
 
 Manual checks on a device or Fire TV, for each release:
 
