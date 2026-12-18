@@ -48,6 +48,22 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Detail page of a title with a trailer, trailer plays. Press Back: the trailer stops, the page stays, the button reads "Trailer weiter". 2. Press Back again: the detail page closes. 3. Press "Trailer stoppen" then Back: the page closes at once.
 - Status: not device tested. Compose change, no JVM test possible.
 
+### B-393 Resume: the language chosen on the detail page is played (T-346, issue #389)
+
+- Expected: on the detail page the "Sprache" pill chooses the source of that language. The language also replaces the audio track remembered for this title in the player, so "Fortsetzen" plays the language chosen last. Subtitles remembered for the title stay as they were. "Automatisch" changes nothing.
+- Marker: `fun withAudio(old: Pair<String?, String?>?, audio: String)` in `app/src/main/java/com/ipvio/stream/PlaybackLogic.kt`
+- Marker: `chosen?.let { c -> TrackMemory.setAudio(ctx, item.id, c) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Play a title in language A, switch to language B in the player. 2. Leave, open the title, set "Sprache" to A, press "Fortsetzen": playback is in A. 3. Set "Sprache" to B and resume: B. 4. Subtitles chosen earlier for the title are still on or off as before.
+- Status: not device tested. JVM test `PlaybackLogicTest` (3 new asserts) written, not run here.
+
+### B-394 Home: a thin progress line while a playlist reloads (T-347, issue #387)
+
+- Expected: while a playlist reload runs and the list stays on Home, a thin line (3 dp) at the top shows the progress: the share of the bytes read against the size the server reports; without a size a short part is filled. It disappears when the load ends. With no list on screen the full loading screen is shown as before.
+- Marker: `if (all.isNotEmpty()) HomeReloadBar(Modifier.align(Alignment.TopCenter))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `fun HomeReloadBar(modifier: Modifier = Modifier) {` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Test steps (**not device tested**, Fire TV, phone): 1. With a list on Home, Settings > Playlists > "Reload": the thin line at the top appears and grows; it disappears at the end. 2. The Home rows do not move and the focus stays. 3. Without a list (first load) the loading screen appears as before.
+- Status: not device tested. The fraction logic is the existing `ReloadStatusLogic` (JVM tested before).
+
 ### B-002c Movies and Series: category search
 
 - Expected (T-330): in Categories, the magnifier (first button) opens a search field "Search category" at the top, not the global search. Typing filters groups and subgroups by name, case-insensitive; titles are not searched. A group stays when one of its subgroup names matches. Back closes the search and shows the Categories screen again. The global search stays on Home and in the main menu.

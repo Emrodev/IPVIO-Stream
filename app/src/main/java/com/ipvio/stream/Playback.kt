@@ -171,6 +171,11 @@ object TrackMemory {
             .take(all.size - MAX).forEach { e.remove(it.key) }
         e.apply()
     }
+
+    /** T-346 (#389): a language chosen on the detail page replaces the remembered audio track of this title; subtitles stay. */
+    fun setAudio(c: Context, id: String, audio: String) {
+        TrackLogic.withAudio(get(c, id), audio)?.let { set(c, id, it.first, it.second) }
+    }
 }
 
 /**

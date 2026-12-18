@@ -719,7 +719,10 @@ private fun DetailScreenFull(
                             if (langs.size > 1) {
                                 val lo = listOf("Automatisch") + langs
                                 DropdownPill("Sprache", prefLang ?: "Automatisch", lo, lo.indexOf(prefLang).coerceAtLeast(0), active = prefLang != null) {
-                                    prefLang = if (it == 0) null else lo[it]; save()
+                                    val chosen = if (it == 0) null else lo[it]
+                                    prefLang = chosen; save()
+                                    // T-346 (#389): the language chosen here also replaces the audio track remembered in the player
+                                    chosen?.let { c -> TrackMemory.setAudio(ctx, item.id, c) }
                                 }
                             }
                             if (labels.size > 1) {

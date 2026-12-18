@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Resume (T-346, issue #389): a language chosen on the detail page ("Sprache") now plays after "Fortsetzen", even when another audio track was remembered in the player for that title. Subtitles stay as they were. Not device tested.
+- Home (T-347, issue #387): while a playlist reloads and the list stays on screen, a thin progress line shows at the top of Home. Not device tested.
 - Movies and Series (T-344): after a title opened from a subgroup, Back lands on that title again, not in the sidebar. In database mode the titles arrive later, and the focus now waits for the row of the last title. Not device tested.
 - Detail page (T-345, B-392): Back while a trailer plays stops the trailer and keeps the page, the same as "Trailer stoppen". A second Back leaves the page. Not device tested.
 - TV (T-343): the button rows of "Choose content" wrap into more lines on a TV too. Before, the last button ("Auf dem Handy wählen") was squeezed and its label broke letter by letter. Phone and tablet unchanged. Not device tested.
