@@ -68,9 +68,17 @@ object DiscoverGate {
 
 /** Menu entry of Discover for the active profile ([L.entry]). Reads one small preferences file; nothing is computed. */
 fun discoverEntry(ctx: android.content.Context): L.Entry {
+    // Discover is hidden in this build (DISCOVER_ENABLED); the code stays until it is adapted.
+    if (!DISCOVER_ENABLED) return L.Entry.GONE
     val s = DiscoverStore.settings(ctx)
     return L.entry(DiscoverSettingsLogic.effectiveOn(s.on, MetaRepo.enabled()), s.menuOff)
 }
+
+/**
+ * Switch for the whole Discover feature in the app. `false`: no menu entry, no first-run setup step; the code is kept.
+ * Set it to `true` again when Discover is adapted and approved.
+ */
+internal const val DISCOVER_ENABLED = false
 
 /** T-275f: one result card: the playlist title, its score and the explanation. */
 class DiscoverCard(val item: Item, val scored: Scored, val reason: Reason)
