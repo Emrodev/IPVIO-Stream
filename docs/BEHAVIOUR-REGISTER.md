@@ -3384,3 +3384,11 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `if (awake.writeNow) p.edit().putBoolean("keep_awake_browse", true)` in `app/src/main/java/com/ipvio/stream/General.kt`
 - Test steps (**not device tested**): 1. Update over a build where the switch was off: after the first start the switch is on. 2. Switch it off, force stop, start: it stays off. 3. New install: on. 4. Another profile: on at its first start, then its own choice stays. 5. Leave the app on Home for the screensaver time of the TV: no screensaver.
 - Status: not device tested. JVM `KeepAwakeDefaultLogicTest` 5/5 (kotlinc). A user who had switched it off on purpose is switched on once (maintainer decision, 18 Dec 2026).
+
+### B-390 Test extras of the launch intent are ignored when the system hands the intent back (T-341)
+
+- Expected: in test builds the extras `autotest_home`, `autotest_sport`, `autotest_tab` act only on a new script start (`onCreate` of a new instance not started from history, or `onNewIntent`). Opening the app again from Recents or after the process was ended shows the start page, not the Sports Hub.
+- Marker: `fun honourOnCreate(flags: Int, hasSavedState: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/AutoLogLogic.kt`
+- Marker: `if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) AutoTest.keyTestExtras(intent)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-341-test-extras-not-on-relaunch.md`.
+- Status: not device tested. JVM `KeyTestHonourLogicTest` 4/4 (kotlinc).

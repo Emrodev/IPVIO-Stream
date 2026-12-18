@@ -146,7 +146,8 @@ class MainActivity : ComponentActivity() {
         }
         StartPerf.step("setContent")
         AutoTest.maybeStart(this, intent)   // T-110: test build only, started by the PC script (tools/device-test)
-        AutoTest.keyTestExtras(intent)   // T-319: test build only (Home before a key test, shown tab after it)
+        // T-319: test build only (Home before a key test, shown tab after it). T-341: not for an intent the system hands back (restore, Recents)
+        if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) AutoTest.keyTestExtras(intent)
         if (!startTimingLogged) onCreateDoneUptime = android.os.SystemClock.uptimeMillis()   // T-318a
         StartPerf.created()   // T-339
     }

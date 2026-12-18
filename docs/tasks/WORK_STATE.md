@@ -1,3 +1,8 @@
+## UPDATE 2026-12-18 (65) - T-341 Sports Hub opens after every restart (branch claude/t341-test-extras-not-on-relaunch)
+
+- Cause (from the code, unverified on device): test-build intent extra `autotest_sport` is handed back by the system on relaunch. Fix `KeyTestLogic.honourOnCreate`. Task `docs/tasks/T-341-test-extras-not-on-relaunch.md`, B-390, T208. `KeyTestHonourLogicTest` 4/4. Not run: Gradle, device.
+- Next: maintainer checks the build type and runs the steps in the task file.
+
 ## UPDATE 2026-12-18 (62) - T-338 home snapshot after a playlist load, any tab (branch claude/t-338-home-snapshot-after-load)
 
 - Done in code, **not built, not device tested**: the snapshot effect in `HomeScreen.kt` no longer stops on `tab != 0`; the big picture's candidates come from `HomeSnapshotLogic.heroCandidates` (same function as Home). Task `docs/tasks/T-338-home-snapshot-after-load.md`, register B-385, TESTING T204, CHANGELOG.
