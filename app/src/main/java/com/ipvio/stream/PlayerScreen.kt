@@ -105,41 +105,14 @@ data class PlayReq(
 fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesItem: Item? = null, onBack: () -> Unit) {
     val ctx = LocalContext.current
     CatFavs.init(ctx)
-    // Own HTTP settings: follows redirects even from http to https (many IPTV servers do that)
-    // and gives up after 10 s connect time or 15 s read time instead of waiting forever.
-    // T-269: told per stream whether it is on demand (movie, episode, catch-up), see OnDemandLoadControl
-    val loadControl = remember { Mem.loadControl(ctx) }
-    // T-268: told per stream whether it is a live channel; the TS extractor keeps live sample times continuous only then
-    val tsSplice = remember { TsSpliceSwitch() }
-    val player = remember {
-        val plainHttp = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(10_000)
-            .setReadTimeoutMs(15_000)
-        // T-235 (#104, #108): each request carries its playlist's User-Agent instead of the Android default (PlayerUaHttp)
-        val http = PlayerUaHttp.wrap(ctx, plainHttp)
-        // W-005/W-007: renderers wrapped for the subtitle and audio delay (no change while both are 0)
-        ExoPlayer.Builder(ctx, PlayerSync.wrap(SoftAudio.factory(ctx)))
-            .setLoadControl(loadControl)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
-            // "tap://" = live buffer on the device (rewind, recording), everything else as before
-            .setMediaSourceFactory(
-                // T-152: HLS whose live channels have no IDR frames (open GOP) only starts with non-IDR keyframes allowed
-                NonIdrHlsMediaSourceFactory(
-                    TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http)))),
-                    // MKV files without a Cues index stay seekable (#10, see CuelessMkvExtractor)
-                    // T-268: live MPEG-TS keeps its sample times continuous when the provider's clock jumps (see TsSpliceExtractor)
-                    { dsf -> DefaultMediaSourceFactory(ctx, TsSpliceExtractor.Factory(CuelessMkvExtractor.Factory(), tsSplice)).setDataSourceFactory(dsf) },
-                    // Short network hiccups are retried inside the player (several times) instead of ending in an error
-                    IptvLoadErrorPolicy()
-                )
-            )
-            .build()
-            .also {
-                // Frame rate: only switch if the TV can do it seamlessly (no flashing); can be turned off under Settings > Player
-                it.videoChangeFrameRateStrategy = if (AppSettings.autoFps) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
-            }
-    }
+    // T-342b (b2): player, load control and TS switch are built in PlayerBuild.kt (moved without a change)
+    // T-342b (b3, b4): the player is the Home preview that plays this channel (handover), the kept player of an earlier screen, or a new one
+    val built = remember { PlayerHandover.obtain(ctx, req) }
+    // T-342b (b3): a taken player already played before this screen listened: its state is read from it once, see the open effect
+    var tookPending by remember { mutableStateOf(built.path == PlayerHandoverLogic.PATH_HANDOVER) }
+    val player = built.player
+    val loadControl = built.loadControl
+    val tsSplice = built.tsSplice
     val h = remember { Handler(Looper.getMainLooper()) }
     // State for keeping the screen awake: applies while playing, buffering or paused by the user
     // (not after the sleep timer, at the end, on error or in the background).
@@ -852,7 +825,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             player.removeListener(l)
             // Stop first: the sound ends at once, even if the release takes a moment (T-051)
             runCatching { player.stop() }
-            player.release()
+            // T-342b (b4): kept for the next open when allowed (not on 1 GB boxes, not after an error, not while the app closes)
+            val act = findActivity(ctx)
+            val visible = act != null && !act.isFinishing && act.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            if (!PlayerHandover.keep(ctx, built, player.playerError != null, visible)) player.release()
             // Release the buffer (a running recording keeps holding it)
             LiveTimeshift.stop()
         }
@@ -947,6 +923,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             return@LaunchedEffect
         }
         resolvedUrl = playUrl
+        ChannelOpenPerf.mark(ChannelOpenPerfLogic.RESOLVED)   // T-342b (b1): test builds only
         if (cur.live && cur.archive == null && (LiveTimeshift.wanted(playUrl) || Recorder.isRecording(cur.itemId))) {
             // Live via the buffer on the device (rewind; with a running recording the same connection)
             if (!LiveTimeshift.start(ctx, player, playUrl)) {
@@ -959,7 +936,19 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             // Unknown format (e.g. without a matching module): notice instead of a crash
             val item = if (cur.live) null else SubSearch.item(ctx, playUrl, subKey())
             if (!openStream(player, playUrl, if (cur.startMs > 0) cur.startMs else 0L, item)) { msg = PlayerLogic.MSG_FORMAT; buffering = false }
+        } else if (tookPending) {
+            // T-342b (b3): the player already plays this address (taken from the Home preview). Its READY and first-frame events
+            // happened before this screen listened, so the state is read from the player now; otherwise the spinner would stay.
+            val st = PlayerHandoverLogic.afterTake(player.playbackState, player.isPlaying, player.playWhenReady)
+            pState = st.playbackState; pWhenReady = st.playWhenReady; playing = st.playing; buffering = st.buffering
+            if (st.readyOnce) {
+                readyOnce = true
+                if (readySince == 0L) readySince = System.currentTimeMillis()
+                if (bufSession[0] == 0L) bufSession[0] = System.currentTimeMillis()
+                DeadLinks.ok(ctx, cur.url)
+            }
         }
+        tookPending = false
     }
     // T-105: a small still picture of a live channel now and then (home "Live TV" cards show the last picture seen).
     // Only copies the picture on screen; playback is not touched. Not for archive (catch-up) playback.
