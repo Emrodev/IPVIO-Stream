@@ -1,3 +1,8 @@
+## UPDATE 2026-12-18 - T-355, issue #282 (branch fix/282-xtream-reset-fallback)
+
+- Xtream: a get.php that delivers nothing loads through the API (`PlaylistLogic.apiAfterNoData`, `PlaylistStore.kt`). Since T-300 this concerns only logins that still load through get.php. Task file `docs/tasks/T-355-issue-282-xtream-no-answer-fallback.md`, B-406, T225.
+- Next free: T-356, B-407, TESTING T226.
+
 ## UPDATE 2026-12-18 (76) - T-354 MDBList key: one save button, field on the phone key page (B-405)
 
 - Done in code, **not compiled, not device tested**: the separate "MDBList-Schlüssel speichern" button is removed; the field is saved by "Speichern und prüfen". `PhoneImport.kt` adds the "mdb" field to the /keys page and to the parsing; `Config.savePhoneKeys` stores it in the MDBList store. `PhoneImportTest` +2 cases (not run: the file depends on MdbListLogic, which needs org.json).
