@@ -3542,3 +3542,10 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): on an account with 1 connection, play a channel on a second device, then open a channel here (picture should start after the other device stops, within about 30 s, without a manual retry); wrong password (error text after about 30 s); a movie with a wrong password (error at once as before).
 - Status: not device tested.
+
+### B-406 Xtream: a reset of get.php loads the list through the API (T-355, issue #282)
+
+- Expected: a login that loads through get.php (the address has a parameter besides username, password, type and output, or the API did not deliver first) and whose get.php resets before any part of the list arrives, loads through player_api.php if that works; later reloads use the API at once. A list that breaks off in the middle is retried and resumed as before. With the server unreachable the usual connection error shows.
+- Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
+- Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: 1. Add a get.php address with one extra parameter whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.

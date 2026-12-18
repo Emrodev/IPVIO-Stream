@@ -5,6 +5,10 @@
 - Remaining output of the pre-release translation check: 64 "same word / brand name" notes (e.g. "Sports Hub", "VPN", "Details", "Genres"); read by hand, judged correct. `{0} live · {1} heute` etc. now translated.
 - Not run: Gradle, JVM tests, Android Lint, device tests. Still open for the release: signed build + `apksigner verify`, update test from 1.5.7 on a device (see report), device steps of the behaviour register for changed entries.
 - Open WARNs of the check: no task files for T-344 to T-354 (docs only), TODO lines in test files, workflow changes since main (build.yml, pr-checks.yml, release.yml) need the maintainer's approval.
+## UPDATE 2026-12-18 - T-355, issue #282 (branch fix/282-xtream-reset-fallback)
+
+- Xtream: a get.php that delivers nothing loads through the API (`PlaylistLogic.apiAfterNoData`, `PlaylistStore.kt`). Since T-300 this concerns only logins that still load through get.php. Task file `docs/tasks/T-355-issue-282-xtream-no-answer-fallback.md`, B-406, T225.
+- Next free: T-356, B-407, TESTING T226.
 
 ## UPDATE 2026-12-18 (76) - T-354 MDBList key: one save button, field on the phone key page (B-405)
 
