@@ -139,6 +139,17 @@ object KeyTestLogic {
     /** T-322: open the Sports Hub (script `t322-sport-perf.ps1`, measurement of the Overview wait). */
     const val EXTRA_SPORT = "autotest_sport"
 
+    /** [android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY]: set by the system when an app is started again from Recents / the apps row. */
+    const val FLAG_FROM_HISTORY = 0x00100000
+
+    /**
+     * T-341: whether `onCreate` may act on the test extras of its intent. After the system ended the process, or when the app is
+     * opened again from Recents, the system hands the task's first intent back, with the test extras of the last script start
+     * (for example `autotest_sport`), so the app opened the Sports Hub after every restart. A restored instance
+     * ([hasSavedState]) or a start from history never counts as a new script start; `onNewIntent` is unaffected.
+     */
+    fun honourOnCreate(flags: Int, hasSavedState: Boolean): Boolean = !hasSavedState && (flags and FLAG_FROM_HISTORY) == 0
+
     /** The key test name from the script ("early-1", "settled"): letters, digits, `-` and `_`, at most 24 characters; else "?". */
     fun safeName(raw: String?): String = if (raw != null && NAME.matches(raw)) raw else "?"
     private val NAME = Regex("[A-Za-z0-9_-]{1,24}")

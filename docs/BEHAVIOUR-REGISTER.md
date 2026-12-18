@@ -3400,3 +3400,10 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `runCatching { LiveGenre.split(live) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (Fire TV stick with the large playlist, **not device tested**): 1. Cold start, press arrow keys on Home for 20 s: the screen follows the keys (compare janky % with `t340-main-thread-stalls.cmd -Keys`). 2. After 20 s open Live TV: genres, channel list and quality groups are as before. 3. Open the Sports Hub: games and channel hints appear as before. 4. Open Live TV within 5 s after the start: it opens (it may wait a little for the preparation).
 - Status: not device tested. Gain **not measured**.
+### B-390 Test extras of the launch intent are ignored when the system hands the intent back (T-341)
+
+- Expected: in test builds the extras `autotest_home`, `autotest_sport`, `autotest_tab` act only on a new script start (`onCreate` of a new instance not started from history, or `onNewIntent`). Opening the app again from Recents or after the process was ended shows the start page, not the Sports Hub.
+- Marker: `fun honourOnCreate(flags: Int, hasSavedState: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/AutoLogLogic.kt`
+- Marker: `if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) AutoTest.keyTestExtras(intent)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-341-test-extras-not-on-relaunch.md`.
+- Status: not device tested. JVM `KeyTestHonourLogicTest` 4/4 (kotlinc).

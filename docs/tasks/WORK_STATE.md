@@ -3,6 +3,10 @@
 - Done in code, **not built, not device tested**: `StallPerf`/`StallPerfLogic` (test builds only: main-looper messages of 100 ms or more, frame statistics of the first 30 s, tag `StartPerf`), script `tools/device-test/t340-main-thread-stalls.ps1/.cmd`, howto lines. One fix: `LiveGenre.split`, `LiveBundleLogic.bundle` and `SportWatch.prewarm` in the Home `LaunchedEffect(live)` run on `BgWork.io` (nice 5) instead of normal-priority pools. Task `docs/tasks/T-340-main-thread-stalls-after-start.md` (analysis, plan Q1 to Q4), register B-388, B-389, TESTING T207, CHANGELOG.
 - Checks: `StallPerfLogicTest` 7/7 (kotlinc 2.0.21). Not run: Gradle, device, the PowerShell script.
 - Next: maintainer installs the bench APK of the merge commit, runs `t340-main-thread-stalls.cmd` (3 cold starts, once with `-Keys`), sends `SUMMARY.txt`; then decide Q1/Q2. Follow-up (not in T-340): Sports Hub channel hints after 8 to 11 s. Next free: T-341, B-390, TESTING T208.
+## UPDATE 2026-12-18 (65) - T-341 Sports Hub opens after every restart (branch claude/t341-test-extras-not-on-relaunch)
+
+- Cause (from the code, unverified on device): test-build intent extra `autotest_sport` is handed back by the system on relaunch. Fix `KeyTestLogic.honourOnCreate`. Task `docs/tasks/T-341-test-extras-not-on-relaunch.md`, B-390, T208. `KeyTestHonourLogicTest` 4/4. Not run: Gradle, device.
+- Next: maintainer checks the build type and runs the steps in the task file.
 
 ## UPDATE 2026-12-18 (62) - T-338 home snapshot after a playlist load, any tab (branch claude/t-338-home-snapshot-after-load)
 
