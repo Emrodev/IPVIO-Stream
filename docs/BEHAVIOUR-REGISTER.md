@@ -72,6 +72,14 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps (**not device tested**, Xtream playlist, Android TV): 1. Add four series to favorites and do not open them. 2. Start the app and wait until the list is loaded. 3. Next day or after the provider adds an episode: reload the playlist; the bell shows a notice for the series whose count rose. 4. Open the series: the notice is removed. 5. Diagnostics shows no error for these series.
 - Status: not device tested. The counting logic `NewEpisodeLogic.detect` is unchanged and already JVM tested; the loading and the Home effect are unverified.
 
+### B-400 Detail page: the trailer plays only while the cursor is still (T-349)
+
+- Expected: on the detail page the trailer behind the header starts only when no key was pressed for 3 seconds. While the cursor moves (any key, or a held arrow), a trailer that plays stops within about a quarter second and starts again after 3 seconds of rest. "Trailer stoppen" and Back keep working as before (B-392 / T-345).
+- Marker: `val previewActive = trailerAuto && !trailerPaused && cursorStill && (if (touchInput) headerTop else heroFocused)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `LaunchedEffect(Unit) { while (true) { delay(250); cursorStill = Calm.isCalm(CalmLogic.QUIET_MS) } }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Open a movie with a trailer, do not press anything: the trailer starts after about 5 seconds. 2. Press Down once: the trailer stops at once. 3. Hold Down or Left/Right: no trailer while the key is held. 4. Stop: after 3 seconds the trailer starts again. 5. "Trailer stoppen" still stops it and stays stopped.
+- Status: not device tested. Compose change, no JVM test possible.
+
 ### B-002c Movies and Series: category search
 
 - Expected (T-330): in Categories, the magnifier (first button) opens a search field "Search category" at the top, not the global search. Typing filters groups and subgroups by name, case-insensitive; titles are not searched. A group stays when one of its subgroup names matches. Back closes the search and shows the Categories screen again. The global search stays on Home and in the main menu.

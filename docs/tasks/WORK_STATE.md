@@ -1,3 +1,9 @@
+## UPDATE 2026-12-18 (72) - T-349 trailer only while the cursor is still (B-400)
+
+- Done in code, **not device tested**: `DetailScreen.kt` polls `Calm.isCalm(QUIET_MS)` every 250 ms; `previewActive` needs `cursorStill`. Register B-400, TESTING T219, CHANGELOG.
+- Checks: behaviour-check run. Not run: Gradle, device.
+- Next free: T-350, B-401, TESTING T220.
+
 ## UPDATE 2026-12-18 (71) - issue #333: new-episode bell for unopened favorites (T-348, branch claude/beautiful-archimedes-g0x7tq)
 
 - Done in code, **not device tested**: `NewEpisodes.checkLoading` loads favorite series that are placeholders (Xtream, Stalker, database) before the check; Home calls it. Register B-399, TESTING T218, CHANGELOG.
