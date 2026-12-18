@@ -230,6 +230,14 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Open Settings > Diagnostics > Log after a playlist load: the lines are there, the same line repeated is shown once with (×n). 2. Press "Open on phone" and check the same lines on the phone.
 - Status: not device tested. JVM tests `DiagLogicTest` (including the day limit and the counter) not run here.
 
+### B-404 Sidebar in Arabic and Hebrew: dimming and edge line on the bar's own side (T-353)
+
+- Expected: in Arabic and Hebrew the sidebar sits at the right edge. When it is open over the content ("icons only" mode), the dark shade lies behind the bar on the right, and the edge line is on its left side toward the content. The content next to the bar is not covered by the dark shade in an unreadable way. English, German and the other languages are unchanged (the left-side bar keeps its shade and line).
+- Marker: `fun sideOnRight(barRight: Boolean, rtl: Boolean): Boolean = if (rtl) !barRight else barRight` in `app/src/main/java/com/ipvio/stream/SidebarWidthLogic.kt`
+- Marker: `val physRight = SidebarWidthLogic.sideOnRight(right, SidebarWidthLogic.isRtl(Lang.code()))` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Settings > Language: set Arabic. Settings > View: "Icons only". Move Left into the sidebar so it opens: the sidebar is on the right, the dark shade is behind it on the right side, and the settings text on the left is readable up to the bar. 2. Same with Hebrew. 3. Set English: the bar on the left and its shade are as before.
+- Status: not device tested. JVM test `SidebarWidthLogicTest` 8/8 run with the bundled Kotlin 2.0.21 compiler (Sidebar.kt itself not compiled here).
+
 ### B-020 Diagnostics: report to the phone; the log is one scroll area (T-079)
 
 - Expected: "Open on phone" shows an address, a QR code and a code. The address opens the report page on the phone; after the code from the TV it shows the whole report as text to copy (T-134; before, the address opened the transfer page, which this server does not offer, and the phone said "Input incomplete or invalid.").

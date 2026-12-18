@@ -210,6 +210,7 @@ Automatic checks:
 | T220 | Sports Hub quick settings without NEW badge (T-350): `SportQuickLogicTest` (badge test removed, 1 fewer). Device: Sports Hub > quick settings button, no yellow NEW label. Not run. |
 | T221 | Home quick menu (T-351, B-402): `HomeQuickLogicTest` (labels and seen rule). Device: Home title card, Menu key or long OK, the three entries, see B-402. Not run. |
 | T222 | Diagnostics log limits (T-352, B-403): `DiagLogicTest` (day limit, repeated line counter, run breaks). Device: Settings > Diagnostics > Log. Not run. |
+| T223 | Sidebar side in Arabic and Hebrew (T-353, B-404): `SidebarWidthLogicTest` 8/8 (kotlinc 2.0.21). Device: icons-only sidebar opened in Arabic, Hebrew and English, see B-404. Not device tested. |
 | T210 | Choose content button rows on TV (T-343): no JVM test (Compose layout, device only). Device: Choose content on a TV, step 1 and step 2; "Auf dem Handy wählen" shows its full label on one line, the row wraps. Not run (B-229). |
 | T209 | Light billboard background (T-342a, test builds): `BillboardPerfLogicTest` +3 (bit 16 apart from the bake candidates, `lightSweepPairs`, fade stops edge to edge) and 2 changed lines (`BillboardBakeMask.parse` keeps bit 16). Run with kotlinc 2.0.21 + JUnit 4.13.2, 24/24. Device: `tools/device-test/t320-gpu-sweep.cmd -Preset Light`, not run (B-391). |
 

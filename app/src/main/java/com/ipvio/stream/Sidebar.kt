@@ -322,6 +322,8 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     }
 
     val right = pos == SidebarPrefs.RIGHT
+    // T-353: the physical side (Arabic and Hebrew mirror the layout, so the bar at the start edge is on the right)
+    val physRight = SidebarWidthLogic.sideOnRight(right, SidebarWidthLogic.isRtl(Lang.code()))
     val w by animateDpAsState(if (expanded) DS.SidebarOpenW else DS.SidebarCollapsedW, if (Look.motion == 0) snap() else tween(220), label = "sideW")
     BoxWithConstraints(modifier.fillMaxHeight()) {
         // T-334: on TV all entries must fit without scrolling: smaller item height and gap when the column is too short
@@ -330,7 +332,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
         if (opened && !SidebarPrefs.labels) Box(
             Modifier.width(w + dpx(260)).fillMaxHeight().align(if (right) Alignment.CenterEnd else Alignment.CenterStart)
                 .background(
-                    if (right) Brush.horizontalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.7f), 1f to Color.Black.copy(alpha = 0.95f))
+                    if (physRight) Brush.horizontalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.7f), 1f to Color.Black.copy(alpha = 0.95f))
                     else Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.95f), 0.55f to Color.Black.copy(alpha = 0.7f), 1f to Color.Transparent)
                 )
         )
@@ -338,7 +340,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
             Modifier.width(w).fillMaxHeight().align(if (right) Alignment.CenterEnd else Alignment.CenterStart)
                 .background(SidebarBg)
                 .drawBehind {
-                    val x = if (right) 0f else size.width - 1f
+                    val x = if (physRight) 0f else size.width - 1f
                     drawLine(DS.Hairline, Offset(x, 0f), Offset(x, size.height), 1f)
                 }
                 .then(group)

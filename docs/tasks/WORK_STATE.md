@@ -1,3 +1,9 @@
+## UPDATE 2026-12-18 (75) - T-353 sidebar side in Arabic and Hebrew (B-404)
+
+- Cause (from the code, from the maintainer's screenshot): the open "icons only" sidebar draws its dark shade and edge line by the position alone. In Arabic and Hebrew the bar sits on the right, so the shade lay on the far side and covered the settings text. Fix: `SidebarWidthLogic.sideOnRight` gives the physical side, used in `Sidebar.kt`.
+- Done in code, **not device tested**. `SidebarWidthLogicTest` 8/8 with kotlinc 2.0.21. Sidebar.kt not compiled here. Register B-404, TESTING T223, CHANGELOG.
+- Next free: T-354, B-405, TESTING T224.
+
 ## UPDATE 2026-12-18 (74) - T-352 diagnostics log limits (B-403), merge to dev
 
 - Done in code, **not compiled, not device tested**: `DiagLogic.kt` drops entries older than 24 h and merges a message repeated right after itself into "text (×n)". Still 300 lines at most, in memory only. `DiagLogicTest` +5 tests. Register B-403, TESTING T222, CHANGELOG.

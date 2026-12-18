@@ -48,4 +48,12 @@ class SidebarWidthLogicTest {
         val out = SidebarWidthLogic.labelsToMeasure(listOf("Home", "Filme"), "en") { "translated:$it" }
         assertEquals(listOf("Home", "Filme"), out)
     }
+
+    @Test fun barAtStartEdgeIsOnTheRightInRtl() {
+        // Left position (the start edge) is the physical right edge in Arabic and Hebrew, and the left edge elsewhere
+        assertEquals(true, SidebarWidthLogic.sideOnRight(barRight = false, rtl = true))
+        assertEquals(false, SidebarWidthLogic.sideOnRight(barRight = false, rtl = false))
+        assertEquals(false, SidebarWidthLogic.sideOnRight(barRight = true, rtl = true))
+        assertEquals(true, SidebarWidthLogic.sideOnRight(barRight = true, rtl = false))
+    }
 }
