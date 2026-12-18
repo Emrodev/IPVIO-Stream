@@ -34,3 +34,15 @@ Not measured here: the large picture time and the full list time. Use the existi
 - Gap between `onCreate-end` and `first-frame-drawn` = composition, layout and first draw.
 - `first-frame-drawn` to `home-rows-shown` = the time the screen waits for the snapshot or the list.
 - The process start to `onCreate-begin` gap is the system and class loading before the app code (not under app control).
+
+## Main-thread stalls after the start (T-340)
+Test builds only. `StallPerf` (started at the top of `onCreate`) writes two more kinds of lines to the same tag `StartPerf`:
+| Line | Meaning |
+|---|---|
+| `stall at=N dur=N <handler and callback>` | one main-looper message that ran 100 ms or more. `at` is the end of the message in ms after process start; the text is what the looper prints (handler class and callback, for example a Compose `Recomposer`/`Choreographer` frame callback or a lambda of ours). |
+| `frames first 30 s: total=N slow=N (P%) frozen=N max=N ms p90=N p99=N` | frame callback intervals from the process start until 30 s; slow = more than 25 ms, frozen = 100 ms or more. Written once. |
+
+Run: `tools\device-test\t340-main-thread-stalls.cmd` (optional `-StickIp <ip>`, `-Runs 3`, `-Keys` for arrow keys from +2 s to +22 s). It does three cold starts and writes `t340-stalls-<date>-<time>\SUMMARY.txt` (stalls per run with the eight longest, slow-frame %, gfxinfo janky %, medians) plus the raw lines. Send that file.
+Reading: a stall whose text names a `Choreographer` frame callback is composition/layout/draw work on the main thread (look at its `at=` against `home-rows-shown` and `stored-list-read`); a `Handler ... $$ExternalSyntheticLambda` is posted work; a stall at the time of a `GC` pause line points to memory. The `at=` values fit the other `StartPerf` lines.
+Without the script: `adb shell setprop log.tag.StartPerf D`, `adb logcat -c`, cold start, wait 35 s, `adb logcat -d -s StartPerf:D | findstr "stall frames"`.
+Note: the frame statistics keep a frame callback running for 30 s (test builds only).

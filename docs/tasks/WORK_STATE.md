@@ -1,3 +1,9 @@
+## UPDATE 2026-12-18 (64) - T-340 main-thread stalls after the start (branch claude/t340-main-thread-stalls)
+
+- Done in code, **not built, not device tested**: `StallPerf`/`StallPerfLogic` (test builds only: main-looper messages of 100 ms or more, frame statistics of the first 30 s, tag `StartPerf`), script `tools/device-test/t340-main-thread-stalls.ps1/.cmd`, howto lines. One fix: `LiveGenre.split`, `LiveBundleLogic.bundle` and `SportWatch.prewarm` in the Home `LaunchedEffect(live)` run on `BgWork.io` (nice 5) instead of normal-priority pools. Task `docs/tasks/T-340-main-thread-stalls-after-start.md` (analysis, plan Q1 to Q4), register B-388, B-389, TESTING T207, CHANGELOG.
+- Checks: `StallPerfLogicTest` 7/7 (kotlinc 2.0.21). Not run: Gradle, device, the PowerShell script.
+- Next: maintainer installs the bench APK of the merge commit, runs `t340-main-thread-stalls.cmd` (3 cold starts, once with `-Keys`), sends `SUMMARY.txt`; then decide Q1/Q2. Follow-up (not in T-340): Sports Hub channel hints after 8 to 11 s. Next free: T-341, B-390, TESTING T208.
+
 ## UPDATE 2026-12-18 (62) - T-338 home snapshot after a playlist load, any tab (branch claude/t-338-home-snapshot-after-load)
 
 - Done in code, **not built, not device tested**: the snapshot effect in `HomeScreen.kt` no longer stops on `tab != 0`; the big picture's candidates come from `HomeSnapshotLogic.heroCandidates` (same function as Home). Task `docs/tasks/T-338-home-snapshot-after-load.md`, register B-385, TESTING T204, CHANGELOG.
