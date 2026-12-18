@@ -1,0 +1,99 @@
+package com.ipvio.stream
+
+import android.content.Context
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Settings > Memory > Backup (T-335): the screen is split into "Create backup" and "Restore backup".
+ * New texts are English source texts for now (not yet in the translation dictionaries), like the Live sync rows.
+ */
+@Composable
+internal fun BackupTab(ctx: Context) {
+    val scope = rememberCoroutineScope()
+    var backupMsg by remember { mutableStateOf<String?>(null) }
+    val noPicker = "This device has no file picker. Use \"Create backup\" instead."
+
+    // Save to a freely chosen place (Google Drive, Downloads, USB ...) or load from there
+    val saveAs = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val txt = Backup.exportText(ctx, false) ?: return@runCatching false
+                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
+                }.getOrDefault(false)
+            }
+            backupMsg = if (ok) "Sicherung gespeichert." else "Sicherung fehlgeschlagen."
+        }
+    }
+    // Same, but with playlists and logins: for the second device (contains passwords, keep the file private)
+    val saveAsFull = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val txt = Backup.exportText(ctx, true) ?: return@runCatching false
+                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
+                }.getOrDefault(false)
+            }
+            backupMsg = if (ok) "Sicherung gespeichert." else "Sicherung fehlgeschlagen."
+        }
+    }
+    val loadFrom = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val n = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
+                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
+                }.getOrDefault(-1)
+            }
+            if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
+        }
+    }
+
+    SectionTitle("Create backup")
+    PillRow {
+        PillButton("Sicherung erstellen") {
+            scope.launch {
+                val f = withContext(Dispatchers.IO) { Backup.export(ctx) }
+                backupMsg = if (f != null) "Gespeichert: " + f.absolutePath else "Sicherung fehlgeschlagen."
+            }
+        }
+        PillButton("Sicherung speichern unter …") {
+            try { saveAs.launch("ipvio_backup.json") }
+            catch (e: Exception) { backupMsg = noPicker }
+        }
+        PillButton("Sicherung mit Playlists speichern …") {
+            try { saveAsFull.launch("ipvio_backup_full.json") }
+            catch (e: Exception) { backupMsg = "This device has no file picker. Use the Wi-Fi transfer below." }
+        }
+    }
+    Hint("„Speichern unter“ lässt dich den Ort wählen, zum Beispiel Google Drive, Downloads oder einen USB-Stick – so nimmst du die Sicherung auf ein anderes Gerät mit.")
+    Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Playlists und Zugangsdaten sind nur in „Sicherung mit Playlists“ enthalten (die Datei enthält Passwörter, gib sie nicht weiter). Beim Wiederherstellen startet die App neu. Auf einem neuen Gerät geht das gleich beim Hinzufügen der ersten Playlist.")
+
+    SectionTitle("Restore backup")
+    PillRow {
+        ConfirmPill("Sicherung wiederherstellen") {
+            scope.launch {
+                val n = withContext(Dispatchers.IO) { Backup.restore(ctx) }
+                if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
+            }
+        }
+        ConfirmPill("Sicherung aus Datei laden …") {
+            try { loadFrom.launch(arrayOf("*/*")) }
+            catch (e: Exception) { backupMsg = "This device has no file picker. Use the Wi-Fi transfer below, or the Restore backup button for a backup made here." }
+        }
+    }
+    StatusLine(backupMsg, fontSize = 15.sp, modifier = Modifier.widthIn(max = 680.dp))
+    TransferSection(ctx)
+}
