@@ -1,8 +1,15 @@
-## UPDATE 2026-12-18 (61) - T-338 home snapshot after a playlist load, any tab (branch claude/t-338-home-snapshot-after-load)
+## UPDATE 2026-12-18 (62) - T-338 home snapshot after a playlist load, any tab (branch claude/t-338-home-snapshot-after-load)
 
 - Done in code, **not built, not device tested**: the snapshot effect in `HomeScreen.kt` no longer stops on `tab != 0`; the big picture's candidates come from `HomeSnapshotLogic.heroCandidates` (same function as Home). Task `docs/tasks/T-338-home-snapshot-after-load.md`, register B-385, TESTING T204, CHANGELOG.
 - Checks: `HomeSnapshotLogicTest` 35/35 with kotlinc 2.0.21. Not run: Gradle, device. Other checks: see the PR.
 - Next: maintainer runs B-385 and `perf-run.sh` on the CI APK. Note: remote branch `claude/plan-338-mdblist-logos` also uses the number 338 in its name (no task file on it). Next free: T-339, B-386, TESTING T205 (T-337 takes B-384, T203).
+
+## UPDATE 2026-12-18 (61) - T-337 Sports Hub pool starvation (branch claude/t-337-sports-hub-pool-starvation)
+
+- Done in code, **not built, not device tested**: `SportWatch.hitsShown` starts no blocking job while the channel match is not ready (`matchPending`, `matchTick`, `startFilter`); four off-main waits for the filter moved to `Dispatchers.IO` (`SportTab`, `ChannelPicker`, `SportArchive`, `HomeScreen` prewarm); `LocalMatchPending` hides "No matching channel found" / "No channel" while pending (`SportUi.kt`). Task `docs/tasks/T-337-sports-hub-pool-starvation.md`, register B-384, TESTING T203, CHANGELOG.
+- C (cut guide, 494 of 2,623 channels): analysis only. Cut by the 70% heap check in `Xmltv.parse`, then stored with `truncated=true` and reused for 12 h. Fix would be a visible behaviour change: proposed T-338, needs approval.
+- Checks: `ChannelPendingLogicTest` 4/4 (kotlinc 2.0.21). Not run: Gradle, device.
+- Next: maintainer runs B-384 and `perf-run.sh` with the debug APK of the merge commit. Open: home snapshot only written on the Home tab (separate task). Next free: T-338, B-385, TESTING T204.
 
 ## UPDATE 2026-12-18 (60) - T-336 Sports Hub games before channels (branch claude/youthful-wright-o2lvnl)
 

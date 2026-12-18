@@ -450,7 +450,7 @@ internal fun LiveRow(g: SportData.Game, channels: Int, onLong: () -> Unit, onCli
             if (channels > 0) {
                 AppIcon(AIcon.Play, green, size = 13.5.dp)
                 Text(raw = true, text = Lang.tr(if (channels == 1) "1 Sender" else "$channels Sender"), color = green, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else Text(raw = true, text = Lang.tr("Kein Sender"), color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else if (ChannelPendingLogic.showNone(channels, LocalMatchPending.current)) Text(raw = true, text = Lang.tr("Kein Sender"), color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -808,7 +808,7 @@ internal fun HubUpcomingRow(g: SportData.Game, channels: Int, onClick: () -> Uni
             if (channels > 0) {
                 AppIcon(AIcon.Play, green, size = 13.5.dp)
                 Text(raw = true, text = Lang.tr(if (channels == 1) "1 Sender" else "$channels Sender"), color = green, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else Text(raw = true, text = Lang.tr("Kein Sender"), color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else if (ChannelPendingLogic.showNone(channels, LocalMatchPending.current)) Text(raw = true, text = Lang.tr("Kein Sender"), color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -861,7 +861,7 @@ internal fun HubHero(g: SportData.Game, chans: List<Item>, onWatch: () -> Unit, 
             if (line.isNotBlank()) Text(raw = true, text = line, color = Tok.TextMid, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (chans.isNotEmpty()) HubButton("Live ansehen", AIcon.Play, true) { onWatch() }
-                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                else if (ChannelPendingLogic.showNone(chans.size, LocalMatchPending.current)) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppIcon(AIcon.Info, Muted, size = 15.dp)
                     Text("Kein passender Sender gefunden", color = Muted, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -1072,7 +1072,7 @@ internal fun ScheduleRow(g: SportData.Game, channels: Int, onMenu: (() -> Unit)?
             if (channels > 0) {
                 AppIcon(AIcon.Play, green, size = 13.5.dp)
                 Text(raw = true, text = Lang.tr(if (channels == 1) "1 Sender" else "$channels Sender"), color = green, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else Text(raw = true, text = Lang.tr("Kein Sender"), color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else if (ChannelPendingLogic.showNone(channels, LocalMatchPending.current)) Text(raw = true, text = Lang.tr("Kein Sender"), color = sub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1148,7 +1148,7 @@ internal fun FavoriteButton(on: Boolean, modifier: Modifier = Modifier, onClick:
 @Composable
 internal fun WatchLiveButton(chans: List<Item>, modifier: Modifier = Modifier, onClick: () -> Unit) {
     if (chans.isNotEmpty()) HeroButton("Live ansehen", AIcon.Play, true, modifier, 46) { onClick() }
-    else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
+    else if (ChannelPendingLogic.showNone(0, LocalMatchPending.current)) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
         AppIcon(AIcon.Info, Muted, size = dpx(18))
         Text("Kein passender Sender gefunden", color = Muted, fontSize = spx(15))
     }

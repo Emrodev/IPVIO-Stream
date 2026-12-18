@@ -548,8 +548,8 @@ fun HomeScreen(
         withContext(Dispatchers.Default) {
             runCatching { LiveGenre.split(live) }
             if (General.bundleLive) runCatching { LiveBundleLogic.bundle(live) }
-            runCatching { SportWatch.prewarm(live) }
         }
+        withContext(Dispatchers.IO) { runCatching { SportWatch.prewarm(live) } }   // T-337: runs the whole filter and waits for its lock, so not on the Default pool
     }
     // "Because you watched X": similar titles (TMDB) of the last 3 started movies/series, matched against the own playlist.
     // The titles of all sources are merged; the row is named after the most recent source that has matches.

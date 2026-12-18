@@ -101,7 +101,7 @@ internal fun HubArchive(
             return@produceState
         }
         // 2. channels to read: the ones already known for a game (assigned by hand, named in the channel name) first, then the other sports channels
-        val order = withContext(Dispatchers.Default) {
+        val order = withContext(Dispatchers.IO) {   // T-337: hub.chans waits for the channel filter and index, so not on the Default pool
             val known = games.flatMap { g -> runCatching { hub.chans(g) }.getOrDefault(emptyList()) }.filter { Catchup.has(it) }
             SportArchiveLogic.channelsToRead(known, channels, { it.id })
         }
