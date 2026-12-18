@@ -17,6 +17,12 @@ class SportBackgroundTest {
         assertEquals(sport, LiveGenre.split(live).getValue("GEN:sport"))
     }
 
+    @Test fun sportChannels_groupCache_sameResultAsTheOldFilter() {
+        // T-336: the group regex runs once per group; same channels, same order (also a VOD item in a sports group stays out)
+        val mixed = live + Item("v1", Kind.MOVIE, "Football Movie", null, "http://example.invalid/v1.mp4", null, "DE| SPORT")
+        assertEquals(mixed.filter { SportLogic.isSportChannel(it) }, SportLogic.sportChannels(mixed))
+    }
+
     @Test fun filteredOncePerList_thenReused() {
         val store = SigOnce<List<Item>>()
         val sig = SigOnce.sigOf(System.identityHashCode(live), live.size)

@@ -128,7 +128,7 @@ object SportWatch {
 
     private fun filterSport(sig: Int, live: List<Item>): List<Item> {
         val ts = SportPerf.now()
-        val r = try { live.filter { SportLogic.isSportChannel(it) } } catch (e: Throwable) { sport.release(sig); throw e }
+        val r = try { SportLogic.sportChannels(live) } catch (e: Throwable) { sport.release(sig); throw e }
         SportPerf.filter(SportPerf.now() - ts, live.size, r.size)   // T-322 step 0, test builds only
         sport.publish(sig, r)
         mainHandler.post { sportReady++ }
@@ -271,6 +271,12 @@ object SportWatch {
 
     /** The sports channels of [live] if they are already filtered, else null (never filters). */
     fun readySportChannels(live: List<Item>): List<Item>? = sport.peek(SigOnce.sigOf(System.identityHashCode(live), live.size))
+
+    /** T-336: true when the channel name match of [live] runs without waiting (sports channels filtered, word index built). */
+    fun channelMatchReady(live: List<Item>): Boolean = readySportChannels(live)?.let { SportData.indexReady(it) } == true
+
+    /** T-336: filters the sports channels and builds their word index if needed; blocks, so call it on an IO thread only. */
+    fun prepareChannelMatch(live: List<Item>) { SportData.prepareIndex(sportChannelsInBackground(live)) }
 }
 
 /** Watch Live page: the event, all matching channels with reason and availability, play, assign by hand. */
