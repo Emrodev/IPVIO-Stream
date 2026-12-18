@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Movies and Series > Categories (T-336): the magnifier button is now a wide pill with the text "Categories". OK turns the same pill into the input field in place, so the separate "Search category" row is gone. Search behaviour is unchanged. Not device tested.
 - Settings > Memory > Backup (T-335): the tab is split into "Create backup" and "Restore backup". On Create you choose what to include (favorites and lists, history and continue watching, settings and profiles), all on by default. A backup with everything has the same format as before; restoring still accepts every older backup and files with missing parts. When Google Drive is connected, "Save Backup to Google Drive" and "Import Backup from Google Drive" are shown in the matching sections. On a device without a file picker the message now points to "Create backup". The new texts are English only for now. Not device tested.
 - Sidebar (T-334): on a TV the menu list now fits on screen, including Settings. Entries get a smaller height and gap when the column is too short. Order and hidden entries are unchanged. Not device tested.
 - Settings > View (T-333): the "Card size (rows)" row (Home screen) and the "Card width" row in the live preview are removed because they had no effect on the home rows. The stored value (`card_w`) and `AppSettings.cardW` are kept so saved profiles still load; the mini preview still reads it. No register entry covered either row. Not device tested.

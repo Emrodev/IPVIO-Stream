@@ -43,9 +43,9 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-002c Movies and Series: category search
 
-- Expected (T-330): in Categories, the magnifier (first button) opens a search field "Search category" at the top, not the global search. Typing filters groups and subgroups by name, case-insensitive; titles are not searched. A group stays when one of its subgroup names matches. Back closes the search and shows the Categories screen again. The global search stays on Home and in the main menu.
+- Expected (T-330): in Categories, the magnifier (first button) is a wide pill with the text "Categories"; OK turns the same pill into the input field (placeholder "Categories", no extra row, no new button), not the global search (T-336). Typing filters groups and subgroups by name, case-insensitive; titles are not searched. A group stays when one of its subgroup names matches. Back closes the search and shows the Categories screen again. The global search stays on Home and in the main menu.
 - Marker: `CatSearchLogic.filter` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
-- Test steps: Movies > Categories > magnifier: the field "Search category" appears. Type "Comedy": matching groups and subgroups remain. Open one, then Back. Press Back with the search open: the full list returns. Repeat in Series. Home search still opens the global search.
+- Test steps: Movies > Categories: the first button is a wide pill with the magnifier and "Categories". OK on it: the same spot becomes the input field with the keyboard, no row above the pills. Type "Comedy": matching groups and subgroups remain. Open one, then Back. Press Back with the search open: the full list returns. Repeat in Series. Home search still opens the global search.
 - Status: not device tested.
 
 ### B-003 Live TV: Left from the grid returns to the same category
@@ -1143,9 +1143,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-205 Categories: search button in the pill row (issue #225)
 
-- Expected: the Categories screen has a round search button with the search icon as the first item of its pill row. OK on it opens the category search (changed by T-330, see B-002c); before T-330 it opened the global search. Left/Right and Up/Down reach it like the other pills. The icon has no text, so it is not translated.
+- Expected: the Categories screen has a wide search pill ("Categories") as the first item of its pill row. OK on it opens the category search (changed by T-330, see B-002c); before T-330 it opened the global search. Left/Right and Up/Down reach it like the other pills. The text "Categories" is English only for now.
 - Marker: `SearchIconPill { searching = true }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
-- Test steps (**not device tested**, Fire TV): 1. Movies > Categories: the search button is the first item of the pill row. 2. Move to it with Left from the first pill and press OK: the field "Search category" opens. 3. Back returns to the full categories list. 4. Same on Series and on Live TV categories (if shown there).
+- Test steps (**not device tested**, Fire TV): 1. Movies > Categories: the search button is the first item of the pill row. 2. Move to it with Left from the first pill and press OK: the pill becomes the input field "Categories". 3. Back returns to the full categories list. 4. Same on Series and on Live TV categories (if shown there).
 - Status: not device tested. Compile and run not done here; no JVM test, because the change is only a button that calls an existing navigation function.
 
 ### B-204 TV guide: provider categories in the Live TV order (issue #216, T-165)
