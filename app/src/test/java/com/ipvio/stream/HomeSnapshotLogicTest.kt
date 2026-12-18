@@ -178,4 +178,38 @@ class HomeSnapshotLogicTest {
         assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = true, tab = 0, dbReady = true))
         assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = false, tab = 3, dbReady = true))
     }
+
+    // T-338: the snapshot is written on every tab once the full list is shown
+
+    @Test fun snapshotIsWantedForTheFullListOfOnePlaylist() {
+        assertTrue(HomeSnapshotLogic.writeWanted(listEmpty = false, partial = false, sources = 1, sublist = false, areaFiltered = false))
+    }
+
+    @Test fun snapshotIsNotWantedWhileTheListIsEmptyOrOnlyTheSnapshot() {
+        assertFalse(HomeSnapshotLogic.writeWanted(listEmpty = true, partial = false, sources = 1, sublist = false, areaFiltered = false))
+        assertFalse(HomeSnapshotLogic.writeWanted(listEmpty = false, partial = true, sources = 1, sublist = false, areaFiltered = false))
+    }
+
+    @Test fun snapshotKeepsTheOldWriteConditions() {
+        assertFalse(HomeSnapshotLogic.writeWanted(false, false, sources = 2, sublist = false, areaFiltered = false))
+        assertFalse(HomeSnapshotLogic.writeWanted(false, false, sources = 1, sublist = true, areaFiltered = false))
+        assertFalse(HomeSnapshotLogic.writeWanted(false, false, sources = 1, sublist = false, areaFiltered = true))
+    }
+
+    @Test fun heroCandidatesAreTheHomePageSelection() {
+        val trend = (1..12).map { "t$it" }
+        val movies = (1..40).map { "m$it" }
+        val series = (1..30).map { "s$it" }
+        val c = HomeSnapshotLogic.heroCandidates(trend, movies, series, id)
+        assertEquals(trend.take(8) + movies.takeLast(25).reversed() + series.takeLast(15).reversed(), c)
+    }
+
+    @Test fun heroCandidatesListEveryTitleOnce() {
+        val c = HomeSnapshotLogic.heroCandidates(listOf("a", "b"), listOf("b", "m1"), listOf("m1", "s1"), id)
+        assertEquals(listOf("a", "b", "m1", "s1"), c)
+    }
+
+    @Test fun heroCandidatesOfEmptyListsAreEmpty() {
+        assertTrue(HomeSnapshotLogic.heroCandidates(emptyList<String>(), emptyList(), emptyList(), id).isEmpty())
+    }
 }

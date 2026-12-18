@@ -1,3 +1,9 @@
+## UPDATE 2026-12-18 (61) - T-338 home snapshot after a playlist load, any tab (branch claude/t-338-home-snapshot-after-load)
+
+- Done in code, **not built, not device tested**: the snapshot effect in `HomeScreen.kt` no longer stops on `tab != 0`; the big picture's candidates come from `HomeSnapshotLogic.heroCandidates` (same function as Home). Task `docs/tasks/T-338-home-snapshot-after-load.md`, register B-385, TESTING T204, CHANGELOG.
+- Checks: `HomeSnapshotLogicTest` 35/35 with kotlinc 2.0.21. Not run: Gradle, device. Other checks: see the PR.
+- Next: maintainer runs B-385 and `perf-run.sh` on the CI APK. Note: remote branch `claude/plan-338-mdblist-logos` also uses the number 338 in its name (no task file on it). Next free: T-339, B-386, TESTING T205 (T-337 takes B-384, T203).
+
 ## UPDATE 2026-12-18 (60) - T-336 Sports Hub games before channels (branch claude/youthful-wright-o2lvnl)
 
 - Done in code, **not built, not device tested**: quick Overview without channel match while the sports channels or their index are not ready, full build after (featured game kept, variant 1b); "Loading games" instead of "No games found today" while a build is pending; sports channel filter with one regex test per group. Task `docs/tasks/T-336-sports-hub-games-before-channels.md`, register B-383, TESTING T202, CHANGELOG.
