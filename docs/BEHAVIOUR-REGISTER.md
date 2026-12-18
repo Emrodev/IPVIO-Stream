@@ -3407,3 +3407,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) AutoTest.keyTestExtras(intent)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-341-test-extras-not-on-relaunch.md`.
 - Status: not device tested. JVM `KeyTestHonourLogicTest` 4/4 (kotlinc).
+
+### B-391 Test builds: light billboard background on Home (T-342a)
+
+- Expected: release builds are unchanged (they never read `bb_mask2`). In a test build started with `--ei bb_mask2 16` (or the sweep `-Preset Light`), Home shows the picture of the focused title in a box at the top right (72 % of the width, 16:9) with a fade from the left and from the bottom; the rows lie on the plain theme background; a title change cuts to the new picture; no trailer plays under Home. A live channel shows its still, logo and muted preview in the same box. Title, meta line and description stay readable. Without the bit Home looks as before.
+- Marker: `const val LIGHT_BACKDROP = 16` in `app/src/main/java/com/ipvio/stream/BillboardPerfLogic.kt`
+- Marker: `internal fun LightBackdrop(item: Item?, modifier: Modifier, fade: (() -> Float)?, liveOn: Boolean)` in `app/src/main/java/com/ipvio/stream/LightBackdrop.kt`
+- Marker: `BbSwitch.on2(BillboardBakeMask.LIGHT_BACKDROP)) LightBackdrop(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-342-speed-programme.md`, T-342a "Test steps".
+- Status: not device tested. JVM `BillboardPerfLogicTest` 24/24 (kotlinc).

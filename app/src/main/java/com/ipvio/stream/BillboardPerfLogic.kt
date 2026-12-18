@@ -194,12 +194,17 @@ object BillboardBakeMask {
     const val SHADE_LIVE = 4
     /** Candidate: no decode and no bake starts while keys are pressed (see [BakeIdleLogic]); the old picture stays, the info text follows as usual. */
     const val BAKE_IDLE = 8
+    /**
+     * T-342a candidate: Home draws the light billboard background ([LightBackdrop], modelled on IMD TV) instead of the full-window one:
+     * the picture in the 72 % box at the top right with two fades, no bake, no cross-fade, no trailer. Not one of the bake candidates.
+     */
+    const val LIGHT_BACKDROP = 16
 
-    /** All four together. */
+    /** The four bake candidates together (T-320c). */
     const val ALL_CANDIDATES = BAKE_HALF or SETTLE_LONG or SHADE_LIVE or BAKE_IDLE
 
     /** Every bit that exists in mask2; a larger number is cut to these. */
-    const val ALL_BITS = ALL_CANDIDATES
+    const val ALL_BITS = ALL_CANDIDATES or LIGHT_BACKDROP
 
     fun has(mask2: Int, bit: Int): Boolean = mask2 and bit != 0
 
@@ -215,6 +220,7 @@ object BillboardBakeMask {
         if (has(mask2, SETTLE_LONG)) add("settle 700 ms")
         if (has(mask2, SHADE_LIVE)) add("reading shade drawn live")
         if (has(mask2, BAKE_IDLE)) add("bake waits for key rest")
+        if (has(mask2, LIGHT_BACKDROP)) add("light backdrop")
     }
 
     /**
@@ -230,6 +236,16 @@ object BillboardBakeMask {
         0 to BAKE_HALF, 0 to SETTLE_LONG, 0 to SHADE_LIVE, 0 to BAKE_IDLE,
         0 to ALL_CANDIDATES,
         BillboardPerfLogic.NO_HW_BITMAP to ALL_CANDIDATES
+    )
+
+    /**
+     * T-342a, `-Preset Light` of `t320-gpu-sweep.ps1` (same list there): the default (0), the whole backdrop off (16384, the floor) and the
+     * light backdrop (mask2 16). 3 runs, about 10 minutes.
+     */
+    fun lightSweepPairs(): List<Pair<Int, Int>> = listOf(
+        0 to 0,
+        BillboardPerfLogic.NO_BB_BACKDROP to 0,
+        0 to LIGHT_BACKDROP
     )
 }
 

@@ -164,8 +164,10 @@ class BillboardPerfLogicTest {
         assertEquals(0, BillboardBakeMask.parse("x"))
         assertEquals(0, BillboardBakeMask.parse("-1"))
         assertEquals(5, BillboardBakeMask.parse(" 5 "))
-        assertEquals(15, BillboardBakeMask.parse("255"))
-        assertEquals(0, BillboardBakeMask.parse("16"))
+        // T-342a: bit 16 (LIGHT_BACKDROP) is known now; 32 and above are still cut
+        assertEquals(31, BillboardBakeMask.parse("255"))
+        assertEquals(16, BillboardBakeMask.parse("16"))
+        assertEquals(0, BillboardBakeMask.parse("32"))
     }
 
     @Test fun describeKeepsTheOldTextAndNamesTheNewBits() {
@@ -195,6 +197,44 @@ class BillboardPerfLogicTest {
         // the older sweeps are unchanged
         assertEquals(16, BillboardPerfLogic.sweepMasks().size)
         assertEquals(12, BillboardPerfLogic.backdropSweepMasks().size)
+    }
+
+    // ---- T-342a: the light backdrop (modelled on IMD TV)
+
+    @Test fun lightBackdropBitIsSeparateFromTheBakeCandidates() {
+        assertEquals(16, BillboardBakeMask.LIGHT_BACKDROP)
+        assertEquals(15, BillboardBakeMask.ALL_CANDIDATES)
+        assertEquals(0, BillboardBakeMask.ALL_CANDIDATES and BillboardBakeMask.LIGHT_BACKDROP)
+        assertEquals(31, BillboardBakeMask.ALL_BITS)
+        assertTrue(LightBackdropLogic.on(16))
+        assertTrue(LightBackdropLogic.on(31))
+        assertFalse(LightBackdropLogic.on(15))
+        assertFalse(LightBackdropLogic.on(0))
+        assertTrue(BillboardPerfLogic.describe(0, 16).contains("light backdrop"))
+        assertFalse(BillboardPerfLogic.describe(0, 15).contains("light backdrop"))
+    }
+
+    @Test fun lightSweepPairs() {
+        val l = BillboardBakeMask.lightSweepPairs()
+        assertEquals(listOf(0 to 0, 16384 to 0, 0 to 16), l)
+        l.forEach { (m, m2) -> assertEquals(m, BillboardPerfLogic.parse(m.toString())); assertEquals(m2, BillboardBakeMask.parse(m2.toString())) }
+    }
+
+    @Test fun lightBackdropFadesRunFromEdgeToEdge() {
+        for (stops in listOf(LightBackdropLogic.LEFT_FADE, LightBackdropLogic.BOTTOM_FADE)) {
+            assertEquals(0f, stops.first().first, 0f)
+            assertEquals(1f, stops.last().first, 0f)
+            stops.zipWithNext().forEach { (a, b) -> assertTrue(a.first < b.first) }
+            stops.forEach { (_, alpha) -> assertTrue(alpha in 0f..1f) }
+        }
+        // the left fade starts in the plain background and ends clear; the bottom fade starts clear and ends in the background
+        assertEquals(1f, LightBackdropLogic.LEFT_FADE.first().second, 0f)
+        assertEquals(0f, LightBackdropLogic.LEFT_FADE.last().second, 0f)
+        assertEquals(0f, LightBackdropLogic.BOTTOM_FADE.first().second, 0f)
+        assertEquals(1f, LightBackdropLogic.BOTTOM_FADE.last().second, 0f)
+        // the same box as the live channel (LiveBackdropBox: 72 % of the width, 16:9)
+        assertEquals(0.72f, LightBackdropLogic.WIDTH, 0f)
+        assertEquals(16f / 9f, LightBackdropLogic.ASPECT, 0f)
     }
 
     @Test fun keyRestIsReachedOnlyWithoutAKey() {
