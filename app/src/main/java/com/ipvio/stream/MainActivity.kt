@@ -1033,9 +1033,7 @@ private fun AppContent() {
                 },
                 onOpen = open,
                 onBack = { cats = null },
-                onGoTab = { if (it != MenuLogic.EPG) cats = null; goTab(it) },
-                // T-260: "Play" of the long OK preview starts the title (resume point, first episode or movie)
-                onPlay = { i, t, url, pos -> start(i, t, url, pos) }
+                onGoTab = { if (it != MenuLogic.EPG) cats = null; goTab(it) }
             ) }
             adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { adding = false } }
             // T-275g: setup step of Discover (new users only, see above); "Customize" opens Settings > Discover
