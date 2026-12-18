@@ -25,7 +25,8 @@ param(
   [string]$Masks = "",
   # T-320b: a named mask list instead of the T-320a default: "Backdrop" = 0, 16384, each backdrop bit alone, own layer (16), all backdrop
   # candidates (12 masks, about 35 minutes). T-320c: "Bake" = 0, 16384, 2 (old live drawing), 64 (no hardware copy), each bake candidate of the
-  # second mask bb_mask2 alone, all four, and 64 with all four (10 runs, about 30 minutes). "-Masks" wins when both are given. Empty = the T-320a list (16 masks).
+  # second mask bb_mask2 alone, all four, and 64 with all four (10 runs, about 30 minutes). T-342a: "Light" = 0, 16384 and the light
+  # backdrop (0:16, 3 runs, about 10 minutes). "-Masks" wins when both are given. Empty = the T-320a list (16 masks).
   [string]$Preset = "",
   [int]$KeySeconds = 30,
   [int]$WaitSeconds = 30,
@@ -93,10 +94,13 @@ $bitNames[$backdropCandidates] = "all backdrop candidates"
 # the list of the preset "Backdrop": the same as BillboardPerfLogic.backdropSweepMasks()
 $backdropList = @(0, 16384) + $backdropBits + @(16, $backdropCandidates)
 # T-320c: the second mask (bb_mask2, BillboardBakeMask): BAKE_HALF 1, SETTLE_LONG 2, SHADE_LIVE 4, BAKE_IDLE 8. Old bits stay in the first mask.
-$bit2Names = @{ 1 = "bake half size"; 2 = "settle 700 ms"; 4 = "reading shade drawn live"; 8 = "bake waits for key rest" }
-$bit2Order = @(1, 2, 4, 8)
+# T-342a: LIGHT_BACKDROP 16 (the light background modelled on IMD TV, not a bake candidate)
+$bit2Names = @{ 1 = "bake half size"; 2 = "settle 700 ms"; 4 = "reading shade drawn live"; 8 = "bake waits for key rest"; 16 = "light backdrop" }
+$bit2Order = @(1, 2, 4, 8, 16)
 # the list of the preset "Bake": pairs "<mask>:<mask2>", the same as BillboardBakeMask.sweepPairs()
 $bakeList = @("0:0", "16384:0", "2:0", "64:0", "0:1", "0:2", "0:4", "0:8", "0:15", "64:15")
+# T-342a: the list of the preset "Light", the same as BillboardBakeMask.lightSweepPairs()
+$lightList = @("0:0", "16384:0", "0:16")
 # one entry per run: Mask, Mask2 and a Label for file names and tables ("64" or "64-b15"; an old mask keeps its old label)
 function NewEntry([int]$m, [int]$m2) {
   $l = if ($m2 -eq 0) { "$m" } else { "$m-b$m2" }
@@ -112,7 +116,8 @@ if ($Masks.Trim()) {
 } elseif ($Preset.Trim()) {
   if ($Preset.Trim() -eq "Backdrop") { foreach ($k in $backdropList) { [void]$maskList.Add((NewEntry ([int]$k) 0)) } }
   elseif ($Preset.Trim() -eq "Bake") { foreach ($k in $bakeList) { $pr = $k.Split(":"); [void]$maskList.Add((NewEntry ([int]$pr[0]) ([int]$pr[1]))) } }
-  else { Die "unknown -Preset '$Preset' (known: Backdrop, Bake)" }
+  elseif ($Preset.Trim() -eq "Light") { foreach ($k in $lightList) { $pr = $k.Split(":"); [void]$maskList.Add((NewEntry ([int]$pr[0]) ([int]$pr[1]))) } }
+  else { Die "unknown -Preset '$Preset' (known: Backdrop, Bake, Light)" }
 } else { foreach ($k in $bitOrder) { [void]$maskList.Add((NewEntry ([int]$k) 0)) } }
 if ($maskList.Count -eq 0) { Die "no mask to measure" }
 function MaskName([int]$m, [int]$m2 = 0) {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Measurement (T-342a, B-391): test builds only (debug and bench), nothing changes for users. A switch (`bb_mask2` 16) draws the Home background like IMD TV does: the picture in a box at the top right with two fades, the rows on the plain background, no bake, no cross-fade, no trailer under Home. The GPU sweep script has a new preset `Light` (default, background off, light background) to compare it on the stick. Analysis of IMD TV and VesperTV and the plan for the next steps: `docs/tasks/T-342-speed-programme.md`. Not device tested.
 - Start (T-340, B-389): about 2.5 s after the playlist is there, the preparation of Live TV genres, quality groups and the Sports Hub channel search now runs at background priority, so it competes less with the screen on a weak device. Results are the same. Gain not measured; not device tested.
 - Measurement (T-340, B-388): test builds only (debug and bench), nothing changes for users. The main thread is timed: messages of 100 ms or more are logged as `stall` lines and one line with the frame statistics of the first 30 s (tag `StartPerf`). New script `tools/device-test/t340-main-thread-stalls.cmd` (3 cold starts, summary of stalls and slow frames).
 - Test builds (T-341, B-390): the app no longer opens the Sports Hub after every restart. The test extras of the device scripts are ignored when the system hands the first launch intent back (Recents, process restart). Release builds were not affected. Not device tested.

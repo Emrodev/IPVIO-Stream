@@ -1,3 +1,10 @@
+## UPDATE 2026-12-18 (66) - T-342 speed programme: IMD TV and VesperTV compared, T-342a light background (branch claude/zen-cerf-oymdgm)
+
+- Analysis: `docs/tasks/T-342-speed-programme.md` (IMD TV and VesperTV against IPVIO, with the T-318/T-320 stick numbers). Main points: Home moving is slow only because of the full-window billboard background (off: p95 12-20 ms, on: 73-85 ms; nine single fixes did not help); IMD TV draws the picture in a box at the top right; IMD TV moves one running player between preview and full screen (`switchTargetView`), IPVIO starts the stream again; IMD TV has one store (Room), IPVIO keeps the list in memory and in the database.
+- Done in code, **not built, not device tested**: T-342a light background as a test-build switch (`bb_mask2` 16, `LightBackdrop.kt`, `LightBackdropLogic.kt`, one line in `HomeScreen.kt`), sweep `-Preset Light`. Register B-391, TESTING T209, CHANGELOG.
+- Checks: `BillboardPerfLogicTest` 24/24 (kotlinc 2.0.21); behaviour-check 1193/0 missing; ui-check 0 over baseline; english-check clean; protected-check (against `origin/dev`) clean; focus-check 1 existing finding (`SettingsTabs.kt:70`). Not run: Gradle, CI, device, the PowerShell script.
+- Next: maintainer runs `t320-gpu-sweep.cmd -Run <id> -Preset Light` with the CI APKs of this branch, sends `SUMMARY-gpu.txt` and the two `0-b16` screenshots. Then decide T-342a2 (default) and T-342b (one player, protected area). Next free: T-343, B-392, TESTING T210.
+
 ## UPDATE 2026-12-18 (64) - T-340 main-thread stalls after the start (branch claude/t340-main-thread-stalls)
 
 - Done in code, **not built, not device tested**: `StallPerf`/`StallPerfLogic` (test builds only: main-looper messages of 100 ms or more, frame statistics of the first 30 s, tag `StartPerf`), script `tools/device-test/t340-main-thread-stalls.ps1/.cmd`, howto lines. One fix: `LiveGenre.split`, `LiveBundleLogic.bundle` and `SportWatch.prewarm` in the Home `LaunchedEffect(live)` run on `BgWork.io` (nice 5) instead of normal-priority pools. Task `docs/tasks/T-340-main-thread-stalls-after-start.md` (analysis, plan Q1 to Q4), register B-388, B-389, TESTING T207, CHANGELOG.
