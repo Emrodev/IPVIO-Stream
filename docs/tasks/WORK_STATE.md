@@ -1,3 +1,47 @@
+## UPDATE 2026-12-18 (66) - T-342 speed programme: IMD TV and VesperTV compared, T-342a light background (branch claude/zen-cerf-oymdgm)
+
+- Analysis: `docs/tasks/T-342-speed-programme.md` (IMD TV and VesperTV against IPVIO, with the T-318/T-320 stick numbers). Main points: Home moving is slow only because of the full-window billboard background (off: p95 12-20 ms, on: 73-85 ms; nine single fixes did not help); IMD TV draws the picture in a box at the top right; IMD TV moves one running player between preview and full screen (`switchTargetView`), IPVIO starts the stream again; IMD TV has one store (Room), IPVIO keeps the list in memory and in the database.
+- Done in code, **not built, not device tested**: T-342a light background as a test-build switch (`bb_mask2` 16, `LightBackdrop.kt`, `LightBackdropLogic.kt`, one line in `HomeScreen.kt`), sweep `-Preset Light`. Register B-391, TESTING T209, CHANGELOG.
+- Checks: `BillboardPerfLogicTest` 24/24 (kotlinc 2.0.21); behaviour-check 1193/0 missing; ui-check 0 over baseline; english-check clean; protected-check (against `origin/dev`) clean; focus-check 1 existing finding (`SettingsTabs.kt:70`). Not run: Gradle, CI, device, the PowerShell script.
+- Pull request #413 into `dev` (for the CI APKs). T-342b plan written in the task file (one player for preview and full screen, kept player, measurement first; steps b1 to b5, each needs approval; nothing implemented).
+- Next: maintainer runs `t320-gpu-sweep.cmd -Run <id> -Preset Light` with the CI APKs of #413, sends `SUMMARY-gpu.txt` and the two `0-b16` screenshots; decides T-342a2 (default) and T-342b steps b1/b2. Next free: T-343, B-392, TESTING T210.
+
+## UPDATE 2026-12-18 (64) - T-340 main-thread stalls after the start (branch claude/t340-main-thread-stalls)
+
+- Done in code, **not built, not device tested**: `StallPerf`/`StallPerfLogic` (test builds only: main-looper messages of 100 ms or more, frame statistics of the first 30 s, tag `StartPerf`), script `tools/device-test/t340-main-thread-stalls.ps1/.cmd`, howto lines. One fix: `LiveGenre.split`, `LiveBundleLogic.bundle` and `SportWatch.prewarm` in the Home `LaunchedEffect(live)` run on `BgWork.io` (nice 5) instead of normal-priority pools. Task `docs/tasks/T-340-main-thread-stalls-after-start.md` (analysis, plan Q1 to Q4), register B-388, B-389, TESTING T207, CHANGELOG.
+- Checks: `StallPerfLogicTest` 7/7 (kotlinc 2.0.21). Not run: Gradle, device, the PowerShell script.
+- Next: maintainer installs the bench APK of the merge commit, runs `t340-main-thread-stalls.cmd` (3 cold starts, once with `-Keys`), sends `SUMMARY.txt`; then decide Q1/Q2. Follow-up (not in T-340): Sports Hub channel hints after 8 to 11 s. Next free: T-341, B-390, TESTING T208.
+## UPDATE 2026-12-18 (65) - T-341 Sports Hub opens after every restart (branch claude/t341-test-extras-not-on-relaunch)
+
+- Cause (from the code, unverified on device): test-build intent extra `autotest_sport` is handed back by the system on relaunch. Fix `KeyTestLogic.honourOnCreate`. Task `docs/tasks/T-341-test-extras-not-on-relaunch.md`, B-390, T208. `KeyTestHonourLogicTest` 4/4. Not run: Gradle, device.
+- Next: maintainer checks the build type and runs the steps in the task file.
+
+## UPDATE 2026-12-18 (62) - T-338 home snapshot after a playlist load, any tab (branch claude/t-338-home-snapshot-after-load)
+
+- Done in code, **not built, not device tested**: the snapshot effect in `HomeScreen.kt` no longer stops on `tab != 0`; the big picture's candidates come from `HomeSnapshotLogic.heroCandidates` (same function as Home). Task `docs/tasks/T-338-home-snapshot-after-load.md`, register B-385, TESTING T204, CHANGELOG.
+- Checks: `HomeSnapshotLogicTest` 35/35 with kotlinc 2.0.21. Not run: Gradle, device. Other checks: see the PR.
+- Next: maintainer runs B-385 and `perf-run.sh` on the CI APK. Note: remote branch `claude/plan-338-mdblist-logos` also uses the number 338 in its name (no task file on it). Next free: T-339, B-386, TESTING T205 (T-337 takes B-384, T203).
+
+## UPDATE 2026-12-18 (61) - T-337 Sports Hub pool starvation (branch claude/t-337-sports-hub-pool-starvation)
+
+- Done in code, **not built, not device tested**: `SportWatch.hitsShown` starts no blocking job while the channel match is not ready (`matchPending`, `matchTick`, `startFilter`); four off-main waits for the filter moved to `Dispatchers.IO` (`SportTab`, `ChannelPicker`, `SportArchive`, `HomeScreen` prewarm); `LocalMatchPending` hides "No matching channel found" / "No channel" while pending (`SportUi.kt`). Task `docs/tasks/T-337-sports-hub-pool-starvation.md`, register B-384, TESTING T203, CHANGELOG.
+- C (cut guide, 494 of 2,623 channels): analysis only. Cut by the 70% heap check in `Xmltv.parse`, then stored with `truncated=true` and reused for 12 h. Fix would be a visible behaviour change: proposed T-338, needs approval.
+- Checks: `ChannelPendingLogicTest` 4/4 (kotlinc 2.0.21). Not run: Gradle, device.
+- Next: maintainer runs B-384 and `perf-run.sh` with the debug APK of the merge commit. Open: home snapshot only written on the Home tab (separate task). Next free: T-338, B-385, TESTING T204.
+## UPDATE 2026-12-18 (63) - T-339 start timing (bench) and screen awake default (branch claude/t339-start-speed)
+
+- Done in code, **not built, not device tested**: `StartPerf` timing lines (tag `StartPerf`, test builds only) for every init step of `onCreate`, first composition, first frame, stored list read, Home rows shown; script `tools/device-test/t339-start-perf.cmd` (3 cold starts, median); `docs/quality/start-perf-howto.md`. Task `docs/tasks/T-339-start-timing-and-first-frame.md`, register B-386, B-387, TESTING T205, T206, CHANGELOG.
+- No start-time fix made: the code shows no justified waste (prefs preloaded, threads exist). Plan P1 to P6 with expected gain (not measured) and risk is in the task file. Suspected wait: `PlaylistStore.savedUrl` blocks on the preread thread (`ensureOnce`), measured by the new step.
+- Also (maintainer request): "Keep screen awake while browsing" on for everyone once (`KeepAwakeDefaultLogic`, new marker key `keep_awake_browse_on_v1`).
+- Checks: `StartPerfLogicTest` 7/7, `KeepAwakeDefaultLogicTest` 5/5 (kotlinc 2.0.21); behaviour-check 1177/0 missing; ui, english, protected, untranslated clean; focus-check 1 existing finding (`SettingsTabs.kt:70`). Not run: Gradle, device, the PowerShell script.
+- Next: maintainer installs the bench APK of the merge commit, runs `t339-start-perf.cmd`, sends `SUMMARY.txt`; then decide P1 to P6. Next free after this: T-340, B-388, TESTING T207 (B-384, B-385, T203, T204 reserved for T-337, T-338).
+
+## UPDATE 2026-12-18 (60) - T-336 Sports Hub games before channels (branch claude/youthful-wright-o2lvnl)
+
+- Done in code, **not built, not device tested**: quick Overview without channel match while the sports channels or their index are not ready, full build after (featured game kept, variant 1b); "Loading games" instead of "No games found today" while a build is pending; sports channel filter with one regex test per group. Task `docs/tasks/T-336-sports-hub-games-before-channels.md`, register B-383, TESTING T202, CHANGELOG.
+- Checks: `SportOverviewLogicTest` 5/5 and filter equality (80,001 channels) with kotlinc 2.0.21; behaviour-check 1172/0 missing; ui, protected, untranslated checks clean; focus-check 1 existing finding. Not run: Gradle, device.
+- Next: maintainer runs B-383 (best `t322-sport-perf.cmd -HomeSeconds 5`). Open: app start measured with the `bench` build, prewarm earlier (old T-322 step 2). Next free: T-337, B-384, TESTING T203.
+
 ## UPDATE 2026-12-17 (59) - maintainer feedback batch: tasks T-327 to T-335 created (branch claude/awesome-rubin-j4q430)
 
 - Created `docs/tasks/T-327` to `T-335` from the maintainer's wish list. No code changed yet. Live preview redesign is a separate plan (not yet written).

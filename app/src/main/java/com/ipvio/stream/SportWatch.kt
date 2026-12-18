@@ -126,14 +126,25 @@ object SportWatch {
     var sportReady by mutableIntStateOf(0)
         private set
 
+    /** T-337: raised (on the UI thread) when the channel match of a live list is settled; read by [matchPending]. */
+    var matchTick by mutableIntStateOf(0)
+        private set
+
+    /** T-337: signature of the live list whose index build ended (successfully or not); written in [filterSport]. */
+    @Volatile private var matchTried = 0
+
     private fun filterSport(sig: Int, live: List<Item>): List<Item> {
         val ts = SportPerf.now()
-        val r = try { live.filter { SportLogic.isSportChannel(it) } } catch (e: Throwable) { sport.release(sig); throw e }
+        val r = try { SportLogic.sportChannels(live) } catch (e: Throwable) { sport.release(sig); throw e }
         SportPerf.filter(SportPerf.now() - ts, live.size, r.size)   // T-322 step 0, test builds only
         sport.publish(sig, r)
         mainHandler.post { sportReady++ }
         // T-322 step A: the word index for the channel name match, built here in the background once per list
         runCatching { SportData.prepareIndex(r) }
+        // T-337: the channel match is settled for this list (index built, or the build failed and the full scan runs); the
+        // screens that wait for it ([matchPending], [hitsShown]) read [matchTick] and ask again
+        matchTried = sig
+        mainHandler.post { matchTick++ }
         return r
     }
 
@@ -156,6 +167,22 @@ object SportWatch {
         }
         // Other threads (phone remote, background jobs): here, one pass at a time
         return sportOffMain(sig, live)
+    }
+
+    /** T-337: starts the sports channel filter of [live] once (any thread), without waiting for it. */
+    private fun startFilter(live: List<Item>) {
+        val sig = SigOnce.sigOf(System.identityHashCode(live), live.size)
+        if (sport.claim(sig)) sportScope.launch { sportOffMain(sig, live) }
+    }
+
+    /**
+     * T-337: true while the channel name match of [live] cannot run without waiting (sports channels not filtered, index not
+     * built). Reads [matchTick], so a composable that calls it is composed again when the match is settled. Screens show no
+     * "no channel" text while it is true (the search is still running).
+     */
+    fun matchPending(live: List<Item>): Boolean {
+        @Suppress("UNUSED_VARIABLE") val tick = matchTick
+        return !ChannelPendingLogic.settled(channelMatchReady(live), matchTried == SigOnce.sigOf(System.identityHashCode(live), live.size))
     }
 
     /** Prepares the list of sports channels in the background (otherwise the first opening of the hub filters all channels on the main thread). */
@@ -211,10 +238,12 @@ object SportWatch {
     fun hitsShown(g: SportData.Game, live: List<Item>): List<Hit>? {
         @Suppress("UNUSED_VARIABLE") val tick = hitsReady
         val sig = hitSig(g, live, SportFix.map[SportFix.key(g)])
-        synchronized(cache) {
-            cache[g.key]?.let { if (it.first == sig) return it.second }
-            if (!resolving.add(g.key + "#" + sig)) return null
-        }
+        synchronized(cache) { cache[g.key]?.let { if (it.first == sig) return it.second } }
+        // T-337: while the sports channels or their word index are not ready, [resolve] would block a Default thread in the
+        // filter and index locks (many rows at once held all four threads on a Fire TV stick). No job then: the filter is
+        // started once, and [matchTick] makes the row ask again when the match can run without waiting.
+        if (matchPending(live)) { startFilter(live); return null }
+        synchronized(cache) { if (!resolving.add(g.key + "#" + sig)) return null }
         sportScope.launch {
             try { resolve(g, live) } finally {
                 synchronized(cache) { resolving.remove(g.key + "#" + sig) }
@@ -271,6 +300,12 @@ object SportWatch {
 
     /** The sports channels of [live] if they are already filtered, else null (never filters). */
     fun readySportChannels(live: List<Item>): List<Item>? = sport.peek(SigOnce.sigOf(System.identityHashCode(live), live.size))
+
+    /** T-336: true when the channel name match of [live] runs without waiting (sports channels filtered, word index built). */
+    fun channelMatchReady(live: List<Item>): Boolean = readySportChannels(live)?.let { SportData.indexReady(it) } == true
+
+    /** T-336: filters the sports channels and builds their word index if needed; blocks, so call it on an IO thread only. */
+    fun prepareChannelMatch(live: List<Item>) { SportData.prepareIndex(sportChannelsInBackground(live)) }
 }
 
 /** Watch Live page: the event, all matching channels with reason and availability, play, assign by hand. */
@@ -329,7 +364,7 @@ internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> U
     // T-278 (ANR): if they are not ready, they are filtered in the background too, never while composing; until then the
     // list is empty (null) and the focus goes to the first row as soon as it is there.
     val poolFor by produceState<Pair<Any, List<Item>>?>(SportWatch.readySportChannels(live)?.let { live to it }, IdentityKey(live)) {
-        value = live to kotlinx.coroutines.withContext(Dispatchers.Default) { SportWatch.sportChannelsInBackground(live) }
+        value = live to kotlinx.coroutines.withContext(Dispatchers.IO) { SportWatch.sportChannelsInBackground(live) }   // T-337: waits for the filter lock, so not on the Default pool
     }
     val pool: List<Item>? = (ListWorkLogic.forInput(poolFor, live) ?: SportWatch.readySportChannels(live))?.ifEmpty { live }
     val first = remember { FocusRequester() }

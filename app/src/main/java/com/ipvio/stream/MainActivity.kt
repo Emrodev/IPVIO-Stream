@@ -46,35 +46,48 @@ import coil.Coil
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        StallPerf.start()   // T-340: test builds only (stalls over 100 ms, frame statistics of the first 30 s)
+        StartPerf.begin()   // T-339: test builds only
+        StartPerf.watchGates()
         // T-292: measurement mask of the billboard drawing (debug and bench builds only; a release build ignores it)
         BbSwitch.fromIntent(intent)
         RefreshTestHook.fromIntent(intent)   // T-318d: test builds only
         BbSwitch.fromProperty(this, intent?.hasExtra(BillboardPerfLogic.EXTRA) == true, intent?.hasExtra(BillboardPerfLogic.EXTRA2) == true)
+        StartPerf.step("BbSwitch+hooks")
         watchFirstFrames()   // T-296
         BbSwitch.onChange = { applyWindowBackground(); BillboardSurface.sync(this) }   // a changed measurement mask takes effect at once
         // Load settings early so colors and size are right in the very first frame.
-        Profiles.init(this)
+        Profiles.init(this); StartPerf.step("Profiles.init")
         SublistStore.clearActiveOnce(this)   // T-035: the sublist tab is gone; drop active filters once
-        Profiles.prewarm(this)
+        StartPerf.step("SublistStore.clearActiveOnce")
+        Profiles.prewarm(this); StartPerf.step("Profiles.prewarm")
         TlsFallback.init(this)   // #69: hosts the user agreed to (ipvio_tls)
+        StartPerf.step("TlsFallback.init")
         val pick = Profiles.needsPicker(this)
+        StartPerf.step("Profiles.needsPicker")
         if (!pick) AppSettings.init(this)
+        StartPerf.step("AppSettings.init")
         General.init(this)
+        StartPerf.step("General.init")
         AppDns.init(this)   // T-049f: before the first connection
+        StartPerf.step("AppDns.init")
         // T-047: read the stored playlist while the first screen is built (not with the profile picker: the profile is not chosen yet)
         // T-307f: weak device = tier 0 or a small heap (same rule as the small start window, T-302)
         val weakStart = CatalogModeLogic.weakWindow(Mem.tier(this), Runtime.getRuntime().maxMemory() / 1_000_000)
         StartGate.weak = weakStart   // T-313
+        StartPerf.step("Mem.tier+weakWindow")
         StartGate.listRead = pick
         if (!pick) Thread({
             try { runCatching { PlaylistStore.preread(applicationContext) } } finally { StartGate.listRead = true }
         }, "list-preread").start()
+        StartPerf.step("start-preread-thread")
         // T-285d: the stored covers, backdrops and ratings (TMDB index, the same file for every profile) are read next to the
         // list. Read later (in the first screen), the cached home rows came before them: every card then waited 250 ms and read
         // its own file, and the big picture searched title by title. The objects with screen state that the reading touches are
         // created here on the main thread first (state created on another thread during the first frame can crash it). Low
         // thread priority: the list read and the first frame come first on weak TVs.
         MetaRepo.indexReady; Classifier.version; Diag.history
+        StartPerf.step("MetaRepo+Classifier+Diag")
         Thread({
             runCatching { Trending.loadStored(applicationContext) }   // T-285e: small file, at normal priority: before the first screen
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
@@ -88,15 +101,17 @@ class MainActivity : ComponentActivity() {
         }, "meta-index").start()
         // T-047: parse the dictionary of the UI language off the main thread while the first screen is built (German: nothing to do)
         Thread({ runCatching { Lang.prewarm() } }, "lang-prewarm").start()
-        Boomer.init(this)
-        HomeLayout.init(this); BoomerLayout.init(this)
-        SidebarPrefs.init(this)
+        StartPerf.step("start-meta-and-lang-threads")
+        Boomer.init(this); StartPerf.step("Boomer.init")
+        HomeLayout.init(this); BoomerLayout.init(this); StartPerf.step("HomeLayout+BoomerLayout")
+        SidebarPrefs.init(this); StartPerf.step("SidebarPrefs.init")
         Config.init(this)
-        Config.initSubs(this)
-        LiveSettings.init(this)
+        Config.initSubs(this); StartPerf.step("Config.init+initSubs")
+        LiveSettings.init(this); StartPerf.step("LiveSettings.init")
         Recorder.attach(this)
-        MobilePrefs.apply(this)
+        MobilePrefs.apply(this); StartPerf.step("MobilePrefs.apply")
         MobilePrefs.applySystemBars(this)   // T-224b: full screen on phone and tablet (no-op on TV)
+        StartPerf.step("MobilePrefs.applySystemBars")
         // Fresh start (not just a rotated/recreated screen): "Resume last watched at start" may apply again.
         // The process often lives on after quitting; the marker flag therefore stayed set from the first start and nothing was opened any more.
         if (savedInstanceState == null) General.startupHandled = false
@@ -106,25 +121,36 @@ class MainActivity : ComponentActivity() {
         Thread({
             runCatching { kotlinx.coroutines.runBlocking { StartQueue.run(StartQueueLogic.RANK_UPDATER) { runCatching { Updater.apply(app); DriveAutoBackup.apply(app); PlaylistExpiry.apply(app) } } } }
         }, "updater-apply").start()
+        StartPerf.step("updater-thread")
         CrashLog.install(this)
         // T-299: device memory, the last process ends and an unfinished playlist load, once per process (Diagnostics only)
         if (savedInstanceState == null && !pick) ExitInfo.noteOnce(this)
         // T-070: image cache size and decoder count follow "Device performance" (Automatic: the detected memory, as before)
         DevicePerf.init(this)
+        StartPerf.step("CrashLog+ExitInfo+DevicePerf.init")
         Coil.setImageLoader(DevicePerf.imageLoader(this))
+        StartPerf.step("Coil.setImageLoader")
         ScreenAwake.attach(this)
         intent?.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
         // T-224b: on phone and tablet keep content out of the camera cut-out (zero padding when there is none; TV: no padding at all)
         val touch = SystemBarsLogic.immersive(SizeClassLogic.of(MobilePrefs.isMobile(this), resources.configuration.smallestScreenWidthDp))
         // T-285a: read the saved playlists before the first frame. The list is Compose state filled by "list-preread" (above): a
         // first frame whose snapshot was taken before that thread finished saw no playlist and opened "Add playlist".
-        if (!pick) PlaylistStore.savedUrl(this)
+        StartPerf.step("ScreenAwake+intent+insets")
+        if (!pick) PlaylistStore.savedUrl(this)   // waits for the "list-preread" thread to fill the lists (initLock)
+        StartPerf.step("PlaylistStore.savedUrl (wait)")
         setContent {
+            // T-339: runs in the first composition; the marks only read the clock (test builds)
+            StartPerf.event("first-composition-start")
             Box(if (touch) Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout) else Modifier.fillMaxSize()) { App(pick) }
+            androidx.compose.runtime.SideEffect { StartPerf.event("first-composition-applied") }
         }
+        StartPerf.step("setContent")
         AutoTest.maybeStart(this, intent)   // T-110: test build only, started by the PC script (tools/device-test)
-        AutoTest.keyTestExtras(intent)   // T-319: test build only (Home before a key test, shown tab after it)
+        // T-319: test build only (Home before a key test, shown tab after it). T-341: not for an intent the system hands back (restore, Recents)
+        if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) AutoTest.keyTestExtras(intent)
         if (!startTimingLogged) onCreateDoneUptime = android.os.SystemClock.uptimeMillis()   // T-318a
+        StartPerf.created()   // T-339
     }
 
     /** T-049a: OK on a sports alert (goal, kick-off) jumps to a channel that shows the game; every other key as usual. */
@@ -189,6 +215,7 @@ class MainActivity : ComponentActivity() {
                 if (windowFrames == 0 && !startTimingLogged && onCreateDoneUptime > 0L) {
                     // T-318a: one line per process, numbers only (first draw, not the finished picture on the screen)
                     startTimingLogged = true
+                    StartPerf.event("first-frame-drawn")   // T-339
                     Diag.note(StartTimingLogic.line(android.os.Process.getStartUptimeMillis(), onCreateDoneUptime, android.os.SystemClock.uptimeMillis()))
                 }
                 if (++windowFrames < 3) return
@@ -455,8 +482,11 @@ private fun KeepAliveBox(hidden: Boolean, modifier: Modifier, content: @Composab
 private fun AppContent() {
     val ctx = LocalContext.current
     remember {
+        StartPerf.event("appcontent-inits-begin")   // T-339
         AppSettings.init(ctx); WatchStore.init(ctx); History.init(ctx); Library.init(ctx); QualityStore.init(ctx); PrivateCats.init(ctx)
-        PlaybackPrefs.init(ctx); PlayerSync.init(ctx); loadWishboxTexts(); DeadLinks.init(ctx); ChannelLists.init(ctx); 0
+        PlaybackPrefs.init(ctx); PlayerSync.init(ctx); loadWishboxTexts(); DeadLinks.init(ctx); ChannelLists.init(ctx)
+        StartPerf.event("appcontent-inits-end")   // T-339
+        0
     }
     // T-318f: not read by the first frame, so they run after it (still on the main thread: they create Compose state):
     // reminder alarms (AlarmManager call), audio levelling (the player calls its init again at every start) and the live sync

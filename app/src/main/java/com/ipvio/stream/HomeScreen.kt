@@ -545,11 +545,14 @@ fun HomeScreen(
     LaunchedEffect(live) {
         if (live.isEmpty() || data.partial) return@LaunchedEffect   // T-285c: not over the home snapshot
         delay(2500)
-        withContext(Dispatchers.Default) {
+        // T-340: both jobs run at background priority (BgWork.io, nice 5). They scan the whole live list (56,600 channels in the measured
+        // list) 2.5 s after the list arrived, when the user starts to move; at normal priority they compete with the main and render thread
+        // on a 4-core stick. The results are the same; Live TV opened at once still waits for the same lock.
+        withContext(BgWork.io) {
             runCatching { LiveGenre.split(live) }
             if (General.bundleLive) runCatching { LiveBundleLogic.bundle(live) }
-            runCatching { SportWatch.prewarm(live) }
         }
+        withContext(BgWork.io) { runCatching { SportWatch.prewarm(live) } }   // T-337: runs the whole filter and waits for its lock, so not on the Default pool (BgWork.io is the IO pool at lower priority)
     }
     // "Because you watched X": similar titles (TMDB) of the last 3 started movies/series, matched against the own playlist.
     // The titles of all sources are merged; the row is named after the most recent source that has matches.
@@ -596,8 +599,12 @@ fun HomeScreen(
         when (tab) {
             1 -> (trendItems.filter { it.kind == Kind.MOVIE }.take(8) + rowMovies.takeLast(30).reversed())
             2 -> (trendItems.filter { it.kind == Kind.SERIES }.take(8) + rowSeries.takeLast(30).reversed())
-            else -> (trendItems.take(8) + rowMovies.takeLast(25).reversed() + rowSeries.takeLast(15).reversed())
+            else -> HomeSnapshotLogic.heroCandidates(trendItems, rowMovies, rowSeries) { it.id }
         }.distinctBy { it.id }
+    }
+    // T-338: the big picture's candidates of the home page, on every tab (the snapshot is written on every tab)
+    val homeCandidates = remember(all, trendItems, rowMovies.size, rowSeries.size) {
+        HomeSnapshotLogic.heroCandidates(trendItems, rowMovies, rowSeries) { it.id }
     }
     // T-285f: until the lookup below has filled the big picture, the titles the stored index has a picture for are drawn in the
     // same frame as the rows (memory only). Before, the picture came about 0.4 s after the cached rows and pushed them down.
@@ -904,15 +911,17 @@ fun HomeScreen(
 
     val resumeAll by remember(byId) { derivedStateOf { WatchStore.entries.mapNotNull { e -> byId[e.itemId]?.let { e to it } } } }
     val resumeList = remember(resumeAll, noAdult) { if (!noAdult) resumeAll else resumeAll.filterNot { ParentalLogic.isAdult(it.second.group, it.second.title) } }
-    // T-285c: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed
-    LaunchedEffect(data, dbLists, candidates, histHome, watchHome, favLiveHome, favVod, resumeList, tab) {
-        if (tab != 0 || data.partial || all.isEmpty() ||
-            !HomeSnapshotLogic.writeAllowed(PlaylistStore.sourceNames.size, PlaylistStore.sublistOn, areaK.isNotEmpty())) return@LaunchedEffect
+    // T-285c: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed.
+    // T-338: on every tab, not only on Home: after a playlist load the next start must find a snapshot even when the app was
+    // left on another tab (the inputs below do not depend on the tab; the big picture's candidates are the home page's own)
+    LaunchedEffect(data, dbLists, homeCandidates, histHome, watchHome, favLiveHome, favVod, resumeList, areaK) {
+        if (!HomeSnapshotLogic.writeWanted(all.isEmpty(), data.partial, PlaylistStore.sourceNames.size, PlaylistStore.sublistOn, areaK.isNotEmpty()))
+            return@LaunchedEffect
         val profile = Profiles.active   // the profile these rows belong to (a switch changes it before the old process ends)
         delay(HomeSnapshotLogic.WRITE_DELAY_MS)
         while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
         val n = HomeSnapshotLogic.PERSONAL_ROW
-        val picked = candidates + newMovies + newSeries + trendItems.take(n) + topM.take(n) + topS.take(n) + nowChannels +
+        val picked = homeCandidates + newMovies + newSeries + trendItems.take(n) + topM.take(n) + topS.take(n) + nowChannels +
             live.take(HomeSnapshotLogic.LIVE_ROW) + resumeList.take(n).map { it.second } + histHome.take(n) + watchHome.take(n) +
             favLiveHome.take(n) + favVod.take(n)
         withContext(BgWork.io) { PlaylistStore.writeHomeSnapshot(ctx, all, picked, profile) }
@@ -1581,7 +1590,9 @@ private fun BillboardLayer(fade: () -> Float, calm: () -> Float, item: State<Ite
     // T-104: the muted live preview only while the picture is fully there and the home screen is not hidden under a page
     // no trailer either while this screen is kept hidden under a detail or person page (it played on, with sound,
     // under the page; the home trailer is on by default)
-    if (!BbSwitch.off(BillboardPerfLogic.NO_BB_BACKDROP)) BillboardBackdrop(bi, Modifier.fillMaxSize(), fade = fade, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden && PlaybackPrefs.homePreview, calmFade = calm, cinema = !General.homeClassic, readShade = true)
+    // T-342a (test builds, bb_mask2 LIGHT_BACKDROP): the light background modelled on IMD TV instead of the full-window one
+    if (!BbSwitch.off(BillboardPerfLogic.NO_BB_BACKDROP) && BbSwitch.on2(BillboardBakeMask.LIGHT_BACKDROP)) LightBackdrop(bi, Modifier.fillMaxSize(), fade = fade, liveOn = full && !hidden && PlaybackPrefs.homePreview)
+    else if (!BbSwitch.off(BillboardPerfLogic.NO_BB_BACKDROP)) BillboardBackdrop(bi, Modifier.fillMaxSize(), fade = fade, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden && PlaybackPrefs.homePreview, calmFade = calm, cinema = !General.homeClassic, readShade = true)
     if (!BbSwitch.off(BillboardPerfLogic.NO_BB_INFO)) bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade() * (1f - calm()); translationY = (1f - fade()) * 20.dp.toPx() }) }
 }
 

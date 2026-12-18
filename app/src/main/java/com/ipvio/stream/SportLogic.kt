@@ -25,6 +25,10 @@ object SportLogic {
 
     fun isSportChannel(i: Item): Boolean = i.kind == Kind.LIVE && (CHANNEL.containsMatchIn(i.group) || CHANNEL.containsMatchIn(i.title))
 
+    /** T-336: the sports channels of [list], same result and order as `list.filter { isSportChannel(it) }`, the group regex once per group. */
+    fun sportChannels(list: List<Item>): List<Item> =
+        SportOverviewLogic.filterByGroup(list, { it.kind == Kind.LIVE }, { it.group }, { it.title }) { CHANNEL.containsMatchIn(it) }
+
     fun isSportEvent(title: String): Boolean = EVENT.containsMatchIn(title)
 
     /** A show in the sports area: channel, show, running now? */
