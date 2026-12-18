@@ -31,6 +31,9 @@ object ChannelOpenPerfLogic {
      * (a second player or an old listener must not change the numbers).
      */
     class Trace(val source: String, okAt: Long) {
+        /** Which player the open used: `new`, `handover` (the Home preview became the player) or `kept` (the player kept after Back). */
+        var path: String = PlayerHandoverLogic.PATH_NEW
+
         private val marks = HashMap<String, Long>().apply { put(OK, okAt) }
 
         /** True when the mark was taken. */
@@ -43,13 +46,13 @@ object ChannelOpenPerfLogic {
         val finished: Boolean get() = FRAME in marks
 
         /**
-         * `channel-open from=<source> total=<ms OK to first frame> built=+a resolved=+b load=+c media=+d frame=+e`: each value is
+         * `channel-open from=<source> path=<new|handover|kept> total=<ms OK to first frame> built=+a resolved=+b load=+c media=+d frame=+e`: each value is
          * the time since the last stage before it that was seen, `-` for a stage that was not seen. Without a first frame the
          * line says `total=-` (the open did not finish).
          */
         fun summary(): String {
             var prev = marks[OK] ?: 0L
-            val sb = StringBuilder("channel-open from=").append(source)
+            val sb = StringBuilder("channel-open from=").append(source).append(" path=").append(path)
             val end = marks[FRAME]
             sb.append(" total=").append(if (end == null) "-" else (end - (marks[OK] ?: 0L)).toString())
             for (s in ORDER.drop(1)) {
@@ -64,6 +67,9 @@ object ChannelOpenPerfLogic {
     /** The value after `<key>=+` in a summary [line], or null (script and tests read the numbers back the same way). */
     fun delta(line: String, key: String): Long? =
         Regex("(?:^| )" + Regex.escape(key) + "=\\+(\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull()
+
+    /** The path of a summary [line] (`new`, `handover`, `kept`), or null. */
+    fun path(line: String): String? = Regex("(?:^| )path=(\\w+)").find(line)?.groupValues?.get(1)
 
     /** The total of a summary [line], or null when the open did not finish. */
     fun total(line: String): Long? = Regex("(?:^| )total=(\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull()

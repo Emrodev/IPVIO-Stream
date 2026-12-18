@@ -1,9 +1,10 @@
-## UPDATE 2026-12-18 (67) - T-342b steps b1 and b2: channel open timing, player construction moved (branch claude/t342b-player-timing)
+## UPDATE 2026-12-18 (67) - T-342b steps b1 to b5: timing, one player build, handover, kept player (branch claude/t342b-player-timing, PR #414)
 
-- Done in code, **not built, not device tested**: b1 `ChannelOpenPerf`/`ChannelOpenPerfLogic` (test builds only, one `channel-open` line per live open: built, resolved, load, media, frame; tag `StartPerf`), script `tools/device-test/t342b-channel-open.cmd` (about 10 opens from Home and from Live TV, medians per step). b2 `PlayerBuild.kt` (`BuiltPlayer`, `buildMainPlayer`): the player block of `PlayerScreen` moved without a change. Task `docs/tasks/T-342b-timing-and-player-build.md`, register B-392, B-393, TESTING T210, CHANGELOG.
-- Based on #413 (T-342a); the branch holds its commits until #413 is merged. b3 to b5 not started (each needs approval).
-- Checks: `ChannelOpenPerfLogicTest` 7/7 (kotlinc 2.0.21); behaviour-check 1203/0 missing (three older markers moved to `PlayerBuild.kt`); ui-check 0 over baseline; english-check and protected-check (against `origin/dev`) clean; focus-check 1 existing finding (`SettingsTabs.kt:70`). Not run: Gradle, CI, device, the PowerShell script.
-- Next: maintainer installs the bench APK of the PR's CI run, runs `t342b-channel-open.cmd`, sends `SUMMARY.txt`; then decides b3. Next free: T-343, B-394, TESTING T211.
+- b1, b2 in PR #414, CI green: `ChannelOpenPerf`/`ChannelOpenPerfLogic` (test builds only, one `channel-open` line per live open), `PlayerBuild.kt` (`buildMainPlayer`), script `tools/device-test/t342b-channel-open.cmd`.
+- b3, b4 done in code (maintainer: "b3, b4, b5 freigegeben"), **not built by CI yet, not device tested**: `PlayerHandover`/`PlayerHandoverLogic`/`PlayerHandoverSwitch`; the Home preview is built like the main player and becomes the player on OK (b3); the main player is kept after Back (b4, not on 1 GB boxes). Each has its own switch (constants `HANDOVER`, `KEEP`; test builds `--ei ph_off 1|2|3`). The timing line has `path=new|handover|kept`; script `-Compare` runs switches off and on. Register B-394, B-395 (B-042 and B-393 touched), TESTING T211, CHANGELOG.
+- b5 **not implemented**: needs a running player owned between two screens or a swappable player in `PlayerScreen`; plan with order in the task file.
+- Checks: `PlayerHandoverLogicTest` 10/10, `ChannelOpenPerfLogicTest` 8/8 (kotlinc 2.0.21). Other checks: see the PR. Not run: Gradle, CI for b3/b4, device, the PowerShell script.
+- Next: CI of #414, then the maintainer runs `t342b-channel-open.cmd -Compare` (bench APK of #414, Home preview on) and the steps of B-394/B-395. Next free: T-343, B-396, TESTING T212.
 
 ## UPDATE 2026-12-18 (66) - T-342 speed programme: IMD TV and VesperTV compared, T-342a light background (branch claude/zen-cerf-oymdgm)
 

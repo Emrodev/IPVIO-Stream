@@ -365,7 +365,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-042 Home: Live TV in the big preview, muted channel preview (T-104)
 
-- Expected: a channel card of the home "Live TV" row shows LIVE, the channel name, the show running now with time and progress and the next show in the big preview. After 1.5 s of rest the channel plays without sound in the big picture. The preview ends when the focus leaves the channel, when a page opens over the home screen, when the app goes to the background and before the full player starts. No preview with "Weak device".
+- Expected: a channel card of the home "Live TV" row shows LIVE, the channel name, the show running now with time and progress and the next show in the big preview. After 1.5 s of rest the channel plays without sound in the big picture. The preview ends when the focus leaves the channel, when a page opens over the home screen, when the app goes to the background and before the full player starts. No preview with "Weak device". T-342b (b3): with the handover switch on (release default) the preview is built like the main player (same sources and retry policy; a channel that did not preview before may now preview) and OK on the previewing channel keeps its picture running (B-394); the preview itself looks and sounds the same (no sound, 720p, small buffer).
 - Marker: `LivePreview(it0, liveOn, Modifier.fillMaxSize())` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `LivePreviewHub.stopNow()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
@@ -3432,9 +3432,37 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 
 - Expected: no change a user can see. Opening any stream (live, movie, episode, catch-up, recording) plays as before: same HTTP settings (redirects across http and https, 10 s connect, 15 s read), the playlist's User-Agent, the subtitle and audio delay renderers, the load control with the buffer values of `Mem.loadControl`, the live buffer (`tap://`), open-GOP HLS, MKV without Cues, the TS time splice for live, the retry policy, wake mode, and the frame rate switching that follows Settings > Player "automatic frame rate".
 - Marker: `fun buildMainPlayer(ctx: Context): BuiltPlayer` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
-- Marker: `class BuiltPlayer(val player: ExoPlayer, val loadControl: OnDemandLoadControl, val tsSplice: TsSpliceSwitch)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `class BuiltPlayer(` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `PlayerSync.wrap(SoftAudio.factory(ctx))` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
-- Marker: `val built = remember { buildMainPlayer(ctx)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `val built = remember { PlayerHandover.obtain(ctx, req) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-342b-timing-and-player-build.md`, "Test steps" (part B).
-- Status: not device tested. Pure move; CI compiles it.
+- Status: not device tested. Pure move; CI compiles it. Since b3/b4 `buildMainPlayer` also stores the fresh track selection and a settings signature in `BuiltPlayer` and `PlayerScreen` gets its player from `PlayerHandover.obtain` (B-394, B-395); the build itself is unchanged.
+
+### B-394 Handover: the Home preview becomes the player on OK (T-342b b3)
+
+- Expected: with the Home live preview on and a channel playing in it, OK on that same channel opens full screen with the picture still running (no black screen, no new connection), the sound starts within about a second, and the player screen shows no spinner and the right info banner. Not taken (opens as before, the preview is stopped first): other channel, preview not yet showing, preview failed, Stalker portal channel, catch-up, live buffer on (`LiveTimeshift.wanted`), a recording of that channel. Preview mode (before a take) keeps today's Home memory: no sound, no audio track, at most 720p and 4 Mbit/s, no frame rate switching, buffer of at most 8 s or 4 MB (tier 0) / 6 MB. After a take: volume 1, all tracks, no resolution cap, frame rate by "Adapt frame rate", audio and subtitle preferences as for any open, tunneling by the setting. Switch: constant `HANDOVER` in `PlayerHandoverSwitch` (release); test builds: `--ei ph_off 1` or `setprop debug.ipvio.ph_off 1`. With the switch off the Home preview is its own small player as before and OK stops it.
+- Marker: `fun canTake(` in `app/src/main/java/com/ipvio/stream/PlayerHandoverLogic.kt`
+- Marker: `fun afterTake(playbackState: Int, isPlaying: Boolean, playWhenReady: Boolean)` in `app/src/main/java/com/ipvio/stream/PlayerHandoverLogic.kt`
+- Marker: `fun offer(item: Item, url: String): Boolean` in `app/src/main/java/com/ipvio/stream/PlayerHandover.kt`
+- Marker: `private fun applyPreviewMode(ctx: Context, b: BuiltPlayer)` in `app/src/main/java/com/ipvio/stream/PlayerHandover.kt`
+- Marker: `private fun undoPreviewMode(b: BuiltPlayer)` in `app/src/main/java/com/ipvio/stream/PlayerHandover.kt`
+- Marker: `fun setPreview(on: Boolean, maxUs: Long, maxBytes: Long)` in `app/src/main/java/com/ipvio/stream/OnDemandLoadControl.kt`
+- Marker: `if (!PlayerHandover.offer(item, url)) LivePreviewHub.stopNow()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `PlayerHandoverLogic.afterTake(player.playbackState, player.isPlaying, player.playWhenReady)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (handEntry != null && PlayerHandover.isTaken(player)) return@onDispose` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Test steps (**not device tested**): OK on a channel that plays in the Home preview (picture keeps running, sound, no spinner, banner); OK before the preview started; OK on another channel than the previewing one; Stalker channel; live buffer on; recording running; tunneling on; Back and open again; frame rate switching on a 50 fps channel after a take; audio language after a take; weak device with the preview switched on (memory as before); compare with `t342b-channel-open.cmd -Compare` (`path=handover`). See `docs/tasks/T-342b-timing-and-player-build.md`.
+- Status: not device tested. JVM `PlayerHandoverLogicTest` 10/10 (kotlinc).
+
+### B-395 Kept player after Back (T-342b b4)
+
+- Expected: after Back from a stream the player is stopped and kept (no connection, no picture); the next open of any stream uses it, so player build and start are skipped. Never two players hold a provider connection. The kept player is released when the app goes to the background, on low memory, before a second picture starts, after an error, when the player buffer plan, "Adapt frame rate" or the playlists' User-Agent rules changed since it was built, and it is never kept on a device with the 1 GB memory tier or while the app closes. A new Home preview uses the kept player instead of building one. A reused player behaves like a new one: audio and subtitle choice per title, playback speed 1x, volume 1, tunneling by the setting, live buffer and recording as before. Switch: constant `KEEP` in `PlayerHandoverSwitch`; test builds `--ei ph_off 2` (3 = both steps off). With the switch off the player is released on Back as before.
+- Marker: `fun keep(ctx: Context, b: BuiltPlayer, hadError: Boolean, appVisible: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/PlayerHandover.kt`
+- Marker: `fun keepAllowed(switchOn: Boolean, tier: Int, hadError: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/PlayerHandoverLogic.kt`
+- Marker: `fun keptUsable(keptSignature: String?, nowSignature: String): Boolean` in `app/src/main/java/com/ipvio/stream/PlayerHandoverLogic.kt`
+- Marker: `if (!PlayerHandover.keep(ctx, built, player.playerError != null, visible)) player.release()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PlayerHandover.releaseKept("stop")` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `PlayerHandover.releaseKept("trim")` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `PlayerHandover.releaseKept("second player")` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Test steps (**not device tested**): open a channel, Back, open another channel (second open `path=kept`, picture and sound normal, audio language and subtitles as set); open a movie, Back, open a movie (resume position, subtitles); a channel with 5.1 audio after a stereo one; speed 2x on a movie, Back, open a live channel (1x); app to the background and back (no kept player, next open normal); low memory (adb `am send-trim-memory`); 1 GB box (no kept player, `path=new`); change "Adapt frame rate" or the buffer mode, open again (new player); second picture (picture in picture) after Back; recording and live buffer after a kept player.
+- Status: not device tested.

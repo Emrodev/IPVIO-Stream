@@ -3,6 +3,7 @@ package com.ipvio.stream
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -13,7 +14,19 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
  * T-342b (b2): the main player with the objects that belong to it. Built by [buildMainPlayer].
  * [loadControl] is told per stream whether it is on demand, [tsSplice] whether it is a live channel (both by `PlayerScreen`).
  */
-class BuiltPlayer(val player: ExoPlayer, val loadControl: OnDemandLoadControl, val tsSplice: TsSpliceSwitch)
+class BuiltPlayer(
+    val player: ExoPlayer,
+    val loadControl: OnDemandLoadControl,
+    val tsSplice: TsSpliceSwitch,
+    /** T-342b (b3, b4): the track selection of the fresh player, to take preview mode off and to reset a kept player. */
+    val baseTrackParams: TrackSelectionParameters,
+    /** T-342b (b4): what the player read when it was built ([PlayerHandoverLogic.signature]). */
+    val signature: String,
+    /** T-342b: `new`, `handover` or `kept` ([PlayerHandoverLogic]); written into the timing line. */
+    val path: String = PlayerHandoverLogic.PATH_NEW
+) {
+    fun withPath(p: String) = BuiltPlayer(player, loadControl, tsSplice, baseTrackParams, signature, p)
+}
 
 /**
  * T-342b (b2): moved here from `PlayerScreen` without a change (same builder calls, same order, same settings), so that one
@@ -54,5 +67,6 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
             // Frame rate: only switch if the TV can do it seamlessly (no flashing); can be turned off under Settings > Player
             it.videoChangeFrameRateStrategy = if (AppSettings.autoFps) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         }
-    return BuiltPlayer(player, loadControl, tsSplice)
+    ChannelOpenPerf.watch(player)   // T-342b (b1): test builds only
+    return BuiltPlayer(player, loadControl, tsSplice, player.trackSelectionParameters, PlayerHandover.signature(ctx))
 }

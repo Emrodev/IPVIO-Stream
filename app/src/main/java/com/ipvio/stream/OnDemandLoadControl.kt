@@ -41,6 +41,17 @@ class OnDemandLoadControl(
      */
     @Volatile private var startedUid: Any? = null
 
+    /** T-342b (b3): preview mode (Home preview built like the main player): loading stops at [previewMaxUs] or [previewMaxBytes]. */
+    @Volatile private var preview = false
+    @Volatile private var previewMaxUs = 0L
+    @Volatile private var previewMaxBytes = 0L
+
+    fun setPreview(on: Boolean, maxUs: Long, maxBytes: Long) {
+        previewMaxUs = maxUs
+        previewMaxBytes = maxBytes
+        preview = on
+    }
+
     /** Movie, episode or catch-up show (true) or live channel (false). Set before the stream is opened. */
     fun setOnDemand(on: Boolean) {
         onDemand = on
@@ -66,7 +77,13 @@ class OnDemandLoadControl(
 
     override fun retainBackBufferFromKeyframe(playerId: PlayerId): Boolean = delegate.retainBackBufferFromKeyframe(playerId)
 
-    override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean = delegate.shouldContinueLoading(parameters)
+    override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
+        if (preview && PlayerHandoverLogic.previewStopsLoading(
+                parameters.bufferedDurationUs, delegate.getAllocator(parameters.playerId).totalBytesAllocated.toLong(), previewMaxUs, previewMaxBytes
+            )
+        ) return false
+        return delegate.shouldContinueLoading(parameters)
+    }
 
     override fun shouldContinuePreloading(playerId: PlayerId, timeline: Timeline, mediaPeriodId: MediaPeriodId, bufferedDurationUs: Long): Boolean =
         delegate.shouldContinuePreloading(playerId, timeline, mediaPeriodId, bufferedDurationUs)

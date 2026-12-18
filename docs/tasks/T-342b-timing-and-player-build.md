@@ -1,7 +1,7 @@
-# T-342b Steps b1 and b2: timing of a channel open, player construction in one function
+# T-342b Steps b1 to b5: timing of a channel open, one player construction, handover, kept player
 
-- **Status:** done in code, **not built (Gradle), not device tested**. Part of `docs/tasks/T-342-speed-programme.md` (plan "T-342b"). The maintainer approved exactly b1 and b2; b3 to b5 are not started and each needs its own approval.
-- Branch `claude/t342b-player-timing`, based on `claude/zen-cerf-oymdgm` (pull request #413, T-342a). Register B-392, B-393; TESTING T210.
+- **Status:** b1 to b4 done in code (CI built b1, b2; b3, b4 not yet built), **not device tested**. b5: plan only (below). Part of `docs/tasks/T-342-speed-programme.md` (plan "T-342b"). The maintainer approved b1 and b2 first and b3, b4, b5 on 18 Dec 2026 ("b3, b4, b5 freigegeben", typed in this session).
+- Branch `claude/t342b-player-timing`, based on `claude/zen-cerf-oymdgm` (pull request #413, T-342a). Register B-392 to B-395; TESTING T210, T211.
 
 ## Goal
 - **b1:** measure where the time of a channel open goes (OK pressed, player built, address resolved, first load, first media, first picture) in test builds, so that b3 is decided by numbers.
@@ -54,3 +54,48 @@
 3. Live channel with live buffer on (rewind works), start a recording and watch it.
 4. Settings > Player "automatic frame rate" on: a 50 fps channel switches the TV mode (as before); off: no switch.
 5. A Stalker portal channel opens.
+
+
+## b3 handover and b4 kept player (added 18 Dec 2026)
+
+### What was built
+| Part | Where |
+|---|---|
+| Rules, pure and tested | `PlayerHandoverLogic.kt`: `canTake`, `afterTake`, `previewStopsLoading`, `keepAllowed`, `signature`/`keptUsable`, switch mask |
+| Switches | `PlayerHandoverSwitch.kt`: constants `HANDOVER` (b3) and `KEEP` (b4), default ON (pattern of `CatalogSwitch`). Test builds only (pattern of `BbSwitch`): `am start ... --ei ph_off <n>` (or `--es ph_off keep`), or `setprop debug.ipvio.ph_off <n>`; 1 = no handover, 2 = no kept player, 3 = both off. A switch off = today's code path: the Home preview is its own small player and OK stops it; the player is released on Back |
+| Preview built like the main player | `LivePreview.kt` (switch on): `PlayerHandover.newPreview` = `buildMainPlayer` (or the kept player) + preview mode: volume 0, audio track disabled, 720p and 4 Mbit/s cap, frame rate OFF, and the preview cap in `OnDemandLoadControl.setPreview` (8 s or 4 / 6 MB, the numbers of `PreviewBufferLogic.homePreview`) |
+| Offer on OK | `MainActivity.start`: `if (!PlayerHandover.offer(item, url)) LivePreviewHub.stopNow()` |
+| Take | `PlayerScreen`: `remember { PlayerHandover.obtain(ctx, req) }`. Handover only when the preview shows that item and address, did not fail and is not idle; else the preview is stopped and the usual path runs. Preview mode is taken off (the fresh track selection of the player is restored, volume 1, frame rate by the setting) and `applyTrackPrefs()` runs in the screen's effect as for every open |
+| State after a take | `PlayerScreen` open effect: `PlayerHandoverLogic.afterTake(playbackState, isPlaying, playWhenReady)` sets `pState`, `buffering`, `playing`, `readyOnce`, `readySince` once (the READY and first-frame events happened before the screen listened). This is the most likely bug of b3; a JVM test covers the rule, the device test must cover the effect |
+| Keep | `PlayerScreen` dispose: `PlayerHandover.keep` (stop, clear items, clear surface, volume 1, speed 1x, repeat off, track selection back to the fresh one); else `player.release()` as before |
+| Release | `MainActivity.onStop`/`onDestroy`, `Mem.trim`, `DualView` (second picture), the legacy preview, a changed setting signature (buffer mode, learned buffer, tier, frame rate switch, playlists' User-Agent rules), a switch turned off, 1 GB boxes never keep, an error is never kept, and not when the activity is finishing or not started |
+| Timing | `channel-open from=<src> path=new\|handover\|kept total=...`. A handover marks `frame` at once (the picture never stopped) |
+| Script | `t342b-channel-open.cmd -Compare` runs everything with the switches off (`ph_off 3`) and on (`0`), `-PhOff <n>` once; SUMMARY has medians per path. `-HomeRestSeconds` (default 6) lets the Home preview start before OK |
+
+### Decisions and details
+- **No take for:** Stalker (new address per request), catch-up, live buffer (`LiveTimeshift.wanted`), a recording of that channel, other channel or address, a preview without a picture, a failed one. A second picture cannot exist at the moment of OK on Home.
+- **Kept player is stopped:** it holds no provider connection. A new Home preview takes the kept player instead of building one.
+- **Application context:** players built while a switch is on get `applicationContext`, so a kept player does not hold the Activity. With both switches off the Activity context is used as before.
+- **Settings read at build time** are the reason for the signature: the buffer plan (`Mem.loadControl`) and the User-Agent snapshot (`PlayerUaHttp.wrap`). A changed one releases the kept player on the next open.
+- **`FrameRateProbe.install`** takes off the probe an earlier screen installed on the same player (weak map), so a kept player does not collect probes.
+- **Order at a handover:** `PlayerScreen`'s `remember` runs in the composition; the Home preview's `onDispose` runs when it is applied, later. It skips `stop` and `release` when the player was taken. If the preview was disposed before (a frame earlier), the player is released and idle: `obtain` sees it and builds a new one.
+
+### Risks (not measured, not device tested)
+- Compose and Media3 code is compiled by CI only. The handover state rule in `PlayerScreen` is the first suspect if the spinner stays or the banner is missing.
+- Re-enabling the audio track after the take: for a muxed TS stream the audio is already in the buffer; for HLS with separate audio renditions the audio may start only after those segments load (a second or more). Device check.
+- The preview now uses the main player's source chain (open-GOP HLS, TS splice, retry policy). A preview that played before should still play; one that failed before may play.
+- Memory on small devices: the Home preview keeps today's caps; a kept player costs its object memory only (no buffers, no codec). Not kept on 1 GB boxes. A 2 GB box (tier 1) keeps one stopped player: check that nothing else suffers.
+- `PlayerScreen.kt` and the player core are protected; the diff is small (obtain, state sync, keep) but must be read first.
+
+### b5 - plan only (not implemented)
+The maintainer asked for b5 (guide preview in the player and back to the Home preview). The small safe part does not exist: both directions need new ownership rules for a player that is still running while two screens change.
+1. **Guide preview to full screen (B-173).** The guide preview is the second picture (`DualView`, its own `ExoPlayer`, muted, 854x480, `PreviewBufferLogic.secondStream`), shown while the main player keeps playing. The second OK opens the channel full screen. A handover means: the second picture's player becomes the main player and the main player (the old channel) is stopped. That swaps `PlayerScreen`'s `player`, `built`, the `PlayerView`, every listener and every `remember(player)` in a running screen, which `PlayerScreen` is not written for (`player` is a `val`). Needed first: make the player a state of the screen (large change in the protected file) or open the channel in a new `PlayerScreen` with the second picture's player (`obtain` could take it as it takes the Home preview; the old screen must stop its player first: two connections for a moment, which the guide preview already needs).
+2. **Back to the Home preview.** On Back the player would keep playing, muted, in preview mode, and the Home preview would pick it up when it shows the same channel (and stop it after a time if not). It needs an owner for a running player between two screens, a timer, and the rule "never two connections" when the viewer opens something else meanwhile. The kept player (b4) is stopped by design; this would be a second, running kind.
+3. **Suggested order if wanted:** (a) measure b3 and b4 with `-Compare`; (b) a separate task for the guide preview via a new screen taking the second picture's player (reuses `obtain`, `canTake`, `afterTake`); (c) Back-to-preview only if (a) shows the Home open is the slow one. A switch `GUIDE` in `PlayerHandoverSwitch` and a mask bit are reserved for it; none exists yet.
+
+### Test steps (maintainer), b3 and b4
+1. Bench APK of the CI run of this pull request, installed over the debug app (playlist stays). Settings: Home live preview on (note it), on a device with at least 2 GB for b4.
+2. `tools\device-test\t342b-channel-open.cmd -Compare -Note "preview on"`: SUMMARY has medians per path for the switches off and on. Send `SUMMARY.txt` and the `*-lines.txt` files.
+3. By hand (B-394): rest on a Live TV card in Home until it plays in the big picture; OK: picture keeps running, sound within about a second, no spinner, banner shows. Then: OK before the preview starts; OK on another channel; a Stalker channel; live buffer on; recording running; tunneling on; Back and open again; audio language and subtitle choice; 50 fps channel changes the TV mode (Settings > Player "Adapt frame rate" on).
+4. By hand (B-395): channel, Back, another channel (`path=kept` in the timing); movie then Back then movie; speed 2x then Back then a channel (1x); app to the background and back; low memory (`adb shell am send-trim-memory com.ipvio.stream.test RUNNING_LOW`); picture in picture after a kept player; change "Adapt frame rate" and open again.
+5. Switch off check: `--ei ph_off 3` (or `setprop debug.ipvio.ph_off 3`): every line says `path=new`, Home preview and player behave as before T-342b.

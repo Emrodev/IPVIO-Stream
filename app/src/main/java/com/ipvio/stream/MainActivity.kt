@@ -51,7 +51,9 @@ class MainActivity : ComponentActivity() {
         StartPerf.watchGates()
         // T-292: measurement mask of the billboard drawing (debug and bench builds only; a release build ignores it)
         BbSwitch.fromIntent(intent)
+        PlayerHandoverSwitch.fromIntent(intent)   // T-342b: test builds only
         RefreshTestHook.fromIntent(intent)   // T-318d: test builds only
+        PlayerHandoverSwitch.fromProperty(this, intent?.hasExtra(PlayerHandoverSwitch.EXTRA) == true)   // T-342b: test builds only
         BbSwitch.fromProperty(this, intent?.hasExtra(BillboardPerfLogic.EXTRA) == true, intent?.hasExtra(BillboardPerfLogic.EXTRA2) == true)
         StartPerf.step("BbSwitch+hooks")
         watchFirstFrames()   // T-296
@@ -185,6 +187,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         BbSwitch.fromIntent(intent)   // T-292
+        PlayerHandoverSwitch.fromIntent(intent)   // T-342b: test builds only
         AutoTest.keyTestExtras(intent)   // T-319: test build only
         intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
     }
@@ -271,6 +274,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         Reminders.foreground = false
+        PlayerHandover.releaseKept("stop")   // T-342b (b4): no kept player in the background
         stopFrameLog()
         // W-010b: upload pending changes when leaving the app
         LiveSync.onBackground()
@@ -310,6 +314,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        PlayerHandover.releaseKept("destroy")   // T-342b (b4)
         ScreenAwake.detach(this)
         BbSwitch.onChange = null   // T-296
         BillboardSurface.detach(this)   // T-297
@@ -677,7 +682,8 @@ private fun AppContent() {
         }
         if (item.kind == Kind.LIVE) ChannelOpenPerf.begin(NavState.tab)   // T-342b (b1): test builds only, timing of a channel open
         // T-104: end the muted live preview of the home screen first (one connection per login with many providers)
-        LivePreviewHub.stopNow()
+        // T-342b (b3): the muted Home preview of this very channel may become the player (switch, rules in PlayerHandoverLogic); else stopped as before
+        if (!PlayerHandover.offer(item, url)) LivePreviewHub.stopNow()
         History.add(ctx, item.id)
         val sm = SE_RE.find(title)
         val season = sm?.groupValues?.get(1)?.toIntOrNull() ?: 0

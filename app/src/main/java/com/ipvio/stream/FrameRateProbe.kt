@@ -97,9 +97,15 @@ class FrameRateProbe private constructor(private val view: () -> PlayerView?) : 
     }
 
     companion object {
+        // weak values: a probe refers to its view and the view to the player, which must stay collectable
+        private val installed = java.util.WeakHashMap<ExoPlayer, java.lang.ref.WeakReference<FrameRateProbe>>()
+
         /** Starts probing for [player]. [view] gives the player's view (null while there is none). Lives as long as the player. */
         fun install(player: ExoPlayer, view: () -> PlayerView?): FrameRateProbe {
+            // T-342b (b4): a kept player gets a new probe for its next screen; the old one (of the old view) is taken off first
+            installed[player]?.get()?.let { old -> runCatching { player.removeListener(old) } }
             val probe = FrameRateProbe(view)
+            installed[player] = java.lang.ref.WeakReference(probe)
             player.setVideoFrameMetadataListener(probe)
             player.addListener(probe)
             return probe

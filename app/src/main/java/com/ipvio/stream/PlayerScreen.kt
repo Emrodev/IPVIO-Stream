@@ -106,7 +106,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val ctx = LocalContext.current
     CatFavs.init(ctx)
     // T-342b (b2): player, load control and TS switch are built in PlayerBuild.kt (moved without a change)
-    val built = remember { buildMainPlayer(ctx).also { ChannelOpenPerf.watch(it.player); ChannelOpenPerf.mark(ChannelOpenPerfLogic.BUILT) } }
+    // T-342b (b3, b4): the player is the Home preview that plays this channel (handover), the kept player of an earlier screen, or a new one
+    val built = remember { PlayerHandover.obtain(ctx, req) }
+    // T-342b (b3): a taken player already played before this screen listened: its state is read from it once, see the open effect
+    var tookPending by remember { mutableStateOf(built.path == PlayerHandoverLogic.PATH_HANDOVER) }
     val player = built.player
     val loadControl = built.loadControl
     val tsSplice = built.tsSplice
@@ -822,7 +825,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             player.removeListener(l)
             // Stop first: the sound ends at once, even if the release takes a moment (T-051)
             runCatching { player.stop() }
-            player.release()
+            // T-342b (b4): kept for the next open when allowed (not on 1 GB boxes, not after an error, not while the app closes)
+            val act = findActivity(ctx)
+            val visible = act != null && !act.isFinishing && act.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            if (!PlayerHandover.keep(ctx, built, player.playerError != null, visible)) player.release()
             // Release the buffer (a running recording keeps holding it)
             LiveTimeshift.stop()
         }
@@ -930,7 +936,19 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             // Unknown format (e.g. without a matching module): notice instead of a crash
             val item = if (cur.live) null else SubSearch.item(ctx, playUrl, subKey())
             if (!openStream(player, playUrl, if (cur.startMs > 0) cur.startMs else 0L, item)) { msg = PlayerLogic.MSG_FORMAT; buffering = false }
+        } else if (tookPending) {
+            // T-342b (b3): the player already plays this address (taken from the Home preview). Its READY and first-frame events
+            // happened before this screen listened, so the state is read from the player now; otherwise the spinner would stay.
+            val st = PlayerHandoverLogic.afterTake(player.playbackState, player.isPlaying, player.playWhenReady)
+            pState = st.playbackState; pWhenReady = st.playWhenReady; playing = st.playing; buffering = st.buffering
+            if (st.readyOnce) {
+                readyOnce = true
+                if (readySince == 0L) readySince = System.currentTimeMillis()
+                if (bufSession[0] == 0L) bufSession[0] = System.currentTimeMillis()
+                DeadLinks.ok(ctx, cur.url)
+            }
         }
+        tookPending = false
     }
     // T-105: a small still picture of a live channel now and then (home "Live TV" cards show the last picture seen).
     // Only copies the picture on screen; playback is not touched. Not for archive (catch-up) playback.

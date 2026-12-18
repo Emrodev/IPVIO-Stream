@@ -41,18 +41,25 @@ object ChannelOpenPerf {
         }
     }
 
+    /** Which player the running open uses (`new`, `handover`, `kept`). */
+    @Synchronized fun path(path: String) {
+        if (!on) return
+        trace?.path = path
+    }
+
     /** Listens on [player] for the first completed load, the first completed media load and the first frame. Lives as long as the player. */
     @OptIn(UnstableApi::class)
     fun watch(player: ExoPlayer) {
         if (!on) return
         player.addAnalyticsListener(object : AnalyticsListener {
             override fun onLoadCompleted(eventTime: AnalyticsListener.EventTime, loadEventInfo: LoadEventInfo, mediaLoadData: MediaLoadData) {
+                if (PlayerHandover.isPreviewing(player)) return   // the Home preview is not the open
                 mark(ChannelOpenPerfLogic.LOAD)
                 if (mediaLoadData.dataType == C.DATA_TYPE_MEDIA) mark(ChannelOpenPerfLogic.MEDIA)
             }
         })
         player.addListener(object : Player.Listener {
-            override fun onRenderedFirstFrame() { mark(ChannelOpenPerfLogic.FRAME) }
+            override fun onRenderedFirstFrame() { if (!PlayerHandover.isPreviewing(player)) mark(ChannelOpenPerfLogic.FRAME) }
         })
     }
 }
