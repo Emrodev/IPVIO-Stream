@@ -75,7 +75,7 @@ fun SportTab(live: List<Item>, onPlay: (Item, List<Item>) -> Unit) {
     // T-278 (ANR): the sports filter (patterns over every channel) runs in the background, once per list and shared with the
     // hub's prewarm and "Watch live" (SportWatch). The result carries its list; until it is ready no sports channel shows.
     val channelsFor by produceState<Pair<Any, List<Item>>?>(SportWatch.readySportChannels(live)?.let { live to it }, IdentityKey(live)) {
-        value = live to withContext(Dispatchers.Default) { SportWatch.sportChannelsInBackground(live) }
+        value = live to withContext(Dispatchers.IO) { SportWatch.sportChannelsInBackground(live) }   // T-337: waits for the filter lock, so not on the Default pool
     }
     val channelsReady: List<Item>? = ListWorkLogic.forInput(channelsFor, live) ?: SportWatch.readySportChannels(live)
     val channels: List<Item> = channelsReady ?: NO_SPORT_CHANNELS

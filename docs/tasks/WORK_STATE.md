@@ -1,3 +1,10 @@
+## UPDATE 2026-12-18 (61) - T-337 Sports Hub pool starvation (branch claude/t-337-sports-hub-pool-starvation)
+
+- Done in code, **not built, not device tested**: `SportWatch.hitsShown` starts no blocking job while the channel match is not ready (`matchPending`, `matchTick`, `startFilter`); four off-main waits for the filter moved to `Dispatchers.IO` (`SportTab`, `ChannelPicker`, `SportArchive`, `HomeScreen` prewarm); `LocalMatchPending` hides "No matching channel found" / "No channel" while pending (`SportUi.kt`). Task `docs/tasks/T-337-sports-hub-pool-starvation.md`, register B-384, TESTING T203, CHANGELOG.
+- C (cut guide, 494 of 2,623 channels): analysis only. Cut by the 70% heap check in `Xmltv.parse`, then stored with `truncated=true` and reused for 12 h. Fix would be a visible behaviour change: proposed T-338, needs approval.
+- Checks: `ChannelPendingLogicTest` 4/4 (kotlinc 2.0.21). Not run: Gradle, device.
+- Next: maintainer runs B-384 and `perf-run.sh` with the debug APK of the merge commit. Open: home snapshot only written on the Home tab (separate task). Next free: T-338, B-385, TESTING T204.
+
 ## UPDATE 2026-12-18 (60) - T-336 Sports Hub games before channels (branch claude/youthful-wright-o2lvnl)
 
 - Done in code, **not built, not device tested**: quick Overview without channel match while the sports channels or their index are not ready, full build after (featured game kept, variant 1b); "Loading games" instead of "No games found today" while a build is pending; sports channel filter with one regex test per group. Task `docs/tasks/T-336-sports-hub-games-before-channels.md`, register B-383, TESTING T202, CHANGELOG.
