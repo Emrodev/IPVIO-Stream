@@ -481,6 +481,9 @@ private fun DetailScreenFull(
     val previewActive = trailerAuto && !trailerPaused && (if (touchInput) headerTop else heroFocused)
     // T-080: the trailer is really on the screen (the WebView has reported playback)
     val trailerVisible = TrailerHole.rect != null
+    // T-345: Back while the trailer plays does what "Trailer stoppen" does; the page stays. Declared after the page's own Back
+    // handler, so it is called first while it is enabled.
+    BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerPaused = true }
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)

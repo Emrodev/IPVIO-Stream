@@ -1,3 +1,9 @@
+## UPDATE 2026-12-18 (68) - T-344 subgroup focus on Back, T-345 trailer Back (branch claude/beautiful-archimedes-g0x7tq)
+
+- Done in code, **not compiled, not device tested**: T-344 `CategoriesScreen.kt` (`ListMode`): the focus on the last title waits for its row (`focusSoon`) and retries when the database titles arrive; before it was one try at the start and fell to the sidebar. T-345 `DetailScreen.kt`: Back while the trailer plays sets `trailerPaused` (= "Trailer stoppen"). Register B-002b (expected) and B-392, TESTING T211, CHANGELOG.
+- Not done: the Issue #392 check (401 bursts, probable provider connection limit, see reply) and the player guide favourites (waits for approval).
+- Next: maintainer device test steps in the register. Next free: T-346, B-393, TESTING T212.
+
 ## UPDATE 2026-12-18 (67) - T-343 Choose content: TV button row wraps (branch claude/beautiful-archimedes-g0x7tq)
 
 - Done in code, **not compiled, not device tested**: `ChoiceButtonRow` in `ContentChoiceScreen.kt` is a `FlowRow` on TV too, so "Auf dem Handy wählen" no longer breaks letter by letter. Task `docs/tasks/T-343-choose-content-tv-button-wrap.md`, B-229 text, TESTING T210, CHANGELOG.

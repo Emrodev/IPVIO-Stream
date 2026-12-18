@@ -36,10 +36,17 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-002b Movies and Series: the open subgroup is remembered
 
-- Expected (T-329): in Categories, a group with subgroups (for example EN, then Comedy) is opened, and a title is opened from the list. Back returns to the same subgroup, not to the parent group. A subgroup left with Back stays left (the parent group shows). Works for Movies and Series.
+- Expected (T-329, T-344): in Categories, a group with subgroups (for example EN, then Comedy) is opened, and a title is opened from the list. Back returns to the same subgroup, not to the parent group, and the focus lands on the last selected title (not the sidebar, also in database mode). A subgroup left with Back stays left (the parent group shows). Works for Movies and Series.
 - Marker: `CatFolderMemoryLogic.folderToRestore` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Test steps: Movies > Categories > a group with subgroups > a subgroup. Open a title, press Back: the subgroup is shown with the title focused. Repeat in Series. Back to the group, open another group and subgroup, open a title, Back: that last subgroup is shown.
 - Status: not device tested.
+
+### B-392 Detail page: Back while the trailer plays stops the trailer (T-345)
+
+- Expected: on the detail page, while a trailer plays, Back does what "Trailer stoppen" does: the trailer stops and the detail page stays with its buttons. A second Back leaves the page as before. Back on a detail page without a playing trailer leaves as before.
+- Marker: `BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerPaused = true }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Detail page of a title with a trailer, trailer plays. Press Back: the trailer stops, the page stays, the button reads "Trailer weiter". 2. Press Back again: the detail page closes. 3. Press "Trailer stoppen" then Back: the page closes at once.
+- Status: not device tested. Compose change, no JVM test possible.
 
 ### B-002c Movies and Series: category search
 

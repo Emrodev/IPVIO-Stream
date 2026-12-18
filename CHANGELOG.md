@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Movies and Series (T-344): after a title opened from a subgroup, Back lands on that title again, not in the sidebar. In database mode the titles arrive later, and the focus now waits for the row of the last title. Not device tested.
+- Detail page (T-345, B-392): Back while a trailer plays stops the trailer and keeps the page, the same as "Trailer stoppen". A second Back leaves the page. Not device tested.
 - TV (T-343): the button rows of "Choose content" wrap into more lines on a TV too. Before, the last button ("Auf dem Handy wählen") was squeezed and its label broke letter by letter. Phone and tablet unchanged. Not device tested.
 - Measurement (T-342a, B-391): test builds only (debug and bench), nothing changes for users. A switch (`bb_mask2` 16) draws the Home background like IMD TV does: the picture in a box at the top right with two fades, the rows on the plain background, no bake, no cross-fade, no trailer under Home. The GPU sweep script has a new preset `Light` (default, background off, light background) to compare it on the stick. Analysis of IMD TV and VesperTV and the plan for the next steps: `docs/tasks/T-342-speed-programme.md`. Not device tested.
 - Start (T-340, B-389): about 2.5 s after the playlist is there, the preparation of Live TV genres, quality groups and the Sports Hub channel search now runs at background priority, so it competes less with the screen on a weak device. Results are the same. Gain not measured; not device tested.

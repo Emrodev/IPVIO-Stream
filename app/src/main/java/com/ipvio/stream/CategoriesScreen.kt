@@ -434,12 +434,15 @@ private fun ListMode(
         focusedItem = prev.firstOrNull()
         focusedItem?.let(onFocusItem)
     }
-    LaunchedEffect(Unit) {
-        if (restoreIdx != null && restoreIdx in prev.indices) {
+    // T-344: the titles can arrive after the first frame (database mode reads them later), and the row of the last title is
+    // laid out after them. The focus waits for that row (before: one try at the start, so it fell to the sidebar), once.
+    var restored by remember { mutableStateOf(false) }
+    LaunchedEffect(prev.size) {
+        if (!restored && restoreIdx != null && restoreIdx in prev.indices) {
             previewState.scrollToItem(restoreIdx)
             withFrameNanos { }
             withFrameNanos { }
-            runCatching { (if (restoreIdx == 0) firstPreview else restoreReq).requestFocus() }
+            restored = focusSoon(FocusSwapLogic.waitMs(360)) { runCatching { (if (restoreIdx == 0) firstPreview else restoreReq).requestFocus() }.getOrDefault(false) }
         }
     }
     LaunchedEffect(sel, pendingPreview) {
