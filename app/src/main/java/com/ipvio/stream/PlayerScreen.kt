@@ -723,7 +723,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 }
                 // T-222: limit from Settings > Player > "Automatic retries" (normal = 50 live, 3 otherwise, as before)
                 val maxTries = PlaybackTuningLogic.errorRetries(PlaybackPrefs.retryLevel, liveNow)
-                if (retries < maxTries && !isPermanentHttp(status) && !decoder) {
+                val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries)
+                if (retries < maxTries && (!isPermanentHttp(status) || limitTry) && !decoder) {
                     retries++
                     // T-093: live hiccups are first retried quietly and at once (only the loading circle shows); the message
                     // appears only when the break lasts. Falling behind the live window jumps back to the live picture at once.
@@ -732,7 +733,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     // Live: keep trying with a growing pause (at most 10 s), and back to the live picture.
                     // T-222: only for the stream that failed; after a zap or a source change in the meantime it does nothing.
                     val forUrl = cur.url
-                    h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }, LiveRecoverLogic.retryDelayMs(liveNow, retries, e.errorCode))
+                    h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }, if (limitTry) LiveRecoverLogic.limitDelayMs(retries) else LiveRecoverLogic.retryDelayMs(liveNow, retries, e.errorCode))
                 } else {
                     // Finally failed: remember the link (only if the link is the cause) and try another source
                     if (cur.archive == null && DeadLinkLogic.counts(status, decoder, DeviceCaps.online(ctx))) DeadLinks.fail(ctx, cur.url, DeadLinkLogic.permanent(status))

@@ -3471,3 +3471,11 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `PlayerHandover.releaseKept("second player")` in `app/src/main/java/com/ipvio/stream/DualView.kt`
 - Test steps (**not device tested**): open a channel, Back, open another channel (second open `path=kept`, picture and sound normal, audio language and subtitles as set); open a movie, Back, open a movie (resume position, subtitles); a channel with 5.1 audio after a stereo one; speed 2x on a movie, Back, open a live channel (1x); app to the background and back (no kept player, next open normal); low memory (adb `am send-trim-memory`); 1 GB box (no kept player, `path=new`); change "Adapt frame rate" or the buffer mode, open again (new player); second picture (picture in picture) after Back; recording and live buffer after a kept player.
 - Status: not device tested.
+
+### B-396 Live 401 or 403 is retried a few times (#392)
+
+- Expected: a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there).
+- Marker: `fun limitRetry(live: Boolean, status: Int, retries: Int): Boolean` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
+- Marker: `val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): on an account with 1 connection, play a channel on a second device, then open a channel here (picture should start after the other device stops, within about 30 s, without a manual retry); wrong password (error text after about 30 s); a movie with a wrong password (error at once as before).
+- Status: not device tested.
