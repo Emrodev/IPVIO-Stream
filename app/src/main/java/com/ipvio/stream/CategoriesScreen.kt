@@ -162,11 +162,22 @@ fun CategoriesScreen(
     BackHandler(enabled = !inPills && !isTouch()) { runCatching { pillFocus.requestFocus() } }
     BackHandler(enabled = inPills || isTouch()) { onBack() }
     // #96: an open folder ("FR ›") — back leaves the folder first
-    var folder by remember { mutableStateOf<String?>(null) }
+    // T-329: a title opened from a subgroup leaves this page; on the way back the same subgroup opens again
+    var folder by remember {
+        mutableStateOf(CatFolderMemoryLogic.folderToRestore(
+            req.title, CatMemory.folder[req.title], CatMemory.restore,
+            CatFolderCache.v.get(req.provider) { folderViewOf(req.provider) }.first.map { it.prefix }
+        ))
+    }
+    SideEffect { if (folder != null) CatMemory.folder[req.title] = folder!! else CatMemory.folder.remove(req.title) }
     // T-230 (audit B2): opening or closing a folder replaces the focused row; the focus waits on an invisible anchor of the
     // screen meanwhile (FocusPark.kt) instead of falling into the sidebar for up to 6 frames
     val park = rememberFocusPark()
     BackHandler(enabled = folder != null) { park.park(); folder = null }
+    // T-330: category search (group and subgroup names only); Back closes it and shows the list as before
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    BackHandler(enabled = searching) { searching = false; query = "" }
 
     // #96: provider categories with a shared pattern ("FR - SPORTS", "FR - AMAZON") are shown as one folder row
     // T-069: folders and the folder view are kept per category map (CatFolderCache), so the way back from a title list
@@ -182,9 +193,10 @@ fun CategoriesScreen(
         val f = folderByLabel[name]
         if (mode == 1 && f != null) {
             // A folder opens with its first category selected (not where the last visit ended)
-            val t = req.title + "  ·  " + f.prefix
+            val t = CatFolderMemoryLogic.listTitle(req.title, f.prefix)
             CatMemory.sel.remove(t); CatMemory.selName.remove(t)
             if (FocusSwapLogic.swapParks(folder, f.prefix)) park.park()
+            searching = false; query = ""
             folder = f.prefix
         } else { onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
     }
@@ -211,9 +223,16 @@ fun CategoriesScreen(
         val byName = base.toMap()
         favNames.mapNotNull { n -> byName[n]?.let { n to it } } + top + restNames.mapNotNull { n -> byName[n]?.let { n to it } }
     }
+    // T-330: the search hides groups whose name and subgroup names do not match; the sibling list below stays complete
+    val shown = remember(entries, query, folderByLabel) {
+        if (query.isBlank()) entries else {
+            val keep = CatSearchLogic.filter(entries.map { it.first }, query) { n -> folderByLabel[n]?.subs?.map { it.first }.orEmpty() }.toHashSet()
+            entries.filter { it.first in keep }
+        }
+    }
     val favSet = remember(entries, favVersion) { if (area == null) emptySet() else VodCatFavs.names(area).toHashSet() }
     BrowseSiblings.entries = entries   // #27: the Category pill of the opened list switches between these
-    val restoring = remember { CatMemory.restore[req.title] == true }
+    val restoring = remember { CatMemory.restore[req.title] == true || (folder != null && CatMemory.restore[CatFolderMemoryLogic.listTitle(req.title, folder!!)] == true) }
     var bgItem by remember { mutableStateOf<Item?>(null) }
     LaunchedEffect(Unit) { if (!restoring) runCatching { firstFocus.requestFocus() } }
 
@@ -239,11 +258,15 @@ fun CategoriesScreen(
                 if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text(if (isTouch()) "Kategorie lange berühren = Favorit" else "OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)   // T-224f: touch wording
             }
             Spacer(Modifier.height(10.dp))
+            if (searching) {
+                Field(query, { query = it.take(60) }, "Search category", Modifier.widthIn(max = 520.dp), autoOpen = true, height = dpx(50))
+                Spacer(Modifier.height(10.dp))
+            }
             Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
                 // T-224f (M8): on touch the pill row scrolls sideways, so the last pills are not cut off
                 Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Search (#225): the same search as the header pill of the other screens (tab 4), icon only
-                    SearchIconPill { onGoTab(MenuLogic.SEARCH) }
+                    SearchIconPill { searching = true }
                     // Provider categories first; the choice is saved (same setting as "Automatic genres")
                     val modes = listOf("Anbieter-Kategorien", "Auto-Genres")
                     val sel = if (mode == 0) 1 else 0
@@ -271,7 +294,7 @@ fun CategoriesScreen(
                     }
                     // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
                     if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)
-                    Text("${entries.size} Kategorien", color = Muted, fontSize = 15.sp)
+                    Text("${shown.size} Kategorien", color = Muted, fontSize = 15.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -289,7 +312,7 @@ fun CategoriesScreen(
                         else -> CatOrder.move(ctx, area, names, name, how)
                     }
                 } else null
-                val title = if (openFolder != null) req.title + "  ·  " + openFolder.prefix else req.title
+                val title = if (openFolder != null) CatFolderMemoryLogic.listTitle(req.title, openFolder.prefix) else req.title
                 // T-108e (E16): database mode: real counts per category (a folder adds up its categories) and the preview
                 val dbKind = req.dbKind?.takeIf { mode == 1 }
                 val dbCount: (String) -> Int? = { name -> req.counts[name] ?: folderByLabel[name]?.subs?.sumOf { req.counts[it.second] ?: 0 } }
@@ -297,12 +320,13 @@ fun CategoriesScreen(
                 val countOf = if (dbKind == null) noCount else dbCount
                 val dbPrevFn: suspend (String) -> List<Item>? = { name -> if (dbKind == null || folderByLabel.containsKey(name)) null else dbPreview(ctx, dbKind, name) }
                 // key(title): another folder is another list, so the selection and the scroll position start again
-                if (CatPrefs.listView) key(title) {
-                    ListMode(title, entries, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
+                if (searching && query.isNotBlank() && shown.isEmpty()) Text("No category found", color = Muted, fontSize = 18.sp)
+                else if (CatPrefs.listView) key(title, query) {
+                    ListMode(title, shown, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
                         if (dbKind == null) null else dbPrevFn, favSet, if (area == null) null else ({ n: String -> VodCatFavs.toggle(ctx, area, n) }),
                         onPlay = onPlay) { bgItem = it }
                 }
-                else TileMode(entries, catSort, firstFocus, pickOrOpen, countOf)
+                else TileMode(shown, catSort, firstFocus, pickOrOpen, countOf)
             }
         }
         Sidebar(tab, onGoTab, Modifier.align(SidebarPrefs.align()), sideFocus) { inSidebar = it }
@@ -322,8 +346,11 @@ object CatMemory {
     val selName = HashMap<String, String>()
     val item = HashMap<String, Int>()
     val restore = HashMap<String, Boolean>()
+    /** T-329: open subgroup per category page (page title to folder prefix); used with [restore] on the way back from a title. */
+    val folder = HashMap<String, String>()
 
     fun reset() {
+        folder.clear()
         sel.clear()
         selName.clear()
         item.clear()

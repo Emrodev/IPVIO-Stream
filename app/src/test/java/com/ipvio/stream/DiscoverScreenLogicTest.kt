@@ -39,8 +39,9 @@ class DiscoverScreenLogicTest {
         // OK on row 0 -> row 1, row 1 -> row 2, row 2 -> done (plan section 9, criterion 2)
         assertEquals(1, L.nextStep(0))
         assertEquals(2, L.nextStep(1))
-        assertNull(L.nextStep(2))
-        assertEquals(3, L.STEPS)
+        assertEquals(3, L.nextStep(2))
+        assertNull(L.nextStep(3))
+        assertEquals(4, L.STEPS)
         assertEquals(L.STEPS, L.STEP_TITLES.size)
     }
 
@@ -150,12 +151,13 @@ class DiscoverScreenLogicTest {
             assertTrue("missing '$t' in block $i", row != null)
             val cols = row!!.split('¦').map(String::trim)
             assertEquals("columns of '$t' in block $i", if (i == 0) 9 else 2, cols.size)
-            cols.drop(1).forEach { assertNotEquals("German copy of '$t' in block $i", t, it) }
+            // "Genre" is the same word in German and English, so its copy is allowed (no other text is exempt)
+            if (t != "Genre") cols.drop(1).forEach { assertNotEquals("German copy of '$t' in block $i", t, it) }
         }
         // reused rows are not repeated in DictT275
         val main = DictT275.lineSequence().map { it.split('¦')[0].trim() }.toSet()
         L.REUSED.forEach { assertFalse("reused '$it' repeated", it in main) }
-        assertEquals(26, L.newTexts().size)
+        assertEquals(38, L.newTexts().size)
     }
 
     @Test fun englishLabels() {

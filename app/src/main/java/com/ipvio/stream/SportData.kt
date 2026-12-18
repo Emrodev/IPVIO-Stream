@@ -598,6 +598,9 @@ object SportData {
         }
     }
 
+    /** T-336: true when the word index of [live] is built (never builds it). */
+    fun indexReady(live: List<Item>): Boolean = chanIndex?.first == System.identityHashCode(live) * 31 + live.size
+
     /** Channels of [live] whose name shows this game. The result is remembered per game as long as the channel list stays the same. */
     fun channelsFor(g: Game, live: List<Item>): List<Item> {
         val k = g.key

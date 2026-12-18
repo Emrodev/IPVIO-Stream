@@ -1,4 +1,4 @@
-# T-326 – Xtream: fall back to the API when get.php does not answer (issue #282)
+# T-337 – Xtream: fall back to the API when get.php does not answer (issue #282)
 
 Continues pull request #287 (branch `claude/fix-282-xtream-reset-fallback`, closed without merge).
 

@@ -87,7 +87,7 @@ Branch `claude/t-275-discover` (T-275a to T-275h), not in `dev` yet. Plan: `docs
 | Certificate consent for plain HTTP (TLS fallback) | `TlsFallback.kt`, `TlsFallbackLogic.kt` | yes | no | Open security item: silent HTTPS-to-HTTP downgrade, see `docs/SECURITY.md` |
 | Phone import, transfer, crash report | `PhoneImport.kt` | yes | unknown | Ports 8765-8775. Plain HTTP on the local network |
 | Phone remote and phone search | `RemoteHub.kt`, `RemoteLogic.kt`, `RemoteUi.kt`, `RemoteMore.kt`, `RemoteNav.kt`, `RemoteBrowse.kt`, `RemoteKeyLogic.kt` | yes | unknown | Routes `/r` and `/b/CODE` are protected (CLAUDE.md, section 5). T-160: tabs Remote, Search, Setup; D-pad and keys (`key`); browsing with posters (`browse`, `info`); colour key labels (`ckeys`). `/b/CODE` is not in the code (T-037, T-160) |
-| Color keys (press and hold) | `ColourKeyLogic.kt`, `RemoteNav.kt`, `MainActivity.kt` (`dispatchKeyEvent`), `SettingsHub.kt` (`ColourKeysSection`), `General.kt` (`colour_keys`) | yes (`ColourKeyLogicTest`) | unknown | T-160c, B-153 |
+| Color keys (press and hold) | `ColourKeyLogic.kt`, `RemoteNav.kt`, `MainActivity.kt` (`dispatchKeyEvent`), `General.kt` (`colour_keys`) | yes (`ColourKeyLogicTest`) | unknown | T-160c, B-153 |
 | List import (Letterboxd, MAL, Trakt) | `ListImport.kt`, `ListImportUi.kt`, `ListImportApply.kt` | yes | unknown | |
 | Trakt sync | `ListImportApply.kt`, `HomeScreen.kt`, `SettingsHub.kt` | yes | no | T-030 and T-031. **Unverified** how far the sync goes |
 | TMDB / OMDb metadata | `Meta.kt`, `Config.kt` | yes | unknown | Only with the user's own keys. IMDb values come through OMDb |

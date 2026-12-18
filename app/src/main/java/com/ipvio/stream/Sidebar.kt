@@ -323,7 +323,9 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
 
     val right = pos == SidebarPrefs.RIGHT
     val w by animateDpAsState(if (expanded) DS.SidebarOpenW else DS.SidebarCollapsedW, if (Look.motion == 0) snap() else tween(220), label = "sideW")
-    Box(modifier.fillMaxHeight()) {
+    BoxWithConstraints(modifier.fillMaxHeight()) {
+        // T-334: on TV all entries must fit without scrolling: smaller item height and gap when the column is too short
+        val fit = if (touch) SidebarFitLogic.STEPS.first() else SidebarFitLogic.choose(maxHeight.value / Design.k, visible.size)
         // Expanded (only with "icons only"): darken the content behind so the texts are well readable
         if (opened && !SidebarPrefs.labels) Box(
             Modifier.width(w + dpx(260)).fillMaxHeight().align(if (right) Alignment.CenterEnd else Alignment.CenterStart)
@@ -348,17 +350,17 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
             // phone-search entry is left out; TV keeps the fixed column with the entry at the very bottom
             Column(
                 (if (touch) Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
-                verticalArrangement = Arrangement.spacedBy(dpx(10))
+                verticalArrangement = Arrangement.spacedBy(dpx(fit.gap))
             ) {
                 visible.forEach { id ->
-                    SideItem(id, MENU_LABELS[id], id == tab, expanded, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier, dimmed = id == dimmedId) { onPick(id) }
+                    SideItem(id, MENU_LABELS[id], id == tab, expanded, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier, dimmed = id == dimmedId, itemH = fit.itemH) { onPick(id) }
                 }
                 if (touch) Spacer(Modifier.height(dpx(22)))
             }
             if (!touch) {
                 // At the very bottom: phone search (QR code), so you can type on the phone instead of with the remote
                 Spacer(Modifier.weight(1f))
-                PhoneSearchItem(expanded, Modifier.padding(bottom = dpx(22)))
+                PhoneSearchItem(expanded, Modifier.padding(bottom = dpx(SidebarFitLogic.FOOTER_PAD)), itemH = fit.itemH)
             }
         }
     }
@@ -366,13 +368,13 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
 
 /** "Phone search" button: opens the card with the QR code (see [RemoteOverlay]). */
 @Composable
-private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: Boolean = false) {
+private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, itemH: Float = 56f) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else if (RemoteHub.active) AccentMark else SidebarInk
     Row(
         // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
-        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(56)))).clip(shape)
+        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).clip(shape)
             .background(if (f) SolidColor(DS.FocusFill) else SolidColor(Color.Transparent))
             .onFocusChanged { f = it.isFocused }
             .clickable { RemoteUi.show = true }
@@ -389,7 +391,7 @@ private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: B
 }
 
 @Composable
-private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, dimmed: Boolean = false, onClick: () -> Unit) {
+private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, dimmed: Boolean = false, itemH: Float = 56f, onClick: () -> Unit) {
     var fRaw by remember { mutableStateOf(false) }
     val f = fRaw && !ViewLive.active
     val shape = RoundedCornerShape(DS.RadiusField)
@@ -398,7 +400,7 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
     val ink = if (f) DS.FocusInk else if (active) AccentMark else if (dimmed) Tok.TextLow.copy(alpha = .6f) else SidebarInk
     Row(
         // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
-        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(56)))).clip(shape)
+        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).clip(shape)
             .background(
                 if (f) SolidColor(DS.FocusFill)
                 else if (active) SolidColor(AccentMark.copy(alpha = .16f))

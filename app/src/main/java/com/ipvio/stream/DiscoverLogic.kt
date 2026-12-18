@@ -76,6 +76,29 @@ object DiscoverLogic {
         const val TV_WAR_POLITICS = 10768
     }
 
+    /**
+     * T-275i: the genres of the picker, each with its TMDB id for movies and for series. Series use other ids where TMDB has
+     * them (Action and Adventure: 10759, Sci-Fi and Fantasy: 10765, War: 10768). Where TMDB has no series id (Romance,
+     * Horror, Thriller) the movie id is used, so such a genre finds no series. Stored by [key] in `ipvio_discover`.
+     */
+    enum class GenreChoice(val key: String, val movie: Int, val tv: Int) {
+        COMEDY("comedy", Genre.COMEDY, Genre.COMEDY),
+        DRAMA("drama", Genre.DRAMA, Genre.DRAMA),
+        ACTION("action", Genre.ACTION, Genre.TV_ACTION_ADVENTURE),
+        ADVENTURE("adventure", Genre.ADVENTURE, Genre.TV_ACTION_ADVENTURE),
+        CRIME("crime", Genre.CRIME, Genre.CRIME),
+        THRILLER("thriller", Genre.THRILLER, Genre.THRILLER),
+        HORROR("horror", Genre.HORROR, Genre.HORROR),
+        ROMANCE("romance", Genre.ROMANCE, Genre.ROMANCE),
+        FAMILY("family", Genre.FAMILY, Genre.FAMILY),
+        ANIMATION("animation", Genre.ANIMATION, Genre.ANIMATION),
+        DOCUMENTARY("documentary", Genre.DOCUMENTARY, Genre.DOCUMENTARY);
+
+        companion object {
+            fun of(key: String?): GenreChoice? = values().firstOrNull { it.key == key }
+        }
+    }
+
     /** Genres of one mood for one type: [core] is what the mood is about, [fit] supports it, [avoid] contradicts it. */
     data class MoodGenres(val core: Set<Int>, val fit: Set<Int> = emptySet(), val avoid: Set<Int> = emptySet())
 
@@ -186,7 +209,7 @@ object DiscoverLogic {
     }
 
     /** What the user picked. [seed] changes per request ("Surprise me" and ties). */
-    data class Request(val mood: Mood, val time: TimeSlot, val type: ContentType, val seed: Long = 0L)
+    data class Request(val mood: Mood, val time: TimeSlot, val type: ContentType, val seed: Long = 0L, val genre: GenreChoice? = null)
 
     /**
      * What the engine knows about the user. All of it is ignored when [personal] is false.
@@ -241,6 +264,9 @@ object DiscoverLogic {
             !(ex.adultOff && ParentalLogic.isAdult(c.group, c.title))
 
     fun filter(all: List<Candidate>, type: ContentType, ex: Exclusions): List<Candidate> = all.filter { passes(it, type, ex) }
+
+    /** T-275i: true when [g] is not chosen (any genre) or the title has the genre's TMDB id for its kind (movie or series). */
+    fun genreMatches(c: Candidate, g: GenreChoice?): Boolean = g == null || (if (c.isTv) g.tv else g.movie) in c.genreIds
 
     // ---- Score parts (each returns a share from 0.0 to 1.0) ----
 
@@ -334,7 +360,7 @@ object DiscoverLogic {
      * one card. Ties are broken by the seed, then by item id, so the order is stable for one request.
      */
     fun rank(all: List<Candidate>, req: Request, taste: Taste, ex: Exclusions): List<Scored> =
-        filter(all, req.type, ex)
+        filter(all, req.type, ex).filter { genreMatches(it, req.genre) }
             .map { score(it, req, taste) }
             .sortedWith(compareByDescending<Scored> { it.score }
                 .thenByDescending { jitter(req.seed, it.candidate.itemId) }

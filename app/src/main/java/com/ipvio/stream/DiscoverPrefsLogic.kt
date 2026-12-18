@@ -96,6 +96,12 @@ object DiscoverPrefsLogic {
         )
     }
 
+    /** "Undo" in the profile: removes the title from both lists, so a liked or "Not interested" title can come back. */
+    fun undo(p: Profile, tmdbKey: String, allowed: Boolean): Profile {
+        if (!allowed) return p
+        return p.copy(liked = p.liked.filter { it.tmdbKey != tmdbKey }, disliked = p.disliked.filter { it.tmdbKey != tmdbKey })
+    }
+
     /** Counts one pick of [moodKey]. */
     fun countMood(p: Profile, moodKey: String, allowed: Boolean): Profile {
         if (!allowed || !validToken(moodKey)) return p

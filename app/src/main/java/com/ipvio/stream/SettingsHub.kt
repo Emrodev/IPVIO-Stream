@@ -212,7 +212,11 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
         page = p
     }
     BackHandler(enabled = page >= 0) { go(-1) }
+    // T-331: the hub lives in the shared home LazyColumn. A sub-page can scroll that list far down, and the shorter hub would
+    // keep the offset. Back to the hub always starts from the top.
+    val scrollTop = LocalScrollTop.current
     LaunchedEffect(page) {
+        if (SettingsHubScrollLogic.resetsScroll(page)) runCatching { scrollTop?.invoke() }
         park.land(fallback = { (if (page < 0) cardFocus[SettingsGroups.FIRST] else backFocus).requestFocus() }) { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
     }
 
@@ -724,7 +728,6 @@ private fun GeneralPage(ctx: Context) {
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
-    if (SettingsTouchLogic.showColourKeys(isTouch())) ColourKeysSection(ctx)   // T-224j (P13)
     // Phone/tablet: landscape (the UI is built for the TV)
     if (MobilePrefs.isMobile(ctx)) {
         val act = generateSequence<Context>(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
@@ -734,37 +737,6 @@ private fun GeneralPage(ctx: Context) {
     }
     DnsSection(ctx)
     VpnSection(ctx)
-}
-
-/** T-160c: binding of each colour key on press and on hold (TV remotes with colour keys and the phone remote). */
-@Composable
-private fun ColourKeysSection(ctx: Context) {
-    SectionTitle("Farbtasten")
-    Hint("Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.")
-    val simple = ColourKeyLogic.SIMPLE
-    val labels = listOf(
-        "Rote Taste drücken", "Rote Taste halten", "Grüne Taste drücken", "Grüne Taste halten",
-        "Gelbe Taste drücken", "Gelbe Taste halten", "Blaue Taste drücken", "Blaue Taste halten"
-    )
-    val binds = General.colourKeys
-    for (slot in 0 until ColourKeyLogic.SLOTS) {
-        val b = binds[slot]
-        // A channel or a category (set on the phone) stays the first choice, so picking it again keeps it
-        val keep = b.action.needsArg
-        val names = (if (keep) listOf(colourLabel(b)) else emptyList()) + simple.map { it.de }
-        val sel = if (keep) 0 else simple.indexOf(b.action).coerceAtLeast(0)
-        SelectRow(labels[slot], names[sel], names, sel) { i ->
-            if (!(keep && i == 0)) General.setColourKey(ctx, slot, ColourKeyLogic.Binding(simple[if (keep) i - 1 else i]))
-        }
-    }
-}
-
-/** Text of a colour key binding in Settings: the channel's title or the category name for those, else the action. */
-private fun colourLabel(b: ColourKeyLogic.Binding): String = when (b.action) {
-    ColourKeyLogic.Action.CHANNEL -> PlaylistStore.channels.firstOrNull { it.id == b.arg }?.title ?: b.action.de
-    ColourKeyLogic.Action.CATEGORIES -> if (b.arg == "s") "Serien-Kategorien" else "Film-Kategorien"
-    ColourKeyLogic.Action.CATEGORY -> ColourKeyLogic.category(b)?.second ?: b.action.de
-    else -> b.action.de
 }
 
 internal fun canStartFromBoot(ctx: Context): Boolean =
@@ -825,76 +797,7 @@ private fun StoragePage(ctx: Context) {
     Hint("Meine Liste und Favoriten bleiben immer erhalten.")
     }
     if (tab == 3) DownloadsSettings(ctx)
-    if (tab == 2) {
-    var backupMsg by remember { mutableStateOf<String?>(null) }
-    PillRow {
-        PillButton("Sicherung erstellen") {
-            scope.launch {
-                val f = withContext(Dispatchers.IO) { Backup.export(ctx) }
-                backupMsg = if (f != null) "Gespeichert: " + f.absolutePath else "Sicherung fehlgeschlagen."
-            }
-        }
-        ConfirmPill("Sicherung wiederherstellen") {
-            scope.launch {
-                val n = withContext(Dispatchers.IO) { Backup.restore(ctx) }
-                if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
-            }
-        }
-    }
-    // Share: save the backup to a freely chosen place (Google Drive, Downloads, USB …) or load it from there
-    val saveAs = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val txt = Backup.exportText(ctx, false) ?: return@runCatching false
-                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
-                }.getOrDefault(false)
-            }
-            backupMsg = if (ok) "Sicherung gespeichert." else "Sicherung fehlgeschlagen."
-        }
-    }
-    // Same, but with playlists and logins: for the second device (contains passwords, keep the file private)
-    val saveAsFull = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val txt = Backup.exportText(ctx, true) ?: return@runCatching false
-                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
-                }.getOrDefault(false)
-            }
-            backupMsg = if (ok) "Sicherung gespeichert." else "Sicherung fehlgeschlagen."
-        }
-    }
-    val loadFrom = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            val n = withContext(Dispatchers.IO) {
-                runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
-                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
-                }.getOrDefault(-1)
-            }
-            if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
-        }
-    }
-    PillRow {
-        PillButton("Sicherung mit Playlists speichern …") {
-            try { saveAsFull.launch("ipvio_backup_full.json") }
-            catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl. Nutze die Übertragung im WLAN." }
-        }
-        PillButton("Sicherung speichern unter …") {
-            try { saveAs.launch("ipvio_backup.json") }
-            catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl. Nutze „Sicherung erstellen“." }
-        }
-        ConfirmPill("Sicherung aus Datei laden …") {
-            try { loadFrom.launch(arrayOf("*/*")) }
-            catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl." }
-        }
-    }
-    StatusLine(backupMsg, fontSize = 15.sp, modifier = Modifier.widthIn(max = 680.dp))
-    Hint("„Speichern unter“ lässt dich den Ort wählen, zum Beispiel Google Drive, Downloads oder einen USB-Stick – so nimmst du die Sicherung auf ein anderes Gerät mit.")
-    Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Playlists und Zugangsdaten sind nur in „Sicherung mit Playlists“ enthalten (die Datei enthält Passwörter, gib sie nicht weiter). Beim Wiederherstellen startet die App neu. Auf einem neuen Gerät geht das gleich beim Hinzufügen der ersten Playlist.")
-    TransferSection(ctx)
-    }
+    if (tab == 2) BackupTab(ctx)
     }
 }
 

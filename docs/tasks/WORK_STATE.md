@@ -1,7 +1,32 @@
-## UPDATE 2026-12-18 - T-326, issue #282 (branch fix/282-xtream-reset-fallback)
+## UPDATE 2026-12-18 - T-337, issue #282 (branch fix/282-xtream-reset-fallback)
 
-- Xtream: a get.php that delivers nothing loads through the API (`PlaylistLogic.apiAfterNoData`, `PlaylistStore.kt`). Since T-300 this concerns only logins that still load through get.php. Task file `docs/tasks/T-326-issue-282-xtream-no-answer-fallback.md`, B-381, T202.
-- Next free: T-327, B-382, TESTING T203.
+- Xtream: a get.php that delivers nothing loads through the API (`PlaylistLogic.apiAfterNoData`, `PlaylistStore.kt`). Since T-300 this concerns only logins that still load through get.php. Task file `docs/tasks/T-337-issue-282-xtream-no-answer-fallback.md`, B-384, T203.
+- Next free: T-338, B-385, TESTING T204.
+
+## UPDATE 2026-12-18 (60) - T-336 Sports Hub games before channels (branch claude/youthful-wright-o2lvnl)
+
+- Done in code, **not built, not device tested**: quick Overview without channel match while the sports channels or their index are not ready, full build after (featured game kept, variant 1b); "Loading games" instead of "No games found today" while a build is pending; sports channel filter with one regex test per group. Task `docs/tasks/T-336-sports-hub-games-before-channels.md`, register B-383, TESTING T202, CHANGELOG.
+- Checks: `SportOverviewLogicTest` 5/5 and filter equality (80,001 channels) with kotlinc 2.0.21; behaviour-check 1172/0 missing; ui, protected, untranslated checks clean; focus-check 1 existing finding. Not run: Gradle, device.
+- Next: maintainer runs B-383 (best `t322-sport-perf.cmd -HomeSeconds 5`). Open: app start measured with the `bench` build, prewarm earlier (old T-322 step 2). Next free: T-337, B-384, TESTING T203.
+
+## UPDATE 2026-12-17 (59) - maintainer feedback batch: tasks T-327 to T-335 created (branch claude/awesome-rubin-j4q430)
+
+- Created `docs/tasks/T-327` to `T-335` from the maintainer's wish list. No code changed yet. Live preview redesign is a separate plan (not yet written).
+- T-327 (start in Sports Hub): not reproduced on `dev`. Test-build-only code path (`AutoTest`, `testSportSignal`). Waiting for the maintainer to confirm the installed build.
+- T-328 (only Tennis and Cricket): hypothesis in `SportLeagues` seed logic. Needs device data check. Needs approval before change.
+- T-329 and T-330: subgroup memory and category search (decided: match groups and subgroups, placeholder "Search category").
+- T-331, T-332, T-333, T-334: settings hub static, remove colour keys, remove Card width, compact menu.
+- T-335 (Backup): needs plan and approval; Drive status unverified.
+- Next free: T-336, B-no-new-entry-yet (check `docs/BEHAVIOUR-REGISTER.md` before writing one).
+- Checks: none run (no Gradle, no device). Nothing committed.
+- Next: maintainer confirms T-327 build type. Then T-329 plan, T-330 plan.
+
+## UPDATE 2026-12-17 (58) - T-326a phone API keys: code first (branch claude/admiring-noether-ej7dyo)
+
+- Done in code, **not compiled, not device tested**: `GET /keys` shows only the code field; `POST /keys/open` checks the code and serves the keys form. The `sessionStorage` pre-fill is removed. Task `docs/tasks/T-326-phone-remote-feedback.md`, B-218, SECURITY row 18, CHANGELOG.
+- Tests: `PhoneImportTest` updated (4 page tests, 2 socket tests). Not run here (no Gradle, no Kotlin compiler).
+- Checks: behaviour-check run: 2 missing markers in `SettingsTabs.kt`, existing, not from this change.
+- Open: CLAUDE.md section 6 maintainer approval before merge; T-326b to T-326h not started. Next: maintainer device test of B-218 steps 1 to 6.
 
 ## UPDATE 2026-12-17 (57) - T-325 smaller subtitle names (issue #223), branch claude/fervent-johnson-v6g8sj
 
@@ -2658,3 +2683,10 @@ Option A implemented: `DetailScreen.kt` sets `FocusScrollMode.off` for the embed
 ## HANDOFF 2026-12-10 - issue pass on `claude/issue-68-release-provenance`
 
 Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, release blockers, reply drafts). Branch from `dev` at `470c8d6`, 33 commits, T-184 to T-207, B-186 to B-200. Not compiled, no tests run, no device test. No PR, no comment, nothing closed. Next step: Gradle build and tests, device tests of B-186 to B-200, translations, merge into `dev` (resolve CHANGELOG and register conflicts), then the replies to the reporters.
+
+## UPDATE - T-275i Discover redesign (working tree, not committed)
+- Maintainer approved: no genre detection button, fixed TMDB genre ids, full layout critique and redesign.
+- Done in code (see `docs/tasks/T-275i-discover-redesign.md`): genre row in the picker, "More like this" keeps cards and uses a genre fallback,
+  actions hint and suggestions heading, DictT275 rows, tests, CHANGELOG, B-360.
+- Checks: behaviour-check 2 missing markers in SettingsTabs.kt (pre-existing, not touched); ui-check 0 over baseline; JVM tests not run here.
+- Open: device test; not committed (commit only on request).
