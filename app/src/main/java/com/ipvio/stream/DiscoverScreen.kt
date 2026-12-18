@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -145,7 +146,8 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
     // The sidebar padding goes on the content only (as on the Downloads tab)
     Box(Modifier.fillMaxSize()) {
         // T-275f (DESIGN.md 4.6): the focused result fills the background like the Home billboard, with the reading shade
-        if (focused != null) BillboardBackdrop(focused.item, Modifier.fillMaxSize(), readShade = true)
+        // Centred text: a light overall dim on top of the reading shade keeps it readable on bright pictures
+        if (focused != null) BillboardBackdrop(focused.item, Modifier.fillMaxSize(), dim = 0.35f, readShade = true)
         Column(
             Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp).returnLevel(),
             verticalArrangement = Arrangement.spacedBy(dpx(14))
@@ -392,8 +394,8 @@ private fun DiscoverResults(
     }
     fun signal(c: DiscoverCard) = DiscoverPrefsLogic.Signal(c.scored.candidate.tmdbKey, c.scored.candidate.genreIds)
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(16))) {
-        BillboardInfo(card.item)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(16)), horizontalAlignment = Alignment.CenterHorizontally) {
+        BillboardInfo(card.item, center = true)
         // DESIGN.md 4.3 Notice with the explanation ("Show explanations")
         if (settings.explain) Notice(null, null, DiscoverSettingsLogic.reasonText(card.reason))
         if (ses.noSimilar) Text(S.NO_SIMILAR, color = Tok.TextLow, fontSize = DS.TextHint)
@@ -414,10 +416,10 @@ private fun DiscoverResults(
             }
             SmallPill(S.NEXT, icon = AIcon.Right) { replace(card) }
         }
-        Text(S.ACTION_HINT, color = Tok.TextLow, fontSize = DS.TextHint)
+        Text(S.ACTION_HINT, color = Tok.TextLow, fontSize = DS.TextHint, textAlign = TextAlign.Center)
         Spacer(Modifier.weight(1f))
         // DESIGN.md 2.2: section header with the item count on the right
-        Row(Modifier.widthIn(max = dpx(1000)), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(dpx(cards.size * 190 + (cards.size - 1) * 12)), verticalAlignment = Alignment.CenterVertically) {
             Text(S.SUGGESTIONS, color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(raw = true, text = "${ses.index + 1} / ${cards.size}", color = Tok.TextLow, fontSize = DS.TextHint, fontWeight = FontWeight.SemiBold)
         }

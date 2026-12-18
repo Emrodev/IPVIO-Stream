@@ -185,11 +185,16 @@ private fun LegacyBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
 
 /** Info about the selected title at the top left (like the big picture, but for every selected title). */
 @Composable
-fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
+fun BillboardInfo(item: Item, modifier: Modifier = Modifier, center: Boolean = false) {
     Crossfade(item, animationSpec = tween(if (Look.motion == 0) 0 else 450), label = "bbi", modifier = modifier) { c ->
         if (c.kind == Kind.LIVE) { LiveBillboardInfo(c); return@Crossfade }
         val m = rememberFullMeta(c, rememberMeta(c))
-        Column(Modifier.widthIn(max = dpx(980)), verticalArrangement = Arrangement.spacedBy(dpx(14))) {
+        // center = true: Discover results (centred block); Home keeps the left-aligned block
+        val align = if (center) TextAlign.Center else TextAlign.Start
+        Column(
+            Modifier.widthIn(max = dpx(980)), verticalArrangement = Arrangement.spacedBy(dpx(14)),
+            horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start
+        ) {
             // Only the picture quality: the filter above already says movie or series
             qualityOf(c)?.let { Kicker(it.uppercase()) }
             // The info block must fit into the space above the selected row: title always single-line (long titles smaller),
@@ -199,12 +204,12 @@ fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
             val tsz = BillboardLogic.titleSp(c.title.length, classic)
             Text(
                 raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz, classic)),
-                fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align
             )
             HeroMetaLine(c, m, dots = false)
             m?.overview?.takeIf { it.isNotBlank() }?.let {
                 // T-103: three lines (the smaller title leaves room for one more)
-                Text(raw = true, text = TitleText.short(it, BillboardLogic.descChars(classic)), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = BillboardLogic.descLines(classic), overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = TitleText.short(it, BillboardLogic.descChars(classic)), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29), maxLines = BillboardLogic.descLines(classic), overflow = TextOverflow.Ellipsis, textAlign = align)
             }
         }
     }
