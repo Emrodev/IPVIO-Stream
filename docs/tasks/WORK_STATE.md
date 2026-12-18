@@ -1,3 +1,11 @@
+## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
+
+- Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
+- Translation gaps fixed (assistant translations, **not reviewed by native speakers**): `DictT343.kt` (4 "Choose content" texts, 14 languages), `DictT222Uk` (10 rows), `DictT262` columns nl/ar/pl/zh/pt/he/uk (4 rows), Turkish "Merkliste", "Auf der Merkliste", "Staffeln zusammenfassen" (`DictT223.kt`), Polish "Menü". `DictT343Test` added (not run).
+- Remaining output of the pre-release translation check: 64 "same word / brand name" notes (e.g. "Sports Hub", "VPN", "Details", "Genres"); read by hand, judged correct. `{0} live · {1} heute` etc. now translated.
+- Not run: Gradle, JVM tests, Android Lint, device tests. Still open for the release: signed build + `apksigner verify`, update test from 1.5.7 on a device (see report), device steps of the behaviour register for changed entries.
+- Open WARNs of the check: no task files for T-344 to T-354 (docs only), TODO lines in test files, workflow changes since main (build.yml, pr-checks.yml, release.yml) need the maintainer's approval.
+
 ## UPDATE 2026-12-18 (76) - T-354 MDBList key: one save button, field on the phone key page (B-405)
 
 - Done in code, **not compiled, not device tested**: the separate "MDBList-Schlüssel speichern" button is removed; the field is saved by "Speichern und prüfen". `PhoneImport.kt` adds the "mdb" field to the /keys page and to the parsing; `Config.savePhoneKeys` stores it in the MDBList store. `PhoneImportTest` +2 cases (not run: the file depends on MdbListLogic, which needs org.json).
