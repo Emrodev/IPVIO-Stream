@@ -3425,8 +3425,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `class Trace(val source: String, okAt: Long)` in `app/src/main/java/com/ipvio/stream/ChannelOpenPerfLogic.kt`
 - Marker: `ChannelOpenPerf.begin(NavState.tab)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `ChannelOpenPerf.mark(ChannelOpenPerfLogic.RESOLVED)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test builds only: `am start --activity-single-top --ei autotest_open <n>` opens the n-th live channel through the same `start` as OK (wraps around the list); a Home preview that shows a picture writes `preview-frame item=<id>` (tag `StartPerf`). Release builds ignore the extra and write nothing.
+- Marker: `fun openIndex(n: Int, size: Int): Int` in `app/src/main/java/com/ipvio/stream/AutoLogLogic.kt`
+- Marker: `KeyTestLogic.openIndex(AppNav.testOpenIndex, live.size)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `fun previewFrame(itemId: String)` in `app/src/main/java/com/ipvio/stream/ChannelOpenPerf.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-342b-timing-and-player-build.md`, "Test steps" (script `tools/device-test/t342b-channel-open.cmd`).
-- Status: not device tested. JVM `ChannelOpenPerfLogicTest` 7/7 (kotlinc).
+- Status: not device tested. JVM `ChannelOpenPerfLogicTest` and `PlayerHandoverLogicTest` (kotlinc).
 
 ### B-393 The main player is built by one function (T-342b b2)
 

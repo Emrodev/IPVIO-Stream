@@ -736,6 +736,15 @@ private fun AppContent() {
         start(ch, ch.title, ch.url)
     }
 
+    // T-342b (test builds only, set by AutoTest.keyTestExtras): the device script opens the n-th live channel like OK on it
+    LaunchedEffect(AppNav.testOpenSignal) {
+        if (AppNav.testOpenSignal > 0 && playing == null && !adding) {
+            val live = liveNow()
+            val i = KeyTestLogic.openIndex(AppNav.testOpenIndex, live.size)
+            if (i >= 0) { val ch = live[i]; start(ch, ch.title, ch.url) }
+        }
+    }
+
     /** Switch area; "EPG" is not a screen of its own but opens the TV guide in the player. */
     // Area switched (tile, "Show all", sidebar): put the focus into the new content.
     // Otherwise it falls back to the first element, which is the sidebar – it expands by itself (round 15).

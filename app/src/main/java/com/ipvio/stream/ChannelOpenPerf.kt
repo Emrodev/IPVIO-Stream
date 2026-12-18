@@ -41,6 +41,12 @@ object ChannelOpenPerf {
         }
     }
 
+    /** The Home preview of [itemId] showed a picture (test builds only): the device script waits for this line before it presses OK. */
+    fun previewFrame(itemId: String) {
+        if (!on) return
+        Log.d(StartPerfLogic.TAG, "preview-frame item=" + itemId.take(40))
+    }
+
     /** Which player the running open uses (`new`, `handover`, `kept`). */
     @Synchronized fun path(path: String) {
         if (!on) return

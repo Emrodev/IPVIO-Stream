@@ -90,7 +90,7 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
     val player = remember(item.id) {
         if (handEntry != null) return@remember handEntry.built.player.also { p ->
             p.addListener(object : Player.Listener {
-                override fun onRenderedFirstFrame() { handEntry.hasFrame = true; shown = true }
+                override fun onRenderedFirstFrame() { handEntry.hasFrame = true; shown = true; ChannelOpenPerf.previewFrame(item.id) }
                 override fun onPlayerError(error: PlaybackException) {
                     handEntry.failed = true
                     // after the player screen took the player an error is its business, not the preview's
@@ -122,7 +122,7 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
                         .setMaxVideoBitrate(BillboardLogic.LIVE_PREVIEW_MAX_BITRATE)
                         .build()
                     p.addListener(object : Player.Listener {
-                        override fun onRenderedFirstFrame() { shown = true }
+                        override fun onRenderedFirstFrame() { shown = true; ChannelOpenPerf.previewFrame(item.id) }
                         override fun onPlayerError(error: PlaybackException) { failed = true; runCatching { p.stop() } }
                     })
                 }

@@ -81,4 +81,12 @@ class PlayerHandoverLogicTest {
         assertEquals("handover=off keep=on", PlayerHandoverLogic.describe(1))
         assertEquals("handover=on keep=on", PlayerHandoverLogic.describe(0))
     }
+
+    @Test fun openIndexIsOneBasedAndWraps() {
+        assertEquals(0, KeyTestLogic.openIndex(1, 5))
+        assertEquals(4, KeyTestLogic.openIndex(5, 5))
+        assertEquals(0, KeyTestLogic.openIndex(6, 5))
+        assertEquals(-1, KeyTestLogic.openIndex(0, 5))
+        assertEquals(-1, KeyTestLogic.openIndex(3, 0))
+    }
 }

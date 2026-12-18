@@ -127,6 +127,7 @@ object AutoTest {
         if (!TestBuildLogic.allowed(BuildConfig.DEBUG, BuildConfig.BUILD_TYPE) || intent == null) return
         if (intent.getBooleanExtra(KeyTestLogic.EXTRA_HOME, false)) { AppNav.testHome = true; AppNav.homeSignal++ }
         if (intent.getBooleanExtra(KeyTestLogic.EXTRA_SPORT, false)) AppNav.testSportSignal++   // T-322: open the Sports Hub
+        intent.getIntExtra(KeyTestLogic.EXTRA_OPEN, 0).takeIf { it > 0 }?.let { AppNav.testOpenIndex = it; AppNav.testOpenSignal++ }   // T-342b: open the n-th live channel
         intent.getStringExtra(KeyTestLogic.EXTRA_TAB)?.let {
             val line = KeyTestLogic.endLine(KeyTestLogic.safeName(it), NavState.tab)
             Log.i(TAG, line)
