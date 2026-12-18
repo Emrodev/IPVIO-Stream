@@ -46,6 +46,7 @@ import coil.Coil
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        StallPerf.start()   // T-340: test builds only (stalls over 100 ms, frame statistics of the first 30 s)
         StartPerf.begin()   // T-339: test builds only
         StartPerf.watchGates()
         // T-292: measurement mask of the billboard drawing (debug and bench builds only; a release build ignores it)

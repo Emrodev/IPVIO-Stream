@@ -545,11 +545,14 @@ fun HomeScreen(
     LaunchedEffect(live) {
         if (live.isEmpty() || data.partial) return@LaunchedEffect   // T-285c: not over the home snapshot
         delay(2500)
-        withContext(Dispatchers.Default) {
+        // T-340: both jobs run at background priority (BgWork.io, nice 5). They scan the whole live list (56,600 channels in the measured
+        // list) 2.5 s after the list arrived, when the user starts to move; at normal priority they compete with the main and render thread
+        // on a 4-core stick. The results are the same; Live TV opened at once still waits for the same lock.
+        withContext(BgWork.io) {
             runCatching { LiveGenre.split(live) }
             if (General.bundleLive) runCatching { LiveBundleLogic.bundle(live) }
         }
-        withContext(Dispatchers.IO) { runCatching { SportWatch.prewarm(live) } }   // T-337: runs the whole filter and waits for its lock, so not on the Default pool
+        withContext(BgWork.io) { runCatching { SportWatch.prewarm(live) } }   // T-337: runs the whole filter and waits for its lock, so not on the Default pool (BgWork.io is the IO pool at lower priority)
     }
     // "Because you watched X": similar titles (TMDB) of the last 3 started movies/series, matched against the own playlist.
     // The titles of all sources are merged; the row is named after the most recent source that has matches.
