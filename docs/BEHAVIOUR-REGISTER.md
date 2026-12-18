@@ -3385,6 +3385,21 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Test steps (**not device tested**): 1. Update over a build where the switch was off: after the first start the switch is on. 2. Switch it off, force stop, start: it stays off. 3. New install: on. 4. Another profile: on at its first start, then its own choice stays. 5. Leave the app on Home for the screensaver time of the TV: no screensaver.
 - Status: not device tested. JVM `KeepAwakeDefaultLogicTest` 5/5 (kotlinc). A user who had switched it off on purpose is switched on once (maintainer decision, 18 Dec 2026).
 
+### B-388 Main-thread stall log and frame statistics in test builds (T-340)
+
+- Expected: in the debug and bench builds the main thread is timed: every main-looper message of 100 ms or more is written to logcat (tag `StartPerf`) as `stall at=... dur=... <handler and callback>`, and 30 s after the process start one line `frames first 30 s: total=... slow=... frozen=... p90=... p99=...`. The build for users writes nothing and installs no logger.
+- Marker: `StallPerf.start()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `private val on: Boolean get() = TestBuildLogic.allowed(BuildConfig.DEBUG, BuildConfig.BUILD_TYPE)` in `app/src/main/java/com/ipvio/stream/StallPerf.kt`
+- Test steps (**not device tested**): 1. Bench APK, `adb shell setprop log.tag.StartPerf D`, `adb logcat -c`, cold start, wait 35 s, `adb logcat -d -s StartPerf:D`: one `frames first 30 s` line, and `stall` lines if the main thread blocked. 2. Run `tools\device-test\t340-main-thread-stalls.cmd`: `SUMMARY.txt` lists stalls and slow-frame % per run. 3. Release build: no `StartPerf` line.
+- Status: not device tested. JVM `StallPerfLogicTest` 7/7 (kotlinc); Android code unverified (no Gradle).
+
+### B-389 Live list preparation at background priority after the start (T-340)
+
+- Expected: about 2.5 s after the list is there, Home prepares the Live TV genres, the quality bundles and the Sports Hub channel search in the background on the low-priority IO threads (`BgWork.io`), not at normal priority. Results, Live TV and Sports Hub content are the same as before.
+- Marker: `withContext(BgWork.io) { runCatching { SportWatch.prewarm(live) } }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `runCatching { LiveGenre.split(live) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (Fire TV stick with the large playlist, **not device tested**): 1. Cold start, press arrow keys on Home for 20 s: the screen follows the keys (compare janky % with `t340-main-thread-stalls.cmd -Keys`). 2. After 20 s open Live TV: genres, channel list and quality groups are as before. 3. Open the Sports Hub: games and channel hints appear as before. 4. Open Live TV within 5 s after the start: it opens (it may wait a little for the preparation).
+- Status: not device tested. Gain **not measured**.
 ### B-390 Test extras of the launch intent are ignored when the system hands the intent back (T-341)
 
 - Expected: in test builds the extras `autotest_home`, `autotest_sport`, `autotest_tab` act only on a new script start (`onCreate` of a new instance not started from history, or `onNewIntent`). Opening the app again from Recents or after the process was ended shows the start page, not the Sports Hub.
