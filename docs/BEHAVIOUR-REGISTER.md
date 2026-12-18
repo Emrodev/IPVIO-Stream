@@ -72,6 +72,15 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps (**not device tested**, Xtream playlist, Android TV): 1. Add four series to favorites and do not open them. 2. Start the app and wait until the list is loaded. 3. Next day or after the provider adds an episode: reload the playlist; the bell shows a notice for the series whose count rose. 4. Open the series: the notice is removed. 5. Diagnostics shows no error for these series.
 - Status: not device tested. The counting logic `NewEpisodeLogic.detect` is unchanged and already JVM tested; the loading and the Home effect are unverified.
 
+### B-402 Home: quick menu on title cards (Menu key or long OK) with favorite, my list and seen (T-351)
+
+- Expected: on the Home screen, a title card in a row opens a small menu with the Menu key or a long OK (on touch: a long press). The menu has three entries: the favorite ("Zu Favoriten hinzufügen" or "Aus Favoriten entfernen"), my list ("Meine Liste" or "In Meiner Liste") and seen ("Als gesehen markieren" or "Als ungesehen markieren" for a movie; "Serie gesehen" or "Serie zurücksetzen" for a series, which loads its episodes first if needed). Marking a movie as not seen does not change its resume point beyond removing "Continue" when it is marked seen. A short OK still opens the title. Before this change, a long OK on these cards did nothing. Only the Home rows use the menu; Favorites keep their own move menu.
+- Marker: `fun HomeQuickMenu(item: Item, onClose: () -> Unit)` in `app/src/main/java/com/ipvio/stream/HomeQuickMenu.kt`
+- Marker: `style == CARD_LAND -> LandscapeCard(it, track.width(g.land).restoreFocus(it.id).then(fr), quick = true)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `expand = false, quick = true) { onOpen(it) }` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. On Home, move to a title in a row and press the Menu key: the menu opens with three entries. 2. Choose "Zu Favoriten hinzufügen": the title appears in Favorites. Open the menu again: it now says "Aus Favoriten entfernen". 3. Choose "Meine Liste": the title appears in "Meine Liste" on the detail page. 4. Long OK on another title: the same menu opens; a short OK still opens the title. 5. Choose "Als gesehen markieren" on a movie: it shows as seen on its detail page. 6. Series: "Serie gesehen" marks all episodes of a series that was never opened. 7. Phone or tablet: a long press on a title card opens the same menu.
+- Status: not device tested. Compose change; the label logic has a JVM test (`HomeQuickLogicTest`). Not run: Gradle.
+
 ### B-400 Detail page: the trailer plays only while the cursor is still (T-349)
 
 - Expected: on the detail page the trailer behind the header starts only when no key was pressed for 3 seconds. While the cursor moves (any key, or a held arrow), a trailer that plays stops within about a quarter second and starts again after 3 seconds of rest. "Trailer stoppen" and Back keep working as before (B-392 / T-345).
@@ -212,6 +221,14 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `if (Parental.hasPinFor(ctx, p.id)) AppIcon(AIcon.Lock, Accent2, size = 22.dp)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: Settings > Profiles > Add profile: no PIN prompt. Profile row: "Add PIN", enter a PIN twice; the lock icon appears. "Change PIN": the old PIN first, then the new one twice. A wrong old PIN is refused.
 - Status: texts tested (`DictT079Test`). Not device tested.
+
+### B-403 Diagnostics log: one day at most, repeated lines counted (T-352)
+
+- Expected: Settings > Diagnostics > Log (and the copy sent to the phone) keeps the messages of the last 24 hours and at most 300 lines. The same message written again right after itself is one line with a counter, "text (×12)", with the time of the newest repeat. Other messages are unchanged. The log stays in memory only and is still empty after an app restart.
+- Marker: `const val MAX_AGE_MS = 24L * 60 * 60 * 1000` in `app/src/main/java/com/ipvio/stream/DiagLogic.kt`
+- Marker: `fun append(list: List<Pair<Long, String>>, at: Long, msg: String, max: Int = MAX): List<Pair<Long, String>> {` in `app/src/main/java/com/ipvio/stream/DiagLogic.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Open Settings > Diagnostics > Log after a playlist load: the lines are there, the same line repeated is shown once with (×n). 2. Press "Open on phone" and check the same lines on the phone.
+- Status: not device tested. JVM tests `DiagLogicTest` (including the day limit and the counter) not run here.
 
 ### B-020 Diagnostics: report to the phone; the log is one scroll area (T-079)
 

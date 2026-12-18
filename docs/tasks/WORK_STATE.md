@@ -1,3 +1,17 @@
+## UPDATE 2026-12-18 (74) - T-352 diagnostics log limits (B-403), merge to dev
+
+- Done in code, **not compiled, not device tested**: `DiagLogic.kt` drops entries older than 24 h and merges a message repeated right after itself into "text (×n)". Still 300 lines at most, in memory only. `DiagLogicTest` +5 tests. Register B-403, TESTING T222, CHANGELOG.
+- Not done (decided with the maintainer): a separate "detail" level for timing lines. The frame lines were already limited (T-311); the rest are few per start.
+- Earlier today: Home quick menu T-351 / B-402 committed (`00b12aa`), then merged to dev.
+- Next free: T-353, B-404, TESTING T223.
+
+## UPDATE 2026-12-18 (73) - T-351 Home quick menu on title cards (B-402)
+
+- Done in code, **not compiled, not device tested**: `HomeQuickMenu.kt` (popup: favorite, my list, seen) and `HomeQuickLogic.kt` (labels, seen rule); `RowPosterCard` and `LandscapeCard` take `quick`, `CardRow` (Home rows) sets it. Menu key or long OK; touch long press too.
+- Tests: `HomeQuickLogicTest` added (not run: no Gradle or JVM here). Register B-402, TESTING T221, CHANGELOG.
+- Open: a series marked seen does not drop its resume point (the detail page does). Left as is.
+- Next free: T-352, B-403, TESTING T222.
+
 ## UPDATE 2026-12-18 (72) - T-349 trailer only while the cursor is still (B-400)
 
 - Done in code, **not device tested**: `DetailScreen.kt` polls `Calm.isCalm(QUIET_MS)` every 250 ms; `previewActive` needs `cursorStill`. Register B-400, TESTING T219, CHANGELOG.

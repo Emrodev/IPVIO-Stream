@@ -598,10 +598,13 @@ private fun Modifier.cardUnderlay(brush: Brush, covered: () -> Boolean): Modifie
 
 /** Landscape card (design picture 2): image, title below, genre, seasons or year and ★ rating. */
 @Composable
-fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, onClick: () -> Unit) {
+fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, quick: Boolean = false, onClick: () -> Unit) {
     val st = rememberMetaState(item)
     // Favorites: menu key / long OK opens the move menu ([reorder] = the favorites of this section)
     var favMenu by remember { mutableStateOf(false) }
+    // Home rows ([quick]): menu key / long OK opens the quick menu (favorite, my list, seen)
+    var quickMenu by remember { mutableStateOf(false) }
+    val quickMod = if (quick) Modifier.menuKeys({ quickMenu = true }, { quickMenu = true }) else Modifier
     val reorderMod = if (reorder != null) Modifier.followFav(item.id).menuKeys({ favMenu = true }, { favMenu = true }) else Modifier
     val m = st.meta
     var f by remember { mutableStateOf(false) }
@@ -615,16 +618,17 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, o
     var imgOk by remember(img) { mutableStateOf(false) }
     val opaqueImg = m?.backdrop != null || m?.poster != null
     Box(
-        modifier.then(reorderMod).aspectRatio(1.3f).focusZoom { s }.focusGlow(f, shape).clip(shape)
+        modifier.then(reorderMod).then(quickMod).aspectRatio(1.3f).focusZoom { s }.focusGlow(f, shape).clip(shape)
             .cardUnderlay(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2))) { imgOk && opaqueImg }
             .border(DS.Line, CardLine, shape)
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .billboardFocus(item) { f = it }
             .trackFocus()
             // T-224a: in favourites a long press on touch opens the move menu, like the menu key / long OK
-            .tapOrHold(onLong = if (reorder != null) ({ favMenu = true }) else null, onClick = onClick)
+            .tapOrHold(onLong = if (reorder != null) ({ favMenu = true }) else if (quick) ({ quickMenu = true }) else null, onClick = onClick)
     ) {
         if (favMenu && reorder != null) FavReorderMenu(item, reorder) { favMenu = false }
+        if (quickMenu && quick) HomeQuickMenu(item) { quickMenu = false }
         if (img == null) ArtPlaceholder(item, Modifier.fillMaxSize(), showTitle = false)
         else AsyncImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onSuccess = { imgOk = true })
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.96f))))
@@ -695,9 +699,10 @@ fun CardRow(
                 when {
                     // The same card size as the row "Zuletzt geschaut · Live TV" (LiveRecentRow): at the plain channel width the end time was cut off
                     it.kind == Kind.LIVE -> ChannelNowCard(it, track.width(g.chan * 1.15f).then(fr), cardHeight = dpx(128)) { onOpen(it) }
-                    style == CARD_LAND -> LandscapeCard(it, track.width(g.land).restoreFocus(it.id).then(fr)) { onOpen(it) }
+                    // Home rows: menu key / long OK opens the quick menu (favorite, my list, seen)
+                    style == CARD_LAND -> LandscapeCard(it, track.width(g.land).restoreFocus(it.id).then(fr), quick = true) { onOpen(it) }
                     // 17c: on the home screen no preview expands (the info is already shown large at the top), Top 10 without numbers
-                    else -> RowPosterCard(it, g.poster, track.restoreFocus(it.id).then(fr), overlay = 0, expand = false) { onOpen(it) }
+                    else -> RowPosterCard(it, g.poster, track.restoreFocus(it.id).then(fr), overlay = 0, expand = false, quick = true) { onOpen(it) }
                 }
             }
         }
@@ -737,11 +742,13 @@ fun CenterFollow(state: LazyListState, cur: Int) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, aspect: Float = 1.5f, expand: Boolean = true,
-                  /** T-260: long press on touch (null = plain click, as before) */ onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+                  /** T-260: long press on touch (null = plain click, as before) */ onLong: (() -> Unit)? = null,
+                  /** Home rows: menu key / long OK (and long press on touch) opens the quick menu */ quick: Boolean = false, onClick: () -> Unit) {
     val st = rememberMetaState(item)
     val m = st.meta
     var f by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
+    var quickMenu by remember { mutableStateOf(false) }
     // overlay 3 = automatic: the middle of the row grows to both sides, left edge to the right, right edge to the left.
     // Only the layout coordinates are remembered (no state, no position math per scroll frame); the position in the
     // window is computed once, at the moment the card expands.
@@ -838,7 +845,10 @@ fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, a
     }
     // Position only for the View settings live preview (otherwise this ran for every card on every scroll frame)
     val focusMod = (if (ViewLive.active) Modifier.onGloballyPositioned { c -> geo[0] = (c.positionInRoot().x + c.size.width / 2f) / viewW.width.coerceAtLeast(1); geo[1] = c.positionInRoot().y } else Modifier)
-        .billboardFocus(item) { f = it }.trackFocus().tapOrHold(onLong = onLong, onClick = onClick)
+        .billboardFocus(item) { f = it }.trackFocus()
+        .then(if (quick) Modifier.menuKeys({ quickMenu = true }, { quickMenu = true }) else Modifier)
+        .tapOrHold(onLong = onLong ?: if (quick) ({ quickMenu = true }) else null, onClick = onClick)
+    if (quickMenu && quick) HomeQuickMenu(item) { quickMenu = false }
     if (overlay == 0) Box(modifier.width(w).height(h).then(focusMod)) { visual(Modifier.fillMaxSize()) }
     else {
         // In the layout the card always takes only its own space (nothing shifts) and expands over it: middle to both
