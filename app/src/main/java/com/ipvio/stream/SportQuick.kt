@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.sp
  * T-262h (step 8 of T-262), rebuilt in T-321h after the draft (`quick-settings.png`) and the real screenshot: the quick settings panel of the
  * Sports Hub, opened from the icon button at the end of the tab bar. A glass panel on the right edge (352.5 dp, draft 470 px), the hub dimmed
  * behind it, the focus starts on the first row, Back closes it. Rows are the hub-local [QuickRow] pieces (title, description line, value or switch,
- * "NEW" badge); the settings behind them are the existing ones (alerts, delay, score overlay, start tab, "Hide results") plus the reminder switch
+ * T-350: no "NEW" badge); the settings behind them are the existing ones (alerts, delay, score overlay, start tab, "Hide results") plus the reminder switch
  * (`remindersOn`, [SportAlerts.setRemindersOn]). Row order, titles and description keys: [SportQuickLogic]. While it is open the score overlay shows an
  * example. [onAll] opens Settings > Sports Hub (closes the panel first). [ToggleRow] and [SelectRow] stay as they are for the settings pages.
  */
@@ -75,34 +75,33 @@ internal fun SportQuickSettings(onClose: () -> Unit, onAll: () -> Unit) {
                         val m = if (row == SportQuickLogic.ROWS.first()) Modifier.focusRequester(first) else Modifier
                         val title = SportQuickLogic.title(row)
                         val desc = SportQuickLogic.description(row)
-                        val isNew = SportQuickLogic.isNew(row)
                         when (row) {
                             SportQuickLogic.Row.ALERTS ->
-                                QuickSwitchRow(title, desc, isNew, SportAlerts.enabled, m) { SportAlerts.setEnabled(ctx, it) }
+                                QuickSwitchRow(title, desc, SportAlerts.enabled, m) { SportAlerts.setEnabled(ctx, it) }
                             SportQuickLogic.Row.DELAY -> {
                                 val delays = SportAlerts.DELAYS
                                 val now = if (SportAlerts.delaySec == 0) Lang.tr("Sofort") else SportAlerts.delaySec.toString() + " s"
-                                QuickSelectRow(title, desc, isNew, now, delays.map { if (it == 0) Lang.tr("Sofort") else "$it s" }, delays.indexOf(SportAlerts.delaySec).coerceAtLeast(0), true, m) {
+                                QuickSelectRow(title, desc, now, delays.map { if (it == 0) Lang.tr("Sofort") else "$it s" }, delays.indexOf(SportAlerts.delaySec).coerceAtLeast(0), true, m) {
                                     while (SportAlerts.delaySec != delays[it]) SportAlerts.cycleDelay(ctx)
                                 }
                             }
                             SportQuickLogic.Row.REMINDER ->
-                                QuickSwitchRow(title, desc, isNew, SportAlerts.remindersOn, m) { SportAlerts.setRemindersOn(ctx, it) }
+                                QuickSwitchRow(title, desc, SportAlerts.remindersOn, m) { SportAlerts.setRemindersOn(ctx, it) }
                             SportQuickLogic.Row.OVERLAY -> {
                                 val opts = listOf(Lang.tr("Aus")) + SportAlerts.POS_NAMES.map { Lang.tr(it) }
                                 val sel = SportQuickLogic.overlayIndex(SportAlerts.miniOn, SportAlerts.miniPos)
-                                QuickSelectRow(title, desc, isNew, opts[sel], opts, sel, SportAlerts.miniOn, m) { i ->
+                                QuickSelectRow(title, desc, opts[sel], opts, sel, SportAlerts.miniOn, m) { i ->
                                     val (on, pos) = SportQuickLogic.overlayPick(i)
                                     if (pos != null) SportAlerts.setMini(ctx, on = on, pos = pos) else SportAlerts.setMini(ctx, on = on)
                                 }
                             }
                             SportQuickLogic.Row.HIDE_RESULTS ->
-                                QuickSwitchRow(title, desc, isNew, SportHubPrefs.hideResults, m) { SportHubPrefs.setHideResults(ctx, it) }
+                                QuickSwitchRow(title, desc, SportHubPrefs.hideResults, m) { SportHubPrefs.setHideResults(ctx, it) }
                             SportQuickLogic.Row.START_TAB -> {
                                 val names = SPORT_AREA_NAMES
                                 val vis = SportHubLogic.visible(SportHubPrefs.hidden())
                                 val cur = SportHubLogic.resolve(SportHubPrefs.startTab, SportHubPrefs.hidden())
-                                QuickSelectRow(title, desc, isNew, Lang.tr(names[cur]), vis.map { Lang.tr(names[it]) }, vis.indexOf(cur).coerceAtLeast(0), true, m) { SportHubPrefs.setStart(ctx, vis[it]) }
+                                QuickSelectRow(title, desc, Lang.tr(names[cur]), vis.map { Lang.tr(names[it]) }, vis.indexOf(cur).coerceAtLeast(0), true, m) { SportHubPrefs.setStart(ctx, vis[it]) }
                             }
                             SportQuickLogic.Row.ALL_SETTINGS ->
                                 QuickRow(m.padding(top = 4.5.dp), 39.dp, onClick = onAll) { f ->
@@ -138,17 +137,12 @@ private fun QuickRow(modifier: Modifier, minHeight: Dp, role: Role? = null, onCl
     ) { content(f) }
 }
 
-/** Title (up to two lines), the "NEW" badge after it when [isNew], and the description line under it. [title] and [desc] are German keys. */
+/** Title (up to two lines) and the description line under it. [title] and [desc] are German keys. */
 @Composable
-private fun RowScope.QuickTexts(title: String, desc: String?, isNew: Boolean, f: Boolean) {
+private fun RowScope.QuickTexts(title: String, desc: String?, f: Boolean) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (isNew) {
-                val ink = if (f) DS.FocusInk else DS.Gold
-                Text(Lang.tr("Neu").uppercase(), raw = true, color = ink, fontSize = 10.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-                    modifier = Modifier.border(1.1.dp, ink, RoundedCornerShape(DS.RadiusHub)).padding(horizontal = 4.5.dp))
-            }
         }
         if (desc != null) Text(desc, color = if (f) DS.FocusInk else Tok.TextLow, fontSize = 13.5.sp, lineHeight = 16.sp)
     }
@@ -156,10 +150,10 @@ private fun RowScope.QuickTexts(title: String, desc: String?, isNew: Boolean, f:
 
 /** Switch row (draft: `.sw`, 34.5 x 19.5 dp, accent track and dark knob at the right when on). OK flips it. */
 @Composable
-private fun QuickSwitchRow(title: String, desc: String?, isNew: Boolean, on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+private fun QuickSwitchRow(title: String, desc: String?, on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
     val shape = RoundedCornerShape(DS.RadiusHub)
     QuickRow(modifier, 49.5.dp, role = Role.Switch, onClick = { onChange(!on) }) { f ->
-        QuickTexts(title, desc, isNew, f)
+        QuickTexts(title, desc, f)
         Box(
             Modifier.size(width = 34.5.dp, height = 19.5.dp).clip(shape)
                 .background(if (on) AccentMark else if (f) DS.FocusInk.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.22f)),
@@ -173,13 +167,13 @@ private fun QuickSwitchRow(title: String, desc: String?, isNew: Boolean, on: Boo
 /** Selection row: title and description left, the current value right (accent when [active], draft: no caret), OK opens the list. [value] is already in the user's language. */
 @Composable
 private fun QuickSelectRow(
-    title: String, desc: String?, isNew: Boolean, value: String, options: List<String>, selected: Int, active: Boolean,
+    title: String, desc: String?, value: String, options: List<String>, selected: Int, active: Boolean,
     modifier: Modifier, onPick: (Int) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
         QuickRow(modifier, 49.5.dp, onClick = { open = true }) { f ->
-            QuickTexts(title, desc, isNew, f)
+            QuickTexts(title, desc, f)
             Text(value, raw = true, color = if (f) DS.FocusInk else if (active) Accent2 else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 130.dp))
         }
