@@ -3316,3 +3316,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `if (SettingsHubScrollLogic.resetsScroll(page)) runCatching { scrollTop?.invoke() }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): 1. Settings > Audio & Subtitles, scroll to the bottom, press Back: the overview shows from the top. 2. Repeat with two other pages, one with a long list. 3. Focus is on the tile that was opened.
 - Status: not device tested. JVM `SettingsHubScrollLogicTest` written, not run (no Gradle). Compose change unverified.
+
+
+### B-381 Sidebar: every entry fits on a TV screen (T-334)
+
+- Expected: on a TV the vertical sidebar shows all visible entries, down to Settings, without scrolling. When the column is too short, item height and gap shrink in steps (56/10, 48/6, 44/4, 40/2, 36/2 design px). On a tall screen the sizes stay as before. Menu order, hidden entries, storage keys and D-pad focus are unchanged. On touch devices the list still scrolls.
+- Marker: `val fit = if (touch) SidebarFitLogic.STEPS.first() else SidebarFitLogic.choose(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `fun choose(availableDesignPx: Float, count: Int): Step` in `app/src/main/java/com/ipvio/stream/SidebarFitLogic.kt`
+- Test steps (**not device tested**): 1. Open the sidebar on a 75-inch TV or Fire TV with default menu settings: all entries up to Settings are visible. 2. Press Down from the first entry: focus reaches Settings. 3. Settings > Menu: show every entry (Search, TV Guide, Archive, Downloads): the list still fits and the focus still reaches the last entry. 4. Hide one entry: the others still show and fit. 5. Settings > View > Display size: larger sizes still fit. 6. Move the bar to the right: same result.
+- Status: not device tested. JVM `SidebarFitLogicTest` written, not run (no Gradle). Compose change unverified.
