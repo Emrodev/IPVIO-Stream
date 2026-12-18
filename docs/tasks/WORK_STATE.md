@@ -1,3 +1,10 @@
+## UPDATE 2026-12-18 (71) - issue #333: new-episode bell for unopened favorites (T-348, branch claude/beautiful-archimedes-g0x7tq)
+
+- Done in code, **not device tested**: `NewEpisodes.checkLoading` loads favorite series that are placeholders (Xtream, Stalker, database) before the check; Home calls it. Register B-399, TESTING T218, CHANGELOG.
+- Rest of issue #333 planned in `docs/tasks/T-348-issue-333-wishes.md` (sort indicator, favorites tabs, scoped search, version grouping). Not implemented: each needs the maintainer's approval.
+- Checks: behaviour-check run. Not run: Gradle, device.
+- Next: maintainer decides the order of the planned items. Next free: T-349, B-400, TESTING T219.
+
 ## UPDATE 2026-12-18 (69) - issues #389 and #387 (branch claude/beautiful-archimedes-g0x7tq)
 
 - #389 (T-346): the detail page's "Sprache" pill replaces the remembered audio track of the title (`TrackMemory.setAudio`, pure `TrackLogic.withAudio`). `PlaybackLogicTest` +3. Register B-393, TESTING T212, CHANGELOG.

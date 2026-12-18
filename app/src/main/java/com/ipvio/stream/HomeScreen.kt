@@ -585,7 +585,7 @@ fun HomeScreen(
 
     // Check new episodes of favorite series (bell)
     LaunchedEffect(byId.size, Library.favs.size) {
-        if (byId.isNotEmpty() && !data.partial) NewEpisodes.check(ctx, Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.SERIES })
+        if (byId.isNotEmpty() && !data.partial) NewEpisodes.checkLoading(ctx, Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.SERIES })   // T-348
     }
 
     SideEffect { if (!hidden) { NavState.tab = tab; ContentFocus.tab = if (tab in 0 until MenuLogic.COUNT) tab else -1 } }

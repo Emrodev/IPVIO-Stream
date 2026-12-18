@@ -64,6 +64,14 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps (**not device tested**, Fire TV, phone): 1. With a list on Home, Settings > Playlists > "Reload": the thin line at the top appears and grows; it disappears at the end. 2. The Home rows do not move and the focus stays. 3. Without a list (first load) the loading screen appears as before.
 - Status: not device tested. The fraction logic is the existing `ReloadStatusLogic` (JVM tested before).
 
+### B-399 Bell: new episodes of favorite series are found also for series never opened (T-348, issue #333)
+
+- Expected: a favorite series (Xtream or Stalker) that was never opened is checked too. When a new episode appears after a playlist load, the bell at the top right shows a notice and a system notification is sent (as before). The first check of a series only sets its episode count and gives no notice. A series whose episodes cannot be read right now keeps its last count and its notice.
+- Marker: `suspend fun checkLoading(c: Context, favSeries: List<Item>) {` in `app/src/main/java/com/ipvio/stream/NewEpisodes.kt`
+- Marker: `NewEpisodes.checkLoading(ctx, Library.favs.mapNotNull { byId[it] }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**, Xtream playlist, Android TV): 1. Add four series to favorites and do not open them. 2. Start the app and wait until the list is loaded. 3. Next day or after the provider adds an episode: reload the playlist; the bell shows a notice for the series whose count rose. 4. Open the series: the notice is removed. 5. Diagnostics shows no error for these series.
+- Status: not device tested. The counting logic `NewEpisodeLogic.detect` is unchanged and already JVM tested; the loading and the Home effect are unverified.
+
 ### B-002c Movies and Series: category search
 
 - Expected (T-330): in Categories, the magnifier (first button) opens a search field "Search category" at the top, not the global search. Typing filters groups and subgroups by name, case-insensitive; titles are not searched. A group stays when one of its subgroup names matches. Back closes the search and shows the Categories screen again. The global search stays on Home and in the main menu.
