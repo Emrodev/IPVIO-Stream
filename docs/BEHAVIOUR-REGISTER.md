@@ -222,6 +222,14 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps: Settings > Profiles > Add profile: no PIN prompt. Profile row: "Add PIN", enter a PIN twice; the lock icon appears. "Change PIN": the old PIN first, then the new one twice. A wrong old PIN is refused.
 - Status: texts tested (`DictT079Test`). Not device tested.
 
+### B-403 Diagnostics log: one day at most, repeated lines counted (T-352)
+
+- Expected: Settings > Diagnostics > Log (and the copy sent to the phone) keeps the messages of the last 24 hours and at most 300 lines. The same message written again right after itself is one line with a counter, "text (×12)", with the time of the newest repeat. Other messages are unchanged. The log stays in memory only and is still empty after an app restart.
+- Marker: `const val MAX_AGE_MS = 24L * 60 * 60 * 1000` in `app/src/main/java/com/ipvio/stream/DiagLogic.kt`
+- Marker: `fun append(list: List<Pair<Long, String>>, at: Long, msg: String, max: Int = MAX): List<Pair<Long, String>> {` in `app/src/main/java/com/ipvio/stream/DiagLogic.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Open Settings > Diagnostics > Log after a playlist load: the lines are there, the same line repeated is shown once with (×n). 2. Press "Open on phone" and check the same lines on the phone.
+- Status: not device tested. JVM tests `DiagLogicTest` (including the day limit and the counter) not run here.
+
 ### B-020 Diagnostics: report to the phone; the log is one scroll area (T-079)
 
 - Expected: "Open on phone" shows an address, a QR code and a code. The address opens the report page on the phone; after the code from the TV it shows the whole report as text to copy (T-134; before, the address opened the transfer page, which this server does not offer, and the phone said "Input incomplete or invalid.").

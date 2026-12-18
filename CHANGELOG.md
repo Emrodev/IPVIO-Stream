@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Diagnostics (T-352, B-403): the log keeps only the last 24 hours, and a message repeated right after itself is one line with a counter, "(×n)". Before, the repeats filled the 300 lines. Not device tested.
 - Home (T-351, B-402): the title cards in the Home rows open a small menu with the Menu key or a long OK (on touch: a long press): add to or remove from Favorites, My list, and mark as seen (a movie, or all episodes of a series). Before, a long OK on these cards did nothing. Not device tested.
 - Sports Hub (T-350): the quick settings panel no longer marks the reminder switch and "Hide results" with a yellow "NEW" badge. Nothing else changes. Not device tested.
 - Detail page (T-349, B-400): the trailer behind the header plays only while the cursor is still. A key press stops it; it starts again after 3 seconds without a key. Not device tested.
