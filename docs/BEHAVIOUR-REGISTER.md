@@ -3456,7 +3456,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `PlayerHandoverLogic.afterTake(player.playbackState, player.isPlaying, player.playWhenReady)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `if (handEntry != null && PlayerHandover.isTaken(player)) return@onDispose` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
 - Test steps (**not device tested**): OK on a channel that plays in the Home preview (picture keeps running, sound, no spinner, banner); OK before the preview started; OK on another channel than the previewing one; Stalker channel; live buffer on; recording running; tunneling on; Back and open again; frame rate switching on a 50 fps channel after a take; audio language after a take; weak device with the preview switched on (memory as before); compare with `t342b-channel-open.cmd -Compare` (`path=handover`). See `docs/tasks/T-342b-timing-and-player-build.md`.
-- Status: not device tested. JVM `PlayerHandoverLogicTest` 10/10 (kotlinc).
+- Status: timing measured on a Fire TV stick (12 of 12 handovers, median 234 ms against 2547 ms), but sound start, spinner, banner, audio language and frame rate after a handover are **not device tested** by eye. JVM `PlayerHandoverLogicTest` (kotlinc).
 
 ### B-395 Kept player after Back (T-342b b4) - switched OFF by default
 

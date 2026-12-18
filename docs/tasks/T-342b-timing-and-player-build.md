@@ -130,3 +130,23 @@ Open: more opens (about 30 per mode), spaced out (`-BackSeconds 8`), channels th
 ## After the second run (18 Dec 2026)
 - **b4 switched off:** `KEEP = false` in `PlayerHandoverSwitch` (maintainer agreed). The player build is 13 to 26 ms, a kept player saves at most that, and the runs showed no gain. The code stays. With it off, `obtain` uses the Activity context and the player is released on Back as before. `ph_off` can only switch steps off, so `-Compare` now compares handover off and on only (path `kept` does not occur; set the constant to true to try it again).
 - **Script:** the Home part stops and starts the app before every open (`-RestartSeconds`, default 20) so the focus walk always starts from the same place; defaults 20 opens per part, 20 s wait for a line, 8 s after Back; a skipped open saves a screenshot `skip-<n>.png`. Use `-Opens 30` for a firmer median. Not run.
+
+
+## Third device run (18 Dec 2026, 19:19, bench APK of `fb63842`/`a5e77cf`, AFTKM Android 11, 1.5.7, Home preview on, 40.5 min)
+The first usable run. `ph_off 3` = switches off (b3 handover off, b4 off by constant), `ph_off 0` = b3 on. The Home part restarted the app before every open.
+
+| Part | Mode | opens | total median (range) | built | resolved | load | frame |
+|---|---|---|---|---|---|---|---|
+| Home with preview | off, path `new` | 11 of 12 | **2547 ms** (1755 to 3170) | 337 | 548 | 1118 | 420 |
+| Home with preview | on, path `handover` | 12 of 12 | **234 ms** (144 to 390) | 234 | - | - | 0 |
+| direct (`autotest_open`) | off, path `new` | 12 of 20 | 2724 ms | 22 | 87 | 2357 | 240 |
+| direct | on, path `new` | 11 of 20 | 1456 ms | 21 | 86 | 1107 | 239 |
+
+Reading:
+- **b3 handover works and the ranges do not overlap** (144 to 390 ms against 1755 to 3170 ms): about 2.3 s saved from a playing Home preview, in every one of 12 opens. In the `new` Home opens the player build is 337 ms and the address 548 ms (Home is busy composing); a handover skips both, the provider's first answer (1.1 s) and the decode (0.4 s).
+- **What the number does not say:** `frame=+0` is the picture that never stopped. The sound starts later (audio track enabled again), and the spinner, banner and audio language after the take were not measured; they need to be checked by eye (B-394 steps). The screenshots of this run show Home, not the playing preview.
+- **Direct opens (no preview) are the same code in both modes** (path `new`); their medians 2724 and 1456 ms differ only by the provider's answer (`load` 2357 against 1107 ms, single opens 0.4 to 7.4 s). So direct opens cannot show an effect of b3 and say how noisy the provider is. Player build there is about 22 ms, resolve about 87 ms, decode about 240 ms: the time is the provider.
+- 8 and 9 of 20 direct opens wrote no line within 20 s (provider too slow or the channel does not play): not an app measurement.
+- b4 (kept player) was off; see the second run for why.
+
+Open: visual check of sound start, spinner, banner, audio language and frame rate after a handover; a Home preview that is off by default on weak devices means the gain applies only where the viewer switched it on.
