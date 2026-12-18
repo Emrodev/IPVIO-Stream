@@ -36,8 +36,10 @@ param(
   [int]$PhOff = -1,                       # -1 = leave the app's switches alone (all on); 0 = all on, 1 = no handover, 2 = no kept player, 3 = both off (test extra ph_off)
   [switch]$Compare,                       # run everything twice: all switches off (3), then all on (0), and show both in SUMMARY.txt
   [switch]$NoHome,
-  [switch]$NoDirect                       # skip the direct opens (autotest_open)
+  [switch]$NoDirect,                      # skip the direct opens (autotest_open)
+  [int]$MaxMinutes = 45                   # time budget for the whole run (split evenly over the modes; per mode 65 % Home, 35 % direct); 0 = no limit, -Opens only
 )
+$RunStart = Get-Date
 $ErrorActionPreference = "Stop"
 $Pkg = "com.ipvio.stream.test"
 $Act = "com.ipvio.stream.MainActivity"
@@ -127,6 +129,12 @@ function Report([string]$name, $lines, [int]$tried) {
 function RunMode([string]$label, [int]$off) {
   S ""
   S ("=== " + $label + " (ph_off " + $off + ")")
+  # time budget of this mode: an open is only started when it can still finish in time (Home up to about 95 s, direct about 30 s)
+  $modeStart = Get-Date
+  $modeMin = if ($MaxMinutes -le 0) { 100000 } elseif ($Compare) { $MaxMinutes / 2.0 } else { [double]$MaxMinutes }
+  $homeShare = if ($NoDirect) { 1.0 } elseif ($NoHome) { 0.0 } else { 0.65 }
+  $homeEnd = $modeStart.AddMinutes($modeMin * $homeShare)
+  $modeEnd = $modeStart.AddMinutes($modeMin)
   AdbT 10 @("shell", "input", "keyevent", "224") | Out-Null   # wake
   AdbT 15 @("shell", "am", "force-stop", $Pkg) | Out-Null
   Start-Sleep 4
@@ -142,6 +150,7 @@ function RunMode([string]$label, [int]$off) {
     $hl = @(); $n = 0; $noPrev = 0; $wi = 0
     $walk = @($HomeWalkKeys -split "," | Where-Object { $_.Trim() })
     for ($i = 1; $i -le $Opens; $i++) {
+      if ((Get-Date).AddSeconds(95) -gt $homeEnd) { Write-Host "  time budget of the Home part reached after $n opens"; break }
       $n++; $seen = $false; $wi = 0
       # fresh start per open: the focus starts at the same place every time (after Back the walk found no live card with a preview)
       AdbT 15 @("shell", "am", "force-stop", $Pkg) | Out-Null
@@ -173,6 +182,7 @@ function RunMode([string]$label, [int]$off) {
     GoHome
     $dl = @(); $n = 0
     for ($i = 1; $i -le $Opens; $i++) {
+      if ((Get-Date).AddSeconds(30) -gt $modeEnd) { Write-Host "  time budget of the direct part reached after $n opens"; break }
       $n++
       # channel numbers 20, 21, ... of the live list: not the one a Home preview may have shown
       $l = OneDirect (19 + $i)
@@ -182,8 +192,11 @@ function RunMode([string]$label, [int]$off) {
     Report "Direct (autotest_open)" $dl $n
   }
   S ""
+  S ("mode took {0:N1} min (budget {1})" -f ((Get-Date) - $modeStart).TotalMinutes, $(if ($MaxMinutes -le 0) { "none" } else { "{0:N1} min" -f $modeMin }))
   S "path: new = a new player was built, handover = the Home preview became the player, kept = the player kept after Back. from= is the tab shown at the OK (home first, live after the first Back of the direct opens). Numbers are not interpreted here; the provider part is the gap between 'resolved' and 'load'/'media'."
 
 }
 if ($Compare) { RunMode "switches OFF (old path: new player every time)" 3; RunMode "switches ON (handover and kept player)" 0 }
 else { RunMode $(if ($PhOff -ge 0) { "ph_off $PhOff" } else { "app default (switches on)" }) $PhOff }
+S ""
+S ("whole run: {0:N1} min (-MaxMinutes {1})" -f ((Get-Date) - $RunStart).TotalMinutes, $MaxMinutes)
