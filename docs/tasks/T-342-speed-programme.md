@@ -108,11 +108,12 @@ from it. **Action: T-342c** (plan and ADR first).
 |---|---|---|---|
 | T-342a | Light billboard background (IMD TV layout) as a test-build switch, sweep preset `Light` | no | not needed (test builds only) |
 | T-342a2 | If the sweep is close to the 16384 floor: the light background becomes the default (design decision: smaller picture, no trailer under Home, no cross-fade) | yes | **maintainer** |
-| T-342b | One player for the Home preview and the full screen (`switchTargetView`), preview in a `SurfaceView` | yes (faster) | **maintainer**, protected area |
+| T-342b | One player for the Home preview and the full screen, a kept player after Back, measurement first (plan below) | yes (faster) | **maintainer**, protected area |
 | T-342c | Screens read the playlist database instead of the in-memory list, one screen per step; ADR | no (same lists) | **maintainer** (large refactoring) |
 | T-342d | Playlist add timed with the bench build (`StartPerf` lines exist since T-339) | no | not needed |
 
-Order: a, then a2 or b by the numbers; c runs in small steps behind them; d whenever the stick is set up.
+Order: a, then a2 or b by the numbers; c runs in small steps behind them; d whenever the stick is set up. Pull request #413
+carries T-342a and this plan.
 
 ## T-342a - light billboard background (test builds)
 
@@ -165,5 +166,89 @@ Measure whether IMD TV's layout (picture in a box at the top right, plain backgr
 - Not run: Gradle, CI, device, the PowerShell script.
 
 ### Status
-T-342a done in code on branch `claude/zen-cerf-oymdgm` (from `dev` at `d529e49`), **not built, not device tested**. T-342a2,
-T-342b, T-342c, T-342d not started.
+T-342a done in code on branch `claude/zen-cerf-oymdgm` (from `dev` at `d529e49`, pull request #413), **not built, not device
+tested**. T-342b planned (section below), waiting for approval. T-342a2, T-342c, T-342d not started.
+
+## T-342b - plan: one player for preview and full screen (needs approval)
+
+**Status: plan only, nothing implemented.** `PlayerScreen.kt` and the player core are protected (CLAUDE.md sections 5 and 6); the
+maintainer decides each step below before it is built.
+
+### Where the time goes today (from the code, not measured)
+
+OK on a live channel (`MainActivity.start`) stops the Home preview (`LivePreviewHub.stopNow()`, "one connection per login with many
+providers"), then `PlayerScreen` builds a new `ExoPlayer` (`PlayerScreen.kt:114-141`: renderers with FFmpeg audio and the sync
+wrapper, `OnDemandLoadControl`, the HLS/TS media source chain) and opens the address (`LaunchedEffect(cur.url)`, `openStream`). The
+picture comes after: player and decoder start, the provider's answer (often the slowest part, and a Stalker portal asks for a fresh
+address first), and 1.0-1.5 s of buffer (`Mem.bufferPlan`). Back releases the player (`onDispose`, `player.release()`), so the next
+channel pays all of it again.
+
+The code already has the hook a handover needs: `PlayerScreen` opens a stream only when the player has not loaded that address yet
+(`val loaded = player.currentMediaItem?...; else if (loaded != playUrl)`).
+
+### Who gains (honest scope)
+
+- **Handover (b3)** helps only where a preview already plays the channel: Home's big preview (B-042) and, later, the preview in the
+  player's TV guide (B-173). The Live TV tab has no preview. On weak devices the Home preview is off by default (B-318), so there the
+  handover helps only users who switch it on.
+- **A kept player (b4)** helps every open from every list, but saves less (player and decoder start, not the provider's answer).
+- **Measurement first (b1)** says which part of the 1.5-4 s is the provider and which is the app. The provider's part no app can remove.
+
+### Steps
+
+| Step | What | Files | Visible | Risk |
+|---|---|---|---|---|
+| b1 | Timing lines in test builds: OK, player built, address resolved, first byte, first frame (tag `StartPerf`, like T-339); a script runs 10 channel opens from Home and from Live TV | `PlayerScreen.kt` (log lines only), `StartPerfLogic.kt`, new script | no | low |
+| b2 | Move the player construction out of `PlayerScreen` into one function `buildMainPlayer(ctx)` returning player, load control and TS switch (`BuiltPlayer`). The same code, moved | new `PlayerBuild.kt`, `PlayerScreen.kt` | no | low (pure move, CI compiles it) |
+| b3 | Handover from the Home preview (details below) behind a release switch constant (like `CatalogSwitch`) and a test-build extra to turn it off for A/B runs | `LivePreview.kt`, `OnDemandLoadControl.kt`, `PlayerScreen.kt`, `MainActivity.kt`, new `PlayerHandover.kt` + `PlayerHandoverLogic.kt` | yes: the picture keeps running on OK | medium |
+| b4 | Keep the main player after Back (released when the app goes to the background, on memory trim and before a second player starts), so the next open skips player and decoder start | `PlayerScreen.kt`, `PlayerHandover.kt`, `Mem.kt` | yes: faster opens | medium (memory on 1 GB boxes) |
+| b5 | Same handover from the guide preview in the player (B-173) and back from full screen to the Home preview | `PlayerGuide.kt`, `LiveTimeshift.kt` | yes | medium |
+
+Order: b1 and b2 together (no visible change), then b3 by the numbers, then b4, then b5.
+
+### b3 in detail
+
+1. **Preview built like the main player.** With the switch on, `LivePreview` takes `buildMainPlayer(ctx)` instead of its own
+   `ExoPlayer`, then puts it in preview mode: volume 0, audio track disabled, at most 720p and 4 Mbit/s (`BillboardLogic`), frame rate
+   switching off (`videoChangeFrameRateStrategy` OFF, so Home never changes the TV's refresh rate), and a new preview cap in
+   `OnDemandLoadControl` (`setPreview(true)`: stops loading above 8 s or the `PreviewBufferLogic.homePreview` bytes, 4 MB / 6 MB), so
+   Home uses no more memory than today (T-222).
+2. **Offer on OK.** `MainActivity.start` asks `PlayerHandover.offer(item, url)` instead of `LivePreviewHub.stopNow()`. The preview is
+   kept only when `PlayerHandoverLogic.canTake` says yes; otherwise it is stopped exactly as today.
+3. **`canTake` (pure, JVM tested):** live channel, no catch-up, same item id and same address as the preview, preview not failed and
+   not ended, no live buffer wanted and no recording of that channel (`LiveTimeshift.wanted`, `Recorder.isRecording`: they open
+   `tap://` instead), no Stalker portal in the first version (the portal gives a new address per request), no second picture.
+4. **Take in `PlayerScreen`.** `val built = remember { PlayerHandover.take(req) ?: buildMainPlayer(ctx) }`. After a take: preview mode
+   off (volume 1, audio on, caps lifted, preview cap off, frame rate strategy from `AppSettings.autoFps`), then the usual
+   `applyTrackPrefs()` (audio language, subtitles, tunneling). `LaunchedEffect(cur.url)` finds the address loaded and does not reopen.
+5. **State after a take.** That effect sets `buffering = true` and waits for listener events that already happened (READY, first
+   frame). After a take it must read `player.playbackState` and `isPlaying` once and set `buffering`, `readyOnce` and the banner from
+   them, or the spinner would stay. This is the most likely bug of b3; a JVM test covers the state rule (`PlayerHandoverLogic`).
+6. **The preview lets go.** `LivePreview`'s `onDispose` skips `stop()` and `release()` when `PlayerHandover.taken(player)`. The Home
+   preview is disposed after the player screen's `remember` ran in the same composition, so the order is safe; to be checked on the
+   device.
+7. **Picture surface.** The player moves from the preview's `TextureView` to the player's `PlayerView` (`SurfaceView`); Media3 switches
+   the output surface while playing. The preview keeps its `TextureView` (the shades lie over it; T-320b found no gain from a
+   `SurfaceView`). Live stills (T-105) unchanged.
+
+### Expected effect and known limits (not measured)
+
+- Picture: keeps running at OK, no black screen. Sound: starts when the audio track is enabled; Media3 re-selects the tracks without a
+  new connection, expected well under a second.
+- With tunneling on (Settings > Player) enabling it restarts the decoders: a short black picture, still no new connection.
+- The preview now uses the main player's media source chain (open-GOP HLS, TS time splice, retry policy): previews that failed before
+  may play; a preview that played before should still play (device check).
+- One connection to the provider at any time, as today (no second connect at all on a handover).
+
+### Register entries touched
+
+B-042 (Home live preview), B-043, B-225 (preview switch), B-318 (weak-device default), B-173 (guide preview, only with b5), B-257 and
+B-275 (frame rate), and the player start entries. b3 gets its own entry with device steps: OK on a previewing channel, OK before the
+preview started, Stalker channel, channel with live buffer on, recording running, tunneling on, Back and open again, weak device with
+the preview switched on.
+
+### Approval asked
+
+1. b1 and b2 (no visible change; b1 adds log lines and b2 moves code inside the protected `PlayerScreen.kt`).
+2. b3 after the b1 numbers (visible: faster start from the Home preview).
+3. b4 and b5 later, each on its own.
