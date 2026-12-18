@@ -9,6 +9,8 @@
  autotest_open (no keys, no preview: path=new, then kept). It collects the lines and writes SUMMARY.txt with the median of every step per path.
  Needs: adb, the stick connected (adb connect <ip>:5555, or -StickIp), TV on and showing the stick, screensaver off, the bench APK
  of the CI run installed (artifact ipvio-stream-bench) with the playlist added. Does NOT install anything. Do not use the remote during a run.
+ Home part: the app is stopped and started fresh before every open (-RestartSeconds), so the focus walk always starts from the same place.
+ Defaults: 20 opens per part, 20 s wait for a line, 8 s after Back (a provider that frees the old connection late slowed later opens); use -Opens 30 for more.
  Home preview: it is OFF by default on weak devices (B-318). With it off Home has no big live picture; switch it on (Settings) for the
  Home part if you want to see opens from a previewing channel, and write down which you used (-Note "preview on").
  The Home walk is a search, not a fixed path: if no preview picture shows within -PreviewWaitSeconds the next key of -HomeWalkKeys is pressed. Opens without a preview
@@ -20,13 +22,13 @@
 #>
 param(
   [string]$StickIp = "",
-  [int]$Opens = 10,                       # opens per part (Home with preview, direct)
+  [int]$Opens = 20,                       # opens per part (Home with preview, direct)
   [int]$StartSeconds = 40,                # wait after the app start until the list is loaded
-  [int]$WaitSeconds = 12,                 # at most this long waiting for the line of one open
+  [int]$WaitSeconds = 20,                 # at most this long waiting for the line of one open
   [int]$HomeRestSeconds = 6,              # rest on a Home card before OK, so the Home preview (if on) is playing and can be taken over
-  [int]$BackSeconds = 3,                  # quiet time after Back
+  [int]$BackSeconds = 8,                  # quiet time after Back
+  [int]$RestartSeconds = 20,             # Home part: the app is stopped and started fresh before every open; wait this long until Home shows its rows
   [string]$HomeKeys = "23",               # key that opens the focused Home card once its preview plays (23 = OK)
-  [string]$HomeNextKeys = "22",           # keys to the next card after Back (22 = right)
   [string]$HomeWalkKeys = "20,20,22,22,20,22", # tried one by one while no Home preview plays: 20 down, 22 right
   [int]$PreviewWaitSeconds = 8,           # wait this long for a Home preview picture (log line preview-frame) before the next walk key
   [int]$WalkTries = 6,                    # walk keys per open before the open is skipped as "no preview"
@@ -137,12 +139,17 @@ function RunMode([string]$label, [int]$off) {
 
   if (-not $NoHome) {
     Write-Host "--- Home: $Opens opens with the preview playing (handover when the switch is on)"
-    GoHome
-    Screenshot ($tag + "phase-home.png")
     $hl = @(); $n = 0; $noPrev = 0; $wi = 0
     $walk = @($HomeWalkKeys -split "," | Where-Object { $_.Trim() })
     for ($i = 1; $i -le $Opens; $i++) {
-      $n++; $seen = $false
+      $n++; $seen = $false; $wi = 0
+      # fresh start per open: the focus starts at the same place every time (after Back the walk found no live card with a preview)
+      AdbT 15 @("shell", "am", "force-stop", $Pkg) | Out-Null
+      Start-Sleep 3
+      AdbT 60 (@("shell", "am", "start", "-W", "-n", "$Pkg/$Act") + $ex) | Out-Null
+      Start-Sleep $RestartSeconds
+      GoHome
+      if ($i -eq 1) { Screenshot ($tag + "phase-home.png") }
       for ($t = 0; $t -le $WalkTries -and -not $seen; $t++) {
         AdbT 10 @("logcat", "-c") | Out-Null
         $w0 = Get-Date
@@ -152,11 +159,10 @@ function RunMode([string]$label, [int]$off) {
         }
         if (-not $seen -and $t -lt $WalkTries -and $walk.Count -gt 0) { Keys $walk[$wi % $walk.Count]; $wi++ }
       }
-      if (-not $seen) { $noPrev++; Write-Host "  open ${i}: no Home preview picture, skipped"; Keys $HomeNextKeys; continue }
+      if (-not $seen) { $noPrev++; Write-Host "  open ${i}: no Home preview picture, skipped"; Screenshot ($tag + "skip-" + $i + ".png"); continue }
       Start-Sleep 1
       $l = OneOpen $HomeKeys
       if ($l) { $hl += $l } else { Write-Host "  open ${i}: preview played but no open line" }
-      Keys $HomeNextKeys
     }
     Set-Content (Join-Path $out ($tag + "home-lines.txt")) $hl
     Report "Home (preview playing)" $hl $n

@@ -1,6 +1,6 @@
 # T-342b Steps b1 to b5: timing of a channel open, one player construction, handover, kept player
 
-- **Status:** b1 to b4 done in code (CI built b1, b2; b3, b4 not yet built), **not device tested**. b5: plan only (below). Part of `docs/tasks/T-342-speed-programme.md` (plan "T-342b"). The maintainer approved b1 and b2 first and b3, b4, b5 on 18 Dec 2026 ("b3, b4, b5 freigegeben", typed in this session).
+- **Status:** b1 to b4 done in code and built by CI, **not device tested properly**; b4 (kept player) is switched OFF by default since the second device run. b5: plan only (below). Part of `docs/tasks/T-342-speed-programme.md` (plan "T-342b"). The maintainer approved b1 and b2 first and b3, b4, b5 on 18 Dec 2026 ("b3, b4, b5 freigegeben", typed in this session).
 - Branch `claude/t342b-player-timing`, based on `claude/zen-cerf-oymdgm` (pull request #413, T-342a). Register B-392 to B-395; TESTING T210, T211.
 
 ## Goal
@@ -125,3 +125,8 @@ What the numbers allow (and what they do not):
 - `frame` (decode to first picture) is 170 to 1100 ms, `resolved` 90 to 180 ms (557 ms once).
 
 Open: more opens (about 30 per mode), spaced out (`-BackSeconds 8`), channels that answer quickly, and a Home part that finds a live card with a playing preview after Back (restart the app per open, or a test extra that starts the Home preview of channel n).
+
+
+## After the second run (18 Dec 2026)
+- **b4 switched off:** `KEEP = false` in `PlayerHandoverSwitch` (maintainer agreed). The player build is 13 to 26 ms, a kept player saves at most that, and the runs showed no gain. The code stays. With it off, `obtain` uses the Activity context and the player is released on Back as before. `ph_off` can only switch steps off, so `-Compare` now compares handover off and on only (path `kept` does not occur; set the constant to true to try it again).
+- **Script:** the Home part stops and starts the app before every open (`-RestartSeconds`, default 20) so the focus walk always starts from the same place; defaults 20 opens per part, 20 s wait for a line, 8 s after Back; a skipped open saves a screenshot `skip-<n>.png`. Use `-Opens 30` for a firmer median. Not run.
