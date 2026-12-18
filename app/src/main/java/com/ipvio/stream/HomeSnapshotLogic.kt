@@ -82,6 +82,28 @@ object HomeSnapshotLogic {
     fun writeAllowed(sources: Int, sublist: Boolean, areaFiltered: Boolean): Boolean = sources <= 1 && !sublist && !areaFiltered
 
     /**
+     * T-338: the snapshot is kept up to date whatever tab is open: the start after a playlist load must not depend on the home
+     * page having been visited. Written once the full list is shown ([partial] false, list not empty) and only for the case
+     * [writeAllowed] names. The tab is not a condition any more (before, tab 0 only).
+     */
+    fun writeWanted(listEmpty: Boolean, partial: Boolean, sources: Int, sublist: Boolean, areaFiltered: Boolean): Boolean =
+        !listEmpty && !partial && writeAllowed(sources, sublist, areaFiltered)
+
+    /**
+     * T-338: the candidates of the big picture on the home page (tab 0): the newest trending titles, then the newest movies and
+     * series. One function for the page and for the snapshot, so a snapshot written on another tab holds the same entries the
+     * home page would show. [trend], [rowMovies] and [rowSeries] are the lists as the home page has them.
+     */
+    fun <T> heroCandidates(trend: List<T>, rowMovies: List<T>, rowSeries: List<T>, id: (T) -> String): List<T> {
+        val out = ArrayList<T>(8 + 25 + 15)
+        out.addAll(trend.take(8))
+        out.addAll(rowMovies.takeLast(25).reversed())
+        out.addAll(rowSeries.takeLast(15).reversed())
+        val seen = HashSet<String>()
+        return out.filter { seen.add(id(it)) }
+    }
+
+    /**
      * The skeleton shows while the home rows are built ([StartupLogic.homeComputing]) and on the other tabs while the rows on
      * screen still come from the snapshot (they hold only part of the playlist).
      */
