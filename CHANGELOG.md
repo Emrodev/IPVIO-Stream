@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings > General (T-332): the "Color keys" section is removed (it was already hidden on phones). Colour keys still work from the phone remote and from remotes with colour keys; saved bindings are kept. The register entry for the General page section is removed; B-153 and B-236 are adjusted. Not device tested.
 - Settings (T-331): after Back from a sub-page the overview always starts at the top, even if the sub-page was scrolled down. Not device tested.
 - Movies and Series > Categories (T-330): the magnifier now opens a category search ("Search category") instead of the global search. It filters groups and subgroups by name; titles are not searched. Back closes the search. The global search stays on Home and in the main menu. Not device tested.
 - Movies and Series > Categories (T-329): after opening a title from a subgroup (for example EN > Comedy), Back returns to that subgroup instead of the parent group. Not device tested.
