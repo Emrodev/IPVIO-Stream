@@ -3347,3 +3347,20 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `SportLogic.sportChannels(live)` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Test steps (Fire TV stick with the large playlist, **not device tested**): 1. Force stop the app, start it, open the Sports Hub at once: "Loading games", then the games within a few seconds; never "No games found today" while games exist. 2. Wait: "Live now" and the play icons appear; the featured game does not change. 3. Leave the hub and open it again: everything at once, same games and channels as before this change. 4. Live TV > Sport row: same channels as before. 5. With `tools\device-test\t322-sport-perf.cmd`: the cold opening's first build with games logs `checked=0` within about 4 s, the next build has the channel checks.
 - Status: **not device tested**. JVM tests `SportOverviewLogicTest` 5/5 and a filter equality check of `SportLogic.sportChannels` against the old filter on 80,001 generated channels run with kotlinc 2.0.21 (scratch `Item` stub); `SportBackgroundTest` new case written, runs in CI. `SportHub.kt` compiled by CI only.
+
+### B-386 Start timing lines in test builds (T-339)
+
+- Expected: in the debug and bench builds the start writes timing lines to logcat (tag `StartPerf`): `onCreate-begin`, one summary of the init steps of `onCreate`, `first-composition-start`, `first-composition-applied`, `first-frame-drawn`, `stored-list-read`, `home-rows-shown`. The build for users writes nothing and behaves as before. No stored data and no behaviour change.
+- Marker: `StartPerf.step("PlaylistStore.savedUrl (wait)")` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `StartPerf.event("first-frame-drawn")` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `private val on: Boolean get() = TestBuildLogic.allowed(BuildConfig.DEBUG, BuildConfig.BUILD_TYPE)` in `app/src/main/java/com/ipvio/stream/StartPerf.kt`
+- Test steps (**not device tested**): 1. Install the bench APK, `adb logcat -c`, start the app cold, `adb logcat -d -s StartPerf:D`: the lines above appear once each. 2. Run `tools\device-test\t339-start-perf.cmd`: `SUMMARY.txt` holds three runs and a median. 3. In the release build (or any build of users) the tag has no lines. 4. The app starts and shows Home as before.
+- Status: not device tested. JVM `StartPerfLogicTest` 7/7 (kotlinc), Compose and Android code unverified (no Gradle).
+
+### B-387 "Keep screen awake while browsing" is on for everyone (T-339)
+
+- Expected: Settings > General "Keep screen awake while browsing" (`keep_awake_browse`) is on on a new install. On an existing install it is switched on once at the first start of this version (every profile, once; marker key `keep_awake_browse_on_v1`). After that, a choice the user makes in Settings is kept (off stays off). The TV does not go to the screensaver while the app is open.
+- Marker: `val awake = KeepAwakeDefaultLogic.resolve(` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `if (awake.writeNow) p.edit().putBoolean("keep_awake_browse", true)` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Test steps (**not device tested**): 1. Update over a build where the switch was off: after the first start the switch is on. 2. Switch it off, force stop, start: it stays off. 3. New install: on. 4. Another profile: on at its first start, then its own choice stays. 5. Leave the app on Home for the screensaver time of the TV: no screensaver.
+- Status: not device tested. JVM `KeepAwakeDefaultLogicTest` 5/5 (kotlinc). A user who had switched it off on purpose is switched on once (maintainer decision, 18 Dec 2026).
