@@ -36,10 +36,33 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-002b Movies and Series: the open subgroup is remembered
 
-- Expected (T-329): in Categories, a group with subgroups (for example EN, then Comedy) is opened, and a title is opened from the list. Back returns to the same subgroup, not to the parent group. A subgroup left with Back stays left (the parent group shows). Works for Movies and Series.
+- Expected (T-329, T-344): in Categories, a group with subgroups (for example EN, then Comedy) is opened, and a title is opened from the list. Back returns to the same subgroup, not to the parent group, and the focus lands on the last selected title (not the sidebar, also in database mode). A subgroup left with Back stays left (the parent group shows). Works for Movies and Series.
 - Marker: `CatFolderMemoryLogic.folderToRestore` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Test steps: Movies > Categories > a group with subgroups > a subgroup. Open a title, press Back: the subgroup is shown with the title focused. Repeat in Series. Back to the group, open another group and subgroup, open a title, Back: that last subgroup is shown.
 - Status: not device tested.
+
+### B-397 Detail page: Back while the trailer plays stops the trailer (T-345)
+
+- Expected: on the detail page, while a trailer plays, Back does what "Trailer stoppen" does: the trailer stops and the detail page stays with its buttons. A second Back leaves the page as before. Back on a detail page without a playing trailer leaves as before.
+- Marker: `BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerPaused = true }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Detail page of a title with a trailer, trailer plays. Press Back: the trailer stops, the page stays, the button reads "Trailer weiter". 2. Press Back again: the detail page closes. 3. Press "Trailer stoppen" then Back: the page closes at once.
+- Status: not device tested. Compose change, no JVM test possible.
+
+### B-396 Resume: the language chosen on the detail page is played (T-346, issue #389)
+
+- Expected: on the detail page the "Sprache" pill chooses the source of that language. The language also replaces the audio track remembered for this title in the player, so "Fortsetzen" plays the language chosen last. Subtitles remembered for the title stay as they were. "Automatisch" changes nothing.
+- Marker: `fun withAudio(old: Pair<String?, String?>?, audio: String)` in `app/src/main/java/com/ipvio/stream/PlaybackLogic.kt`
+- Marker: `chosen?.let { c -> TrackMemory.setAudio(ctx, item.id, c) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Play a title in language A, switch to language B in the player. 2. Leave, open the title, set "Sprache" to A, press "Fortsetzen": playback is in A. 3. Set "Sprache" to B and resume: B. 4. Subtitles chosen earlier for the title are still on or off as before.
+- Status: not device tested. JVM test `PlaybackLogicTest` (3 new asserts) written, not run here.
+
+### B-398 Home: a thin progress line while a playlist reloads (T-347, issue #387)
+
+- Expected: while a playlist reload runs and the list stays on Home, a thin line (3 dp) at the top shows the progress: the share of the bytes read against the size the server reports; without a size a short part is filled. It disappears when the load ends. With no list on screen the full loading screen is shown as before.
+- Marker: `if (all.isNotEmpty()) HomeReloadBar(Modifier.align(Alignment.TopCenter))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `fun HomeReloadBar(modifier: Modifier = Modifier) {` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Test steps (**not device tested**, Fire TV, phone): 1. With a list on Home, Settings > Playlists > "Reload": the thin line at the top appears and grows; it disappears at the end. 2. The Home rows do not move and the focus stays. 3. Without a list (first load) the loading screen appears as before.
+- Status: not device tested. The fraction logic is the existing `ReloadStatusLogic` (JVM tested before).
 
 ### B-002c Movies and Series: category search
 
@@ -2072,7 +2095,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-229 Touch: first start without the remote (Add playlist, loading, content choice) (T-224c)
 
-- Expected (phone and tablet only; TV and Fire TV unchanged): **Add playlist** is no longer drawn a second time smaller (no x0.92 or x0.85 density on top of the app factor), so text and fields are the design size; the mode buttons, the "Paste from clipboard" / "File from device" buttons and the action row ("Add", "Cancel" or "Continue without playlist") wrap into more lines instead of scrolling sideways, and every button is 48 real dp high (B-227). **Loading** shows a "Cancel" button under the footer text that cancels at once (the load stops, the entered details stay saved, as with the second Back); the column scrolls, so the slow-load hint and its buttons cannot be pushed off the screen. The **language step** of a very large playlist has "Cancel" (intro) and "Back" (selection) buttons. **Choose content** has "Cancel" on the language step and "Back" (to the languages) or "Cancel" (when opened from the settings, or when there is no language step) on the category step; inside an open folder "Back" closes the folder. On the category step the heading, help text, buttons, search field and filter row scroll away with the grid (one grid, the header is its first full-width item), button rows wrap, the search field and the tiles are 48 real dp high, and a long press on a folder tile selects or drops the whole folder (the touch twin of long OK). Back (gesture or key) behaves as before everywhere.
+- Expected (phone and tablet only, except the TV button rows of Choose content, T-343): **Add playlist** is no longer drawn a second time smaller (no x0.92 or x0.85 density on top of the app factor), so text and fields are the design size; the mode buttons, the "Paste from clipboard" / "File from device" buttons and the action row ("Add", "Cancel" or "Continue without playlist") wrap into more lines instead of scrolling sideways, and every button is 48 real dp high (B-227). **Loading** shows a "Cancel" button under the footer text that cancels at once (the load stops, the entered details stay saved, as with the second Back); the column scrolls, so the slow-load hint and its buttons cannot be pushed off the screen. The **language step** of a very large playlist has "Cancel" (intro) and "Back" (selection) buttons. **Choose content** has "Cancel" on the language step and "Back" (to the languages) or "Cancel" (when opened from the settings, or when there is no language step) on the category step; inside an open folder "Back" closes the folder. On the category step the heading, help text, buttons, search field and filter row scroll away with the grid (one grid, the header is its first full-width item), button rows wrap, the search field and the tiles are 48 real dp high, and a long press on a folder tile selects or drops the whole folder (the touch twin of long OK). Back (gesture or key) behaves as before everywhere.
 - Marker: `fun addPlaylistDensity(c: SizeClass, compact: Boolean): Float = 1f` in `app/src/main/java/com/ipvio/stream/FirstStartTouchLogic.kt`
 - Marker: `FocusButton("Abbrechen") { PlaylistStore.cancel() }` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `val header: @Composable ColumnScope.() -> Unit = {` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`

@@ -8,6 +8,24 @@
 - b5 **not implemented**: needs a running player owned between two screens or a swappable player in `PlayerScreen`; plan with order in the task file.
 - Checks: `PlayerHandoverLogicTest` 10/10, `ChannelOpenPerfLogicTest` 8/8 (kotlinc 2.0.21). Other checks: see the PR. Not run: Gradle, CI for b3/b4, device, the PowerShell script.
 - Next: CI of #414, then the maintainer runs `t342b-channel-open.cmd -Compare` (bench APK of #414, Home preview on) and the steps of B-394/B-395. Next free: T-343, B-396, TESTING T212.
+## UPDATE 2026-12-18 (70) - issues #389 and #387 (branch claude/beautiful-archimedes-g0x7tq)
+
+- #389 (T-346): the detail page's "Sprache" pill replaces the remembered audio track of the title (`TrackMemory.setAudio`, pure `TrackLogic.withAudio`). `PlaybackLogicTest` +3. Register B-393, TESTING T212, CHANGELOG.
+- #387 (T-347): thin progress line on Home during a reload with the list shown (`HomeReloadBar` in `LoadingOverlay.kt`, placed in `HomeScreen.kt`). Register B-394, TESTING T213, CHANGELOG.
+- Checks: `PlaybackLogicTest` not run here (no kotlinc in this container). Behaviour-check see the last run. Not device tested.
+- Next: maintainer device steps in B-393 and B-394. Next free: T-348, B-399, TESTING T218 (dev and this branch together; B-392 to B-395 are dev's T-342b entries).
+
+## UPDATE 2026-12-18 (69) - T-344 subgroup focus on Back, T-345 trailer Back (branch claude/beautiful-archimedes-g0x7tq)
+
+- Done in code, **not compiled, not device tested**: T-344 `CategoriesScreen.kt` (`ListMode`): the focus on the last title waits for its row (`focusSoon`) and retries when the database titles arrive; before it was one try at the start and fell to the sidebar. T-345 `DetailScreen.kt`: Back while the trailer plays sets `trailerPaused` (= "Trailer stoppen"). Register B-002b (expected) and B-392, TESTING T211, CHANGELOG.
+- Not done: the Issue #392 check (401 bursts, probable provider connection limit, see reply) and the player guide favourites (waits for approval).
+- Next: maintainer device test steps in the register. Next free: T-346, B-396, TESTING T214.
+
+## UPDATE 2026-12-18 (68) - T-343 Choose content: TV button row wraps (branch claude/beautiful-archimedes-g0x7tq)
+
+- Done in code, **not compiled, not device tested**: `ChoiceButtonRow` in `ContentChoiceScreen.kt` is a `FlowRow` on TV too, so "Auf dem Handy wählen" no longer breaks letter by letter. Task `docs/tasks/T-343-choose-content-tv-button-wrap.md`, B-229 text, TESTING T210, CHANGELOG.
+- Checks: behaviour-check 1193/0 missing. Not run: Gradle, device.
+- Next: maintainer device test on a TV (steps in the task file). Then the release items: `/pre-release-check` before any merge into main. Next free: T-344, B-392, TESTING T211.
 
 ## UPDATE 2026-12-18 (66) - T-342 speed programme: IMD TV and VesperTV compared, T-342a light background (branch claude/zen-cerf-oymdgm)
 

@@ -396,3 +396,18 @@ fun PlaylistLoadInline() {
         }
     }
 }
+
+/**
+ * T-347 (#387): a thin progress line at the top of Home while a playlist reload runs and the list stays on screen (the full
+ * loading screen shows only when there is no list). Same numbers as [PlaylistLoadInline]: bytes read against the size the server
+ * reports; without a size a short part is filled. Draws nothing when no load runs; takes no focus.
+ */
+@Composable
+fun HomeReloadBar(modifier: Modifier = Modifier) {
+    if (!PlaylistStore.loading) return
+    val f = ReloadStatusLogic.fraction(PlaylistStore.totalBytes, PlaylistStore.bytesRead, PlaylistStore.downloadDone)
+    val frac by animateFloatAsState(f ?: 0.3f, tween(400), label = "homeReloadFrac")
+    Box(modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.08f))) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(frac).background(AccentMark.copy(alpha = 0.85f)))
+    }
+}
