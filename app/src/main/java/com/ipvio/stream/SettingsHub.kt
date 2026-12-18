@@ -1890,7 +1890,6 @@ private fun ApiKeysPage(ctx: Context) {
     MdbListApi.init(ctx)
     var mdbKey by remember { mutableStateOf("") }
     var mdbStatus by remember { mutableStateOf("") }
-    var mdbBusy by remember { mutableStateOf(false) }
     // Phone entry first: the button must be visible without scrolling (its QR block appears right below it)
     ApiKeysPhoneEntry(ctx) { got ->
         // Keep the keys the phone did not send, store the rest; "Speichern und prüfen" then checks them as usual
@@ -1898,6 +1897,8 @@ private fun ApiKeysPage(ctx: Context) {
         got["omdb"]?.let { omdb = Config.clean(it); omdbStatus = "" }
         got["os"]?.let { osKey = it; osStatus = "" }
         got["sd"]?.let { sdKey = it; sdStatus = "" }
+        // T-354: the MDBList key from the phone is stored at once (its own store); the field stays empty
+        got["mdb"]?.let { if (MdbListApi.saveKey(ctx, it)) { mdbKey = ""; mdbStatus = "" } }
         Config.save(ctx, tmdb, omdb)
         Config.saveSubs(ctx, osKey, sdKey)
         tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
@@ -1929,19 +1930,8 @@ private fun ApiKeysPage(ctx: Context) {
     Hint("Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.")
     if (MdbListApi.hasKey && mdbStatus.isBlank()) Text("Ein MDBList-Schlüssel ist gespeichert.", color = Accent2, fontSize = 16.sp)
     if (mdbStatus.isNotBlank()) Text(mdbStatus, color = if (mdbStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Always shown (a button that disappears loses the TV focus); an empty field saves nothing
-        PillButton(if (mdbBusy) "Bitte warten …" else "MDBList-Schlüssel speichern", icon = AIcon.Check) {
-            val typed = MdbListLogic.cleanKey(mdbKey)
-            if (mdbBusy || typed.isEmpty()) return@PillButton
-            if (!MdbListApi.saveKey(ctx, typed)) { mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."; return@PillButton }
-            // The field is emptied after saving, so the key is not shown as plain text
-            mdbKey = ""
-            mdbBusy = true
-            scope.launch { mdbStatus = MdbListApi.check(typed) ?: "Schlüssel gültig"; mdbBusy = false }
-        }
-        if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
-    }
+    // T-354: the key is saved with "Speichern und prüfen" below (like the other keys); only removing has its own button
+    if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
     // T-211 (B-208): MDBList lists as categories in Movies and Series (only with a key)
     if (MdbListApi.hasKey) MdbListListsSection(ctx)
 
@@ -1954,11 +1944,17 @@ private fun ApiKeysPage(ctx: Context) {
             Config.save(ctx, tmdb, omdb)
             Config.saveSubs(ctx, osKey, sdKey)
             tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
+            // T-354: a typed MDBList key is saved here too; an empty field keeps the stored key
+            val mdbTyped = MdbListLogic.cleanKey(mdbKey)
+            val mdbSaved = mdbTyped.isEmpty() || MdbListApi.saveKey(ctx, mdbTyped)
+            if (!mdbSaved) mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."
+            if (mdbTyped.isNotEmpty() && mdbSaved) mdbKey = ""   // emptied, so the key is not shown as plain text
             scope.launch {
                 tmdbStatus = if (tmdb.isEmpty()) "" else KeyCheck.tmdb(tmdb) ?: "Schlüssel gültig"
                 omdbStatus = if (omdb.isEmpty()) "" else KeyCheck.omdb(omdb) ?: "Schlüssel gültig"
                 osStatus = if (osKey.isEmpty()) "" else KeyCheck.openSubtitles(osKey) ?: "Schlüssel gültig"
                 sdStatus = if (sdKey.isEmpty()) "" else KeyCheck.subdl(sdKey) ?: "Schlüssel gültig"
+                if (mdbTyped.isNotEmpty() && mdbSaved) mdbStatus = MdbListApi.check(mdbTyped) ?: "Schlüssel gültig"
                 busy = false
             }
         }

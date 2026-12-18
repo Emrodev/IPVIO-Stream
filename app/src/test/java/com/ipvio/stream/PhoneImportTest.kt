@@ -186,6 +186,17 @@ class PhoneImportTest {
         assertEquals(mapOf("tmdb" to "T1", "omdb" to "O2", "os" to "", "sd" to ""), m)
     }
 
+    // T-354: the MDBList key comes with the other keys from the phone (letters and digits only)
+    @Test fun toKeys_takesTheMdbListKeyTrimmedAndCleaned() {
+        val k = PhoneImportLogic.toKeys(mapOf("tmdb" to " T1 ", "mdb" to " ab-12 ", "code" to "1234"))
+        assertEquals(mapOf("tmdb" to "T1", "mdb" to "ab12"), k)
+    }
+
+    @Test fun mergeKeys_keepsStoredMdbListKeyWhenPhoneSendsNone() {
+        val m = PhoneImportLogic.mergeKeys(mapOf("tmdb" to "T1", "mdb" to "M1"), mapOf("tmdb" to "T2"))
+        assertEquals(mapOf("tmdb" to "T2", "mdb" to "M1"), m)
+    }
+
     // T-326a: the keys form is served only after the code was typed on the phone
     @Test fun keysLoginPage_showsOnlyTheCodeField() {
         val p = PhoneImportLogic.keysLoginPage(1)

@@ -151,11 +151,11 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 
     /** API keys typed on the phone: trimmed with [SubSearchLogic.cleanKey]; blank fields are left out (they keep the stored key). */
     fun toKeys(f: Map<String, String>): Map<String, String> =
-        listOf("tmdb", "omdb", "os", "sd").associateWith { SubSearchLogic.cleanKey(f[it].orEmpty()) }.filterValues { it.isNotEmpty() }
+        listOf("tmdb", "omdb", "os", "sd", "mdb").associateWith { if (it == "mdb") MdbListLogic.cleanKey(f[it].orEmpty()) else SubSearchLogic.cleanKey(f[it].orEmpty()) }.filterValues { it.isNotEmpty() }
 
     /** T-219: the stored keys with the ones the phone sent on top; a key the phone did not send keeps its stored value. */
     fun mergeKeys(stored: Map<String, String>, got: Map<String, String>): Map<String, String> =
-        stored + got.filterKeys { it in setOf("tmdb", "omdb", "os", "sd") }.filterValues { it.isNotEmpty() }
+        stored + got.filterKeys { it in setOf("tmdb", "omdb", "os", "sd", "mdb") }.filterValues { it.isNotEmpty() }
 
     /** T-326a: API keys, step 1. Only the code field is served; the keys form is served by [keysPage] after the code is checked. */
     fun keysLoginPage(li: Int): String =
@@ -177,6 +177,7 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <h2>OMDb</h2><input name="omdb" placeholder="${t("OMDb API-Schlüssel", "OMDb API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
 <h2>OpenSubtitles</h2><input name="os" placeholder="${t("OpenSubtitles API-Schlüssel", "OpenSubtitles API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
 <h2>SubDL</h2><input name="sd" placeholder="${t("SubDL API-Schlüssel", "SubDL API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
+<h2>MDBList</h2><input name="mdb" placeholder="${t("MDBList API-Schlüssel", "MDBList API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
 <button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>
 <p>${t("Die Schlüssel gehören nur dir. Gib sie nicht weiter.", "The keys are yours alone. Do not share them.")}</p>
 </body></html>"""

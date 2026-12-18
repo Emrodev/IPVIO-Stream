@@ -230,6 +230,23 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Open Settings > Diagnostics > Log after a playlist load: the lines are there, the same line repeated is shown once with (×n). 2. Press "Open on phone" and check the same lines on the phone.
 - Status: not device tested. JVM tests `DiagLogicTest` (including the day limit and the counter) not run here.
 
+### B-404 Sidebar in Arabic and Hebrew: dimming and edge line on the bar's own side (T-353)
+
+- Expected: in Arabic and Hebrew the sidebar sits at the right edge. When it is open over the content ("icons only" mode), the dark shade lies behind the bar on the right, and the edge line is on its left side toward the content. The content next to the bar is not covered by the dark shade in an unreadable way. English, German and the other languages are unchanged (the left-side bar keeps its shade and line).
+- Marker: `fun sideOnRight(barRight: Boolean, rtl: Boolean): Boolean = if (rtl) !barRight else barRight` in `app/src/main/java/com/ipvio/stream/SidebarWidthLogic.kt`
+- Marker: `val physRight = SidebarWidthLogic.sideOnRight(right, SidebarWidthLogic.isRtl(Lang.code()))` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, Android TV or Fire TV): 1. Settings > Language: set Arabic. Settings > View: "Icons only". Move Left into the sidebar so it opens: the sidebar is on the right, the dark shade is behind it on the right side, and the settings text on the left is readable up to the bar. 2. Same with Hebrew. 3. Set English: the bar on the left and its shade are as before.
+- Status: not device tested. JVM test `SidebarWidthLogicTest` 8/8 run with the bundled Kotlin 2.0.21 compiler (Sidebar.kt itself not compiled here).
+
+### B-405 API keys: MDBList key with the other keys, also from the phone (T-354)
+
+- Expected: Settings > API keys has no separate "Save MDBList key" button. The MDBList key field is saved by the bottom button "Save and check", together with the other keys; an empty field keeps the stored key. The phone key page (/keys) has an "MDBList" field next to the other keys; a key sent from the phone is stored at once (encrypted, in its own store, never in the other keys) and the TV field stays empty. "Remove keys" still removes the MDBList key.
+- Marker: `val mdbSaved = mdbTyped.isEmpty() || MdbListApi.saveKey(ctx, mdbTyped)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `"sd", "mdb")` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `<h2>MDBList</h2><input name="mdb"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps (**not device tested**): 1. TV: Settings > API keys: no "Save MDBList key" button; type an MDBList key and press "Save and check": the status shows "Key valid" and "An MDBList key is saved". 2. Phone: open the API keys page (code from the TV), the MDBList field is there; send a key: the TV shows "An MDBList key is saved" and the detail page of a title shows the extra ratings. 3. Remove keys: the MDBList key is gone.
+- Status: not device tested. JVM tests `PhoneImportTest` (2 new cases) written; not run here (the file needs the Android-free parts of MdbListLogic, not compiled in this container).
+
 ### B-020 Diagnostics: report to the phone; the log is one scroll area (T-079)
 
 - Expected: "Open on phone" shows an address, a QR code and a code. The address opens the report page on the phone; after the code from the TV it shows the whole report as text to copy (T-134; before, the address opened the transfer page, which this server does not offer, and the phone said "Input incomplete or invalid.").
@@ -1740,7 +1757,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-206 Settings: MDBList key on the API keys page (T-211 phase A)
 
-- Expected: Settings > API keys has a section "MDBList (more ratings)" with a masked key field, "Save MDBList key" and, when a key is stored, "Remove MDBList key". Saving stores the key encrypted in its own file `ipvio_mdblist` (never in `ipvio_keys`), checks it with one call and empties the field. Saving or removing it does not change the TMDB, OMDb or subtitle keys. "Remove keys" (the existing button) also removes the MDBList key. The key is not in the backup file, not in the sync and not on the phone key page. A device without a keystore stores nothing and shows "This device cannot store the key securely. It was not saved."
+- Expected (T-354): see B-405. Section "MDBList (more ratings)" with a masked key field; the key is saved with "Save and check" at the bottom (not a separate button); "Remove MDBList key" appears when a key is stored. Storage, checks and removal as described in T-211.
 - Marker: `private const val PREFS = "ipvio_mdblist"` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
 - Marker: `val enc = Secrets.encrypt(k) ?: return false` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
 - Marker: `SectionTitle("MDBList (weitere Wertungen)")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
