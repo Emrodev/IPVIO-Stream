@@ -1,6 +1,6 @@
 # T-335 Backup: its own tab under Memory and a clearer flow
 
-- **Status:** Planned. Not started. Needs approval before implementation (storage and backup format, CLAUDE.md sections 5 and 6).
+- **Status:** Implemented in three commits, not device tested. Approved by the maintainer: (1) Backup tab under Memory with Create and Restore sections, (2) choose what to include on Create (default all), (3) Drive buttons shown only when Drive is connected.
 - **Dependencies:** T-205 and T-275h (Drive backup, history). Check `docs/GOOGLE_DRIVE.md` and `DriveSync.kt` first. Google Drive state is **unverified**; the maintainer is not sure it works.
 
 ## Goal
@@ -30,10 +30,15 @@
 - Storage format and backup contents: any change with risk to user data needs approval (section 6). The option to choose parts must not change file names or keys (section 5).
 - Drive behaviour is **unverified**. First a short check of the current Drive backup and restore (maintainer test), then the plan.
 
-## Plan (to do before implementation)
-1. Read `Backup.kt`, `DriveSync.kt` and `docs/GOOGLE_DRIVE.md`. Write a short plan with the file list.
-2. Approval from the maintainer.
-3. Implement in small steps: (a) tab and grouping, (b) the include selection, (c) Drive buttons.
+## Plan
+Finding: Settings > Memory already has a "Backup" tab (third tab of `StoragePage` in `SettingsHub.kt`), but it is one flat list of buttons. The work is regrouping and extending it, not a new tab.
+
+1. (a) Move the tab body from `SettingsHub.kt` into a new `BackupUi.kt` (`BackupTab`), grouped into **Create backup** and **Restore backup** sections. Reason: `SettingsHub.kt` is very large; the move keeps the diff reviewable. Fix the no-file-picker message so it points to the Create button.
+2. (b) New `BackupSelectLogic.kt` (pure Kotlin, no Android imports): the parts Favorites and lists, History and continue watching, Settings and profiles, all on by default; mapping to `SyncLogic.Category`. `Backup.export`, `Backup.exportText` and `Backup.exportSync` get an optional `chosen` parameter with the default "all". With all parts the output is the same as before. Unselected parts are left out of the file; restore already skips missing files. Test: `BackupSelectLogicTest`.
+3. (c) Buttons "Save Backup to Google Drive" (Create) and "Import Backup from Google Drive" (Restore), shown only when `DriveSync.available()` and `DriveSync.connected`. They reuse `DriveSync.upload`, `DriveSync.list` and the existing `DriveRestore` flow (category choice, safety copy).
+4. Docs: `GOOGLE_DRIVE.md`, `BEHAVIOUR-REGISTER.md`, CHANGELOG.
+
+Not changed: `NAMES`, backup JSON keys, file names, profile suffix, restore logic, BuildConfig fields.
 
 ## Test steps (maintainer, before implementation)
 1. Create a backup on the phone and on the Fire TV. Note the message shown.
@@ -43,4 +48,5 @@
 `docs/GOOGLE_DRIVE.md`, `docs/BACKUP` (if it exists, else `docs/FEATURES.md`), `docs/BEHAVIOUR-REGISTER.md`, CHANGELOG.
 
 ## Test results
-- Not run.
+- JVM `BackupSelectLogicTest` written, not run (no Gradle, no kotlinc). Behaviour, protected and english checks: see the PR.
+- Device tests: not run.

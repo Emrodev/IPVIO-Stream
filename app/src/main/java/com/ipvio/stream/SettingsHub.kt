@@ -797,76 +797,7 @@ private fun StoragePage(ctx: Context) {
     Hint("Meine Liste und Favoriten bleiben immer erhalten.")
     }
     if (tab == 3) DownloadsSettings(ctx)
-    if (tab == 2) {
-    var backupMsg by remember { mutableStateOf<String?>(null) }
-    PillRow {
-        PillButton("Sicherung erstellen") {
-            scope.launch {
-                val f = withContext(Dispatchers.IO) { Backup.export(ctx) }
-                backupMsg = if (f != null) "Gespeichert: " + f.absolutePath else "Sicherung fehlgeschlagen."
-            }
-        }
-        ConfirmPill("Sicherung wiederherstellen") {
-            scope.launch {
-                val n = withContext(Dispatchers.IO) { Backup.restore(ctx) }
-                if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
-            }
-        }
-    }
-    // Share: save the backup to a freely chosen place (Google Drive, Downloads, USB …) or load it from there
-    val saveAs = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val txt = Backup.exportText(ctx, false) ?: return@runCatching false
-                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
-                }.getOrDefault(false)
-            }
-            backupMsg = if (ok) "Sicherung gespeichert." else "Sicherung fehlgeschlagen."
-        }
-    }
-    // Same, but with playlists and logins: for the second device (contains passwords, keep the file private)
-    val saveAsFull = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val txt = Backup.exportText(ctx, true) ?: return@runCatching false
-                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
-                }.getOrDefault(false)
-            }
-            backupMsg = if (ok) "Sicherung gespeichert." else "Sicherung fehlgeschlagen."
-        }
-    }
-    val loadFrom = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            val n = withContext(Dispatchers.IO) {
-                runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
-                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
-                }.getOrDefault(-1)
-            }
-            if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
-        }
-    }
-    PillRow {
-        PillButton("Sicherung mit Playlists speichern …") {
-            try { saveAsFull.launch("ipvio_backup_full.json") }
-            catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl. Nutze die Übertragung im WLAN." }
-        }
-        PillButton("Sicherung speichern unter …") {
-            try { saveAs.launch("ipvio_backup.json") }
-            catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl. Nutze „Sicherung erstellen“." }
-        }
-        ConfirmPill("Sicherung aus Datei laden …") {
-            try { loadFrom.launch(arrayOf("*/*")) }
-            catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl." }
-        }
-    }
-    StatusLine(backupMsg, fontSize = 15.sp, modifier = Modifier.widthIn(max = 680.dp))
-    Hint("„Speichern unter“ lässt dich den Ort wählen, zum Beispiel Google Drive, Downloads oder einen USB-Stick – so nimmst du die Sicherung auf ein anderes Gerät mit.")
-    Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Playlists und Zugangsdaten sind nur in „Sicherung mit Playlists“ enthalten (die Datei enthält Passwörter, gib sie nicht weiter). Beim Wiederherstellen startet die App neu. Auf einem neuen Gerät geht das gleich beim Hinzufügen der ersten Playlist.")
-    TransferSection(ctx)
-    }
+    if (tab == 2) BackupTab(ctx)
     }
 }
 
