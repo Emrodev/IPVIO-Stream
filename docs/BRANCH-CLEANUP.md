@@ -1,0 +1,113 @@
+# Branch cleanup: safe-to-delete list
+
+Remote branches listed here are fully contained in `dev` or belong to a merged pull request. Deleting them loses no code. Each branch's last SHA is listed for restoring it if needed. Open pull requests and the branches listed under "not yet decided" stay untouched.
+
+Count: 100 branches. Date: 2026-12-18.
+
+| Branch | Last SHA |
+|---|---|
+| `claude/admiring-noether-ej7dyo` | `9e5c58ba07feadbb496038ec4974ea5d3e9c4499` |
+| `claude/awesome-curie-fy6z4q` | `2e63839ad56b7045fb8e23cf43328a084fafdd23` |
+| `claude/awesome-rubin-j4q430` | `101b1dcfe2f87a8205c8d7b1d6723067e423b6b3` |
+| `claude/blissful-mendel-lvcvzq` | `ba9d1abd480f354c40c87870bf3ed807780e119b` |
+| `claude/fervent-johnson-v6g8sj` | `a5810880ef8ca7679877a3f453c0f76560f3dc5d` |
+| `claude/focused-brahmagupta-mifi73` | `0e9a941893954e70ac9d12520154796cc52b958e` |
+| `claude/gifted-planck-togyk5` | `c0ffb1187cabedfaa1225d99cc9173a0d7916a52` |
+| `claude/hopeful-fermat-t97qfe` | `40d36fa350f249101a6d5d699d0968f89c0c61bf` |
+| `claude/issue-216` | `c75ee248a3335f9db15c298bb3a56446ef971914` |
+| `claude/issue-217-playlist-cache` | `6b58d1ae7ee2d1b4b1e56ae314b6e9d5769f83bb` |
+| `claude/issue-219-recently-added` | `57c151b7551cb4774f7f2c879b17989c9b71c174` |
+| `claude/issue-220-4k-count` | `8a54f7a946ac11f94e673540bcb2a4d52f354f90` |
+| `claude/issue-226` | `598b7b1def60b1f75a76bce5b028c5e72718c2e2` |
+| `claude/issue-284-untranslated` | `1bd944d4388a64324a9b77ba52fb7265db650bc9` |
+| `claude/issue-331-rtl-sidebar` | `0d46b73eb8f133afc4129b7917f0a8c1622d1657` |
+| `claude/issue-339-trailer-choice` | `bf4efa36dd6b085be9052a3a0548c58742bb75e5` |
+| `claude/jolly-davinci-am986i` | `b8ece62cc6cb43ead516dd19d632b02c0bfbd423` |
+| `claude/laughing-cori-nz4cc2` | `4c76593eebf97fce0666e0c45a6083b5cc2682f8` |
+| `claude/loving-bohr-2aofvf` | `1730b0bb86c5a6cade6cff8c2fe2e2544b78f195` |
+| `claude/pensive-feynman-4k6z11` | `bc1b778eb9760542c5604c35ac4bc6aeb7957313` |
+| `claude/player-optimisation` | `a044d9e32a6dd0491b7ee30db302e0f891c3e959` |
+| `claude/player-split` | `9115e19f31a9a9d713fe2dcf102e1945691908b5` |
+| `claude/playlist-expiry-reminder` | `a46b350d23851aa2c5d20d50b2e5e24fc2f74524` |
+| `claude/project-thread-os967k` | `8c88cebd44d7333f2cd349c8d981a08d32f5d958` |
+| `claude/register-unique-ids` | `90353f497a4b766b3954cd2d4cdad18d9088b7e6` |
+| `claude/relaxed-lamport-fk4wsq` | `daf6c2fe05dbf778b01ce361b1a2a721d0e68a50` |
+| `claude/t-224a-touch-foundation` | `b73e72a137ba9f862a8207fe03c5121f186c475f` |
+| `claude/t-224b-system-bars` | `f2d18b82457da797f71e95e9f0e57114fe75ea80` |
+| `claude/t-224c-first-start` | `6eb1e7b7b3a67a85e5675be44760758e438428b5` |
+| `claude/t-224d-home-sidebar` | `1d014e6895908c74b6556584e55b248e14e9a1de` |
+| `claude/t-224e-live-tv` | `f857ecb4cdb57e2f168e652529a16219bf4275c7` |
+| `claude/t-224f-lists` | `dd76aeed94a3af7892071bccf5733b2f89bea4ec` |
+| `claude/t-224g-detail` | `02c171d62494cc09e955af75122ed48c4ba22860` |
+| `claude/t-224h-player` | `2eea6e7fff81444be8e8c6f2583c091b905a4249` |
+| `claude/t-224i-search` | `3a4c4700f7a6ece77e35ce268c17b31f483e66fd` |
+| `claude/t-224j-settings` | `fbebf6e4ab6c69ef1251d56c4232ba2cb49f1655` |
+| `claude/t-224k-sports` | `85e19be3ff442da86da3a1cd4a06c0442888dcf7` |
+| `claude/t-224l-rest` | `1a39d0f4e011da45f463f1046f10badc725ae6c6` |
+| `claude/t-224m-player-v8-v11` | `de218c0167fe3097623c90e4d8542925066dbf06` |
+| `claude/t-227-focus-before-remove` | `f758ed9d8aa6a326f9b5556584a99940fb0af5ec` |
+| `claude/t-227a-merge-by-tmdb-id` | `9b1712a6c5ba23df36d18e76cc1a4c0fbcf640bc` |
+| `claude/t-227d-series-tmdb-id` | `7f1c430e82a95c370b70cc0b5f1afdf5d01ebb38` |
+| `claude/t-227e-end-code-search` | `36474e70cefe96c2ac9fec5192bc0ed84e01415b` |
+| `claude/t-228-sidebar-return` | `a747c4f3b352fbe17b3e0bf76562d445ffab799b` |
+| `claude/t-229-focus-zoom` | `c21527bbc42059f574126bcf003f2ca70f754d8c` |
+| `claude/t-230-focus-swaps-memory` | `844eabb5e31eaf71200d6fa771460f1abb58474f` |
+| `claude/t-232-sport-anr` | `b1f23c4e90645ee3241c48e8c94d9465c97e51a3` |
+| `claude/t-233-genre-detection-finishes` | `05e95a8bd9c1e53acad140bef6152dffee58e898` |
+| `claude/t-240-mdblist-row` | `4a172b4798e065e7a4c49746a621f71d3b1f747a` |
+| `claude/t-260-category-preview-plan` | `0ea3a613d41f01c364977196581919705a91dae8` |
+| `claude/t-261-preview-popup-gaps` | `a63fcc6d28a11edf2e00a119cce1f2e01248e8bc` |
+| `claude/t-262-phone-content-choice` | `b79096a86babab737f839d09da13945bc0c1f8e5` |
+| `claude/t-262b-overview` | `ca5fc4eb6de413da721cbd245e3041b5304a7d56` |
+| `claude/t-262c-live` | `7be545c5b671cb55a06bc3475874efb92f5217e9` |
+| `claude/t-262d-schedule` | `d0b7c4ef80ab7de1014e9aad835cc5d604119956` |
+| `claude/t-262e-leagues-teams` | `34f873ef6cf9504e548b39db7e8f06530f373c1b` |
+| `claude/t-262f-favorites-channels` | `59b5444341350dabc6f0a2ea20527a2153bcb64f` |
+| `claude/t-262g-archive` | `67582462de5707954330f484c5e490dc2042b4be` |
+| `claude/t-262h-quick-settings` | `b65ae1edbcb40db468ef7c02b878a3d2a39a9291` |
+| `claude/t-275-discover` | `1f4fb271fe08d3bf155715beef6ab521d0aa2e6a` |
+| `claude/t-275ab-discover-logic` | `aa06de52e972e28d79a0a3aab586dbb1c1b590e9` |
+| `claude/t-321a-live` | `ebce10c5eb93cc07c63cce0fc2b0f36b83728d26` |
+| `claude/t-321a-live-r2` | `d71c2fbfd812695185f23c5f889a1291deec6015` |
+| `claude/t-321b-bars` | `c5a58cbb37338c526c83eb442d30c0511c204a3c` |
+| `claude/t-321b-bars-r2` | `f16b299dcd00f8119229f8dce8c8bf88014d981f` |
+| `claude/t-321c-schedule-r2` | `6764aa5a594f609cc71ba777e4fc91dd32274452` |
+| `claude/t-321d-overview-r2` | `e5684347bea121ed58fe7372f0f9c7ed95f3bc65` |
+| `claude/t-321e-archive-r2` | `3477bb103f78a533bcefbfbfce2bb4390d75de5e` |
+| `claude/t-321f-leagues-teams-r2` | `90fe40b68f7dbee8d6ddef8e90889d8e41cfc6c5` |
+| `claude/t-321g-favorites-channels-r2` | `845ea03baef1273f9397582bb2d7f2440881e693` |
+| `claude/t-321h-quick-settings-r2` | `405d55aa602ddcdae42b689f3c7daf8fe50cf1c4` |
+| `claude/t-321i-team-center-r2` | `b4f1d40e09a6a43c772d6fe3c6f49a0d15b79ecb` |
+| `claude/t-321j-final-r2` | `2287585ae077978f1c03bab13b31d57221225d6b` |
+| `claude/tender-euler-40qzo5` | `948a30f05fd4d2be073ce264d3520abb4b3127e2` |
+| `claude/test-discover-sports` | `da7024072a918a82cd5f3aff619995a619d5d398` |
+| `claude/upbeat-planck-2fz1vs` | `501d15c0ceaa78b3347c5c0afdfc974c5b31174f` |
+| `claude/vesper-refactor` | `d42e2f12bc534540350dde7eb9596770ea543a7c` |
+| `claude/vibrant-cerf-qkkdba` | `6e45ea3434ee5dffecfc191ffd45d43bcc3eb668` |
+| `claude/vibrant-ride-7je3ep` | `f4481b254aa95763ced0d2eb3b26f666d28e50e4` |
+| `claude/wonderful-tesla-y5i03c` | `1ecd6f1ce09701a0e9fd01c383a5196c79b144fa` |
+| `claude/youthful-ritchie-n8uewk` | `8277be43f90cd44d05b61ee628a548994aca63bd` |
+| `claude/youthful-volta-v2p1ef` | `e147925aea48f36bcc7eb1e316c558e5993ae42a` |
+| `docs/T-211-work-state` | `743565e58c962cdfd87787820b5a9c3e2e463571` |
+| `docs/readme-screenshots` | `c0842e15df8b4323e52524a70cd533e923e79f40` |
+| `feature/T-153-mdblist-phase-a` | `567cc2e3066a092bcbb2b811353eab8d0eadaa78` |
+| `feature/T-153-mdblist-plan` | `bd04c989481a47ad31ea1a932ba4e27e71f20e24` |
+| `feature/T-210-mdblist-phase-b` | `2edee7a0939d913939ae124b611d4630dc978a09` |
+| `fix/dev-discover-signals-max` | `14e2a0e2f510d0a91799539787c04c250b1a06e4` |
+| `release/1.4.5` | `4ba3d876a6ecfaefdeec65c8fcf5789213513b48` |
+| `release/1.4.7` | `01b25f5e5d745577c750a431cdd7b8329b6ba0d0` |
+| `release/1.5.2` | `6c2a1e6e111f85796f4f31dc9a75a53f786edfd9` |
+| `release/1.5.3` | `e2206fe77003de0d90b103885c485b6e156330c2` |
+| `release/1.5.7` | `a8c0c067b5150e263efdd79aa37c4836d9e91a04` |
+| `task/t-329-subgroup-memory` | `45dfe4e10e7caa1d4b3b37528414d21497935ff6` |
+| `task/t-330-category-search` | `719a825e5c3af4eb78d5dfbe60cd86f655e7bc30` |
+| `task/t-331-static-settings-hub` | `6cd64c14ef4fa725ae289a1bbbf6979f1b61baa0` |
+| `task/t-332-remove-colour-keys` | `db418702b75ff029de751587b9514b8a4e32198f` |
+| `task/t-333-remove-card-width` | `5f483eb3454c99fafbd1a74040c8ab344b100196` |
+| `task/t-334-compact-menu` | `cce7dd94473c13997aa73ffe453f2e90e6bcb32f` |
+| `task/t-335-backup-tab-and-flow` | `d6c7f8f2ff242da111f3b5e9184b569d54b927e4` |
+
+## Not yet decided (kept)
+
+- Branches with their own commits not in `dev`, no merged PR: 81. Review pending.
+- Keep for now: `main`, `dev`, `gh-pages`, `device-reports`, `xtream-backup-servers`, `backup/wishbox-runde1-12da745`.
