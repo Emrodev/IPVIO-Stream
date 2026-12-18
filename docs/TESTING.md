@@ -203,6 +203,7 @@ Automatic checks:
 | T206 | Keep screen awake default (T-339): `KeepAwakeDefaultLogicTest` (5: fresh install, one-time raise of an off value, later choice kept, missing value, marker key). Run with kotlinc 2.0.21 + JUnit 4.13.2. Device: not run (B-387). |
 | T207 | Main-thread stall log (T-340): `StallPerfLogicTest` (7: looper lines, handler text cut, stall threshold, stall line, slow/frozen frame counts, empty frames, percentile). Run with kotlinc 2.0.21 + JUnit 4.13.2. Device: not run (B-388, B-389). |
 | T208 | Test extras on relaunch (T-341): `KeyTestHonourLogicTest` (4). Run with kotlinc 2.0.21 + JUnit 4.13.2. Device: not run (B-390). |
+| T210 | Choose content button rows on TV (T-343): no JVM test (Compose layout, device only). Device: Choose content on a TV, step 1 and step 2; "Auf dem Handy wählen" shows its full label on one line, the row wraps. Not run (B-229). |
 | T209 | Light billboard background (T-342a, test builds): `BillboardPerfLogicTest` +3 (bit 16 apart from the bake candidates, `lightSweepPairs`, fade stops edge to edge) and 2 changed lines (`BillboardBakeMask.parse` keeps bit 16). Run with kotlinc 2.0.21 + JUnit 4.13.2, 24/24. Device: `tools/device-test/t320-gpu-sweep.cmd -Preset Light`, not run (B-391). |
 
 Manual checks on a device or Fire TV, for each release:

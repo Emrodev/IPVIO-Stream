@@ -1,3 +1,9 @@
+## UPDATE 2026-12-18 (67) - T-343 Choose content: TV button row wraps (branch claude/beautiful-archimedes-g0x7tq)
+
+- Done in code, **not compiled, not device tested**: `ChoiceButtonRow` in `ContentChoiceScreen.kt` is a `FlowRow` on TV too, so "Auf dem Handy wählen" no longer breaks letter by letter. Task `docs/tasks/T-343-choose-content-tv-button-wrap.md`, B-229 text, TESTING T210, CHANGELOG.
+- Checks: behaviour-check 1193/0 missing. Not run: Gradle, device.
+- Next: maintainer device test on a TV (steps in the task file). Then the release items: `/pre-release-check` before any merge into main. Next free: T-344, B-392, TESTING T211.
+
 ## UPDATE 2026-12-18 (66) - T-342 speed programme: IMD TV and VesperTV compared, T-342a light background (branch claude/zen-cerf-oymdgm)
 
 - Analysis: `docs/tasks/T-342-speed-programme.md` (IMD TV and VesperTV against IPVIO, with the T-318/T-320 stick numbers). Main points: Home moving is slow only because of the full-window billboard background (off: p95 12-20 ms, on: 73-85 ms; nine single fixes did not help); IMD TV draws the picture in a box at the top right; IMD TV moves one running player between preview and full screen (`switchTargetView`), IPVIO starts the stream again; IMD TV has one store (Room), IPVIO keeps the list in memory and in the database.
