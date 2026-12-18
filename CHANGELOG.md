@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Categories (B-268, removed): the long OK preview popup of a title in Movies and Series > Categories is removed completely (the popup with Play, trailer and buttons, the Menu key on a title, and its focus return). Long OK on a title does nothing new now; Play and the detail page work as before. Removed on the maintainer's request.
 - Resume (T-346, issue #389): a language chosen on the detail page ("Sprache") now plays after "Fortsetzen", even when another audio track was remembered in the player for that title. Subtitles stay as they were. Not device tested.
 - Home (T-347, issue #387): while a playlist reloads and the list stays on screen, a thin progress line shows at the top of Home. Not device tested.
 - Movies and Series (T-344): after a title opened from a subgroup, Back lands on that title again, not in the sidebar. In database mode the titles arrive later, and the focus now waits for the row of the last title. Not device tested.

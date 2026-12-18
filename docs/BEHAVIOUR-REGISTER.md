@@ -2354,16 +2354,6 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun cookieFor(streamUrl: String` in `app/src/main/java/com/ipvio/stream/StalkerStreamLogic.kt`
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Stalker login with a portal whose live channels did not play (issue #309): open a live channel. 2. It plays, or the Diagnostics log no longer shows HTTP 401 for it. 3. A movie and a series from the same login still play. 4. An Xtream playlist: live channels play as before.
 - Status: not device tested. JVM test `StalkerStreamLogicTest` written, **not run** in this session (no Gradle/Android SDK; the Kotlin compiler on the machine could not build the dependency closure).
-### B-268 Long OK on a category grid title opens a preview popup with Play (T-260)
-
-- Expected: in Movies or Series > Categories, a long OK (or a long press on touch, or the Menu key) on a title opens a panel over the grid with the title, year, runtime, genres, ratings, description, the trailer after 2 seconds, and the buttons of the detail page. Play starts the title at its resume point when one exists; otherwise a series starts at its first episode and a movie plays its own address. Back closes the panel and focus returns to the same card (T-261). A short OK still opens the detail page. Live TV cards: unchanged.
-- Marker: `fun TitlePreview(item: Item` in `app/src/main/java/com/ipvio/stream/TitlePreview.kt`
-- Marker: `.menuKeys(onMenu = { previewIdx = i; returnIdx = i }, onLong = { previewIdx = i; returnIdx = i })` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
-- Marker: `Modifier.focusRequester(popupReturn)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt` (T-261: focus returns to the card after Back)
-- Marker: `onPlay = { i, t, url, pos -> start(i, t, url, pos) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
-- Test steps (**not device tested**, Android TV or Fire TV): 1. Movies > Categories > a category: long OK on a title. The panel opens and the page stays. 2. After about 2 s the trailer plays in the panel (if the title has one). 3. Play on a movie: it plays. 4. Series with no progress: Play starts episode 1 of season 1. 5. A series with progress: Play resumes at the saved episode and position. 6. Back closes the panel. 7. A short OK still opens the detail page. 8. Series: "Gesehen" opens the detail page. 9. Touch: long press opens the panel.
-- Status: not device tested. JVM test `TitlePreviewLogicTest` 5/5 run with the bundled Kotlin 2.0.21 compiler. The Compose files are not compiled here (no Android classes): the layout and the focus are **unverified**.
-
 ### B-273 Frame time log: a "Frames:" line per janky 10 s window (T-262)
 
 - Expected: while the app is in the foreground, Settings > Diagnostics shows one line `Frames: n=<frames> >16ms=<count> >50ms=<count> max=<ms>ms` for each 10-second window that had a frame over 50 ms or five or more frames over 16 ms. A smooth window writes nothing. No visible change otherwise. The listener is removed when the app stops.
