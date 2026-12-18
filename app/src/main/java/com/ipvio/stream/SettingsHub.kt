@@ -212,7 +212,11 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
         page = p
     }
     BackHandler(enabled = page >= 0) { go(-1) }
+    // T-331: the hub lives in the shared home LazyColumn. A sub-page can scroll that list far down, and the shorter hub would
+    // keep the offset. Back to the hub always starts from the top.
+    val scrollTop = LocalScrollTop.current
     LaunchedEffect(page) {
+        if (SettingsHubScrollLogic.resetsScroll(page)) runCatching { scrollTop?.invoke() }
         park.land(fallback = { (if (page < 0) cardFocus[SettingsGroups.FIRST] else backFocus).requestFocus() }) { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
     }
 
