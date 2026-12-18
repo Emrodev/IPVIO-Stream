@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- API keys (T-354, B-405): the MDBList key is saved with the other keys ("Save and check") and the separate save button is gone. The phone key page has an MDBList field too. Not device tested.
 - Sidebar in Arabic and Hebrew (T-353, B-404): with "Icons only" the dark shade and the edge line of the open sidebar were on the wrong side and covered the settings text. They now sit on the bar's own (right) side. English and the other languages are unchanged. Not device tested.
 - Diagnostics (T-352, B-403): the log keeps only the last 24 hours, and a message repeated right after itself is one line with a counter, "(×n)". Before, the repeats filled the 300 lines. Not device tested.
 - Home (T-351, B-402): the title cards in the Home rows open a small menu with the Menu key or a long OK (on touch: a long press): add to or remove from Favorites, My list, and mark as seen (a movie, or all episodes of a series). Before, a long OK on these cards did nothing. Not device tested.
