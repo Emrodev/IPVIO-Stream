@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -37,8 +37,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -283,12 +281,16 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
     val rows = remember { List(S.STEPS) { if (it == 0) ContentFocus.req else FocusRequester() } }
     LaunchedEffect(ses.step, ses.focusTick) { focusSoon(300) { runCatching { rows[ses.step].requestFocus() }.isSuccess } }
 
+    // One row per step: the question on the left, the pills on the right, a hairline between the rows (DESIGN.md 2.5, lines not boxes)
     @Composable
     fun <T> stepRow(step: Int, values: List<T>, selected: T, label: (T) -> String, more: Boolean = false, onMore: () -> Unit = {}, pick: (T) -> Choice) {
-        Column(verticalArrangement = Arrangement.spacedBy(dpx(10))) {
-            PickerStep(step + 1, S.STEP_TITLES[step], active = ses.step == step)
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = dpx(16)),
+            horizontalArrangement = Arrangement.spacedBy(dpx(32)), verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.width(dpx(300))) { PickerStep(step + 1, S.STEP_TITLES[step], active = ses.step == step) }
             FlowRow(
-                Modifier.padding(start = 40.dp).onFocusChanged { if (it.hasFocus && ses.step != step) ses.step = step },
+                Modifier.weight(1f).onFocusChanged { if (it.hasFocus && ses.step != step) ses.step = step },
                 horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(12))
             ) {
                 for (v in values) {
@@ -304,22 +306,20 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
         }
     }
 
-    var lastTop by remember { mutableFloatStateOf(0f) }
-    Column(
-        Modifier.fillMaxSize()
-            // DESIGN.md 4.3 Steps: the numbers are joined by a thin line (as on "Add playlist"), from step 1 to step 3
-            .drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (lastTop + 14.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
-        verticalArrangement = Arrangement.spacedBy(dpx(22))
-    ) {
+    @Composable
+    fun divider() { Box(Modifier.fillMaxWidth().height(1.dp).background(DS.Hairline)) }
+
+    Column(Modifier.widthIn(max = dpx(1500)).fillMaxWidth()) {
         var genresAll by remember { mutableStateOf(false) }
         val genreRow = S.genreRow(genresAll, choice.genre)
         stepRow(0, genreRow.first, choice.genre, S::genreText, more = genreRow.second, onMore = { genresAll = true; ses.focusTick++ }) { choice.copy(genre = it) }
+        divider()
         stepRow(1, DiscoverLogic.Mood.values().toList(), choice.mood, S::moodText) { choice.copy(mood = it) }
+        divider()
         stepRow(2, DiscoverLogic.TimeSlot.values().toList(), choice.time, S::timeText) { choice.copy(time = it) }
-        Box(Modifier.onGloballyPositioned { lastTop = it.positionInParent().y }) {
-            stepRow(3, DiscoverLogic.ContentType.values().toList(), choice.type, S::typeText) { choice.copy(type = it) }
-        }
-        Row(Modifier.padding(start = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
+        divider()
+        stepRow(3, DiscoverLogic.ContentType.values().toList(), choice.type, S::typeText) { choice.copy(type = it) }
+        Row(Modifier.padding(top = dpx(16)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
             // DESIGN.md 4.5: loading = spinner only, in accent; the picker stays usable
             if (busy) Spinner(Accent2, Modifier.size(dpx(36)))
             ses.coverage?.takeIf { S.lowCoverage(it) }?.let { Notice(S.COVERAGE_LABEL, it, S.COVERAGE_LOW) }
@@ -416,11 +416,15 @@ private fun DiscoverResults(
         }
         Text(S.ACTION_HINT, color = Tok.TextLow, fontSize = DS.TextHint)
         Spacer(Modifier.weight(1f))
-        Text(S.SUGGESTIONS, color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.Bold)   // DESIGN.md 2.2 section header
+        // DESIGN.md 2.2: section header with the item count on the right
+        Row(Modifier.widthIn(max = dpx(1000)), verticalAlignment = Alignment.CenterVertically) {
+            Text(S.SUGGESTIONS, color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(raw = true, text = "${ses.index + 1} / ${cards.size}", color = Tok.TextLow, fontSize = DS.TextHint, fontWeight = FontWeight.SemiBold)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalAlignment = Alignment.CenterVertically) {   // DESIGN.md 2.4: gap 12
             cards.forEachIndexed { i, c ->
                 androidx.compose.runtime.key(c.item.id) {
-                    PosterCard(c.item, onClick = { onOpen(c.item) }, modifier = Modifier.width(dpx(170)), onFocus = { ses.index = i })
+                    PosterCard(c.item, onClick = { onOpen(c.item) }, modifier = Modifier.width(dpx(190)), onFocus = { ses.index = i })
                 }
             }
             // Fewer than five: show what there is plus one pill that widens the choice
