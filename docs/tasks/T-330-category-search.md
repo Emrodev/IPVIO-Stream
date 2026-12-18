@@ -1,6 +1,6 @@
 # T-330 Category search in Movies and Series
 
-- **Status:** Planned. Not started.
+- **Status:** Implemented on branch task/t-330-category-search, not device tested.
 - **Dependencies:** T-329 (memory of subgroup must still work after a search).
 
 ## Goal
