@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Internal (dependency update, from the bot pull requests #423 and #424): Kotlin and the Compose compiler plugin 2.2.10 to 2.5.0, Compose BOM 2026.09.00 to 2026.12.00, and `compileSdk` 37 to 37.1 (needed by Compose 1.13; `targetSdk` and `minSdk` unchanged, so no change in runtime behaviour is intended). Not built here, not device tested.
+
 ## 1.5.8 (versionCode 24)
 
 - Release check (translations): the four texts of "Choose on the phone" and "Choose on the TV" (and their two hints) are translated into all 14 languages; before, every language showed English. The ten texts of "Automatic retries", "Live preview on the home screen" and "Live TV: other quality on stutter" and the two reconnect messages are translated into Ukrainian. Four Sports Hub texts ("Your leagues", "{0} live · {1} today", "No channel", "Other competitions") are translated into Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew and Ukrainian. Turkish no longer shows the German words for "Watchlist", "On your watchlist" and "Combine seasons"; Polish no longer shows "Menü". Written by the assistant, not checked by native speakers.
