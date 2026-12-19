@@ -92,6 +92,8 @@ private val SETTING_HITS = listOf(
     SettingHit("Tastatur des Geräts in der Suche", 0, "suche tastatur keyboard"),
     SettingHit("Beenden bestätigen", 0, "zurück beenden exit"),
     SettingHit("Bildschirm beim Stöbern wach halten", 0, "bildschirmschoner ruhezustand"),
+    SettingHit("VPN", 0, "wireguard openvpn .ovpn .conf tunnel"),
+    SettingHit("DNS-Server", 0, "dns doh"),
     SettingHit("Geräteleistung", 0, "performance schwaches gerät"),
     SettingHit("Trailer automatisch abspielen", 0, "trailer detail"),
     SettingHit("Trailer auf der Startseite", 0, "trailer startseite"),
@@ -236,9 +238,9 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             val q = query.trim()
             if (q.isNotEmpty()) {
                 // A search lists the matching tiles in one block, without the group headings
-                val hits = CATS.indices.filter { CATS[it].title.contains(q, ignoreCase = true) || CATS[it].sub.contains(q, ignoreCase = true) }
+                val hits = CATS.indices.filter { listOf(CATS[it].title, CATS[it].sub).any { label -> label.contains(q, true) || Lang.tr(label).contains(q, true) } }
                 // Single settings: where they are ("label · page"), a click opens the page (B-140)
-                val itemHits = SETTING_HITS.filter { it.label.contains(q, ignoreCase = true) || it.words.contains(q, ignoreCase = true) }
+                val itemHits = SETTING_HITS.filter { it.label.contains(q, ignoreCase = true) || Lang.tr(it.label).contains(q, true) || it.words.contains(q, ignoreCase = true) }
                 itemHits.forEach { h ->
                     // both parts are translated on their own (the joined text is no dictionary key)
                     ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; go(h.page) }
@@ -673,6 +675,7 @@ private fun ParentalPage(ctx: Context, onExit: () -> Unit) {
 
 @Composable
 private fun GeneralPage(ctx: Context) {
+    if (isTouch()) PillButton("TV-Fernbedienung", icon = AIcon.Phone) { RemoteUi.phone = true }
     var tick by remember { mutableIntStateOf(0) }
     SectionTitle("Start")
     ToggleRow(
@@ -1128,6 +1131,7 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
     val err = Diag.lastError?.let { it + "  (" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(Diag.lastErrorAt)) + ")" } ?: "keiner seit dem Start"
     return listOf(
         "Version" to version,
+        "Android" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · API ${android.os.Build.VERSION.SDK_INT}",
         "Installiert" to runCatching { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime)) }.getOrDefault("?"),
         "Sprache" to (Lang.code() + " · Index " + Lang.index),
         "Bildschirm" to "${cfg.screenWidthDp} × ${cfg.screenHeightDp} dp · Dichte ${"%.2f".format(java.util.Locale.US, dens)}",
@@ -1175,9 +1179,10 @@ private fun DiagPage(ctx: Context) {
     val lines = diagReportLines(ctx)
     val shown = lines.filter { it.first != "Log" || it.second.isNotEmpty() }
     // T-079: the report to the phone; T-134: the address opens the report page itself (PhoneImportLogic.DIAG_PATH)
+    val lanStart = rememberLanStart()
     var serving by remember { mutableStateOf(false) }
     val ip = remember { PhoneImport.localIp() }
-    val server = remember { PhoneImport { }.apply { crash = { phoneDiagReport(ctx) } } }
+    val server = remember { PhoneImport().apply { crash = { phoneDiagReport(ctx) } } }
     DisposableEffect(Unit) { onDispose { server.stop() } }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PillButton("Bericht kopieren") {
@@ -1187,7 +1192,7 @@ private fun DiagPage(ctx: Context) {
                 cm?.setPrimaryClip(android.content.ClipData.newPlainText("IPVIO Diagnose", text))
             }
         }
-        if (!serving) PillButton("Am Handy öffnen", light = true, icon = AIcon.Phone) { serving = server.start() }
+        if (!serving) PillButton("Am Handy öffnen", light = true, icon = AIcon.Phone) { lanStart { serving = server.start() } }
         else PillButton("Am Handy beenden", light = true) { server.stop(); serving = false }
     }
     // T-102: no "Reload playlist" here any more (the same button is in Settings > Playlists); a running load still shows here
@@ -1579,7 +1584,7 @@ private fun LanguageFilterSection(ctx: Context) {
 @Composable
 private fun LivePage(ctx: Context) {
     var url by remember { mutableStateOf(Xmltv.customUrl(ctx)) }
-    remember { Xmltv.loadSettings(ctx) }   // T-153
+    Xmltv.loadSettings(ctx)   // T-153
     val all = PlaylistStore.channels
     val chCount = Xmltv.channelCount
     val counts by produceState(0 to 0, all, chCount) {
@@ -1890,6 +1895,7 @@ private fun ApiKeysPage(ctx: Context) {
     MdbListApi.init(ctx)
     var mdbKey by remember { mutableStateOf("") }
     var mdbStatus by remember { mutableStateOf("") }
+    var mdbBusy by remember { mutableStateOf(false) }
     // Phone entry first: the button must be visible without scrolling (its QR block appears right below it)
     ApiKeysPhoneEntry(ctx) { got ->
         // Keep the keys the phone did not send, store the rest; "Speichern und prüfen" then checks them as usual
@@ -2027,7 +2033,7 @@ private fun ApiKeysPhoneEntry(ctx: Context, onKeys: (Map<String, String>) -> Uni
     val ip = remember { PhoneImport.localIp() }
     val latest by rememberUpdatedState(onKeys)
     val server = remember {
-        PhoneImport { }.apply {
+        PhoneImport().apply {
             this.onKeys = { keys ->
                 android.os.Handler(android.os.Looper.getMainLooper()).post { latest(keys); received = true }
             }

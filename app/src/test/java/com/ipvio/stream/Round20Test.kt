@@ -209,32 +209,24 @@ class PhoneTransferTest {
         }
     }
 
-    @Test fun uploadBackupRestoreCrash() {
-        val dir = java.io.File(System.getProperty("java.io.tmpdir"), "pi_" + System.nanoTime())
-        var got: PhoneInput? = null
-        var savedText: String? = null
+    @Test fun backupRestoreCrash() {
         var restored: String? = null
-        val pi = PhoneImport { got = it }
-        pi.uploadDir = dir
-        pi.saveUpload = { name, f -> savedText = f.readText(); "file:///x/imports/$name" }
+        val pi = PhoneImport()
         pi.backup = { pl -> "{\"v\":1,\"pl\":$pl}" }
         pi.restore = { t -> restored = t; true }
         pi.crash = { "IllegalStateException\n  at PlayerScreen.kt:782" }
         assertTrue(pi.start())
         try {
             val page = req(pi.port, "GET / HTTP/1.1")
-            assertTrue(page.contains("/upload") && page.contains("/transfer") && page.contains("/crash"))
-            assertTrue(req(pi.port, "POST /upload?code=0000&name=a.m3u HTTP/1.1", "#EXTM3U".toByteArray()).startsWith("HTTP/1.1 403"))
-            assertTrue(req(pi.port, "POST /upload?code=${pi.code}&name=a.m3u HTTP/1.1", "#EXTM3U\n".toByteArray()).startsWith("HTTP/1.1 200"))
-            assertEquals("#EXTM3U\n", savedText)
-            assertEquals("file:///x/imports/a.m3u", got?.url)
+            assertTrue(page.contains("/transfer") && page.contains("/crash"))
+            assertTrue(req(pi.port, "POST /upload?code=${pi.code} HTTP/1.1", "#EXTM3U".toByteArray()).startsWith("HTTP/1.1 404"))
             val b = req(pi.port, "GET /backup?code=${pi.code}&pl=1 HTTP/1.1")
             assertTrue(b.contains("attachment") && b.endsWith("{\"v\":1,\"pl\":true}"))
             assertTrue(req(pi.port, "POST /restore?code=${pi.code} HTTP/1.1", "{\"v\":1}".toByteArray()).startsWith("HTTP/1.1 200"))
             assertEquals("{\"v\":1}", restored)
             assertTrue(req(pi.port, "GET /crash HTTP/1.1").contains("name=\"code\""))
             assertTrue(req(pi.port, "GET /crash?code=${pi.code} HTTP/1.1").contains("PlayerScreen.kt:782"))
-        } finally { pi.stop(); dir.deleteRecursively() }
+        } finally { pi.stop() }
     }
 
     @Test fun plainPageWithoutExtras() {

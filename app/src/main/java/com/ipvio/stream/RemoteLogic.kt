@@ -342,14 +342,12 @@ padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;t
 <div id="sheet" hidden role="dialog" aria-modal="true"><div class="sh"><button class="x" id="shx" aria-label="${h(t("Schließen", "Close"))}">${svg("close")}</button><div id="shb"></div></div></div>
 <div id="toast" role="status"></div>
 <script>
-var L={code:'${js(t("Code vom Fernseher:", "Code from the TV:"))}',fSort:'${js(t("Sortieren", "Sort"))}',fRel:'${js(t("Beste Treffer", "Best match"))}',fNew:'${js(t("Neueste zuerst", "Newest first"))}',fOld:'${js(t("Älteste zuerst", "Oldest first"))}',fBest:'${js(t("Beste Bewertung", "Top rated"))}',fRate:'${js(t("Bewertung", "Rating"))}',fYear:'${js(t("Jahr", "Year"))}',fCat:'${js(t("Kategorie", "Category"))}',fGenre:'${js(t("Genre", "Genre"))}',fCountry:'${js(t("Land", "Country"))}',fLang:'${js(t("Sprache", "Language"))}',fReset:'${js(t("Filter zurücksetzen", "Reset filters"))}',codeBad:'${js(t("Falscher Code. Gib die 4 Ziffern vom Fernseher ein.", "Wrong code. Enter the 4 digits shown on the TV."))}',lock:'${js(t("Zu viele Fehlversuche. Warte eine Minute.", "Too many attempts. Wait one minute."))}',none:'${js(t("Nichts gefunden.", "Nothing found."))}',hint:'${js(t("Tippe einen Titel ein.", "Type a title."))}',
+var L={code:'${js(t("Code vom Fernseher:", "Code from the TV:"))}',fSort:'${js(t("Sortieren", "Sort"))}',fRel:'${js(t("Beste Treffer", "Best match"))}',fNew:'${js(t("Neueste zuerst", "Newest first"))}',fOld:'${js(t("Älteste zuerst", "Oldest first"))}',fBest:'${js(t("Beste Bewertung", "Top rated"))}',fRate:'${js(t("Bewertung", "Rating"))}',fYear:'${js(t("Jahr", "Year"))}',fCat:'${js(t("Kategorie", "Category"))}',fGenre:'${js(t("Genre", "Genre"))}',fCountry:'${js(t("Land", "Country"))}',fLang:'${js(t("Sprache", "Language"))}',fReset:'${js(t("Filter zurücksetzen", "Reset filters"))}',codeBad:'${js(t("Falscher Code. Gib die 6 Ziffern vom Fernseher ein.", "Wrong code. Enter the 6 digits shown on the TV."))}',lock:'${js(t("Zu viele Fehlversuche. Warte eine Minute.", "Too many attempts. Wait one minute."))}',none:'${js(t("Nichts gefunden.", "Nothing found."))}',hint:'${js(t("Tippe einen Titel ein.", "Type a title."))}',
 cats:'${js(t("Kategorien", "Categories"))}',favs:'${js(t("Meine Favoriten", "My favorites"))}',manage:'${js(t("Kategorien ein-/ausblenden", "Show / hide categories"))}',manageHint:'${js(t("Tippen blendet eine Kategorie am Fernseher ein oder aus.", "Tap to show or hide a category on the TV."))}',hidden:'${js(t("ausgeblendet", "hidden"))}',shown:'${js(t("sichtbar", "visible"))}',mylists:'${js(t("Meine Senderlisten", "My channel lists"))}',imp:'${js(t("Liste importieren (Letterboxd, MyAnimeList, Trakt)", "Import list (Letterboxd, MyAnimeList, Trakt)"))}',impDone:'${js(t("Liste wurde an den Fernseher gesendet", "List sent to the TV"))}',back:'${js(t("Zurück", "Back"))}',season:'${js(t("Staffel", "Season"))}',ep:'${js(t("Folge", "Episode"))}',
 ok:'${js(t("Läuft auf dem Fernseher.", "Playing on the TV."))}',err:'${js(t("Fehler. Ist der Fernseher noch an?", "Error. Is the TV still on?"))}',
 load:'${js(t("Lädt …", "Loading …"))}',
 set:'${js(t("Einstellungen", "Settings"))}',pls:'${js(t("Playlists", "Playlists"))}',main:'${js(t("Hauptliste", "Main list"))}',mkMain:'${js(t("Zur Hauptliste machen", "Make main list"))}',
 ren:'${js(t("Umbenennen", "Rename"))}',chLogin:'${js(t("Zugangsdaten ändern", "Change login"))}',keepPw:'${js(t("Passwort (leer = unverändert)", "Password (empty = keep)"))}',saveLogin:'${js(t("Speichern", "Save"))}',del:'${js(t("Löschen", "Delete"))}',delQ:'${js(t("Diese Playlist wirklich löschen?", "Really delete this playlist?"))}',newName:'${js(t("Neuer Name:", "New name:"))}',
-add:'${js(t("Playlist hinzufügen", "Add playlist"))}',m3u:'${js(t("M3U-Link", "M3U link"))}',xt:'${js(t("oder Xtream-Login", "or Xtream login"))}',srv:'${js(t("Server (z. B. http://server.tld:8080)", "Server (e.g. http://server.tld:8080)"))}',
-usr:'${js(t("Benutzername", "Username"))}',pw:'${js(t("Passwort", "Password"))}',send:'${js(t("An den Fernseher senden", "Send to TV"))}',sent:'${js(t("Gesendet. Der Fernseher lädt die Playlist.", "Sent. The TV is loading the playlist."))}',
 cLive:'${js(t("Live-TV-Kategorien", "Live TV categories"))}',cMov:'${js(t("Film-Kategorien", "Movie categories"))}',cSer:'${js(t("Serien-Kategorien", "Series categories"))}',genres:'${js(t("Genres", "Genres"))}',
 catHint:'${js(t("Die Pfeile verschieben eine Kategorie, „Ausblenden“ blendet sie aus, der Stern macht sie zum Favoriten (nur Live TV). Gilt sofort am Fernseher.", "The arrows move a category, “Hide” hides it, the star makes it a favorite (Live TV only). Applies on the TV right away."))}',
 up:'${js(t("Hoch", "Up"))}',down:'${js(t("Runter", "Down"))}',top:'${js(t("Anfang", "Top"))}',bottom:'${js(t("Ende", "Bottom"))}',hide:'${js(t("Ausblenden", "Hide"))}',showC:'${js(t("Einblenden", "Show"))}',
@@ -364,7 +362,8 @@ sOff:'${js(t("Live-Ergebnisse sind am Fernseher ausgeschaltet (Sports Hub).", "L
 league:'${js(t("Liga wählen", "Choose a league"))}',cont:'${js(t("Weiterschauen", "Continue watching"))}',idle:'${js(t("Es läuft nichts.", "Nothing is playing."))}',wait:'${js(t("Die Playlist wird noch geladen.", "The playlist is still loading."))}',
 progLive:'${js(t("Läuft jetzt", "Live now"))}',progUp:'${js(t("Demnächst", "Upcoming"))}',progHint:'${js(t("Tippe einen Sendungstitel ein, z. B. Formula 1.", "Type a programme title, e.g. Formula 1."))}',
 bg:'${js(t("Die App ist auf dem Fernseher nicht geöffnet.", "The app is not open on the TV."))}',rate:'${js(t("Zu viele Tastendrücke. Kurz warten.", "Too many key presses. Wait a moment."))}',more:'${js(t("Mehr laden", "Load more"))}',playTv:'${js(t("Auf dem Fernseher abspielen", "Play on TV"))}',
-epsBtn:'${js(t("Folgen", "Episodes"))}',noDesc:'${js(t("Keine Beschreibung vorhanden.", "No description available."))}',hold:'${js(t("Halten", "Hold"))}',stalker:'${js(t("Stalker-Portal und mehr", "Stalker portal and more"))}',keys:'${js(t("API-Schlüssel", "API keys"))}',paused:'${js(t("Pausiert", "Paused"))}',
+epsBtn:'${js(t("Folgen", "Episodes"))}',noDesc:'${js(t("Keine Beschreibung vorhanden.", "No description available."))}',hold:'${js(t("Halten", "Hold"))}',keys:'${js(t("API-Schlüssel", "API keys"))}',tvPin:'${js(t("Entsperre diese Einstellung in IPVIO am Fernseher.", "Unlock this setting in IPVIO on the TV."))}',srv:'${js(t("Server (z. B. http://server.tld:8080)", "Server (e.g. http://server.tld:8080)"))}',
+usr:'${js(t("Benutzername", "Username"))}',pw:'${js(t("Passwort", "Password"))}',tvSetup:'${js(t("Für Zugangsdaten und neue Playlists öffne IPVIO am Fernseher.", "For connection details and new playlists, open IPVIO on the TV."))}' ,paused:'${js(t("Pausiert", "Paused"))}',
 unset:'${js(t("Nicht belegt", "Not set"))}',noFn:'${js(t("Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.", "This key has no function yet. You can assign one now."))}',
 assign:'${js(t("Jetzt zuweisen", "Assign now"))}',press:'${js(t("Drücken", "Press"))}',aChan:'${js(t("Ein Sender …", "A channel …"))}',aCat:'${js(t("Eine Kategorie …", "A category …"))}',
 ckeys:'${js(t("Farbtasten", "Color keys"))}',chcat:'${js(t("Sender und Kategorien", "Channels and categories"))}',
@@ -372,7 +371,9 @@ ckHint:'${js(t("Jede Taste kann beim Drücken und beim Halten etwas anderes tun.
 close:'${js(t("Schließen", "Close"))}',schCh:'${js(t("Sender suchen", "Search channels"))}',mov:'${js(t("Filme", "Movies"))}',ser:'${js(t("Serien", "Series"))}',
 cRed:'${js(t("Rot", "Red"))}',cGreen:'${js(t("Grün", "Green"))}',cYellow:'${js(t("Gelb", "Yellow"))}',cBlue:'${js(t("Blau", "Blue"))}'};
 var P=$icons,ACT=$actions,SIMPLE=$simple;
-var code='';try{code=new URLSearchParams(location.search).get('code')||sessionStorage.getItem('ipvio_code')||''}catch(e){}
+var code='';try{var paired=new URLSearchParams(location.hash.slice(1)).get('code')||new URLSearchParams(location.search).get('code');
+ if(paired&&/^\d{6}$/.test(paired)){code=paired;history.replaceState(null,'',location.pathname);sessionStorage.setItem('ipvio_code',code)}
+ else code=sessionStorage.getItem('ipvio_code')||''}catch(e){}
 var kind='m',data={m:[],s:[],l:[]},cat=null,tm=null,seq=0,pane='s',bseq=0,dseq=0;
 var qEl=document.getElementById('q'),list=document.getElementById('list'),toastEl=document.getElementById('toast'),hd=document.getElementById('hd'),pr=document.getElementById('pr');
 var sheet=document.getElementById('sheet'),shb=document.getElementById('shb');
@@ -381,9 +382,9 @@ var askP=null,askMsg=null;
 function ask(wrong){if(askP){if(wrong&&askMsg)askMsg.textContent=L.codeBad;return askP}
  askP=new Promise(function(res){var o=document.createElement('div');o.id='cd';
   var b=el('div','cb');b.appendChild(el('b',null,L.code));askMsg=el('small',null,wrong?L.codeBad:'');b.appendChild(askMsg);
-  var i=document.createElement('input');i.type='text';i.inputMode='numeric';i.maxLength=4;i.autocomplete='off';i.setAttribute('pattern','[0-9]*');b.appendChild(i);
+  var i=document.createElement('input');i.type='text';i.inputMode='numeric';i.maxLength=6;i.autocomplete='off';i.setAttribute('pattern','[0-9]*');b.appendChild(i);
   var ok=el('button',null,'OK');
-  function go(){var v=i.value.replace(/[^0-9]/g,'');if(v.length<4){askMsg.textContent=L.codeBad;return}
+  function go(){var v=i.value.replace(/[^0-9]/g,'');if(v.length!==6){askMsg.textContent=L.codeBad;return}
    code=v;try{sessionStorage.setItem('ipvio_code',v)}catch(e){}document.body.removeChild(o);askP=null;askMsg=null;res()}
   ok.onclick=go;i.onkeydown=function(e){if(e.key=='Enter')go()};b.appendChild(ok);o.appendChild(b);document.body.appendChild(o);i.focus()});
  return askP}
@@ -522,7 +523,7 @@ function settings(){head(L.set,null);
  [[L.pls,plView],[L.ckeys,ckView],[L.cLive,function(){catView('live')}],[L.cMov,function(){catView('movie')}],[L.cSer,function(){catView('series')}],
   [L.imp,importList],[L.teams,function(){teamsView(false)}],[L.adult,adultView],[L.lang,langView]].forEach(function(x){var r=row(x[0],null,null,x[1]);r.appendChild(ic('right'));list.appendChild(r)});
  var ky=row(L.keys,null,null,function(){location.href='/keys'});ky.appendChild(ic('out'));list.appendChild(ky);
- var st=row(L.stalker,null,null,function(){location.href='/'});st.appendChild(ic('out'));list.appendChild(st)}
+}
 function plView(){msg(L.load);api('pls').then(function(a){head(L.pls,settings);
  a.forEach(function(p){var c=card(p.n,p.h,p.a?L.main:null),acts=el('div','acts');
   if(!p.a)acts.appendChild(sb(L.mkMain,function(){api('plmain',{i:p.i}).then(function(){toast(L.done);setTimeout(plView,800)}).catch(fail)}));
@@ -534,14 +535,7 @@ function plView(){msg(L.load);api('pls').then(function(a){head(L.pls,settings);
    g.appendChild(ga);c.appendChild(g)}));
   acts.appendChild(sb(L.del,function(){if(confirm(L.delQ+'\n'+p.n))api('pldel',{i:p.i}).then(function(){toast(L.done);setTimeout(plView,800)}).catch(fail)}));
   c.appendChild(acts);list.appendChild(c)});
- list.appendChild(el('div','sec',L.add));
- var f=el('div','card');f.appendChild(el('small',null,L.m3u));var u=el('input','fld');u.placeholder='http://…/playlist.m3u';f.appendChild(u);
- f.appendChild(el('small',null,L.xt));var hs=el('input','fld');hs.placeholder=L.srv;var us=el('input','fld');us.placeholder=L.usr;us.autocapitalize='off';var pw=el('input','fld');pw.placeholder=L.pw;pw.autocapitalize='off';
- f.appendChild(hs);f.appendChild(us);f.appendChild(pw);
- var sa=el('div','acts');sa.appendChild(sb(L.send,function(){var b='code='+encodeURIComponent(code);
-  if(u.value.trim())b+='&url='+encodeURIComponent(u.value.trim());else b+='&host='+encodeURIComponent(hs.value.trim())+'&user='+encodeURIComponent(us.value.trim())+'&pass='+encodeURIComponent(pw.value.trim());
-  fetch('/send',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b}).then(function(r){if(!r.ok)throw 1;toast(L.sent);u.value='';pw.value=''}).catch(function(){toast(L.err)})},true));
- f.appendChild(sa);list.appendChild(f)}).catch(function(e){if(e!==0)msg(L.err)})}
+ list.appendChild(el('p','msg',L.tvSetup))}).catch(function(e){if(e!==0)msg(L.err)})}
 function catView(a,keep){var y=keep?window.scrollY:0;if(!keep)msg(L.load);api('vcats',{a:a}).then(function(d){head(a=='live'?L.cLive:a=='movie'?L.cMov:L.cSer,settings);
  list.appendChild(el('div','msg',L.catHint));
  var gens=d.c.filter(function(x){return x.gen}),cs=d.c.filter(function(x){return !x.gen});
@@ -557,8 +551,9 @@ function catView(a,keep){var y=keep?window.scrollY:0;if(!keep)msg(L.load);api('v
   c.appendChild(acts);if(x.h)c.style.opacity=0.55;list.appendChild(c)});
  if(keep)window.scrollTo(0,y)}).catch(function(e){if(e!==0)msg(L.err)})}
 function adultView(){msg(L.load);api('adult').then(function(d){head(L.adult,settings);var c=card(d.hide?L.adultOn:L.adultOff,null,null),acts=el('div','acts');
- if(d.hide)acts.appendChild(sb(d.pin?L.adultShow:L.adultShow0,function(){var p=d.pin?prompt(L.pinQ):'';if(d.pin&&!p)return;
-  api('adultset',{v:0,pin:p||''}).then(function(r){if(r.ok===false){toast(L.pinBad);return}toast(L.done);setTimeout(adultView,300)}).catch(fail)}));
+ if(d.hide&&d.pin)c.appendChild(el('p','msg',L.tvPin));
+ else if(d.hide)acts.appendChild(sb(L.adultShow0,function(){
+  api('adultset',{v:0}).then(function(r){if(r.ok===false){toast(L.tvPin);return}toast(L.done);setTimeout(adultView,300)}).catch(fail)}));
  else acts.appendChild(sb(L.adultHide,function(){api('adultset',{v:1}).then(function(){toast(L.done);setTimeout(adultView,300)}).catch(fail)},true));
  c.appendChild(acts);list.appendChild(c)}).catch(function(e){if(e!==0)msg(L.err)})}
 function langView(){msg(L.load);api('langs').then(function(d){head(L.lang,settings);

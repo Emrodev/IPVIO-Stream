@@ -11,52 +11,76 @@ class PhoneImportTest {
         assertEquals("http://a.tld/x.m3u?u=1&p=2", f["url"])
     }
 
-    @Test fun eingabePruefung() {
-        assertNotNull(PhoneImportLogic.toInput(mapOf("url" to " http://a/b.m3u ")))
-        assertNull(PhoneImportLogic.toInput(mapOf("url" to "ftp://a")))
-        assertTrue(PhoneImportLogic.toInput(mapOf("host" to "h", "user" to "u", "pass" to "p"))!!.isXtream)
-        assertNull(PhoneImportLogic.toInput(mapOf("host" to "h", "user" to "u")))
-        assertNull(PhoneImportLogic.toInput(emptyMap()))
+    @Test fun codeHasSixDigits() {
+        repeat(50) { assertEquals(6, PhoneImportLogic.newCode(java.util.Random(it.toLong())).length) }
     }
 
-    @Test fun codeHatVierStellen() {
-        repeat(50) { assertEquals(4, PhoneImportLogic.newCode(java.util.Random(it.toLong())).length) }
+    @Test fun pairingLocksAfterFiveWrongCodes() {
+        val server = PhoneImport().apply { api = { _, _ -> "{}" } }
+        assertTrue(server.start())
+        try {
+            repeat(5) {
+                assertTrue(rawRequest(server.port, "GET /api/state?code=x", byteArrayOf()).startsWith("HTTP/1.1 403"))
+            }
+            assertTrue(rawRequest(server.port, "GET /api/state?code=${server.code}", byteArrayOf()).startsWith("HTTP/1.1 429"))
+        } finally { server.stop() }
     }
 
-    private fun post(port: Int, body: String): String {
-        Socket("127.0.0.1", port).use { s ->
-            val b = body.toByteArray()
-            s.getOutputStream().write(("POST /send HTTP/1.1\r\nHost: x\r\nContent-Length: ${b.size}\r\n\r\n").toByteArray() + b)
-            s.getOutputStream().flush()
-            return s.getInputStream().readBytes().toString(Charsets.UTF_8)
+    @Test fun encryptedSetupServerRejectsPlaintextAndAcceptsAnAuthenticatedFile() {
+        val encode = java.util.Base64.getEncoder()::encodeToString
+        val decode: (String) -> ByteArray = java.util.Base64.getDecoder()::decode
+        val password = "test transfer password"
+        val url = "https://example.invalid/list.m3u?password=placeholder"
+        val encrypted = EncryptedPlaylistSetup.seal(url, password, encode)!!
+        var received: String? = null
+        val server = PhoneImport(encryptedPlaylistOnly = true)
+        server.onEncryptedSetup = {
+            received = EncryptedPlaylistSetup.open(it, password, decode)
+            received != null
         }
+        assertTrue(server.start())
+        try {
+            val page = rawRequest(server.port, "GET /", ByteArray(0))
+            assertTrue(page.contains("Upload encrypted setup file"))
+            assertFalse(page.contains("action=\"/send\""))
+            assertTrue(rawRequest(server.port, "POST /send", "code=${server.code}&url=https://example.invalid".toByteArray()).startsWith("HTTP/1.1 403"))
+            assertTrue(rawRequest(server.port, "POST /setup?code=${server.code}", url.toByteArray()).startsWith("HTTP/1.1 400"))
+            assertNull(received)
+            assertTrue(rawRequest(server.port, "POST /setup?code=${server.code}", encrypted.toByteArray()).startsWith("HTTP/1.1 200"))
+            assertEquals(url, received)
+        } finally { server.stop() }
     }
 
-    @Test fun serverNimmtNurMitRichtigemCodeAn() {
-        var got: PhoneInput? = null
-        val pi = PhoneImport { got = it }
-        assertTrue(pi.start())
+    @Test fun crossOriginBrowserRequestsCannotUseOrLockThePairingCode() {
+        var received = 0
+        val server = PhoneImport().apply { onList = { _, _ -> received++ } }
+        server.api = { _, _ -> "{}" }
+        assertTrue(server.start())
         try {
-            assertTrue(post(pi.port, "code=0000&url=http%3A%2F%2Fa%2Fb.m3u").startsWith("HTTP/1.1 403"))
-            assertNull(got)
-            assertTrue(post(pi.port, "code=${pi.code}&url=http%3A%2F%2Fa%2Fb.m3u").startsWith("HTTP/1.1 200"))
-            assertEquals("http://a/b.m3u", got?.url)
-        } finally { pi.stop() }
-    }
-
-    @Test fun sperreNachFuenfFehlversuchen() {
-        val pi = PhoneImport { }
-        assertTrue(pi.start())
-        try {
-            repeat(5) { post(pi.port, "code=x&url=http%3A%2F%2Fa") }
-            assertTrue(post(pi.port, "code=${pi.code}&url=http%3A%2F%2Fa").startsWith("HTTP/1.1 429"))
-        } finally { pi.stop() }
+            val invalid = "POST /listimport?code=wrong"
+            val valid = "POST /listimport?code=${server.code}"
+            val file = "test".toByteArray()
+            repeat(5) {
+                val blocked = rawRequest(server.port, invalid, file, headers = "Origin: http://other\r\n")
+                assertTrue(blocked.startsWith("HTTP/1.1 403"))
+            }
+            assertTrue(rawRequest(server.port, valid, file, headers = "Origin: null\r\n").startsWith("HTTP/1.1 403"))
+            assertTrue(rawRequest(server.port, "GET /api/state?code=${server.code}", byteArrayOf(),
+                headers = "Sec-Fetch-Site: same-site\r\n").startsWith("HTTP/1.1 403"))
+            assertEquals(0, received)
+            val page = rawRequest(server.port, "GET /", byteArrayOf(), headers = "Sec-Fetch-Site: cross-site\r\n")
+            assertTrue(page.startsWith("HTTP/1.1 200"))
+            assertTrue(page.contains("Referrer-Policy: same-origin"))
+            assertTrue(rawRequest(server.port, valid, file,
+                headers = "Origin: http://x\r\nSec-Fetch-Site: same-origin\r\n").startsWith("HTTP/1.1 200"))
+            assertEquals(1, received)
+        } finally { server.stop() }
     }
 
     /** Sends one request and returns the raw response; [declaredLength] overrides Content-Length (to test limits without sending the data). */
-    private fun rawRequest(port: Int, requestLine: String, body: ByteArray, declaredLength: Long = body.size.toLong()): String {
+    private fun rawRequest(port: Int, requestLine: String, body: ByteArray, declaredLength: Long = body.size.toLong(), headers: String = ""): String {
         Socket("127.0.0.1", port).use { s ->
-            s.getOutputStream().write(("$requestLine HTTP/1.1\r\nHost: x\r\nContent-Length: $declaredLength\r\n\r\n").toByteArray() + body)
+            s.getOutputStream().write(("$requestLine HTTP/1.1\r\nHost: x\r\nContent-Length: $declaredLength\r\n$headers\r\n").toByteArray() + body)
             s.getOutputStream().flush()
             return s.getInputStream().readBytes().toString(Charsets.UTF_8)
         }
@@ -64,7 +88,7 @@ class PhoneImportTest {
 
     /** Server like the phone search: [PhoneImport.api] is set, which must not bypass the code any more. */
     private fun listServer(received: MutableList<Pair<String, ByteArray>>): PhoneImport {
-        val pi = PhoneImport { }
+        val pi = PhoneImport()
         pi.onList = { name, bytes -> received.add(name to bytes) }
         pi.api = { _, _ -> null }
         return pi
@@ -123,9 +147,6 @@ class PhoneImportTest {
         assertEquals(9, PhoneImportLogic.langIndex("ja-JP,nl;q=0.5"))
         assertEquals(1, PhoneImportLogic.langIndex(""))
         I18nCore.load(DictA, DictB, DictC, DictD, DictE, DictF, DictG, DictH, DictI)
-        assertTrue(PhoneImportLogic.page(2).contains("Televizyona gönder"))
-        assertTrue(PhoneImportLogic.page(0).contains("An den Fernseher senden"))
-        assertTrue(PhoneImportLogic.page(1).contains("Send to TV"))
         assertTrue(PhoneImportLogic.message(7, "ok").contains("Envoyé"))
     }
 
@@ -134,12 +155,16 @@ class PhoneImportTest {
         val withVpn = PhoneImportLogic.page(1, PhoneImportLogic.Features(vpn = true))
         assertTrue(withVpn.contains("id=\"vf\""))
         assertTrue(withVpn.contains("fetch('/vpn?code="))
-        assertTrue(withVpn.contains("WireGuard configuration (VPN)"))
+        assertTrue(withVpn.contains("ipvio-vpn.json"))
+        assertTrue(withVpn.contains("JSON.parse(await f.text())"))
+        assertFalse(withVpn.contains("name=\"pass\""))
+        assertFalse(withVpn.contains("accept=\".conf"))
     }
 
     @Test fun uploadScriptsAreClosed() {
         // A missing closing brace left the upload functions undefined: tapping "Upload" did nothing (playlist file, list, VPN)
-        val page = PhoneImportLogic.page(1, PhoneImportLogic.Features(true, true, true, true, true, true, true))
+        val page = PhoneImportLogic.page(1, PhoneImportLogic.Features(list = true)) +
+            PhoneImportLogic.page(1, PhoneImportLogic.Features(vpn = true))
         val scripts = Regex("<script>(.*?)</script>", RegexOption.DOT_MATCHES_ALL).findAll(page).map { it.groupValues[1] }.toList()
         assertTrue(scripts.isNotEmpty())
         for (js in scripts) assertEquals(js.count { it == '{' }, js.count { it == '}' })
@@ -147,7 +172,7 @@ class PhoneImportTest {
 
     /** T-134: the Diagnostics server (only the report set) opens the report page at the address the TV shows. */
     @Test fun diagnosticsAddressOpensTheReportPage() {
-        val pi = PhoneImport { }
+        val pi = PhoneImport()
         pi.crash = { "report line" }
         assertTrue(pi.start())
         try {
@@ -172,6 +197,32 @@ class PhoneImportTest {
         val p = PhoneImportLogic.restorePage(1)
         assertTrue(p.contains("/restore?code="))
         assertFalse(p.contains("action=\"/backup\""))   // no download of the backup (it holds the logins)
+    }
+
+    @Test fun encryptedSetupRetainsPairedFileUploadAndGuideEntry() {
+        var guide: String? = null
+        var upload: ByteArray? = null
+        val folder = java.nio.file.Files.createTempDirectory("ipvio-test-upload").toFile()
+        val pi = PhoneImport(encryptedPlaylistOnly = true).apply {
+            onEpg = { guide = it }
+            uploadDir = folder
+            saveUpload = { _, file -> upload = file.readBytes(); "file:///test.m3u" }
+        }
+        assertTrue(pi.start())
+        try {
+            val page = rawRequest(pi.port, "GET /", ByteArray(0))
+            assertTrue(page.contains("action=\"/epg\""))
+            assertTrue(page.contains("/upload?code="))
+            val form = "code=${pi.code}&epg=https%3A%2F%2Fguide.example"
+            assertTrue(rawRequest(pi.port, "POST /epg", form.toByteArray()).startsWith("HTTP/1.1 200"))
+            assertEquals("https://guide.example", guide)
+            val file = "#EXTM3U".toByteArray()
+            assertTrue(rawRequest(pi.port, "POST /upload?code=${pi.code}&name=test.m3u", file).startsWith("HTTP/1.1 200"))
+            assertArrayEquals(file, upload)
+        } finally {
+            pi.stop()
+            folder.deleteRecursively()
+        }
     }
 
     // T-219: API keys from the phone remote
@@ -207,8 +258,8 @@ class PhoneImportTest {
     }
 
     @Test fun keysPage_hasNoPrefillAndCarriesTheVerifiedCode() {
-        val p = PhoneImportLogic.keysPage(1, "1234")
-        assertTrue(p.contains("<input type=\"hidden\" name=\"code\" value=\"1234\">"))
+        val p = PhoneImportLogic.keysPage(1, "123456")
+        assertTrue(p.contains("<input type=\"hidden\" name=\"code\" value=\"123456\">"))
         assertTrue(p.contains("name=\"tmdb\""))
         assertTrue(p.contains("action=\"/keys\""))
         assertFalse(p.contains("sessionStorage"))

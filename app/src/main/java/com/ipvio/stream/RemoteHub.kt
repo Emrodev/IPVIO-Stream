@@ -44,20 +44,14 @@ object RemoteHub {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var appCtx: Context? = null
 
+    internal fun browserSession(): PhoneImport? = server?.takeIf { active }
+
     fun start(ctx: Context): PhoneImport? {
         appCtx = ctx.applicationContext
         server?.let { if (active) return it }
-        // Playlist sent from the phone settings (issue 18): added like "Add playlist" on the TV
-        val s = PhoneImport { inp ->
-            main.post {
-                val c = appCtx ?: return@post
-                val u = if (inp.isXtream) PlaylistStore.xtreamUrl(inp.host, inp.user, inp.pass) else inp.url
-                if (u != null) PlaylistStore.addAsync(c, u)
-            }
-        }
-        s.onList = { name, bytes -> main.post { appCtx?.let { ListImportApply.run(it, name, bytes) } } }
-        // T-219: API keys from the phone remote (Setup > "API keys" opens /keys; the code is checked as on every page)
+        val s = PhoneImport()
         s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys) } } }
+        s.onList = { name, bytes -> main.post { appCtx?.let { ListImportApply.run(it, name, bytes) } } }
         // Trakt sign-in from the phone page (T-031): the TV keeps the verifier and exchanges the code
         s.traktStart = { TraktSignIn.start() }
         s.traktFinish = { code, state -> appCtx?.let { TraktSignIn.finish(it, code, state) } ?: TraktAuth.Outcome.REJECTED }
@@ -274,6 +268,13 @@ object RemoteHub {
      * channel keys go into the app window like the real remote; the other keys run an action ([RemoteNav.run]).
      * Nothing happens while the app is not in front (answer "bg").
      */
+    internal fun encryptedPaired() {
+        main.post { RemoteUi.show = false }
+    }
+
+    internal fun encryptedKey(key: RemoteKeyLogic.Key): Boolean =
+        key(mapOf("k" to key.wire)) == "{\"ok\":true}"
+
     private fun key(q: Map<String, String>): String? {
         val k = RemoteKeyLogic.parse(q["k"]) ?: return null
         if (!keyLimit.allow()) return "{\"ok\":false,\"rate\":true}"

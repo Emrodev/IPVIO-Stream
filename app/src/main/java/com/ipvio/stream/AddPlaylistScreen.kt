@@ -71,43 +71,61 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     val backups = remember { backupList(pend?.url?.let { PlaylistStore.backups(ctx, it) } ?: emptyList()) }
     // Send from the phone: local mini server as long as this screen is open
     val ip = remember { PhoneImport.localIp() }
-    val receiver = remember {
-        PhoneImport { inp ->
-            Handler(Looper.getMainLooper()).post {
-                val u = if (inp.isXtream) PlaylistStore.xtreamUrl(inp.host, inp.user, inp.pass) else inp.url
-                stalker = false
-                manual = true
-                if (inp.isXtream) { xtream = true; host = inp.host; user = inp.user; pass = inp.pass } else { xtream = false; url = inp.url }
-                if (u == null) PlaylistStore.error = "Angaben unvollständig: Server, Benutzername und Passwort nötig."
-                else {
-                    scope.launch { if (PlaylistStore.load(ctx, u, true)) onDone() }
-                }
+    var backupPassword by remember { mutableStateOf("") }
+    var setupPassword by remember { mutableStateOf("") }
+    var encryptedExport by remember { mutableStateOf<String?>(null) }
+    val exportSetup = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val payload = encryptedExport
+        encryptedExport = null
+        if (uri != null && payload != null) scope.launch {
+            val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openOutputStream(uri, "wt")?.use {
+                        it.write(payload.toByteArray())
+                        true
+                    } ?: false
+                }.getOrDefault(false)
             }
+            if (saved) AppToast.show(ctx, Lang.tr("Verschlüsselte Playlist-Datei gespeichert."))
+            else PlaylistStore.error = "Fehler"
         }
     }
+    val lanStart = rememberLanStart()
+    val receiver = remember { PhoneImport(encryptedPlaylistOnly = true) { input ->
+            Handler(Looper.getMainLooper()).post {
+                scope.launch { if (PlaylistStore.load(ctx, input.url, true)) onDone() }
+            }
+        } }
     var serving by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
-        // Round 20: upload a playlist file from the phone, read the crash report on the phone
+        val available = java.util.concurrent.atomic.AtomicBoolean(true)
+        receiver.onEncryptedSetup = accept@{ payload ->
+            if (!available.get()) return@accept false
+            val playlist = EncryptedPlaylistSetup.open(payload, setupPassword) {
+                android.util.Base64.decode(it, android.util.Base64.NO_WRAP)
+            } ?: return@accept false
+            if (!available.compareAndSet(true, false)) return@accept false
+            scope.launch {
+                if (PlaylistStore.load(ctx, playlist, true)) onDone()
+                else available.set(true)
+            }
+            true
+        }
         receiver.uploadDir = ImportFiles.tmpDir(ctx)
         receiver.saveUpload = { name, f -> ImportFiles.save(ctx, name, f) }
         receiver.crash = { phoneDiagReport(ctx) }
         // Full transfer from another device (settings, history, playlists with logins): also possible from the phone page
         receiver.restore = { t ->
-            val ok = Backup.restoreText(ctx, t) >= 0
+            val encrypted = runCatching { org.json.JSONObject(t).optString("ipvioEncrypted") == "backup-v1" }
+                .getOrDefault(false)
+            val ok = encrypted && Backup.restorePortable(ctx, t, backupPassword) >= 0
             if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx) }, 1500)
             ok
         }
-        receiver.onEpg = { u ->
-            Handler(Looper.getMainLooper()).post {
-                Xmltv.setCustom(ctx, u)
-                if (PlaylistStore.channels.isNotEmpty()) Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
-            }
-        }
-        receiver.onList = { name, bytes ->
-            Handler(Looper.getMainLooper()).post { ListImportApply.run(ctx, name, bytes) }
-        }
-        serving = receiver.start()
-        onDispose { receiver.stop() }
+        lanStart { serving = receiver.start() }
+        onDispose { available.set(false); receiver.stop(); receiver.onEncryptedSetup = null }
     }
     val canCancel = PlaylistStore.lists.isNotEmpty() || PlaylistStore.channels.isNotEmpty()
     val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
@@ -124,11 +142,11 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
         scope.launch {
             val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
-                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
+                    val text = ctx.contentResolver.openInputStream(uri)?.use { PortableLogic.read(it) } ?: return@runCatching -1
+                    Backup.restorePortable(ctx, text, backupPassword)
                 }.getOrDefault(-1)
             }
-            if (n >= 0) Profiles.restart(ctx) else PlaylistStore.error = "Keine gültige Sicherung gefunden."
+            if (n >= 0) Profiles.restart(ctx) else PlaylistStore.error = if (n == Backup.ERR_PASSPHRASE) "Falsches Sync-Passwort. Es wurde nichts geändert." else "Keine gültige Sicherung gefunden."
         }
     }
     // T-230 (audit B3): switching between step 1 and 2 replaces the focused button; the focus waits on an invisible anchor
@@ -156,10 +174,48 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     var nativeUa by remember { mutableStateOf(false) }
     // #75: box model for portals that accept only certain models (pressed again for the next one)
     var stbModel by remember { mutableStateOf(StalkerModelLogic.DEFAULT) }
+    fun enteredPlaylistUrl(): String? = when {
+        stalker -> StalkerLogic.source(portal, mac, sn, devId, devId2, stbModel)?.encode()
+        xtream -> PlaylistStore.xtreamUrl(host, user, pass)
+        else -> url
+    }
+
+    fun saveEncryptedSetup() {
+        val address = enteredPlaylistUrl()
+        val password = setupPassword
+        if (address == null || !EncryptedPlaylistSetup.validPassword(password)) {
+            PlaylistStore.error = "Gib eine gültige Playlist und ein eigenes Transferpasswort mit mindestens 16 Zeichen ein."
+            return
+        }
+        scope.launch {
+            val payload = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    EncryptedPlaylistSetup.seal(address, password) {
+                        android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP)
+                    }
+                }.getOrNull()
+            }
+            if (payload == null) PlaylistStore.error = "Gib eine gültige Playlist und ein eigenes Transferpasswort mit mindestens 16 Zeichen ein."
+            else {
+                encryptedExport = payload
+                runCatching { exportSetup.launch(EncryptedPlaylistSetup.FILE_NAME) }.onFailure {
+                    encryptedExport = null
+                    PlaylistStore.error = "Fehler"
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun EncryptedSetupFields(showExport: Boolean) {
+        Hint("Das Transferpasswort nur in IPVIO eingeben, auf dem Handy und auf dem Fernseher.")
+        Field(setupPassword, { setupPassword = it.take(128) }, "Transferpasswort (mindestens 16 Zeichen)", password = true)
+        if (showExport) PillButton("Verschlüsselte Playlist-Datei exportieren") { saveEncryptedSetup() }
+    }
     // Same start for "Hinzufügen" and "Sprachen wählen"; the second one asks for the languages first (#73, 19 Nov feedback)
     fun startLoad(chooseLanguages: Boolean) {
         if (PlaylistStore.loading) return
-        val finalUrl = if (stalker) StalkerLogic.source(portal, mac, sn, devId, devId2, stbModel)?.encode() else if (xtream) PlaylistStore.xtreamUrl(host, user, pass) else url
+        val finalUrl = enteredPlaylistUrl()
         if (finalUrl == null) PlaylistStore.error = if (stalker) "Angaben unvollständig: Portal-Adresse und MAC-Adresse (z. B. 00:1A:79:12:34:56) nötig." else "Angaben unvollständig: Server, Benutzername und Passwort nötig."
         else if (xtream && !stalker && !backupsValid(backups)) PlaylistStore.error = BACKUP_INVALID
         else {
@@ -224,6 +280,8 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                         }
                         Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
                         ListButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { park.park(); manual = true }
+                        EncryptedSetupFields(false)
+                        Field(backupPassword, { backupPassword = it.take(128) }, "Sync-Passwort (mindestens 8 Zeichen)", password = true)
                         ListButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth()) {
                             try { pickBackup.launch(arrayOf("*/*")) }
                             catch (e: Exception) { needPhone(PhoneHelp.BACKUP) }
@@ -299,6 +357,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                                 Text(BACKUP_HINT, color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                             }
                         }
+                        EncryptedSetupFields(true)
                         PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
                         // The main action stands alone and in the accent colour; the others sit below it, side by side
                         ListButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", Modifier.fillMaxWidth(), primary = true, center = true) { startLoad(false) }
@@ -317,7 +376,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
             if (phoneAddress != null) BigQrDialog(
                 phoneAddress, receiver.code,
                 body = if (kind == PhoneHelp.BACKUP) "Auf diesem Gerät gibt es keine Dateiauswahl. Öffne diese Adresse auf dem Handy und spiele dort die Sicherung ein."
-                    else "Auf diesem Gerät gibt es keine Dateiauswahl. Öffne diese Adresse auf dem Handy und lade dort die Playlist-Datei hoch.",
+                    else "Keine Dateiauswahl verfügbar. Eine Playlist-Adresse kannst du in IPVIO auf dem Android-Handy verschlüsselt exportieren und hier hochladen.",
                 extra = "Handy mit demselben WLAN verbinden wie dieses Gerät."
             ) { phoneHelp = null }
         }
@@ -342,6 +401,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 Text("IPVIO", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                 Text("Playlist hinzufügen", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
             }
+            if (!canCancel) PillButton("TV-Fernbedienung", icon = AIcon.Phone) { RemoteUi.phone = true }
             // Many new users ask which link to enter: say clearly that the app brings no content of its own
             Column(
                 // T-119 (DESIGN.md 4.3): notice = accent stripe on the left, no surface or frame
@@ -381,7 +441,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     // Round 20: M3U file from the device (USB stick, Downloads …); on devices without a file picker via the phone page
                     FocusButton("Datei vom Gerät", compact = true) {
                         try { pickFile.launch(arrayOf("*/*")) }
-                        catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Lade die Datei über die Handy-Seite rechts hoch." }
+                        catch (e: Exception) { PlaylistStore.error = "Keine Dateiauswahl verfügbar. Eine Playlist-Adresse kannst du in IPVIO auf dem Android-Handy verschlüsselt exportieren und hier hochladen." }
                     }
                 }
             } else {
@@ -399,6 +459,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 }
                 Text(BACKUP_HINT, color = Muted, fontSize = 15.sp)
             }
+            EncryptedSetupFields(true)
             PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = 15.sp, lineHeight = 18.sp) }
             FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), compact = true) { nativeUa = !nativeUa }
@@ -410,7 +471,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 // Settings then offer "Playlist hinzufügen" to leave it.
                 else FocusButton("Weiter ohne Playlist", compact = true) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
             }
-            // Second device? Take everything over in one step
+            Field(backupPassword, { backupPassword = it.take(128) }, "Sync-Passwort (mindestens 8 Zeichen)", password = true)
             Text("Schon ein anderes Gerät mit IPVIO Stream? Spiele die Sicherung ein: Playlists, Zugangsdaten, Verlauf, Favoriten und Einstellungen sind danach sofort da.", color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
             Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
                 FocusButton("Sicherung von anderem Gerät einspielen", compact = true) {
@@ -495,7 +556,7 @@ private fun PhoneCard(modifier: Modifier, address: String?, code: String) {
                     Text("Code", color = Muted, fontSize = 18.sp)
                     Text(code, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp)
                 }
-                Step(4, "Zugangsdaten eintragen oder eine M3U-Datei hochladen und senden. Die Playlist wird danach automatisch geladen.")
+                Step(4, "In IPVIO auf dem Android-Handy eine verschlüsselte Playlist-Datei exportieren und im Browser hochladen.")
             }
         }
     }
@@ -579,6 +640,7 @@ private fun PhoneCardTv(modifier: Modifier, address: String?, code: String) {
                     // The card cannot see when a phone connects; the loading screen takes over when the phone sends the list
                     Text("Wartet auf das Handy …", color = Color.White, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold)
                     Text("Handy mit demselben WLAN verbinden wie dieses Gerät.", color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
+                    Text("In IPVIO auf dem Android-Handy eine verschlüsselte Playlist-Datei exportieren und im Browser hochladen.", color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                     Text("Oder Adresse im Browser eintippen:", color = Muted, fontSize = DS.TextHint)
                     Text(address, color = Accent2, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

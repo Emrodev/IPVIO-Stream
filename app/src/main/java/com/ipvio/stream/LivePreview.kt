@@ -22,8 +22,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -100,10 +98,7 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
         }
         PlayerHandover.releaseKept("legacy preview")   // T-342b (b4): no other player while one is kept
         runCatching {
-            val http = DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(8_000)
-                .setReadTimeoutMs(12_000)
+            val upstream = streamDataSourceFactory(ctx, 8, 12)
             // T-222: a smaller byte limit on low-RAM boxes (PreviewBufferLogic), the same values as before elsewhere
             val bp = PreviewBufferLogic.homePreview(Mem.tier(ctx))
             val lc = DefaultLoadControl.Builder()
@@ -112,7 +107,7 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
                 .build()
             ExoPlayer.Builder(ctx, SoftAudio.factory(ctx))
                 .setLoadControl(lc)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, PlayerUaHttp.wrap(ctx, http)))))
+                .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(upstream)))
                 .build()
                 .also { p ->
                     p.volume = 0f

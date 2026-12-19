@@ -5,8 +5,6 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 
@@ -40,12 +38,7 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
     val tsSplice = TsSpliceSwitch()
     // Own HTTP settings: follows redirects even from http to https (many IPTV servers do that)
     // and gives up after 10 s connect time or 15 s read time instead of waiting forever.
-    val plainHttp = DefaultHttpDataSource.Factory()
-        .setAllowCrossProtocolRedirects(true)
-        .setConnectTimeoutMs(10_000)
-        .setReadTimeoutMs(15_000)
-    // T-235 (#104, #108): each request carries its playlist's User-Agent instead of the Android default (PlayerUaHttp)
-    val http = PlayerUaHttp.wrap(ctx, plainHttp)
+    val upstream = streamDataSourceFactory(ctx, 10, 15)
     // W-005/W-007: renderers wrapped for the subtitle and audio delay (no change while both are 0)
     val player = ExoPlayer.Builder(ctx, PlayerSync.wrap(SoftAudio.factory(ctx)))
         .setLoadControl(loadControl)
@@ -54,7 +47,7 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
         .setMediaSourceFactory(
             // T-152: HLS whose live channels have no IDR frames (open GOP) only starts with non-IDR keyframes allowed
             NonIdrHlsMediaSourceFactory(
-                TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http)))),
+                TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, HostFailover.DataSourceWrapper.Factory(upstream))),
                 // MKV files without a Cues index stay seekable (#10, see CuelessMkvExtractor)
                 // T-268: live MPEG-TS keeps its sample times continuous when the provider's clock jumps (see TsSpliceExtractor)
                 { dsf -> DefaultMediaSourceFactory(ctx, TsSpliceExtractor.Factory(CuelessMkvExtractor.Factory(), tsSplice)).setDataSourceFactory(dsf) },

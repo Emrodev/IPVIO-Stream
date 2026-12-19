@@ -8,7 +8,7 @@ import java.net.URLDecoder
  * T-082: playlists edited on the phone. The phone page is opened from the TV ("Edit with phone") and lists all
  * playlists; each one can be renamed, given another main server or backup servers, and get another content mode.
  * Stalker portals are edited with their portal address, MAC address and optional serial number and device IDs.
- * Access uses the four-digit code of [PhoneImport], checked on every step.
+ * Access uses the six-digit code of [PhoneImport], checked on every step.
  */
 object PhoneEditLogic {
     /** Shown when the address of the edit dialog is not valid (German key, see DictT082). */
@@ -86,8 +86,8 @@ p{color:#c8ccd8}
 
     /** First page: the code. */
     fun loginPage(): String = page("Edit playlists",
-        """<form method="post" action="/edit"><p>Enter the four-digit code shown on the TV.</p>
-<input name="code" inputmode="numeric" maxlength="4" placeholder="Code" required><button type="submit">Open</button></form>""")
+        """<form method="post" action="/edit"><p>Enter the six-digit code shown on the TV.</p>
+<input name="code" inputmode="numeric" maxlength="6" placeholder="Code" required><button type="submit">Open</button></form>""")
 
     /** The address part of one row: a Stalker portal has its own fields, other playlists one address field. */
     private fun addressFields(r: Row): String {

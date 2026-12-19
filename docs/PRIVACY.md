@@ -6,6 +6,16 @@ IPVIO Stream is a free, open-source (GPL-3.0) IPTV player for Android TV, Google
 
 Playlists and their login data, favorites, watch history, settings and API keys are stored on your device only. Playlist addresses with their login data are encrypted with the Android keystore where the device has one. A backup file is only created when you ask for it, and you choose where it goes (a file, your phone, or your own Google Drive if you turn that on).
 
+## VPN and device transfer (test builds)
+
+A VPN connects to the server specified by the profile you choose. Your VPN provider can see the connection and the traffic routed through its network. Review your provider's privacy policy before connecting. Routing depends on the profile. IPVIO has no kill switch.
+
+IPVIO saves VPN profiles using Android Keystore encryption and excludes them from general backups. OpenVPN login fields are session-only by default. If you opt into Remember credentials, IPVIO encrypts the accepted login using Android Keystore and stores it separately from the profile. It is excluded from backup, sync and VPN transfers. Anyone using IPVIO on this device can connect with that login. Disconnect and turn off Remember credentials to erase it. If you choose to transfer a profile, IPVIO creates a separate file protected by your transfer password. Protect the original provider file too.
+
+Full portable backups containing playlists now require a password. Ordinary settings and history exports are readable. Earlier exports may contain login details. New resume records keep the title, position and item identifiers without the provider stream address. Existing files on other devices or cloud storage are unchanged.
+
+The optional phone pages use HTTP on the local network. The VPN export and new full backups are encrypted separately. Other forms and ordinary backups can cross that network in plain text. Use only a trusted network and stop the phone server when finished.
+
 ## Trakt (optional)
 
 IPVIO Stream uses Trakt but is not endorsed or certified by Trakt.

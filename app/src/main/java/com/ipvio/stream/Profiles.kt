@@ -49,12 +49,8 @@ object Profiles {
     const val MAX = 5
     const val META = "ipvio_profiles"
 
-    /** Files that are separate per profile (cleared when a profile is deleted). T-275c: `ipvio_discover` (Discover settings and profile). */
-    private val SCOPED = listOf(
-        "ipvio_settings", "ipvio_lib", "ipvio_quality", "ipvio_hist", "ipvio_watch", "ipvio_catfavs",
-        "ipvio_variants", "ipvio_guide", "ipvio_browse", "ipvio_cat", "ipvio_general", "ipvio_lang",
-        "ipvio_chlists", "ipvio_tracks", "ipvio_eprog", DiscoverPrefsLogic.FILE
-    )
+    /** Files that are separate per profile. */
+    private val SCOPED = (Backup.profileFileNames + listOf("ipvio_audio", "ipvio_sync", DiscoverPrefsLogic.FILE)).distinct()
 
     val list = mutableStateListOf<Profile>()
     var active = 0
@@ -134,7 +130,11 @@ object Profiles {
     fun add(c: Context): Boolean {
         init(c)
         if (list.size >= MAX) return false
-        val id = (list.maxOfOrNull { it.id } ?: 0) + 1
+        val m = meta(c)
+        val high = m.all.keys.mapNotNull { it.removePrefix("name_").toIntOrNull() }.maxOrNull() ?: 0
+        val id = maxOf(high, list.maxOfOrNull { it.id } ?: 0, m.getInt("last_id", 0)) + 1
+        if (id <= 0) return false
+        m.edit().putInt("last_id", id).apply()
         list.add(Profile(id, defaultName(id)))
         save(c)
         return true
@@ -152,8 +152,10 @@ object Profiles {
     fun remove(c: Context, id: Int): Boolean {
         if (id == 0 || id == active) return false
         if (!list.removeAll { it.id == id }) return false
-        SCOPED.forEach { c.applicationContext.getSharedPreferences(scopedName(it, id), Context.MODE_PRIVATE).edit().clear().commit() }
-        // T-285c: the id is given to the next new profile; its home snapshot must not show this profile's rows
+        val m = meta(c)
+        m.edit().putInt("last_id", maxOf(id, m.getInt("last_id", 0))).remove("name_$id").apply()
+        LiveSync.removeProfile(c, id)
+        SCOPED.forEach { c.applicationContext.getSharedPreferences(scopedName(it, id), Context.MODE_PRIVATE).edit().clear().apply() }
         runCatching { PlaylistStore.deleteProfileHomeFiles(c.applicationContext, id) }
         save(c)
         return true
@@ -175,13 +177,14 @@ object Profiles {
         restart(c)
     }
 
-    fun restart(c: Context) {
+    fun restart(c: Context, retireOldProcessFirst: Boolean = false) {
         val ctx = c.applicationContext
         val next = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return
         next.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         ctx.startActivity(
             Intent(ctx, RestartActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra("next", next).putExtra("pid", android.os.Process.myPid())
+                .putExtra("retireFirst", retireOldProcessFirst)
         )
     }
 }
@@ -193,8 +196,10 @@ class RestartActivity : Activity() {
         super.onCreate(savedInstanceState)
         val next = intent.getParcelableExtra<Intent>("next")
         val pid = intent.getIntExtra("pid", -1)
+        val retireFirst = intent.getBooleanExtra("retireFirst", false)
+        if (retireFirst && pid > 0) android.os.Process.killProcess(pid)
         if (next != null) startActivity(next)
-        if (pid > 0) android.os.Process.killProcess(pid)
+        if (!retireFirst && pid > 0) android.os.Process.killProcess(pid)
         finish()
         Runtime.getRuntime().exit(0)
     }

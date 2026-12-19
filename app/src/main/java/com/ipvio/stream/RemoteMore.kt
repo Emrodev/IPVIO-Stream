@@ -90,9 +90,9 @@ internal object RemoteMore {
         "adult" -> "{\"pin\":" + Parental.pinSet + ",\"hide\":" + Parental.hideAdult + "}"
         "adultset" -> {
             val on = q["v"] == "1"
-            // Showing adult content again needs the PIN (like on the TV); hiding it never does
-            val ok = on || !Parental.pinSet || onMain { Parental.verify(c, q["pin"].orEmpty()) }
-            if (!ok) "{\"ok\":false,\"wait\":" + Parental.lockSec() + "}"
+            // A protected setting can only be unlocked on the TV.
+            val ok = on || !Parental.pinSet
+            if (!ok) "{\"ok\":false}"
             else { post { Parental.setHide(c, on) }; OK }
         }
         // ───── App language (issue 18)

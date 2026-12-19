@@ -63,6 +63,14 @@ private const val ATTEMPT_MS = 10_000L
 @Composable
 fun TrailerDialog(key: String?, onClose: () -> Unit, onOpenExternal: () -> Unit = {}) {
     if (!TrailerLogic.validKey(key)) return
+    if (VpnTraffic.enabled) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        LaunchedEffect(Unit) {
+            AppToast.show(context, Lang.tr("Trailer sind bei aktivem IPVIO-Killswitch nicht verfügbar."))
+            onClose()
+        }
+        return
+    }
     var attempt by remember(key) { mutableStateOf(0) }
     val playing = remember(key, attempt) { mutableStateOf(false) }
     val external = {

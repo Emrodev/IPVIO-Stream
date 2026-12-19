@@ -7,6 +7,10 @@ import androidx.media3.common.MediaItem
  * (formerly with .mpd without the DASH module: crash on this line). false = not playable.
  */
 internal fun openStream(player: androidx.media3.exoplayer.ExoPlayer, url: String, startMs: Long, item: MediaItem? = null): Boolean = try {
+    if (VpnTraffic.enabled) {
+        val uri = item?.localConfiguration?.uri ?: android.net.Uri.parse(url)
+        if (uri.scheme != "tap" && !protectedStreamUri(uri, BuildConfig.APPLICATION_ID)) throw VpnTrafficBlockedException()
+    }
     player.setMediaItem(item ?: MediaItem.fromUri(url), startMs)
     player.prepare()
     player.playWhenReady = true

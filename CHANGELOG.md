@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- T-465. Pair the Android IPVIO remote with a TV QR and control the TV over encrypted TLS. The original browser remote is available as an explicitly enabled HTTP option.
+
+
+- T-463. Pairing-protected phone routes reject cross-origin browser requests. Phone pages omit referrers on requests to other origins.
+
+- T-462, B-464. Export encrypted playlist setup on an Android phone and upload it from the TV’s Add playlist page. This page no longer accepts plaintext connection details.
+
+- T-461. Phone setup now uses six-digit codes and synchronized attempt limits. Playlist edit forms leave saved connection details on the TV.
+
+- T-460, B-462. Android 13 and later can require IPVIO's own full-tunnel VPN for playback, downloads and other internet requests. Changing the setting restarts IPVIO. It starts off.
+
+- T-457, B-460. Large TV guides prepare channel data in the background, build fallback matching only when needed and skip unused programme text.
+
+- T-456, B-459. Xtream episode diagnostics display only recognised file extensions. Query strings, fragments and unknown extensions are excluded.
+- T-455, B-458. Decoder errors explain whether the video or audio track failed and suggest a compatible source or alternate audio track.
+- T-454, B-457. OpenVPN waits for a network before retrying and refreshes the retry budget after a stable connection. The menu shows VPN connection status. Android TV can use a compatible file manager or opens encrypted phone transfer when it has no picker.
+
+- T-453, B-456. OpenVPN accepts additional uncompressed packet formats. Connection failures now use the warning colour and explain when the server requested compression.
+
+- T-452, B-455. Optionally remember OpenVPN credentials on this device, connect at launch or retry a dropped OpenVPN session. Each setting starts off.
+
+- T-451, B-454. OpenVPN explains which provider file to choose, handles an empty compression option automatically and identifies common incompatible settings.
+
+- T-450 (B-450 to B-453, test build). Choose OpenVPN or WireGuard inside Settings → General → VPN. Each protocol has one encrypted local profile. Phone transfer uses an encrypted IPVIO file. No kill switch. A real provider and TV still need testing.
+- T-450. Full backups with playlists require a password. Resume history drops stream URLs and looks up episodes when needed. Profile deletion clears additional stores. Drive recording uploads wait for confirmation. Playback diagnostics and retry handling distinguish video failures from audio and network errors.
+
 - Stalker portals, language versions (T-356, B-407): a movie that the portal has in several languages now plays in your audio language. Before, Michael played in French although the audio language was English: the app loads only the newest page of each category at start, so it knew only the French copy. Now the detail page and the search look for the missing versions on the portal (sorted by name, at most 40 requests per title and 60 per 2 minutes for search), and Play starts the version in the audio language, then the second audio language, then the app language. The versions are listed under "Playback options > Source". A version in a language you did not choose shows its code (for example "FR") at the top of the detail page. Series now do the same: a series opened in another language switches to its version in your audio language once that version is found, and its episodes play in that language. Before, a series kept playing the first copy the app knew (for example French), and choosing another version under "Playback options > Language" still showed the old episodes, because the language versions of a Stalker series share one id. A version you pick there by hand is kept. Looking up versions only starts when a title is opened, not while the Cinema view preview moves through a category (that preview made hundreds of portal requests). Xtream and M3U lists are unchanged. Tested on the Android TV emulator and on an NVIDIA Shield with a copy of a real portal's layout (mock), and once on the Shield against the real portal (Michael played in English).
 
 - Stalker portals, Categories page in the database mode (T-358, B-408): every movie and series category showed "14" (or 13) and its preview stopped after 13 or 14 titles, even after the category was opened and all its titles were loaded. The database mode (now the default) writes only the first portal page of each category to the database; titles loaded later stay in memory, and the Categories page read only the database. Now the count shows the portal's total (for example 43 instead of 13) and the preview adds the titles loaded later (up to its usual 40). The search does the same: titles that the app found on the portal after the first load (T-356) now appear in the search hits next to the database's hits. Xtream and M3U lists are unchanged. Tested on the Android TV emulator with the portal copy (mock).

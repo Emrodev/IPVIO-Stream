@@ -251,7 +251,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 - Expected: "Open on phone" shows an address, a QR code and a code. The address opens the report page on the phone; after the code from the TV it shows the whole report as text to copy (T-134; before, the address opened the transfer page, which this server does not offer, and the phone said "Input incomplete or invalid.").
   The log is one focus stop: Down and Up scroll it, and at the end or the top the focus leaves the box.
-- Marker: `PhoneImport { }.apply { crash = { phoneDiagReport(ctx) } }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `PhoneImport().apply { crash = { phoneDiagReport(ctx) } }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `if (down && scroll.value >= scroll.maxValue) false` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `PhoneImportLogic.DIAG_PATH` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: Settings > Diagnostics: "Open on phone", scan the QR code on the phone (same Wi-Fi), type the code from the TV and press "Show": the whole report is there. On the TV, Down reaches the log box in a few presses and scrolls to the end.
@@ -1894,7 +1894,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-220 Player: a planned retry or live reconnect only acts on the stream that failed (T-222, F5)
 
 - Expected: after a playback error the player retries the same stream after a short pause (live: quietly, as in B-032). When the viewer zaps to another channel, picks another quality or starts another title during that pause, the planned retry does nothing: the new stream starts normally, without an extra reconnect, stall or jump to the live edge a few seconds after the zap. The same holds for the quick reconnect after the server ended a live stream. Retries for the failed stream itself are unchanged (count, pauses, texts).
-- Marker: `h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `h.postDelayed({ if (cur.url == forUrl && player.playerError === e) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Live TV with "Rewind live TV" on: on a channel that drops now and then (or pull the network cable for 3 s), zap to another channel at once with Up/Down: the new channel plays without a stall or reconnect a few seconds later. 2. Same with the live buffer off. 3. Movie: pull the network for 5 s, the text "(1/3)" appears, plug it in: playback continues as before.
 - Status: not device tested. No JVM test (handler timing in the player); checked by reading the code.
@@ -2289,8 +2289,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Expected: a movie, episode or catch-up show that keeps buffering for 30 s on a slow connection reconnects ("Connection stalled – trying again (1/2)") with a new request and continues at the same place, not from the start. A hard stall (no data) still reconnects after 15 s as before. Every stream request (player, picture in picture and split view, live preview, live rewind buffer and recordings, the format line on the detail page, downloads) carries the identifier the playlist was loaded with: "VLC/3.0.21 LibVLC/3.0.21" by default, "IPVIOStream/<version>" when the playlist uses "Identifier: IPVIO", the MAG box value for a Stalker portal; a stream on another host gets the VLC value.
 - Marker: `if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else reconnectStalled(player)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `StallReconnectLogic.Action.RESTART_AT_POSITION -> {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `val http = PlayerUaHttp.wrap(ctx, plainHttp)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
-- Marker: `DefaultDataSource.Factory(app, PlayerUaHttp.wrap(http) { PlayerUaHttp.sources(app) })` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `val upstream = streamDataSourceFactory(ctx, 10, 15)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `val withUa = if (dynamicUa) PlayerUaHttp.wrap(base) { PlayerUaHttp.sources(context) } else PlayerUaHttp.wrap(context, base)` in `app/src/main/java/com/ipvio/stream/StreamHttp.kt`
+- Marker: `streamDataSourceFactory(app, 15, 30, dynamicUa = true)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
 - Marker: `val ua = PlayerUaLogic.forStream(url, PlayerUaHttp.sources(c), BuildConfig.VERSION_NAME)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
 - Test steps (mock provider, `docs/testing/mock/README.md`): 1. `{"vod_stall_after_kb": 2048, "vod_trickle": true}`, play a movie: after the message the log shows a second request for the same URL and playback goes on from about the same second. 2. `{"vod_stall_after_kb": 2048}`: reconnect after 15 s with `Range: bytes=2097152-`. 3. `{"require_ua": "VLC/"}`: movie, episode, live channel, zapping, live with "Rewind live TV" on, the detail page format line and a download all work; the log shows `VLC/3.0.21 LibVLC/3.0.21`. 4. Playlist with "Identifier: IPVIO" and `{"require_ua": "IPVIOStream/"}`: live plays, the log shows `IPVIOStream/<version>`.
 - Status: emulator tested (Android TV API 34, mock provider, 12 Dec 2026); not tested on a real device.
@@ -3247,7 +3248,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 
 - Expected: the Discover data of every profile (the switches of Settings > Discover, liked and "Not interested" titles, mood counts, recent suggestions, the last picker choice) is part of "Create backup", the transfer over Wi-Fi and the Google Drive backup ("Back up to Drive now" and "Back up automatically every day"). Restoring a backup that contains it, with the area "Settings, profiles and hidden items" chosen, puts each profile's Discover data back as it was on the source (a stored "Use Discover" off stays off); restoring only "Favorites and lists" or "History and continue watching" leaves the Discover data as it is. A backup made before this change (no Discover data) restores as before and leaves the current Discover data untouched. "Undo last restore" puts the Discover data back too. The Discover title cache is never in a backup; after a restore or on another device it is built again when Discover opens. Deleting a profile still clears its Discover data. Not part of the Google Drive live sync (that sync only merges favorites and history).
 - Marker: `"ipvio_discover"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
-- Marker: `private fun known(n: String) = n == Profiles.META || NAMES.any { n == it || n.startsWith(it + "_p") }` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `private fun known(n: String) = n == Profiles.META || SyncLogic.baseName(n) in NAMES` in `app/src/main/java/com/ipvio/stream/Backup.kt`
 - Marker: `DiscoverPrefsLogic.FILE` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Test steps (Fire TV, **not device tested**): 1. Profile 1: Settings > Discover, switch "Show explanations" off and "Show the menu entry when Discover is off" on; in Discover mark one title "Not interested" and pick a mood. Second profile: switch "Use Discover" off. 2. Settings > Storage > Backup: "Create backup". 3. Change everything back (profile 1: "Show explanations" on, "Reset recommendation profile", pick another mood; second profile: "Use Discover" on). 4. "Restore backup": the app restarts; profile 1 has "Show explanations" off, the title stays out of the results, the last mood is preselected; the second profile has "Use Discover" off and no (or a dimmed) menu entry. 5. "Undo last restore": the values of step 3 are back. 6. Google Drive (connected): "Back up to Drive now"; on a second device (or after changing the values again) "Show backups in Drive", pick the backup, choose only "Favorites and lists": the Discover values do not change; restore again with "Settings, profiles and hidden items": they do. 7. Restore a backup made with an app version before Discover (file or Drive): it restores, the Discover values stay as they were. 8. Transfer over Wi-Fi to a second device: the Discover values of each profile arrive. 9. After a restore, open Discover with a large list: the first results take as long as a first build (Diagnostics line "Discover pool: ..."); the backup file does not contain the title list (search the JSON for `pool`: no hit). 10. Delete the second profile: its Discover data is gone (a new profile with the same number starts with no Discover choice and shows the intro).
 - Status: **not device tested**. JVM tests `DiscoverBackupTest` (6).
@@ -3549,6 +3550,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
 - Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Add a get.php address with one extra parameter whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.
+
 ### B-335 A Stalker title plays in the audio language; versions not loaded at start are found on the portal (T-321)
 ### B-407 A Stalker title plays in the audio language; versions not loaded at start are found on the portal (T-356)
 
@@ -3577,3 +3579,114 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (emulator with the replica mock; real device: **not device tested**): 1. Add the Stalker portal, "Load everything". 2. Movies > Categories: the counts are the portal totals (not 14 everywhere). 3. Select a category with more than 40 titles, wait a second, move Right into the preview and press Down: the grid scrolls past the first 14 cards, up to 40. 4. Open a category with 43 titles and scroll to the end (43 / 43), press Back twice: its count still shows 43 and the preview shows more than 13 cards. 5. Search "michael": the English "Michael 4K" (only on a later portal page) appears next to the French one. 6. An Xtream list: counts and preview as before.
 - Status: steps 1 to 4 emulator tested 2026-12-19 with the replica mock; step 5 see T-358 task file. JVM tests `CatStalkerLogicTest` and `StalkerFindLogicTest` run and green.
+
+### B-450 Portable backups and resume history (T-450)
+
+- Expected: a settings backup and a live resume log omit stream URLs. A full export including logins requires a password. Deleting a profile clears its scoped settings and the next profile gets a fresh ID.
+- Marker: `internal object PortableLogic` in `app/src/main/java/com/ipvio/stream/PortableLogic.kt`
+- Marker: `fun resumeFromHistory(item: Item, entry: Entry)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps: resume an episode after a cold start. Export with and without playlists. Inspect the ordinary file for credentials. Reject a wrong password, restore with the right one and verify the device PIN stays local. Delete a secondary profile and add another.
+- Status: not device tested.
+
+
+### B-451 Phone access and encrypted VPN transfer (T-450)
+
+- Expected: on Android 17 the phone server starts only with local network permission. VPN transfer shows a dedicated upload page and accepts a password-encrypted IPVIO VPN export.
+- Marker: `internal fun rememberLanStart()` in `app/src/main/java/com/ipvio/stream/LanPermission.kt`
+- Marker: `if (feats.vpn) return` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps: deny access, try again and allow. Check raw files fail. Send an encrypted file using a wrong code, a wrong password and then the right ones. Confirm the saved profile changes only on success.
+- Status: not device tested.
+
+
+### B-452 One VPN inside IPVIO (T-450)
+
+- Expected: General offers WireGuard and OpenVPN. Only a disconnected VPN allows switching protocol or replacing a profile. Consent, cancellation, revocation and connection errors leave a truthful status.
+- Marker: `class OpenVpnService : VpnService()` in `app/src/main/java/com/ipvio/stream/OpenVpnService.kt`
+- Marker: `enum class Protocol(val key: String)` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Test steps: import both profiles. Deny and grant consent. Connect OpenVPN, check public address and DNS for a full tunnel, revoke permission and reconnect. Disconnect using the notification and check WireGuard still connects.
+- Status: not device tested. A real provider and Android VPN routing still need verification.
+
+
+### B-453 Drive acknowledgements and playback failures (T-450)
+
+- Expected: only the confirmed byte range advances a recording upload. A final incomplete response cannot mark success. A stale player retry cannot restart a different source. Audio and network failures do not teach Auto a 4K limit.
+- Marker: `fun acknowledged(range: String?, total: Long, sentEnd: Long)` in `app/src/main/java/com/ipvio/stream/DriveLogic.kt`
+- Marker: `fun learnVideoLimit(live: Boolean, videoFailure: Boolean, before: String?, after: String?)` in `app/src/main/java/com/ipvio/stream/PlaybackDiagnosisLogic.kt`
+- Test steps: interrupt and resume a recording upload and compare the completed file. Switch sources during a retry. Check diagnostics for network, unsupported audio and unsupported video samples.
+- Status: not device tested.
+
+
+### B-454 OpenVPN compatibility guidance (T-451)
+
+- Expected: users see a profile recommendation before import. A bare compression flag is removed with a notice. Unsupported modes explain which alternative to choose. A rejected import leaves the existing profile intact.
+- Marker: `fun inspect(text: String): Result` in `app/src/main/java/com/ipvio/stream/OpenVpnLogic.kt`
+- Marker: `Choose your provider’s Android OpenVPN profile.` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps: open General → VPN → OpenVPN. Import a verified TUN profile with a bare compress line, confirm the notice, then try a TAP profile and a profile requiring LZ4. Check the original server remains selected.
+- Status: local JVM and native checks. Full device and provider verification pending.
+
+
+### B-455 Optional OpenVPN credentials and connection automation (T-452)
+
+- Expected: all three options start off. Remember stores an accepted OpenVPN login on this device only. Auto-connect can start one configured VPN at launch. OpenVPN auto-reconnect only retries dropped connections. Explicit disconnect and rejected credentials stop retries.
+- Marker: `internal object VpnAutomationLogic` in `app/src/main/java/com/ipvio/stream/VpnAutomationLogic.kt`
+- Marker: `private fun runSession(active: AppVpn.Session)` in `app/src/main/java/com/ipvio/stream/OpenVpnService.kt`
+- Marker: `fun onLaunch(c: Context)` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Test steps: turn on Remember credentials, connect and relaunch with Auto-connect. Interrupt the server and restore it. Disconnect during recovery. Turn off Remember credentials, check a manual login is required and inspect a decrypted VPN export for the absence of the login. Replace the profile and check all settings reset.
+- Status: JVM tests. Full device matrix pending.
+
+
+### B-456 OpenVPN uncompressed framing and error status (T-453)
+
+- Expected: a server may request uncompressed framing without enabling compression. Reject compressed payload modes before creating the tunnel. A connection error uses the warning colour.
+- Marker: `target_compile_definitions(ipvio_openvpn PRIVATE NO_LZO)` in `licenses/OpenVPN3-framing.cmake`
+- Marker: `color = if (st == AppVpn.St.ERROR || st == AppVpn.St.UNKNOWN) DS.Warning else Accent2` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps: run tools/openvpn-smoke/run.sh. Connect with a provider requesting uncompressed framing. Check the tunnel stays connected. Try a test server requiring compression and verify the error identifies the server setting.
+- Status: local server tests. Physical TV verification pending.
+
+
+### B-457 VPN reconnection, menu status and file import fallback (T-454)
+
+- Expected: OpenVPN waits for an underlying network before spending reconnect attempts. A connection lasting at least 30 seconds replenishes the retry budget for the next drop. The non-interactive menu indicator reflects VPN status. File import tries the Android document picker, then a compatible file manager. If neither exists, it opens encrypted phone transfer.
+- Marker: `private fun hasUnderlyingNetwork(): Boolean` in `app/src/main/java/com/ipvio/stream/OpenVpnService.kt`
+- Marker: `private fun VpnMenuStatus(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `private fun vpnPickerIntent(` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps: disable both Wi-Fi and Ethernet with the VPN active, leave them off after the tunnel drops and restore the network. Check that the tunnel is validated again and the menu returns to its connected status without another login. Play a public HLS sample and check tunnel traffic. From VPN settings on a TV without a picker, choose a profile and check that the encrypted phone transfer controls appear. Test file selection on a device with a picker.
+
+
+### B-458 Playback errors identify the failed decoder (T-455)
+
+- Expected: if retries and automatic fallback cannot recover a known video decoder error, explain that the video decoder failed and suggest a lower resolution or H.264. A known audio decoder error suggests another audio track. Keep the error code and format details.
+- Marker: `val hint = when {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: open a 4K HEVC stream on a device with a failing decoder and verify the video hint. Repeat with an audio decoder failure and with a network error. The network error should keep its own message.
+
+
+### B-459 Episode diagnostic extensions are limited to known formats (T-456)
+
+- Expected: episode and season counts remain visible. Show only known video extensions from the filename. A query, fragment or unrecognised extension never appears in the diagnostic line.
+- Marker: `private val diagnosticVideoExtensions` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
+- Test steps: run `XtreamLogicTest`. Open a series and check Settings > Diagnostics for episode and season counts.
+
+
+### B-462 Optional IPVIO VPN kill switch (T-460)
+
+- Expected: protection is off by default. Changing it restarts the app before the new policy is used. On Android 13 or later with protection on, IPVIO's HTTP, DNS and Media3 sockets use its own full-tunnel VPN. Requests fail when the tunnel is missing, split or has no DNS. Playback does not fall back to a direct stream. Trailers in a WebView are unavailable while protection is on.
+- Marker: `internal object VpnTraffic` in `app/src/main/java/com/ipvio/stream/VpnTraffic.kt`
+- Marker: `internal fun streamDataSourceFactory(` in `app/src/main/java/com/ipvio/stream/StreamHttp.kt`
+- Marker: `StatusLine("IPVIO-Killswitch aktiv")` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps: with the VPN off, load a public fixture through HTTP and Media3. Enable protection, allow IPVIO to restart, and repeat without a VPN. Both paths should fail without reaching the server. Connect an eligible profile and load the fixture. Disconnect and try again. On a device with live downloads, previews or a recording, repeat while a transfer is active. Verify DNS, IPv6 and split routing, and disable protection to restore the normal protocol behaviour.
+
+
+### B-463 Phone pairing and saved connection details (T-461)
+
+- Expected: a six-digit code is required. Five incorrect attempts block further attempts for one minute. The existing paired playlist editor remains available.
+- Marker: `@Synchronized private fun codeOk(given: String?)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `fun parseSave(body: String): Save?` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
+- Test steps: open phone setup, submit five wrong codes, and confirm rejection of the correct code during lockout. Restart phone setup from the TV. After pairing, verify that a rename keeps the connection working.
+
+
+### B-464 Encrypted playlist setup from a phone (T-462)
+
+- Expected: Add playlist accepts a typed, authenticated setup file from the phone. The password is entered in IPVIO on both devices. The browser does not request the password or playlist credentials. Plaintext playlist submissions are rejected on the setup page.
+- Marker: `internal object EncryptedPlaylistSetup` in `app/src/main/java/com/ipvio/stream/EncryptedPlaylistSetup.kt`
+- Marker: `"POST /setup" ->` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps: export a setup file in IPVIO on the phone without loading the playlist. Open Add playlist on the TV, enter the matching password and upload the file with the TV's pairing code. Verify that the list is loaded. Repeat with the wrong password, a modified file and a plaintext address, and verify that none is applied.

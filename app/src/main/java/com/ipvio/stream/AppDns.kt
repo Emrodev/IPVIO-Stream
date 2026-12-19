@@ -42,6 +42,7 @@ object AppDns : Dns {
     private fun apply(text: String) { raw = text; servers = DnsLogic.parseServers(text); cache.clear() }
 
     override fun lookup(hostname: String): List<InetAddress> {
+        if (VpnTraffic.enabled) return VpnTraffic.requireNetwork().getAllByName(hostname).toList()
         val list = servers
         if (list.isEmpty() || DnsLogic.isIpLiteral(hostname) || hostname.equals("localhost", ignoreCase = true)) return Dns.SYSTEM.lookup(hostname)
         val now = System.currentTimeMillis()
@@ -55,7 +56,10 @@ object AppDns : Dns {
     }
 
     /** Looks [host] up through [server] only (used by the test button); null = no answer. */
-    fun test(server: String, host: String): List<InetAddress>? = try { query(server, host)?.addresses } catch (e: Exception) { null }
+    fun test(server: String, host: String): List<InetAddress>? {
+        if (VpnTraffic.enabled) return null
+        return try { query(server, host)?.addresses } catch (e: Exception) { null }
+    }
 
     private fun query(server: String, host: String): DnsLogic.Answer? {
         val a = ask(server, host, DnsLogic.TYPE_A)

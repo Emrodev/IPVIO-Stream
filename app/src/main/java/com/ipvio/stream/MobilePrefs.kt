@@ -47,7 +47,7 @@ object MobilePrefs {
         if (!SystemBarsLogic.immersive(c)) return
         val w = a.window
         WindowCompat.setDecorFitsSystemWindows(w, false)
-        if (SystemBarsLogic.useCutoutMode(c, Build.VERSION.SDK_INT)) {
+        if (Build.VERSION.SDK_INT >= 28 && SystemBarsLogic.useCutoutMode(c, Build.VERSION.SDK_INT)) {
             val lp = w.attributes
             if (lp.layoutInDisplayCutoutMode != WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES) {
                 lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES

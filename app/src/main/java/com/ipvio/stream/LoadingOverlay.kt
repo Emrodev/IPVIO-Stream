@@ -126,7 +126,7 @@ fun PlaylistLoadingOverlay() {
             }
             // T-137/T-140: one total of the entries loaded so far, from the lists the app already holds (updated every 5 s)
             val total = remember(now / 5000L) { PlaylistStore.channels.size }
-            val countLine = if (total > 0) NumberFormat.getIntegerInstance(Locale.getDefault()).format(total) + " " + Lang.tr("Einträge geladen") else ""
+            val countLine = if (total > 0) NumberFormat.getIntegerInstance(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).format(total) + " " + Lang.tr("Einträge geladen") else ""
             if (countLine.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 Text(countLine, color = Muted, fontSize = DS.TextLead)

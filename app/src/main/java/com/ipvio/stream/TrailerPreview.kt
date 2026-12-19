@@ -87,7 +87,7 @@ fun Modifier.holeBackground(color: Color, skipWhenCovered: Boolean = false): Mod
  */
 @Composable
 fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null) {
-    if (!TrailerLogic.validKey(key)) return
+    if (VpnTraffic.enabled || !TrailerLogic.validKey(key)) return
     val ctx = LocalContext.current
     val activity = remember(ctx) { activityOf(ctx) }
     var resumed by remember { mutableStateOf(true) }

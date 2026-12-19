@@ -46,6 +46,24 @@ Andere Datei auswählen¦Choose another file
 VPN verbunden¦VPN connected
 Verbinde …¦Connecting …
 VPN aus¦VPN off
+Das Transferpasswort nur in IPVIO eingeben, auf dem Handy und auf dem Fernseher.¦Enter the transfer password only in IPVIO, on your phone and TV.
+Transferpasswort (mindestens 16 Zeichen)¦Transfer password (at least 16 characters)
+Verschlüsselte Playlist-Datei exportieren¦Export encrypted playlist setup
+Verschlüsselte Playlist-Datei gespeichert.¦Encrypted playlist setup saved.
+Gib eine gültige Playlist und ein eigenes Transferpasswort mit mindestens 16 Zeichen ein.¦Enter a valid playlist and a unique transfer password of at least 16 characters.
+In IPVIO auf dem Android-Handy eine verschlüsselte Playlist-Datei exportieren und im Browser hochladen.¦Export an encrypted playlist setup file in IPVIO on your Android phone, then upload it in the browser.
+Keine Dateiauswahl verfügbar. Eine Playlist-Adresse kannst du in IPVIO auf dem Android-Handy verschlüsselt exportieren und hier hochladen.¦This device has no file picker. In IPVIO on your Android phone, export an encrypted playlist address and upload it here.
+IPVIO-Killswitch aktiv¦IPVIO kill switch on
+IPVIO benötigt einen vollständigen VPN-Tunnel mit DNS. Andere Apps sind nicht geschützt.¦IPVIO requires a full-tunnel VPN with DNS. Other apps are outside this protection.
+Der IPVIO-Killswitch schützt nur IPVIO. Beim Umschalten wird IPVIO neu gestartet.¦The kill switch covers IPVIO. Changing it restarts the app.
+IPVIO-Killswitch einschalten und neu starten¦Enable IPVIO kill switch and restart
+IPVIO-Killswitch ausschalten und neu starten¦Disable IPVIO kill switch and restart
+Der IPVIO-Killswitch benötigt Android 13 oder neuer.¦IPVIO kill switch requires Android 13 or later.
+Trailer sind bei aktivem IPVIO-Killswitch nicht verfügbar.¦Trailers are unavailable while the IPVIO kill switch is on.
+Warte auf einen vollständigen IPVIO-VPN-Tunnel mit DNS.¦Waiting for a full-tunnel IPVIO VPN with DNS.
+Warte auf das Netzwerk und versuche dann bis zu dreimal, die Verbindung wiederherzustellen.¦Wait for the network to return, then retry up to three times.
+Die Tonspur kann nicht dekodiert werden. Wenn möglich, wähle eine andere Tonspur.¦The audio track could not be decoded. Try a different audio track if one is available.
+Der Videodecoder konnte diesen Stream nicht abspielen. Versuche eine niedrigere Auflösung oder eine H.264-Quelle, falls verfügbar.¦The video decoder could not play this stream. Try a lower resolution or an H.264 source if one is available.
 VPN trennen¦Disconnect VPN
 VPN verbinden¦Connect VPN
 VPN-Konfiguration löschen¦Delete VPN configuration

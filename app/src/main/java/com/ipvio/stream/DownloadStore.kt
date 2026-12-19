@@ -16,8 +16,6 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.NoOpCacheEvictor
@@ -190,11 +188,8 @@ object DownloadStore {
         val dir = folder(app).apply { mkdirs() }
         val cache = SimpleCache(dir, NoOpCacheEvictor(), db)
         store = cache
-        val http = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(30_000)
-        val m = DownloadManager(app, db, cache, DefaultDataSource.Factory(app, PlayerUaHttp.wrap(http) { PlayerUaHttp.sources(app) }), Executors.newFixedThreadPool(2).also { pool = it })
+        val upstream = streamDataSourceFactory(app, 15, 30, dynamicUa = true)
+        val m = DownloadManager(app, db, cache, upstream, Executors.newFixedThreadPool(2).also { pool = it })
         // One download at a time: a slow connection gets the full bandwidth and the progress stays readable
         m.setMaxParallelDownloads(1)
         m.setRequirements(requirementsFor(wifiOnly(app)))

@@ -234,9 +234,9 @@ Under *Settings > API keys > MDBList lists* you can add up to 10 public MDBList 
 - **API keys** are stored only on the device. The MDBList key is encrypted on the device and is not part of backups.
 - **MDBList** (optional): with a key, the app sends title IDs and list addresses to api.mdblist.com to get ratings and list items. Without a key nothing is sent.
 - **Xtream backup servers** receive the login of their playlist. Add only addresses you trust.
-- **Phone remote** pages use plain HTTP on your local network and are protected only by a 4-digit code. Use them only on your own, trusted Wi-Fi.
+- **Phone remote** on Android pairs with the TV over pinned TLS. The optional browser remote uses plain HTTP and a six-digit code; use it only on your own, trusted Wi-Fi.
 - **Cleartext traffic** is allowed in the app, because many IPTV providers serve their streams over plain HTTP.
-- **VPN** (*Settings > General > VPN*, new in 1.4.8): there is no kill switch yet. If the tunnel drops, traffic continues without the VPN.
+- **VPN** under *Settings > General > VPN* offers WireGuard and [built-in OpenVPN in test builds](docs/tasks/T-241-portable-data-and-openvpn.md). [Choose a compatible OpenVPN profile](docs/tasks/T-242-openvpn-compatibility.md). On Android 13 and later, IPVIO can block its own traffic when its VPN disconnects; this option starts off.
 - **Own DNS server** (*Settings > General > DNS server*): plain DNS sends the names of visited hosts unencrypted. Use an https address for encrypted lookups. The setting does not cover the video stream.
 
 - **Trakt** (optional): the app only reads your watch history and watchlist and never changes your Trakt account. IPVIO Stream uses Trakt but is not endorsed or certified by Trakt. Details: [docs/PRIVACY.md](docs/PRIVACY.md).

@@ -72,12 +72,13 @@ internal fun phoneEditBridge(ctx: Context): PhoneEditBridge = object : PhoneEdit
 @Composable
 fun PhoneEditDialog(onClose: () -> Unit) {
     val ctx = LocalContext.current
-    val receiver = remember { PhoneImport { } }
+    val lanStart = rememberLanStart()
+    val receiver = remember { PhoneImport() }
     var serving by remember { mutableStateOf(false) }
     val ip = remember { PhoneImport.localIp() }
     DisposableEffect(Unit) {
         receiver.playlistEdit = phoneEditBridge(ctx)
-        serving = receiver.start()
+        lanStart { serving = receiver.start() }
         onDispose { receiver.stop() }
     }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {

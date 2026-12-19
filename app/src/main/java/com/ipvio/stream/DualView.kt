@@ -33,8 +33,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -59,10 +57,7 @@ internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier
     val p = remember {
         PlayerHandover.releaseKept("second player")   // T-342b (b4): no other player while one is kept
         runCatching {
-            val http = DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(10_000)
-                .setReadTimeoutMs(15_000)
+            val upstream = streamDataSourceFactory(ctx, 10, 15)
             // T-222: PiP and split get a byte limit on low-RAM boxes (PreviewBufferLogic); the same values as before elsewhere
             val bp = PreviewBufferLogic.secondStream(Mem.tier(ctx), small)
             val lc = DefaultLoadControl.Builder()
@@ -74,7 +69,7 @@ internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier
                 .build()
             ExoPlayer.Builder(ctx, SoftAudio.factory(ctx))
                 .setLoadControl(lc)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, PlayerUaHttp.wrap(ctx, http)))))
+                .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(upstream)))
                 .build()
                 .also {
                     it.addListener(object : Player.Listener {

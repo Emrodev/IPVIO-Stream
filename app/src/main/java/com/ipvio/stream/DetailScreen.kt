@@ -52,6 +52,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 
 fun openTrailer(ctx: Context, key: String?, title: String) {
+    if (VpnTraffic.enabled) {
+        AppToast.show(ctx, Lang.tr("Trailer sind bei aktivem IPVIO-Killswitch nicht verfügbar."))
+        return
+    }
     val i = Intent(Intent.ACTION_VIEW, Uri.parse(TrailerLogic.externalUrl(key, title))).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION)
     // From an activity the trailer app starts in the app's own task, so Back returns to the detail page;
     // a new task is only needed when the context is not an activity
@@ -104,7 +108,8 @@ fun DetailScreen(
     embedded: Boolean = false, autoFocus: Boolean = true, onTopUp: (() -> Unit)? = null,
     showActions: Boolean = true,
     // T-225: cinema view only. Coming back to a director chip asks the cinema view to open the detail (the chips exist only then)
-    onRestoreOpen: (() -> Unit)? = null
+    onRestoreOpen: (() -> Unit)? = null,
+    onEpisodesReady: ((Item) -> Unit)? = null
 ) {
     val ctx = LocalContext.current
     // T-286: U2, the detail page is drawn (once per app process); counted from the moment it was opened
@@ -150,8 +155,10 @@ fun DetailScreen(
         }
         return
     }
+    val ready = if (need) full ?: item else item
+    if (ready.kind == Kind.SERIES && onEpisodesReady != null) LaunchedEffect(ready) { onEpisodesReady(ready) }
     DetailScreenFull(
-        if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
+        ready, all, onPlay, onPerson, onOpenItem, onBack,
         embedded, autoFocus, onTopUp, showActions, onRestoreOpen
     )
 }

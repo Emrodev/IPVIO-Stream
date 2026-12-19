@@ -79,8 +79,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -367,7 +365,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
 
     /** Switch to another (preferably smaller) source – after an error or on stutter. true = switched. */
-    fun switchSource(reason: String, sameFirst: Boolean = false): Boolean {
+    fun switchSource(reason: String, sameFirst: Boolean = false, videoFailure: Boolean = false): Boolean {
         // T-222: live channels only with "Live TV: other quality on stutter" (PlaybackPrefs.liveFallback), never archive shows
         if (!PlaybackTuningLogic.mayFallback(PlaybackPrefs.autoFallback, PlaybackPrefs.liveFallback, cur.live, cur.archive != null)) return false
         val alts = currentAlts()
@@ -376,8 +374,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val curI = alts.indexOfFirst { it.url == cur.url }.coerceAtLeast(0)
         val tried = alts.indices.filter { alts[it].url in triedUrls }.toSet()
         val ni = QualityLogic.fallback(alts.map { it.quality }, curI, tried, sameFirst) ?: return false
-        // 4K had to give way because of stutter/decoder: counts for the learned device limit (a dead link does not)
-        if (!cur.live && !sameFirst && QualityLogic.rank(alts[curI].quality) >= 4 && QualityLogic.rank(alts[ni].quality) < 4) PlaybackPrefs.note4kTrouble(ctx)
+        // Only a video decoder failure can teach the device a lower resolution limit.
+        if (PlaybackDiagnosisLogic.learnVideoLimit(cur.live, videoFailure, alts[curI].quality, alts[ni].quality)) PlaybackPrefs.note4kTrouble(ctx)
         val at = player.currentPosition.coerceAtLeast(0L)
         val t = alts[ni]
         stalls = emptyList()
@@ -460,7 +458,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         var pick: Pair<androidx.media3.common.Tracks.Group, Int>? = null
         for (lang in prefs.drop(1) + listOf("")) {
             for (g in groups) for (i in 0 until g.length) {
-                if (!g.isTrackSupported(i) || g.getTrackFormat(i).id == rf.id) continue
+                if (!g.isTrackSupported(i) || g.getTrackFormat(i) == rf || (rf.id != null && g.getTrackFormat(i).id == rf.id)) continue
                 if (lang.isEmpty() || TrackLogic.guess(g.getTrackFormat(i).language, g.getTrackFormat(i).label) == lang) { pick = g to i; break }
             }
             if (pick != null) break
@@ -695,13 +693,22 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             if (af != null && af.channelCount > 2) b.add(channelLabel(af.channelCount))
             badges = b
         }
+        var lastTracks = emptyList<String>()
         val l = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                Diag.note("Playback: first video frame")
+            }
+
             override fun onPlayerError(e: PlaybackException) {
                 pError = true
                 val readyBefore = readySince   // R-05: the stable-start time, needed to count ends
                 readySince = 0L
                 val status = httpStatusOf(e)
                 Diag.report("Playback: " + e.errorCodeName + (if (status > 0) " (HTTP $status)" else ""))
+                val exo = e as? androidx.media3.exoplayer.ExoPlaybackException
+                val detail = PlaybackDiagnosis.failure(exo)
+                if (detail != null) Diag.note("Playback: $detail")
+                val videoFailure = exo?.rendererFormat?.sampleMimeType?.startsWith("video/") == true
                 val decoder = e.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
                     e.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
                     e.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
@@ -721,6 +728,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         return
                     }
                 }
+                val vpnBlocked = generateSequence<Throwable>(e) { it.cause }.take(12)
+                    .any { it is VpnTrafficBlockedException }
                 // T-222: limit from Settings > Player > "Automatic retries" (normal = 50 live, 3 otherwise, as before)
                 val maxTries = PlaybackTuningLogic.errorRetries(PlaybackPrefs.retryLevel, liveNow)
                 val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries)
@@ -728,18 +737,31 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     retries++
                     // T-093: live hiccups are first retried quietly and at once (only the loading circle shows); the message
                     // appears only when the break lasts. Falling behind the live window jumps back to the live picture at once.
-                    if (LiveRecoverLogic.showMessage(liveNow, retries, e.errorCode))
+                    if (vpnBlocked) msg = "Warte auf einen vollständigen IPVIO-VPN-Tunnel mit DNS."
+                    else if (LiveRecoverLogic.showMessage(liveNow, retries, e.errorCode))
                         msg = if (liveNow) "Verbindung unterbrochen – neuer Versuch ($retries)" else "Verbindung unterbrochen – neuer Versuch ($retries/$maxTries)"
                     // Live: keep trying with a growing pause (at most 10 s), and back to the live picture.
                     // T-222: only for the stream that failed; after a zap or a source change in the meantime it does nothing.
                     val forUrl = cur.url
-                    h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }, if (limitTry) LiveRecoverLogic.limitDelayMs(retries) else LiveRecoverLogic.retryDelayMs(liveNow, retries, e.errorCode))
+                    h.postDelayed({ if (cur.url == forUrl && player.playerError === e) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }, if (limitTry) LiveRecoverLogic.limitDelayMs(retries) else LiveRecoverLogic.retryDelayMs(liveNow, retries, e.errorCode))
+                } else if (vpnBlocked) {
+                    msg = "Warte auf einen vollständigen IPVIO-VPN-Tunnel mit DNS."
                 } else {
                     // Finally failed: remember the link (only if the link is the cause) and try another source
                     if (cur.archive == null && DeadLinkLogic.counts(status, decoder, DeviceCaps.online(ctx))) DeadLinks.fail(ctx, cur.url, DeadLinkLogic.permanent(status))
-                    if (switchSource(if (decoder) "Format nicht abspielbar" else "Quelle gestört", sameFirst = !decoder)) { pError = false; msg = null }
+                    if (switchSource(if (decoder) "Format nicht abspielbar" else "Quelle gestört", sameFirst = !decoder, videoFailure = decoder && videoFailure)) { pError = false; msg = null }
                     else if (cur.archive != null) msg = "Diese Sendung ist im Archiv des Anbieters nicht abrufbar.  Zurück = Live-Sender."
-                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e))) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); if (Boomer.enabled) boomerFail = true }
+                    else {
+                        val audio = exo?.rendererFormat?.sampleMimeType?.startsWith("audio/") == true
+                        val hint = when {
+                            audio && decoder -> "Die Tonspur kann nicht dekodiert werden. Wenn möglich, wähle eine andere Tonspur."
+                            videoFailure && decoder -> "Der Videodecoder konnte diesen Stream nicht abspielen. Versuche eine niedrigere Auflösung oder eine H.264-Quelle, falls verfügbar."
+                            else -> playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e))
+                        }
+                        msg = Lang.tr(hint) + "\n" + listOfNotNull(e.errorCodeName, detail).joinToString(" · ") +
+                            "\n" + Lang.tr("Zurück mit der Zurück-Taste.")
+                        if (Boomer.enabled) boomerFail = true
+                    }
                 }
             }
             override fun onPlaybackStateChanged(state: Int) {
@@ -770,6 +792,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     }
                 }
                 if (state == Player.STATE_ENDED) {
+                    if (PlaybackDiagnosisLogic.prematureEnd(cur.live, cur.archive != null, readyOnce, player.currentPosition, player.duration)) {
+                        Diag.report("Playback: ended before ready · no duration")
+                        msg = Lang.tr(PlayerLogic.MSG_FORMAT) + " (END_BEFORE_READY)"
+                        pError = true
+                        boomerFail = Boomer.enabled
+                        return
+                    }
                     // Live stream ended by the server (common with IPTV): reconnect immediately instead of stalling.
                     // T-093: the limit counts ends in a row only; after a minute of clean playback it starts again, so a
                     // provider that ends streams every few minutes no longer stops the channel after some hours.
@@ -780,7 +809,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         if (liveEnds > LiveRecoverLogic.SILENT_TRIES) msg = "Stream beendet – verbinde neu …"
                         // T-222: not on a channel the viewer switched to in the meantime
                         val endedUrl = cur.url
-                        h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)
+                        h.postDelayed({ if (cur.url == endedUrl && player.playbackState == Player.STATE_ENDED) LiveTimeshift.reconnect(player) }, 800L)
                     } else onEnded()
                 }
             }
@@ -790,6 +819,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { pWhenReady = playWhenReady; if (playWhenReady) sleepExpired = false }
             override fun onTracksChanged(tracks: Tracks) {
+                val lines = PlaybackDiagnosis.tracks(tracks)
+                if (lines != lastTracks) {
+                    lines.forEach { Diag.note("Playback: $it") }
+                    lastTracks = lines
+                }
                 tracksVer++
                 ensureAudio()
                 autoSubs()
@@ -908,6 +942,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     LaunchedEffect(cur.url) {
         loadControl.setOnDemand(!cur.live || cur.archive != null)
         tsSplice.on = cur.live && cur.archive == null
+        Diag.note("Playback: start · " + (if (cur.live) "live" else "VOD") +
+            " · quality=${PlaybackPrefs.quality} learned=${PlaybackPrefs.learnedCap}")
+        audioFallbacks = 0
         readyOnce = false; stalls = emptyList()
         retries = 0; msg = null; boomerFail = false; buffering = true; segs = emptyList(); pos = 0; dur = 0; buffered = 0
         infoFor = ""; info = null; badges = emptyList(); nextDismissed = false

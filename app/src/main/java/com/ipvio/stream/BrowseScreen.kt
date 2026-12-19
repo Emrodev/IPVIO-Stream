@@ -722,7 +722,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 ) {
                     items(chips.size, key = { chips[it].first }) { i ->
                         val (id, text, remove) = chips[i]
-                        ActiveChip(text, modifier = Modifier.focusRequester(chipReq.getOrPut(id) { FocusRequester() })) {
+                        ActiveChip(text, modifier = Modifier.focusRequester(remember(id) { chipReq.getOrPut(id) { FocusRequester() } })) {
                             val other = chips.lastOrNull { it.first != id }
                             runCatching { if (other == null) filterFocus.requestFocus() else chipReq.getOrPut(other.first) { FocusRequester() }.requestFocus() }
                             remove()
