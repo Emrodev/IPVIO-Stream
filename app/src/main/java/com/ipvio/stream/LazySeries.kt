@@ -16,7 +16,7 @@ object LazySeries {
     private val done = ConcurrentHashMap<String, Hit>()
     private const val MAX_AGE = 30 * 60_000L
 
-    /** T-321: cache key per language version (Stalker series versions share their id). */
+    /** T-356: cache key per language version (Stalker series versions share their id). */
     private fun ck(i: Item) = LangMergeLogic.versionKey(i.id, i.lang)
 
     fun isStub(i: Item): Boolean = XtreamLogic.isLazy(i) || StalkerLogic.isLazy(i) || fromDb(i) || XtreamLogic.hasPlaceholder(i)

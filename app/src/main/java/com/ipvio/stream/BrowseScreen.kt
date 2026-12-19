@@ -863,7 +863,7 @@ private fun CinemaView(
             key(it0.id) {
                 Box(Modifier.fillMaxSize().offset { androidx.compose.ui.unit.IntOffset(0, (peekY.toPx() * (1f - t)).toInt()) }
                     .onFocusChanged { if (it.hasFocus && !open) open = true }) {
-                    // T-321: the version shown (a series may switch to its version in a preferred language) is played
+                    // T-356: the version shown (a series may switch to its version in a preferred language) is played
                     val shownV = rememberShownVersion(it0)
                     // the page keeps its state per id, which the language versions of a series share: rebuild it per language
                     key(shownV.lang) { DetailScreen(

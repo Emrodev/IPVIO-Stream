@@ -115,7 +115,7 @@ LANG_MEDIA = {"en": ("eng", 440), "fr": ("fre", 660), "hi": ("hin", 880), "und":
 
 
 def ensure_lang_videos():
-    """T-322: one test video per audio language, its track tagged like a provider's file ("fre" as on the real portal).
+    """T-357: one test video per audio language, its track tagged like a provider's file ("fre" as on the real portal).
     Each language has its own tone (en 440 Hz, fr 660 Hz, hi 880 Hz, untagged 550 Hz), so the language is audible too."""
     for lang, (tag, hz) in LANG_MEDIA.items():
         p = os.path.join(STATE, "media", "lang_%s.mp4" % lang)
@@ -390,7 +390,7 @@ def stalker(base, q, mac="", auth_header=""):
         return AUTH_FAILED
     if a == "get_profile":
         return {"id": "1", "status": 2 if c.get("auth") == "fail" else c.get("profile_status", 0), "name": "Mock"}
-    if c.get("profile") == "replica" and replica.available(STATE):   # T-322: a real portal's shape from portal_snapshot.json
+    if c.get("profile") == "replica" and replica.available(STATE):   # T-357: a real portal's shape from portal_snapshot.json
         ans = replica.answer(STATE, base, q, c)
         if ans is not None:
             return ans
@@ -525,7 +525,7 @@ class H(BaseHTTPRequestHandler):
             return self.json({"js": ans}, body)
         if path in ("/c/", "/c", "/stalker_portal/c/"):
             return self.send(200, b"<html>mock portal</html>", "text/html", body)
-        m = re.match(r"^/replica/(live|movie)/(?:(\w+)/)?(\w+)\.(\w+)$", path)   # T-322: streams of the replica profile
+        m = re.match(r"^/replica/(live|movie)/(?:(\w+)/)?(\w+)\.(\w+)$", path)   # T-357: streams of the replica profile
         if m:
             print("    UA:", self.headers.get("User-Agent") or "(none)", "| Range:", self.headers.get("Range") or "-", flush=True)
             if m.group(1) == "live":

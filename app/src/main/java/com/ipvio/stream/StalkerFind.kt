@@ -10,7 +10,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /**
- * T-321: titles of a Stalker portal that the first load left out (only page 1 of each category is loaded, see
+ * T-356: titles of a Stalker portal that the first load left out (only page 1 of each category is loaded, see
  * [StalkerApi.write]). Two triggers:
  *  - detail page: the shown version is in a language the user does not prefer and no preferred version is known
  *    ([StalkerFindLogic.needsLookup]): the same title is looked for in the categories of the preferred languages;
@@ -39,10 +39,10 @@ object StalkerFind {
     /** The search text changed (called at once, before the pause after typing). */
     fun typing(q: String) { latest = q.trim().lowercase() }
 
-    /** T-321: all search look-ups share one request budget per time window (typing one word starts several). */
+    /** T-356: all search look-ups share one request budget per time window (typing one word starts several). */
     private val searchBudget = StalkerFindLogic.RequestBudget(StalkerFindLogic.SEARCH_BUDGET, StalkerFindLogic.SEARCH_WINDOW_MS)
 
-    /** T-321: all detail-page look-ups share one request budget per time window (see [StalkerFindLogic.DETAIL_WINDOW_BUDGET]). */
+    /** T-356: all detail-page look-ups share one request budget per time window (see [StalkerFindLogic.DETAIL_WINDOW_BUDGET]). */
     private val detailBudget = StalkerFindLogic.RequestBudget(StalkerFindLogic.DETAIL_WINDOW_BUDGET, StalkerFindLogic.SEARCH_WINDOW_MS)
 
     private fun once(key: String): Boolean = synchronized(lock) { done.add(key) }
@@ -68,7 +68,7 @@ object StalkerFind {
         val budget = synchronized(lock) { StalkerFindLogic.detailBudget(detailBudget.left(System.currentTimeMillis())) }
         if (budget == 0) {
             synchronized(lock) { done.remove(key) }   // may run when the page is opened again later
-            Diag.note("T-321 version look-up skipped: request budget used up for now")
+            Diag.note("T-356 version look-up skipped: request budget used up for now")
             return 0
         }
         // Leaving the page stops the look-up at its next request (the coroutine of the page is cancelled)
@@ -81,7 +81,7 @@ object StalkerFind {
             }
             val keep = parse(f).filter { it.kind == item.kind && LangMergeLogic.normKey(it.mk) == wanted }
             Diag.note(
-                "T-321 version look-up: ${f.requests} requests, ${keep.size} found" +
+                "T-356 version look-up: ${f.requests} requests, ${keep.size} found" +
                     (if (f.unsorted > 0) ", ${f.unsorted} unsorted" else "") + (if (f.stopped) ", stopped: the page was left" else "")
             )
             keep
@@ -102,7 +102,7 @@ object StalkerFind {
         val budget = synchronized(lock) { searchBudget.left(System.currentTimeMillis()) }
         if (budget < StalkerFindLogic.MIN_LEFT) {
             synchronized(lock) { done.remove("s|$u|$lower") }   // may run later, when the budget allows it again
-            Diag.note("T-321 search on the portal skipped: request budget used up for now")
+            Diag.note("T-356 search on the portal skipped: request budget used up for now")
             return 0
         }
         return lookupWith(c, u) {
@@ -115,7 +115,7 @@ object StalkerFind {
             }
             val keep = parse(f)
             Diag.note(
-                "T-321 search on the portal: ${f.requests} requests, ${keep.size} found" +
+                "T-356 search on the portal: ${f.requests} requests, ${keep.size} found" +
                     (if (f.unsorted > 0) ", ${f.unsorted} unsorted" else "") + (if (f.stopped) ", stopped: the text changed" else "")
             )
             keep
@@ -131,11 +131,11 @@ object StalkerFind {
     private suspend fun lookupWith(c: Context, u: String, opened: Item? = null, find: () -> List<Item>): Int = withContext(Dispatchers.IO) {
         busy = true
         try {
-            val found = runCatching(find).onFailure { Diag.note("T-321 look-up failed: ${it.javaClass.simpleName}") }.getOrDefault(emptyList())
+            val found = runCatching(find).onFailure { Diag.note("T-356 look-up failed: ${it.javaClass.simpleName}") }.getOrDefault(emptyList())
             LangVersions.addFound(if (found.isNotEmpty() && opened != null) listOf(opened) + found else found)
             val fresh = PlaylistStore.appendItems(c, u, found)
             if (fresh.isNotEmpty()) runCatching { LangVersions.build(PlaylistStore.channels) }
-                .onFailure { Diag.note("T-321 language index not rebuilt: ${it.javaClass.simpleName}") }
+                .onFailure { Diag.note("T-356 language index not rebuilt: ${it.javaClass.simpleName}") }
             fresh.size
         } finally {
             busy = false

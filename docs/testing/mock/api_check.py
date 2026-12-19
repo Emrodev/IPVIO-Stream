@@ -8,8 +8,8 @@ Usage:
     --large  also check the provider-sized catalogue (config "profile": "large")
     --walk   with --large: page through all of "ENGLISH | TV SHOWS" (15,844 shows, 1,132 Stalker pages) like the app
              does while the user scrolls
-    --replica  also check the replica profile (a real portal's shape from portal_snapshot.json, T-322): the language
-             versions of one title in two categories, only one of them on page 1 (T-321)
+    --replica  also check the replica profile (a real portal's shape from portal_snapshot.json, T-357): the language
+             versions of one title in two categories, only one of them on page 1 (T-356)
 Exit code 0 = all checks passed.
 """
 import argparse
@@ -427,7 +427,7 @@ def run_large():
 
 
 def run_replica():
-    """T-322 set L: the shape that made "Michael" play in French (T-321), replayed from the real portal's snapshot."""
+    """T-357 set L: the shape that made "Michael" play in French (T-356), replayed from the real portal's snapshot."""
     import subprocess
     config({"profile": "replica"})
     pt = Portal().login()

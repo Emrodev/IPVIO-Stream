@@ -1,4 +1,4 @@
-"""Replica profile of the mock (T-322): a real Stalker portal's shape, replayed from portal_snapshot.json.
+"""Replica profile of the mock (T-357): a real Stalker portal's shape, replayed from portal_snapshot.json.
 
 The snapshot (portal_snapshot.py, git-ignored) holds the portal's categories with their real sizes, the first page of each,
 some file lists with their language field, and titles looked up by name. This module answers Stalker requests from it:
@@ -27,7 +27,7 @@ MEDIA_LANGS = ("en", "fr", "hi")
 FILLER_BASE = 90000000   # generated titles: FILLER_BASE + category * 100000 + n (the category can be read back from the id)   # test videos with a tagged audio track; other languages use the untagged one
 
 
-# Test fixtures added to the snapshot (T-321): the English version of a series whose French version is on page 1 of
+# Test fixtures added to the snapshot (T-356): the English version of a series whose French version is on page 1 of
 # "FRENCH | SERIES", placed deep in "ENGLISH | TV SHOWS" like the English "Michael 4K" (names only, no portal data)
 FIXTURES = [{"id": "88000001", "name": "The Cage", "o_name": "The Cage", "year": "2024", "added": "2025-03-01 12:00:00",
              "category_id": "20", "is_series": "1", "has_files": 3, "genres_str": "Drama", "rating_imdb": 7.0}]

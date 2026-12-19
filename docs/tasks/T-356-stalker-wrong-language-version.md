@@ -1,4 +1,4 @@
-# T-321 – Stalker movies play in the wrong language (French/Hindi instead of English)
+# T-356 – Stalker movies play in the wrong language (French/Hindi instead of English)
 
 ## Goal
 
@@ -73,7 +73,7 @@ Test tools (not shipped in the app):
   (page 1 by date, generated older titles up to the real counts, `sortby=name`, `search=` ignored, file languages,
   test videos with English, French and Hindi audio tags).
 - `docs/testing/mock/api_check.py --replica`: 7 API checks of the replica.
-- `tools/device-test/eval-language-versions.sh`: T-322 set L on a device or emulator (L1, L5, L6, L9).
+- `tools/device-test/eval-language-versions.sh`: T-357 set L on a device or emulator (L1, L5, L6, L9).
 
 ## Not changed
 
@@ -112,7 +112,7 @@ Test tools (not shipped in the app):
 ## Documentation
 
 `docs/IPTV.md` (Stalker loading and language versions), `docs/BEHAVIOUR-REGISTER.md` (new entry: version in audio
-language; lookup cap), `docs/TESTING.md`, `CHANGELOG.md`. Evaluation scenarios in T-322.
+language; lookup cap), `docs/TESTING.md`, `CHANGELOG.md`. Evaluation scenarios in T-357.
 
 ## Test results
 
@@ -121,7 +121,7 @@ Run 2026-12-16 on this machine (Android Studio JBR, `./gradlew --no-configuratio
 - `testDebugUnitTest`, whole suite: 1813 tests, 0 failures, 0 errors, 2 skipped (266 classes). New or changed:
   `StalkerFindLogicTest` 18/18, `LangMergeLogicTest` 22/22, `LangTagLogicTest` 7/7.
 - `assembleDebug`: passed.
-- `.claude/scripts/behaviour-check.sh`: 759 markers, 0 missing (including the new B-335).
+- `.claude/scripts/behaviour-check.sh`: 759 markers, 0 missing (including the new B-407).
 - `api_check.py --replica` against the replica mock: 35/35 passed.
 - Emulator (Android TV, `emulator-5556`), replica of the maintainer's portal, `tools/device-test/eval-language-versions.sh`:
 

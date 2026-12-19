@@ -55,7 +55,7 @@ class LangTagLogicTest {
         assertEquals("Spider-Man", LangTagLogic.stripDashTag("Spider-Man"))
     }
 
-    // T-321: Stalker portals name language versions with a word in brackets at the end, the app adds the year
+    // T-356: Stalker portals name language versions with a word in brackets at the end, the app adds the year
     @Test fun languageWordInBracketsAtTheEnd() {
         assertEquals("fr", LangTagLogic.detectTagged("Michael 4K (French) (2026)"))
         assertEquals("hi", LangTagLogic.detectTagged("Hope (Hindi)"))

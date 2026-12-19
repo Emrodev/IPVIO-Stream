@@ -1,11 +1,11 @@
-# T-322 – Comprehensive IPTV evaluation suite
+# T-357 – Comprehensive IPTV evaluation suite
 
 ## Goal
 
 One repeatable evaluation that says, per build and per device, whether the app finds, shows and plays the right
 content: provider APIs, media (codecs, audio and subtitle tracks, language versions), player recovery, scale,
 endurance and navigation. It extends the mock provider (T-236) and the device autotest (T-110). It must catch
-problems like T-321 (wrong language version), which every current check missed.
+problems like T-356 (wrong language version), which every current check missed.
 
 ## Current coverage (2026-12-16)
 
@@ -30,7 +30,7 @@ problems like T-321 (wrong language version), which every current check missed.
 
 ## Scenario sets
 
-**L – language versions (T-321).** Mock Stalker category "ENGLISH MOVIES | 4K" with 1,200 titles, the English
+**L – language versions (T-356).** Mock Stalker category "ENGLISH MOVIES | 4K" with 1,200 titles, the English
 original deep in it; "FRENCH | 4K" with the French version on page 1; "HINDI DUB | ENG MOVIES" with Hindi dubs on page 1.
 Files with `languages` (PHP-serialized), names "English / …", "(French)" suffixes; `search` ignored, `sortby=name` honoured;
 switch `stalker_name_unsorted` for portals that ignore it.
@@ -84,7 +84,7 @@ App code (this task adds fixtures, scripts and docs only). CI workflows (a CI jo
 1. `api_check.py` covers set L's portal shape and passes against the mock.
 2. The mock serves every file of set M; `ffprobe` of each shows the intended tracks and tags.
 3. One command runs sets L, M, P, Z, R on a connected device and writes `eval-report-<date>-<device>.md`.
-4. Run on the current build, the report shows L1 failing (reproduces T-321); after T-321 it passes.
+4. Run on the current build, the report shows L1 failing (reproduces T-356); after T-356 it passes.
 5. The soak script runs 4 hours unattended and reports memory, ANRs, crashes and stalls.
 6. The real-provider check prints no credential, token or stream address (checked by grepping its output).
 
@@ -100,12 +100,12 @@ App code (this task adds fixtures, scripts and docs only). CI workflows (a CI jo
 
 ## Test results
 
-- Gap analysis against the code and a real portal: done 2026-12-16 (Current coverage table; T-321 analysis).
+- Gap analysis against the code and a real portal: done 2026-12-16 (Current coverage table; T-356 analysis).
 - Set L, partly built 2026-12-16: replica mock (`portal_snapshot.py`, `replica.py`, `api_check.py --replica`, 35/35
   API checks) and `tools/device-test/eval-language-versions.sh` with L1, L5, L6 and L9. Emulator: release 1.5.7 fails
-  L1 and L5; the T-321 build passes L1, L5, L6, L9. L2, L3, L4, L7, L8 not automated yet.
+  L1 and L5; the T-356 build passes L1, L5, L6, L9. L2, L3, L4, L7, L8 not automated yet.
 - Sets M, P, Z, R, S, N, D, X: not built.
 
 ## Status
 
-in progress: set L partly built (see Test results). Next: the rest of set L, then M (order: set L with T-321, then M, then P/Z/R, then S, then D and X).
+in progress: set L partly built (see Test results). Next: the rest of set L, then M (order: set L with T-356, then M, then P/Z/R, then S, then D and X).

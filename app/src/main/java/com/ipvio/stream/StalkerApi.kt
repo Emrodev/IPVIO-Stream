@@ -336,13 +336,13 @@ object StalkerApi {
         return Chunk(sb.toString(), cur, r.ok && !r.more, r.ok)
     }
 
-    /** T-321: one page of a category sorted by name; null = no answer or the request budget [left] is used up. */
+    /** T-356: one page of a category sorted by name; null = no answer or the request budget [left] is used up. */
     private class NamePage(val rows: List<JSONObject>, val total: Int, val per: Int) {
         val names: List<String> get() = rows.map { it.optString("name").ifBlank { it.optString("title") } }
     }
 
     /**
-     * T-321: name-sorted pages read in this session. Typing a word starts one search per prefix ("mic", "mich", ...), and
+     * T-356: name-sorted pages read in this session. Typing a word starts one search per prefix ("mic", "mich", ...), and
      * they read mostly the same pages: from here they cost no request. Small (pages hold full rows), cleared with
      * [clearNamePages] when a new list loads.
      */
@@ -380,7 +380,7 @@ object StalkerApi {
     class Found(val m3u: String, val requests: Int, val unsorted: Int, val skipped: Int = 0, val stopped: Boolean = false)
 
     /**
-     * T-321: titles whose name starts with [title] in the categories [cats] (best first, see [StalkerFindLogic.candidates]),
+     * T-356: titles whose name starts with [title] in the categories [cats] (best first, see [StalkerFindLogic.candidates]),
      * found by name-sorted paging and a binary search over the pages ([StalkerFindLogic.startPage]). At most [budget]
      * requests in all; a category is skipped when the rest of the budget cannot cover it. Portals that ignore
      * `sortby=name` cost two requests per category and are counted in [Found.unsorted]. [keepGoing] is asked before each

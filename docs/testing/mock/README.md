@@ -77,7 +77,7 @@ python3 docs/testing/mock/api_check.py --large --walk    # + 9 checks on the pro
 
 Exit code 0 means every check passed.
 
-## Replica of a real Stalker portal (T-321)
+## Replica of a real Stalker portal (T-356)
 
 Some bugs depend on the layout of one provider's portal: which titles are on page 1 of a category, how big the
 categories are, how it sorts. `portal_snapshot.py` copies that layout once, and the `replica` profile serves it, so
@@ -92,7 +92,7 @@ python3 docs/testing/mock/portal_snapshot.py --backup <backup.json> --find Micha
 echo '{"profile": "replica"}' > docs/testing/mock/.state/config.json
 python3 docs/testing/mock/mock_iptv.py &
 python3 docs/testing/mock/api_check.py --replica        # 7 checks of the replica
-# 3. device or emulator check of the language versions (T-322 set L); clears the app's data on the device
+# 3. device or emulator check of the language versions (T-357 set L); clears the app's data on the device
 DEVICE=emulator-5556 APK=app/build/outputs/apk/debug/app-debug.apk PKG=com.ipvio.stream.test \
   sh tools/device-test/eval-language-versions.sh
 ```
