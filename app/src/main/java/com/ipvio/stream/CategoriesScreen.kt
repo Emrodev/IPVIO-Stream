@@ -395,7 +395,8 @@ private fun ListMode(
         else if (isTopEntry(c.first)) unique(c.second).take(40)
         else unique(StalkerMore.withAdded(c.first, c.second)).takeLast(40).reversed()
     }.filterNot { CatPlaceholder.isPlaceholder(it) }
-    val prev = fromDb ?: prev0
+    // T-358: database mode with a Stalker portal: the titles loaded later are not in the database, add them to its preview
+    val prev = CatStalkerLogic.preview(fromDb, more.orEmpty(), 40) { it.id } ?: prev0
     val ctx = LocalContext.current
     // Stayed on the category briefly: fetch the next portion from the portal (not while scrolling quickly)
     LaunchedEffect(cur?.first) {
@@ -478,7 +479,7 @@ private fun ListMode(
                 val privKind = if (provider && !isTopEntry(e.first)) e.second.firstOrNull()?.kind else null
                 Box {
                     CatListRow(
-                        e.first, countOf(e.first) ?: StalkerMore.total(ctx, e.first, setOfNotNull(e.second.firstOrNull()?.kind)) ?: all.size, i == sel,
+                        e.first, CatStalkerLogic.count(countOf(e.first), StalkerMore.total(ctx, e.first, setOfNotNull(e.second.firstOrNull()?.kind)), StalkerMore.added[e.first]?.size ?: 0, all.size), i == sel,
                         (if (i == sel) Modifier.focusRequester(firstFocus) else Modifier).then(
                             if (isFloating && onMove != null) Modifier.onPreviewKeyEvent { k ->
                                 // While floating every key belongs to the move: Up/Down move, OK puts it down, Left/Right do nothing
@@ -623,6 +624,9 @@ private fun TileMode(
 ) {
     // T-266: unique keys (a duplicate key would crash the grid); the index stays the focus position
     val tileKeys = remember(entries) { LazyKeysLogic.unique(entries.map { it.first }) }
+    val ctx = LocalContext.current
+    // T-358: database mode with a Stalker portal: the database count holds only the first portal page
+    val tileCount: (String, List<Item>) -> Int? = { n, l -> countOf(n)?.let { CatStalkerLogic.count(it, StalkerMore.total(ctx, n, setOfNotNull(l.firstOrNull()?.kind)), StalkerMore.added[n]?.size ?: 0, it) } }
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -631,7 +635,7 @@ private fun TileMode(
         modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the tile
     ) {
         itemsIndexed(entries, key = { i, _ -> tileKeys[i] }, contentType = { _, _ -> "tile" }) { i, e ->
-            CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, countOf(e.first)) { onPick(e.first, e.second, sortFor(e.first, sort)) }
+            CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, tileCount(e.first, e.second)) { onPick(e.first, e.second, sortFor(e.first, sort)) }
         }
     }
 }

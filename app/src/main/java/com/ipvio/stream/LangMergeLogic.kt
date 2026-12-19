@@ -136,4 +136,26 @@ object LangMergeLogic {
 
     /** Preferred languages for the shown version: the app language. */
     fun pref(appLang: String): List<String> = listOf(appLang)
+
+    /**
+     * T-356: preferred languages for the shown version: the audio language, then the second audio language, then the app
+     * language. Empty settings ("Automatic", "None") are skipped, each language once. Before, only the app language counted,
+     * so a user with English audio and German menus got the first version in list order (often French or Hindi).
+     */
+    fun pref(audio: String, audio2: String, appLang: String): List<String> =
+        listOf(audio, audio2, appLang).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    /**
+     * T-356: cache key of one language version of a title. Series versions on a Stalker portal share their id (the id
+     * leaves the language out, so progress and lists are shared); their loaded episodes must not be.
+     */
+    fun versionKey(id: String, lang: String): String = if (lang.isEmpty()) id else "$id|$lang"
+
+    /**
+     * T-356: the language a series page switches to: the first preferred language ([pref]) one of its versions has, when
+     * the shown version ([shown]) is not in a preferred language. Null keeps the shown version, also when the user picked
+     * it by hand ([chosen]) or no version is in a preferred language.
+     */
+    fun preferredVersionLang(shown: String, versions: List<String>, pref: List<String>, chosen: Boolean): String? =
+        if (chosen || shown in pref) null else pref.firstOrNull { it != shown && it in versions }
 }
