@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun BackupTab(ctx: Context) {
     val scope = rememberCoroutineScope()
+    var backupPassword by remember { mutableStateOf("") }
     var backupMsg by remember { mutableStateOf<String?>(null) }
     // What a new backup contains; all parts by default (the same file as before the choice existed)
     // Drive buttons only when the app has Drive set up and the user is connected (T-335c)
@@ -49,7 +50,7 @@ internal fun BackupTab(ctx: Context) {
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    val txt = Backup.exportText(ctx, true, chosen) ?: return@runCatching false
+                    val txt = Backup.exportText(ctx, true, chosen, backupPassword) ?: return@runCatching false
                     ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
                 }.getOrDefault(false)
             }
@@ -60,11 +61,11 @@ internal fun BackupTab(ctx: Context) {
         if (uri != null) scope.launch {
             val n = withContext(Dispatchers.IO) {
                 runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
-                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
+                    val text = ctx.contentResolver.openInputStream(uri)?.use { PortableLogic.read(it) } ?: return@runCatching -1
+                    Backup.restorePortable(ctx, text, backupPassword)
                 }.getOrDefault(-1)
             }
-            if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
+            if (n >= 0) Profiles.restart(ctx) else backupMsg = if (n == Backup.ERR_PASSPHRASE) "Incorrect or missing backup password." else "Keine gültige Sicherung gefunden."
         }
     }
 
@@ -73,6 +74,7 @@ internal fun BackupTab(ctx: Context) {
     ToggleRow("Favorites and lists", null, SyncLogic.Category.FAVORITES in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.FAVORITES) }
     ToggleRow("History and continue watching", null, SyncLogic.Category.HISTORY in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.HISTORY) }
     ToggleRow("Settings, profiles and hidden items", null, SyncLogic.Category.SETTINGS in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.SETTINGS) }
+    Field(backupPassword, { backupPassword = it.take(128) }, "Backup password (at least 8 characters)", password = true)
     PillRow {
         PillButton("Sicherung erstellen") {
             scope.launch {
@@ -85,6 +87,10 @@ internal fun BackupTab(ctx: Context) {
             catch (e: Exception) { backupMsg = noPicker }
         }
         PillButton("Sicherung mit Playlists speichern …") {
+            if (!SyncLogic.validPassphrase(backupPassword)) {
+                backupMsg = "Use a backup password with at least 8 characters."
+                return@PillButton
+            }
             try { saveAsFull.launch("ipvio_backup_full.json") }
             catch (e: Exception) { backupMsg = "This device has no file picker. Use the Wi-Fi transfer below." }
         }
@@ -104,7 +110,7 @@ internal fun BackupTab(ctx: Context) {
         }
     }
     Hint("„Speichern unter“ lässt dich den Ort wählen, zum Beispiel Google Drive, Downloads oder einen USB-Stick – so nimmst du die Sicherung auf ein anderes Gerät mit.")
-    Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Playlists und Zugangsdaten sind nur in „Sicherung mit Playlists“ enthalten (die Datei enthält Passwörter, gib sie nicht weiter). Beim Wiederherstellen startet die App neu. Auf einem neuen Gerät geht das gleich beim Hinzufügen der ersten Playlist.")
+    Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Die Sicherung mit Playlists und Zugangsdaten wird mit dem Sicherungspasswort verschlüsselt. Beim Wiederherstellen startet die App neu. Auf einem neuen Gerät geht das gleich beim Hinzufügen der ersten Playlist.")
 
     SectionTitle("Restore backup")
     PillRow {
@@ -137,5 +143,5 @@ internal fun BackupTab(ctx: Context) {
         DriveRestore(ctx, list, DriveSync.passphrase(ctx).orEmpty()) { backupMsg = it }
     }
     StatusLine(backupMsg, fontSize = 15.sp, modifier = Modifier.widthIn(max = 680.dp))
-    TransferSection(ctx)
+    TransferSection(ctx, backupPassword)
 }

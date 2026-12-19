@@ -92,7 +92,8 @@ fun DetailScreen(
     embedded: Boolean = false, autoFocus: Boolean = true, onTopUp: (() -> Unit)? = null,
     showActions: Boolean = true,
     // T-225: cinema view only. Coming back to a director chip asks the cinema view to open the detail (the chips exist only then)
-    onRestoreOpen: (() -> Unit)? = null
+    onRestoreOpen: (() -> Unit)? = null,
+    onEpisodesReady: ((Item) -> Unit)? = null
 ) {
     val ctx = LocalContext.current
     // T-286: U2, the detail page is drawn (once per app process); counted from the moment it was opened
@@ -138,6 +139,7 @@ fun DetailScreen(
         }
         return
     }
+    if (need && onEpisodesReady != null) LaunchedEffect(full) { full?.let(onEpisodesReady) }
     DetailScreenFull(
         if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
         embedded, autoFocus, onTopUp, showActions, onRestoreOpen

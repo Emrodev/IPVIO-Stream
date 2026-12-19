@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-366 portable data protection
+
+- Isolated full-backup encryption, resume URL minimization, restore validation, and deleted-profile cleanup from draft #366. Three portable logic JVM tests and Kotlin compilation passed. Device backup/restore and series resume checks remain open.
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
