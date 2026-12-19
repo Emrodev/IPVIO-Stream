@@ -1,3 +1,12 @@
+## UPDATE 2026-12-19 - PR #429 reviewed and merged into dev (T-356, T-357, T-358)
+
+- Reviewed: branch was level with `dev` (62505d3), no conflicts; CI green (`build`, `rule-checks`, `mobsfscan`, `test-change-warning`); `behaviour-check.sh` 1257 markers, 0 missing. Code read in `app/src/main`: no protected area changed (no preference names, backup keys, manifest, phone-remote routes, `PlayerScreen.kt`), no new dependency, no storage format change. Merged as a merge commit (`b5ca3eb`). Thank-you comment posted on the PR.
+- Not run here: Gradle, JVM tests (the numbers are from the PR and CI), device tests.
+- Open for the maintainer: device test of the T-358 part (counts, preview, search) on the Shield with the real portal; manual steps 1 to 7 are in the PR text. T-356 was device tested on the Shield before the rebase only.
+- Known limits: category count is the portal total (may include hidden languages, may be 1 low for titles listed twice); titles found later are memory only, not in the database (a storage change needs its own decision).
+- The change is under `## Unreleased` in CHANGELOG, not part of 1.5.8. No release prepared.
+- Next free: T-359, B-409, TESTING T226.
+
 ## UPDATE 2026-12-19 - T-356, T-357, T-358 rebased on dev after 1.5.8 (branch fix/T-321-stalker-language-versions)
 
 - Rebased on `origin/dev` (62505d39). Upstream used T-342, T-343 and B-391 meanwhile, so this branch's IDs are now T-356 (Stalker language versions), T-357 (evaluation suite, set L) and B-407.
