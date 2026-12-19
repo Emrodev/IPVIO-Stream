@@ -1894,7 +1894,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-220 Player: a planned retry or live reconnect only acts on the stream that failed (T-222, F5)
 
 - Expected: after a playback error the player retries the same stream after a short pause (live: quietly, as in B-032). When the viewer zaps to another channel, picks another quality or starts another title during that pause, the planned retry does nothing: the new stream starts normally, without an extra reconnect, stall or jump to the live edge a few seconds after the zap. The same holds for the quick reconnect after the server ended a live stream. Retries for the failed stream itself are unchanged (count, pauses, texts).
-- Marker: `h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `h.postDelayed({ if (cur.url == forUrl && player.playerError === e) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Live TV with "Rewind live TV" on: on a channel that drops now and then (or pull the network cable for 3 s), zap to another channel at once with Up/Down: the new channel plays without a stall or reconnect a few seconds later. 2. Same with the live buffer off. 3. Movie: pull the network for 5 s, the text "(1/3)" appears, plug it in: playback continues as before.
 - Status: not device tested. No JVM test (handler timing in the player); checked by reading the code.
@@ -3549,3 +3549,14 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
 - Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Add a get.php address with one extra parameter whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.
+
+- Marker: `h.postDelayed({ if (cur.url == forUrl && player.playerError === e) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `h.postDelayed({ if (cur.url == endedUrl && player.playbackState == Player.STATE_ENDED) LiveTimeshift.reconnect(player) }, 800L)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+
+### B-413 Playback errors identify the failed decoder (T-363)
+
+- Expected: if retries and automatic fallback cannot recover a known video decoder error, explain that the video decoder failed and suggest a lower resolution or H.264. A known audio decoder error suggests another audio track. Keep the error code and safe format details. Only a video decoder failure can teach a lower device resolution limit.
+- Marker: `val hint = when {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PlaybackDiagnosisLogic.learnVideoLimit(cur.live, videoFailure` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: open a 4K HEVC stream on a device with a failing decoder and verify the video hint. Repeat with an audio decoder failure and with a network error. The network error should keep its own message. A network failure must not change the learned 4K limit.
+- Status: 22 player logic JVM tests passed locally. Video failure guidance was observed on an Android TV emulator before isolation; audio failure and physical device checks remain open.

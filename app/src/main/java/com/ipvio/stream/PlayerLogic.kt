@@ -176,6 +176,7 @@ fun playbackErrorText(code: Int, status: Int, live: Boolean, tls: Boolean = fals
     status >= 400 -> "Der Anbieter lehnt die Wiedergabe ab ($status)."
     code == PlaybackErrorCodes.IO_NETWORK_CONNECTION_FAILED ||
         code == PlaybackErrorCodes.IO_NETWORK_CONNECTION_TIMEOUT -> "Keine Verbindung zum Anbieter. Internet und Netzwerk prüfen."
+    code == PlaybackErrorCodes.DECODING_FORMAT_EXCEEDS_CAPABILITIES ||
     code == PlaybackErrorCodes.DECODER_INIT_FAILED ||
         code == PlaybackErrorCodes.DECODING_FAILED ||
         code == PlaybackErrorCodes.DECODING_FORMAT_UNSUPPORTED -> "Dieses Videoformat kann das Gerät nicht abspielen."
@@ -197,6 +198,7 @@ internal object PlaybackErrorCodes {
     const val PARSING_CONTAINER_UNSUPPORTED = 3003
     const val DECODER_INIT_FAILED = 4001
     const val DECODING_FAILED = 4003
+    const val DECODING_FORMAT_EXCEEDS_CAPABILITIES = 4004
     const val DECODING_FORMAT_UNSUPPORTED = 4005
 }
 

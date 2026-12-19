@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-363 playback diagnosis
+
+- Isolated [T-363](T-363-playback-diagnosis.md) from draft PR #366 on current `dev`. The VPN transport and browser routes are outside this task. Player logic JVM tests: 22 passed locally, zero failures. Behaviour check: 760 markers, none missing. Fresh device run pending.
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
