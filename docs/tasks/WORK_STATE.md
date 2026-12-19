@@ -1,3 +1,10 @@
+## UPDATE 2026-12-19 - T-356, T-357, T-358 rebased on dev after 1.5.8 (branch fix/T-321-stalker-language-versions)
+
+- Rebased on `origin/dev` (62505d39). Upstream used T-342, T-343 and B-391 meanwhile, so this branch's IDs are now T-356 (Stalker language versions), T-357 (evaluation suite, set L) and B-407.
+- New T-358, B-408: in the database mode (default since T-272) a Stalker portal's Categories page showed "14" for every category and a preview that stopped at 13 or 14 cards, and the search missed titles found on the portal later. Fixed in `CategoriesScreen.kt`, `SearchScreen.kt` with `CatStalkerLogic.kt` and `StalkerFindLogic.withLater`.
+- Checks: `testDebugUnitTest` 2826 tests, 0 failures; `assembleDebug`; behaviour-check 1257 markers, 0 missing; emulator (replica mock, volume 0) counts and preview fixed. CHANGELOG entries moved from 1.5.8 to Unreleased (they were not in 1.5.8).
+- Next free: T-359, B-409, TESTING T226.
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
@@ -1067,6 +1074,13 @@ Follow-ups and gaps to the draft (details in the task files): D1 corner radius o
 - Checks run: page script under Node (filters, select/clear), behaviour-check 764 markers 0 missing, ui-check no new values, brace balance. Not run: Gradle, JVM tests (no Kotlin compiler here), device.
 - Open: device test B-379; redesign of `/r` beyond touch targets needs its own plan; search covers group names and language codes only.
 - Next free at the time of this entry: T-325, B-380, TESTING T201 (the IDs of this branch are T-324, B-379, TESTING T200).
+## UPDATE 2026-12-16 - T-356 Stalker language versions, T-357 set L (branch fix/T-356-stalker-language-versions, from dev)
+
+- Done: T-356 steps 1 to 5 (audio language decides the version; bracket language word; portal look-up on the detail page and in search with request budgets and a page cache; Play picks the preferred version; "FR" code in the header). Files: `StalkerFind.kt`, `StalkerFindLogic.kt` (new), `StalkerApi.kt`, `StalkerMore.kt`, `LangVersions.kt`, `LangMergeLogic.kt`, `LangTagLogic.kt`, `Playback.kt`, `DetailScreen.kt`, `SearchScreen.kt`, `PlaylistStore.kt`. B-407, CHANGELOG, TESTING, FEATURES, mock README.
+- Test tools: replica mock (`portal_snapshot.py`, `replica.py`, profile `replica`), `api_check.py --replica`, `tools/device-test/eval-language-versions.sh` (T-357 set L: L1, L5, L6, L9).
+- Checks run: `testDebugUnitTest` 1813 tests, 0 failures; `assembleDebug`; behaviour-check 765 markers, 0 missing; api_check --replica 35/35; emulator set L: release 1.5.7 fails L1/L5, this branch passes L1, L5, L6, L9.
+- Open: T-356 step 6 (track labels), the search note for portals that ignore `sortby=name`, device test on Shield/Fire TV, real-portal test with the fixed build, database mode. Not committed (maintainer decides).
+- Next free: T-323, B-336 (T-262 to T-320 and B-274 to B-334 are used by upstream branches not yet in dev).
 
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 

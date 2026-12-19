@@ -264,14 +264,24 @@ fun SearchScreen(
             if (SearchStartLogic.waitsForIndex(idx != null, db != null)) return@withContext null
             // Without the index (T-290) only the database hits show; the live channels follow when the index is ready
             (idx?.find(q) ?: Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())).let { (m0, s0, l) ->
-                val m = db?.first ?: m0
-                val s = db?.second ?: s0
+                // T-358: titles that came from the portal later are in memory only: add them to the database's hits
+                // (the in-memory index holds only live channels then, so the later titles are matched on their own)
+                val later = if (db == null) emptySet() else LangVersions.foundIds() + StalkerMore.addedIds()
+                val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)
+                val m = StalkerFindLogic.withLater(db?.first, if (db == null) m0 else lm, later) { it.id }
+                val s = StalkerFindLogic.withLater(db?.second, if (db == null) s0 else ls, later) { it.id }
                 Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l)
             }
                 .also { SpeedLog.since("S4", "search", t0, it.first.size + it.second.size + it.third.size, "hits") }   // T-108b, no search text
                 .also { if (it.first.isNotEmpty() || it.second.isNotEmpty() || it.third.isNotEmpty()) SpeedLog.milestone("U4", it.first.size + it.second.size + it.third.size, "hits", openedAt) }
         }
         if (res != null) value = q to res
+    }
+    // T-356: a Stalker portal's titles that the first load left out: look on the portal too, once per text, after typing stops.
+    // New titles change the list, so the index and the hits above are made again by themselves.
+    LaunchedEffect(q) {
+        StalkerFind.typing(q)
+        if (q.trim().length >= StalkerFindLogic.MIN_QUERY && !DemoMode.active) { delay(1500); StalkerFind.search(ctx, q) }
     }
     val searching = q.length >= 2 && found.first != q
     val (rm0, rs0, rl0) = if (q.length < 2 || searching) none else found.second
