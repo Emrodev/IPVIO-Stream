@@ -50,7 +50,7 @@ object Profiles {
     const val META = "ipvio_profiles"
 
     /** Files that are separate per profile. */
-    private val SCOPED = Backup.NAMES + listOf("ipvio_audio", "ipvio_sync", DiscoverPrefsLogic.FILE)
+    private val SCOPED = (Backup.profileFileNames + listOf("ipvio_audio", "ipvio_sync", DiscoverPrefsLogic.FILE)).distinct()
 
     val list = mutableStateListOf<Profile>()
     var active = 0

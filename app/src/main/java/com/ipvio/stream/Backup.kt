@@ -20,7 +20,7 @@ import java.util.UUID
  * Every restore first writes a safety copy of the current data, so the last restore can be undone.
  */
 object Backup {
-    internal val NAMES = listOf(
+    private val NAMES = listOf(
         "ipvio_general", "ipvio_settings", "ipvio_lib", "ipvio_quality", "ipvio_hist", "ipvio_watch",
         "ipvio_catfavs", "ipvio_variants", "ipvio_guide", "ipvio_browse", "ipvio_cat", "ipvio_lang",
         "ipvio_chlists", "ipvio_tracks", "ipvio_eprog",
@@ -47,6 +47,8 @@ object Backup {
         // T-275h (decision D5): Discover settings and recommendation profile; the pool cache in files/discover/ is not backed up
         "ipvio_discover"
     )
+
+    internal val profileFileNames: List<String> get() = NAMES
 
     /** Own API keys (TMDB, OMDb); not profile-scoped. Only travel inside the encrypted part of a sync. */
     private const val KEYS = "ipvio_keys"
