@@ -58,7 +58,11 @@ internal object DbMatch {
 
 /** T-108 (E19): the Top lists and the trending row of Home over the whole database (see [HomeDbLogic]). */
 internal object HomeDb {
-    class Lists(val topM: List<Item>, val topS: List<Item>, val trend: List<Item>, val newM: List<Item>, val newS: List<Item>)
+    /** [genM] / [genS]: T-291c automatic genre groups of a list above 60,000 titles; null when not asked for (or not computed). */
+    class Lists(
+        val topM: List<Item>, val topS: List<Item>, val trend: List<Item>, val newM: List<Item>, val newS: List<Item>,
+        val genM: Map<String, List<Item>>? = null, val genS: Map<String, List<Item>>? = null
+    )
 
     /** Home row size of "Recently added" (HomeScreen). */
     const val NEW_ROW = 40
@@ -119,7 +123,7 @@ internal object HomeDb {
      * The lists for the current state: [trend] = trending titles ([Trending.titles]), [noAdult] = no adult titles on Home,
      * [top] = Home's Top list step (one entry per TMDB title, best rated first). Null outside the database mode.
      */
-    fun lists(key: Any, trend: Set<String>, noAdult: Boolean, top: (List<Item>) -> List<Item>): Lists? {
+    fun lists(key: Any, trend: Set<String>, noAdult: Boolean, genres: Boolean = false, top: (List<Item>) -> List<Item>): Lists? {
         if (PlaylistStore.dbKey == null) return null
         val cat = PlaylistStore.catalogNow() ?: return null
         val t0 = SpeedLog.now()
@@ -131,6 +135,9 @@ internal object HomeDb {
         // Top lists: only titles with metadata can be in them; their whole groups are read
         val keys = MetaRepo.knownKeys()
         val withMeta = cat.byMks(keys).filter(shown)
+        // T-291c: the automatic genres of a list above 60,000 titles come from the same titles (one read for both)
+        val genM = if (genres) genreGroups(withMeta, Kind.MOVIE, noAdult) else null
+        val genS = if (genres) genreGroups(withMeta, Kind.SERIES, noAdult) else null
         val topM = top(rows(withMeta, Kind.MOVIE))
         val topS = top(rows(withMeta, Kind.SERIES))
         // Trending: the titles of the trending names (title key), then their whole groups
@@ -145,7 +152,24 @@ internal object HomeDb {
         // #219: "Recently added" rows read the database like the "Recently added" page
         val newM = newest(Kind.MOVIE, noAdult) ?: emptyList()
         val newS = newest(Kind.SERIES, noAdult) ?: emptyList()
-        return Lists(topM, topS, trendItems, newM, newS).also { last = key to it }
+        return Lists(topM, topS, trendItems, newM, newS, genM, genS).also { last = key to it }
+    }
+
+    /** T-291c: the genre groups of [kind] over the titles with metadata ([withMeta]), as the Home steps of the Top lists. */
+    private fun genreGroups(withMeta: List<Item>, kind: Kind, noAdult: Boolean): Map<String, List<Item>> =
+        HomeDbLogic.genreGroups(
+            withMeta, kind, { PrivateCats.filter(it) }, LangVersions.pref(), noAdult, { ParentalLogic.isAdult(it.group, it.title) }
+        ) { item -> MetaRepo.cached(item)?.let { Genres.categoriesOf(it) } ?: emptyList() }
+
+    /**
+     * T-291c: the automatic genre groups of [kind] for the categories page of a list above 60,000 titles (titles without a genre
+     * left out). Null outside the database mode. Background thread only (reads the database).
+     */
+    fun genres(kind: Kind, noAdult: Boolean): Map<String, List<Item>>? {
+        if (PlaylistStore.dbKey == null) return null
+        val cat = PlaylistStore.catalogNow() ?: return null
+        val shown = PlaylistStore.shownFilter()
+        return genreGroups(cat.byMks(MetaRepo.knownKeys()).filter(shown), kind, noAdult)
     }
 }
 
@@ -162,7 +186,7 @@ internal object DbCats {
         val adult = Parental.hideAdult
         val hidden = PlaylistStore.hiddenNow
         val cards = CatCounts.get(cat, kind)
-        if (cards == null) CatCounts.prefetch(c, 0L)
+        if (cards == null) CatCounts.prefetch(c, 0L, afterHome = false)
         return cat.categories(kind).mapNotNull { g ->
             val n = if (cards != null) cards[g.id] ?: 0 else cat.count(g, hidden)
             val probe = CatPlaceholder.of(kind, g.name)

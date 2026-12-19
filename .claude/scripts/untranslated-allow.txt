@@ -9,3 +9,4 @@ fußball	search keyword list for the sports filter, matched against channel name
 bei 	piece of "at {#0} min": the whole text has a row (bei {#0} Min)
 und	ISO language code "und" (undetermined), compared with a track language
 Das Portal hat keine Sender geliefert{…}. MAC-Adresse und Abo beim Anbieter prüfen.	built with " (reason)" before the full stop; translated by the row with ({0}) in DictT247.kt
+Datum	label of the Sports Hub Schedule day picker: the pill has an icon, so DropdownPill shows only the value and never the label

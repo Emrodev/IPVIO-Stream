@@ -57,4 +57,56 @@ class ClassifierLogicTest {
             ClassifierLogic.line("start", c)
         )
     }
+
+    // T-291b: detection target above the limit
+    private data class T(val id: String, val added: Long, val series: Boolean)
+
+    private fun target(items: List<T>, total: Int?, limit: Int, refs: Set<String> = emptySet()) =
+        ClassifierLogic.target(items, total, 60_000, limit, refs, { it.id }, { it.added }, { if (it.series) 0 else 1 })
+
+    private val list = (1..20).map { T("m$it", it.toLong(), false) } + (1..10).map { T("s$it", it.toLong() * 2, true) }
+
+    @Test
+    fun listUpToTheLimitKeepsEveryTitleUnchanged() {
+        assertEquals(list, target(list, 60_000, 5))
+        assertEquals(list, target(list, null, 5))
+        assertFalse(ClassifierLogic.bounded(60_000, 60_000))
+        assertTrue(ClassifierLogic.bounded(60_001, 60_000))
+    }
+
+    @Test
+    fun largeListGetsTheNewestTitlesNewestFirstSeriesBeforeMovies() {
+        val t = target(list, 220_000, 4)
+        assertEquals(4, t.size)
+        // newest four of all: m20 (20), s10 (20), m19 (19), m18 (18, ties s9: list order); series come first, newest first inside each kind
+        assertEquals(listOf("s10", "m20", "m19", "m18"), t.map { it.id })
+    }
+
+    @Test
+    fun userTitlesComeOnTopOfTheLimit() {
+        val t = target(list, 220_000, 3, setOf("m1", "s1"))
+        assertEquals(5, t.size)
+        assertTrue(t.any { it.id == "m1" } && t.any { it.id == "s1" })
+        val movies = t.filter { !it.series }
+        assertEquals(movies.map { it.added }.sortedDescending(), movies.map { it.added })
+    }
+
+    @Test
+    fun unknownDatesComeLastAndOrderIsStable() {
+        val items = listOf(T("a", 0, false), T("b", 5, false), T("c", 0, false), T("d", 5, false))
+        assertEquals(listOf("b", "d", "a"), target(items, 100_000, 3).map { it.id })
+    }
+
+    @Test
+    fun targetNeverExceedsLimitPlusReferences() {
+        val big = (1..10_000).map { T("x$it", it.toLong(), it % 3 == 0) }
+        val t = target(big, 220_000, ClassifierLogic.GENRE_TARGET, setOf("x1", "x2"))
+        assertTrue(t.size <= ClassifierLogic.GENRE_TARGET + 2)
+        assertEquals(setOf("x1", "x2"), t.map { it.id }.toSet().intersect(setOf("x1", "x2")))
+    }
+
+    @Test
+    fun targetLineHasNumbersOnly() {
+        assertEquals("Genre detection target: 6000 of 220394 titles, 123 TMDB requests so far", ClassifierLogic.targetLine(220_394, 6_000, 123))
+    }
 }

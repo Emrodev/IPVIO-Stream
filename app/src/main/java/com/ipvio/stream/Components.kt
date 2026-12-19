@@ -209,6 +209,10 @@ fun PosterCard(
     }
     val posterMod = if (fixedPosterHeight != null) Modifier.fillMaxWidth().height(fixedPosterHeight)
     else Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+    // T-318e: gradient and placeholder only until the poster has loaded (they were drawn under every loaded poster)
+    var loaded by remember(img) { mutableStateOf(false) }
+    val lean = !BbSwitch.off(BillboardPerfLogic.NO_LEAN_CARDS)
+    val underlay = HomeFrameLogic.underlayVisible(live, loaded, lean)
     Column(
         modifier.focusZoom { s }
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
@@ -219,16 +223,18 @@ fun PosterCard(
     ) {
         Box(
             posterMod.focusGlow(f, shape).clip(shape)
-                .background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2)))
+                .then(if (underlay) Modifier.background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .75f), Surf2))) else Modifier)
                 .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { border.value },
             contentAlignment = Alignment.Center
         ) {
             // Round 17: placeholder (gradient, initials, icon, title) below the image, stays visible if it is missing or does not load
-            if ((!live && (st.done || img != null)) || (live && img == null && st.done)) ArtPlaceholder(item, Modifier.fillMaxSize())
+            // (T-318e: it goes once the poster has loaded)
+            if (underlay && ((!live && (st.done || img != null)) || (live && img == null && st.done))) ArtPlaceholder(item, Modifier.fillMaxSize())
             if (img != null) ArtImage(
                 img, item.title,
                 if (live) Modifier.fillMaxSize().padding(20.dp) else Modifier.fillMaxSize(),
-                contentScale = if (live) ContentScale.Fit else ContentScale.Crop
+                contentScale = if (live) ContentScale.Fit else ContentScale.Crop,
+                onLoaded = if (!live && lean) { { loaded = true } } else null
             )
             Box(Modifier.align(Alignment.TopStart).padding(8.dp)) {
                 // Broken (on playback "no longer available" or failed several times): warning icon instead of artwork
