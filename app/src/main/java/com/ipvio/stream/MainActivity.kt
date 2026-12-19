@@ -519,8 +519,9 @@ private fun AppContent() {
     val trail = remember { mutableStateListOf<Any>() }
     val detail = top as? Item
     val personTop = top as? PersonRef
-    fun pushTop(x: Any) { top?.let { trail.add(it) }; top = x; (x as? Item)?.let { PlaylistStore.noteOpened(it) } }   // T-108f (F4)
-    fun popTop() { top = trail.removeLastOrNull() }
+    var pendingResume by remember { mutableStateOf<Entry?>(null) }
+    fun pushTop(x: Any) { pendingResume = null; top?.let { trail.add(it) }; top = x; (x as? Item)?.let { PlaylistStore.noteOpened(it) } }   // T-108f (F4)
+    fun popTop() { pendingResume = null; top = trail.removeLastOrNull() }
     var browse by remember { mutableStateOf<BrowseState?>(null) }
     // Stalker portal: load the opened category on demand, stop when leaving
     LaunchedEffect(browse) { browse?.let { StalkerMore.attach(ctx, it) } ?: StalkerMore.detach() }
@@ -675,7 +676,7 @@ private fun AppContent() {
     fun start(item: Item, title: String, url: String, startMs: Long = 0L) {
         if (DemoMode.active) return   // sample entries have no stream address
         // #104: the placeholder of a series is no stream (the provider refuses it with 405): never start it
-        if (XtreamLogic.isPlaceholderUrl(url)) {
+        if (url.isBlank() || XtreamLogic.isPlaceholderUrl(url)) {
             Diag.note("Playback not started: the series has no loaded episode")
             AppToast.show(ctx, Lang.tr("Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen."))
             return
@@ -724,6 +725,15 @@ private fun AppContent() {
             }
         }
         playing = PlayReq(title, playUrl, item.id, item.kind == Kind.LIVE, startMs, tmdb, season, ep, alts, note)
+    }
+
+    fun resumeFromHistory(item: Item, entry: Entry) {
+        if (item.kind == Kind.SERIES && LazySeries.isStub(item) && LazySeries.full(item) === item) {
+            pendingResume = entry
+            return
+        }
+        val (title, url) = WatchStore.target(ctx, item, entry)
+        start(item, title, url, entry.pos)
     }
 
     /** EPG (sidebar/tile): start the last watched channel (otherwise the first) and show the TV guide right away. */
@@ -902,8 +912,7 @@ private fun AppContent() {
                 val e = WatchStore.entries.firstOrNull { it.itemId == last.id }
                 if (e != null) {
                     pushTop(last)
-                    val t = WatchStore.target(ctx, last, e)
-                    start(last, t.first, t.second, e.pos)
+                    resumeFromHistory(last, e)
                 }
             }
         }
@@ -954,8 +963,7 @@ private fun AppContent() {
                     LastFocus.pending = i.id
                     if (i.kind != Kind.LIVE) pushTop(i)
                     // current address from the loaded playlist instead of the stored one (providers change addresses)
-                    val t = WatchStore.target(ctx, i, e)
-                    start(i, t.first, t.second, e.pos)
+                    resumeFromHistory(i, e)
                 },
                 onBrowse = { browse = BrowseState(it) },
                 onCategories = { cats = it },
@@ -1012,6 +1020,11 @@ private fun AppContent() {
             d != null -> key(d.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ ->
                 DetailScreen(
                     d, all, onPlay = { url, t, pos -> start(d, t, url, pos) },
+                    onEpisodesReady = { loaded ->
+                        val entry = pendingResume
+                        pendingResume = null
+                        if (entry?.itemId == loaded.id && top === d && playing == null) resumeFromHistory(loaded, entry)
+                    },
                     onPerson = { pushTop(it) }, onOpenItem = { pushTop(it) }, onBack = { popTop() }
                 )
             } } }
@@ -1056,8 +1069,7 @@ private fun AppContent() {
                 onResume = { e, i ->
                     LastFocus.pending = i.id
                     pushTop(i)
-                    val t = WatchStore.target(ctx, i, e)
-                    start(i, t.first, t.second, e.pos)
+                    resumeFromHistory(i, e)
                 }
             ) }
             tab == 4 && searchOpen -> Box(Modifier.fillMaxSize().screenEnter()) { SearchScreen(
