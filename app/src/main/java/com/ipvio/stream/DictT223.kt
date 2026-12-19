@@ -242,15 +242,15 @@ Wähle, welche Tasten der Live-TV-Player zeigt und in welcher Reihenfolge. Die S
 Links: Senderliste  ·  Rechts: TV-Guide  ·  Hoch und Runter wechseln den Sender¦Sol: kanal listesi · Sağ: TV rehberi · Yukarı ve Aşağı kanalı değiştirir
 Genre-Kategorien in Live TV¦Live TV’de tür kategorileri
 Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.¦Spor, Filmler, Belgeseller, Çocuk, Haberler ve Müzik, sağlayıcının kategorilerinden önce gelir. Kapalıyken yalnızca sağlayıcının kategorileri kendi sırasıyla, “Tüm kanallar”ın hemen ardından görünür.
-Staffeln zusammenfassen¦Staffeln zusammenfassen
+Staffeln zusammenfassen¦Sezonları birleştir
 Manche Anbieter führen jede Staffel als eigene Serie („Show S01“, „Show S02“). Ein: diese Staffeln erscheinen als eine Serie. Gilt für Xtream-Playlists. Verlauf und „Meine Liste“ dieser Serien beginnen neu; die alten Einträge bleiben erhalten, wenn du es wieder ausschaltest.¦Bazı sağlayıcılar her sezonu ayrı bir dizi olarak listeler (“Show S01”, “Show S02”). Açıkken bu sezonlar tek bir dizi olarak görünür. Yalnızca Xtream playlist’leri için geçerlidir. Bu dizilerin geçmişi ve “Listem” girişleri yeniden başlar; kapattığında eski girişler korunur.
 Tunneling-Wiedergabe (Live TV)¦Tünelleme ile oynatma (Live TV)
 Lässt Bild und Ton über einen gemeinsamen Hardware-Pfad des Geräts laufen. Kann bei Sendern helfen, bei denen das Bild ruckelt, während der Ton normal läuft. Wirkt nur, wenn das Gerät es für den Sender kann. Bleibt das Bild schwarz oder läuft der Ton versetzt, schalte es aus. Die Ton-Verzögerung kann dabei wirkungslos sein, und mit einem Zusatzbild ist es aus.¦Görüntü ve sesi cihazın ortak bir donanım yolundan geçirir. Görüntüsü takılan ama sesi normal çalan kanallarda yardımcı olabilir. Yalnızca cihaz bunu o kanal için yapabiliyorsa etkili olur. Görüntü siyah kalır ya da ses kayarsa kapat. Açıkken ses gecikmesi etkisiz kalabilir; ek görüntü gösterilirken ise kapalıdır.
 Vorschläge¦Öneriler
 Letzte Suchen¦Son aramalar
 Alle Treffer zeigen¦Tüm sonuçları göster
-Auf der Merkliste¦Merkliste’de
-Merkliste¦Merkliste
+Auf der Merkliste¦İzleme listesinde
+Merkliste¦İzleme listesi
 Alles löschen¦Tümünü temizle
 Alle Inhalte zeigen¦Tüm içerikleri göster
 Keine Playlist¦Playlist yok
@@ -3963,7 +3963,7 @@ OMDb (IMDb, Rotten Tomatoes)¦OMDb (IMDb، Rotten Tomatoes)
 
 val DictT223Pl = """
 Typ¦Typ
-Menü¦Menü
+Menü¦Menu
 Kontur¦Obrys
 Stoppen¦Zatrzymaj
 Beginn: {0}¦Początek: {0}

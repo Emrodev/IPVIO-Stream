@@ -13,6 +13,7 @@ fun loadT222Texts() {
     I18nCore.loadColumn(I18nCore.CODES.indexOf("zh"), DictT222Zh)
     I18nCore.loadColumn(I18nCore.CODES.indexOf("pt"), DictT222Pt)
     I18nCore.loadColumn(I18nCore.CODES.indexOf("he"), DictT222He)
+    I18nCore.loadColumn(I18nCore.CODES.indexOf("uk"), DictT222Uk)
 }
 
 val DictT222 = """
@@ -104,4 +105,17 @@ Live TV: bei Ruckeln andere Qualität¦טלוויזיה חיה: איכות אח�
 Ruckelt ein Sender mehrmals und gibt es ihn in mehreren Qualitäten (z. B. Full HD und HD), wechselt der Player auf die nächste. Die bessere Qualität kommt erst nach einem Senderwechsel zurück. Aus: der Player verbindet nur neu, wie bisher.¦אם ערוץ מגמגם כמה פעמים והוא קיים בכמה איכויות (למשל Full HD ו-HD), הנגן עובר לאיכות הבאה. האיכות הטובה יותר חוזרת רק אחרי החלפת ערוץ. כבוי: הנגן רק מתחבר מחדש, כמו קודם.
 Verbindung unterbrochen – neuer Versuch ({#0}/{#1})¦החיבור נותק – מנסה שוב ({#0}/{#1})
 Verbindung hängt – neuer Versuch ({#0}/{#1})¦החיבור נתקע – מנסה שוב ({#0}/{#1})
+"""
+
+val DictT222Uk = """
+Automatische Neuversuche¦Автоматичні повторні спроби
+Weniger – schneller aufgeben¦Менше – здатися швидше
+Mehr – länger versuchen¦Більше – пробувати довше
+Wie oft der Player nach einem Verbindungsfehler selbst neu startet, bevor er eine Meldung zeigt oder eine andere Quelle nimmt: Filme und Serien 1, 3 oder 6 Mal, Live TV 20, 50 oder 100 Mal. „Mehr“ hilft bei Anbietern, die oft kurz abbrechen; „Weniger“ zeigt einen Fehler schneller.¦Скільки разів програвач сам перезапускається після помилки з’єднання, перш ніж показати повідомлення або взяти інше джерело: фільми й серіали 1, 3 або 6 разів, Live TV 20, 50 або 100 разів. «Більше» допомагає з провайдерами, які часто ненадовго обриваються; «Менше» швидше показує помилку.
+Live-Vorschau auf der Startseite¦Живий перегляд на головному екрані
+Spielt einen markierten Sender auf der Startseite ohne Ton im großen Bild. Das braucht eine zweite Verbindung zum Anbieter und etwas Arbeitsspeicher. Aus: nur das letzte Standbild oder das Logo.¦Відтворює вибраний канал без звуку у великому зображенні на головному екрані. Для цього потрібне друге з’єднання з провайдером і трохи пам’яті. Вимкнено: лише останній стоп-кадр або логотип.
+Live TV: bei Ruckeln andere Qualität¦Live TV: інша якість при підвисанні
+Ruckelt ein Sender mehrmals und gibt es ihn in mehreren Qualitäten (z. B. Full HD und HD), wechselt der Player auf die nächste. Die bessere Qualität kommt erst nach einem Senderwechsel zurück. Aus: der Player verbindet nur neu, wie bisher.¦Якщо канал кілька разів підвисає і має кілька якостей (напр. Full HD і HD), програвач переходить на наступну. Краща якість повертається лише після зміни каналу. Вимкнено: програвач лише перепідключається, як раніше.
+Verbindung unterbrochen – neuer Versuch ({#0}/{#1})¦З’єднання перервано – нова спроба ({#0}/{#1})
+Verbindung hängt – neuer Versuch ({#0}/{#1})¦З’єднання зависло – нова спроба ({#0}/{#1})
 """

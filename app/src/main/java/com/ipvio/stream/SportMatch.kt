@@ -272,7 +272,7 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
     }
     var tab by remember(g.key) { mutableStateOf("Übersicht") }
     val cur = if (tab in tabs) tab else "Übersicht"
-    val chans = hub.chans(g)
+    val chans = hub.chansShown(g)
     val first = remember { FocusRequester() }
     HubPageFrame(g.groupName, listOf(g.note, if (l != null && l.name != g.groupName) l.name else "").filter { it.isNotBlank() }.joinToString(" · "), { hub.nav.pop() }, first) {
         HubPanel(Modifier.fillMaxWidth()) {

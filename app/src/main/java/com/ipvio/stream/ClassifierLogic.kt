@@ -40,4 +40,34 @@ object ClassifierLogic {
     fun line(stage: String, c: Counts, requests: Int? = null, ms: Long? = null): String =
         "Genre detection $stage: ${c.total} titles, ${c.done} done, ${c.new} without genres, ${c.noCountry} without country, " +
             "${c.notFound} not found" + (requests?.let { ", $it TMDB requests" } ?: "") + (ms?.let { ", ${it / 1000} s" } ?: "")
+
+    /**
+     * T-291b: most newest movies and series the detection works on for a list above [Classifier.MAX_TITLES] (the titles the user
+     * refers to come on top). A proposal: the TMDB request rate and the key's daily limit are unverified, and the Fire TV
+     * measurement G1 (the "end" line of [line]) may change it.
+     */
+    const val GENRE_TARGET = 6_000
+
+    /** T-291b: does the list get a bounded target? [dbTotal] = movies and series of the whole database list, null = unknown (memory mode). */
+    fun bounded(dbTotal: Int?, max: Int): Boolean = dbTotal != null && dbTotal > max
+
+    /**
+     * T-291b: the titles the detection works on. Up to [max] movies and series ([dbTotal] null or not above it): [items] as they
+     * are ("every title", unchanged). Above it: every title whose id is in [refIds] plus the newest [limit] of the others
+     * (`Item.added` descending, 0 = unknown last, equal values keep the list order). The result is newest first inside each kind;
+     * [kindRank] orders the kinds (the caller passes series before movies, as the detection always did).
+     */
+    fun <T> target(
+        items: List<T>, dbTotal: Int?, max: Int, limit: Int, refIds: Set<String>,
+        idOf: (T) -> String, addedOf: (T) -> Long, kindRank: (T) -> Int,
+    ): List<T> {
+        if (!bounded(dbTotal, max)) return items
+        val refs = items.filter { idOf(it) in refIds }
+        val newest = items.filter { idOf(it) !in refIds }.sortedByDescending(addedOf).take(limit.coerceAtLeast(0))
+        return (refs + newest).sortedWith(compareBy<T> { kindRank(it) }.thenByDescending(addedOf))
+    }
+
+    /** T-291b: Diagnostics line (numbers only) with the target of a pass above the limit and the TMDB requests of the pass so far. */
+    fun targetLine(dbTotal: Int, target: Int, requests: Int): String =
+        "Genre detection target: $target of $dbTotal titles, $requests TMDB requests so far"
 }
