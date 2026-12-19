@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-321: find titles on a Stalker portal that were not loaded at start. The app loads only the first page of each
+ * T-356: find titles on a Stalker portal that were not loaded at start. The app loads only the first page of each
  * movie/series category ([StalkerApi.write]); a title deeper in a big category (e.g. the English "Michael 4K" on
  * page 40 of "ENGLISH MOVIES | 4K") is then missing, and its loaded sibling in another language is shown and played.
  * Portals of this kind often ignore `search=`, but page by name (`sortby=name`). This finds the page a name would be on
@@ -167,4 +167,25 @@ object StalkerFindLogic {
     /** The shown version of a title needs a look-up: its language is known and not one of [pref], and no version in [pref] is known. */
     fun needsLookup(lang: String, pref: List<String>, knownLangs: Collection<String>): Boolean =
         pref.isNotEmpty() && lang != LangTagLogic.UNKNOWN && lang !in pref && knownLangs.none { it in pref }
+
+    /**
+     * T-358: hits of the search in database mode. [db] are the database's hits (null outside database mode, then [mem]
+     * stays). The database never holds titles that came from the portal after the first load ([later], item ids), so
+     * those are taken from the in-memory hits [mem] and put after the database's hits.
+     */
+    fun <T> withLater(db: List<T>?, mem: List<T>, later: Set<String>, id: (T) -> String): List<T> {
+        if (db == null) return mem
+        if (later.isEmpty()) return db
+        val have = db.mapTo(HashSet()) { id(it) }
+        return db + mem.filter { id(it) in later && have.add(id(it)) }
+    }
+
+    /**
+     * T-358: search hits among the titles that came from the portal later ([later], item ids) in [all], with the same
+     * matching as the search index. Needed in the database mode, where the in-memory index holds only live channels.
+     */
+    fun laterHits(all: List<Item>, later: Set<String>, q: String): Triple<List<Item>, List<Item>, List<Item>> {
+        if (later.isEmpty()) return Triple(emptyList(), emptyList(), emptyList())
+        return SearchIndex(all.filter { it.id in later }).find(q)
+    }
 }

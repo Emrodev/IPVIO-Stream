@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-321: finding titles the first load of a Stalker portal left out (shapes taken from a real portal, 2026-12-16). */
+/** T-356: finding titles the first load of a Stalker portal left out (shapes taken from a real portal, 2026-12-16). */
 class StalkerFindLogicTest {
     private val o = StalkerFindLogic
 
@@ -203,5 +203,44 @@ class StalkerFindLogicTest {
         }
         assertTrue(total <= StalkerFindLogic.DETAIL_WINDOW_BUDGET)
         assertTrue(StalkerFindLogic.DETAIL_WINDOW_BUDGET >= StalkerFindLogic.DETAIL_BUDGET)
+    }
+
+    // T-358: database mode: search reads movies and series from the database, which never holds titles found later
+
+    @Test
+    fun `search without database keeps the in-memory hits`() {
+        assertEquals(listOf("a", "b"), o.withLater(null, listOf("a", "b"), setOf("b")) { it })
+    }
+
+    @Test
+    fun `search in database mode adds in-memory hits that came from the portal later`() {
+        assertEquals(listOf("d1", "d2", "x"), o.withLater(listOf("d1", "d2"), listOf("d1", "w", "x"), setOf("x")) { it })
+    }
+
+    @Test
+    fun `search in database mode does not repeat a later title the database already has`() {
+        assertEquals(listOf("d1", "x"), o.withLater(listOf("d1", "x"), listOf("x"), setOf("x")) { it })
+    }
+
+    @Test
+    fun `search in database mode ignores other in-memory hits`() {
+        assertEquals(listOf("d1"), o.withLater(listOf("d1"), listOf("w1", "w2"), emptySet()) { it })
+    }
+
+    private fun movie(id: String, title: String, lang: String) = Item(id, Kind.MOVIE, title, 2026, "u/$id", null, "CAT", lang = lang)
+
+    @Test
+    fun `later titles matching the search text are found without the in-memory movie index`() {
+        // database mode: the in-memory index holds only live channels, so the later titles get their own small index
+        val all = listOf(movie("fr", "Michael 4K (French)", "fr"), movie("en", "Michael 4K", "en"), movie("x", "Other", "en"))
+        val (m, s, _) = o.laterHits(all, setOf("en", "x"), "michael")
+        assertEquals(listOf("en"), m.map { it.id })
+        assertTrue(s.isEmpty())
+    }
+
+    @Test
+    fun `no later titles means no later hits`() {
+        val (m, s, l) = o.laterHits(listOf(movie("en", "Michael 4K", "en")), emptySet(), "michael")
+        assertTrue(m.isEmpty() && s.isEmpty() && l.isEmpty())
     }
 }

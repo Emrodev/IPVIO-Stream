@@ -41,6 +41,9 @@ object StalkerMore {
     /** Titles loaded on demand per category (oldest first), for the preview in the category list. */
     val added = mutableStateMapOf<String, List<Item>>()
 
+    /** T-358: ids of all titles loaded on demand (they are in memory only, not in the database). */
+    fun addedIds(): Set<String> = added.values.flatMapTo(HashSet()) { l -> l.map { it.id } }
+
     /** New list loaded: forget the stored state. */
     fun reset() { synchronized(lock) { refs.clear(); failedAt.clear() }; Snapshot.withMutableSnapshot { added.clear() } }
 
@@ -83,7 +86,7 @@ object StalkerMore {
 
     private fun refKey(r: StalkerLogic.CatRef) = r.type + "\t" + r.id
 
-    /** T-321: categories of playlist [u] that still have titles on the portal that were not loaded. */
+    /** T-356: categories of playlist [u] that still have titles on the portal that were not loaded. */
     fun pending(c: Context, u: String): List<StalkerLogic.CatRef> = synchronized(lock) { refsOf(c, u).values.toList() }
 
     private fun refsOf(c: Context, u: String): MutableMap<String, StalkerLogic.CatRef> = synchronized(lock) {
