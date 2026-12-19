@@ -3549,3 +3549,13 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
 - Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Add a get.php address with one extra parameter whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.
+
+### B-417 Phone pairing keeps existing setup routes (T-367)
+
+- Expected: phone pages use a six digit pairing code, reject cross-site requests, and retain API key, EPG, and playlist file entry.
+- Marker: `fun crossOrigin(` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `"GET /keys"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `"POST /epg"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `"POST /upload"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps: open each phone setup screen, enter the displayed six digit code, add API keys and an EPG URL, and upload an M3U file. A wrong code must fail and a foreign web page must not submit an action.
+- Status: 19 JVM phone-server tests passed; not device tested.
