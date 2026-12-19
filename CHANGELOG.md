@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Movies and Series > Categories (T-336): the magnifier button is now a wide pill with the text "Categories". OK turns the same pill into the input field in place, so the separate "Search category" row is gone. Search behaviour is unchanged. Not device tested.
 ## 1.5.8 (versionCode 24)
 
 - Release check (translations): the four texts of "Choose on the phone" and "Choose on the TV" (and their two hints) are translated into all 14 languages; before, every language showed English. The ten texts of "Automatic retries", "Live preview on the home screen" and "Live TV: other quality on stutter" and the two reconnect messages are translated into Ukrainian. Four Sports Hub texts ("Your leagues", "{0} live · {1} today", "No channel", "Other competitions") are translated into Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew and Ukrainian. Turkish no longer shows the German words for "Watchlist", "On your watchlist" and "Combine seasons"; Polish no longer shows "Menü". Written by the assistant, not checked by native speakers.
