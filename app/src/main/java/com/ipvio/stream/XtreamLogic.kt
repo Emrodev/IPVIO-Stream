@@ -19,6 +19,7 @@ object XtreamLogic {
     private val GET = Regex("""^(https?://[^?#]+?)/(?:get|player_api)\.php\?(.*)$""", RegexOption.IGNORE_CASE)
     private val SAFE = Regex("""^[A-Za-z0-9._~-]+$""")
     private val EXT = Regex("""^[A-Za-z0-9]{1,5}$""")
+    private val diagnosticVideoExtensions = setOf("avi", "flv", "m2ts", "m3u8", "m4v", "mkv", "mov", "mp4", "mpd", "mpeg", "mpg", "ts", "webm", "wmv")
     private val YEAR_IN_NAME = Regex("""[\(\[](?:19|20)\d{2}[\)\]]""")
     private val YEAR = Regex("""^(?:19|20)\d{2}""")
 
@@ -210,7 +211,10 @@ object XtreamLogic {
      * address or name. [urls] = the episode addresses.
      */
     fun episodeNote(urls: List<String>, seasons: Int): String {
-        val ext = urls.asSequence().map { it.substringAfterLast('.', "?").take(5).lowercase() }.distinct().take(4).joinToString(", ")
+        val ext = urls.asSequence().map {
+            val name = it.substringBefore('#').substringBefore('?').substringAfterLast('/')
+            name.substringAfterLast('.', "").lowercase().takeIf { value -> value in diagnosticVideoExtensions } ?: "?"
+        }.distinct().take(4).joinToString(", ")
         return "Series episodes: ${urls.size} in $seasons season(s)" + (if (urls.isEmpty()) "" else ", file type $ext")
     }
 

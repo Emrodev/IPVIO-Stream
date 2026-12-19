@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-361 episode diagnostic privacy
+
+- Isolated Xtream episode diagnostic privacy from draft PR #366 on current `dev`. The browser routes and VPN changes are outside this task. All 15 `XtreamLogicTest` cases passed locally; behaviour check found 760 markers, none missing. See [T-361](T-361-episode-diagnostic-privacy.md).
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.

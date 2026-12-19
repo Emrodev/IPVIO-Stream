@@ -3549,3 +3549,11 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
 - Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Add a get.php address with one extra parameter whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.
+
+### B-411 Episode diagnostics show only known video extensions (T-361)
+
+- Expected: a failed Xtream series episode report may name a recognised file extension, but it never prints query strings, fragments, server names, logins, or unknown suffixes. Counts stay unchanged.
+- Marker: `private val diagnosticVideoExtensions = setOf(` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
+- Marker: `name.substringAfterLast('.', "").lowercase().takeIf { value -> value in diagnosticVideoExtensions } ?: "?"` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
+- Test steps: load a series whose episode addresses include known formats, a query, a fragment and an unknown suffix. Open diagnostics after an episode failure and verify only known formats or `?` appear.
+- Status: all 15 `XtreamLogicTest` cases passed locally. Physical device check pending.
