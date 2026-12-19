@@ -3549,6 +3549,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
 - Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Add a get.php address with one extra parameter whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.
+
 ### B-335 A Stalker title plays in the audio language; versions not loaded at start are found on the portal (T-321)
 ### B-407 A Stalker title plays in the audio language; versions not loaded at start are found on the portal (T-356)
 
@@ -3577,3 +3578,13 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (emulator with the replica mock; real device: **not device tested**): 1. Add the Stalker portal, "Load everything". 2. Movies > Categories: the counts are the portal totals (not 14 everywhere). 3. Select a category with more than 40 titles, wait a second, move Right into the preview and press Down: the grid scrolls past the first 14 cards, up to 40. 4. Open a category with 43 titles and scroll to the end (43 / 43), press Back twice: its count still shows 43 and the preview shows more than 13 cards. 5. Search "michael": the English "Michael 4K" (only on a later portal page) appears next to the French one. 6. An Xtream list: counts and preview as before.
 - Status: steps 1 to 4 emulator tested 2026-12-19 with the replica mock; step 5 see T-358 task file. JVM tests `CatStalkerLogicTest` and `StalkerFindLogicTest` run and green.
+
+### B-417 Phone pairing keeps existing setup routes (T-367)
+
+- Expected: phone pages use a six digit pairing code, reject cross-site requests, and retain API key, EPG, and playlist file entry.
+- Marker: `fun crossOrigin(` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `"GET /keys"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `"POST /epg"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `"POST /upload"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps: open each phone setup screen, enter the displayed six digit code, add API keys and an EPG URL, and upload an M3U file. A wrong code must fail and a foreign web page must not submit an action.
+- Status: 19 JVM phone-server tests passed; not device tested.
