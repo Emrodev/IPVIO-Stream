@@ -1894,7 +1894,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-220 Player: a planned retry or live reconnect only acts on the stream that failed (T-222, F5)
 
 - Expected: after a playback error the player retries the same stream after a short pause (live: quietly, as in B-032). When the viewer zaps to another channel, picks another quality or starts another title during that pause, the planned retry does nothing: the new stream starts normally, without an extra reconnect, stall or jump to the live edge a few seconds after the zap. The same holds for the quick reconnect after the server ended a live stream. Retries for the failed stream itself are unchanged (count, pauses, texts).
-- Marker: `h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `h.postDelayed({ if (cur.url == forUrl && player.playerError === e) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Live TV with "Rewind live TV" on: on a channel that drops now and then (or pull the network cable for 3 s), zap to another channel at once with Up/Down: the new channel plays without a stall or reconnect a few seconds later. 2. Same with the live buffer off. 3. Movie: pull the network for 5 s, the text "(1/3)" appears, plug it in: playback continues as before.
 - Status: not device tested. No JVM test (handler timing in the player); checked by reading the code.
