@@ -1,3 +1,11 @@
+## PR #380 merge with dev at `b5ca3eb9`
+
+- Kept the upstream Stalker language selection in the detail page and resumed the selected series version from history.
+
+## UPDATE 2026-12-13 - T-366 portable data protection
+
+- Isolated full-backup encryption, resume URL minimization, restore validation, and deleted-profile cleanup from draft #366. Three portable logic JVM tests and Kotlin compilation passed. Device backup/restore and series resume checks remain open.
+
 ## UPDATE 2026-12-19 - T-356, T-357, T-358 rebased on dev after 1.5.8 (branch fix/T-321-stalker-language-versions)
 
 - Rebased on `origin/dev` (62505d39). Upstream used T-342, T-343 and B-391 meanwhile, so this branch's IDs are now T-356 (Stalker language versions), T-357 (evaluation suite, set L) and B-407.

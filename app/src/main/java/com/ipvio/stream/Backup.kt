@@ -10,9 +10,9 @@ import java.util.UUID
 
 /**
  * Backup of personal data (settings, favorites, history, profiles) into a file.
- * Playlists and login data are deliberately not included in the file on the device: they stay on the device.
+ * The ordinary backup excludes playlists. Full portable exports wrap the entire payload with a password.
  *
- * Format version 1: file backup, Wi-Fi transfer (playlists optional, plain text, only between own devices).
+ * Format version 1: file backup, Wi-Fi transfer (legacy plaintext input remains readable).
  * Format version 2 (W-010 device sync): adds device info; playlists and own API keys only in an encrypted part
  * ("secure") that needs the user's sync passphrase. Device-only data (parental control PIN, update state) never
  * travels, see [SyncLogic].
@@ -47,6 +47,8 @@ object Backup {
         // T-275h (decision D5): Discover settings and recommendation profile; the pool cache in files/discover/ is not backed up
         "ipvio_discover"
     )
+
+    internal val profileFileNames: List<String> get() = NAMES
 
     /** Own API keys (TMDB, OMDb); not profile-scoped. Only travel inside the encrypted part of a sync. */
     private const val KEYS = "ipvio_keys"
@@ -93,12 +95,12 @@ object Backup {
         f
     }.getOrNull()
 
-    private fun prefsToJson(all: Map<String, *>, skip: (String) -> Boolean = { false }): JSONObject {
+    private fun prefsToJson(all: Map<String, *>, file: String = "", skip: (String) -> Boolean = { false }): JSONObject {
         val o = JSONObject()
         for ((k, v) in all) {
             if (skip(k)) continue
             when (v) {
-                is String -> o.put(k, JSONArray().put("s").put(v))
+                is String -> o.put(k, JSONArray().put("s").put(PortableLogic.portable(file, k, v)))
                 is Boolean -> o.put(k, JSONArray().put("b").put(v))
                 is Int -> o.put(k, JSONArray().put("i").put(v))
                 is Long -> o.put(k, JSONArray().put("l").put(v))
@@ -110,13 +112,22 @@ object Backup {
     }
 
     /**
-     * Backup as text. [withPlaylists] = also the playlists with login data (only for transfer to another
-     * own device on the Wi-Fi; never in the file on the device).
+     * Backup as text. [withPlaylists] = also the playlists with login data (requires an encrypted export).
      */
-    fun exportText(c: Context, withPlaylists: Boolean): String? = exportText(c, withPlaylists, false)
+    fun exportText(c: Context, withPlaylists: Boolean, chosen: Set<SyncLogic.Category> = BackupSelectLogic.ALL, password: String = ""): String? = runCatching {
+        if (withPlaylists && !SyncLogic.validPassphrase(password)) return null
+        val text = exportText(c, withPlaylists, false, chosen) ?: return null
+        if (withPlaylists) PortableLogic.seal("backup-v1", text, password, ::b64) else text
+    }.getOrNull()
 
-    /** T-335: only the [chosen] parts; the default (all) gives the same text as before. A part left out is not in the file. */
-    fun exportText(c: Context, withPlaylists: Boolean, chosen: Set<SyncLogic.Category>): String? = exportText(c, withPlaylists, false, chosen)
+    fun restorePortable(c: Context, text: String, password: String): Int = runCatching {
+        val o = JSONObject(PortableLogic.bounded(text))
+        val plain = if (o.has("ipvioEncrypted")) {
+            PortableLogic.open("backup-v1", o, password, ::unb64) ?: return ERR_PASSPHRASE
+        } else text
+        if (o.has("secure") && password.isEmpty()) return ERR_PASSPHRASE
+        restoreText(c, plain, passphrase = password.takeIf { it.isNotEmpty() })
+    }.getOrDefault(ERR_INVALID)
 
     /** [includeEmpty] = also empty files, so restoring this text clears what was empty (safety copy for undo). */
     private fun exportText(
@@ -128,11 +139,11 @@ object Backup {
             if (!BackupSelectLogic.includes(chosen, n)) continue
             val all = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
             if (all.isEmpty() && !includeEmpty) continue
-            files.put(n, prefsToJson(all))
+            files.put(n, prefsToJson(all, n) { SyncLogic.deviceOnlyKey(n, it) })
         }
         root.put("files", files)
         if (withPlaylists) root.put("playlists", PlaylistStore.exportLists(c))
-        root.toString()
+        PortableLogic.bounded(root.toString())
     }.getOrNull()
 
     /**
@@ -148,7 +159,7 @@ object Backup {
         for (n in fileNames(c)) {
             if (!SyncLogic.travels(n) || !BackupSelectLogic.includes(chosen, n)) continue
             val all = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
-            val o = prefsToJson(all) { SyncLogic.deviceOnlyKey(n, it) }
+            val o = prefsToJson(all, n) { SyncLogic.deviceOnlyKey(n, it) }
             if (o.length() > 0) files.put(n, o)
         }
         root.put("files", files)
@@ -159,7 +170,7 @@ object Backup {
             root.put("secure", JSONObject().put("kdf", SyncLogic.KDF).put("iter", s.iterations)
                 .put("salt", b64(s.salt)).put("iv", b64(s.iv)).put("data", b64(s.data)))
         }
-        root.toString()
+        PortableLogic.bounded(root.toString())
     }.getOrNull()
 
     private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.NO_WRAP)
@@ -206,7 +217,7 @@ object Backup {
         )
     }.getOrNull()
 
-    private fun known(n: String) = n == Profiles.META || NAMES.any { n == it || n.startsWith(it + "_p") }
+    private fun known(n: String) = n == Profiles.META || SyncLogic.baseName(n) in NAMES
 
     /** Reads the backup back. Returns the number of restored files, below zero on error. */
     fun restore(c: Context): Int = runCatching {
@@ -231,7 +242,7 @@ object Backup {
         passphrase: String? = null,
         safety: Boolean = true,
     ): Int = runCatching {
-        if (text.length > MAX_BYTES) return ERR_INVALID
+        PortableLogic.bounded(text)
         val root = JSONObject(text)
         val v = root.optInt("v", 0)
         if (v != 1 && v != SyncLogic.FORMAT_VERSION) return ERR_INVALID
@@ -249,9 +260,25 @@ object Backup {
             secure = JSONObject(String(plain, Charsets.UTF_8))
         }
 
+        // Validate every selected record before changing any preference file.
+        val selected = files.keys().asSequence().filter { known(it) && SyncLogic.shouldRestore(it, chosen) }.toList()
+        for (name in selected) {
+            val obj = files.getJSONObject(name)
+            for (key in obj.keys()) {
+                if (SyncLogic.deviceOnlyKey(name, key)) continue
+                val typed = obj.getJSONArray(key)
+                if (typed.getString(0) == "s") typed.put(1, PortableLogic.portable(name, key, typed.getString(1)))
+                putTyped(null, key, typed)
+            }
+        }
         if (safety) {
             val now = exportText(c, false, true) ?: return ERR_SAFETY
-            val ok = runCatching { safetyFile(c).writeText(now); true }.getOrDefault(false)
+            val ok = runCatching {
+                val dest = safetyFile(c)
+                val temp = File(dest.path + ".tmp")
+                temp.writeText(now)
+                temp.renameTo(dest)
+            }.getOrDefault(false)
             if (!ok) return ERR_SAFETY
         }
 
@@ -275,7 +302,7 @@ object Backup {
                 is Long -> e.putLong(k, value)
                 is Float -> e.putFloat(k, value)
             }
-            e.commit()
+            if (!e.commit()) return ERR_SAFETY
             count++
         }
         if (withPlaylists) {
@@ -286,14 +313,19 @@ object Backup {
         count
     }.getOrDefault(ERR_INVALID)
 
-    private fun putTyped(e: android.content.SharedPreferences.Editor, k: String, a: JSONArray) {
+    private fun putTyped(e: android.content.SharedPreferences.Editor?, k: String, a: JSONArray) {
         when (a.getString(0)) {
-            "s" -> e.putString(k, a.getString(1))
-            "b" -> e.putBoolean(k, a.getBoolean(1))
-            "i" -> e.putInt(k, a.getInt(1))
-            "l" -> e.putLong(k, a.getLong(1))
-            "f" -> e.putFloat(k, a.getDouble(1).toFloat())
-            "t" -> { val arr = a.getJSONArray(1); e.putStringSet(k, (0 until arr.length()).map { arr.getString(it) }.toSet()) }
+            "s" -> a.getString(1).let { e?.putString(k, it) }
+            "b" -> a.getBoolean(1).let { e?.putBoolean(k, it) }
+            "i" -> a.getInt(1).let { e?.putInt(k, it) }
+            "l" -> a.getLong(1).let { e?.putLong(k, it) }
+            "f" -> a.getDouble(1).toFloat().let { e?.putFloat(k, it) }
+            "t" -> {
+                val arr = a.getJSONArray(1)
+                val set = (0 until arr.length()).map { arr.getString(it) }.toSet()
+                e?.putStringSet(k, set)
+            }
+            else -> error("Unknown preference type")
         }
     }
 
