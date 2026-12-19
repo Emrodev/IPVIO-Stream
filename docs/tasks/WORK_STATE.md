@@ -1,3 +1,11 @@
+## UPDATE 2026-12-19 (night check) - T-329 to T-335 merged into dev
+
+- Merged into dev: T-327 is NOT in (left out by maintainer), T-329 (#398), T-330 (#399), T-331 (#400), T-332 (#401), T-333 (#402), T-334 (#403), T-335 (#404), docs (#396), build fix (#397).
+- Open: PR #405 (category button as wide 'Categories' pill, task/category-search-button). CI was green before dev moved; merge needed a CHANGELOG conflict fix; re-check and merge when CI green.
+- Not merged on purpose: Dependabot PRs #420 to #426 (dependency upgrades need maintainer approval, CLAUDE.md section 6) and older codex/* and fix/* PRs written by others (#257, #366 to #386, #412). Maintainer to decide.
+- Not device tested: all merged T-329 to T-335. Live Preview redesign: separate plan, not started. T-327: waiting for the installed build type.
+- Next free: T-343.
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
