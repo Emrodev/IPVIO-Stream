@@ -22,15 +22,26 @@ Faults are read from <state>/config.json on every request (edit it while the app
   {"vod_trickle": true}          with vod_stall_after_kb: instead of going silent, send 1 KB every 5 s (a throttled link;
                                  the player's read timeout never fires, it just keeps buffering)
   {"require_ua": "VLC/"}         live, movie, series and timeshift requests answer 403 unless the User-Agent contains it
+  {"profile": "large"}           provider-sized catalogue on top (mockdata.build_large): ~5,200 channels, ~40,000 movies,
+                                 ~45,000 series in 54 categories, "ENGLISH | TV SHOWS" alone 15,844 (portal paging 14)
+  {"auth": "expired"}            Xtream user_info status "Expired" with an end date in the past
+  {"stalker_auth_failed": true}  every Stalker request after the handshake answers "Authorization failed." (MAC not
+                                 active, subscription ended)
+  {"stalker_single_device": true} only the newest handshake token of a MAC works; an older one gets "Authorization
+                                 failed." (a second box or app logged in with the same MAC)
+  {"stalker_no_all_channels": true} get_all_channels is empty; channels only page by page
+  {"stalker_page": 14}           Stalker page size (max_page_items)
+  {"rate_limit_rps": 5}          more than 5 API requests per second answer 429 with Retry-After: 1
 Every video request is logged with its User-Agent.
 Usage: python3 mock_iptv.py [--port 8098] [--state DIR]
 """
 import argparse, hashlib, html, json, os, re, struct, subprocess, sys, threading, time, zlib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, unquote
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mockdata  # noqa: E402
+import replica  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, default=8098)
@@ -63,13 +74,58 @@ _cat = {}
 
 
 def catalogue():
-    extra = int(cfg().get("live_extra", 0))
+    c = cfg()
+    key = (int(c.get("live_extra", 0)), c.get("profile", "small"))
     with _cat_lock:
-        if _cat.get("extra") != extra:
-            ch, mv, se = mockdata.build(extra)
-            _cat.update(extra=extra, ch=ch, mv=mv, se=se, chid={c.id: c for c in ch}, mvid={m.id: m for m in mv},
-                        seid={s.id: s for s in se})
+        if _cat.get("key") != key:
+            t0 = time.time()
+            ch, mv, se = mockdata.build(key[0], key[1])
+            _cat.clear()
+            _cat.update(key=key, ch=ch, mv=mv, se=se, chid={x.id: x for x in ch}, mvid={x.id: x for x in mv},
+                        seid={x.id: x for x in se}, idx={"ch": index(ch), "mv": index(mv), "se": index(se)}, cache={})
+            print("catalogue %s: %d channels, %d movies, %d series (%.1f s)" % (key[1], len(ch), len(mv), len(se), time.time() - t0),
+                  flush=True)
         return _cat
+
+
+def index(items):
+    """Category index of a list: (group -> category id, [(id, group)] in order, category id -> items)."""
+    gid, order, by = {}, [], {}
+    for it in items:
+        if it.group not in gid:
+            gid[it.group] = str(len(gid) + 1)
+            order.append((gid[it.group], it.group))
+        by.setdefault(gid[it.group], []).append(it)
+    return gid, order, by
+
+
+def cached(name, make):
+    """Answer [name] made once per catalogue (big lists are expensive to build and to turn into JSON)."""
+    cat = catalogue()
+    box = cat["cache"]
+    if name not in box:
+        box[name] = make()
+    return box[name]
+
+
+# Test tones are quiet (about -30 dB): device tests run on TVs in living rooms.
+TONE_VOLUME = 0.03
+
+LANG_MEDIA = {"en": ("eng", 440), "fr": ("fre", 660), "hi": ("hin", 880), "und": (None, 550)}
+
+
+def ensure_lang_videos():
+    """T-357: one test video per audio language, its track tagged like a provider's file ("fre" as on the real portal).
+    Each language has its own tone (en 440 Hz, fr 660 Hz, hi 880 Hz, untagged 550 Hz), so the language is audible too."""
+    for lang, (tag, hz) in LANG_MEDIA.items():
+        p = os.path.join(STATE, "media", "lang_%s.mp4" % lang)
+        if os.path.exists(p):
+            continue
+        print("making", os.path.basename(p), flush=True)
+        subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=25:duration=60",
+                        "-f", "lavfi", "-i", "sine=frequency=%d:duration=60" % hz, "-af", "volume=%s" % TONE_VOLUME, "-c:v", "libx264", "-preset", "veryfast",
+                        "-pix_fmt", "yuv420p", "-b:v", "1500k", "-c:a", "aac", "-shortest"]
+                       + (["-metadata:s:a:0", "language=" + tag] if tag else []) + ["-movflags", "+faststart", p], check=True)
 
 
 def ensure_videos():
@@ -81,8 +137,8 @@ def ensure_videos():
                 continue
             print("making", os.path.basename(p), flush=True)
             subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=%dx%d:rate=25:duration=60" % (w, h),
-                            "-f", "lavfi", "-i", "sine=frequency=440:duration=60", "-c:v", "libx264", "-preset", "veryfast",
-                            "-pix_fmt", "yuv420p", "-b:v", "2M" if w < 3000 else "6M", "-c:a", "aac", "-shortest"]
+                            "-f", "lavfi", "-i", "sine=frequency=440:duration=60", "-af", "volume=%s" % TONE_VOLUME, "-c:v", "libx264",
+                            "-preset", "veryfast", "-pix_fmt", "yuv420p", "-b:v", "2M" if w < 3000 else "6M", "-c:a", "aac", "-shortest"]
                            + (["-movflags", "+faststart"] if ext == "mp4" else []) + [p], check=True)
 
 
@@ -118,12 +174,14 @@ def image(kind, ident):
 
 # Xtream ---------------------------------------------------------------------------------------------------------------
 def groups(items):
-    seen, out = {}, []
-    for it in items:
-        if it.group not in seen:
-            seen[it.group] = str(len(seen) + 1)
-            out.append((seen[it.group], it.group))
-    return seen, out
+    """(group -> category id, [(id, group)]) of one of the catalogue lists, from the index."""
+    cat = catalogue()
+    key = "ch" if items is cat["ch"] else "mv" if items is cat["mv"] else "se" if items is cat["se"] else None
+    if key:
+        gid, order, _ = cat["idx"][key]
+        return gid, order
+    gid, order, _ = index(items)
+    return gid, order
 
 
 def x_live(base, cat):
@@ -190,24 +248,31 @@ def player_api(base, q):
     c, cat = cfg(), catalogue()
     action = q.get("action", [""])[0]
     if not action:
-        ok = c.get("auth") != "fail"
-        return {"user_info": {"username": "demo", "auth": 1 if ok else 0, "status": "Active" if ok else "Disabled",
-                              "exp_date": "1893456000", "is_trial": "0", "active_cons": "0", "max_connections": "2"},
+        auth = c.get("auth")
+        ok = auth != "fail"
+        status = "Expired" if auth == "expired" else "Active" if ok else "Disabled"
+        exp = "1700000000" if auth == "expired" else "1893456000"
+        return {"user_info": {"username": "demo", "auth": 1 if ok else 0, "status": status,
+                              "exp_date": exp, "is_trial": "0", "active_cons": "0", "max_connections": "2"},
                 "server_info": {"url": base.split("//")[1].split(":")[0], "port": base.rsplit(":", 1)[-1], "server_protocol": "http",
                                 "timezone": "UTC", "timestamp_now": int(time.time())}}
     vod = c.get("vod", True)
+    want = q.get("category_id", [""])[0]   # Xtream lets the app ask for one category only
+
+    def only(rows):
+        return [x for x in rows if str(x["category_id"]) == want] if want else rows
     if action == "get_live_categories":
         return [{"category_id": i, "category_name": n, "parent_id": 0} for i, n in groups(cat["ch"])[1]]
     if action == "get_live_streams":
-        return x_live(base, cat)
+        return only(cached("x_live" + base, lambda: x_live(base, cat)))
     if action == "get_vod_categories":
         return [{"category_id": i, "category_name": n, "parent_id": 0} for i, n in groups(cat["mv"])[1]] if vod else []
     if action == "get_vod_streams":
-        return x_vod(base, cat) if vod else []
+        return only(cached("x_vod" + base, lambda: x_vod(base, cat))) if vod else []
     if action == "get_series_categories":
         return [{"category_id": i, "category_name": n, "parent_id": 0} for i, n in groups(cat["se"])[1]] if vod else []
     if action == "get_series":
-        return x_series(base, cat) if vod else []
+        return only(cached("x_series" + base, lambda: x_series(base, cat))) if vod else []
     if action == "get_vod_info":
         m = cat["mvid"].get(int(q.get("vod_id", ["0"])[0] or 0))
         return x_vod_info(base, m) if m else {}
@@ -243,6 +308,8 @@ def m3u(base, xtream):
             out.append('#EXTINF:-1%s group-title="%s",%s (%d)' % (logo, m.group, m.title, m.year))
             out.append("%s/movie%s/%d.%s" % (base, user, m.id, m.ext))
         for s in cat["se"]:
+            if s.lazy:   # large catalogue: hundreds of thousands of episodes would make the list unusable
+                continue
             for season, nums in sorted(s.seasons.items()):
                 for e in nums:
                     out.append('#EXTINF:-1 tvg-logo="%s/img/poster/%d.png" group-title="%s",%s S%02dE%02d' % (base, s.id, s.group, s.title, season, e))
@@ -266,34 +333,83 @@ def xmltv():
 
 
 # Stalker --------------------------------------------------------------------------------------------------------------
-def s_page(items, p):
-    return {"total_items": len(items), "max_page_items": PER, "data": items[(p - 1) * PER: p * PER]}
+AUTH_FAILED = object()     # answer with the bare text real portals send when they reject the session
+TOKENS = {}                # MAC -> newest token (stalker_single_device: an older token is rejected)
+TOKENS_LOCK = threading.Lock()
+_token_no = [0]
 
 
-def stalker(base, q):
+def s_page(items, p, per):
+    return {"total_items": len(items), "max_page_items": per, "cur_page": p, "selected_item": 0,
+            "data": items[(p - 1) * per: p * per]}
+
+
+def s_live_rows(base, cat):
+    gid = cat["idx"]["ch"][0]
+    return [{"id": str(x.id), "name": x.name, "number": str(i + 1), "cmd": "ffrt %s/live/stalker/mock/%d.ts" % (base, x.id),
+             "tv_genre_id": gid[x.group], "xmltv_id": x.epg or "", "logo": "%s/img/logo/%d.png" % (base, x.id) if x.logo else "",
+             "tv_archive": "1" if x.archive else "0", "tv_archive_duration": str(x.archive * 24)} for i, x in enumerate(cat["ch"])]
+
+
+def s_movie(base, m):
+    return {"id": str(m.id), "name": m.title, "year": str(m.year), "rating_imdb": str(m.rating), "description": m.plot,
+            "director": m.director, "actors": ", ".join(m.cast), "genres_str": m.genre, "time": str(m.minutes),
+            "screenshot_uri": "%s/img/poster/%d.png" % (base, m.id) if m.poster else "",
+            "cmd": "ffrt %s/movie/stalker/mock/%d.%s" % (base, m.id, m.ext), "added": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(m.added))}
+
+
+def s_series(base, s):
+    return {"id": str(s.id), "name": s.title, "is_series": "1", "description": s.plot, "year": str(s.year),
+            "rating_imdb": str(s.rating), "genres_str": s.genre, "screenshot_uri": "%s/img/poster/%d.png" % (base, s.id),
+            "cmd": "", "series": []}
+
+
+def session_ok(c, mac, auth_header):
+    """False when the portal would answer "Authorization failed" for this request (see the config switches)."""
+    if c.get("stalker_auth_failed"):
+        return False
+    if c.get("stalker_single_device"):
+        token = (auth_header or "").replace("Bearer", "").strip()
+        with TOKENS_LOCK:
+            return bool(token) and TOKENS.get(mac) == token
+    return True
+
+
+def stalker(base, q, mac="", auth_header=""):
     c, cat = cfg(), catalogue()
     t, a = q.get("type", [""])[0], q.get("action", [""])[0]
     p = int(q.get("p", ["1"])[0] or 1)
+    per = int(c.get("stalker_page", PER))
     if a == "handshake":
-        return {"token": "mocktoken", "random": "0"}
+        with TOKENS_LOCK:   # every login gets a new token; with stalker_single_device only the newest one works
+            _token_no[0] += 1
+            token = "mocktoken%d" % _token_no[0]
+            TOKENS[mac] = token
+        return {"token": token, "random": "0"}
+    if not session_ok(c, mac, auth_header):
+        return AUTH_FAILED
     if a == "get_profile":
         return {"id": "1", "status": 2 if c.get("auth") == "fail" else c.get("profile_status", 0), "name": "Mock"}
+    if c.get("profile") == "replica" and replica.available(STATE):   # T-357: a real portal's shape from portal_snapshot.json
+        ans = replica.answer(STATE, base, q, c)
+        if ans is not None:
+            return ans
     if a == "create_link":
         cmd = q.get("cmd", [""])[0]
         m = re.search(r"(https?://\S+)", cmd)
         return {"id": "1", "cmd": "ffrt " + m.group(1) if m else cmd}
     if t == "itv":
-        gid, gl = groups(cat["ch"])
+        gid, gl, by = cat["idx"]["ch"]
         if a == "get_genres":
             return [{"id": "*", "title": "All"}] + [{"id": i, "title": n} for i, n in gl]
-        chans = [{"id": str(x.id), "name": x.name, "number": str(i + 1), "cmd": "ffrt %s/live/stalker/mock/%d.ts" % (base, x.id),
-                  "tv_genre_id": gid[x.group], "xmltv_id": x.epg or "", "logo": "%s/img/logo/%d.png" % (base, x.id) if x.logo else "",
-                  "tv_archive": "1" if x.archive else "0", "tv_archive_duration": str(x.archive * 24)} for i, x in enumerate(cat["ch"])]
+        chans = cached("s_live" + base, lambda: s_live_rows(base, cat))
         if a == "get_all_channels":
+            if c.get("stalker_no_all_channels"):   # portals that only hand out channels page by page
+                return {"total_items": 0, "data": []}
             return {"total_items": len(chans), "data": chans}
         if a == "get_ordered_list":
             g = q.get("genre", ["*"])[0]
-            return s_page([x for x in chans if g in ("*", "") or x["tv_genre_id"] == g], p)
+            return s_page(chans if g in ("*", "") else [x for x in chans if x["tv_genre_id"] == g], p, per)
         if a in ("get_short_epg", "get_epg_info"):
             ch = cat["chid"].get(int(q.get("ch_id", ["0"])[0] or 0))
             if not ch or not ch.epg:
@@ -305,41 +421,50 @@ def stalker(base, q):
     if t in ("vod", "series") and not c.get("vod", True):
         return []
     if t == "vod":
-        gid, gl = groups(cat["mv"])
+        gid, gl, by = cat["idx"]["mv"]
         if a == "get_categories":
             return [{"id": "*", "title": "All"}] + [{"id": i, "title": n} for i, n in gl]
         if a == "get_ordered_list":
             g = q.get("category", ["*"])[0]
-            ms = [m for m in cat["mv"] if g in ("*", "") or gid[m.group] == g]
-            ms.sort(key=lambda m: -m.added)   # sortby=added: newest first, like real portals
-            return s_page([{"id": str(m.id), "name": m.title, "year": str(m.year), "rating_imdb": str(m.rating),
-                            "description": m.plot, "director": m.director, "actors": ", ".join(m.cast), "genres_str": m.genre,
-                            "time": str(m.minutes), "screenshot_uri": "%s/img/poster/%d.png" % (base, m.id) if m.poster else "",
-                            "cmd": "ffrt %s/movie/stalker/mock/%d.%s" % (base, m.id, m.ext), "added": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(m.added))}
-                           for m in ms], p)
+            # sortby=added: newest first, like real portals
+            ms = cached("s_vod_sorted" + g, lambda: sorted(cat["mv"] if g in ("*", "") else by.get(g, []), key=lambda m: -m.added))
+            return s_page([s_movie(base, m) for m in ms[(p - 1) * per: p * per]], 1, per) | {"total_items": len(ms), "cur_page": p}
     if t == "series":
-        gid, gl = groups(cat["se"])
+        gid, gl, by = cat["idx"]["se"]
         if a == "get_categories":
             return [{"id": "*", "title": "All"}] + [{"id": i, "title": n} for i, n in gl]
         if a == "get_ordered_list":
             mid = q.get("movie_id", [""])[0]
             if mid:
-                s = cat["seid"].get(int(re.sub(r"\D", "", mid) or 0))
+                s = cat["seid"].get(int(re.sub(r"\D", "", mid.split(":")[0]) or 0))
                 if not s:
-                    return s_page([], p)
+                    return s_page([], p, per)
                 sid = q.get("season_id", ["0"])[0]
                 if sid in ("", "0"):
-                    return s_page([{"id": "%d:%d" % (s.id, n), "name": "Season %d" % n, "is_season": True, "series": []}
-                                   for n in sorted(s.seasons)], p)
+                    return s_page([{"id": "%d:%d" % (s.id, n), "name": "Season %d" % n if n else "Specials", "is_season": True,
+                                    "series": []} for n in sorted(s.seasons)], p, per)
                 n = int(sid.split(":")[-1])
                 return s_page([{"id": str(episode_id(s.id, n, e)), "name": "Episode %d" % e, "is_episode": True, "series_number": e,
                                 "cmd": "ffrt %s/series/stalker/mock/%d.mp4" % (base, episode_id(s.id, n, e))}
-                               for e in s.seasons.get(n, [])], p)
+                               for e in s.seasons.get(n, [])], p, per)
             g = q.get("category", ["*"])[0]
-            return s_page([{"id": str(s.id), "name": s.title, "is_series": "1", "description": s.plot, "year": str(s.year),
-                            "screenshot_uri": "%s/img/poster/%d.png" % (base, s.id), "cmd": "", "series": []}
-                           for s in cat["se"] if g in ("*", "") or gid[s.group] == g], p)
+            ss = cat["se"] if g in ("*", "") else by.get(g, [])
+            return s_page([s_series(base, x) for x in ss[(p - 1) * per: p * per]], 1, per) | {"total_items": len(ss), "cur_page": p}
     return {}
+
+
+_rate = {"sec": 0, "n": 0}
+_rate_lock = threading.Lock()
+
+
+def allow(rps):
+    """Simple provider rate limit over all API requests: at most [rps] per second, the rest get 429."""
+    with _rate_lock:
+        now = int(time.time())
+        if _rate["sec"] != now:
+            _rate.update(sec=now, n=0)
+        _rate["n"] += 1
+        return _rate["n"] <= rps
 
 
 # Streams --------------------------------------------------------------------------------------------------------------
@@ -367,28 +492,46 @@ class H(BaseHTTPRequestHandler):
         base = "http://" + (self.headers.get("Host") or "10.0.2.2:%d" % ARGS.port)
         path = u.path
         api = path.endswith(".php") or path.endswith(".m3u")
-        print(time.strftime("%H:%M:%S"), self.command, path, q.get("action", [""])[0], q.get("type", [""])[0], flush=True)
+        extra = " ".join("%s=%s" % (k, q[k][0]) for k in ("category", "sortby", "p", "movie_id", "search") if q.get(k, [""])[0])
+        print(time.strftime("%H:%M:%S"), self.command, path, q.get("action", [""])[0], q.get("type", [""])[0], extra, flush=True)
         if api and c.get("down"):
             return self.send(503, b"down", "text/plain", body)
         if api and c.get("slow_ms"):
             time.sleep(c["slow_ms"] / 1000)
+        if api and c.get("rate_limit_rps") and not allow(int(c["rate_limit_rps"])):
+            self.send_response(429)
+            self.send_header("Retry-After", "1")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if path.startswith("/img/"):
             parts = path.split("/")
             return self.send(200, image(parts[2], parts[3].split(".")[0]), "image/png", body)
         if path == "/player_api.php":
             return self.json(player_api(base, q), body)
         if path == "/get.php":
-            return self.send(200, m3u(base, True).encode(), "audio/x-mpegurl", body)
+            return self.send(200, cached("m3u_x" + base, lambda: m3u(base, True).encode()), "audio/x-mpegurl", body)
         if path == "/playlist.m3u":
-            return self.send(200, m3u(base, False).encode(), "audio/x-mpegurl", body)
+            return self.send(200, cached("m3u_p" + base, lambda: m3u(base, False).encode()), "audio/x-mpegurl", body)
         if path == "/xmltv.php":
             if c.get("epg") is False:
                 return self.send(404, b"no guide", "text/plain", body)
-            return self.send(200, xmltv().encode(), "application/xml", body)
+            return self.send(200, cached("xmltv%d" % (int(time.time()) // 600), lambda: xmltv().encode()), "application/xml", body)
         if path.endswith("load.php") or path.endswith("portal.php"):
-            return self.json({"js": stalker(base, q)}, body)
+            mac = re.search(r"mac=([^;]+)", self.headers.get("Cookie") or "")
+            ans = stalker(base, q, unquote(mac.group(1)) if mac else "", self.headers.get("Authorization") or "")
+            if ans is AUTH_FAILED:
+                return self.send(200, b"Authorization failed.", "text/html", body)
+            return self.json({"js": ans}, body)
         if path in ("/c/", "/c", "/stalker_portal/c/"):
             return self.send(200, b"<html>mock portal</html>", "text/html", body)
+        m = re.match(r"^/replica/(live|movie)/(?:(\w+)/)?(\w+)\.(\w+)$", path)   # T-357: streams of the replica profile
+        if m:
+            print("    UA:", self.headers.get("User-Agent") or "(none)", "| Range:", self.headers.get("Range") or "-", flush=True)
+            if m.group(1) == "live":
+                return self.live(int(m.group(3)) % 1000, body, replica=True)
+            return self.file(os.path.join(STATE, "media", "lang_%s.mp4" % m.group(2)), body,
+                             c.get("vod_stall_after_kb"), bool(c.get("vod_trickle")))
         m = re.match(r"^/(live|movie|series|timeshift)/(.+)/(\d+)\.(\w+)$", path)
         if m:
             kind, ident = m.group(1), int(m.group(3))
@@ -418,10 +561,12 @@ class H(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-    def live(self, ident, body):
-        ch = catalogue()["chid"].get(ident)
-        if ch is None:
+    def live(self, ident, body, replica=False):
+        ch = None if replica else catalogue()["chid"].get(ident)
+        if ch is None and not replica:
             return self.send(404, b"no such channel", "text/plain", body)
+        if ch is None:   # replica: every channel streams the test pattern in HD
+            ch = mockdata.Channel(ident, "replica", "replica")
         if ch.dead in (404, 503):
             return self.send(ch.dead, b"dead link", "text/plain", body)
         self.send_response(200)
@@ -437,7 +582,7 @@ class H(BaseHTTPRequestHandler):
         w, h = LIVE_SIZE.get(ch.quality, LIVE_SIZE[None])
         rate = 15 if w > 3000 else 25
         cmd = [FFMPEG, "-v", "error", "-re", "-f", "lavfi", "-i", "testsrc2=size=%dx%d:rate=%d" % (w, h, rate),
-               "-f", "lavfi", "-i", "sine=frequency=%d" % (300 + ident % 500), "-c:v", "libx264", "-preset", "ultrafast",
+               "-f", "lavfi", "-i", "sine=frequency=%d" % (300 + ident % 500), "-af", "volume=%s" % TONE_VOLUME, "-c:v", "libx264", "-preset", "ultrafast",
                "-tune", "zerolatency", "-g", str(rate * 2), "-pix_fmt", "yuv420p", "-b:v", "3M", "-c:a", "aac", "-f", "mpegts", "pipe:1"]
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
         try:
@@ -511,6 +656,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     ensure_videos()
+    ensure_lang_videos()
     ch, mv, se = mockdata.build()
     print("mock IPTV on port %d: %d channels, %d movies, %d series (%d episodes)" % (
         ARGS.port, len(ch), len(mv), len(se), sum(len(v) for s in se for v in s.seasons.values())), flush=True)
