@@ -1,3 +1,84 @@
+## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
+
+- Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
+- Translation gaps fixed (assistant translations, **not reviewed by native speakers**): `DictT343.kt` (4 "Choose content" texts, 14 languages), `DictT222Uk` (10 rows), `DictT262` columns nl/ar/pl/zh/pt/he/uk (4 rows), Turkish "Merkliste", "Auf der Merkliste", "Staffeln zusammenfassen" (`DictT223.kt`), Polish "Menü". `DictT343Test` added (not run).
+- Remaining output of the pre-release translation check: 64 "same word / brand name" notes (e.g. "Sports Hub", "VPN", "Details", "Genres"); read by hand, judged correct. `{0} live · {1} heute` etc. now translated.
+- Not run: Gradle, JVM tests, Android Lint, device tests. Still open for the release: signed build + `apksigner verify`, update test from 1.5.7 on a device (see report), device steps of the behaviour register for changed entries.
+- Open WARNs of the check: no task files for T-344 to T-354 (docs only), TODO lines in test files, workflow changes since main (build.yml, pr-checks.yml, release.yml) need the maintainer's approval.
+## UPDATE 2026-12-18 - T-355, issue #282 (branch fix/282-xtream-reset-fallback)
+
+- Xtream: a get.php that delivers nothing loads through the API (`PlaylistLogic.apiAfterNoData`, `PlaylistStore.kt`). Since T-300 this concerns only logins that still load through get.php. Task file `docs/tasks/T-355-issue-282-xtream-no-answer-fallback.md`, B-406, T225.
+- Next free: T-356, B-407, TESTING T226.
+
+## UPDATE 2026-12-18 (76) - T-354 MDBList key: one save button, field on the phone key page (B-405)
+
+- Done in code, **not compiled, not device tested**: the separate "MDBList-Schlüssel speichern" button is removed; the field is saved by "Speichern und prüfen". `PhoneImport.kt` adds the "mdb" field to the /keys page and to the parsing; `Config.savePhoneKeys` stores it in the MDBList store. `PhoneImportTest` +2 cases (not run: the file depends on MdbListLogic, which needs org.json).
+- Register B-405 and B-206 expected updated, TESTING T224, CHANGELOG.
+- Open: the phone key page sends keys over plain HTTP on the local network (known open item, CLAUDE.md section 10). The MDBList key is now part of that transfer as well.
+- Next free: T-355, B-406, TESTING T225.
+
+## UPDATE 2026-12-18 (75) - T-353 sidebar side in Arabic and Hebrew (B-404)
+
+- Cause (from the code, from the maintainer's screenshot): the open "icons only" sidebar draws its dark shade and edge line by the position alone. In Arabic and Hebrew the bar sits on the right, so the shade lay on the far side and covered the settings text. Fix: `SidebarWidthLogic.sideOnRight` gives the physical side, used in `Sidebar.kt`.
+- Done in code, **not device tested**. `SidebarWidthLogicTest` 8/8 with kotlinc 2.0.21. Sidebar.kt not compiled here. Register B-404, TESTING T223, CHANGELOG.
+- Next free: T-354, B-405, TESTING T224.
+
+## UPDATE 2026-12-18 (74) - T-352 diagnostics log limits (B-403), merge to dev
+
+- Done in code, **not compiled, not device tested**: `DiagLogic.kt` drops entries older than 24 h and merges a message repeated right after itself into "text (×n)". Still 300 lines at most, in memory only. `DiagLogicTest` +5 tests. Register B-403, TESTING T222, CHANGELOG.
+- Not done (decided with the maintainer): a separate "detail" level for timing lines. The frame lines were already limited (T-311); the rest are few per start.
+- Earlier today: Home quick menu T-351 / B-402 committed (`00b12aa`), then merged to dev.
+- Next free: T-353, B-404, TESTING T223.
+
+## UPDATE 2026-12-18 (73) - T-351 Home quick menu on title cards (B-402)
+
+- Done in code, **not compiled, not device tested**: `HomeQuickMenu.kt` (popup: favorite, my list, seen) and `HomeQuickLogic.kt` (labels, seen rule); `RowPosterCard` and `LandscapeCard` take `quick`, `CardRow` (Home rows) sets it. Menu key or long OK; touch long press too.
+- Tests: `HomeQuickLogicTest` added (not run: no Gradle or JVM here). Register B-402, TESTING T221, CHANGELOG.
+- Open: a series marked seen does not drop its resume point (the detail page does). Left as is.
+- Next free: T-352, B-403, TESTING T222.
+
+## UPDATE 2026-12-18 (72) - T-349 trailer only while the cursor is still (B-400)
+
+- Done in code, **not device tested**: `DetailScreen.kt` polls `Calm.isCalm(QUIET_MS)` every 250 ms; `previewActive` needs `cursorStill`. Register B-400, TESTING T219, CHANGELOG.
+- Checks: behaviour-check run. Not run: Gradle, device.
+- Next free: T-350, B-401, TESTING T220.
+
+## UPDATE 2026-12-18 (71) - issue #333: new-episode bell for unopened favorites (T-348, branch claude/beautiful-archimedes-g0x7tq)
+
+- Done in code, **not device tested**: `NewEpisodes.checkLoading` loads favorite series that are placeholders (Xtream, Stalker, database) before the check; Home calls it. Register B-399, TESTING T218, CHANGELOG.
+- Rest of issue #333 planned in `docs/tasks/T-348-issue-333-wishes.md` (sort indicator, favorites tabs, scoped search, version grouping). Not implemented: each needs the maintainer's approval.
+- Checks: behaviour-check run. Not run: Gradle, device.
+- Next: maintainer decides the order of the planned items. Next free: T-349, B-400, TESTING T219.
+
+## UPDATE 2026-12-18 (67) - T-342b steps b1 to b5: timing, one player build, handover, kept player (branch claude/t342b-player-timing, PR #414)
+
+- b1, b2 in PR #414, CI green: `ChannelOpenPerf`/`ChannelOpenPerfLogic` (test builds only, one `channel-open` line per live open), `PlayerBuild.kt` (`buildMainPlayer`), script `tools/device-test/t342b-channel-open.cmd`.
+- b3, b4 done in code (maintainer: "b3, b4, b5 freigegeben"), **not built by CI yet, not device tested**: `PlayerHandover`/`PlayerHandoverLogic`/`PlayerHandoverSwitch`; the Home preview is built like the main player and becomes the player on OK (b3); the main player is kept after Back (b4, not on 1 GB boxes). Each has its own switch (constants `HANDOVER`, `KEEP`; test builds `--ei ph_off 1|2|3`). The timing line has `path=new|handover|kept`; script `-Compare` runs switches off and on. Register B-394, B-395 (B-042 and B-393 touched), TESTING T211, CHANGELOG.
+- First device run (15:57): only 2 of 20 opens wrote a line (key paths wrong; live TS has no completed load). Fixed: `load`/`media` from the first parsed data; test extra `autotest_open=<n>` and a `preview-frame` log line; script parts rewritten (Home walk until a preview plays, direct opens). Not run again.
+- Second device run (16:44, recorded in the task file): handover from Home 101 ms against 2037 ms (one value each); kept player no gain (build 13 to 26 ms; the provider's first answer `load` dominates and grows with every open in a row). Maintainer agreed: `KEEP = false` (b4 off by default, code stays) and the script's Home part restarts the app per open (defaults 20 opens, 20 s wait, 8 s after Back). Not run again.
+- Third device run (19:19, 40 min, first usable): handover from Home median 234 ms (12 of 12, 144 to 390) against 2547 ms with a new player (11 opens, 1755 to 3170). Direct opens equal in both modes (provider noise). Not measured: sound start, spinner, banner after a handover (check by eye, B-394). Recorded in the task file.
+- b5 **not implemented**: needs a running player owned between two screens or a swappable player in `PlayerScreen`; plan with order in the task file.
+- Checks: `PlayerHandoverLogicTest` 10/10, `ChannelOpenPerfLogicTest` 8/8 (kotlinc 2.0.21). Other checks: see the PR. Not run: Gradle, CI for b3/b4, device, the PowerShell script.
+- Next: CI of #414, then the maintainer runs `t342b-channel-open.cmd -Compare` (bench APK of #414, Home preview on) and the steps of B-394/B-395. Next free: T-343, B-396, TESTING T212.
+## UPDATE 2026-12-18 (70) - issues #389 and #387 (branch claude/beautiful-archimedes-g0x7tq)
+
+- #389 (T-346): the detail page's "Sprache" pill replaces the remembered audio track of the title (`TrackMemory.setAudio`, pure `TrackLogic.withAudio`). `PlaybackLogicTest` +3. Register B-393, TESTING T212, CHANGELOG.
+- #387 (T-347): thin progress line on Home during a reload with the list shown (`HomeReloadBar` in `LoadingOverlay.kt`, placed in `HomeScreen.kt`). Register B-394, TESTING T213, CHANGELOG.
+- Checks: `PlaybackLogicTest` not run here (no kotlinc in this container). Behaviour-check see the last run. Not device tested.
+- Next: maintainer device steps in B-393 and B-394. Next free: T-348, B-399, TESTING T218 (dev and this branch together; B-392 to B-395 are dev's T-342b entries).
+
+## UPDATE 2026-12-18 (69) - T-344 subgroup focus on Back, T-345 trailer Back (branch claude/beautiful-archimedes-g0x7tq)
+
+- Done in code, **not compiled, not device tested**: T-344 `CategoriesScreen.kt` (`ListMode`): the focus on the last title waits for its row (`focusSoon`) and retries when the database titles arrive; before it was one try at the start and fell to the sidebar. T-345 `DetailScreen.kt`: Back while the trailer plays sets `trailerPaused` (= "Trailer stoppen"). Register B-002b (expected) and B-392, TESTING T211, CHANGELOG.
+- Not done: the Issue #392 check (401 bursts, probable provider connection limit, see reply) and the player guide favourites (waits for approval).
+- Next: maintainer device test steps in the register. Next free: T-346, B-396, TESTING T214.
+
+## UPDATE 2026-12-18 (68) - T-343 Choose content: TV button row wraps (branch claude/beautiful-archimedes-g0x7tq)
+
+- Done in code, **not compiled, not device tested**: `ChoiceButtonRow` in `ContentChoiceScreen.kt` is a `FlowRow` on TV too, so "Auf dem Handy wählen" no longer breaks letter by letter. Task `docs/tasks/T-343-choose-content-tv-button-wrap.md`, B-229 text, TESTING T210, CHANGELOG.
+- Checks: behaviour-check 1193/0 missing. Not run: Gradle, device.
+- Next: maintainer device test on a TV (steps in the task file). Then the release items: `/pre-release-check` before any merge into main. Next free: T-344, B-392, TESTING T211.
+
 ## UPDATE 2026-12-18 (66) - T-342 speed programme: IMD TV and VesperTV compared, T-342a light background (branch claude/zen-cerf-oymdgm)
 
 - Analysis: `docs/tasks/T-342-speed-programme.md` (IMD TV and VesperTV against IPVIO, with the T-318/T-320 stick numbers). Main points: Home moving is slow only because of the full-window billboard background (off: p95 12-20 ms, on: 73-85 ms; nine single fixes did not help); IMD TV draws the picture in a box at the top right; IMD TV moves one running player between preview and full screen (`switchTargetView`), IPVIO starts the stream again; IMD TV has one store (Room), IPVIO keeps the list in memory and in the database.

@@ -585,7 +585,7 @@ fun HomeScreen(
 
     // Check new episodes of favorite series (bell)
     LaunchedEffect(byId.size, Library.favs.size) {
-        if (byId.isNotEmpty() && !data.partial) NewEpisodes.check(ctx, Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.SERIES })
+        if (byId.isNotEmpty() && !data.partial) NewEpisodes.checkLoading(ctx, Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.SERIES })   // T-348
     }
 
     SideEffect { if (!hidden) { NavState.tab = tab; ContentFocus.tab = if (tab in 0 until MenuLogic.COUNT) tab else -1 } }
@@ -1050,6 +1050,8 @@ fun HomeScreen(
                 dpx(BillboardLogic.heroHeightDp(screenDp, General.homeClassic, 540))
             } else dpx(450)
             val keepSettings = AddFlowLogic.keepsSettingsPage(tab, PlaylistStore.lists.isNotEmpty())
+            // T-347 (#387): reload with the list on screen: a thin progress line at the top
+            if (all.isNotEmpty()) HomeReloadBar(Modifier.align(Alignment.TopCenter))
             when {
                 // Download/parse without a shown list: loading screen with progress (and possibly language selection)
                 // On the settings tab only when a language choice is waiting: a mode switch re-parses the stored copy (heavy)

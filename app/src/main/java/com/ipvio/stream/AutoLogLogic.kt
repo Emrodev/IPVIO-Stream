@@ -138,6 +138,11 @@ object KeyTestLogic {
     const val EXTRA_TAB = "autotest_tab"
     /** T-322: open the Sports Hub (script `t322-sport-perf.ps1`, measurement of the Overview wait). */
     const val EXTRA_SPORT = "autotest_sport"
+    /** T-342b: open the n-th live channel of the list (n from 1) through the same path as OK on a channel (script `t342b-channel-open.ps1`). */
+    const val EXTRA_OPEN = "autotest_open"
+
+    /** Index in a list of [size] channels for the 1-based [n] of [EXTRA_OPEN]; wraps around, -1 for an empty list or n < 1. */
+    fun openIndex(n: Int, size: Int): Int = if (size <= 0 || n < 1) -1 else (n - 1) % size
 
     /** [android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY]: set by the system when an app is started again from Recents / the apps row. */
     const val FLAG_FROM_HISTORY = 0x00100000

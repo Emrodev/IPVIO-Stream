@@ -28,6 +28,13 @@ object SidebarWidthLogic {
         return max(MIN_OPEN * k, chrome + longestLabelDp)
     }
 
+    /**
+     * Physical side of the bar: true when it sits at the right edge of the screen. The bar's position is given as "right"
+     * or not; in right-to-left languages the layout mirrors, so "not right" (the start edge) is the physical right edge.
+     * Used for the dimming behind an open bar and its edge line (T-353): both were drawn with the position alone.
+     */
+    fun sideOnRight(barRight: Boolean, rtl: Boolean): Boolean = if (rtl) !barRight else barRight
+
     /** Languages laid out right to left (the same codes as the layout direction in MainActivity). */
     fun isRtl(langCode: String): Boolean = langCode == "ar" || langCode == "he"
 

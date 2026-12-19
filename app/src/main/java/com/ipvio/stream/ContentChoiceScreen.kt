@@ -401,15 +401,14 @@ private fun ChoiceTile(
 }
 
 /**
- * T-224c: a row of buttons. On touch it wraps into more lines instead of pushing the last buttons off a narrow screen; on TV it
- * is the single [Row] it always was.
+ * T-224c: a row of buttons that wraps into more lines instead of pushing the last buttons off a narrow screen. T-343: on TV
+ * too. A single [Row] squeezed the last button ("Auf dem Handy wählen") so its label broke letter by letter.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChoiceButtonRow(gap: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
-    if (isTouch()) FlowRow(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically
     ) { content() }
-    else Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) { content() }
 }

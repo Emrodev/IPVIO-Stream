@@ -478,9 +478,15 @@ private fun DetailScreenFull(
     // T-224g (D6): no automatic trailer on phone and tablet; it would cover the button rows. The "Trailer" button plays it.
     val touchDevice = isTouch()
     val trailerAuto = trailerOk && DetailTouchLogic.autoTrailer(touchDevice)
-    val previewActive = trailerAuto && !trailerPaused && (if (touchInput) headerTop else heroFocused)
+    // T-349: the trailer plays only while the cursor is still (no key for CalmLogic.QUIET_MS); a key press stops it within about 250 ms
+    var cursorStill by remember { mutableStateOf(Calm.isCalm(CalmLogic.QUIET_MS)) }
+    LaunchedEffect(Unit) { while (true) { delay(250); cursorStill = Calm.isCalm(CalmLogic.QUIET_MS) } }
+    val previewActive = trailerAuto && !trailerPaused && cursorStill && (if (touchInput) headerTop else heroFocused)
     // T-080: the trailer is really on the screen (the WebView has reported playback)
     val trailerVisible = TrailerHole.rect != null
+    // T-345: Back while the trailer plays does what "Trailer stoppen" does; the page stays. Declared after the page's own Back
+    // handler, so it is called first while it is enabled.
+    BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerPaused = true }
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
@@ -716,7 +722,10 @@ private fun DetailScreenFull(
                             if (langs.size > 1) {
                                 val lo = listOf("Automatisch") + langs
                                 DropdownPill("Sprache", prefLang ?: "Automatisch", lo, lo.indexOf(prefLang).coerceAtLeast(0), active = prefLang != null) {
-                                    prefLang = if (it == 0) null else lo[it]; save()
+                                    val chosen = if (it == 0) null else lo[it]
+                                    prefLang = chosen; save()
+                                    // T-346 (#389): the language chosen here also replaces the audio track remembered in the player
+                                    chosen?.let { c -> TrackMemory.setAudio(ctx, item.id, c) }
                                 }
                             }
                             if (labels.size > 1) {

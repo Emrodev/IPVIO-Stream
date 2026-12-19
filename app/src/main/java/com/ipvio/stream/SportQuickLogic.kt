@@ -19,9 +19,6 @@ object SportQuickLogic {
     /** The choice of an option: (on, corner). Corner is null when it is switched off (the stored corner stays). */
     fun overlayPick(index: Int): Pair<Boolean, Int?> = if (index <= 0) false to null else true to (index - 1).coerceIn(0, 3)
 
-    /** T-321h: rows that carry the "NEW" badge (draft: reminder and Hide results). Static; removing the badge later is one line here. */
-    fun isNew(row: Row): Boolean = row == Row.REMINDER || row == Row.HIDE_RESULTS
-
     /** T-321h: title of a row (German key, translated by the caller). */
     fun title(row: Row): String = when (row) {
         Row.ALERTS -> "Hinweise bei Spielen deiner Teams"
