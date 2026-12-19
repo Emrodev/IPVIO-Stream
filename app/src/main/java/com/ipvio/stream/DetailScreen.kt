@@ -100,6 +100,9 @@ fun DetailScreen(
     onEpisodesReady: ((Item) -> Unit)? = null
 ) {
     val ctx = LocalContext.current
+    // T-286: U2, the detail page is drawn (once per app process); counted from the moment it was opened
+    val openedAt = remember { SpeedLog.now() }
+    LaunchedEffect(Unit) { if (!embedded) SpeedLog.milestone("U2", t0 = openedAt) }
     // Detail page of a movie or series, also when embedded in the category list: no focus centring, the page does not
     // jump while moving (see SmoothSpec). Embedded, the list above moves only as far as needed (issue #241, T-161)
     DisposableEffect(embedded) {
@@ -220,7 +223,8 @@ private fun DetailScreenFull(
     val movieVars: List<Variant> = remember(movieAlts) { Sources.asVariants(movieAlts) }
     // T-099: a series in other languages is its own entry of the provider; the language choice opens that version
     // T-108e (E17): database mode: the versions are read from the database first (background), then the same lookup
-    val seriesLangs by produceState(remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, item) {
+    // T-287: also read again when the database becomes readable (a page opened over the home snapshot before the list was there)
+    val seriesLangs by produceState(remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, item, PlaylistStore.dbKey) {
         if (item.kind != Kind.SERIES || PlaylistStore.dbKey == null) return@produceState
         withContext(BgWork.io) { LangVersions.loadDb(ctx, item) }
         value = LangVersions.others(item)
@@ -480,9 +484,15 @@ private fun DetailScreenFull(
     // T-224g (D6): no automatic trailer on phone and tablet; it would cover the button rows. The "Trailer" button plays it.
     val touchDevice = isTouch()
     val trailerAuto = trailerOk && DetailTouchLogic.autoTrailer(touchDevice)
-    val previewActive = trailerAuto && !trailerPaused && (if (touchInput) headerTop else heroFocused)
+    // T-349: the trailer plays only while the cursor is still (no key for CalmLogic.QUIET_MS); a key press stops it within about 250 ms
+    var cursorStill by remember { mutableStateOf(Calm.isCalm(CalmLogic.QUIET_MS)) }
+    LaunchedEffect(Unit) { while (true) { delay(250); cursorStill = Calm.isCalm(CalmLogic.QUIET_MS) } }
+    val previewActive = trailerAuto && !trailerPaused && cursorStill && (if (touchInput) headerTop else heroFocused)
     // T-080: the trailer is really on the screen (the WebView has reported playback)
     val trailerVisible = TrailerHole.rect != null
+    // T-345: Back while the trailer plays does what "Trailer stoppen" does; the page stays. Declared after the page's own Back
+    // handler, so it is called first while it is enabled.
+    BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerPaused = true }
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
@@ -607,8 +617,8 @@ private fun DetailScreenFull(
                                 HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh) { Library.toggleFav(ctx, item.id) }
                                 if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
                                 HeroButton("Trailer", AIcon.Play, false, Modifier, bh) {
-                                    // T-032: with the automatic trailer on, YouTube opens at once; otherwise the user chooses (T-080)
-                                    if (!DetailTouchLogic.trailerButtonAsks(General.trailerPreview, touchDevice)) openTrailer(ctx, meta?.trailerKey, item.title) else trailerMenu = true
+                                    // T-244 (#339): the button always asks; the automatic trailer setting only controls the header preview
+                                    if (DetailTouchLogic.trailerButtonAsks()) trailerMenu = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
                                 if (trailerMenu) OptionPopup(listOf("In der App abspielen", "Mit YouTube öffnen"), -1, { trailerMenu = false }) { i ->
                                     trailerMenu = false
@@ -718,7 +728,10 @@ private fun DetailScreenFull(
                             if (langs.size > 1) {
                                 val lo = listOf("Automatisch") + langs
                                 DropdownPill("Sprache", prefLang ?: "Automatisch", lo, lo.indexOf(prefLang).coerceAtLeast(0), active = prefLang != null) {
-                                    prefLang = if (it == 0) null else lo[it]; save()
+                                    val chosen = if (it == 0) null else lo[it]
+                                    prefLang = chosen; save()
+                                    // T-346 (#389): the language chosen here also replaces the audio track remembered in the player
+                                    chosen?.let { c -> TrackMemory.setAudio(ctx, item.id, c) }
                                 }
                             }
                             if (labels.size > 1) {

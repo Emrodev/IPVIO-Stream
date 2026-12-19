@@ -37,7 +37,7 @@ object SubStyle {
     val EDGES = listOf("Kein", "Schatten", "Kontur")
 }
 
-val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads", "Archiv")
+val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads", "Archiv", "Discover")
 
 object AppSettings {
     var ipvioFilter by mutableStateOf(false)
@@ -104,6 +104,8 @@ object AppSettings {
     var endOverlaySize by mutableIntStateOf(1)
     var endOverlayBg by mutableStateOf(true)
     var endOverlayBgOpacity by mutableIntStateOf(40)
+    /** T-258: "Endet um" text in front of the end time on the picture. Off = only the time. */
+    var endOverlayLabel by mutableStateOf(true)
     val menuOrder = mutableStateListOf(*MenuLogic.DEFAULT_ORDER.toTypedArray())
     val menuHidden = mutableStateListOf(*MenuLogic.parseHidden(MenuLogic.DEFAULT_HIDDEN).toTypedArray())
     val searchHistory = mutableStateListOf<String>()
@@ -168,6 +170,7 @@ object AppSettings {
         endOverlaySize = p.getInt("endov_size", 1).coerceIn(0, 2)
         endOverlayBg = p.getBoolean("endov_bg", true)
         endOverlayBgOpacity = p.getInt("endov_bg_op", 40).coerceIn(10, 100)
+        endOverlayLabel = p.getBoolean("endov_label", true)
         menuOrder.clear(); menuOrder.addAll(MenuLogic.parseOrder(p.getString("menu_order", null)))
         menuHidden.clear(); menuHidden.addAll(MenuLogic.parseHidden(p.getString("menu_hidden", MenuLogic.DEFAULT_HIDDEN)))
         // One-time (round 14): remove "EPG" from the sidebar (it only opened the TV guide, which exists in Live TV)
@@ -399,6 +402,12 @@ object AppSettings {
         prefs(c).edit().putBoolean("endov_bg", on).putInt("endov_bg_op", endOverlayBgOpacity).apply()
     }
 
+    /** T-258: show the "Endet um" text on the picture (on) or only the time (off). */
+    fun setEndOverlayLabel(c: Context, on: Boolean) {
+        endOverlayLabel = on
+        prefs(c).edit().putBoolean("endov_label", on).apply()
+    }
+
     fun setGrid(c: Context, cols: Int, rows: Int) {
         gridCols = cols.coerceIn(3, 10)
         gridRows = rows.coerceIn(2, 8)
@@ -612,7 +621,7 @@ object ResumeLog {
         loaded = true
         prefs(c).getString("l", null)?.split('\n')?.filter { it.isNotBlank() }?.let { lines.addAll(it) }
     }
-    /** One log line in the UI language: the time stamp stays, the message is translated (see DictO). */
+    /** One log line. New lines are written in English (T-247); lines stored by older versions are German and are still translated (see DictO). */
     fun display(line: String): String {
         val i = line.indexOf("  ")
         return if (i < 0) Lang.tr(line) else line.substring(0, i) + "  " + Lang.tr(line.substring(i + 2))
@@ -678,11 +687,11 @@ object WatchStore {
         val old = entries.firstOrNull { it.itemId == e.itemId }
         val what = e.title.take(40) + " #" + e.itemId.takeLast(4) + " " + (e.pos / 1000) + "s/" + (e.dur / 1000) + "s"
         if (!ResumeLogic.shouldSave(old != null, old?.season ?: 0, old?.ep ?: 0, e.season, e.ep, e.pos, fin)) {
-            if (e.pos > 5000) ResumeLog.add(c, "übergangen: $what")
+            if (e.pos > 5000) ResumeLog.add(c, "skipped: $what")
             return
         }
         if (e.pos > 5000 && (fin || old == null || old.season != e.season || old.ep != e.ep || e.pos - old.pos > 60_000))
-            ResumeLog.add(c, (if (fin) "fertig: " else "gemerkt: ") + what + (if (fin && next != null) "  → als Nächstes S" + next.season + "E" + next.ep else ""))
+            ResumeLog.add(c, (if (fin) "finished: " else "saved: ") + what + (if (fin && next != null) "  → next S" + next.season + "E" + next.ep else ""))
         entries.removeAll { it.itemId == e.itemId }
         if (!fin) entries.add(0, e)
         else if (next != null) entries.add(0, next.copy(pos = 0L, dur = 0L, next = true))
@@ -729,7 +738,7 @@ object WatchStore {
         var s = e.season; var n = e.ep
         if (s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { s = it.first; n = it.second }
         val ep = item.episodes.firstOrNull { it.season == s && it.num == n }
-        ResumeLog.add(c, "Fortsetzen #" + item.id.takeLast(4) + ": Eintrag S" + e.season + "E" + e.ep + (if (e.next) " (nächste)" else "") + " bei " + (e.pos / 1000) + "s → " + (if (ep != null) "spielt S" + s + "E" + n else "Folge nicht gefunden, gespeicherte Adresse"))
+        ResumeLog.add(c, "Resume #" + item.id.takeLast(4) + ": entry S" + e.season + "E" + e.ep + (if (e.next) " (next)" else "") + " at " + (e.pos / 1000) + "s → " + (if (ep != null) "plays S" + s + "E" + n else "episode not found, stored address"))
         if (ep == null) return e.title to e.url
         val pref = VariantPref.get(c, item.id)
         return (item.title + " S" + s + "E" + n) to pickVariant(ep, pref.first, pref.second, pref.third, PlaybackPrefs.cap(c)).url
@@ -888,8 +897,15 @@ object Classifier {
             old?.cancelAndJoin()
             if (!MetaRepo.enabled() || all.isEmpty()) return@launch
             // T-108 (E19): database mode: the whole playlist decides, not the window in memory
-            PlaylistStore.dbVodTotal?.let { if (!supported(it)) return@launch }
-            run(app, all.filter { it.kind == Kind.SERIES } + all.filter { it.kind == Kind.MOVIE })
+            // T-291b: above MAX_TITLES not every title but a bounded target (newest titles and the user's titles)
+            val vod = all.filter { it.kind == Kind.SERIES } + all.filter { it.kind == Kind.MOVIE }
+            val dbTotal = PlaylistStore.dbVodTotal
+            val items = ClassifierLogic.target(
+                vod, dbTotal, MAX_TITLES, ClassifierLogic.GENRE_TARGET, PlaylistStore.userRefIds(app),
+                { it.id }, { it.added }, { if (it.kind == Kind.SERIES) 0 else 1 })
+            if (ClassifierLogic.bounded(dbTotal, MAX_TITLES) && dbTotal != null)
+                note(ClassifierLogic.targetLine(dbTotal, items.size, MetaRepo.tmdbRequests.get()))
+            run(app, items)
         }
     }
 

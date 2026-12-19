@@ -55,6 +55,7 @@ internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier
     var retryTick by remember { mutableIntStateOf(0) }
     // small = tile of the multi view: lowest load (small picture, small buffer), because up to four players run at once
     val p = remember {
+        PlayerHandover.releaseKept("second player")   // T-342b (b4): no other player while one is kept
         runCatching {
             val upstream = streamDataSourceFactory(ctx, 10, 15)
             // T-222: PiP and split get a byte limit on low-RAM boxes (PreviewBufferLogic); the same values as before elsewhere

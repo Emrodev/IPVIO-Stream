@@ -10,6 +10,16 @@ import java.net.URLDecoder
 import java.security.SecureRandom
 import kotlin.concurrent.thread
 
+/** A playlist sent from the phone: either an M3U link or Xtream login data. */
+class PhoneInput(
+    val url: String,
+    val host: String,
+    val user: String,
+    val pass: String,
+) {
+    val isXtream get() = url.isBlank()
+}
+
 /** Pure helper functions (testable, without Android). */
 object PhoneImportLogic {
     /**
@@ -38,7 +48,7 @@ object PhoneImportLogic {
     }
 
     /** German text, otherwise translation from the app's dictionaries; if missing, the English text. */
-    private fun tr(li: Int, de: String, en: String): String = when (li) {
+    fun tr(li: Int, de: String, en: String): String = when (li) {
         0 -> de
         1 -> en
         else -> I18nCore.translate(de, li).takeIf { it != de } ?: en
@@ -84,7 +94,19 @@ document.getElementById('$statusId').textContent='…';fetch('$path?code='+encod
 
     fun page(li: Int): String = page(li, Features())
 
-    fun encryptedSetupPage(backupAvailable: Boolean): String =
+    private fun legacyFileAndGuideForms(li: Int, upload: Boolean, epg: Boolean): String {
+        fun t(a: String, b: String) = tr(li, a, b)
+        return (if (upload) """<h2>${t("oder Playlist-Datei vom Handy", "or a playlist file from your phone")}</h2>
+<input id="uc" inputmode="numeric" maxlength="6" placeholder="${t("Code vom Fernseher", "Code from the TV")}">
+<input id="uf" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain">
+<button onclick="up()">${t("Datei hochladen", "Upload file")}</button><p id="us"></p>""" + sendFileJs("up", "/upload", "uc", "uf", "us") else "") +
+            (if (epg) """<form method="post" action="/epg"><h2>${t("TV-Guide-Adresse (EPG, XMLTV)", "TV guide address (EPG, XMLTV)")}</h2>
+<input name="code" inputmode="numeric" maxlength="6" placeholder="${t("Code vom Fernseher", "Code from the TV")}" required>
+<textarea name="epg" rows="3" placeholder="http://…/xmltv.php?username=…&amp;password=…"></textarea>
+<button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>""" else "")
+    }
+
+    fun encryptedSetupPage(backupAvailable: Boolean, li: Int = 1, upload: Boolean = false, epg: Boolean = false): String =
         """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Encrypted playlist setup</title><style>$CSS</style></head><body>
 <h1>Encrypted playlist setup</h1>
@@ -92,7 +114,7 @@ document.getElementById('$statusId').textContent='…';fetch('$path?code='+encod
 <input id="pc" inputmode="numeric" maxlength="6" placeholder="Code from the TV">
 <input id="pf" type="file" accept=".json,application/json">
 <button onclick="ps()">Upload encrypted setup file</button><p id="pt"></p>""" +
-            sendFileJs("ps", "/setup", "pc", "pf", "pt") +
+            sendFileJs("ps", "/setup", "pc", "pf", "pt") + legacyFileAndGuideForms(li, upload, epg) +
             (if (backupAvailable) """<p><a href="/restore">Restore an encrypted IPVIO backup</a></p>""" else "") + "</body></html>"
 
     fun page(li: Int, feats: Features): String {
@@ -121,6 +143,40 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
             (if (feats.restore && !feats.transfer) """<h2><a href="/restore">${t("Sicherung einspielen", "Upload backup")}</a></h2>""" else "") +
             (if (feats.crash) """<h2><a href="/crash">${t("Letzten Absturzbericht anzeigen", "Show the last crash report")}</a></h2>""" else "") +
             "</body></html>"
+    }
+
+    /** API keys typed on the phone: trimmed with [SubSearchLogic.cleanKey]; blank fields are left out (they keep the stored key). */
+    fun toKeys(f: Map<String, String>): Map<String, String> =
+        listOf("tmdb", "omdb", "os", "sd", "mdb").associateWith { if (it == "mdb") MdbListLogic.cleanKey(f[it].orEmpty()) else SubSearchLogic.cleanKey(f[it].orEmpty()) }.filterValues { it.isNotEmpty() }
+
+    /** T-219: the stored keys with the ones the phone sent on top; a key the phone did not send keeps its stored value. */
+    fun mergeKeys(stored: Map<String, String>, got: Map<String, String>): Map<String, String> =
+        stored + got.filterKeys { it in setOf("tmdb", "omdb", "os", "sd", "mdb") }.filterValues { it.isNotEmpty() }
+
+    /** T-326a: API keys, step 1. Only the code field is served; the keys form is served by [keysPage] after the code is checked. */
+    fun keysLoginPage(li: Int): String =
+        """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPVIO Stream</title><style>$CSS</style></head><body>
+<h1>${tr(li, "API-Schlüssel", "API keys")}</h1>
+<form method="post" action="/keys/open"><p>Enter the six-digit code shown on the TV.</p>
+<input name="code" inputmode="numeric" maxlength="6" placeholder="${tr(li, "Code vom Fernseher", "Code from the TV")}" required><button type="submit">Open</button></form>
+</body></html>"""
+
+    /** API keys, step 2: one form with the four keys. Served only after the code was checked; the verified code travels as a hidden field (digits only), like the edit pages. */
+    fun keysPage(li: Int, code: String): String {
+        fun t(a: String, b: String) = tr(li, a, b)
+        val verified = code.filter { it.isDigit() }.take(6)
+        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPVIO Stream</title><style>$CSS</style></head><body>
+<h1>${t("API-Schlüssel", "API keys")}</h1>
+<p>${t("Füge die Schlüssel hier ein, z. B. aus der Zwischenablage. Leere Felder lassen den gespeicherten Schlüssel unverändert.", "Paste the keys here, e.g. from the clipboard. Empty fields keep the stored key.")}</p>
+<form method="post" action="/keys"><input type="hidden" name="code" value="$verified">
+<h2>TMDB</h2><input name="tmdb" placeholder="${t("TMDB API-Schlüssel (v3)", "TMDB API key (v3)")}" autocapitalize="off" autocomplete="off" spellcheck="false">
+<h2>OMDb</h2><input name="omdb" placeholder="${t("OMDb API-Schlüssel", "OMDb API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
+<h2>OpenSubtitles</h2><input name="os" placeholder="${t("OpenSubtitles API-Schlüssel", "OpenSubtitles API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
+<h2>SubDL</h2><input name="sd" placeholder="${t("SubDL API-Schlüssel", "SubDL API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
+<h2>MDBList</h2><input name="mdb" placeholder="${t("MDBList API-Schlüssel", "MDBList API key")}" autocapitalize="off" autocomplete="off" spellcheck="false">
+<button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>
+<p>${t("Die Schlüssel gehören nur dir. Gib sie nicht weiter.", "The keys are yours alone. Do not share them.")}</p>
+</body></html>"""
     }
 
     /** Transfer: download a backup (optionally with playlists) or restore a backup. */
@@ -222,10 +278,25 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 }
 
 /**
- * Local HTTP server for paired phone tools and encrypted playlist or VPN transfers.
- * Only the callbacks configured by the owning screen are available.
+ * T-324: what the phone page `/choose` needs from the TV. [names], [counts] and [langs] are the numbered categories; [current]
+ * gives what the TV keeps right now (numbers), [opened] is called when the phone page was opened with the right code, [done]
+ * with the numbers the phone keeps. All calls come from the server thread, so the callbacks post to the main thread themselves.
  */
-class PhoneImport(private val encryptedPlaylistOnly: Boolean = false) {
+class PhoneChoiceBridge(
+    val names: List<String>, val counts: List<Int>, val langs: List<String>,
+    val current: () -> Set<Int>, val opened: () -> Unit, val done: (Set<Int>) -> Unit
+)
+
+/**
+ * Small server in the local network: the phone opens the displayed address and sends the playlist,
+ * so nothing has to be typed on the TV. Runs only while the screen for it is open.
+ * Protected by a six-digit code and a lock after 5 failed attempts.
+ *
+ * Round 20: additionally upload a playlist file ([saveUpload]), download/restore a backup ([backup]/[restore],
+ * for transfer to another device) and read the last crash report ([crash]). What is not set
+ * does not appear on the page.
+ */
+class PhoneImport(private val encryptedPlaylistOnly: Boolean = false, private val onReceive: (PhoneInput) -> Unit = {}) {
     @Volatile private var server: ServerSocket? = null
     private var fails = 0
     private var lockedAt = 0L
@@ -235,10 +306,18 @@ class PhoneImport(private val encryptedPlaylistOnly: Boolean = false) {
     @Volatile var port: Int = 0
         private set
 
+    /** Store an uploaded playlist file: (file name, content) → address "file://…" or null. */
+    var saveUpload: ((String, java.io.File) -> String?)? = null
+    /** Folder for uploads (temporary), set together with [saveUpload]. */
+    var uploadDir: java.io.File? = null
     /** Create the backup as text; parameter = with playlists. */
     var backup: ((Boolean) -> String?)? = null
     /** Restore a backup; true = success. */
     var restore: ((String) -> Boolean)? = null
+    /** Receives a TV guide (XMLTV) address typed on the phone; set = the field appears on the page. */
+    var onEpg: ((String) -> Unit)? = null
+    /** Receives API keys typed on the phone (keys "tmdb", "omdb", "os", "sd"; only non-blank ones); set = the /keys page is active. Runs on the server thread, so the callback must post to the main thread itself. */
+    var onKeys: ((Map<String, String>) -> Unit)? = null
     /** Last crash report as text, null = none. */
     var crash: (() -> String?)? = null
     /** Phone search: answer a request under /api/<name> (JSON) or null = unknown. Set = the /r page is active. */
@@ -254,6 +333,8 @@ class PhoneImport(private val encryptedPlaylistOnly: Boolean = false) {
     var traktFinish: ((String, String) -> TraktAuth.Outcome)? = null
     /** T-082: playlists of the TV for editing on the phone (the /edit pages); set = the pages are active. */
     var playlistEdit: PhoneEditBridge? = null
+    /** T-324: the content choice of a new playlist on the phone (the /choose page); set = the page is active. */
+    @Volatile var choice: PhoneChoiceBridge? = null
 
     @Synchronized fun start(): Boolean {
         if (server != null) return true
@@ -318,12 +399,26 @@ class PhoneImport(private val encryptedPlaylistOnly: Boolean = false) {
             header("Host"), header("Origin"), header("Sec-Fetch-Site"))
     }
 
-    private fun readSmall(ins: InputStream, len: Long): String? {
-        if (len > 8192) return null
+    private fun readSmall(ins: InputStream, len: Long, max: Long = 8192): String? {
+        if (len !in 0..max) return null
         val body = ByteArray(len.toInt())
         var n = 0
         while (n < len) { val r = ins.read(body, n, len.toInt() - n); if (r < 0) break; n += r }
         return String(body, 0, n, Charsets.UTF_8)
+    }
+
+    /** Body directly into a file (large playlists never sit completely in memory). */
+    private fun readToFile(ins: InputStream, len: Long, f: java.io.File): Boolean {
+        java.io.FileOutputStream(f).use { out ->
+            val buf = ByteArray(64 * 1024)
+            var left = len
+            while (left > 0) {
+                val r = ins.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                if (r < 0) return false
+                out.write(buf, 0, r); left -= r
+            }
+        }
+        return true
     }
 
     private fun readBody(ins: InputStream, len: Long): ByteArray {
@@ -397,7 +492,7 @@ class PhoneImport(private val encryptedPlaylistOnly: Boolean = false) {
         val feats = PhoneImportLogic.Features(backup != null, crash != null, onList != null, onVpn != null, restore != null)
         val r: Reply = if (h.isCrossOrigin()) html(403, PhoneImportLogic.message(li, "bad"))
         else when (h.method + " " + h.path) {
-            "GET /" -> html(200, if (encryptedPlaylistOnly) PhoneImportLogic.encryptedSetupPage(restore != null)
+            "GET /" -> html(200, if (encryptedPlaylistOnly) PhoneImportLogic.encryptedSetupPage(restore != null, li, saveUpload != null, onEpg != null)
                 else PhoneImportLogic.page(li, feats).let { if (api != null) RemoteLogic.withNav(li, it) else it })
             "POST /setup" -> {
                 val sink = onEncryptedSetup
@@ -412,6 +507,31 @@ class PhoneImport(private val encryptedPlaylistOnly: Boolean = false) {
                     } else {
                         html(400, PhoneImportLogic.message(li, "file"))
                     }
+                }
+            }
+            // TV guide (XMLTV) address typed on the phone
+            "POST /epg" -> {
+                val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
+                val cb = onEpg
+                when (val c = codeOk(f["code"])) {
+                    200 -> {
+                        val u = f["epg"].orEmpty().trim()
+                        if (cb == null || !(u.startsWith("http://") || u.startsWith("https://"))) html(400, PhoneImportLogic.message(li, "bad"))
+                        else { cb(u); html(200, PhoneImportLogic.message(li, "ok")) }
+                    }
+                    403 -> html(403, PhoneImportLogic.message(li, "code"))
+                    else -> html(c, PhoneImportLogic.message(li, "lock"))
+                }
+            }
+            // API keys typed on the phone. T-326a: GET shows only the code field; the keys form comes from POST /keys/open after the code check.
+            "GET /keys" -> if (onKeys != null) html(200, PhoneImportLogic.keysLoginPage(li)) else html(404, PhoneImportLogic.message(li, "bad"))
+            "POST /keys/open" -> {
+                val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
+                if (onKeys == null) html(404, PhoneImportLogic.message(li, "bad"))
+                else when (val c = codeOk(f["code"])) {
+                    200 -> html(200, PhoneImportLogic.keysPage(li, f["code"].orEmpty()))
+                    403 -> html(403, PhoneImportLogic.message(li, "code"))
+                    else -> html(c, PhoneImportLogic.message(li, "lock"))
                 }
             }
             "POST /send" -> html(403, PhoneImportLogic.encryptedSetupPage(false))
@@ -431,16 +551,59 @@ class PhoneImport(private val encryptedPlaylistOnly: Boolean = false) {
                 }
             }
             "POST /edit/save" -> {
-                val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
+                val f = readSmall(ins, h.len) ?: ""
                 val b = playlistEdit
-                when (val c = codeOk(f["code"])) {
+                when (val c = codeOk(PhoneEditLogic.field(f, "code"))) {
                     200 -> {
-                        val s = b?.let { PhoneEditLogic.parseSave(f, it.rows()) }
-                        if (b == null || s == null) html(400, PhoneEditLogic.failedPage("Check the playlist name and content mode. Edit connection details in IPVIO on the TV."))
+                        val s = PhoneEditLogic.parseSave(f)
+                        if (b == null || s == null) html(400, PhoneEditLogic.failedPage("Input incomplete or invalid. Check the name, the address, the content and the backup servers."))
                         else b.save(s)?.let { html(400, PhoneEditLogic.failedPage(it)) } ?: html(200, PhoneEditLogic.savedPage())
                     }
                     403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
                     else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
+            // T-324: choose the groups of a new playlist on the phone (the code is checked on every step)
+            "GET /choose" -> {
+                val b = choice
+                val given = h.query["code"]
+                if (b == null) html(404, PhoneImportLogic.message(li, "bad"))
+                else if (given == null) html(200, PhoneContentPage.codePage(I18nCore.CODES.getOrElse(li) { "en" }) { a, e -> PhoneImportLogic.tr(li, a, e) })
+                else when (val c = codeOk(given)) {
+                    200 -> {
+                        b.opened()
+                        html(200, PhoneContentPage.page(I18nCore.CODES.getOrElse(li) { "en" }, { a, e -> PhoneImportLogic.tr(li, a, e) }, code, b.names, b.counts, b.langs, b.current()))
+                    }
+                    403 -> html(403, PhoneImportLogic.message(li, "code"))
+                    else -> html(c, PhoneImportLogic.message(li, "lock"))
+                }
+            }
+            "POST /choose" -> {
+                val b = choice
+                val f = if (h.len in 1..PhoneContentPage.MAX_BODY) PhoneImportLogic.parseForm(readSmall(ins, h.len, PhoneContentPage.MAX_BODY) ?: "") else null
+                if (b == null) html(404, PhoneImportLogic.message(li, "bad"))
+                else if (f == null) html(413, PhoneImportLogic.message(li, "bad"))
+                else when (val c = codeOk(f["code"])) {
+                    200 -> {
+                        val keep = PhoneContentLogic.parseKeep(f["keep"], b.names.size)
+                        if (keep.isEmpty()) html(400, PhoneImportLogic.message(li, "bad"))
+                        else { b.done(keep); html(200, PhoneImportLogic.message(li, "ok")) }
+                    }
+                    403 -> html(403, PhoneImportLogic.message(li, "code"))
+                    else -> html(c, PhoneImportLogic.message(li, "lock"))
+                }
+            }
+            "POST /keys" -> {
+                val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
+                val cb = onKeys
+                when (val c = codeOk(f["code"])) {
+                    200 -> {
+                        val keys = PhoneImportLogic.toKeys(f)
+                        if (cb == null || keys.isEmpty()) html(400, PhoneImportLogic.message(li, "bad"))
+                        else { cb(keys); html(200, PhoneImportLogic.message(li, "ok")) }
+                    }
+                    403 -> html(403, PhoneImportLogic.message(li, "code"))
+                    else -> html(c, PhoneImportLogic.message(li, "lock"))
                 }
             }
             // Exported lists from other services (parsed on the TV)
@@ -457,6 +620,23 @@ class PhoneImport(private val encryptedPlaylistOnly: Boolean = false) {
                 }
             }
             // Only password-encrypted app exports are accepted here.
+            // Playlist file: the browser sends the file as the body (small script on the page)
+            "POST /upload" -> {
+                val save = saveUpload; val dir = uploadDir
+                val c = codeOk(h.query["code"])
+                if (save == null || dir == null) html(404, PhoneImportLogic.message(li, "bad"))
+                else if (c != 200) html(c, PhoneImportLogic.message(li, if (c == 403) "code" else "lock"))
+                else if (h.len <= 0 || h.len > MAX_UPLOAD) html(400, PhoneImportLogic.message(li, "bad"))
+                else {
+                    dir.mkdirs()
+                    val tmp = java.io.File.createTempFile("upload_", ".part", dir)
+                    val ok = runCatching { readToFile(ins, h.len, tmp) }.getOrDefault(false)
+                    val url = if (ok) save(h.query["name"].orEmpty(), tmp) else null
+                    tmp.delete()
+                    if (url == null) html(400, PhoneImportLogic.message(li, "file"))
+                    else { onReceive(PhoneInput(url, "", "", "")); html(200, PhoneImportLogic.message(li, "ok")) }
+                }
+            }
             "POST /vpn" -> {
                 val cb = onVpn
                 val c = codeOk(h.query["code"])
@@ -576,6 +756,7 @@ class PhoneImport(private val encryptedPlaylistOnly: Boolean = false) {
         private const val IMG_REMOTE = "data: http: https:"
 
         /** Largest uploadable list export (Letterboxd, MyAnimeList); same limit as the file picker on the TV (ListImportUi). */
+        private const val MAX_UPLOAD = 400L * 1024 * 1024
         const val MAX_LIST_UPLOAD = 16L * 1024 * 1024
         /** Largest unread body that is still read to the end before an error reply (larger ones: connection just closes). */
         const val MAX_DRAIN = 64L * 1024 * 1024

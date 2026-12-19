@@ -39,7 +39,7 @@ internal fun phoneEditBridge(ctx: Context): PhoneEditBridge = object : PhoneEdit
     override fun rows(): List<PhoneEditLogic.Row> =
         PlaylistStore.lists.mapIndexed { i, pl ->
             PhoneEditLogic.Row(
-                i, pl.name, PlaylistMode.get(ctx, pl.url),
+                i, pl.name, pl.url, PlaylistMode.get(ctx, pl.url), PlaylistStore.backups(ctx, pl.url),
                 when {
                     StalkerLogic.isSource(pl.url) -> PhoneEditLogic.KIND_STALKER
                     XtreamLogic.fromUrl(pl.url) != null -> PhoneEditLogic.KIND_XTREAM
@@ -53,10 +53,13 @@ internal fun phoneEditBridge(ctx: Context): PhoneEditBridge = object : PhoneEdit
             if (s.index !in PlaylistStore.lists.indices) return@post
             val old = PlaylistStore.lists[s.index].url
             if (s.name != PlaylistStore.lists[s.index].name) PlaylistStore.rename(ctx, s.index, s.name)
+            if (s.backups != PlaylistStore.backups(ctx, old)) PlaylistStore.setBackups(ctx, old, s.backups)
             if (s.mode != PlaylistMode.get(ctx, old)) {
                 PlaylistMode.set(ctx, old, s.mode)
                 if (s.index == PlaylistStore.active) PlaylistStore.modeChanged(ctx)
             }
+            val newUrl = PlaylistLogic.normalizeUrl(s.url)
+            if (newUrl != null && newUrl != PlaylistLogic.normalizeUrl(old)) PlaylistStore.replaceAddressAsync(ctx, s.index, newUrl)
         }
         return null
     }

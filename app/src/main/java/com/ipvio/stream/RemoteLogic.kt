@@ -204,10 +204,10 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 10
 #q::placeholder{color:var(--mute)}#q:focus{outline:none;border-color:var(--soft)}
 #tabs,.chips,.sub{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px}
 #tabs::-webkit-scrollbar,.chips::-webkit-scrollbar,.sub::-webkit-scrollbar,.rowx::-webkit-scrollbar{display:none}
-#tabs button,.chips button,.sub button{flex:none;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--soft);
+#tabs button,.chips button,.sub button{flex:none;height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--soft);
 font-size:15px;font-weight:600;white-space:nowrap;transition:background .2s var(--ease),color .2s var(--ease)}
 #tabs button.on,.chips button.on,.sub button.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}
-.chips button{height:34px;padding:0 14px;font-size:14px}
+.chips button{height:44px;padding:0 14px;font-size:14px}
 .chips button.on{background:var(--s3);border-color:var(--tx);color:var(--tx)}
 .cnt{margin-left:8px;font-weight:500;opacity:.65;font-variant-numeric:tabular-nums}
 main{padding:2px 16px 20px}
@@ -222,14 +222,14 @@ main{padding:2px 16px 20px}
 .bd.live{border-color:var(--acc);background:var(--acc);color:var(--ink)}
 .msg{color:var(--soft);text-align:center;padding:28px 12px}
 .sec{color:var(--tx);font-size:17px;font-weight:700;letter-spacing:-.01em;margin:22px 2px 8px}
-.back{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 16px 0 8px;margin:10px 0 2px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:15px;font-weight:600}
+.back{display:inline-flex;align-items:center;gap:4px;height:44px;padding:0 16px 0 8px;margin:10px 0 2px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:15px;font-weight:600}
 .bar{display:flex;gap:8px;align-items:center;margin:8px 0}
 .bar select,.fld{flex:1;width:100%;height:46px;padding:0 12px;border-radius:var(--rf);border:1px solid var(--line);background:var(--s1);color:var(--tx);font-size:16px}
 .fld{margin:5px 0}
 .card{background:var(--s1);border:1px solid var(--line);border-radius:var(--rf);padding:12px 14px;margin:8px 0}
 .card b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.card small{color:var(--soft)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.sb{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:600}
+.sb{height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:600}
 .sb.on{background:var(--acc);border-color:var(--acc);color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 12px;margin-top:14px}
 .pc{display:block;width:100%;padding:0;border:0;background:none;text-align:left;min-width:0}
@@ -306,7 +306,7 @@ padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
 #toast.on{opacity:1}
 .fb{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 4px;padding:0 16px}.fb::-webkit-scrollbar{display:none}
-.fb select,.fb .fx{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--soft);font-size:14px;font-weight:600;max-width:200px}
+.fb select,.fb .fx{flex:none;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--soft);font-size:14px;font-weight:600;max-width:200px}
 .fb select.on{background:var(--s3);border-color:var(--tx);color:var(--tx)}
 #cd{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:40;display:flex;align-items:center;justify-content:center;padding:20px}
 #cd .cb{background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:20px;padding:22px;width:100%;max-width:340px;text-align:center}
@@ -347,7 +347,7 @@ cats:'${js(t("Kategorien", "Categories"))}',favs:'${js(t("Meine Favoriten", "My 
 ok:'${js(t("Läuft auf dem Fernseher.", "Playing on the TV."))}',err:'${js(t("Fehler. Ist der Fernseher noch an?", "Error. Is the TV still on?"))}',
 load:'${js(t("Lädt …", "Loading …"))}',
 set:'${js(t("Einstellungen", "Settings"))}',pls:'${js(t("Playlists", "Playlists"))}',main:'${js(t("Hauptliste", "Main list"))}',mkMain:'${js(t("Zur Hauptliste machen", "Make main list"))}',
-ren:'${js(t("Umbenennen", "Rename"))}',del:'${js(t("Löschen", "Delete"))}',delQ:'${js(t("Diese Playlist wirklich löschen?", "Really delete this playlist?"))}',newName:'${js(t("Neuer Name:", "New name:"))}',
+ren:'${js(t("Umbenennen", "Rename"))}',chLogin:'${js(t("Zugangsdaten ändern", "Change login"))}',keepPw:'${js(t("Passwort (leer = unverändert)", "Password (empty = keep)"))}',saveLogin:'${js(t("Speichern", "Save"))}',del:'${js(t("Löschen", "Delete"))}',delQ:'${js(t("Diese Playlist wirklich löschen?", "Really delete this playlist?"))}',newName:'${js(t("Neuer Name:", "New name:"))}',
 cLive:'${js(t("Live-TV-Kategorien", "Live TV categories"))}',cMov:'${js(t("Film-Kategorien", "Movie categories"))}',cSer:'${js(t("Serien-Kategorien", "Series categories"))}',genres:'${js(t("Genres", "Genres"))}',
 catHint:'${js(t("Die Pfeile verschieben eine Kategorie, „Ausblenden“ blendet sie aus, der Stern macht sie zum Favoriten (nur Live TV). Gilt sofort am Fernseher.", "The arrows move a category, “Hide” hides it, the star makes it a favorite (Live TV only). Applies on the TV right away."))}',
 up:'${js(t("Hoch", "Up"))}',down:'${js(t("Runter", "Down"))}',top:'${js(t("Anfang", "Top"))}',bottom:'${js(t("Ende", "Bottom"))}',hide:'${js(t("Ausblenden", "Hide"))}',showC:'${js(t("Einblenden", "Show"))}',
@@ -362,7 +362,8 @@ sOff:'${js(t("Live-Ergebnisse sind am Fernseher ausgeschaltet (Sports Hub).", "L
 league:'${js(t("Liga wählen", "Choose a league"))}',cont:'${js(t("Weiterschauen", "Continue watching"))}',idle:'${js(t("Es läuft nichts.", "Nothing is playing."))}',wait:'${js(t("Die Playlist wird noch geladen.", "The playlist is still loading."))}',
 progLive:'${js(t("Läuft jetzt", "Live now"))}',progUp:'${js(t("Demnächst", "Upcoming"))}',progHint:'${js(t("Tippe einen Sendungstitel ein, z. B. Formula 1.", "Type a programme title, e.g. Formula 1."))}',
 bg:'${js(t("Die App ist auf dem Fernseher nicht geöffnet.", "The app is not open on the TV."))}',rate:'${js(t("Zu viele Tastendrücke. Kurz warten.", "Too many key presses. Wait a moment."))}',more:'${js(t("Mehr laden", "Load more"))}',playTv:'${js(t("Auf dem Fernseher abspielen", "Play on TV"))}',
-epsBtn:'${js(t("Folgen", "Episodes"))}',noDesc:'${js(t("Keine Beschreibung vorhanden.", "No description available."))}',hold:'${js(t("Halten", "Hold"))}',tvPin:'${js(t("Entsperre diese Einstellung in IPVIO am Fernseher.", "Unlock this setting in IPVIO on the TV."))}',tvSetup:'${js(t("Für Zugangsdaten und neue Playlists öffne IPVIO am Fernseher.", "For connection details and new playlists, open IPVIO on the TV."))}' ,paused:'${js(t("Pausiert", "Paused"))}',
+epsBtn:'${js(t("Folgen", "Episodes"))}',noDesc:'${js(t("Keine Beschreibung vorhanden.", "No description available."))}',hold:'${js(t("Halten", "Hold"))}',keys:'${js(t("API-Schlüssel", "API keys"))}',tvPin:'${js(t("Entsperre diese Einstellung in IPVIO am Fernseher.", "Unlock this setting in IPVIO on the TV."))}',srv:'${js(t("Server (z. B. http://server.tld:8080)", "Server (e.g. http://server.tld:8080)"))}',
+usr:'${js(t("Benutzername", "Username"))}',pw:'${js(t("Passwort", "Password"))}',tvSetup:'${js(t("Für Zugangsdaten und neue Playlists öffne IPVIO am Fernseher.", "For connection details and new playlists, open IPVIO on the TV."))}' ,paused:'${js(t("Pausiert", "Paused"))}',
 unset:'${js(t("Nicht belegt", "Not set"))}',noFn:'${js(t("Diese Taste hat noch keine Funktion. Du kannst ihr jetzt eine zuweisen.", "This key has no function yet. You can assign one now."))}',
 assign:'${js(t("Jetzt zuweisen", "Assign now"))}',press:'${js(t("Drücken", "Press"))}',aChan:'${js(t("Ein Sender …", "A channel …"))}',aCat:'${js(t("Eine Kategorie …", "A category …"))}',
 ckeys:'${js(t("Farbtasten", "Color keys"))}',chcat:'${js(t("Sender und Kategorien", "Channels and categories"))}',
@@ -521,11 +522,17 @@ function fail(e){if(e!==0)toast(L.err)}
 function settings(){head(L.set,null);
  [[L.pls,plView],[L.ckeys,ckView],[L.cLive,function(){catView('live')}],[L.cMov,function(){catView('movie')}],[L.cSer,function(){catView('series')}],
   [L.imp,importList],[L.teams,function(){teamsView(false)}],[L.adult,adultView],[L.lang,langView]].forEach(function(x){var r=row(x[0],null,null,x[1]);r.appendChild(ic('right'));list.appendChild(r)});
+ var ky=row(L.keys,null,null,function(){location.href='/keys'});ky.appendChild(ic('out'));list.appendChild(ky);
 }
 function plView(){msg(L.load);api('pls').then(function(a){head(L.pls,settings);
- a.forEach(function(p){var c=card(p.n,null,p.a?L.main:null),acts=el('div','acts');
+ a.forEach(function(p){var c=card(p.n,p.h,p.a?L.main:null),acts=el('div','acts');
   if(!p.a)acts.appendChild(sb(L.mkMain,function(){api('plmain',{i:p.i}).then(function(){toast(L.done);setTimeout(plView,800)}).catch(fail)}));
   acts.appendChild(sb(L.ren,function(){var n=prompt(L.newName,p.n);if(n&&n.trim())api('plren',{i:p.i,n:n.trim()}).then(function(){setTimeout(plView,300)}).catch(fail)}));
+  if(p.x)acts.appendChild(sb(L.chLogin,function(){if(c.querySelector('.lgf'))return;var g=el('div','lgf'),hs=el('input','fld');hs.value=p.s;hs.placeholder=L.srv;hs.autocapitalize='off';
+   var us=el('input','fld');us.value=p.u;us.placeholder=L.usr;us.autocapitalize='off';var pw=el('input','fld');pw.type='password';pw.placeholder=L.keepPw;pw.autocapitalize='off';pw.autocomplete='off';
+   g.appendChild(hs);g.appendChild(us);g.appendChild(pw);var ga=el('div','acts');
+   ga.appendChild(sb(L.saveLogin,function(){api('plcred',{i:p.i,s:hs.value.trim(),u:us.value.trim(),p:pw.value}).then(function(){toast(L.done);setTimeout(plView,1500)}).catch(fail)},true));
+   g.appendChild(ga);c.appendChild(g)}));
   acts.appendChild(sb(L.del,function(){if(confirm(L.delQ+'\n'+p.n))api('pldel',{i:p.i}).then(function(){toast(L.done);setTimeout(plView,800)}).catch(fail)}));
   c.appendChild(acts);list.appendChild(c)});
  list.appendChild(el('p','msg',L.tvSetup))}).catch(function(e){if(e!==0)msg(L.err)})}

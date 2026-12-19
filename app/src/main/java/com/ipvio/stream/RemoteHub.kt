@@ -50,6 +50,7 @@ object RemoteHub {
         appCtx = ctx.applicationContext
         server?.let { if (active) return it }
         val s = PhoneImport()
+        s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys) } } }
         s.onList = { name, bytes -> main.post { appCtx?.let { ListImportApply.run(it, name, bytes) } } }
         // Trakt sign-in from the phone page (T-031): the TV keeps the verifier and exchanges the code
         s.traktStart = { TraktSignIn.start() }
@@ -234,7 +235,7 @@ object RemoteHub {
                 RemoteBrowse.info(c, q["id"] ?: return null)
             }
             // Settings and Sports Hub on the phone (issues 17, 18, 20, 21)
-            "pls", "plmain", "plren", "pldel", "vcats", "vhide", "vfav", "vmove", "adult", "adultset", "langs", "setlang",
+            "pls", "plmain", "plren", "plcred", "pldel", "vcats", "vhide", "vfav", "vmove", "adult", "adultset", "langs", "setlang",
             "sport", "sleagues", "steams", "stfav", "spin", "swatch" -> {
                 val c = appCtx ?: return null
                 RemoteMore.handle(name, q, c, { f -> main.post { f() } }, { f -> onMain(false, f) })

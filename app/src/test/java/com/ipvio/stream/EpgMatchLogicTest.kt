@@ -56,6 +56,7 @@ class EpgMatchLogicTest {
         assertTrue(r.byItem.isEmpty())
     }
 
+    /** T-315 (PR #376): exact and near-ID matches build no display-name index. */
     @Test fun matchingIdsDoesNotReadGuideDisplayNames() {
         val unusedNames = object : AbstractList<String>() {
             override val size: Int get() = error("ID matches need no display names")

@@ -198,7 +198,6 @@ private fun LiveControls(ctx: Context) {
             3 -> {
                 val opts = listOf(0, 6, 9, 15)
                 LRow("Banner wechselt", opts.map { if (it == 0) "nie" else "alle $it s" }, opts.indexOf(General.heroSec).coerceAtLeast(0)) { General.setHeroSec(ctx, opts[it]) }
-                LStep("Kartenbreite", AppSettings.cardW.toString(), { AppSettings.setCardW(ctx, AppSettings.cardW - 10) }, { AppSettings.setCardW(ctx, AppSettings.cardW + 10) })
             }
             else -> LRow("Ansicht", listOf("Liste mit Vorschau", "Kacheln"), if (CatPrefs.listView) 0 else 1) { CatPrefs.set(ctx, it == 0) }
         }
@@ -221,7 +220,7 @@ fun ViewLivePanel(ctx: Context, goTab: (Int) -> Unit, closeCats: () -> Unit, onD
             2 -> { goTab(1); delay(500); AppNav.openBrowseSignal++ }   // "All movies" in the chosen view
             4 -> { goTab(1); delay(500); AppNav.openCatsSignal++ }      // the real categories screen
             0 -> { goTab(0); delay(400); AppNav.homeScrollKey = "newm|topm|because|wl|trend|hist" } // a row of movie cards
-            3 -> { goTab(0); delay(400); AppNav.homeScrollKey = "resume|favch|trend|wl|because|newm" }   // rows where the card width shows
+            3 -> { goTab(0); delay(400); AppNav.homeScrollKey = "resume|favch|trend|wl|because|newm" }   // home rows below the banner
             else -> { goTab(0); delay(400); AppNav.homeScrollKey = "top" }
         }
     }

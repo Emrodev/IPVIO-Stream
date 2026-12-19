@@ -160,11 +160,22 @@ fun CategoriesScreen(
     BackHandler(enabled = !inPills && !isTouch()) { runCatching { pillFocus.requestFocus() } }
     BackHandler(enabled = inPills || isTouch()) { onBack() }
     // #96: an open folder ("FR ›") — back leaves the folder first
-    var folder by remember { mutableStateOf<String?>(null) }
+    // T-329: a title opened from a subgroup leaves this page; on the way back the same subgroup opens again
+    var folder by remember {
+        mutableStateOf(CatFolderMemoryLogic.folderToRestore(
+            req.title, CatMemory.folder[req.title], CatMemory.restore,
+            CatFolderCache.v.get(req.provider) { folderViewOf(req.provider) }.first.map { it.prefix }
+        ))
+    }
+    SideEffect { if (folder != null) CatMemory.folder[req.title] = folder!! else CatMemory.folder.remove(req.title) }
     // T-230 (audit B2): opening or closing a folder replaces the focused row; the focus waits on an invisible anchor of the
     // screen meanwhile (FocusPark.kt) instead of falling into the sidebar for up to 6 frames
     val park = rememberFocusPark()
     BackHandler(enabled = folder != null) { park.park(); folder = null }
+    // T-330: category search (group and subgroup names only); Back closes it and shows the list as before
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    BackHandler(enabled = searching) { searching = false; query = "" }
 
     // #96: provider categories with a shared pattern ("FR - SPORTS", "FR - AMAZON") are shown as one folder row
     // T-069: folders and the folder view are kept per category map (CatFolderCache), so the way back from a title list
@@ -180,9 +191,10 @@ fun CategoriesScreen(
         val f = folderByLabel[name]
         if (mode == 1 && f != null) {
             // A folder opens with its first category selected (not where the last visit ended)
-            val t = req.title + "  ·  " + f.prefix
+            val t = CatFolderMemoryLogic.listTitle(req.title, f.prefix)
             CatMemory.sel.remove(t); CatMemory.selName.remove(t)
             if (FocusSwapLogic.swapParks(folder, f.prefix)) park.park()
+            searching = false; query = ""
             folder = f.prefix
         } else { onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
     }
@@ -209,9 +221,16 @@ fun CategoriesScreen(
         val byName = base.toMap()
         favNames.mapNotNull { n -> byName[n]?.let { n to it } } + top + restNames.mapNotNull { n -> byName[n]?.let { n to it } }
     }
+    // T-330: the search hides groups whose name and subgroup names do not match; the sibling list below stays complete
+    val shown = remember(entries, query, folderByLabel) {
+        if (query.isBlank()) entries else {
+            val keep = CatSearchLogic.filter(entries.map { it.first }, query) { n -> folderByLabel[n]?.subs?.map { it.first }.orEmpty() }.toHashSet()
+            entries.filter { it.first in keep }
+        }
+    }
     val favSet = remember(entries, favVersion) { if (area == null) emptySet() else VodCatFavs.names(area).toHashSet() }
     BrowseSiblings.entries = entries   // #27: the Category pill of the opened list switches between these
-    val restoring = remember { CatMemory.restore[req.title] == true }
+    val restoring = remember { CatMemory.restore[req.title] == true || (folder != null && CatMemory.restore[CatFolderMemoryLogic.listTitle(req.title, folder!!)] == true) }
     var bgItem by remember { mutableStateOf<Item?>(null) }
     LaunchedEffect(Unit) { if (!restoring) runCatching { firstFocus.requestFocus() } }
 
@@ -237,11 +256,15 @@ fun CategoriesScreen(
                 if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text(if (isTouch()) "Kategorie lange berühren = Favorit" else "OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)   // T-224f: touch wording
             }
             Spacer(Modifier.height(10.dp))
+            if (searching) {
+                Field(query, { query = it.take(60) }, "Search category", Modifier.widthIn(max = 520.dp), autoOpen = true, height = dpx(50))
+                Spacer(Modifier.height(10.dp))
+            }
             Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
                 // T-224f (M8): on touch the pill row scrolls sideways, so the last pills are not cut off
                 Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Search (#225): the same search as the header pill of the other screens (tab 4), icon only
-                    SearchIconPill { onGoTab(MenuLogic.SEARCH) }
+                    SearchIconPill { searching = true }
                     // Provider categories first; the choice is saved (same setting as "Automatic genres")
                     val modes = listOf("Anbieter-Kategorien", "Auto-Genres")
                     val sel = if (mode == 0) 1 else 0
@@ -269,7 +292,7 @@ fun CategoriesScreen(
                     }
                     // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
                     if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)
-                    Text("${entries.size} Kategorien", color = Muted, fontSize = 15.sp)
+                    Text("${shown.size} Kategorien", color = Muted, fontSize = 15.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -287,7 +310,7 @@ fun CategoriesScreen(
                         else -> CatOrder.move(ctx, area, names, name, how)
                     }
                 } else null
-                val title = if (openFolder != null) req.title + "  ·  " + openFolder.prefix else req.title
+                val title = if (openFolder != null) CatFolderMemoryLogic.listTitle(req.title, openFolder.prefix) else req.title
                 // T-108e (E16): database mode: real counts per category (a folder adds up its categories) and the preview
                 val dbKind = req.dbKind?.takeIf { mode == 1 }
                 val dbCount: (String) -> Int? = { name -> req.counts[name] ?: folderByLabel[name]?.subs?.sumOf { req.counts[it.second] ?: 0 } }
@@ -295,11 +318,12 @@ fun CategoriesScreen(
                 val countOf = if (dbKind == null) noCount else dbCount
                 val dbPrevFn: suspend (String) -> List<Item>? = { name -> if (dbKind == null || folderByLabel.containsKey(name)) null else dbPreview(ctx, dbKind, name) }
                 // key(title): another folder is another list, so the selection and the scroll position start again
-                if (CatPrefs.listView) key(title) {
-                    ListMode(title, entries, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
+                if (searching && query.isNotBlank() && shown.isEmpty()) Text("No category found", color = Muted, fontSize = 18.sp)
+                else if (CatPrefs.listView) key(title, query) {
+                    ListMode(title, shown, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
                         if (dbKind == null) null else dbPrevFn, favSet, if (area == null) null else ({ n: String -> VodCatFavs.toggle(ctx, area, n) })) { bgItem = it }
                 }
-                else TileMode(entries, catSort, firstFocus, pickOrOpen, countOf)
+                else TileMode(shown, catSort, firstFocus, pickOrOpen, countOf)
             }
         }
         Sidebar(tab, onGoTab, Modifier.align(SidebarPrefs.align()), sideFocus) { inSidebar = it }
@@ -310,14 +334,20 @@ fun CategoriesScreen(
 private const val MOVE_TOP = Int.MIN_VALUE
 private const val MOVE_BOTTOM = Int.MAX_VALUE
 
+/** T-265: held-key throttle of the title grid of Movies and Series (own tracker). */
+private val catGridHeld = HeldKeyLogic.Tracker()
+
 object CatMemory {
     val sel = HashMap<String, Int>()
     /** #65: name of the selected category per list. Restored by name, because an index can point to another row after a rebuild. */
     val selName = HashMap<String, String>()
     val item = HashMap<String, Int>()
     val restore = HashMap<String, Boolean>()
+    /** T-329: open subgroup per category page (page title to folder prefix); used with [restore] on the way back from a title. */
+    val folder = HashMap<String, String>()
 
     fun reset() {
+        folder.clear()
         sel.clear()
         selName.clear()
         item.clear()
@@ -400,12 +430,15 @@ private fun ListMode(
         focusedItem = prev.firstOrNull()
         focusedItem?.let(onFocusItem)
     }
-    LaunchedEffect(Unit) {
-        if (restoreIdx != null && restoreIdx in prev.indices) {
+    // T-344: the titles can arrive after the first frame (database mode reads them later), and the row of the last title is
+    // laid out after them. The focus waits for that row (before: one try at the start, so it fell to the sidebar), once.
+    var restored by remember { mutableStateOf(false) }
+    LaunchedEffect(prev.size) {
+        if (!restored && restoreIdx != null && restoreIdx in prev.indices) {
             previewState.scrollToItem(restoreIdx)
             withFrameNanos { }
             withFrameNanos { }
-            runCatching { (if (restoreIdx == 0) firstPreview else restoreReq).requestFocus() }
+            restored = focusSoon(FocusSwapLogic.waitMs(360)) { runCatching { (if (restoreIdx == 0) firstPreview else restoreReq).requestFocus() }.getOrDefault(false) }
         }
     }
     LaunchedEffect(sel, pendingPreview) {
@@ -438,7 +471,7 @@ private fun ListMode(
     }
     Row(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }) { i, e ->
+            itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }, contentType = { _, _ -> "cat" }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
                 val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
                 val isFloating = floating == e.first
@@ -500,6 +533,17 @@ private fun ListMode(
             val byWidth = (maxWidth - gap * (cols - 1)) / cols
             val posterW = minOf(byWidth, ((maxHeight - gap - 48.dp) / 2f) / 1.5f)
             if (cur != null) Box(Modifier.fillMaxSize()) {
+                // T-266: unique keys (a title can be in a category twice); the index stays the focus position
+                val prevKeys = remember(prev) { LazyKeysLogic.uniqueBy(prev) { it.id } }
+                // R-11: keys keep the first visible title in place when titles arrive in front of it (portal prefetch, database
+                // preview): go back to the first row when the first title changed and the focus is not in the grid
+                val firstKeySeen = remember(cur?.first) { arrayOfNulls<String>(1) }
+                val firstKey = prevKeys.firstOrNull()
+                LaunchedEffect(firstKey) {
+                    val before = firstKeySeen[0]
+                    firstKeySeen[0] = firstKey
+                    if (PreviewGridLogic.scrollToTop(before, firstKey, inPreview, restoreIdx)) previewState.requestScrollToItem(0)
+                }
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                     columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
                     state = previewState,
@@ -508,15 +552,20 @@ private fun ListMode(
                     verticalArrangement = Arrangement.spacedBy(gap),
                     modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title
                 ) {
-                    itemsIndexed(prev) { i, item ->
+                    itemsIndexed(prev, key = { i, _ -> prevKeys[i] }, contentType = { _, _ -> "poster" }) { i, item ->
                         RowPosterCard(
                             item, posterW,
                             Modifier.onPreviewKeyEvent { ev ->
-                                if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && i < cols) {
+                                val code = ev.nativeKeyEvent.keyCode
+                                if (ev.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { catGridHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
+                                else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && i < cols) {
                                     runCatching { pillFocus.requestFocus() }; true
                                 } else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft && i % cols == 0 && ev.nativeKeyEvent.repeatCount == 0) {
                                     backToCategory(); true
-                                } else false
+                                }
+                                // T-265: a held arrow in the grid is throttled after the actions above (Left back to the category stays as it was)
+                                else if (ev.type == KeyEventType.KeyDown && HeldKeyLogic.isDpad(code)) catGridHeld.press(code, ev.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis())
+                                else false
                             }.onFocusChanged {
                                 if (it.hasFocus) {
                                     focusedItem = item; onFocusItem(item)
@@ -572,6 +621,8 @@ private fun TileMode(
     entries: List<Pair<String, List<Item>>>, sort: Int, firstFocus: FocusRequester, onPick: (String, List<Item>, Int) -> Unit,
     countOf: (String) -> Int? = { null }
 ) {
+    // T-266: unique keys (a duplicate key would crash the grid); the index stays the focus position
+    val tileKeys = remember(entries) { LazyKeysLogic.unique(entries.map { it.first }) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -579,7 +630,7 @@ private fun TileMode(
         contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
         modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the tile
     ) {
-        itemsIndexed(entries) { i, e ->
+        itemsIndexed(entries, key = { i, _ -> tileKeys[i] }, contentType = { _, _ -> "tile" }) { i, e ->
             CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, countOf(e.first)) { onPick(e.first, e.second, sortFor(e.first, sort)) }
         }
     }
@@ -662,8 +713,15 @@ private fun AutoGenresOff() {
         Modifier.widthIn(max = 720.dp).clip(shape).background(Surf).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Automatische Genres sind für diese Auswahl ausgeschaltet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = Muted, fontSize = 15.sp, lineHeight = 21.sp)
+        // T-291d: a database list above the limit has genres for the newest titles (T-291b/c); the page only waits for the first ones
+        val bigDb = MetaRepo.enabled() && HomeDbLogic.genresFromDatabase(PlaylistStore.dbVodTotal, Classifier.MAX_TITLES)
+        Text(if (bigDb) "Genres werden erkannt" else "Automatische Genres sind für diese Auswahl ausgeschaltet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        if (bigDb) Text(
+            "Deine Bibliothek hat " + nf.format(PlaylistStore.dbVodTotal ?: n) + " Filme und Serien. Bei so großen Bibliotheken erkennt die App Genres zuerst für die neuesten Titel und deine eigenen Titel (rund " +
+                nf.format(ClassifierLogic.GENRE_TARGET) + "). Das läuft im Hintergrund, die Genres erscheinen nach und nach.",
+            color = Muted, fontSize = 15.sp, lineHeight = 21.sp
+        )
+        else if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = Muted, fontSize = 15.sp, lineHeight = 21.sp)
         else Text(
             "Deine Bibliothek hat " + nf.format(n) + " Filme und Serien – die Grenze für automatische Genres liegt bei " + nf.format(Classifier.MAX_TITLES) +
                 ". Blende in Einstellungen > Playlists > „Sprachen der Inhalte“ die Sprachen aus, die du nicht brauchst. Danach werden die Genres im Hintergrund erkannt.",

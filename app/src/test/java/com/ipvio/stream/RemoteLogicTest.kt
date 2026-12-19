@@ -179,12 +179,20 @@ class RemoteLogicTest {
             "\"st\":1,\"d\":\"67'\",\"t\":1700000000,\"w\":true,\"f\":false,\"p\":true}", j)
     }
 
-    @Test fun browserRemoteOnlyOffersNonCredentialPlaylistActions() {
+    @Test fun browserRemoteRetainsSetupAndUsesEncryptedPlaylistImport() {
         val page = RemoteLogic.page(1)
-        assertFalse(page.contains("location.href='/keys'"))
-        assertFalse(page.contains("api('plcred'"))
+        assertTrue(page.contains("location.href='/keys'"))
+        assertTrue(page.contains("api('plcred'"))
         assertFalse(page.contains("fetch('/send'"))
         assertTrue(page.contains("api('plren'"))
         assertTrue(page.contains("location.hash.slice(1)"))
+    }
+
+    @Test
+    fun filterAndTabButtonsAreAtLeast44pxHigh() {
+        // T-324: touch targets of the remote page (tabs, category chips, small buttons, filter selects)
+        val css = RemoteLogic.page(1)
+        for (marker in listOf("#tabs button,.chips button,.sub button{flex:none;height:44px", ".chips button{height:44px", ".sb{height:44px", ".fb select,.fb .fx{flex:none;height:44px", ".back{display:inline-flex;align-items:center;gap:4px;height:44px"))
+            assertEquals(marker, true, css.contains(marker))
     }
 }

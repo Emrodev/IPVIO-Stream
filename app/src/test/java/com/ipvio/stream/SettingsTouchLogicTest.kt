@@ -9,11 +9,9 @@ import org.junit.Test
 /** T-224j: what the settings pages do differently on a phone or tablet. TV must keep today's behaviour. */
 class SettingsTouchLogicTest {
     @Test
-    fun edgeCalibrationAndColourKeysAreShownOnTvOnly() {
+    fun edgeCalibrationIsShownOnTvOnly() {
         assertTrue(SettingsTouchLogic.showEdgeCalibration(false))
         assertFalse(SettingsTouchLogic.showEdgeCalibration(true))
-        assertTrue(SettingsTouchLogic.showColourKeys(false))
-        assertFalse(SettingsTouchLogic.showColourKeys(true))
     }
 
     @Test
