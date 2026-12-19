@@ -48,7 +48,7 @@ internal fun TransferSection(ctx: Context, password: String) {
     val ip = remember { PhoneImport.localIp() }
     val server = remember {
         PhoneImport { }.apply {
-            backup = { pl -> Backup.exportText(ctx, pl, currentPassword.value) }
+            backup = { pl -> Backup.exportText(ctx, pl, password = currentPassword.value) }
             restore = { t ->
                 val ok = Backup.restorePortable(ctx, t, currentPassword.value) >= 0
                 // Restart so all settings apply (after answering the phone)

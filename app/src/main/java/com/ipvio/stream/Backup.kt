@@ -43,7 +43,9 @@ object Backup {
         // T-062: buttons of the Live TV player
         "ipvio_playerbtns",
         // T-153: own choice of TV guide channel per live channel
-        "ipvio_epgmap"
+        "ipvio_epgmap",
+        // T-275h (decision D5): Discover settings and recommendation profile; the pool cache in files/discover/ is not backed up
+        "ipvio_discover"
     )
 
     /** Own API keys (TMDB, OMDb); not profile-scoped. Only travel inside the encrypted part of a sync. */
@@ -84,10 +86,10 @@ object Backup {
         .joinToString(" ").ifBlank { "Android" }.take(60)
 
     /** Writes the backup and returns the file (or null on error). */
-    fun export(c: Context): File? = runCatching {
+    fun export(c: Context, chosen: Set<SyncLogic.Category> = BackupSelectLogic.ALL): File? = runCatching {
         val f = file(c)
         f.parentFile?.mkdirs()
-        f.writeText(exportText(c, false) ?: return null)
+        f.writeText(exportText(c, false, chosen) ?: return null)
         f
     }.getOrNull()
 
@@ -110,9 +112,9 @@ object Backup {
     /**
      * Backup as text. [withPlaylists] = also the playlists with login data (requires an encrypted export).
      */
-    fun exportText(c: Context, withPlaylists: Boolean, password: String = ""): String? = runCatching {
+    fun exportText(c: Context, withPlaylists: Boolean, chosen: Set<SyncLogic.Category> = BackupSelectLogic.ALL, password: String = ""): String? = runCatching {
         if (withPlaylists && !SyncLogic.validPassphrase(password)) return null
-        val text = exportText(c, withPlaylists, false) ?: return null
+        val text = exportText(c, withPlaylists, false, chosen) ?: return null
         if (withPlaylists) PortableLogic.seal("backup-v1", text, password, ::b64) else text
     }.getOrNull()
 
@@ -126,10 +128,13 @@ object Backup {
     }.getOrDefault(ERR_INVALID)
 
     /** [includeEmpty] = also empty files, so restoring this text clears what was empty (safety copy for undo). */
-    private fun exportText(c: Context, withPlaylists: Boolean, includeEmpty: Boolean): String? = runCatching {
+    private fun exportText(
+        c: Context, withPlaylists: Boolean, includeEmpty: Boolean, chosen: Set<SyncLogic.Category> = BackupSelectLogic.ALL,
+    ): String? = runCatching {
         val root = JSONObject().put("v", 1).put("at", System.currentTimeMillis())
         val files = JSONObject()
         for (n in fileNames(c)) {
+            if (!BackupSelectLogic.includes(chosen, n)) continue
             val all = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
             if (all.isEmpty() && !includeEmpty) continue
             files.put(n, prefsToJson(all, n) { SyncLogic.deviceOnlyKey(n, it) })
@@ -144,13 +149,13 @@ object Backup {
      * (with backup servers) and the own API keys are added in encrypted form; without one they stay on the device.
      * Slow on weak devices (key derivation): call off the main thread.
      */
-    fun exportSync(c: Context, passphrase: String?): String? = runCatching {
+    fun exportSync(c: Context, passphrase: String?, chosen: Set<SyncLogic.Category> = BackupSelectLogic.ALL): String? = runCatching {
         val root = JSONObject().put("v", SyncLogic.FORMAT_VERSION).put("at", System.currentTimeMillis())
             .put("device", JSONObject().put("id", deviceId(c)).put("name", deviceName()))
             .put("app", BuildConfig.VERSION_NAME)
         val files = JSONObject()
         for (n in fileNames(c)) {
-            if (!SyncLogic.travels(n)) continue
+            if (!SyncLogic.travels(n) || !BackupSelectLogic.includes(chosen, n)) continue
             val all = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
             val o = prefsToJson(all, n) { SyncLogic.deviceOnlyKey(n, it) }
             if (o.length() > 0) files.put(n, o)

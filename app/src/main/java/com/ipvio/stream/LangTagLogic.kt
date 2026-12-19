@@ -40,7 +40,7 @@ object LangTagLogic {
     fun isCode(word: String): Boolean = CODES.containsKey(word.uppercase())
 
     /** Abbreviation → language. Ambiguous abbreviations (IN, AL, NO, CA, SE, BE, MY) deliberately left out: "beIN Sports", "Al Jazeera" … */
-    private val CODES = mapOf(
+    internal val CODES = mapOf(
         "DE" to "de", "GER" to "de", "DEU" to "de", "AT" to "de", "CH" to "de",
         "EN" to "en", "ENG" to "en", "UK" to "en", "GB" to "en", "US" to "en", "USA" to "en",
         "TR" to "tr", "TUR" to "tr",
@@ -140,6 +140,15 @@ object LangTagLogic {
     /** Removes a language tag with a dash at the start ("EN - Title" → "Title") so title and TMDB search are clean. */
     fun stripDashTag(name: String): String {
         if (name.indexOf('-') < 0 && name.indexOf('–') < 0) return name   // T-068: no dash, no regular expression
+        // T-309: plain ASCII is matched without the regular expression (same groups, ParseFastLogicTest)
+        val o = IntArray(3)
+        when (ParseFastLogic.dashTag(name, o)) {
+            ParseFastLogic.NO -> return name
+            ParseFastLogic.YES -> {
+                val code = name.substring(o[0], o[1]).uppercase()
+                return if (code in CODES && code !in WORDLIKE) name.substring(o[2]) else name
+            }
+        }
         val m = DASH_TAG.find(name) ?: return name
         val code = m.groupValues[1].uppercase()
         return if (code in CODES && code !in WORDLIKE) name.substring(m.range.last + 1) else name

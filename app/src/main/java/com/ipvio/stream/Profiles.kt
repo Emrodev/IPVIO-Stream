@@ -50,7 +50,7 @@ object Profiles {
     const val META = "ipvio_profiles"
 
     /** Files that are separate per profile. */
-    private val SCOPED = Backup.NAMES + listOf("ipvio_audio", "ipvio_sync")
+    private val SCOPED = Backup.NAMES + listOf("ipvio_audio", "ipvio_sync", DiscoverPrefsLogic.FILE)
 
     val list = mutableStateListOf<Profile>()
     var active = 0
@@ -156,6 +156,7 @@ object Profiles {
         m.edit().putInt("last_id", maxOf(id, m.getInt("last_id", 0))).remove("name_$id").apply()
         LiveSync.removeProfile(c, id)
         SCOPED.forEach { c.applicationContext.getSharedPreferences(scopedName(it, id), Context.MODE_PRIVATE).edit().clear().apply() }
+        runCatching { PlaylistStore.deleteProfileHomeFiles(c.applicationContext, id) }
         save(c)
         return true
     }

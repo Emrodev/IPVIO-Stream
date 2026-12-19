@@ -75,8 +75,10 @@ private val CATS = listOf(
     Cat(AIcon.Info, "Über IPVIO Stream", "Version, Quellen, Updates"),
     // Resets every settings tab at once (each tab 0..8 has its own reset for just that tab)
     Cat(AIcon.Warning, "Alles zurücksetzen", "Alle Einstellungen auf Standard"),
-    // Donate is always the very last entry
-    Cat(AIcon.HeartFilled, "Spende", "Unterstütze IPVIO Stream")
+    // Donate is the last tile of the overview (bottom right); pages added later get indices after it
+    Cat(AIcon.HeartFilled, "Spende", "Unterstütze IPVIO Stream"),
+    // T-275d: IPVIO Discover (DiscoverSettingsPage.kt); "Discover" is a name and is not translated
+    Cat(AIcon.Sparkle, "Discover", DiscoverSettingsLogic.TILE_SUB)
 )
 
 /** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. */
@@ -140,23 +142,28 @@ private val SETTING_HITS = listOf(
     SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
     SettingHit("Sports Hub", 18, "sport liga"),
     SettingHit("Update-Prüfung", 19, "update version"),
-    SettingHit("Alles zurücksetzen", 20, "reset standard")
+    SettingHit("Alles zurücksetzen", 20, "reset standard"),
+    SettingHit("Discover", DiscoverSettingsLogic.PAGE, "empfehlung vorschlag stimmung mood picker")
 )
 
 /** Open a settings page directly (e.g. profile circle at the top with only one profile: page "Profiles"). */
 object SettingsNav {
     const val PROFILES = 10
+    /** T-275e: Settings > API keys (opened from the Discover screen when no TMDB key works). */
+    const val API_KEYS = 11
     const val HOME = 17
     /** "Reset all settings" page; the donate page is always the last one (one after this). */
     const val RESET_ALL = 20
     /** T-049d: Settings > Sports Hub. */
     const val SPORT = 18
+    /** T-275d: Settings > Discover (also opened from the Discover screen, T-275e/f). */
+    const val DISCOVER = DiscoverSettingsLogic.PAGE
     var openPage by androidx.compose.runtime.mutableIntStateOf(-1)
 }
 
 /**
  * Groups of the settings overview (B-125). Each entry is the index into [CATS], which is also the page number,
- * so moving a tile between groups never changes a page. Every index 0..21 appears exactly once.
+ * so moving a tile between groups never changes a page. Every index 0..22 appears exactly once.
  */
 internal object SettingsGroups {
     /** Heading and tile indices, in display order. */
@@ -164,7 +171,7 @@ internal object SettingsGroups {
         "Aussehen" to listOf(2, 3, 17, 4),              // Ansicht, Design und Farbe, Startseite anpassen, Menü
         "Wiedergabe" to listOf(5, 6, 8, 16),            // Player, Ton & Untertitel, Live-TV & Guide, Boomer Mode
         "Inhalte" to listOf(7, 9, 15, 18),              // Genres & Kategorien, Playlists, Import & Trakt, Sports Hub
-        "Konto" to listOf(10, 11, 12),                  // Profile, API-Schlüssel, Jugendschutz
+        "Konto" to listOf(10, 11, 12, 22),              // Profile, API-Schlüssel, Jugendschutz, Discover (T-275d)
         "System" to listOf(0, 1, 13, 14)                // Allgemein, Sprache & Region, Speicher, Diagnose
     )
     /** Set apart below the groups, without a heading: About and Reset all (bottom left). */
@@ -205,7 +212,11 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
         page = p
     }
     BackHandler(enabled = page >= 0) { go(-1) }
+    // T-331: the hub lives in the shared home LazyColumn. A sub-page can scroll that list far down, and the shorter hub would
+    // keep the offset. Back to the hub always starts from the top.
+    val scrollTop = LocalScrollTop.current
     LaunchedEffect(page) {
+        if (SettingsHubScrollLogic.resetsScroll(page)) runCatching { scrollTop?.invoke() }
         park.land(fallback = { (if (page < 0) cardFocus[SettingsGroups.FIRST] else backFocus).requestFocus() }) { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
     }
 
@@ -299,7 +310,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 8 -> LivePage(ctx)
                 9 -> PlaylistPage(ctx, onAdd, reload) { go(7) }
                 10 -> ProfilesPage(ctx) { go(-1) }
-                11 -> ApiKeysPage(ctx)
+                SettingsNav.API_KEYS -> ApiKeysPage(ctx)
                 12 -> ParentalPage(ctx) { go(-1) }
                 13 -> StoragePage(ctx)
                 14 -> DiagPage(ctx)
@@ -310,6 +321,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 19 -> AboutPage(ctx)
                 SettingsNav.RESET_ALL -> ResetAllPage(ctx)
                 SettingsNav.RESET_ALL + 1 -> DonateSection(ctx)
+                SettingsNav.DISCOVER -> DiscoverSettingsPage(ctx)
             }
             // Every settings tab ends with a way back to the defaults. It resets only the settings of the tab that is open.
             if (SettingsResetLogic.hasReset(page)) {
@@ -716,7 +728,6 @@ private fun GeneralPage(ctx: Context) {
     Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
-    if (SettingsTouchLogic.showColourKeys(isTouch())) ColourKeysSection(ctx)   // T-224j (P13)
     // Phone/tablet: landscape (the UI is built for the TV)
     if (MobilePrefs.isMobile(ctx)) {
         val act = generateSequence<Context>(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
@@ -726,37 +737,6 @@ private fun GeneralPage(ctx: Context) {
     }
     DnsSection(ctx)
     VpnSection(ctx)
-}
-
-/** T-160c: binding of each colour key on press and on hold (TV remotes with colour keys and the phone remote). */
-@Composable
-private fun ColourKeysSection(ctx: Context) {
-    SectionTitle("Farbtasten")
-    Hint("Rot, Grün, Gelb und Blau auf der Fernbedienung und auf der Handy-Fernbedienung. Ab Werk haben sie keine Funktion. Halten heißt: länger als eine halbe Sekunde drücken. Einen Sender oder eine Kategorie weist du am Handy zu (Handy-Fernbedienung > Einrichtung > Farbtasten). Viele Fire-TV-Fernbedienungen haben keine Farbtasten; dann gehen sie nur über das Handy.")
-    val simple = ColourKeyLogic.SIMPLE
-    val labels = listOf(
-        "Rote Taste drücken", "Rote Taste halten", "Grüne Taste drücken", "Grüne Taste halten",
-        "Gelbe Taste drücken", "Gelbe Taste halten", "Blaue Taste drücken", "Blaue Taste halten"
-    )
-    val binds = General.colourKeys
-    for (slot in 0 until ColourKeyLogic.SLOTS) {
-        val b = binds[slot]
-        // A channel or a category (set on the phone) stays the first choice, so picking it again keeps it
-        val keep = b.action.needsArg
-        val names = (if (keep) listOf(colourLabel(b)) else emptyList()) + simple.map { it.de }
-        val sel = if (keep) 0 else simple.indexOf(b.action).coerceAtLeast(0)
-        SelectRow(labels[slot], names[sel], names, sel) { i ->
-            if (!(keep && i == 0)) General.setColourKey(ctx, slot, ColourKeyLogic.Binding(simple[if (keep) i - 1 else i]))
-        }
-    }
-}
-
-/** Text of a colour key binding in Settings: the channel's title or the category name for those, else the action. */
-private fun colourLabel(b: ColourKeyLogic.Binding): String = when (b.action) {
-    ColourKeyLogic.Action.CHANNEL -> PlaylistStore.channels.firstOrNull { it.id == b.arg }?.title ?: b.action.de
-    ColourKeyLogic.Action.CATEGORIES -> if (b.arg == "s") "Serien-Kategorien" else "Film-Kategorien"
-    ColourKeyLogic.Action.CATEGORY -> ColourKeyLogic.category(b)?.second ?: b.action.de
-    else -> b.action.de
 }
 
 internal fun canStartFromBoot(ctx: Context): Boolean =
@@ -817,79 +797,7 @@ private fun StoragePage(ctx: Context) {
     Hint("Meine Liste und Favoriten bleiben immer erhalten.")
     }
     if (tab == 3) DownloadsSettings(ctx)
-    if (tab == 2) {
-    var backupPassword by remember { mutableStateOf("") }
-    Field(backupPassword, { backupPassword = it.take(128) }, "Sync-Passwort (mindestens 8 Zeichen)", password = true)
-    var backupMsg by remember { mutableStateOf<String?>(null) }
-    PillRow {
-        PillButton("Sicherung erstellen") {
-            scope.launch {
-                val f = withContext(Dispatchers.IO) { Backup.export(ctx) }
-                backupMsg = if (f != null) "Gespeichert: " + f.absolutePath else "Sicherung fehlgeschlagen."
-            }
-        }
-        ConfirmPill("Sicherung wiederherstellen") {
-            scope.launch {
-                val n = withContext(Dispatchers.IO) { Backup.restore(ctx) }
-                if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
-            }
-        }
-    }
-    // Share: save the backup to a freely chosen place (Google Drive, Downloads, USB …) or load it from there
-    val saveAs = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val txt = Backup.exportText(ctx, false) ?: return@runCatching false
-                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
-                }.getOrDefault(false)
-            }
-            backupMsg = if (ok) "Sicherung gespeichert." else "Sicherung fehlgeschlagen."
-        }
-    }
-    // Same, but with playlists and logins: for the second device (contains passwords, keep the file private)
-    val saveAsFull = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val txt = Backup.exportText(ctx, true, backupPassword) ?: return@runCatching false
-                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(txt.toByteArray(Charsets.UTF_8)) } != null
-                }.getOrDefault(false)
-            }
-            backupMsg = if (ok) "Sicherung gespeichert." else "Sicherung fehlgeschlagen."
-        }
-    }
-    val loadFrom = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            val n = withContext(Dispatchers.IO) {
-                runCatching {
-                    val text = ctx.contentResolver.openInputStream(uri)?.use { PortableLogic.read(it) } ?: return@runCatching -1
-                    Backup.restorePortable(ctx, text, backupPassword)
-                }.getOrDefault(-1)
-            }
-            if (n >= 0) Profiles.restart(ctx) else backupMsg = if (n == Backup.ERR_PASSPHRASE) "Falsches Sync-Passwort. Es wurde nichts geändert." else "Keine gültige Sicherung gefunden."
-        }
-    }
-    PillRow {
-        PillButton("Sicherung mit Playlists speichern …") {
-            if (!SyncLogic.validPassphrase(backupPassword)) { backupMsg = "Das Sync-Passwort braucht mindestens 8 Zeichen."; return@PillButton }
-            try { saveAsFull.launch("ipvio_backup_full.json") }
-            catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl. Nutze die Übertragung im WLAN." }
-        }
-        PillButton("Sicherung speichern unter …") {
-            try { saveAs.launch("ipvio_backup.json") }
-            catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl. Nutze „Sicherung erstellen“." }
-        }
-        ConfirmPill("Sicherung aus Datei laden …") {
-            try { loadFrom.launch(arrayOf("*/*")) }
-            catch (e: Exception) { backupMsg = "Auf diesem Gerät gibt es keine Dateiauswahl." }
-        }
-    }
-    StatusLine(backupMsg, fontSize = 15.sp, modifier = Modifier.widthIn(max = 680.dp))
-    Hint("„Speichern unter“ lässt dich den Ort wählen, zum Beispiel Google Drive, Downloads oder einen USB-Stick – so nimmst du die Sicherung auf ein anderes Gerät mit.")
-    Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Die Sicherung mit Playlists und Zugangsdaten wird mit dem Sync-Passwort verschlüsselt. Beim Wiederherstellen startet die App neu.")
-    TransferSection(ctx, backupPassword)
-    }
+    if (tab == 2) BackupTab(ctx)
     }
 }
 
@@ -1982,7 +1890,6 @@ private fun ApiKeysPage(ctx: Context) {
     MdbListApi.init(ctx)
     var mdbKey by remember { mutableStateOf("") }
     var mdbStatus by remember { mutableStateOf("") }
-    var mdbBusy by remember { mutableStateOf(false) }
     // Phone entry first: the button must be visible without scrolling (its QR block appears right below it)
     ApiKeysPhoneEntry(ctx) { got ->
         // Keep the keys the phone did not send, store the rest; "Speichern und prüfen" then checks them as usual
@@ -1990,6 +1897,8 @@ private fun ApiKeysPage(ctx: Context) {
         got["omdb"]?.let { omdb = Config.clean(it); omdbStatus = "" }
         got["os"]?.let { osKey = it; osStatus = "" }
         got["sd"]?.let { sdKey = it; sdStatus = "" }
+        // T-354: the MDBList key from the phone is stored at once (its own store); the field stays empty
+        got["mdb"]?.let { if (MdbListApi.saveKey(ctx, it)) { mdbKey = ""; mdbStatus = "" } }
         Config.save(ctx, tmdb, omdb)
         Config.saveSubs(ctx, osKey, sdKey)
         tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
@@ -2021,19 +1930,8 @@ private fun ApiKeysPage(ctx: Context) {
     Hint("Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.")
     if (MdbListApi.hasKey && mdbStatus.isBlank()) Text("Ein MDBList-Schlüssel ist gespeichert.", color = Accent2, fontSize = 16.sp)
     if (mdbStatus.isNotBlank()) Text(mdbStatus, color = if (mdbStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Always shown (a button that disappears loses the TV focus); an empty field saves nothing
-        PillButton(if (mdbBusy) "Bitte warten …" else "MDBList-Schlüssel speichern", icon = AIcon.Check) {
-            val typed = MdbListLogic.cleanKey(mdbKey)
-            if (mdbBusy || typed.isEmpty()) return@PillButton
-            if (!MdbListApi.saveKey(ctx, typed)) { mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."; return@PillButton }
-            // The field is emptied after saving, so the key is not shown as plain text
-            mdbKey = ""
-            mdbBusy = true
-            scope.launch { mdbStatus = MdbListApi.check(typed) ?: "Schlüssel gültig"; mdbBusy = false }
-        }
-        if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
-    }
+    // T-354: the key is saved with "Speichern und prüfen" below (like the other keys); only removing has its own button
+    if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
     // T-211 (B-208): MDBList lists as categories in Movies and Series (only with a key)
     if (MdbListApi.hasKey) MdbListListsSection(ctx)
 
@@ -2046,11 +1944,17 @@ private fun ApiKeysPage(ctx: Context) {
             Config.save(ctx, tmdb, omdb)
             Config.saveSubs(ctx, osKey, sdKey)
             tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
+            // T-354: a typed MDBList key is saved here too; an empty field keeps the stored key
+            val mdbTyped = MdbListLogic.cleanKey(mdbKey)
+            val mdbSaved = mdbTyped.isEmpty() || MdbListApi.saveKey(ctx, mdbTyped)
+            if (!mdbSaved) mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."
+            if (mdbTyped.isNotEmpty() && mdbSaved) mdbKey = ""   // emptied, so the key is not shown as plain text
             scope.launch {
                 tmdbStatus = if (tmdb.isEmpty()) "" else KeyCheck.tmdb(tmdb) ?: "Schlüssel gültig"
                 omdbStatus = if (omdb.isEmpty()) "" else KeyCheck.omdb(omdb) ?: "Schlüssel gültig"
                 osStatus = if (osKey.isEmpty()) "" else KeyCheck.openSubtitles(osKey) ?: "Schlüssel gültig"
                 sdStatus = if (sdKey.isEmpty()) "" else KeyCheck.subdl(sdKey) ?: "Schlüssel gültig"
+                if (mdbTyped.isNotEmpty() && mdbSaved) mdbStatus = MdbListApi.check(mdbTyped) ?: "Schlüssel gültig"
                 busy = false
             }
         }
