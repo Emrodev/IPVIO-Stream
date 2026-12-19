@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-368 OpenVPN dependency review
+
+- Split OpenVPN native build and licence sources from draft #366. Local debug APK assembly passed for four ABIs. Runtime VPN integration awaits maintainer dependency and licence review.
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
