@@ -2,6 +2,7 @@ package com.ipvio.stream
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -68,4 +69,32 @@ class SportWatchLogicTest {
     }
 
     @Test fun signatureMatchesTheFormerFormula() = assertEquals(1234 * 31 + 56_590, SigOnce.sigOf(1234, 56_590))
+
+    // --- T-322 step B: guide scan stored per list and guide load ---
+
+    @Test fun guideScanIsReusedForTheSameListAndGuideWithinThirtyMinutes() {
+        val sig = GuideScanLogic.sig(7, 56_590, 900, 3)
+        assertTrue(GuideScanLogic.reuse(sig, 1_000, sig, 1_000))
+        assertTrue(GuideScanLogic.reuse(sig, 1_000, sig, 1_000 + GuideScanLogic.RESCAN_MS - 1))
+        assertFalse(GuideScanLogic.reuse(sig, 1_000, sig, 1_000 + GuideScanLogic.RESCAN_MS))
+        assertFalse(GuideScanLogic.reuse(sig, 1_000, sig, 999))   // clock went back
+        assertFalse(GuideScanLogic.reuse(null, 1_000, sig, 1_000))
+    }
+
+    @Test fun anotherListOrGuideLoadMeansANewScan() {
+        val sig = GuideScanLogic.sig(7, 56_590, 900, 3)
+        assertNotEquals(sig, GuideScanLogic.sig(8, 56_590, 900, 3))
+        assertNotEquals(sig, GuideScanLogic.sig(7, 56_591, 900, 3))
+        assertNotEquals(sig, GuideScanLogic.sig(7, 56_590, 901, 3))
+        assertNotEquals(sig, GuideScanLogic.sig(7, 56_590, 900, 4))
+        assertFalse(GuideScanLogic.reuse(sig, 1_000, GuideScanLogic.sig(7, 56_590, 900, 4), 1_000))
+    }
+
+    @Test fun sameListComparesInOrder() {
+        val eq: (String, String) -> Boolean = { a, b -> a == b }
+        assertTrue(GuideScanLogic.sameList(listOf("a", "b"), listOf("a", "b"), eq))
+        assertTrue(GuideScanLogic.sameList(emptyList(), emptyList(), eq))
+        assertFalse(GuideScanLogic.sameList(listOf("a", "b"), listOf("b", "a"), eq))
+        assertFalse(GuideScanLogic.sameList(listOf("a"), listOf("a", "b"), eq))
+    }
 }

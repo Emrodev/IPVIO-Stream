@@ -87,6 +87,22 @@ object DetailReturn {
 
 object HomeFlags {
     var heroDone = false
+    /** T-285d: the start-up time of the first big picture was logged (once per app process). */
+    var heroTimed = false
+    /** T-285d: the start-up time of the trending titles was logged (once per app process). */
+    var trendTimed = false
+}
+
+/**
+ * T-285g: the viewer pressed a D-pad, OK or Back key since the start ([StartKeysLogic]). Compose state, so the sidebar opens
+ * at the first such key. Set by `MainActivity.dispatchKeyEvent`; reset when the start-up profile picker closes (its OK press
+ * does not count as using the home page).
+ */
+object StartKeys {
+    var pressed by androidx.compose.runtime.mutableStateOf(false)
+        private set
+    fun onKey(keyCode: Int) { if (!pressed && StartKeysLogic.counts(keyCode)) pressed = true }
+    fun reset() { pressed = false }
 }
 
 object NavState {
@@ -118,6 +134,13 @@ object AppNav {
     var openChannel by androidx.compose.runtime.mutableStateOf<String?>(null)
     @Volatile var leftByUser = false
     @Volatile var focusTab = -1
+    /** T-319: test builds only. Set with a homeSignal by the key test's intent extra; the effect in App puts the focus on the content. */
+    @Volatile var testHome = false
+    /** T-322: test builds only. Counts up when the device script asks to open the Sports Hub (`autotest_sport`); handled in App. */
+    var testSportSignal by androidx.compose.runtime.mutableIntStateOf(0)
+    /** T-342b: test builds only. `autotest_open=<n>`: [testOpenIndex] is the 1-based channel, [testOpenSignal] counts up; handled in App. */
+    @Volatile var testOpenIndex = 0
+    var testOpenSignal by androidx.compose.runtime.mutableIntStateOf(0)
     /** Open the TV guide at the next start of the player (Live TV > "TV guide"). */
     @Volatile var openGuide = false
     /** T-178: show of the Archive page to play from the archive as soon as the player has opened that channel (channel id, show). */
