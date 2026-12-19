@@ -733,14 +733,18 @@ private fun AppContent() {
         playing = PlayReq(title, playUrl, item.id, item.kind == Kind.LIVE, startMs, tmdb, season, ep, alts, note)
     }
 
+    fun startFromHistory(item: Item, entry: Entry) {
+        val (title, url) = WatchStore.target(ctx, item, entry)
+        start(item, title, url, entry.pos)
+    }
+
     fun resumeFromHistory(item: Item, entry: Entry) {
-        // A cold series needs the detail page's episode lookup before resolving its current address.
-        if (item.kind == Kind.SERIES && !LazySeries.loaded(item)) {
+        val shown = LangVersions.preferredSeries(item) ?: item
+        if (shown.kind == Kind.SERIES && !LazySeries.loaded(shown)) {
             pendingResume = entry
             return
         }
-        val (title, url) = WatchStore.target(ctx, item, entry)
-        start(item, title, url, entry.pos)
+        startFromHistory(shown, entry)
     }
 
     /** EPG (sidebar/tile): start the last watched channel (otherwise the first) and show the TV guide right away. */
@@ -1025,15 +1029,20 @@ private fun AppContent() {
             // Round 17: every screen fades in softly (screenEnter); the player deliberately without an effect
             personTop != null -> key(personTop.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ -> PersonScreen(personTop, all, onOpen = { pushTop(it) }, onBack = { popTop() }) } } }
             d != null -> key(d.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ ->
-                DetailScreen(
-                    d, all, onPlay = { url, t, pos -> start(d, t, url, pos) },
+                // T-356: the version shown (a series may switch to its version in a preferred language) is played and recorded
+                val shown = rememberShownVersion(d)
+                // the page keeps its state per id, which the language versions of a series share: rebuild it per language
+                key(shown.lang) { DetailScreen(
+                    shown, all, onPlay = { url, t, pos -> start(shown, t, url, pos) },
                     onEpisodesReady = { loaded ->
                         val entry = pendingResume
-                        pendingResume = null
-                        if (entry?.itemId == loaded.id && top === d && playing == null) resumeFromHistory(loaded, entry)
+                        if (entry?.itemId == d.id && top === d && playing == null) {
+                            pendingResume = null
+                            startFromHistory(loaded, entry)
+                        }
                     },
                     onPerson = { pushTop(it) }, onOpenItem = { pushTop(it) }, onBack = { popTop() }
-                )
+                ) }
             } } }
             b != null -> Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ -> BrowseScreen(
                 b, gridState, tab, onOpen = open,

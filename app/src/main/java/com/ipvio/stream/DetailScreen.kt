@@ -89,6 +89,18 @@ private const val FULL_TEXT_CHARS = 800
  * Detail page. Series with a placeholder (episodes are only loaded on opening, see [LazySeries]) fetch their episodes first;
  * while that runs, the page shows a spinner, on an error "Try again".
  */
+/**
+ * T-356: the version of [opened] a detail page shows. A series opened in a language the user does not prefer shows its
+ * version in a preferred language when one is known or found on the portal later ([LangVersions.foundTick]). A version
+ * picked by hand stays. Callers play and record the returned item.
+ */
+@Composable
+fun rememberShownVersion(opened: Item): Item {
+    if (opened.kind != Kind.SERIES) return opened
+    val tick = LangVersions.foundTick
+    return remember(opened.id, tick) { LangVersions.preferredSeries(opened) ?: opened }
+}
+
 @Composable
 fun DetailScreen(
     item: Item, all: List<Item>, onPlay: (String, String, Long) -> Unit,
@@ -143,9 +155,10 @@ fun DetailScreen(
         }
         return
     }
-    if (need && onEpisodesReady != null) LaunchedEffect(full) { full?.let(onEpisodesReady) }
+    val ready = if (need) full ?: item else item
+    if (ready.kind == Kind.SERIES && onEpisodesReady != null) LaunchedEffect(ready) { onEpisodesReady(ready) }
     DetailScreenFull(
-        if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
+        ready, all, onPlay, onPerson, onOpenItem, onBack,
         embedded, autoFocus, onTopUp, showActions, onRestoreOpen
     )
 }
@@ -224,7 +237,9 @@ private fun DetailScreenFull(
     // T-099: a series in other languages is its own entry of the provider; the language choice opens that version
     // T-108e (E17): database mode: the versions are read from the database first (background), then the same lookup
     // T-287: also read again when the database becomes readable (a page opened over the home snapshot before the list was there)
-    val seriesLangs by produceState(remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, item, PlaylistStore.dbKey) {
+    // T-356: and when versions were found on the portal (LangVersions.foundTick)
+    val langTick = LangVersions.foundTick
+    val seriesLangs by produceState(remember(item, langTick) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, langTick, item, PlaylistStore.dbKey) {
         if (item.kind != Kind.SERIES || PlaylistStore.dbKey == null) return@produceState
         withContext(BgWork.io) { LangVersions.loadDb(ctx, item) }
         value = LangVersions.others(item)
@@ -233,8 +248,19 @@ private fun DetailScreenFull(
     fun save() = VariantPref.set(ctx, item.id, prefQ, prefLang, prefLabel)
     val qCap = remember { PlaybackPrefs.cap(ctx) }
     fun pick(ep: Episode) = pickVariant(ep, prefQ, prefLang, prefLabel, qCap)
+    // T-356: without a chosen source, Play starts a version in a preferred language (audio language first) when this one is not
+    val prefLangs = LangVersions.pref()
+    val prefVar = if (item.lang in prefLangs) null else prefLangs.firstNotNullOfOrNull { l -> movieVars.firstOrNull { it.lang == l } }
     val playUrl = if (item.kind == Kind.SERIES) eps.firstOrNull()?.let { pick(it).url }
-        else DownloadStore.localUrlFor(ctx, item) ?: (movieVars.firstOrNull { it.label == prefLabel }?.url ?: item.url)
+        else DownloadStore.localUrlFor(ctx, item) ?: (movieVars.firstOrNull { it.label == prefLabel }?.url ?: prefVar?.url ?: item.url)
+    // T-356: language of the version Play starts; shown when it is not a preferred one, so French is never a surprise
+    val playLang = movieVars.firstOrNull { it.url == playUrl }?.lang ?: item.lang
+    val foreignLang = playLang.takeIf { it !in prefLangs && it != LangTagLogic.UNKNOWN && it != LangTagLogic.ADULT && !LangTagLogic.isPseudo(it) }
+    // T-356: the portal may have this title in a preferred language that the first load left out: look for it once, only
+    // on an opened page (the Cinema preview while moving through a category has no buttons and starts no look-up)
+    LaunchedEffect(item.id, showActions) {
+        if (StalkerFindLogic.lookupOnDetail(item.kind == Kind.LIVE, DemoMode.active, showActions)) StalkerFind.lookup(ctx, item)
+    }
 
     val tmdbId = meta?.tmdbId
     val imdbId = meta?.imdbId
@@ -533,6 +559,7 @@ private fun DetailScreenFull(
                         if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
                             Kicker(kindLabel(item.kind), raw = false)
                             qualityOf(item)?.let { PreviewQualityBadge(it) }
+                            foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
                         }
                         if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -745,7 +772,8 @@ private fun DetailScreenFull(
                         if (showOptions && !trailerVisible && seriesLangs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             val versions = listOf(item) + seriesLangs
                             val names = versions.map { LangTagLogic.name(it.lang) }
-                            DropdownPill("Sprache", names[0], names, 0) { if (it > 0) onOpenItem(versions[it]) }
+                            // T-356: a version picked here is kept (never switched to the preferred language)
+                            DropdownPill("Sprache", names[0], names, 0) { if (it > 0) { LangVersions.choose(versions[it]); onOpenItem(versions[it]) } }
                         }
                         credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
                             if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

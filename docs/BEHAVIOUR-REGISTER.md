@@ -2290,6 +2290,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else reconnectStalled(player)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `StallReconnectLogic.Action.RESTART_AT_POSITION -> {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `val upstream = streamDataSourceFactory(ctx, 10, 15)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `val withUa = if (dynamicUa) PlayerUaHttp.wrap(base) { PlayerUaHttp.sources(context) } else PlayerUaHttp.wrap(context, base)` in `app/src/main/java/com/ipvio/stream/StreamHttp.kt`
 - Marker: `streamDataSourceFactory(app, 15, 30, dynamicUa = true)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
 - Marker: `val ua = PlayerUaLogic.forStream(url, PlayerUaHttp.sources(c), BuildConfig.VERSION_NAME)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
 - Test steps (mock provider, `docs/testing/mock/README.md`): 1. `{"vod_stall_after_kb": 2048, "vod_trickle": true}`, play a movie: after the message the log shows a second request for the same URL and playback goes on from about the same second. 2. `{"vod_stall_after_kb": 2048}`: reconnect after 15 s with `Range: bytes=2097152-`. 3. `{"require_ua": "VLC/"}`: movie, episode, live channel, zapping, live with "Rewind live TV" on, the detail page format line and a download all work; the log shows `VLC/3.0.21 LibVLC/3.0.21`. 4. Playlist with "Identifier: IPVIO" and `{"require_ua": "IPVIOStream/"}`: live plays, the log shows `IPVIOStream/<version>`.
@@ -3550,6 +3551,35 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Add a get.php address with one extra parameter whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.
 
+### B-335 A Stalker title plays in the audio language; versions not loaded at start are found on the portal (T-321)
+### B-407 A Stalker title plays in the audio language; versions not loaded at start are found on the portal (T-356)
+
+- Expected: the preferred languages are the audio language, the second audio language, then the app language. On the detail page, Play starts the version in the first preferred language that exists; an explicit choice under "Playback options > Source" still wins. When the version that will play is in another language, the header shows its code ("FR"). For a Stalker list, a movie or series whose shown version is not in a preferred language is looked for in the not-loaded pages of the categories of the preferred languages (only when the detail page is opened, not in the Cinema preview while moving through a category; at most 40 portal requests per title, once per list, and 120 requests per 2 minutes for all titles together; leaving the page stops its look-up), and the version found appears in the Source list with its language. A search text of 3 or more characters is looked for the same way; all search look-ups share 60 requests per 2 minutes. Series: a series opened in a language that is not preferred switches to its version in the first preferred language as soon as that version is known (also when the look-up finds it while the page is open); its page, episodes and Play are then that version, and "Playback options > Language" offers the other versions. A version picked there by hand is kept. Xtream and M3U lists: unchanged.
+- Marker: `fun pref(audio: String, audio2: String, appLang: String)` in `app/src/main/java/com/ipvio/stream/LangMergeLogic.kt`
+- Marker: `StalkerFind.lookup(ctx, item)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `StalkerFindLogic.lookupOnDetail(item.kind == Kind.LIVE, DemoMode.active, showActions)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `const val DETAIL_WINDOW_BUDGET = 120` in `app/src/main/java/com/ipvio/stream/StalkerFindLogic.kt`
+- Marker: `StalkerFind.search(ctx, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `class RequestBudget(private val limit: Int` in `app/src/main/java/com/ipvio/stream/StalkerFindLogic.kt`
+- Marker: `stopAtFirst: Boolean = false, keepGoing: () -> Boolean` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `LangVersions.addFound(if (found.isNotEmpty() && opened != null) listOf(opened) + found else found)` in `app/src/main/java/com/ipvio/stream/StalkerFind.kt`
+- Marker: `fun preferredVersionLang(shown: String, versions: List<String>, pref: List<String>, chosen: Boolean)` in `app/src/main/java/com/ipvio/stream/LangMergeLogic.kt`
+- Marker: `val shownV = rememberShownVersion(it0)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `val shown = rememberShownVersion(d)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `private fun ck(i: Item) = LangMergeLogic.versionKey(i.id, i.lang)` in `app/src/main/java/com/ipvio/stream/LazySeries.kt`
+- Marker: `LangVersions.choose(versions[it])` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (emulator with the replica mock: `tools/device-test/eval-language-versions.sh`; real device: **not device tested**): 1. Stalker portal where a title exists in English deep in its category and in French on page 1. Audio language English. 2. Search "Michael": the card appears. 3. Open it: "Playback options > Source" lists the English and the French version. 4. Play: English audio. 5. Set audio language French, open the title again: French plays. 6. A title that exists only in French shows "FR" in the header. 7. An Xtream list: search and detail page as before. 8. Open a French category in the Cinema view and move across a row with the remote: no portal look-ups until a title is opened with OK. 9. Series: audio language English; open a series whose French version is on page 1 and whose English version is deep in an English category: after the look-up the header loses "FR", Play and any episode from the list play English, "Playback options > Language" lists English and Français. 10. Pick Français there: the page shows "FR" and Play starts French.
+- Status: emulator tested 2026-12-16 with the replica mock (L1, L5, L6, L9 pass; release 1.5.7 fails L1 and L5). Steps 1 to 4 and 8 to 10 device tested 2026-12-17 on an NVIDIA Shield against the replica mock (series fixture "The Cage"). Not tested against the real portal. JVM tests `StalkerFindLogicTest`, `LangMergeLogicTest`, `LangTagLogicTest` run and green.
+
+### B-408 Stalker portal in the database mode: category counts, preview and search include titles loaded later (T-358)
+
+- Expected: with a Stalker portal in the database mode (the default), the number next to a movie or series category on the Categories page is the portal's total while the category is not fully loaded (for example 43, not the 14 of the first page), and the first-page count plus the titles loaded later once it is. The preview grid of the selected category shows the database's cards followed by the titles loaded later, up to 40. The search shows, after the database's hits, the titles the app found on the portal after the first load (B-407) and the titles loaded on demand. Without the database (and for Xtream and M3U lists) counts, preview and search are unchanged.
+- Marker: `CatStalkerLogic.count(countOf(e.first), StalkerMore.total(` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `val prev = CatStalkerLogic.preview(fromDb, more.orEmpty(), 40) { it.id } ?: prev0` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps (emulator with the replica mock; real device: **not device tested**): 1. Add the Stalker portal, "Load everything". 2. Movies > Categories: the counts are the portal totals (not 14 everywhere). 3. Select a category with more than 40 titles, wait a second, move Right into the preview and press Down: the grid scrolls past the first 14 cards, up to 40. 4. Open a category with 43 titles and scroll to the end (43 / 43), press Back twice: its count still shows 43 and the preview shows more than 13 cards. 5. Search "michael": the English "Michael 4K" (only on a later portal page) appears next to the French one. 6. An Xtream list: counts and preview as before.
+- Status: steps 1 to 4 emulator tested 2026-12-19 with the replica mock; step 5 see T-358 task file. JVM tests `CatStalkerLogicTest` and `StalkerFindLogicTest` run and green.
+
 ### B-450 Portable backups and resume history (T-450)
 
 - Expected: a settings backup and a live resume log omit stream URLs. A full export including logins requires a password. Deleting a profile clears its scoped settings and the next profile gets a fresh ID.
@@ -3660,72 +3690,3 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `internal object EncryptedPlaylistSetup` in `app/src/main/java/com/ipvio/stream/EncryptedPlaylistSetup.kt`
 - Marker: `"POST /setup" ->` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Test steps: export a setup file in IPVIO on the phone without loading the playlist. Open Add playlist on the TV, enter the matching password and upload the file with the TV's pairing code. Verify that the list is loaded. Repeat with the wrong password, a modified file and a plaintext address, and verify that none is applied.
-
-### B-252 Sports Hub with a very large playlist: no freeze while the sports channels are found (T-232)
-
-- Expected: opening the Sports Hub, a game list, "Watch live", or pressing OK on a goal or kick-off alert never blocks the remote, also with 56,000 live channels or more. The sports channels of the playlist are filtered once per channel list in the background; until that is done (a few seconds after a new list on a slow box) a game may show no channel when its only match is a channel name, then the same channels appear as before. TV guide matches and channels you assigned by hand show at once. The matching rules, the channel order and the hits are unchanged.
-- Marker: `if (Looper.myLooper() == Looper.getMainLooper()) {` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
-- Marker: `if (sportCh == null) { sportReady; return out.distinctBy { it.ch.id } }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
-- Marker: `class SigOnce<T : Any> {` in `app/src/main/java/com/ipvio/stream/SportWatchLogic.kt`
-- Marker: `remember(a, SportWatch.version, SportWatch.sportReady) { SportAlerts.jumpTarget(a) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
-- Test steps (**not device tested**, Fire TV): see `docs/tasks/T-232-sport-hub-anr.md`.
-- Status: not device tested. JVM test `SportWatchLogicTest` 7/7 (kotlinc 2.0.21).
-
-
-### B-253 Genre detection finishes: genres and countries in one step, no endless retries (T-233)
-
-- Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again until its miss expires. A title whose stored file is missing gets its country from the cached TMDB id, and its description still loads when it is opened. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
-- Marker: `ClassifierLogic.needsWork(states[x])` in `app/src/main/java/com/ipvio/stream/Store.kt`
-- Marker: `MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it)` in `app/src/main/java/com/ipvio/stream/Store.kt`
-- Marker: `val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {` in `app/src/main/java/com/ipvio/stream/Meta.kt`
-- Marker: `val m = memGet(k) ?: load(ctx, k) ?: slim[k]?.copy(extended = false) ?: return` in `app/src/main/java/com/ipvio/stream/Meta.kt`
-- Marker: `fun needsWork(s: State): Boolean` in `app/src/main/java/com/ipvio/stream/ClassifierLogic.kt`
-- Test steps: 1. With a TMDB key and a large list, leave the app on the home screen (nothing playing) until the badge "Detecting genres" is gone. 2. Settings > Diagnostics: the "Genre detection end" line shows 0 without genres and 0 without country (or only titles whose request failed), and some "not found". 3. Restart the app: the "start" line shows 0 without genres and 0 without country, and no new end line with requests. 4. Movies > filter > country: the list of countries is complete. 5. Without a TMDB key: no "Genre detection" line. 6. Open a movie whose description was never loaded: the description appears.
-- Status: not device tested.
-
-
-### B-254 A stalled movie reconnects at the same place; streams use the playlist's identifier (T-235)
-
-- Expected: a movie, episode or catch-up show that keeps buffering for 30 s on a slow connection reconnects ("Connection stalled – trying again (1/2)") with a new request and continues at the same place, not from the start. A hard stall (no data) still reconnects after 15 s as before. Every stream request (player, picture in picture and split view, live preview, live rewind buffer and recordings, the format line on the detail page, downloads) carries the identifier the playlist was loaded with: "VLC/3.0.21 LibVLC/3.0.21" by default, "IPVIOStream/<version>" when the playlist uses "Identifier: IPVIO", the MAG box value for a Stalker portal; a stream on another host gets the VLC value.
-- Marker: `if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else reconnectStalled(player)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `StallReconnectLogic.Action.RESTART_AT_POSITION -> {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `val withUa = if (dynamicUa) PlayerUaHttp.wrap(base) { PlayerUaHttp.sources(context) } else PlayerUaHttp.wrap(context, base)` in `app/src/main/java/com/ipvio/stream/StreamHttp.kt`
-- Marker: `val upstream = streamDataSourceFactory(app, 15, 30, dynamicUa = true)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
-- Marker: `val ua = PlayerUaLogic.forStream(url, PlayerUaHttp.sources(c), BuildConfig.VERSION_NAME)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
-- Test steps (mock provider, `docs/testing/mock/README.md`): 1. `{"vod_stall_after_kb": 2048, "vod_trickle": true}`, play a movie: after the message the log shows a second request for the same URL and playback goes on from about the same second. 2. `{"vod_stall_after_kb": 2048}`: reconnect after 15 s with `Range: bytes=2097152-`. 3. `{"require_ua": "VLC/"}`: movie, episode, live channel, zapping, live with "Rewind live TV" on, the detail page format line and a download all work; the log shows `VLC/3.0.21 LibVLC/3.0.21`. 4. Playlist with "Identifier: IPVIO" and `{"require_ua": "IPVIOStream/"}`: live plays, the log shows `IPVIOStream/<version>`.
-- Status: emulator tested (Android TV API 34, mock provider, 12 Dec 2026); not tested on a real device.
-
-### B-255 Guide matching: decorated channel names find their guide channel (T-237)
-
-- Expected: a live channel without a usable tvg-id gets the programme of the guide channel with the same plain name when its name carries decoration: superscript quality letters ("DAZN 1 ᴴᴰ", "Sky Sport 1 ᵁᴴᴰ"), a trailing country or language tag in brackets or after a bar or dash ("DAZN 1 (DE)", "DAZN 1 [DE]", "DAZN 1 | DE", "DAZN 1 - DE"), or a leading tag with symbols ("⚽ DE: DAZN 1"). The Sports Hub then finds the game on that channel through its programme. Names that merely end in another word ("DAZN | Extra", "Sport (1)") and different channels ("Eurosport 2") are not merged. A name that several guide channels share is still taken only when the guide ID's country fits the channel language. Stored guide data is matched again once after the update.
-- Marker: `internal fun foldDecorative(s: String): String` in `app/src/main/java/com/ipvio/stream/EpgMatchLogic.kt`
-- Marker: `private fun stripTrailingTag(t: String): String` in `app/src/main/java/com/ipvio/stream/EpgMatchLogic.kt`
-- Marker: `EpgMatchLogic.RULES` in `app/src/main/java/com/ipvio/stream/EpgCacheLogic.kt`
-- Test steps (**not device tested**, TV and Fire TV, needs a playlist without tvg-ids or with wrong ones and a guide address): 1. Settings > Live TV: set a guide address, load the playlist. 2. Open the TV guide on a channel named like "DAZN 1 (DE)" or "DAZN 1 ᴴᴰ": it shows the programme of "DAZN 1" (before: empty). 3. Open the Sports Hub with a game that DAZN shows: the game offers that channel. 4. A channel such as "Eurosport 2" still shows its own programme, not that of "Eurosport". 5. Update from the previous version with a stored guide: the guide reloads once, nothing is lost.
-- Status: not device tested. JVM tests `EpgMatchLogicTest` and `EpgCacheLogicTest` and `EpgOverrideLogicTest` run with kotlinc 2.0.21 (11 + 14 + 14 cases, all passed); Gradle not run. Related: B-040 (games find their channel on every channel).
-
-### B-256 Subtitle languages chosen freely, apart from the app language (T-238)
-
-- Expected: Settings > sound and subtitles: "Subtitle language" lists every language of the subtitle services, named in the app language; "Second subtitle language" and "Third subtitle language" add more in order; "Search only my subtitle languages" leaves the app language and English out of the subtitle search. The app language does not change. The rows show also when subtitles are off.
-- Marker: `AppSettings.subSearchLangs()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `SubLangLogic.named(Lang.locale())` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
-- Test steps (**not device tested**): 1. App language English, subtitle language Finnish, second Swedish. 2. Play a movie > Audio & subtitles > search subtitles: Finnish results first, then Swedish, then English. 3. Switch "Search only my subtitle languages" on: only Finnish and Swedish. 4. The app stays in English. 5. Settings reset of the audio and subtitle group clears the second and third language and the switch.
-- Status: not device tested.
-
-### B-257 Technical info shows the frame rate also when the stream does not announce one (T-239)
-
-- Expected: the player's technical info shows "Video: <codec> <width>×<height> <fps> fps". When the stream announces its frame rate, that number is shown. When it does not (typical live channels), the app measures the shown frames per second and shows it with "≈" in front (e.g. "≈ 50 fps"), rounded to a common rate. While paused, buffering or right after a seek, and during the first seconds, it shows "?".
-- Marker: `FpsMeasure.measure(samples)` in `app/src/main/java/com/ipvio/stream/PlayerTech.kt`
-- Marker: `TechText.fpsOrMeasured(vf.frameRate, measured)` in `app/src/main/java/com/ipvio/stream/PlayerTech.kt`
-- Test steps (**not device tested**): 1. Settings: turn on technical info. 2. Play a live channel: within about 3 s the Video line shows "≈ 25 fps" or "≈ 50 fps" instead of "?". 3. Play a movie that announces its rate: the plain number (e.g. "24 fps") shows, no "≈". 4. Pause: the number falls back to "?" and returns after resuming. 5. Switch channels: no stale number from the previous channel.
-- Status: not device tested.
-
-
-### B-258 MDBList ratings in the IMDb and Rotten Tomatoes row on the detail page (T-240, issue #338)
-
-- Expected: on the detail page, with an MDBList key, the MDBList ratings (Metacritic, Letterboxd, Trakt, Roger Ebert, MyAnimeList, in that order) are in the same row as IMDb and Rotten Tomatoes, after a divider, as text with English labels, e.g. "IMDb 7.1 | tomato icon 92% | Metacritic 75 Letterboxd 4.0 Trakt 78%". No logos. The ratings are not focusable on TV. Without a key, while loading or on a failed call the row shows only IMDb and Rotten Tomatoes, as before. Home cards and the big picture do not show MDBList ratings.
-- Marker: `ScoreRow(m, 17, mdb)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
-- Marker: `mdb: List<Pair<String, String>> = emptyList()` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
-- Marker: `fun chips(ratings: List<Rating>): List<Pair<String, String>> =` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
-- Test steps (**not device tested**): 1. Settings > API keys: save an MDBList key. 2. Open a movie that has Metacritic and Letterboxd ratings: IMDb, Rotten Tomatoes and the MDBList values are in one row. 3. On a phone in portrait and landscape: the row wraps or fits, no button is pushed out of view. 4. On a TV or Fire TV: moving the focus over the detail page is unchanged. 5. Remove the MDBList key: the row shows only IMDb and Rotten Tomatoes. 6. Home rows and the big picture show no MDBList values.
-- Status: not device tested. JVM tests `MdbListLogicTest` 28/28 run with kotlinc 2.0.21 (not Gradle). Compose files parse; full type check needs Gradle.
