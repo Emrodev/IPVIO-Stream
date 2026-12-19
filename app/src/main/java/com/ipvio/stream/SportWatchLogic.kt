@@ -7,14 +7,14 @@ package com.ipvio.stream
  * (ANR with 56,590 channels). No Android imports: covered by `SportWatchLogicTest`.
  */
 class SigOnce<T : Any> {
-    @Volatile private var sig = 0
-    @Volatile private var value: T? = null
+    // T-278: signature and value in one reference, so a reader on another thread never pairs a new value with an old signature
+    @Volatile private var entry: Pair<Int, T>? = null
     private var pending: Int? = null
 
     /** The result for [s], or null when it is not computed yet (or was computed for another input). */
     fun peek(s: Int): T? {
-        val v = value
-        return if (v != null && sig == s) v else null
+        val e = entry
+        return if (e != null && e.first == s) e.second else null
     }
 
     /**
@@ -29,8 +29,7 @@ class SigOnce<T : Any> {
 
     /** Stores the result for [s] (computed outside any lock) and closes the claim for [s]. */
     @Synchronized fun publish(s: Int, v: T) {
-        value = v
-        sig = s
+        entry = s to v
         if (pending == s) pending = null
     }
 
@@ -43,4 +42,25 @@ class SigOnce<T : Any> {
         /** Signature of a list: the same instance with the same size (as used before by `SportWatch`). */
         fun sigOf(identity: Int, size: Int): Int = identity * 31 + size
     }
+}
+
+/**
+ * T-322 step B: the scan of the TV guide for sports shows (about 33,600 shows, 8 to 12 s on the stick) ran again at every
+ * opening of the Sports Hub. Now one stored scan per live list and guide load is reused for [RESCAN_MS], the same 30 minutes
+ * the hub waited before while it stayed open. Pure logic (`SportWatchLogicTest`).
+ */
+object GuideScanLogic {
+    const val RESCAN_MS = 30 * 60_000L
+
+    /** Signature of a scan: the live list (identity and size), the guide's channel count and its load counter. */
+    fun sig(listIdentity: Int, listSize: Int, guideChannels: Int, guideLoads: Int): Int =
+        ((listIdentity * 31 + listSize) * 31 + guideChannels) * 31 + guideLoads
+
+    /** Reuse the stored scan ([storedSig] made at [storedAtMs]) for [sig] at [nowMs]? Not when the clock went back. */
+    fun reuse(storedSig: Int?, storedAtMs: Long, sig: Int, nowMs: Long): Boolean =
+        storedSig == sig && nowMs >= storedAtMs && nowMs - storedAtMs < RESCAN_MS
+
+    /** Same elements in the same order by [same]; used so that an unchanged slot list does not drop the stored channel hits. */
+    fun <T> sameList(a: List<T>, b: List<T>, same: (T, T) -> Boolean): Boolean =
+        a.size == b.size && a.indices.all { same(a[it], b[it]) }
 }

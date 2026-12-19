@@ -9,9 +9,6 @@ object SettingsTouchLogic {
     /** P1: "Adjust screen" (edge calibration) is an overscan tool that works with the arrow keys only. A phone has no overscan. */
     fun showEdgeCalibration(touch: Boolean): Boolean = !touch
 
-    /** P13: the colour key settings mean nothing without a remote control. Their saved bindings stay as they are. */
-    fun showColourKeys(touch: Boolean): Boolean = !touch
-
     /** P4: the title of a download row fills the free width on touch (`weight`), TV keeps its fixed 420 dp. */
     fun titleFillsRow(touch: Boolean): Boolean = touch
 

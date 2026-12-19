@@ -595,9 +595,10 @@ private fun PhoneCardTv(modifier: Modifier, address: String?, code: String) {
 /**
  * T-140: choice of the way to enter a playlist (M3U, Xtream, Stalker). DESIGN.md 4.1: a pill, the active one has a dot in
  * front, focus is a white fill. Kept apart from the action buttons so a chosen mode never looks like the "Add" action.
+ * T-275f: also the choice pills of the Discover picker (internal instead of private, look unchanged).
  */
 @Composable
-private fun ModeTab(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun ModeTab(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "modeTab")
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: mode tabs are rectangles, the action buttons stay pills
@@ -616,8 +617,9 @@ private fun ModeTab(text: String, selected: Boolean, modifier: Modifier = Modifi
     }
 }
 
+/** One numbered step (DESIGN.md 4.3 Steps). T-275f: also the rows of the Discover picker (internal instead of private). */
 @Composable
-private fun Step(n: Int, text: String) {
+internal fun Step(n: Int, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
         Box(
             Modifier.size(28.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Surf)

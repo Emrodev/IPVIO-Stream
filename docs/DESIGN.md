@@ -55,6 +55,7 @@ The tokens live in `object DS` in `Ui.kt` and in `Look.kt`. New UI code uses the
 
 | Token | Value | Used for |
 |---|---|---|
+| `RadiusHub` | 4.5 dp | Sports Hub tab bar, sport chips and bar buttons only (T-321b; draft 6 px on 1280 px) |
 | `RadiusCard` | 6 dp | posters, live tiles, episode pictures, popups, settings tiles, notices |
 | `RadiusField` | 12 dp | input fields, sidebar items |
 | `RadiusPanel` | 22 dp | dialogs, toggle and select rows |
