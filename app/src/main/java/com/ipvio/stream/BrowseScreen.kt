@@ -785,7 +785,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                                 .then(if (idx == restoreIdx) Modifier.focusRequester(restoreFocus) else Modifier)
                             // T-108e: card of a database page not read yet: a focusable skeleton of the same size (keys keep moving)
                             if (paged != null && paged.at(idx) == null) {
-                                SkeletonBox(mod.width(cardW).height(if (land) cardW * 0.5625f else cardW * 1.5f).focusable(), shimmerColor(), RoundedCornerShape(DS.RadiusM))
+                                SkeletonBox(mod.width(cardW).height(if (land) cardW * 0.5625f else cardW * 1.5f).focusable(), rememberItemShimmerAlpha(), RoundedCornerShape(DS.RadiusM))
                                 return@itemsIndexed
                             }
                             when {
@@ -905,7 +905,7 @@ private fun CinemaView(
                     if (list is BrowsePaged && list.at(idx) == null) {
                         SkeletonBox(Modifier.onFocusChanged { st -> if (st.hasFocus) { cur = idx; state.focused = idx } }
                             .then(if (isCur) Modifier.focusRequester(posterReq) else Modifier)
-                            .width(baseW).height(baseW * aspect).focusable(), shimmerColor(), RoundedCornerShape(DS.RadiusM))
+                            .width(baseW).height(baseW * aspect).focusable(), rememberItemShimmerAlpha(), RoundedCornerShape(DS.RadiusM))
                         return@itemsIndexed
                     }
                     val mod = Modifier
