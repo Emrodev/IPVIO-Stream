@@ -361,20 +361,26 @@ object DriveSync {
                     var offset = 0L
                     java.io.RandomAccessFile(file, "r").use { raf ->
                         val buf = ByteArray(DriveLogic.CHUNK)
-                        while (offset < total) {
+                        var stalls = 0
+                        var complete = false
+                        while (!complete) {
                             val n = minOf(buf.size.toLong(), total - offset).toInt()
                             raf.seek(offset); raf.readFully(buf, 0, n)
                             val put = Request.Builder().url(loc)
                                 .put(buf.toRequestBody("video/mp2t".toMediaType(), 0, n))
-                                .header("Content-Range", DriveLogic.contentRange(offset, offset + n - 1, total)).build()
+                                .header("Content-Range", if (n == 0) "bytes */$total" else DriveLogic.contentRange(offset, offset + n - 1, total)).build()
                             client.newCall(put).execute().use { r ->
                                 when {
-                                    r.code == 200 || r.code == 201 -> offset = total
-                                    r.code == 308 -> offset = maxOf(offset + n, DriveLogic.nextOffset(r.header("Range")))
+                                    r.code == 200 || r.code == 201 -> { offset = total; complete = true }
+                                    r.code == 308 -> {
+                                        val next = DriveLogic.acknowledged(r.header("Range"), total, offset + n)
+                                        if (next <= offset && ++stalls > 3) throw DriveException(Reason.NETWORK, 308)
+                                        offset = next
+                                    }
                                     else -> throw DriveException(Reason.GOOGLE, r.code)
                                 }
                             }
-                            onProgress(offset, total)
+                            onProgress(if (complete) total else minOf(total - 1, offset), total)
                         }
                     }
                 }

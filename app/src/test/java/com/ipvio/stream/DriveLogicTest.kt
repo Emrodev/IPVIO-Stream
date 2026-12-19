@@ -77,6 +77,15 @@ class DriveLogicTest {
         assertEquals(524_288L, DriveLogic.nextOffset("bytes=0-524287"))
     }
 
+    @Test fun recordingUploadAdvancesOnlyThroughAcknowledgedBytes() {
+        assertEquals(0L, DriveLogic.acknowledged(null, 10L, 5L))
+        assertEquals(3L, DriveLogic.acknowledged("bytes=0-2", 10L, 5L))
+        assertEquals(5L, DriveLogic.acknowledged("bytes=0-4", 10L, 5L))
+        assertThrows(IllegalArgumentException::class.java) { DriveLogic.acknowledged("bytes=2-4", 10L, 5L) }
+        assertThrows(IllegalArgumentException::class.java) { DriveLogic.acknowledged("bytes=0-7", 10L, 5L) }
+        assertThrows(IllegalArgumentException::class.java) { DriveLogic.acknowledged("bytes=0-10", 10L, 12L) }
+    }
+
     @Test fun recordingName_hasTheDateAndNoForbiddenCharacters() {
         val utc = java.util.TimeZone.getTimeZone("UTC")
         assertEquals("2026-12-10 2015 Tagesschau.ts", DriveLogic.recordingName("Tagesschau", 1_796_933_700_000L, utc))

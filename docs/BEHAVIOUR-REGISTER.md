@@ -3549,3 +3549,11 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
 - Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Add a get.php address with one extra parameter whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.
+
+### B-415 Drive recording upload waits for server completion (T-365)
+
+- Expected: a resumable upload advances only through Drive-acknowledged bytes. A repeated `308` without progress fails instead of looping forever. Progress reaches 100% only after Drive confirms completion.
+- Marker: `fun acknowledged(range: String?, total: Long, sentEnd: Long): Long` in `app/src/main/java/com/ipvio/stream/DriveLogic.kt`
+- Marker: `while (!complete)` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Test steps: upload a recording to Drive on a device. Interrupt the network during upload, restore it, and verify a single complete file in Drive. Check that the progress indicator does not show completion before Drive returns success.
+- Status: JVM regression test added; live Drive upload remains open.

@@ -1,3 +1,7 @@
+## UPDATE 2026-12-13 - T-365 Drive recording acknowledgements
+
+- Isolated [T-365](T-365-drive-recording-upload-acknowledgements.md) from draft PR #366 on current `dev`. All 11 DriveLogic JVM tests passed, including the acknowledgement regression test. A live Drive upload remains open.
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
