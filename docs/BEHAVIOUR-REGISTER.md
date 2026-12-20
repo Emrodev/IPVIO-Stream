@@ -38,8 +38,10 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 - Expected (T-329, T-344): in Categories, a group with subgroups (for example EN, then Comedy) is opened, and a title is opened from the list. Back returns to the same subgroup, not to the parent group, and the focus lands on the last selected title (not the sidebar, also in database mode). A subgroup left with Back stays left (the parent group shows). Works for Movies and Series.
 - Marker: `CatFolderMemoryLogic.folderToRestore` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
-- Test steps: Movies > Categories > a group with subgroups > a subgroup. Open a title, press Back: the subgroup is shown with the title focused. Repeat in Series. Back to the group, open another group and subgroup, open a title, Back: that last subgroup is shown.
-- Status: not device tested.
+- Marker: `if (mode == 1 && folder != null) CatMemory.pickedInFolder[req.title] = true` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Also (T-360, issue #433): a subgroup opened as a list (OK on "EN | COMEDY") and left with Back returns to the same group (EN) with that subgroup focused; one more Back shows the parent groups with the group ("EN ›") focused.
+- Test steps: Movies > Categories > a group with subgroups > a subgroup. Open a title, press Back: the subgroup is shown with the title focused. Repeat in Series. Back to the group, open another group and subgroup, open a title, Back: that last subgroup is shown. T-360: open a subgroup with OK (its title list opens), press Back twice: the group is shown with the subgroup focused; Back again: the parent groups with the group focused.
+- Status: the T-360 step and the title step emulator tested 2026-12-20 in Movies with the Xtream mock ("EN | COMEDY"); Series and real devices **not device tested**.
 
 ### B-397 Detail page: Back while the trailer plays stops the trailer (T-345)
 
