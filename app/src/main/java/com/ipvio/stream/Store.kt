@@ -65,6 +65,8 @@ object AppSettings {
     var subLangsExtra by mutableStateOf(emptyList<String>())
     /** T-238: the subtitle search asks only for the chosen languages (not the app language and English). */
     var subOnlyChosen by mutableStateOf(false)
+    /** T-361: title pages open with the playback options (language, quality, source) already shown. Off by default. */
+    var playOptsOpen by mutableStateOf(false)
     /** [TrackLogic.SUB_OFF], [TrackLogic.SUB_ALWAYS] or [TrackLogic.SUB_FOREIGN]. */
     var subMode by mutableIntStateOf(TrackLogic.SUB_OFF)
     /** Prefer subtitles for the hard of hearing (CC/SDH). */
@@ -141,6 +143,7 @@ object AppSettings {
         // T-238: second and third subtitle language, and the search without the app language and English
         subLangsExtra = SubLangLogic.decodeExtra(p.getString("sub_langs_extra", ""), subLang)
         subOnlyChosen = p.getBoolean("sub_only_chosen", false)
+        playOptsOpen = p.getBoolean("play_opts_open", false)
         // Before: subtitle language empty = off. Derive from that without a new setting.
         subMode = if (p.contains("sub_mode")) p.getInt("sub_mode", 0).coerceIn(0, 2) else if (subLang.isEmpty()) TrackLogic.SUB_OFF else TrackLogic.SUB_ALWAYS
         ccPref = p.getBoolean("cc_pref", false)
@@ -457,6 +460,12 @@ object AppSettings {
     fun setSubOnlyChosen(c: Context, on: Boolean) {
         subOnlyChosen = on
         prefs(c).edit().putBoolean("sub_only_chosen", on).apply()
+    }
+
+    /** T-361: see [playOptsOpen]. */
+    fun setPlayOptsOpen(c: Context, on: Boolean) {
+        playOptsOpen = on
+        prefs(c).edit().putBoolean("play_opts_open", on).apply()
     }
 
     private fun saveMenu(c: Context) {

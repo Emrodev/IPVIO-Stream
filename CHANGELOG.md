@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Title page, new switch "Always show playback options" (T-361, B-410): under Settings > Audio & subtitles. When it is on, a movie or series page that has more than one language version, quality or source opens with these choices already shown, so you choose before every play instead of pressing "Playback options" first. Play keeps the focus, and "Hide options" still closes them. Off by default, so nothing changes for existing users; it is stored per profile, travels with backups and is reset with the other audio settings. Tested on the Android TV emulator with the portal copy (mock); series pages not device tested.
 - Live TV, channel focus memory (T-359, B-409, issue #432): Left from the channel list and then Right jumped to the first channel instead of the one you were on. Now the channel list returns to the channel that was focused, and each category remembers its own last channel while the app is open. The channel list inside the player is not changed yet. Tested on the Android TV emulator with the portal copy (mock).
 - Movies and Series categories, subgroup memory (T-360, B-002b, issue #433): a subgroup opened with OK (for example "EN | COMEDY" inside "EN") and left with Back landed on the parent groups instead of the subgroup. Now Back returns to the same group with the subgroup focused; one more Back goes to the parent groups. Opening a title from the preview already worked and still does. Tested on the Android TV emulator in Movies with the Xtream mock.
 

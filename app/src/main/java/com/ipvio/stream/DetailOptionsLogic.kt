@@ -12,4 +12,10 @@ object DetailOptionsLogic {
      */
     fun showOptionsRow(multi: Boolean, qualityCount: Int, langCount: Int, sourceCount: Int): Boolean =
         multi && (qualityCount > 1 || langCount > 1 || sourceCount > 1)
+
+    /**
+     * T-361: whether the playback options (language, quality, source) start open on a title page. Closed unless the user
+     * switched on "Always show playback options"; the button "Hide options" still closes them for this page.
+     */
+    fun openAtStart(alwaysShow: Boolean): Boolean = alwaysShow
 }
