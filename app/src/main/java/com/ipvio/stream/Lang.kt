@@ -59,6 +59,7 @@ object Lang {
         loadT262gTexts()  // T-262g: Sports Hub Archive texts
         loadT262hTexts()  // T-262h: Sports Hub quick settings texts
         loadT321Texts()  // T-321a: Sports Hub Live tab texts
+        loadT361Texts()  // T-361: Watch Next switch
         loadT343Texts()  // T-343: Choose content texts (last, wins over the English-only rows of DictPhone)
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)
