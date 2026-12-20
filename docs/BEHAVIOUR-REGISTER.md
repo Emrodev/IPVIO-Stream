@@ -3577,3 +3577,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (emulator with the replica mock; real device: **not device tested**): 1. Add the Stalker portal, "Load everything". 2. Movies > Categories: the counts are the portal totals (not 14 everywhere). 3. Select a category with more than 40 titles, wait a second, move Right into the preview and press Down: the grid scrolls past the first 14 cards, up to 40. 4. Open a category with 43 titles and scroll to the end (43 / 43), press Back twice: its count still shows 43 and the preview shows more than 13 cards. 5. Search "michael": the English "Michael 4K" (only on a later portal page) appears next to the French one. 6. An Xtream list: counts and preview as before.
 - Status: steps 1 to 4 emulator tested 2026-12-19 with the replica mock; step 5 see T-358 task file. JVM tests `CatStalkerLogicTest` and `StalkerFindLogicTest` run and green.
+
+### B-409 Live TV: Left and then Right returns to the channel that was focused (T-359, issue #432)
+
+- Expected: in Live TV, after moving down the channel list (for example to the 20th channel), Left goes to the category column and Right returns to the same channel, at the same scroll position when it is still on screen. Each category keeps its own last channel for the session, so leaving a category and coming back also lands on the channel focused there. A category with nothing focused yet, or whose remembered channel is no longer in the list, starts at the first channel as before. The channel list inside the player is not changed by this entry.
+- Marker: `val back = LiveChanReturnLogic.target(chanMemo, sel, list.map { it.id })` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `chanMemo[sel] = ch.id` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps: 1. Live TV, pick "All channels". 2. Right, then Down 19 times. 3. Left, then Right: the same channel is focused. 4. Left, Down to another category, Up back, Right: the same channel again. 5. A category never entered: Right focuses its first channel. 6. B-001 and the Left-key category memory (Left goes back to the chosen category) still work.
+- Status: steps 1 to 4 emulator tested 2026-12-20 with the replica mock; **not device tested**. JVM test `LiveChanReturnLogicTest` run and green.
+
