@@ -1,4 +1,4 @@
-# T-361 – Always show playback options on title pages
+# T-362 – Always show playback options on title pages
 
 ## Goal
 
@@ -12,7 +12,7 @@ Requested by a user who wants to pick the language each time a title has several
 - `DetailOptionsLogic.kt`: `openAtStart(alwaysShow)`, the start state of the options on a title page.
 - `DetailScreen.kt`: `showOptions` starts from `openAtStart(AppSettings.playOptsOpen)` instead of `false`.
 - `SettingsResetLogic.kt`: `play_opts_open` is reset with the audio settings.
-- `DictT361.kt` and `Lang.kt`: the two new texts in all 16 languages.
+- `DictT362.kt` and `Lang.kt`: the two new texts in all 16 languages.
 - `PlayOptionsOpenTest.kt`: JVM tests.
 
 ## Not changed
@@ -36,12 +36,12 @@ Requested by a user who wants to pick the language each time a title has several
 
 ## Documentation
 
-- `CHANGELOG.md` (Unreleased), `docs/BEHAVIOUR-REGISTER.md` (B-410).
+- `CHANGELOG.md` (Unreleased), `docs/BEHAVIOUR-REGISTER.md` (B-411).
 
 ## Test results
 
 - `./gradlew testDebugUnitTest assembleDebug`: 2841 tests, 0 failures, 2 skipped (2026-12-20).
-- `.claude/scripts/behaviour-check.sh`: 1263 markers, 0 missing (with the three B-410 markers).
+- `.claude/scripts/behaviour-check.sh`: 1263 markers, 0 missing (with the three B-411 markers).
 - `tools/device-test/eval-language-versions.sh` on the Android TV emulator (replica mock): 4 passed, 0 failed (no regression in T-356).
 - Emulator, replica mock: switch off shows only "Playback options" on Michael; switch on shows "Hide options" and "Source: Automatic" with "2 sources", Play focused; "Hide options" closes them; Shyam Chalisa (one source) shows only Play.
 - Not tested: series page with language versions, second profile, real device.

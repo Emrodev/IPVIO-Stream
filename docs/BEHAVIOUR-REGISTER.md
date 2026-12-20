@@ -3589,7 +3589,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Status: steps 1 to 4 emulator tested 2026-12-20 with the replica mock; **not device tested**. JVM test `LiveChanReturnLogicTest` run and green.
 
 
-### B-410 Title page: "Always show playback options" opens the language, quality and source choices (T-361)
+### B-411 Title page: "Always show playback options" opens the language, quality and source choices (T-362)
 
 - Expected: Settings > Audio & subtitles has the switch "Always show playback options" (off by default, per profile). When it is on, a movie or series page that has more than one source, quality or language version opens with its options already shown ("Hide options" instead of "Playback options", the "Source", "Quality" or "Language" dropdowns below), and Play keeps the focus. "Hide options" still closes them for that page. A title with a single version shows no options button and no empty row. When the switch is off, the page behaves as before (options closed until "Playback options" is pressed). Settings > Audio & subtitles > Reset sets it back to off.
 - Marker: `mutableStateOf(DetailOptionsLogic.openAtStart(AppSettings.playOptsOpen))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`

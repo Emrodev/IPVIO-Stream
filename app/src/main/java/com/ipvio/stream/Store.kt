@@ -65,7 +65,7 @@ object AppSettings {
     var subLangsExtra by mutableStateOf(emptyList<String>())
     /** T-238: the subtitle search asks only for the chosen languages (not the app language and English). */
     var subOnlyChosen by mutableStateOf(false)
-    /** T-361: title pages open with the playback options (language, quality, source) already shown. Off by default. */
+    /** T-362: title pages open with the playback options (language, quality, source) already shown. Off by default. */
     var playOptsOpen by mutableStateOf(false)
     /** [TrackLogic.SUB_OFF], [TrackLogic.SUB_ALWAYS] or [TrackLogic.SUB_FOREIGN]. */
     var subMode by mutableIntStateOf(TrackLogic.SUB_OFF)
@@ -462,7 +462,7 @@ object AppSettings {
         prefs(c).edit().putBoolean("sub_only_chosen", on).apply()
     }
 
-    /** T-361: see [playOptsOpen]. */
+    /** T-362: see [playOptsOpen]. */
     fun setPlayOptsOpen(c: Context, on: Boolean) {
         playOptsOpen = on
         prefs(c).edit().putBoolean("play_opts_open", on).apply()
