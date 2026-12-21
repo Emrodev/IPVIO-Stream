@@ -1,3 +1,11 @@
+## UPDATE 2026-12-21 (2) - Dependency pull requests #420 to #426 merged into dev
+
+- Done (squash merges, in this order): #420 `gradle/actions/setup-gradle` 6.4.1 to 6.5.0, #421 `actions/setup-java` 6.2.0 to 6.3.0 (both change `build.yml` and `release.yml`; actions stay pinned to commit SHAs), #422 Gradle wrapper 9.6.0 to 9.9.4, #423 Kotlin compose plugin (Kotlin 2.5.0 was already in `dev` since `464f9c79`, so no content change), #425 WireGuard tunnel 1.0.20230706 to 1.0.20260102, #426 `org.json` (tests only) 20250517 to 20261213. #424 was already closed (its Compose BOM 2026.12.00 is in `dev` since `464f9c79`).
+- Approval: the maintainer asked for the merge; this covers the workflow and dependency changes of sections 6 and 12.
+- Checks that ran: CI of every pull request green (build, rule-checks, mobsfscan, test-change-warning). Not run here: Gradle, JVM tests, device tests.
+- Open: Gradle 9.9.4 with AGP 9.4.1 is **unverified** beyond the CI debug build; the signed release build only runs on the next merge into `main`. Build once in Android Studio. WireGuard update: test the VPN on a device.
+- Note: `gradlew.bat` shows a phantom CRLF change after pulls (`.gitattributes` `*.bat text eol=crlf`); not committed.
+
 ## UPDATE 2026-12-21 - Merge of pull requests #442 to #446 into dev (T-361 to T-365)
 
 - Done: reviewed and merged into `dev` (head `bf7aadc7`): #442 T-361 Watch Next (B-410), #443 T-362 always show playback options (B-411, already merged before), #445 T-364 hold the trailer while options are shown (B-413), #444 T-363 Stalker search "the" + text and portal look-up note (B-412), #446 T-365 the portal's own search in every category with progress (B-414; builds on #444).
