@@ -202,6 +202,17 @@ http://h/x
         assertFalse(isPermanentHttp(503))
     }
 
+    @Test fun error403ThirdPartyHasNoLoginHint() {
+        val live = playbackErrorText(0, 403, true, thirdParty = true)
+        assertTrue(live.contains("verweigert den Zugriff (403)"))
+        assertFalse(live.contains("Passwort"))
+        assertTrue(playbackErrorText(0, 403, false, thirdParty = true).contains("Dieser Titel"))
+        // the provider's own server keeps the login text; other statuses ignore the flag
+        assertTrue(playbackErrorText(0, 403, true, thirdParty = false).contains("Passwort"))
+        assertTrue(playbackErrorText(0, 401, true, thirdParty = true).contains("Zugang abgelehnt"))
+        assertTrue(playbackErrorText(0, 404, true, thirdParty = true).contains("nicht mehr vorhanden"))
+    }
+
     @Test fun fehler_senderNichtMehrVorhanden() {
         assertTrue(playbackErrorText(0, 404, true).contains("Sender"))
         assertTrue(playbackErrorText(0, 404, false).contains("Titel"))

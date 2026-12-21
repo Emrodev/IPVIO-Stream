@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (16) - T-379b Honest 403 handling and texts (branch claude/t377b-403-handling, from claude/t377a-playlist-headers)
+
+- Done in code, **not compiled, not device tested**: new `StreamAccessLogic.kt` (pure: provider host rule, browser retry rule, User-Agent source, report line, `BrowserUa` per-host memory); `LiveRecoverLogic.limitRetry` has a `providerHost` parameter (limit loop only on provider hosts); `PlayerScreen.onPlayerError` does one browser User-Agent retry on a third-party 403, shows "Server error (n) - retrying" when an HTTP status exists, writes one report line per final failed open, passes `thirdParty` to `playbackErrorText`; `PlayerUaHttp.wrap` uses `BrowserUa`; `DictT379.kt` (3 rows, 16 languages, registered in `Lang.kt`).
+- Tests: `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT379Test` 51/51 with kotlinc; the error-text tests 5/5 as a copy. Not run: Gradle, Android compile, full `CoreLogicTest`, device.
+- Open: `LiveTap` and downloads do not use the browser value; the user of a failing channel on a provider host that is not in a shown playlist (for example a hidden playlist) sees the third-party text.
+- Next: maintainer builds and runs B-434 steps; then T-379c. Next free: T-380, B-435, TESTING T245.
+
 ## UPDATE 2026-12-21 (15) - T-379a Send the playlist's own headers (branch claude/t377a-playlist-headers)
 
 - Done in code, **not compiled, not device tested**: new `StreamHeaderLogic.kt` (pure: tag parsing, pipe suffix, validation, `Collector`); `Models.kt` parser reads the tags and the item gets `playUrl()` (id still from the address as written); `PlayerUaHttp.kt` (`StreamHeaderHolder`, `StreamHeaders` registry, headers on every request, win over the app User-Agent); `PlayerStream.openStream` splits the address; holders bound in `PlayerBuild`, `DualView`, `LivePreview`; `MediaProbe`, `LiveTap`, `TapLogic.tappable`, `HlsLogic.isHls`, `DownloadLogic.isDash`, `DownloadStore.enqueue`, `DownloadUi`, `openExternal`, `Catchup.urlFor` use the clean address.

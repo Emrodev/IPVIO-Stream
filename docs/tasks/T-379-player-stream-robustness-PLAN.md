@@ -122,8 +122,10 @@ same network). No change for Xtream and Stalker playlists.
 
 ### T-379b – Honest 403 handling and texts (fixes A2) – priority 1
 
+Status: **implemented in code on branch `claude/t377b-403-handling` (from `claude/t377a-playlist-headers`), not compiled, not device tested** (JVM `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT379Test` 51/51 with kotlinc; behaviour B-433, TESTING T243). Pure rules in `StreamAccessLogic.kt`; the browser value is kept in memory per host (`BrowserUa`) and read by `PlayerUaHttp.wrap`; the retry text with a status is a new row "Serverfehler ({#0}) – neuer Versuch ({#1})" in `DictT379.kt`. Not covered: `LiveTap` and downloads do not use the browser value.
+
 Affected files: `LiveRecoverLogic.kt`, `PlayerLogic.kt` (`playbackErrorText`), `PlayerScreen.kt` (`onPlayerError`),
-`PlayerUaLogic.kt`, new dictionary rows (`DictT377.kt`, all UI languages).
+`PlayerUaLogic.kt`, new dictionary rows (`DictT379.kt`, all UI languages).
 
 1. `limitRetry` only when the stream host is a host of a shown playlist or its backup servers
    (`PlayerUaLogic.withBackups`, already available). A third-party host gets no 28 s loop.
