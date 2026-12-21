@@ -454,6 +454,9 @@ def stalker(base, q, mac="", auth_header=""):
 
 
 _rate = {"sec": 0, "n": 0}
+# Load tests: API requests being answered right now, and the most at once since the start (written to the log line)
+_flight = {"now": 0, "max": 0}
+_flight_lock = threading.Lock()
 _rate_lock = threading.Lock()
 
 
@@ -493,7 +496,20 @@ class H(BaseHTTPRequestHandler):
         path = u.path
         api = path.endswith(".php") or path.endswith(".m3u")
         extra = " ".join("%s=%s" % (k, q[k][0]) for k in ("category", "sortby", "p", "movie_id", "search") if q.get(k, [""])[0])
+        if api:
+            with _flight_lock:
+                _flight["now"] += 1
+                _flight["max"] = max(_flight["max"], _flight["now"])
+                extra += " inflight=%d max=%d" % (_flight["now"], _flight["max"])
         print(time.strftime("%H:%M:%S"), self.command, path, q.get("action", [""])[0], q.get("type", [""])[0], extra, flush=True)
+        try:
+            self.route2(u, q, c, base, path, api, body)
+        finally:
+            if api:
+                with _flight_lock:
+                    _flight["now"] -= 1
+
+    def route2(self, u, q, c, base, path, api, body):
         if api and c.get("down"):
             return self.send(503, b"down", "text/plain", body)
         if api and c.get("slow_ms"):

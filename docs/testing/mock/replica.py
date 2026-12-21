@@ -11,6 +11,7 @@ No stream address, token or image of the real portal is used. Switches in config
   {"profile": "replica"}               turn it on
   {"replica_name_order": "none"}       the portal ignores sortby=name (pages come in a shuffled order)
   {"replica_search": true}             the portal honours search= (most do not)
+  {"replica_plant": ["Dirty Harry"]}   load tests: every third category gets these titles deep inside (page 20 or later)
 """
 import json, os, random, re, threading, time
 
@@ -114,11 +115,24 @@ def _category_items(st, cid):
     items += [dict(x) for x in snap.get("found", []) if x.get("category_id") == cid and x["id"] not in have]
     oldest = min((_ts(x.get("added")) for x in cat["page1"] if x.get("added")), default=time.time())
     items += _filler(cat, max(0, cat["total"] - len(items)), oldest, int(cid) if cid.isdigit() else hash(cid) % 1000)
+    _plant(st, cid, items)
     items.sort(key=lambda x: _ts(x.get("added")), reverse=True)
     st["cats"][cid] = items
     for x in items:
         st["movie"][x["id"]] = (x, cat)
     return items
+
+
+def _plant(st, cid, items):
+    """Load tests: rename generated titles deep in every third category to the names in config "replica_plant"."""
+    names = st.get("plant") or []
+    seed = int(cid) if cid.isdigit() else hash(cid) % 1000
+    if not names or seed % 3 or len(items) < 300:
+        return
+    for i, n in enumerate(names):
+        at = 280 + i * 7
+        if items[at].get("filler"):
+            items[at]["name"] = items[at]["o_name"] = "%s (%s)" % (n, cid)
 
 
 def _by_name(st, cid, shuffled):
@@ -241,6 +255,7 @@ def answer(state_dir, base, q, cfg):
                 if cid in ("*", ""):
                     cid = snap["vod"][0]["id"]
                 search = q.get("search", [""])[0]
+                st["plant"] = cfg.get("replica_plant") or []
                 if q.get("sortby", ["added"])[0] == "name":
                     items = _by_name(st, cid, cfg.get("replica_name_order") == "none")
                 else:

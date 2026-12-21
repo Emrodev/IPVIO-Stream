@@ -59,6 +59,7 @@ object Lang {
         loadT262gTexts()  // T-262g: Sports Hub Archive texts
         loadT262hTexts()  // T-262h: Sports Hub quick settings texts
         loadT363Texts()  // T-363: portal look-up note next to the search hit count
+        loadT365Texts()  // T-365: progress of the portal's own search
         loadT321Texts()  // T-321a: Sports Hub Live tab texts
         loadT361Texts()  // T-361: Watch Next switch
         loadT343Texts()  // T-343: Choose content texts (last, wins over the English-only rows of DictPhone)
