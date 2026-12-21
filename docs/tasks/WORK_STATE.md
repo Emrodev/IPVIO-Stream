@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (4) - T-370 plan for issue #437 subtitle language and movie version (branch plan/437-subtitle-language-version)
+
+- Done: analysis and plan only, no code change: `docs/tasks/T-370-issue-437-subtitle-language-version.md`. Result: subtitle languages cannot be known without opening a stream (Xtream, Stalker, M3U); recommended option B (order of versions in Playback Options only), C (probe per version) later and optional, A (search preference) not recommended.
+- Waits for the maintainer: approval of the scope. Depends on T-369 / #436 being merged first.
+- Not run: Gradle, JVM tests, device tests. No PR, no issue comment.
+- Next free: T-371, B-419, TESTING T230.
+
 ## UPDATE 2026-12-21 (3) - T-369 issue #436 movie language versions (branch fix/436-movie-language-versions)
 
 - Cause proven: in the database mode `Sources.withLanguages` matched movie versions by title key only; the `tmdb` column and `item_tmdb` index already exist, so no schema change. Memory mode already matched by id. Fix: `Catalog.sameTmdb` + `MovieSourcesLogic.withTmdbRows` (other languages only). Register B-418, TESTING T229, CHANGELOG, `docs/tasks/T-369-issue-436-movie-language-versions.md`.
