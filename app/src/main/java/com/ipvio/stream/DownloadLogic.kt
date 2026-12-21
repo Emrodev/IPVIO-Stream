@@ -25,7 +25,7 @@ object DownloadLogic {
     }
 
     /** True when the address is a DASH manifest. */
-    fun isDash(url: String): Boolean = url.substringBefore('?').lowercase().endsWith(".mpd")
+    fun isDash(url: String): Boolean = StreamHeaderLogic.clean(url).substringBefore('?').lowercase().endsWith(".mpd")
 
     /** True when enough space is free to start a download. */
     fun hasRoom(freeBytes: Long): Boolean = freeBytes >= MIN_FREE_BYTES

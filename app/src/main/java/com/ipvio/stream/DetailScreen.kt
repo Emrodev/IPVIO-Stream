@@ -64,7 +64,8 @@ fun openTrailer(ctx: Context, key: String?, title: String) {
 }
 
 fun openExternal(ctx: Context, url: String, title: String) {
-    val i = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "video/*").putExtra("title", title)
+    // T-379a: the external player gets the address without the playlist header suffix
+    val i = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(StreamHeaderLogic.clean(url)), "video/*").putExtra("title", title)
     try {
         ctx.startActivity(Intent.createChooser(i, "Externer Player").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
     } catch (e: Exception) {

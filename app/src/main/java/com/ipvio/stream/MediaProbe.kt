@@ -74,9 +74,12 @@ object MediaProbe {
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(10_000)
             .setReadTimeoutMs(15_000)
+        // T-379a: the playlist's headers of this stream, and the address without them
+        val (cleanUrl, listHeaders) = StreamHeaderLogic.split(url)
+        val holder = StreamHeaderHolder().also { it.headers = listHeaders }
         val msf = DefaultMediaSourceFactory(ctx)
-            .setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, PlayerUaHttp.wrap(ctx, http))))
-        val retriever = MetadataRetriever.Builder(ctx, MediaItem.fromUri(url)).setMediaSourceFactory(msf).build()
+            .setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, PlayerUaHttp.wrap(ctx, http, holder))))
+        val retriever = MetadataRetriever.Builder(ctx, MediaItem.fromUri(cleanUrl)).setMediaSourceFactory(msf).build()
         try {
             val groups = awaitGroups(retriever)
             val tracks = ArrayList<MediaProbeLogic.Track>()

@@ -20,6 +20,29 @@ cached segments are read from the device) → `TapAwareDataSource` (`tap://` add
 `IptvLoadErrorPolicy` (`PlayerNet.kt`: 6 retries inside Media3 with a growing pause up to 5 s, none for final HTTP 4xx and
 certificate mismatches).
 
+### Playlist headers (T-379a)
+
+`PlayerUaHttp.wrap` takes a `StreamHeaderHolder` per player (`StreamHeaders.bind`). `openStream` (`PlayerStream.kt`) splits the
+address with `StreamHeaderLogic.split`, gives the player the clean address and puts the playlist's headers into the holder. The
+`ResolvingDataSource` adds them to every request of that player (playlist, segments, keys, any host), except a playlist `Cookie`, which
+goes only to the stream's own host (`StreamHeaderLogic.forRequest`); they win over the app's
+User-Agent and the Stalker cookie, and a header Media3 set itself is kept. Players: main player, live preview, second picture.
+`LiveTap` (OkHttp) and `MediaProbe` split the address the same way. External player, downloads (`DownloadStore.enqueue`) and the
+HLS quality list of a download use the clean address and send no playlist headers (not covered). The header names, never the values,
+may be shown in the report.
+
+### 403 on third-party hosts (T-379b)
+
+`onPlayerError` asks `StreamAccessLogic.isProviderHost` whether the stream host is a host of a shown playlist or of its backup
+servers (`PlayerUaHttp.sources`). Only then does `LiveRecoverLogic.limitRetry` retry a live 401/403 quietly (4 tries, 28 s). On any
+other host a 403 gets one automatic retry with a browser User-Agent (`StreamAccessLogic.BROWSER_UA`), only when the list gave no
+User-Agent for the channel and only once per stream; the value is kept per host in `BrowserUa` (memory of the running session, no
+storage) and `PlayerUaHttp.wrap` uses it for requests to that host. If the retry fails the value is dropped again. The final text
+for a third-party 403 does not mention username or password (`playbackErrorText(..., thirdParty)`); "Connection lost - retrying"
+shows only for errors without an HTTP status, otherwise "Server error (n) - retrying". Each final failed open adds one report line
+(`StreamAccessLogic.reportLine`: status, playlist host yes/no, User-Agent source list/playlist/browser retry/default, header names of
+the list, host only as an 8-digit tag). `LiveTap` (OkHttp) and downloads do not use the browser value.
+
 ## Buffers
 
 - Main player: `Mem.loadControl` with the plan of the RAM tier (`Mem.bufferPlan`: tier 0 below about 1.5 GB, tier 1 below

@@ -59,15 +59,19 @@ class LiveRecoverLogicTest {
     }
 
     @Test fun limit_liveUnauthorizedIsRetriedFourTimesThenGivesUp() {
-        for (r in 0..3) assertTrue(LiveRecoverLogic.limitRetry(true, 401, r))
-        assertFalse(LiveRecoverLogic.limitRetry(true, 401, 4))
-        assertTrue(LiveRecoverLogic.limitRetry(true, 403, 0))
+        for (r in 0..3) assertTrue(LiveRecoverLogic.limitRetry(true, 401, r, true))
+        assertFalse(LiveRecoverLogic.limitRetry(true, 401, 4, true))
+        assertTrue(LiveRecoverLogic.limitRetry(true, 403, 0, true))
     }
 
     @Test fun limit_notForMoviesOrOtherCodes() {
-        assertFalse(LiveRecoverLogic.limitRetry(false, 401, 0))
-        assertFalse(LiveRecoverLogic.limitRetry(true, 404, 0))
-        assertFalse(LiveRecoverLogic.limitRetry(true, 0, 0))
+        assertFalse(LiveRecoverLogic.limitRetry(false, 401, 0, true))
+        assertFalse(LiveRecoverLogic.limitRetry(true, 404, 0, true))
+        assertFalse(LiveRecoverLogic.limitRetry(true, 0, 0, true))
+    }
+
+    @Test fun limit_notOnThirdPartyHosts() {
+        for (st in listOf(401, 403)) for (r in 0..3) assertFalse(LiveRecoverLogic.limitRetry(true, st, r, false))
     }
 
     @Test fun limit_pausesGrowToAboutHalfAMinute() {

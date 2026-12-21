@@ -103,13 +103,20 @@ class LiveTap(val id: Int, val url: String, private val dir: File, private val m
         trim()
     }
 
+    private val reqUrl: String
+    private val reqHeaders: Map<String, String>
+    init { StreamHeaderLogic.split(url).let { reqUrl = it.first; reqHeaders = it.second } }
+
     private fun run() {
         var backoff = 1000L
         val buf = ByteArray(64 * 1024)
         try {
             while (!closed) {
                 try {
-                    val c = client.newCall(Request.Builder().url(url).header("User-Agent", ua).build())
+                    // T-379a: the address without the playlist's header suffix; those headers win over the app's User-Agent
+                    val rb = Request.Builder().url(reqUrl).header("User-Agent", ua)
+                    for ((hn, hv) in reqHeaders) runCatching { rb.header(hn, hv) }   // OkHttp refuses non-ASCII values: skipped
+                    val c = client.newCall(rb.build())
                     call = c
                     c.execute().use { r ->
                         if (!r.isSuccessful) {

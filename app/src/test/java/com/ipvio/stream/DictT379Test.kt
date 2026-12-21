@@ -1,0 +1,33 @@
+package com.ipvio.stream
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** T-379b: the texts of the honest 403 handling are translated into every language (pattern of DictT343Test). */
+class DictT379Test {
+    private fun rows(block: String) = block.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
+
+    @Test
+    fun everyRowHasAllSixteenLanguages() {
+        rows(DictT379).forEach { r ->
+            assertEquals("row: " + r[0], I18nCore.CODES.size, r.size)
+            assertTrue("empty text in row: " + r[0], r.all { it.isNotBlank() })
+        }
+    }
+
+    @Test
+    fun retryTextWithStatusIsTranslatedWithBothNumbers() {
+        I18nCore.load(DictT379)
+        assertEquals("Server error (503) – retrying (2)", I18nCore.translate("Serverfehler (503) – neuer Versuch (2)", 1))
+    }
+
+    @Test
+    fun refusedTextsMatchTheErrorTextRule() {
+        I18nCore.load(DictT379)
+        for (live in listOf(true, false)) {
+            val de = playbackErrorText(0, 403, live, thirdParty = true)
+            assertTrue(de, I18nCore.translate(de, 1) != de)
+        }
+    }
+}

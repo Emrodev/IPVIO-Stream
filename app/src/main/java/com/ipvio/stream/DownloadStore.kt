@@ -236,7 +236,8 @@ object DownloadStore {
      * False = refused (not supported, or not enough free space).
      */
     fun enqueue(c: Context, item: Item, url: String, variantUrl: String? = null): Boolean {
-        val src = variantUrl ?: url
+        // T-379a: the address without a playlist header suffix (the cache key is the address the player plays); downloads send no playlist headers
+        val src = StreamHeaderLogic.clean(variantUrl ?: url)
         if (!DownloadLogic.supported(src) || !DownloadLogic.hasRoom(freeBytes(c))) return false
         val id = DownloadLogic.keyFor(item)
         progress[id] = 0
@@ -257,7 +258,7 @@ object DownloadStore {
         val app = c.applicationContext
         bg.launch {
             val best = if (HlsLogic.isHls(url)) {
-                EpgNet.fetch(url)?.let { HlsLogic.variants(it, url) }.orEmpty().maxByOrNull { it.bandwidth }?.uri
+                EpgNet.fetch(StreamHeaderLogic.clean(url))?.let { HlsLogic.variants(it, StreamHeaderLogic.clean(url)) }.orEmpty().maxByOrNull { it.bandwidth }?.uri
             } else null
             Handler(Looper.getMainLooper()).post { enqueue(app, item, url, best) }
         }
