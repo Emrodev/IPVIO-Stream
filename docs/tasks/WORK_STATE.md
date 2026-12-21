@@ -1,3 +1,9 @@
+## UPDATE 2026-12-21 (13) - T-377 guide matching: loose forms, tag country, more sports channels (branch claude/epg-match-improve)
+
+- Done in code, **not compiled by Gradle, not device tested**: `EpgMatchLogic.kt` (loose stage, country choice, `merge`, `missingNotes`, RULES 3), `Epg.kt` (merge of guide files, Diagnostics lines for sports channels without a programme), `LangTagLogic.isLangWord`, `SportLogic.CHANNEL` (SPORT1, MagentaSport, …). Task file `docs/tasks/T-377-epg-matching-loose-forms.md` (with measurements), B-430, B-325 marker updated, TESTING T240, CHANGELOG.
+- Checks: `EpgMatchLogicTest` 26/26, `EpgCacheLogicTest` + `EpgOverrideLogicTest` (54 together), `SportLogicTest` 2/2 with kotlinc 2.0.21 outside Gradle. Not run: Gradle, CI, device.
+- Next: maintainer device steps of B-430; send the Diagnostics lines "sports channels have no program" for further tuning. Next free: T-378, B-431, TESTING T241.
+
 ## UPDATE 2026-12-21 (12) - T-376 merged with dev for PR #454
 
 - `dev` merged into `claude/serene-fermi-jlovmk` (PR #454 had conflicts). One conflict in `docs/BEHAVIOUR-REGISTER.md`: a parallel session had added "B-425 Discover picker chips (T-376)" in dev. T-376 keeps B-425 to B-428; the Discover entry is now B-429 (text and marker unchanged).

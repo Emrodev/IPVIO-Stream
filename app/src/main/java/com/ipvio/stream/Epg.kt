@@ -290,13 +290,15 @@ object Xmltv {
             }
             val red = HashMap<String, String>()
             val bi = HashMap<String, String>()
+            // T-377: keys matched only loosely so far; a later guide file may replace them with a strict match
+            val weak = HashSet<String>()
             // T-153: logos of all guide channels, and the channel list for the picker (first guide file wins an ID)
             val allIcons = HashMap<String, String>()
             val dir = LinkedHashMap<String, EpgOverrideLogic.GuideChannel>()
             val job0 = coroutineContext[Job]
             for (u in all) {
                 if (!isActive) break
-                try { parse(u, wanted, map, past, chans, red, bi, allIcons, dir, EpgOverrideLogic.hostOf(u)) { job0?.isActive != false } } catch (e: Exception) { err = if (e is PlaylistError) e.message else e.javaClass.simpleName }
+                try { parse(u, wanted, map, past, chans, red, bi, weak, allIcons, dir, EpgOverrideLogic.hostOf(u)) { job0?.isActive != false } } catch (e: Exception) { err = if (e is PlaylistError) e.message else e.javaClass.simpleName }
                 catch (e: OutOfMemoryError) {
                     // T-093: a guide too large for the memory: keep what was read (like the heap check in parse), no crash
                     truncated = true; err = "OutOfMemoryError"; break
@@ -324,7 +326,7 @@ object Xmltv {
                 val f = java.io.File(app.cacheDir, EpgCacheLogic.CHANNELS_FILE)
                 if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
             }
-            if (red.isNotEmpty() || bi.isNotEmpty()) Diag.note("Guide: ${red.size} channels matched by a similar ID or name, ${bi.size} channels without tvg-id matched by name")
+            if (red.isNotEmpty() || bi.isNotEmpty()) Diag.note("Guide: ${red.size} channels matched by a similar ID or name, ${bi.size} channels without tvg-id matched by name, ${weak.size} of them by the loose name form")
             if (sorted.isNotEmpty()) {
                 val now = System.currentTimeMillis()
                 memKey = uk; memSig = sig; memAt = now
@@ -370,6 +372,18 @@ object Xmltv {
         return GcGate(5_000L, { (rt.totalMemory() - rt.freeMemory()).toDouble() / rt.maxMemory() }, { System.nanoTime() / 1_000_000 }, { rt.gc() })
     }
 
+    /**
+     * T-377: the sports channels without a program, in Settings > Diagnostics (the Sports Hub reads only the guide). Names
+     * only. Runs on the guide worker after [publish].
+     */
+    private fun noteMissingSports() {
+        if (progs.isEmpty()) return
+        val sport = runCatching { SportLogic.sportChannels(lastItems) }.getOrNull() ?: return
+        if (sport.isEmpty()) return
+        val missing = sport.filter { !hasItem(it) && manual[it.id] != EpgOverrideLogic.NONE }.map { it.title }
+        for (line in EpgMatchLogic.missingNotes(sport.map { it.title }, missing)) Diag.note(line)
+    }
+
     /** Puts a guide on screen (network or stored copy) and sets the status line. */
     private fun publish(m: Map<String, List<EpgEntry>>, red: Map<String, String>, bi: Map<String, String>, cut: Boolean, err: String?, ic: Map<String, String> = emptyMap()) {
         icons = ic
@@ -383,6 +397,7 @@ object Xmltv {
         status = if (progs.isEmpty()) "Keine Programmdaten erhalten (${err ?: "leer"})"
         else if (cut) "Geladen: ${progs.size} Sender mit Programm (gekürzt, Speicher knapp)"
         else "Geladen: ${progs.size} Sender mit Programm"
+        runCatching { noteMissingSports() }   // T-377
     }
 
     private fun parseTime(s: String?): Long? = xmltvTime(s)
@@ -397,7 +412,7 @@ object Xmltv {
     private fun parse(
         url: String, wantedIds: Set<String>, out: HashMap<String, MutableList<EpgEntry>>, past: Map<String, Int> = emptyMap(),
         chans: List<EpgMatchLogic.Channel> = emptyList(), red: HashMap<String, String> = HashMap(), bi: HashMap<String, String> = HashMap(),
-        icons: HashMap<String, String> = HashMap(), dir: LinkedHashMap<String, EpgOverrideLogic.GuideChannel> = LinkedHashMap(), source: String = "",
+        weak: HashSet<String> = HashSet(), icons: HashMap<String, String> = HashMap(), dir: LinkedHashMap<String, EpgOverrideLogic.GuideChannel> = LinkedHashMap(), source: String = "",
         active: () -> Boolean = { true }
     ) {
         // T-067: the <channel> elements come before the programmes (XMLTV order); collected first, matched at the first programme
@@ -457,9 +472,9 @@ object Xmltv {
                 if (ev == XmlPullParser.START_TAG && p.name == "programme" && !matched) {
                     matched = true
                     if (chans.isNotEmpty() && guide.isNotEmpty()) {
-                        val m = EpgMatchLogic.match(chans, guide, red.keys + bi.keys)
-                        red.putAll(m.redirect)
-                        bi.putAll(m.byItem)
+                        // T-377: a loose match of an earlier file gives way to a strict match of this one
+                        val m = EpgMatchLogic.match(chans, guide, EpgMatchLogic.settled(red, bi, weak))
+                        EpgMatchLogic.merge(m, red, bi, weak)
                         wanted = wantedIds + m.targets
                     }
                     guide.clear()
