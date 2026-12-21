@@ -36,7 +36,10 @@ section.el{padding-block:34px 10px}
 .stage>.L{width:100%}
 .meta{padding:11px 14px 13px;min-height:92px}
 .vn{display:flex;justify-content:space-between;align-items:center;gap:8px}.vn b{font:700 18px Outfit,sans-serif}
-.vn span{font-size:13px;color:var(--low)}.card.sel .vn span{color:var(--a2);font-weight:700}
+.vn span{font-size:13px;color:var(--low)}.vn em{font-style:normal;font-weight:600;color:var(--low);margin-right:3px;font-variant-numeric:tabular-nums}.card.sel .vn em{color:var(--a2)}
+.nt{display:block;width:100%;max-width:760px;margin-top:12px;font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--surf);border:1px solid var(--hair);border-radius:8px;padding:10px 13px;resize:vertical;min-height:46px;field-sizing:content;caret-color:var(--a2)}.nt::placeholder{color:var(--low)}
+.sw2{display:grid;gap:8px;margin-top:14px}.sw2>div{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.sw2 b{min-width:190px;font-weight:600}
+.card.sel .vn span{color:var(--a2);font-weight:700}
 .meta p{margin:3px 0 0;font-size:14px;line-height:1.42;color:var(--mid)}
 @media(min-width:1181px){.grid.w{grid-template-columns:repeat(6,1fr)}.grid.w .card{grid-column:span 2}.grid.w .card:nth-child(n+4){grid-column:span 3}}
 @media(max-width:1180px){.grid:not(.w){grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}}
@@ -214,7 +217,7 @@ svg.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;strok
 </style></head><body>
 <header class="wrap">
 <h1>Elemente neu gestalten</h1>
-<p class="lead">Der Aufbau der App bleibt, wie er ist. Neu wird nur, wie jedes Element aussieht: Fläche, Deckkraft, Rand, Schatten, Ecken und Fokus. Links steht immer der heutige Stand, daneben vier neue Vorschläge. Der Fokus wandert von selbst. Tippe auf eine Karte, um sie zu wählen, nochmal tippen nimmt die Wahl zurück.</p>
+<p class="lead">Der Aufbau der App bleibt, wie er ist. Neu wird nur, wie jedes Element aussieht: Fläche, Deckkraft, Rand, Schatten, Ecken und Fokus. Links steht immer der heutige Stand, daneben vier neue Vorschläge. Der Fokus wandert von selbst. Du kannst pro Element mehrere Karten wählen, nochmal tippen nimmt eine Wahl zurück. Jede Karte hat eine Nummer, zum Beispiel 1.5. Damit kannst du im Chat oder im Notizfeld darauf verweisen.</p>
 <ul class="fam"><li><b>Glas</b> durchscheinend mit Lichtkante</li><li><b>Taste</b> fest und greifbar wie eine Fernbedienung</li><li><b>Licht</b> keine Flächen, der Fokus leuchtet von unten</li><li><b>Farbe</b> runde Blöcke in deiner Akzentfarbe</li></ul>
 </header>
 <div class="bar"><div class="wrap"><div class="tg" id="th" role="group" aria-label="Farbschema"></div><div class="prog"><span id="pt"></span><span id="sv"></span><a class="bt" href="#sum">Vorschau</a></div></div></div>
@@ -222,7 +225,7 @@ svg.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;strok
 <section class="sum wrap" id="sum"><h2>So sieht deine Auswahl in der App aus</h2>
 <p class="lead">Startseite und Live TV im heutigen Aufbau. Was du noch nicht gewählt hast, zeige ich als:</p>
 <div class="tg" id="fill" role="group" aria-label="Nicht gewählte Elemente zeigen als"></div>
-<div class="pv" id="pv"></div>
+<div class="sw2" id="multi"></div><div class="pv" id="pv"></div>
 <h2>Deine Auswahl</h2><div class="two"><table class="wt"><tbody id="st"></tbody></table></div>
 <div class="tg"><button class="bt" id="cp">Auswahl als Text kopieren</button><button class="bt" id="rs">Auswahl leeren</button></div></section>
 <script>
@@ -316,17 +319,21 @@ const E=[
 const EL=E.filter(e=>!Array.isArray(e)),BASE=["fo","op","rd","sc","ec"],by=Object.fromEntries(EL.map(e=>[e.id,e]));
 const nm=(e,k)=>{const i=V.findIndex(v=>v[0]===k);return e.names?e.names[i]:V[i][1]};
 const wrapL=(l,x)=>`<div class="L L-${l}">${x}</div>`;
+const no=e=>EL.indexOf(e)+1,num=(e,k)=>no(e)+"."+(V.findIndex(v=>v[0]===k)+1),full=(e,k)=>num(e,k)+" "+nm(e,k);
+/* Auswahl: Liste je Element, ältere Fassung war ein einzelner Wert */
+const norm=d=>{const o={};for(const e of EL){const a=[].concat(d?.[e.id]??[]).filter((k,i,x)=>V.some(v=>v[0]===k)&&x.indexOf(k)===i);if(a.length)o[e.id]=a}return o};
+let notes={},view={};const cur=id=>picks[id]?(picks[id].includes(view[id])?view[id]:picks[id][0]):null;
 let picks={},fill="h",db=null,ref=null;
-try{picks=JSON.parse(localStorage.getItem("ipvio-elements")||"{}")}catch(e){}
+try{picks=norm(JSON.parse(localStorage.getItem("ipvio-elements")||"{}"));notes=JSON.parse(localStorage.getItem("ipvio-notes")||"{}")}catch(e){}
 const $=i=>document.getElementById(i),els=$("els");
-els.innerHTML=E.map(e=>Array.isArray(e)?`<h2 class="part">${e[1]}</h2>${e[2]?`<p class="lead">${e[2]}</p>`:""}`:`<section class="el" id="e-${e.id}"><div class="elh"><h2 style="font-size:23px">${e.n}</h2><p>${e.q}</p><span class="pk"></span></div><div class="grid ${e.w?"w":""}">${V.map(([k],i)=>`<div class="card" data-e="${e.id}" data-k="${k}" role="button" tabindex="0" aria-pressed="false" aria-label="${e.n}: ${nm(e,k)}"><div class="stage" data-w>${BASE.includes(e.id)?e.v[k]:wrapL(k,e.v[k])}</div><div class="meta"><div class="vn"><b>${nm(e,k)}</b><span>wählen</span></div><p>${e.d[i]}</p></div></div>`).join("")}</div></section>`).join("");
+els.innerHTML=E.map(e=>Array.isArray(e)?`<h2 class="part">${e[1]}</h2>${e[2]?`<p class="lead">${e[2]}</p>`:""}`:`<section class="el" id="e-${e.id}"><div class="elh"><h2 style="font-size:23px">${no(e)}. ${e.n}</h2><p>${e.q}</p><span class="pk"></span></div><div class="grid ${e.w?"w":""}">${V.map(([k],i)=>`<div class="card" data-e="${e.id}" data-k="${k}" role="button" tabindex="0" aria-pressed="false" aria-label="${e.n}: ${full(e,k)}"><div class="stage" data-w>${BASE.includes(e.id)?e.v[k]:wrapL(k,e.v[k])}</div><div class="meta"><div class="vn"><b><em>${num(e,k)}</em> ${nm(e,k)}</b><span>wählen</span></div><p>${e.d[i]}</p></div></div>`).join("")}</div><textarea class="nt" rows="1" maxlength="600" data-n="${e.id}" aria-label="Notiz zu ${no(e)}. ${e.n}" placeholder="Notiz zu ${no(e)}, zum Beispiel: ${num(e,"b")} gefällt mir, aber ohne Rand"></textarea></section>`).join("");
 const TH=[["","Navy","#4ADE80"],["vamp","Vampir","#E9A1FA"],["sun","Sonnenbrand","#FFB454"],["ice","Eisbär","#67E8F9"]];
 $("th").innerHTML=TH.map(([k,n,c],i)=>`<button class="bt" data-t="${k}" aria-pressed="${!i}"><i style="background:${c}"></i>${n}</button>`).join("");
 $("th").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;document.documentElement.dataset.th=b.dataset.t;for(const x of $("th").children)x.setAttribute("aria-pressed",x===b)};
 $("fill").innerHTML=V.map(([k,n])=>`<button class="bt" data-k="${k}" aria-pressed="${k===fill}">${n}</button>`).join("");
 $("fill").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;fill=b.dataset.k;for(const x of $("fill").children)x.setAttribute("aria-pressed",x===b);preview()};
 function preview(){
- const g=id=>picks[id]||fill,w=(id,f)=>wrapL(g(id),f(g(id)));
+ const g=id=>cur(id)||fill,w=(id,f)=>wrapL(g(id),f(g(id)));
  const shell=(on,main)=>{side.on=on;const s=w("side",side);side.on=0;return `<div class="tv"><div class="sc"><div class="side">${s}</div><div class="main"><div class="hd">${w("se",l=>sfield(l,"Suchen"))}<span class="gr"></span><span style="font-variant-numeric:tabular-nums">20:47</span>${w("ico",heads)}</div>${main}</div></div></div>`};
  $("pv").innerHTML=shell(0,`${w("rt",l=>rowt(l,"Live TV",24))}<div class="rowx">${rep(4,k=>`<div class="L L-${g("ti")}" style="width:235px">${tile(g("ti"),k)}</div>`)}</div>${w("rt",l=>rowt(l,"Neue Filme",24))}<div class="rowx" data-w>${rep(8,k=>wrapL(g("po"),poster(g("po"),k)))}</div>${w("rt",l=>rowt(l,"Neue Serien",18))}<div class="rowx">${rep(8,k=>wrapL(g("po"),poster(g("po"),k+2)))}</div>`)
  +shell(1,`<div class="cols"><div>${w("ca",l=>cats(l,7))}</div><div><div style="margin-bottom:14px;display:flex">${w("tab",l=>tabs(l,["Alle","HD","4K","Mit Archiv"],0))}</div><div data-w>${wrapL(g("ch"),`<div class="cl col">${rep(4,k=>chrow(g("ch"),k))}</div>`)}</div></div></div>`);
@@ -334,24 +341,28 @@ function preview(){
 const fit=()=>document.querySelectorAll(".tv").forEach(t=>t.firstChild.style.transform=`scale(${t.clientWidth/1120})`);
 addEventListener("resize",fit);
 function render(){let n=0;
- document.querySelectorAll(".card").forEach(c=>{const on=picks[c.dataset.e]===c.dataset.k;c.classList.toggle("sel",on);c.setAttribute("aria-pressed",on);c.querySelector(".vn span").textContent=on?"gewählt":"wählen"});
- EL.forEach(e=>{const k=picks[e.id];if(k)n++;document.querySelector(`#e-${e.id} .pk`).textContent=k?"Gewählt: "+nm(e,k):""});
- const cl=BASE.filter(b=>picks[b]).map(b=>b+V.findIndex(v=>v[0]===picks[b]));
+ document.querySelectorAll(".card").forEach(c=>{const on=!!picks[c.dataset.e]?.includes(c.dataset.k);c.classList.toggle("sel",on);c.setAttribute("aria-pressed",on);c.querySelector(".vn span").textContent=on?"gewählt":"wählen"});
+ EL.forEach(e=>{const k=picks[e.id];if(k)n++;document.querySelector(`#e-${e.id} .pk`).textContent=k?"Gewählt: "+k.map(x=>num(e,x)).join(", "):""});
+ const mu=EL.filter(e=>picks[e.id]?.length>1);$("multi").innerHTML=(mu.length?`<p class="lead" style="margin:0">Bei mehreren Favoriten wechselst du hier, was die Vorschau zeigt:</p>`:"")+mu.map(e=>`<div><b>${no(e)}. ${e.n}</b>${picks[e.id].map(k=>`<button class="bt" data-v="${e.id}" data-k="${k}" aria-pressed="${cur(e.id)===k}">${full(e,k)}</button>`).join("")}</div>`).join("");
+ const cl=BASE.filter(b=>picks[b]).map(b=>b+V.findIndex(v=>v[0]===cur(b)));
  document.querySelectorAll("section.el").forEach(s=>{if(!BASE.includes(s.id.slice(2)))s.className="el "+cl.join(" ")});$("pv").className="pv "+cl.join(" ");
  $("pt").textContent=`${n} von ${EL.length} gewählt`;
- $("st").innerHTML=EL.map(e=>`<tr><td>${e.n}</td><td class="${picks[e.id]?"":"o"}">${picks[e.id]?nm(e,picks[e.id]):"offen"}</td></tr>`).join("");preview()}
+ $("st").innerHTML=EL.map(e=>`<tr><td>${no(e)}. ${e.n}</td><td class="${picks[e.id]?"":"o"}">${picks[e.id]?picks[e.id].map(k=>full(e,k)).join("<br>"):"offen"}</td></tr>`).join("");preview()}
 let busy=false,again=false;
-async function save(){try{localStorage.setItem("ipvio-elements",JSON.stringify(picks))}catch(e){}
+async function save(){try{localStorage.setItem("ipvio-elements",JSON.stringify(picks));localStorage.setItem("ipvio-notes",JSON.stringify(notes))}catch(e){}
  if(!ref){$("sv").textContent="nur auf diesem Gerät gespeichert";return}
  if(busy){again=true;return}busy=true;$("sv").textContent="speichert";
- try{await ref.set({picks:{...picks},updated:new Date().toISOString()});$("sv").textContent="gespeichert"}catch(e){$("sv").textContent="nicht gespeichert, bitte Text kopieren"}
+ try{await ref.set({picks:{...picks},notes:{...notes},updated:new Date().toISOString()});$("sv").textContent="gespeichert"}catch(e){$("sv").textContent="nicht gespeichert, bitte Text kopieren"}
  busy=false;if(again){again=false;save()}}
 let touched=false;
-const pick=c=>{touched=true;const{e,k}=c.dataset;if(picks[e]===k)delete picks[e];else picks[e]=k;render();save()};
+const pick=c=>{touched=true;const{e,k}=c.dataset;const a=picks[e]||[];if(a.includes(k)){const n=a.filter(x=>x!==k);if(n.length)picks[e]=n;else delete picks[e]}else{picks[e]=[...a,k];view[e]=k}render();save()};
 els.addEventListener("click",ev=>{const c=ev.target.closest(".card");if(c)pick(c)});
 els.addEventListener("keydown",ev=>{const c=ev.target.closest(".card");if(c&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();pick(c)}});
+$("multi").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;const{v,k}=b.dataset;view[v]=k;render();document.querySelector(`#multi [data-v="${v}"][data-k="${k}"]`)?.focus()};
+let nt;const showNotes=()=>document.querySelectorAll(".nt").forEach(t=>{if(t!==document.activeElement)t.value=typeof notes[t.dataset.n]==="string"?notes[t.dataset.n]:""});
+els.addEventListener("input",ev=>{const t=ev.target.closest(".nt");if(!t)return;touched=true;if(t.value.trim())notes[t.dataset.n]=t.value;else delete notes[t.dataset.n];clearTimeout(nt);nt=setTimeout(save,700)});
 $("rs").onclick=()=>{touched=true;picks={};render();save()};
-$("cp").onclick=async ev=>{const t=EL.map(e=>e.n+": "+(picks[e.id]?nm(e,picks[e.id]):"offen")).join("\n");try{await navigator.clipboard.writeText(t);ev.target.textContent="Kopiert"}catch(e){prompt("Text kopieren",t)}};
+$("cp").onclick=async ev=>{const t=EL.map(e=>no(e)+". "+e.n+": "+(picks[e.id]?picks[e.id].map(k=>full(e,k)).join(", "):"offen")+(notes[e.id]?" | Notiz: "+notes[e.id]:"")).join("\n");try{await navigator.clipboard.writeText(t);ev.target.textContent="Kopiert"}catch(e){prompt("Text kopieren",t)}};
 /* wandernder Fokus */
 let G=[],step=1;const seen=new Set();
 const io=new IntersectionObserver(a=>a.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)),{rootMargin:"100px"});
@@ -359,8 +370,8 @@ const put=(g,i)=>{const it=g._i;if(it.length)it.forEach((x,j)=>x.classList.toggl
 function groups(){io.disconnect();seen.clear();G=[...document.querySelectorAll("[data-w]")];G.forEach(g=>{g._i=[...g.querySelectorAll(".i")];put(g,step);io.observe(g)})}
 document.addEventListener("pointerover",ev=>{const i=ev.target.closest?.("[data-w] .i");if(i&&ev.pointerType==="mouse"){const g=i.closest("[data-w]");g._h=Date.now();put(g,g._i.indexOf(i))}});
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>{step++;seen.forEach(g=>{if(!g._h||Date.now()-g._h>2500)put(g,step)})},1500);
-render();
+render();showNotes();
 (async()=>{try{db=window.claude?await window.claude.use("db"):null;if(!db)return;const r=db.doc("picks/current"),s=await r.get();
- if(s.exists&&!touched){const d=s.data().picks||{};picks={};for(const e of EL)if(V.some(v=>v[0]===d[e.id]))picks[e.id]=d[e.id];render()}ref=r;if(touched)save()}catch(e){}})();
+ if(s.exists&&!touched){const d=s.data();picks=norm(d.picks);notes={...(d.notes||{})};render();showNotes()}ref=r;if(touched)save()}catch(e){}})();
 }
 </script></body></html>

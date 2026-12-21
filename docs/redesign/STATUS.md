@@ -4,7 +4,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
 - **Phase:** 2, **Richtung vom Nutzer korrigiert (21.12.2026)**, wartet auf die Auswahl je Element
-- **Aktuelle Auswahlseite:** `elements.html`, 29 Elemente mit je „Heute" und vier Vorschlägen. Hochgeladene Fassung (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, die Auswahl liegt dort in `picks/current`
+- **Aktuelle Auswahlseite:** `elements.html`, 29 Elemente mit je „Heute" und vier Vorschlägen. Hochgeladene Fassung (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, die Auswahl liegt dort in `picks/current`: `picks` (je Element eine Liste, Mehrfachauswahl) und `notes` (Notizen). Elemente sind 1 bis 29 nummeriert, Karten 1.1 bis 29.5; der Nutzer verweist damit im Chat
 - **Nächstes Paket:** Auswahl auslesen, kurz auf Stimmigkeit prüfen, Regeln in Tokens und Bausteine übertragen
 
 ## Korrektur des Auftrags (geht vor BRIEF.md)
