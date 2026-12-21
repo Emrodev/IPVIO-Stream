@@ -172,6 +172,15 @@ playback plus the values "Playbacks" and "Player settings" (`diagReportLines`). 
 
 "Match frame rate" (`AppSettings.autoFps`) sets Media3's `videoChangeFrameRateStrategy` (`PlayerScreen.kt`): only a seamless switch. Media3 takes the rate from the format, and without one from its own estimator, which needs 15 frame durations within 1 ms of each other. `FrameRateProbe.kt` adds the case of a format without a rate: it takes the presentation times of the first 16 frames (`VideoFrameMetadataListener`), `FrameRateProbeLogic` averages the gaps (leaves out gaps under 0.6 or over 1.6 times the median, needs two thirds usable) and snaps to 23.976, 24, 25, 29.97, 30, 50, 59.94 or 60 within 1.5 %. The result goes to `Surface.setFrameRate(rate, FIXED_SOURCE)` of the player's `SurfaceView` (Android 11 and newer) on the main thread. A new stream, a seek or a stop restarts the probe; a stream where no rate is found takes back a rate this probe set before. The second picture and the previews are not probed. Not handled: a `TextureView` surface (the player uses a `SurfaceView`), interlaced streams whose decoder outputs fields (not seen, **unverified**).
 
+### "Always" (T-377f)
+
+"Match frame rate" has three values (`FrameRateModeLogic`): Off and Only seamless are the old `AppSettings.autoFps` (off, on); Always is the new `PlaybackPrefs.fpsAlways`
+(key `fps_always`, counts only while `autoFps` is on). In Always, `buildMainPlayer` and `PlayerHandover` set Media3's strategy to off and `FrameRateProbe` asks the display
+through `DisplayRate.apply`: Android 12 and newer `Surface.setFrameRate(rate, FIXED_SOURCE, CHANGE_FRAME_RATE_ALWAYS)`; Android 6 to 11 `WindowManager.LayoutParams.preferredDisplayModeId`
+from `Display.supportedModes` (same resolution, lowest refresh multiple of the rate within 0.1 Hz, nothing if the current mode fits), set to 0 in `DisplayRate.restore` when the
+player screen closes. The rate is the probe's, else the format's declared rate snapped to a standard rate (`FrameRateModeLogic.rateFor`), applied at the first rendered frame and
+after a probe result; at another playback speed the request is given back. Fire TV's and Google TV's own system settings are unverified.
+
 ## Playback settings
 
 | Setting | Code | Storage |
@@ -183,6 +192,7 @@ playback plus the values "Playbacks" and "Player settings" (`diagReportLines`). 
 | Live preview on the home screen | `PlaybackPrefs.homePreview` | `ipvio_playback` / `home_preview` |
 | Technical info on the detail page | `PlaybackPrefs.probe` | `ipvio_playback` / `probe` |
 | Tunneled playback (Live TV) | `PlaybackPrefs.tunneling` | `ipvio_playback` / `tunneling` |
+| Match frame rate: Always (with `AppSettings.autoFps` on) | `PlaybackPrefs.fpsAlways` | `ipvio_playback` / `fps_always` |
 | Sound output (Automatic / Always decode in the app) | `PlaybackPrefs.soundMode` | `ipvio_playback` / `sound_mode` |
 | Buffer mode | `AppSettings.bufferMode` | `ipvio_general` / `buf_mode` |
 

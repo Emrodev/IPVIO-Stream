@@ -38,6 +38,7 @@ object SettingsReset {
                 PlaybackPrefs.setRetryLevel(ctx, PlaybackTuningLogic.NORMAL)
                 PlaybackPrefs.setLiveFallback(ctx, false)
                 PlaybackPrefs.setSoundMode(ctx, SoundModeLogic.AUTO)   // T-377c
+                PlaybackPrefs.setFpsAlways(ctx, false)   // T-377f
                 PlaybackPrefs.setHomePreview(ctx, PlaybackPrefs.homePreviewDefault(ctx)) // T-307g: off on a weak device
                 DeadLinks.setHide(ctx, false)
             }

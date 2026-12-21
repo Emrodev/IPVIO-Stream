@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (20) - T-377f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
+
+- Done in code, **not compiled, not device tested**: new `FrameRateModeLogic.kt` (pure: mode, display mode pick, rate choice) and `DisplayRate.kt` (Android 12+ surface call with the always strategy, Android 6 to 11 preferred display mode, restore); `FrameRateProbe` uses them in Always (declared rate at the first frame, probe result), `PlaybackPrefs.fpsAlways` (new key `fps_always`), the setting is a three value choice in Settings > Player, Media3's strategy stays off in Always (`PlayerBuild`, `PlayerHandover`), kept-player signature, reset, `DisplayRate.restore` when the player screen closes; 3 rows in `DictT377.kt`.
+- Tests: `FrameRateModeLogicTest` 12/12, `DictT377Test` 8/8 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: Fire TV and Google TV system behaviour unverified; a format change inside a stream (adaptive quality) is not re-applied (first frame and probe only); the display mode path is untested on any API 23 to 30 device; `Display.Mode` list of TV boxes may lack 50 Hz modes (then the report says "no matching mode").
+- T-377 chain complete in code (a to g). Next free: T-378, B-437, TESTING T247.
+
 ## UPDATE 2026-12-21 (19) - T-377g Report fixes (branch claude/t377g-report-fixes, from claude/t377e-buffer-tuning)
 
 - Done in code, **not compiled, not device tested**: `StartTimingLogic.line` says "not measurable" over 60 s; `Diag.report(msg, channel)` and `DiagLogic` (`errorKind`, `channelTag`, `summarize`) feed a new report value "Error summary" (row in `DictT377.kt`); the player error line passes the channel tag.

@@ -94,6 +94,9 @@ object PlaybackPrefs {
     /** T-377c: "Sound", [SoundModeLogic.AUTO] (as before) or [SoundModeLogic.DECODE] (decode in the app, no passthrough). Read when a player is built. */
     var soundMode by mutableIntStateOf(SoundModeLogic.AUTO)
         private set
+    /** T-377f: "Match frame rate: Always" (only counts while [AppSettings.autoFps] is on). Off by default: the old behaviour is "Only seamless". */
+    var fpsAlways by mutableStateOf(false)
+        private set
     /** Learned limit: 3 = at most Full HD (4K stuttered here several times), 0 = none. */
     var learnedCap by mutableIntStateOf(0)
         private set
@@ -117,6 +120,7 @@ object PlaybackPrefs {
         homePreview = DevicePerfLogic.homePreviewValue(
             if (p.contains("home_preview")) p.getBoolean("home_preview", true) else null, perfMode(c), Mem.tier(c)
         )
+        fpsAlways = p.getBoolean("fps_always", false)
         soundMode = SoundModeLogic.clamp(p.getInt("sound_mode", SoundModeLogic.AUTO))
         learnedCap = p.getInt("learned_cap", 0)
         fails4k = p.getInt("fails_4k", 0)
@@ -142,6 +146,7 @@ object PlaybackPrefs {
     fun setTunneling(c: Context, v: Boolean) { tunneling = v; prefs(c).edit().putBoolean("tunneling", v).apply() }
     fun setRetryLevel(c: Context, v: Int) { retryLevel = PlaybackTuningLogic.clamp(v); prefs(c).edit().putInt("retry_level", retryLevel).apply() }
     fun setLiveFallback(c: Context, v: Boolean) { liveFallback = v; prefs(c).edit().putBoolean("live_fallback", v).apply() }
+    fun setFpsAlways(c: Context, v: Boolean) { fpsAlways = v; prefs(c).edit().putBoolean("fps_always", v).apply() }
     fun setSoundMode(c: Context, v: Int) { soundMode = SoundModeLogic.clamp(v); prefs(c).edit().putInt("sound_mode", soundMode).apply() }
     fun setHomePreview(c: Context, v: Boolean) { homePreview = v; prefs(c).edit().putBoolean("home_preview", v).apply() }
 

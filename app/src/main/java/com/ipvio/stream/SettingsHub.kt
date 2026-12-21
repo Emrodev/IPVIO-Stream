@@ -922,9 +922,16 @@ private fun PlayerPage(ctx: Context) {
     ToggleRow("Live-Vorschau auf der Startseite", "Spielt einen markierten Sender auf der Startseite ohne Ton im großen Bild. Das braucht eine zweite Verbindung zum Anbieter und etwas Arbeitsspeicher. Aus: nur das letzte Standbild oder das Logo.", PlaybackPrefs.homePreview) {
         PlaybackPrefs.setHomePreview(ctx, it)
     }
-    ToggleRow("Bildrate anpassen", "Passt die Bildwiederholrate des Fernsehers an den Film an (z. B. 24 Bilder), wenn der Fernseher das ohne Bildaussetzer kann. Bei Fire TV zusätzlich in den Geräteeinstellungen „Originale Bildrate anpassen“ prüfen.", AppSettings.autoFps) {
-        AppSettings.setAutoFps(ctx, it)
+    // T-377f: Off / Only seamless are the old switch (autoFps off / on); Always is the new key fps_always (counts only with autoFps on)
+    val fpsNames = listOf("Aus", "Nur nahtlos", "Immer (kurz schwarzes Bild)")
+    val fpsMode = FrameRateModeLogic.choice(FrameRateModeLogic.mode(AppSettings.autoFps, PlaybackPrefs.fpsAlways))
+    SelectRow("Bildrate anpassen", fpsNames[fpsMode], fpsNames, fpsMode) {
+        val (auto, always) = FrameRateModeLogic.fromChoice(it)
+        AppSettings.setAutoFps(ctx, auto)
+        PlaybackPrefs.setFpsAlways(ctx, always)
     }
+    Hint("Passt die Bildwiederholrate des Fernsehers an den Film an (z. B. 24 Bilder), wenn der Fernseher das ohne Bildaussetzer kann. Bei Fire TV zusätzlich in den Geräteeinstellungen „Originale Bildrate anpassen“ prüfen.")
+    Hint("„Nur nahtlos“ wechselt nur, wenn der Fernseher ohne Bildaussetzer umschalten kann (wie bisher). „Immer“ stellt den Fernseher auch dann auf die Bildrate des Titels ein, wenn er dabei kurz schwarz wird; das beseitigt Ruckeln bei Sendern mit 25 oder 50 Bildern auf einem 60-Hz-Fernseher. Mit Android 6 bis 11 wird dafür ein Anzeigemodus gewählt und beim Schließen des Players zurückgesetzt. Gilt ab dem nächsten gestarteten Titel.")
     Hint("Intro-Zeiten stammen aus der Community-Datenbank TheIntroDB und gibt es nicht für jede Serie. Die Stream-Info erscheint nur bei Filmen und Serien.")
     }
     if (tab == 4) {
