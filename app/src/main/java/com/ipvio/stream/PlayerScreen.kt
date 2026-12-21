@@ -480,7 +480,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
     /** "Only for a foreign audio track": subtitles on when the audio is in a language that is not set. */
     fun autoSubs() {
-        // T-378: a new stream (also after a subtitle attach) reports empty tracks first; deciding then switched an attached subtitle off
+        // T-379: a new stream (also after a subtitle attach) reports empty tracks first; deciding then switched an attached subtitle off
         if (!TrackLogic.autoSubsMayDecide(AppSettings.subMode, manualTracks, cur.live, !player.currentTracks.isEmpty)) return
         val audio = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
             ?.let { g -> (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { TrackLogic.guess(g.getTrackFormat(it).language, g.getTrackFormat(it).label) } }
@@ -1799,7 +1799,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 ) { s ->
                     notice = Lang.tr("Untertitel geladen") + ": " + s.label
                     // Remember the choice like a subtitle picked by hand (on again next time).
-                    // T-378: stored at once. Read back from the player 1.5 s later, the reloading stream often had no tracks yet
+                    // T-379: stored at once. Read back from the player 1.5 s later, the reloading stream often had no tracks yet
                     // (nothing stored) or the subtitle had been switched off by then (stored as "off").
                     manualTracks = true
                     val tm = TrackLogic.afterSubAttach(TrackMemory.get(ctx, cur.itemId), s.lang, s.label)

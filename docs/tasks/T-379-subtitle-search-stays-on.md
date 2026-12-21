@@ -1,4 +1,4 @@
-# T-378 – A subtitle from the online search is loaded but not shown
+# T-379 – A subtitle from the online search is loaded but not shown
 
 ## Goal
 After "Search subtitles online" a chosen subtitle must show at once and be on again the next time the title plays, without picking it again in the track menu.
@@ -13,7 +13,7 @@ After "Search subtitles online" a chosen subtitle must show at once and be on ag
 
 ## Affected files
 - `PlaybackLogic.kt`, `PlayerScreen.kt` (protected player core; small bug fix asked for by the maintainer)
-- `PlaybackLogicTest.kt`, `docs/BEHAVIOUR-REGISTER.md` (B-431), `docs/TESTING.md` (T241), `CHANGELOG.md`
+- `PlaybackLogicTest.kt`, `docs/BEHAVIOUR-REGISTER.md` (B-432), `docs/TESTING.md` (T242), `CHANGELOG.md`
 
 ## Not changed
 `SubSearch.kt`, the track menu, subtitle settings, stored format of `ipvio_tracks` and `ipvio_subs`.

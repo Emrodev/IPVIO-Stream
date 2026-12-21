@@ -153,7 +153,7 @@ object TrackLogic {
     fun withAudio(old: Pair<String?, String?>?, audio: String): Pair<String?, String?>? = old?.let { audio to it.second }
 
     /**
-     * T-378: the remembered track pair after a subtitle from the online search was attached: subtitles on in the
+     * T-379: the remembered track pair after a subtitle from the online search was attached: subtitles on in the
      * subtitle's language, the remembered audio language (if any) kept. Stored at once, not read back from the
      * player later: the stream reloads after the attach and its tracks may not be known yet.
      */
@@ -161,7 +161,7 @@ object TrackLogic {
         old?.first to (guess(subLang, subLabel) ?: subLang?.trim()?.ifBlank { null } ?: "und")
 
     /**
-     * T-378: may the "only for a foreign audio track" rule switch subtitles on or off now? Not while the tracks are
+     * T-379: may the "only for a foreign audio track" rule switch subtitles on or off now? Not while the tracks are
      * not known yet (right after a stream was set, e.g. when a subtitle is attached), and not after a choice by hand.
      */
     fun autoSubsMayDecide(mode: Int, manual: Boolean, live: Boolean, tracksKnown: Boolean): Boolean =
