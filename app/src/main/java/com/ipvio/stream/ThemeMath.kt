@@ -97,6 +97,24 @@ object ThemeMath {
         return fill to hi
     }
 
+    /** White text on the focus fill of the key look reaches at least this contrast. */
+    const val FOCUS_FILL_MIN = 5.0
+
+    /**
+     * Focus fill of the key look: the hue of [accent] at the brightness where white text reads well ([FOCUS_FILL_MIN]). Bright
+     * accents are darkened, dark ones brightened, so the focus is equally strong in every colour theme.
+     */
+    fun focusFillRgb(accent: Int): Int {
+        val (h, s0, v0) = rgbToHsv(accent)
+        var s = s0
+        var v = v0
+        fun c() = contrast(0xFFFFFF, hsv(h, s, v))
+        while (c() < FOCUS_FILL_MIN && v > 0.05f) v -= 0.01f
+        while (v < 1f && contrast(0xFFFFFF, hsv(h, s, (v + 0.01f).coerceAtMost(1f))) >= FOCUS_FILL_MIN) v = (v + 0.01f).coerceAtMost(1f)
+        while (v >= 1f && s > 0.01f && contrast(0xFFFFFF, hsv(h, s - 0.01f, v)) >= FOCUS_FILL_MIN) s -= 0.01f
+        return hsv(h, s, v)
+    }
+
     /** Dark text for very light accent colors (e.g. neon green): company color navy. */
     const val INK = 0x0B0F19
 

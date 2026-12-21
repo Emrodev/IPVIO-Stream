@@ -198,22 +198,25 @@ fun rememberFullMeta(item: Item, base: Meta?, enabled: Boolean = true): Meta? {
     return v
 }
 
-/** T-380: with true every [HeroButton] is a pill (the two-column series page), not only the primary one. */
-val LocalPillButtons = compositionLocalOf { false }
-
 /**
  * Big button in the top picture (round 14): when not selected all are equally calm (dark glass, "Watch now" with a colored icon),
  * only the selected button is filled (white, dark text). Before, "Watch now" was always colored and looked selected.
  */
 @Composable
-fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier = Modifier, h: Int = 50, onClick: () -> Unit) {
+fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier = Modifier, h: Int = 50,
+    /** Key look only: a switch and its state, the longer label under the focused button, text kept visible. */
+    toggle: Boolean = false, on: Boolean = false, label: String = text, showText: Boolean = false,
+    onClick: () -> Unit
+) {
+    if (LocalKeyLook.current) {
+        KeyButton(text, icon, if (primary) KeyRole.MAIN else if (toggle) KeyRole.SWITCH else KeyRole.ACTION, modifier, h, on, label, showText, onClick)
+        return
+    }
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "herobtn")
     // Button hierarchy (B-134): the primary action is a pill in the accent colour; the other actions are square buttons
-    // T-380: on the two-column series page every button is a pill with less space at the sides, so the first row fits
-    val pills = LocalPillButtons.current
-    val shape = if (primary || pills) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
+    val shape = if (primary) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
     // T-147 step 1: on tablet and phone the button is at least 48 dp high (touch); on TV the focus ring marks it, no minimum.
     // T-224a: 48 real dp (touchHeight follows the UI factor; before 48 app dp, about 35 real dp on a phone)
@@ -225,9 +228,9 @@ fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier =
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = { pulse.pulse(); onClick() })
-            .padding(horizontal = dpx(h * (if (pills) 0.42f else 0.6f))),
+            .padding(horizontal = dpx(h * 0.6f)),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dpx(h * (if (pills) 0.22f else 0.28f)))
+        horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
     ) {
         AppIcon(icon, if (f) DS.FocusInk else if (primary) OnAccent else Color.White, size = dpx(h * 0.4f))
         Text(text, color = ink, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -241,13 +244,16 @@ fun DetailPill(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "detpill")
     // B-134: detail chips (names, jumps) are rectangles; only the light primary action stays a pill.
-    // T-380: on the two-column series page (LocalPillButtons) they are pills too, like every other button there.
-    val shape = if (light || LocalPillButtons.current) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
-    val ink = if (f) DS.FocusInk else Color.White
+    // Key look: a filled key; [light] (the chosen one) has an accent outline and accent text
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else if (light) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
+    val ink = if (f) focus.text else if (key && light) Accent2 else Color.White
     Row(
         modifier.focusZoom { s * pulse.scale }.height(touchHeight(dpx(h))).clip(shape)   // T-224a
-            .background(if (f) DS.FocusFill else if (light) Color.White.copy(alpha = 0.4f) else DS.Overlay3)
-            .border(DS.Line, if (f) DS.FocusFill else if (light) Color.White.copy(alpha = 0.7f) else DS.GlassLine, shape)
+            .background(if (f) focus.bg else if (key) Surf2 else if (light) Color.White.copy(alpha = 0.4f) else DS.Overlay3)
+            .then(if (key) Modifier.keyEdge() else Modifier)
+            .border(DS.Line, if (f) focus.line else if (key) (if (light) AccentMark else Color.Transparent) else if (light) Color.White.copy(alpha = 0.7f) else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = { pulse.pulse(); onClick() })

@@ -84,7 +84,7 @@ fun VodDownloadButton(item: Item, url: String, h: Int) {
         else -> Lang.tr("Lädt {0} %").replace("{0}", st.toString())
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        HeroButton(label, AIcon.Download, false, Modifier, h) {
+        HeroButton(label, AIcon.Download, false, Modifier, h, showText = busy || (st != null && st != DownloadStore.DONE && st != DownloadStore.FAILED)) {
             when {
                 busy -> Unit
                 st == DownloadStore.DONE || st == DownloadStore.FAILED -> DownloadStore.remove(ctx, item)
@@ -162,7 +162,7 @@ fun SeasonDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> Str
 fun EpisodePickButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int) {
     val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    HeroButton("Folgen wählen", AIcon.Download, false, Modifier, h) { open = true }
+    HeroButton("Folgen wählen", if (LocalKeyLook.current) AIcon.Lists else AIcon.Download, false, Modifier, h) { open = true }
     if (open) EpisodePickDialog(ctx, item, eps, urlOf) { open = false }
 }
 

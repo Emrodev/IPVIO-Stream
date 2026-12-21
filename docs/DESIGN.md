@@ -97,6 +97,8 @@ Rules:
 
 ## 3. Focus and motion
 
+**Key look (redesign, T-385).** Pages that set `LocalKeyLook` (so far the movie and series page on TV) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
+
 These rules apply to every focusable element.
 
 | Rule | Decided | Today in code |

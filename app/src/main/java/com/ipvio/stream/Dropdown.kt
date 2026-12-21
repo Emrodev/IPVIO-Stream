@@ -44,17 +44,18 @@ fun FilterPill(text: String, active: Boolean, modifier: Modifier = Modifier, ico
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, label = "fp")
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: filter pills are rectangles
+    val focus = focusColors()
     // Consistent with the buttons of the detail page (round 15): slightly transparent with a fine border, selection filled light
     val c = ButtonColors(
-        if (f) DS.FocusFill else if (active) Color.White.copy(alpha = 0.3f) else DS.Overlay3,
-        if (f) DS.FocusInk else Color.White
+        if (f) focus.bg else if (active) Color.White.copy(alpha = 0.3f) else DS.Overlay3,
+        if (f) focus.text else Color.White
     )
     Box(
         modifier.focusZoom { s }
             .height(touchHeight(dpx(42)))   // T-224a: 48 real dp on touch
             .clip(shape)
             .background(c.bg)
-            .border(1.dp, if (f) DS.FocusFill else if (active) Color.White.copy(alpha = 0.7f) else DS.Overlay4, shape)
+            .border(1.dp, if (f) focus.line else if (active) Color.White.copy(alpha = 0.7f) else DS.Overlay4, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(18)),
@@ -183,10 +184,11 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
 fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, icon: AIcon? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     // T-113: white surface with dark ink on focus, like every focused row and button (before: highlight frame)
+    val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusCard)
     Row(
         modifier.fillMaxWidth().clip(shape)
-            .background(if (f) DS.FocusFill else Color.Transparent)
+            .background(if (f) focus.bg else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .touchTarget()   // T-224a
@@ -194,10 +196,10 @@ fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, ic
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.width(26.dp)) {
-            if (selected) AppIcon(AIcon.Check, if (f) DS.FocusInk else Accent2, size = 18.dp)
-            else if (icon != null) AppIcon(icon, if (f) DS.FocusInk else if (icon == AIcon.Star) DS.Gold else Muted, size = 18.dp)
+            if (selected) AppIcon(AIcon.Check, if (f) focus.text else Accent2, size = 18.dp)
+            else if (icon != null) AppIcon(icon, if (f) focus.text else if (icon == AIcon.Star) DS.Gold else Muted, size = 18.dp)
         }
-        Text(text, color = if (f) DS.FocusInk else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+        Text(text, color = if (f) focus.text else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
     }
 }
 

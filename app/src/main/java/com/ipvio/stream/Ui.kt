@@ -135,6 +135,8 @@ object DS {
     val RadiusCard = 6.dp
     /** T-321b: corner of the Sports Hub tab bar, sport chips and bar buttons (draft: 6 px on a 1280 px screen = 4.5 dp). Hub only. */
     val RadiusHub = 4.5.dp
+    /** Key look (redesign): buttons, chips and rows. */
+    val RadiusKey = 9.dp
     /** T-113: input fields, sidebar items. */
     val RadiusField = 12.dp
     /** T-113: dialogs, toggle and select rows. */
@@ -145,6 +147,11 @@ object DS {
     val ButtonHeight = 52.dp
     /** T-113: buttons, tabs, filter pills (percent of the height, i.e. fully round ends). */
     const val RadiusPillPercent = 50
+
+    /** Key look: height and colour of the darker lower edge of a key, shadow height while focused. */
+    val KeyEdge = 2.5.dp
+    val KeyShade = Color(0x4D000000)
+    val KeyLift = 10.dp
 
     // Border
     val Border = 2.dp

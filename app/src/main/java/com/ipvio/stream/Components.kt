@@ -92,8 +92,9 @@ fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "pill")
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
-    val c = buttonColors(f, primary = light)
+    val key = LocalKeyLook.current
+    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
+    val c = if (key && f) focusColors() else buttonColors(f, primary = light)
     val redAtRest = danger && !light && !f
     val lineColor = if (redAtRest) DS.Danger else c.line
     val textColor = if (redAtRest) DS.Danger else c.text

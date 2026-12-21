@@ -38,7 +38,9 @@ enum class AIcon {
     // T-321f: magnifier of the Sports Hub Teams search field
     Search,
     // T-380: three dots ("More" button of the two-column series page)
-    More
+    More,
+    // Redesign: film strip (trailer), arrow back to the start (play from the start), stop square (stop the trailer)
+    Film, Restart, Stop
 }
 
 @Composable
@@ -199,6 +201,16 @@ private fun DrawScope.drawAIcon(icon: AIcon, c: Color) {
         AIcon.Right -> poly(c, u, 2.4f, false, 9f, 5.5f, 15.5f, 12f, 9f, 18.5f)
         AIcon.Caret -> fillPoly(c, u, 7f, 9.5f, 17f, 9.5f, 12f, 15.5f)
         AIcon.Dot -> drawCircle(c, radius = 4.5f * u, center = Offset(12f * u, 12f * u))
+        AIcon.Film -> {
+            drawRoundRect(c, Offset(3.5f * u, 5f * u), Size(17f * u, 14f * u), CornerRadius(2f * u), style = Stroke(width = 2f * u))
+            l(c, u, 8f, 5f, 8f, 19f, 1.8f); l(c, u, 16f, 5f, 16f, 19f, 1.8f)
+            l(c, u, 3.5f, 12f, 20.5f, 12f, 1.8f)
+        }
+        AIcon.Stop -> drawRoundRect(c, Offset(6f * u, 6f * u), Size(12f * u, 12f * u), CornerRadius(2f * u))
+        AIcon.Restart -> {
+            arc(c, u, 12f, 12.5f, 7.5f, -120f, -300f)
+            fillPoly(c, u, 8.8f, 2.8f, 4.2f, 6.4f, 9.2f, 8.4f)
+        }
         AIcon.More -> for (x in listOf(5.5f, 12f, 18.5f)) drawCircle(c, radius = 1.9f * u, center = Offset(x * u, 12f * u))
         AIcon.Gear -> {
             for (i in 0 until 8) {

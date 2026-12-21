@@ -660,7 +660,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `const val FOCUS_SCALE_MAX = 1.04f` in `app/src/main/java/com/ipvio/stream/ThemeMath.kt`
 - Marker: `fun Modifier.focusGlow(focused: Boolean, shape: androidx.compose.ui.graphics.Shape): Modifier = this` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { border.value }` in `app/src/main/java/com/ipvio/stream/Components.kt`
-- Marker: `.background(if (f) DS.FocusFill else Color.Transparent)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
+- Marker: `.background(if (f) focus.bg else Color.Transparent)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
 - Test steps: see `docs/tasks/T-113-design-stage-a.md`.
 - Status: not device tested.
 
@@ -725,7 +725,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-079 Home, detail, search and browse screens with the new look (T-122)
 
 - Expected: wide cards on Home, episode pictures on the detail page and sport cards in the search have the white 4 dp focus frame; the episode row has no shadow; the focused season entry is white with dark text. Behaviour unchanged.
-- Marker: `val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "epFb")` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `val fb = animateColorAsState(if (f && !key) DS.FocusFill else Color.Transparent, focusTween(), label = "epFb")` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps: see `docs/tasks/T-122-design-stage-c-screens.md`.
 - Status: not device tested.
@@ -3910,3 +3910,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `var fpsAlways by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (**not device tested**): 1. After the update the setting shows "Only seamless" (or "Off" if it was off): behaviour unchanged. 2. Choose "Always" on a 60 Hz TV that cannot switch seamlessly, play a 25 or 50 fps channel: after a short black picture the TV runs at 50 Hz (check the TV's info display), motion is even; the report has the "Frame rate: always" line. 3. A 24 fps movie: 24 or 48 Hz. 4. Leave the player on Android 6 to 11: the TV goes back to its normal mode. 5. Fire TV: with its own "Match original frame rate" set to always, nothing breaks; with it off, the app's switch works or the report says "no matching mode". 6. Switch back to "Only seamless": no black picture on a start.
 - Status: **not device tested**, **not compiled**. Device behaviour of Fire TV and Google TV system settings is unverified. JVM `FrameRateModeLogicTest` run with kotlinc.
+
+### B-442 Movie and series page on TV: icon buttons with the name on focus, accent focus (T-385)
+
+- Expected: on TV and Fire TV only the main button ("Play", "Continue", "Play again") shows text. Every other button of the page shows an icon; its name appears below it while it has the focus and nothing moves. A download that is running keeps its percentage visible. Switches (My list, Favorite, Watched) have an outline, and an accent icon when they are on; actions are filled. The focused button, season, episode row, "Up next" card, dropdown and menu row is filled with a deep accent colour with light text; the main button keeps its colour and gets a white ring. Posters and cast photos keep the white frame. The movie page has all buttons in one row (it wraps when needed). Screen readers read the name. Phone and tablet look as before. On a weak device (`DevicePerf.reduceVisuals`) the same page shows without shadows, without the full-screen background on the series page and with a smaller background on the movie page. The episode list of the series page ends at the bottom edge of the screen.
+- Marker: `val LocalKeyLook = compositionLocalOf { false }` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
+- Marker: `CompositionLocalProvider(LocalKeyLook provides DetailTouchLogic.keyLook(isTouch())) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `fun focusFillRgb(accent: Int): Int {` in `app/src/main/java/com/ipvio/stream/ThemeMath.kt`
+- Test steps (**not device tested**, Fire TV or Android TV): 1. Open a movie: "Play" has text and a white ring, the other buttons are icons. 2. Move Right through all of them: the name appears below each one, the row does not move. 3. OK on My list and Favorite: the icon changes and stays in the accent colour. 4. The same on a series, also "Show more" and its second row. 5. Up, Down, Left and Right between buttons, seasons, "Up next", episodes and cast work as before. 6. Movie and series page inside the list view: Up on the button row brings back the title row. 7. Switch the colour theme and the background: the focused text is readable. 8. Set "Weak device": no shadow, no zoom. 9. Phone: buttons have text as before.
+- Status: not device tested. JVM `KeyLookLogicTest`, `DetailTouchLogicTest`.
