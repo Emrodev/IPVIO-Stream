@@ -50,4 +50,10 @@ class DictT377Test {
         assertEquals("Playbacks", I18nCore.translate("Wiedergaben", 1))
         assertEquals("Player settings", I18nCore.translate("Player-Einstellungen", 1))
     }
+
+    @Test
+    fun errorSummaryLabelIsTranslated() {
+        I18nCore.load(DictT377)
+        assertEquals("Error summary", I18nCore.translate("Fehlerübersicht", 1))
+    }
 }

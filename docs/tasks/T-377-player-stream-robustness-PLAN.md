@@ -206,6 +206,8 @@ Status: **implemented in code on branch `claude/t377e-buffer-tuning` (from `clau
 
 ### T-377g – Report fixes (A5) – priority 3
 
+Status: **implemented in code on branch `claude/t377g-report-fixes` (from `claude/t377e-buffer-tuning`), not compiled, not device tested** (JVM `DiagLogicTest` + `DiagLogicAgeAndRepeatTest` 11/11, `TestBuildLogicTest` 7/7, `DictT377Test` 7/7 with kotlinc; behaviour B-435, TESTING T245). `ApplicationStartInfo` (Android 15) not used: values over 60 s are shown as "not measurable".
+
 - Start timing: drop values over 60 s (or use `ApplicationStartInfo` on Android 15+), mark them "not measurable".
 - Error summary grouped by kind and status ("HTTP 403 ×97 on 23 channels, HTTP 404 ×10, decoder ×5"), rules in
   `DiagLogic.kt` with tests.
