@@ -1,3 +1,11 @@
+## UPDATE 2026-12-21 (4) - T-371 issue #440 content types per playlist, plan only (branch plan/440-content-type-toggles)
+
+- Done: analysis and plan in `docs/tasks/T-371-issue-440-content-types-per-playlist.md`. No code change. Finding: a per-playlist content mode already exists (`PlaylistMode`, `ipvio_plmode`: Live TV + Movies & Series / Live TV only / Movies & Series only, in the edit view); Choose content (T-109c) stores left-out categories per playlist and already has a type filter with "Select all" / "Select none".
+- Recommendation: option B, three per-type flags added next to the existing mode (additive key, old key kept, existing combinations keep identical cache signatures). Option A (bulk helper over the category selection, no storage change) does not stay off for new categories.
+- Stopped for approval: storage change and load-path change (CLAUDE.md section 6). Open questions are listed in the task file.
+- Not run: Gradle, JVM tests, device tests. No PR, no issue comment. Register and TESTING numbers not reserved (sibling branches use T-368 to T-370).
+- Next free task id seen on all branches: T-372.
+
 ## UPDATE 2026-12-21 (3) - T-369 issue #436 movie language versions (branch fix/436-movie-language-versions)
 
 - Cause proven: in the database mode `Sources.withLanguages` matched movie versions by title key only; the `tmdb` column and `item_tmdb` index already exist, so no schema change. Memory mode already matched by id. Fix: `Catalog.sameTmdb` + `MovieSourcesLogic.withTmdbRows` (other languages only). Register B-418, TESTING T229, CHANGELOG, `docs/tasks/T-369-issue-436-movie-language-versions.md`.
