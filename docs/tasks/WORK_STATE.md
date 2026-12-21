@@ -1,8 +1,15 @@
-## UPDATE 2026-12-21 - T-377 online subtitle shows at once and stays on (B-430, branch fix/subsearch-subtitle-stays-on)
+## UPDATE 2026-12-21 - T-378 online subtitle shows at once and stays on (B-431, branch fix/subsearch-subtitle-stays-on)
 
-- Cause and change in `docs/tasks/T-377-subtitle-search-stays-on.md`: `autoSubs()` switched an attached subtitle off on the empty tracks right after the reload; the delayed `rememberTracks()` stored nothing or "off". Now the automatic rule waits for known tracks and the choice is stored at once (`TrackLogic.autoSubsMayDecide`, `TrackLogic.afterSubAttach`).
-- Tests: `PlaybackLogicTest.subtitleFromSearchStaysOn` run standalone with kotlinc 2.0.21 (OK). Not run: Gradle, device. Register B-430, TESTING T240, CHANGELOG.
-- Next free: T-378, B-431, TESTING T241.
+- Cause and change in `docs/tasks/T-378-subtitle-search-stays-on.md`: `autoSubs()` switched an attached subtitle off on the empty tracks right after the reload; the delayed `rememberTracks()` stored nothing or "off". Now the automatic rule waits for known tracks and the choice is stored at once (`TrackLogic.autoSubsMayDecide`, `TrackLogic.afterSubAttach`).
+- Tests: `PlaybackLogicTest.subtitleFromSearchStaysOn` run standalone with kotlinc 2.0.21 (OK). Not run: Gradle, device. Register B-431, TESTING T241, CHANGELOG.
+- Renumbered from T-377 / B-430 / T240 when `dev` was merged in (those numbers went to the Discover flow, PR #455).
+- Next free: T-379, B-432, TESTING T242.
+
+## UPDATE 2026-12-21 (13) - T-377 Discover as a guided flow (branch claude/discover-redesign)
+
+- Done in code, **not compiled with Gradle, not device tested**: Discover opens on a centred welcome screen (playlist posters, "Let's go", "Same as last time"), then one question per screen with a step rail, then centred results with an in-app "Trailer" button and "Change choice". A title is never shown twice in one visit; the "More like this" two-title loop is fixed. Task file `docs/tasks/T-377-discover-guided-flow.md`, register B-430 (B-360, B-429 updated), TESTING T240, CHANGELOG, `DictT377.kt` (16 languages, assistant translations).
+- Checks: `DiscoverFlowLogicTest` + `DiscoverScreenLogicTest` ran with kotlinc 2.0.21: 31/31 passed. Compose files type-checked against Compose Multiplatform 1.7 desktop jars with stubs (one missing OptIn found and fixed). ui-check, behaviour-check, protected-check, untranslated-check clean; english-check only translation keys.
+- Next: the maintainer builds (or CI on a pull request into `dev`) and runs the B-430 device steps. Next free: T-378, B-431, TESTING T241.
 
 ## UPDATE 2026-12-21 (12) - T-376 merged with dev for PR #454
 

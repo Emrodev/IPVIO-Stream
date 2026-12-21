@@ -128,7 +128,7 @@ class SegLogicTest {
     }
 
     @Test fun subtitleFromSearchStaysOn() {
-        // T-377: attaching keeps the remembered audio language and stores the subtitle language (on next time)
+        // T-378: attaching keeps the remembered audio language and stores the subtitle language (on next time)
         assertEquals("en" to "de", TrackLogic.afterSubAttach("en" to null, "de", "German"))
         assertEquals(null to "de", TrackLogic.afterSubAttach(null, "ger", ""))
         assertEquals(null to "pt", TrackLogic.afterSubAttach(null, "pt-BR", "Portuguese (BR)"))
