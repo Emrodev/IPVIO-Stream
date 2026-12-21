@@ -16,7 +16,7 @@ Grundlage: nur gelesener Code, sofern nicht anders vermerkt. Das Inventar ist na
 
 ## Die zehn wichtigsten UX-Probleme
 
-Geordnet nach Wirkung auf Nutzer (TV und Telefon zusammen). Dateien liegen unter `app/src/main/java/com/ipvio/stream/`. **Im Code bestätigt** heißt: Stelle gelesen. **Rechnerisch/vermutet** heißt: abgeleitet, nicht am Gerät gesehen. Auf einem Gerät wurde nichts geprüft. **Gesehen** (gerenderte App im Demo-Modus, Telefon hochkant erzwungen, `evidence/vorher-tv-telefon.jpg`): Problem 1, mit winzigen Symbolen, überlappender Kopfzeile und umbrechenden Titeln.
+Geordnet nach Wirkung auf Nutzer (TV und Telefon zusammen). Dateien liegen unter `app/src/main/java/com/ipvio/stream/`. **Im Code bestätigt** heißt: Stelle gelesen. **Rechnerisch/vermutet** heißt: abgeleitet, nicht am Gerät gesehen. Auf einem Gerät wurde nichts geprüft. **Gesehen** (gerenderte App im Demo-Modus): Quer, also im normalen Betrieb, ist das Telefon lesbar, zeigt aber die TV-Anordnung mit hoher Kopfzeile, abgeschnittenen Knöpfen und nur ein bis zwei Reihen (`evidence/vorher-telefon-quer.jpg`). Hochkant (`evidence/vorher-tv-telefon.jpg`) ist ein erzwungener Zustand, den Nutzer nur nach Abschalten von „Auf dem Handy im Querformat" sehen.
 
 Rechenbasis: Die Standardgröße ist fest 85 % (`Look.kt:88`, `ThemeMath.kt:177`). Ein Telefon mit 360 × 800 dp hat damit etwa 424 App-dp Breite im Hochformat und 941 × 424 App-dp im Querformat.
 

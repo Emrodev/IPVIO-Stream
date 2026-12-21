@@ -26,6 +26,8 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 
 Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in alle vorhandenen 16 Sprachen eintragen, keine neue Sprache; `PRODUCT.md` und Agenten bleiben englisch; Roborazzi als Screenshot-Bibliothek (neue Test-Abhängigkeit, Einbau in Phase 4).
 
+8. **Hinweis des Nutzers:** Das Telefon gab es bisher praktisch nur im Querformat. Hochformat ist also neu, Quer ist das Gewohnte und muss mindestens so gut werden. Vorgabe für den Bau: Die App folgt der Drehung des Geräts; die vorhandene Einstellung „Auf dem Handy im Querformat" (`ipvio_mobile`/`landscape`) bleibt. Ob sie für bestehende Nutzer an bleibt, an STOP 2 fragen. Die Galerie zeigt Telefon hochkant und quer.
+
 ## Offen
 
 - Push der Branches `redesign` und `fix/boomer-restore-lockout`: wartet auf Freigabe. Bis dahin existieren sie nur in diesem Container.
@@ -53,4 +55,4 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Kein `/dev/kvm`, also kein brauchbarer Emulator. Leistung, Fernbedienung, Wiedergabe und Touch testet der Maintainer.
 - **Screenshots der echten App funktionieren:** Roborazzi 1.82.0 mit Robolectric 4.19-beta-1 (sdk 36) rendert `MainActivity` im Demo-Modus für TV und Telefon in rund 35 s. Nur in einer Wegwerfkopie probiert, nicht im Projekt. Vorlage: `evidence/SpikeShotTest.kt.txt`. Dort waren zusätzlich zwei Testschalter in `MainActivity` eingebaut (Startbildschirm überspringen, Reiter wählen).
 - Dafür nötig: `isIncludeAndroidResources = true`; Maven-Central-Spiegel `https://maven-central.storage-download.googleapis.com/maven2` in `settings.gradle.kts` und als `robolectric.dependency.repo.url` (nur in dieser Umgebung, weil `gcp.mirrors.maven.org` gesperrt ist).
-- Bild vom heutigen Stand: `evidence/vorher-tv-telefon.jpg`. Telefon hochkant ist dort erzwungen; Standard der App ist Querformat.
+- Bilder vom heutigen Stand: `evidence/vorher-telefon-quer.jpg` (normaler Betrieb) und `evidence/vorher-tv-telefon.jpg` (TV, dazu Telefon hochkant erzwungen).
