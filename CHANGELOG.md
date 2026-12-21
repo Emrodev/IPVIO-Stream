@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings > General > DNS server: choosing a preset such as "Cloudflare (1.1.1.1)" was saved, but the row kept showing the old choice and the "Test DNS" button did not appear until the page was reopened, so it looked as if nothing changed. The row and the test button now update at once. Saved values and behaviour of the lookups are unchanged. Not compiled, not device tested.
 - Internal (dependency update, from the bot pull requests #423 and #424): Kotlin and the Compose compiler plugin 2.2.10 to 2.5.0, Compose BOM 2026.09.00 to 2026.12.00, and `compileSdk` 37 to 37.1 (needed by Compose 1.13; `targetSdk` and `minSdk` unchanged, so no change in runtime behaviour is intended). Not built here, not device tested.
 
 ## 1.5.8 (versionCode 24)
