@@ -73,6 +73,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
     var id1 by remember(url) { mutableStateOf(stalker?.id1.orEmpty()) }
     var id2 by remember(url) { mutableStateOf(stalker?.id2.orEmpty()) }
     var mode by remember(url) { mutableStateOf(orig.mode) }
+    var typesErr by remember(url) { mutableStateOf<String?>(null) }   // T-371
     var shown by remember(url) { mutableStateOf(orig.shown) }
     var refresh by remember(url) { mutableStateOf(orig.refresh) }
     // T-210: end date, kept beside the draft above (own state, own "Apply" check)
@@ -119,7 +120,21 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     Field(id2, { id2 = it; addressErr = null }, "Device ID 2 (optional)")
                 }
                 StatusLine(addressErr, color = DS.Error, fontSize = 15.sp)
-                SelectRow("Inhalt der Playlist", PlaylistMode.labels[mode], PlaylistMode.labels, mode, active = mode != PlaylistMode.ALL) { mode = it }
+                // T-371 (#440): Live TV, Movies and Series are three switches; the last one stays on
+                Text(Lang.tr("Inhalt der Playlist"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                for ((bit, label) in listOf(PlaylistModeLogic.LIVE to "Live TV", PlaylistModeLogic.MOVIES to "Filme", PlaylistModeLogic.SERIES to "Serien")) {
+                    val on = PlaylistModeLogic.maskOf(mode) and bit != 0
+                    SelectRow(label, if (on) "An" else "Aus", listOf("An", "Aus"), if (on) 0 else 1, active = !on) { pick ->
+                        val mask = PlaylistModeLogic.maskOf(mode)
+                        if ((pick == 0) != on) {
+                            val next = PlaylistModeLogic.toggle(mask, bit)
+                            typesErr = if (next == mask) TYPES_LAST_HINT else null   // the last type cannot be switched off
+                            mode = PlaylistModeLogic.codeOf(next)
+                        }
+                    }
+                }
+                StatusLine(typesErr, color = DS.Error, fontSize = 15.sp)
+                Hint(TYPES_HINT)
                 // T-051 (23 Nov 2026): can be switched on again; the section menus load playlists the same way
                 if (!isActive) {
                     SelectRow("Zusätzlich angezeigt", if (shown) "An" else "Aus", listOf("An", "Aus"), if (shown) 0 else 1) { shown = it == 0 }

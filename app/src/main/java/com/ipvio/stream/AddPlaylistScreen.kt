@@ -154,6 +154,9 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
 
     // #90: some providers reject the VLC user-agent (403); this playlist can send the app's own identifier instead
     var nativeUa by remember { mutableStateOf(false) }
+    // T-371 (#440): content types of the new playlist (all on = nothing stored)
+    var types by remember { mutableStateOf(PlaylistModeLogic.ALL) }
+    var typesErr by remember { mutableStateOf<String?>(null) }
     // #75: box model for portals that accept only certain models (pressed again for the next one)
     var stbModel by remember { mutableStateOf(StalkerModelLogic.DEFAULT) }
     // Same start for "Hinzufügen" and "Sprachen wählen"; the second one asks for the languages first (#73, 19 Nov feedback)
@@ -165,6 +168,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
         else {
             if (xtream && !stalker) PlaylistStore.setBackups(ctx, finalUrl, backups.toList())
             PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
+            if (types != PlaylistModeLogic.ALL) PlaylistMode.setTypes(ctx, finalUrl, types)   // T-371: before the load reads it
             if (chooseLanguages) PlaylistStore.requestLanguageChoice()
             scope.launch { if (PlaylistStore.load(ctx, finalUrl, true)) onDone() }
         }
@@ -293,6 +297,10 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                             } else {
                                 ListButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), Modifier.fillMaxWidth(), chevron = false) { nativeUa = !nativeUa }
                             }
+                            for ((bit, label) in TYPE_SWITCHES) ListButton(Lang.tr(label) + ": " + Lang.tr(if (types and bit != 0) "An" else "Aus"), Modifier.fillMaxWidth(), chevron = false) {
+                                val next = PlaylistModeLogic.toggle(types, bit); typesErr = if (next == types) TYPES_LAST_HINT else null; types = next
+                            }
+                            Text(typesErr ?: TYPES_HINT, color = if (typesErr != null) DS.Error else Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                             if (xtream && !stalker) {
                                 BackupFields(backups)
                                 ListButton("+ Backup-Server", Modifier.fillMaxWidth(), chevron = false) { backups.add("") }
@@ -399,6 +407,13 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 }
                 Text(BACKUP_HINT, color = Muted, fontSize = 15.sp)
             }
+            // T-371 (#440): which content types the playlist loads
+            FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((bit, label) in TYPE_SWITCHES) FocusButton(Lang.tr(label) + ": " + Lang.tr(if (types and bit != 0) "An" else "Aus"), compact = true) {
+                    val next = PlaylistModeLogic.toggle(types, bit); typesErr = if (next == types) TYPES_LAST_HINT else null; types = next
+                }
+            }
+            Text(typesErr ?: TYPES_HINT, color = if (typesErr != null) DS.Error else Muted, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 8.dp))
             PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = 15.sp, lineHeight = 18.sp) }
             FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), compact = true) { nativeUa = !nativeUa }
@@ -633,6 +648,11 @@ internal fun Step(n: Int, text: String) {
 }
 
 /** Explanation under the backup fields (Add playlist and Settings > Playlists). */
+/** T-371 (#440): hints of the three content type switches (add screen and edit window). */
+/** The three switches: bit and German key (same keys as the dictionaries). */
+internal val TYPE_SWITCHES = listOf(PlaylistModeLogic.LIVE to "Live TV", PlaylistModeLogic.MOVIES to "Filme", PlaylistModeLogic.SERIES to "Serien")
+internal const val TYPES_HINT = "Abgeschaltete Inhalte werden aus dieser Playlist nicht geladen. Einzelne Kategorien wählst du weiter unter „Inhalte wählen“."
+internal const val TYPES_LAST_HINT = "Mindestens ein Inhaltstyp muss eingeschaltet bleiben."
 internal const val BACKUP_HINT = "Fällt der Server aus, wechselt die App von selbst zu einem Backup-Server. Anbieter nennen sie oft als weitere Server- oder DNS-Adressen; Benutzername und Passwort bleiben gleich."
 internal const val BACKUP_INVALID = "Backup-Server ungültig: Adresse wie http://server.tld:8080 eingeben."
 
