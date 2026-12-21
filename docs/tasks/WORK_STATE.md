@@ -1,3 +1,11 @@
+## UPDATE 2026-12-21 - PRs #386, #405, #412 brought into dev (T-367, B-416)
+
+- #412 (start perf script) and #405 (wide Categories pill) merged; only CHANGELOG conflicts. The `T-336` id in #405's CHANGELOG and register lines was removed (it belongs to the Sports Hub task).
+- #386 (profile switch shows the cached home): #385 is already in dev, so only its last commit was taken over and re-applied by hand to the current code (HomeScreen: the "still loading" message is combined with the database route of T-287; PlaylistStore.preread: duplicate snapshot read dropped). Renumbered from T-282/B-288/T106 (taken) to T-367/B-416/T227. Task file `docs/tasks/T-367-profile-switch-cached-home.md`.
+- Checks run: behaviour-check 1290 markers, 0 missing; ui-check no new entries. Not run: Gradle, JVM tests, device tests (the PR author's device results were measured on the old base).
+- Open: issue #390 (which "list"? needs the reporter), issue #392 (waits for the reporter on 1.5.8).
+- Next free: T-368, B-417, TESTING T228.
+
 ## UPDATE 2026-12-21 (2) - Dependency pull requests #420 to #426 merged into dev
 
 - Done (squash merges, in this order): #420 `gradle/actions/setup-gradle` 6.4.1 to 6.5.0, #421 `actions/setup-java` 6.2.0 to 6.3.0 (both change `build.yml` and `release.yml`; actions stay pinned to commit SHAs), #422 Gradle wrapper 9.6.0 to 9.9.4, #423 Kotlin compose plugin (Kotlin 2.5.0 was already in `dev` since `464f9c79`, so no content change), #425 WireGuard tunnel 1.0.20230706 to 1.0.20260102, #426 `org.json` (tests only) 20250517 to 20261213. #424 was already closed (its Compose BOM 2026.12.00 is in `dev` since `464f9c79`).
