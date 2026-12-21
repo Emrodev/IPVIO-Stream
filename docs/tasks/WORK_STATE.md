@@ -1,10 +1,16 @@
-## UPDATE 2026-12-21 (13) - T-377 plan: player robustness (403 on public lists, missing sound, smooth playback) (branch claude/player-stream-robustness-plan)
+## UPDATE 2026-12-21 (14) - T-379 plan: player robustness (403 on public lists, missing sound, smooth playback) (branch claude/player-stream-robustness-plan)
 
-- Plan only, **no code change**: `docs/tasks/T-377-player-stream-robustness-PLAN.md`. Trigger: user report (diagnostics: public M3U list on raw.githubusercontent.com, HTTP 403, "Connection lost – retrying", some channels without sound).
+- Plan only, **no code change**: `docs/tasks/T-379-player-stream-robustness-PLAN.md`. Trigger: user report (diagnostics: public M3U list on raw.githubusercontent.com, HTTP 403, "Connection lost – retrying", some channels without sound).
 - Findings from the code: the M3U parser drops `#EXTVLCOPT`/`#KODIPROP`/`#EXTHTTP` headers and the pipe suffix (about 5 % of iptv-org entries need a User-Agent or Referer); a live 403 is always retried as a connection limit (about 28 s, "Connection lost") and ends with the username/password text; live channels have no check for silent playback; FFmpeg availability is not in the report (TECH-DEBT 12); no per-playback quality data.
-- Subtasks T-377a to T-377g with priorities, risks and device test steps in the plan. Each needs the maintainer's approval (player and IPTV core, visible texts, settings).
+- Subtasks T-379a to T-379g with priorities, risks and device test steps in the plan. Each needs the maintainer's approval (player and IPTV core, visible texts, settings).
 - Not run: Gradle, JVM tests, device tests (nothing to run: docs only).
-- Next: maintainer approves the order (recommended a, b, c, d). Next free: T-378, B-430, TESTING T240.
+- Next: maintainer approves the order (recommended a, b, c, d). Renumbered from T-377 (taken by the Discover flow on dev). T-378 is left for the open subtitle fix PR. Next free: T-380 (B and TESTING numbers: see the dev entry below).
+
+## UPDATE 2026-12-21 (13) - T-377 Discover as a guided flow (branch claude/discover-redesign)
+
+- Done in code, **not compiled with Gradle, not device tested**: Discover opens on a centred welcome screen (playlist posters, "Let's go", "Same as last time"), then one question per screen with a step rail, then centred results with an in-app "Trailer" button and "Change choice". A title is never shown twice in one visit; the "More like this" two-title loop is fixed. Task file `docs/tasks/T-377-discover-guided-flow.md`, register B-430 (B-360, B-429 updated), TESTING T240, CHANGELOG, `DictT377.kt` (16 languages, assistant translations).
+- Checks: `DiscoverFlowLogicTest` + `DiscoverScreenLogicTest` ran with kotlinc 2.0.21: 31/31 passed. Compose files type-checked against Compose Multiplatform 1.7 desktop jars with stubs (one missing OptIn found and fixed). ui-check, behaviour-check, protected-check, untranslated-check clean; english-check only translation keys.
+- Next: the maintainer builds (or CI on a pull request into `dev`) and runs the B-430 device steps. Next free: T-378, B-431, TESTING T241.
 
 ## UPDATE 2026-12-21 (12) - T-376 merged with dev for PR #454
 
