@@ -498,6 +498,13 @@ private fun DetailScreenFull(
     val touchInput = LocalInputModeManager.current.inputMode == InputMode.Touch
     val headerTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     var trailerPaused by remember(item.id) { mutableStateOf(false) }
+    // T-364: with "Always show playback options" on, a title with choices opens with its trailer held: the trailer hides the
+    // choices while it plays. "Resume trailer" still starts it; once the user starts or stops it, the page leaves it alone.
+    var trailerByUser by remember(item.id) { mutableStateOf(false) }
+    val hasChoices = (item.kind == Kind.MOVIE && movieAlts.size > 1) || multi || seriesLangs.isNotEmpty()
+    LaunchedEffect(item.id, hasChoices) {
+        if (DetailOptionsLogic.holdTrailer(AppSettings.playOptsOpen, hasChoices, trailerByUser)) trailerPaused = true
+    }
     var trailerMenu by remember { mutableStateOf(false) }
     var trailerInApp by remember { mutableStateOf(false) }
     val trailerOk = !embedded && showActions && item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
@@ -512,7 +519,7 @@ private fun DetailScreenFull(
     val trailerVisible = TrailerHole.rect != null
     // T-345: Back while the trailer plays does what "Trailer stoppen" does; the page stays. Declared after the page's own Back
     // handler, so it is called first while it is enabled.
-    BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerPaused = true }
+    BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerByUser = true; trailerPaused = true }
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
@@ -607,7 +614,7 @@ private fun DetailScreenFull(
                         ) {
                             val bh = 44
                             ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12)) {
-                                if (trailerVisible) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
+                                if (trailerVisible) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
                                 if (resume != null) {
                                     val oneSeason = seasons.size <= 1
                                     val label = when {
@@ -636,7 +643,7 @@ private fun DetailScreenFull(
                                 // Round 14: movies and series as favorites (appear under "Favorites")
                                 val fav = Library.isFav(item.id)
                                 HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh) { Library.toggleFav(ctx, item.id) }
-                                if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
+                                if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
                                 HeroButton("Trailer", AIcon.Play, false, Modifier, bh) {
                                     // T-244 (#339): the button always asks; the automatic trailer setting only controls the header preview
                                     if (DetailTouchLogic.trailerButtonAsks()) trailerMenu = true else openTrailer(ctx, meta?.trailerKey, item.title)
