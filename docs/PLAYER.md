@@ -20,7 +20,7 @@ cached segments are read from the device) → `TapAwareDataSource` (`tap://` add
 `IptvLoadErrorPolicy` (`PlayerNet.kt`: 6 retries inside Media3 with a growing pause up to 5 s, none for final HTTP 4xx and
 certificate mismatches).
 
-### Playlist headers (T-377a)
+### Playlist headers (T-379a)
 
 `PlayerUaHttp.wrap` takes a `StreamHeaderHolder` per player (`StreamHeaders.bind`). `openStream` (`PlayerStream.kt`) splits the
 address with `StreamHeaderLogic.split`, gives the player the clean address and puts the playlist's headers into the holder. The
@@ -31,7 +31,7 @@ User-Agent and the Stalker cookie, and a header Media3 set itself is kept. Playe
 HLS quality list of a download use the clean address and send no playlist headers (not covered). The header names, never the values,
 may be shown in the report.
 
-### 403 on third-party hosts (T-377b)
+### 403 on third-party hosts (T-379b)
 
 `onPlayerError` asks `StreamAccessLogic.isProviderHost` whether the stream host is a host of a shown playlist or of its backup
 servers (`PlayerUaHttp.sources`). Only then does `LiveRecoverLogic.limitRetry` retry a live 401/403 quietly (4 tries, 28 s). On any
@@ -133,7 +133,7 @@ second for live) is read only inside `LiveChipSlot` (T-222).
 prepares at the live edge. Still pictures for the home cards: first after 15 s, then every 2 minutes (`LiveStills.kt`).
 Several qualities of the same channel are found by base name (`LiveBundleLogic`) 0.8 s after a zap.
 
-## Sound checks (T-377c)
+## Sound checks (T-379c)
 
 `PlayerScreen.silentAudioCheck` runs from `onTracksChanged` (live and on demand). The rule is `AudioCheckLogic.check`: audio tracks exist, none is
 selected, the audio type is not switched off (Home preview) -> select the first supported track (`MAX_SWITCHES` = 2 per stream) or, when none is

@@ -60,5 +60,5 @@ the defaults keep the behaviour of earlier versions, and resetting the player se
 |---|---|---|---|
 | Automatic retries | Fewer (movies and series 1, live 20, stuck buffering 1), Normal (3, 50, 2), More (6, 100, 4) | Normal | `retry_level` |
 | Live preview on the home screen | on, off | on | `home_preview` |
-| Sound output (T-377c, under Source & quality) | Automatic, Always decode in the app (prefers the FFmpeg decoder, no passthrough; from the next channel) | Automatic | `sound_mode` |
+| Sound output (T-379c, under Source & quality) | Automatic, Always decode in the app (prefers the FFmpeg decoder, no passthrough; from the next channel) | Automatic | `sound_mode` |
 | Live TV: other quality on stutter (shown while "Switch source on trouble" is on) | on, off | off | `live_fallback` |

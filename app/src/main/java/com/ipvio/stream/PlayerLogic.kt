@@ -168,7 +168,7 @@ fun isPermanentHttp(status: Int): Boolean = status == 401 || status == 403 || st
 /** Understandable error message with a solution hint. Never shows the address of the stream. */
 fun playbackErrorText(code: Int, status: Int, live: Boolean, tls: Boolean = false, thirdParty: Boolean = false): String = when {
     tls -> "Das Zertifikat des Anbieters passt nicht zur Server-Adresse. Beim Anbieter nach einer aktuellen Adresse fragen."
-    // T-377b: a 403 of a host that is not the provider's server has no login to check; honest text instead of "check username"
+    // T-379b: a 403 of a host that is not the provider's server has no login to check; honest text instead of "check username"
     status == 403 && thirdParty -> if (live) "Dieser Sender verweigert den Zugriff (403). Oft ist er nur in einigen Ländern oder nur auf der Website des Senders verfügbar."
         else "Dieser Titel verweigert den Zugriff (403). Oft ist er nur in einigen Ländern oder nur auf der Website des Anbieters verfügbar."
     status == 401 || status == 403 -> "Zugang abgelehnt ($status). Benutzername, Passwort oder Abo beim Anbieter prüfen."

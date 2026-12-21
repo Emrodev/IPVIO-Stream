@@ -59,7 +59,7 @@ object Catchup {
     fun urlFor(item: Item, e: EpgEntry, now: Long = System.currentTimeMillis() / 1000): String? {
         val i = of(item) ?: return null
         if (!CatchupLogic.canPlay(i, e.start, e.end, now)) return null
-        // T-377a: the archive address is built from the address without the header suffix; the headers go on to it
+        // T-379a: the archive address is built from the address without the header suffix; the headers go on to it
         return CatchupLogic.url(i, StreamHeaderLogic.clean(item.url), e.start, e.end, now, zoneFor(item.url))
             ?.let { StreamHeaderLogic.carry(item.url, it) }
     }
