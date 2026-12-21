@@ -1,3 +1,9 @@
+## UPDATE 2026-12-21 (13) - T-377 Discover as a guided flow (branch claude/discover-redesign)
+
+- Done in code, **not compiled with Gradle, not device tested**: Discover opens on a centred welcome screen (playlist posters, "Let's go", "Same as last time"), then one question per screen with a step rail, then centred results with an in-app "Trailer" button and "Change choice". A title is never shown twice in one visit; the "More like this" two-title loop is fixed. Task file `docs/tasks/T-377-discover-guided-flow.md`, register B-430 (B-360, B-429 updated), TESTING T240, CHANGELOG, `DictT377.kt` (16 languages, assistant translations).
+- Checks: `DiscoverFlowLogicTest` + `DiscoverScreenLogicTest` ran with kotlinc 2.0.21: 31/31 passed. Compose files type-checked against Compose Multiplatform 1.7 desktop jars with stubs (one missing OptIn found and fixed). ui-check, behaviour-check, protected-check, untranslated-check clean; english-check only translation keys.
+- Next: the maintainer builds (or CI on a pull request into `dev`) and runs the B-430 device steps. Next free: T-378, B-431, TESTING T241.
+
 ## UPDATE 2026-12-21 (12) - T-376 merged with dev for PR #454
 
 - `dev` merged into `claude/serene-fermi-jlovmk` (PR #454 had conflicts). One conflict in `docs/BEHAVIOUR-REGISTER.md`: a parallel session had added "B-425 Discover picker chips (T-376)" in dev. T-376 keeps B-425 to B-428; the Discover entry is now B-429 (text and marker unchanged).
