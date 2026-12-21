@@ -318,7 +318,7 @@ private fun DetailScreenFull(
     }
 
     val playFocus = remember { FocusRequester() }
-    // T-380: series on TV: info and buttons on the left, seasons and episodes on the right (DetailTouchLogic.twoColumn)
+    // T-380: series on TV: info, buttons, cast and similar titles on the left, seasons and episodes on the right (DetailTouchLogic.twoColumn)
     val twoCol = DetailTouchLogic.twoColumn(item.kind == Kind.SERIES, embedded, showActions, isTouch())
     // The episodes area is its own item below the header, or (twoCol) a part of the header item
     val epPaneIdx = if (twoCol) 0 else EP_PANE
@@ -348,7 +348,8 @@ private fun DetailScreenFull(
         val isSim = target == FocusReturnLogic.DetailTarget.SIMILAR
         val idx = if (isSim) similar.indexOfFirst { it.id == id } else credits?.cast?.indexOfFirst { it.id.toString() == id } ?: -1
         if (idx >= 0) {
-            listState.scrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+            // twoCol: cast and similar titles are in the header item, which is the first item of the list
+            listState.scrollToItem(if (twoCol) 0 else (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
             repeat(3) { withFrameNanos { } }
             (if (isSim) simState else castState).scrollToItem(idx)
             repeat(3) { withFrameNanos { } }
@@ -801,6 +802,15 @@ private fun DetailScreenFull(
             Column(Modifier.weight(1f).fillMaxHeight(), content = episodesBody)
         }
     }
+    // Cast and similar titles: own list items below the header, or (twoCol) in the left column under the buttons
+    val castBlock: @Composable (Boolean) -> Unit = { compact ->
+        credits?.let { c ->
+            if (c.cast.isNotEmpty()) CastRow(c.cast, castState, if (memKey?.startsWith("c:") == true) memKey.drop(2).toIntOrNull() else null, restoreReq, compact) { p -> DetailFocus.last[item.id] = "c:" + p.id; onPerson(PersonRef(p.id, p.name, p.photo, item.id)) }
+        }
+    }
+    val similarBlock: @Composable (Boolean) -> Unit = { compact ->
+        if (similar.isNotEmpty()) SimilarRow("Ähnliche Titel in deiner Playlist", similar, simState, if (memKey?.startsWith("s:") == true) memKey.drop(2) else null, restoreReq, compact) { i -> DetailFocus.last[item.id] = "s:" + i.id; onOpenItem(i) }
+    }
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
@@ -839,7 +849,7 @@ private fun DetailScreenFull(
                 ) {
                     Column(
                         Modifier.align(if (twoCol || (embedded && !showActions)) Alignment.TopStart else Alignment.BottomStart)
-                            .then(if (twoCol) Modifier.fillMaxWidth(0.46f).padding(top = dpx(40)).onFocusChanged { heroFocused = it.hasFocus }
+                            .then(if (twoCol) Modifier.fillMaxWidth(0.46f).padding(top = dpx(24)).onFocusChanged { heroFocused = it.hasFocus }
                                   else Modifier.widthIn(max = dpx(980)).padding(bottom = dpx(18))),
                         verticalArrangement = Arrangement.spacedBy(dpx(12))
                     ) {
@@ -1002,22 +1012,25 @@ private fun DetailScreenFull(
                                 }
                             }
                         }
+                        // T-380: cast and similar titles under the buttons, as in the design (compact rows)
+                        if (twoCol && !trailerVisible) {
+                            castBlock(true)
+                            similarBlock(true)
+                        }
                         }
                     }
                     // T-380: seasons and episodes on the right, next to the info (not while the trailer plays under the page)
-                    if (twoCol && !trailerVisible) epPane(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).padding(top = dpx(190)).height(paneH - dpx(190)))
+                    if (twoCol && !trailerVisible) epPane(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).padding(top = dpx(230)).height(paneH - dpx(230)))
                 }
             }
             if (item.kind == Kind.SERIES && !twoCol) item(key = "eppane") {
                 epPane(Modifier.fillMaxWidth().height(paneH).padding(top = dpx(12)))
             }
-            credits?.let { c ->
-                if (c.cast.isNotEmpty()) item(key = "cast") { CastRow(c.cast, castState, if (memKey?.startsWith("c:") == true) memKey.drop(2).toIntOrNull() else null, restoreReq) { p -> DetailFocus.last[item.id] = "c:" + p.id; onPerson(PersonRef(p.id, p.name, p.photo, item.id)) } }
-            }
+            if (!twoCol && credits?.cast?.isNotEmpty() == true) item(key = "cast") { castBlock(false) }
             if (credits == null && (meta?.tmdbId ?: 0) > 0 && CreditsRepo.lastError != null) item(key = "cerr") {
                 Text("Besetzung nicht verfügbar: ${CreditsRepo.lastError}", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(top = 24.dp))
             }
-            if (similar.isNotEmpty()) item(key = "similar") { SimilarRow("Ähnliche Titel in deiner Playlist", similar, simState, if (memKey?.startsWith("s:") == true) memKey.drop(2) else null, restoreReq) { i -> DetailFocus.last[item.id] = "s:" + i.id; onOpenItem(i) } }
+            if (similar.isNotEmpty() && !twoCol) item(key = "similar") { similarBlock(false) }
             if (MetaRepo.enabled()) item {
                 Text("Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.",
                     color = Muted, fontSize = 15.sp, modifier = Modifier.padding(top = 32.dp))
