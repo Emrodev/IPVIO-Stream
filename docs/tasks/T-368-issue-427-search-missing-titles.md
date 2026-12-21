@@ -1,6 +1,14 @@
 # T-368 – Issue #427: search misses titles that exist in the subscription
 
-Status: **ANALYZED, plan awaiting approval** (no code changed; the fix would touch the search key file, see Risks).
+Status: **IMPLEMENTED, approved by the maintainer; not compiled with Gradle, not device tested.**
+
+## Implemented (causes 1, 3 and 4; cause 2 not done)
+- `SearchIndex.norm` (`SearchLogic.kt`): leaves out every character that is not a letter, digit or mark; "&" becomes "and"; ø æ œ ł đ ı folded. Key and typed text use the same function.
+- `SearchKeysLogic.VERSION` 1 to 2: old key files are refused by `open`.
+- `Catalog.rebuildKeys` (called from `Catalog.search` when no usable file opens): writes the file again from `SELECT rowid, kind, title FROM item WHERE kind IN (1, 2) ORDER BY rowid` with the same stamp, temp file then rename. Streams the rows. Fixes the risk named below: without it a version bump would have left the search empty.
+- Cause 2 (words in any order) is left out: it changes the ranking and hit counts more and was only an optional step of the plan.
+- Tests: `SearchLogicTest` +4 (English names), `SearchKeysLogicTest` line expectation, `ParseFastLogicTest.searchKeyOfPlainTextIsUnchanged` now compares with the old folding plus the new step.
+- Register B-417, TESTING T228, CHANGELOG.
 
 ## Goal
 Find out from the code why a movie or series that is in the playlist is not found by the search, while other players find it.
@@ -48,4 +56,5 @@ Affected files: `SearchLogic.kt` (norm and find), `SearchKeysLogic.kt` (VERSION 
 - Register entry added, CHANGELOG entry, `behaviour-check.sh` passes.
 
 ## Test results
-Not run: Gradle, JVM tests, device tests (nothing changed in code).
+Ran: the folding of `SearchLogic.kt` compiled with kotlinc 2.0.21 outside Gradle against a stub `Item`: 13 checks (examples of causes 1, 3, 4, old titles, Cyrillic, punctuation-only text) passed.
+Not run: Gradle, the JVM tests of the repository, device tests. `Catalog.rebuildKeys` and the changed tests are not compiled.

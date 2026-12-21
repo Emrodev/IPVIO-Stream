@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (2) - T-368 implemented after approval (branch fix/427-search-missing-titles)
+
+- Done in code: `SearchIndex.norm` folds punctuation, spacing, "&" and ø æ œ ł đ ı; `SearchKeysLogic.VERSION` 2; `Catalog.rebuildKeys` makes an old key file again from the database on the first search. Register B-417, TESTING T228, CHANGELOG.
+- Checks: the folding compiled and run with kotlinc outside Gradle (13 checks OK). `behaviour-check.sh` 1293 markers, 0 missing; `untranslated-check.py` 0 findings. Not run: Gradle, JVM tests, device tests. `Catalog.rebuildKeys` is **not compiled**.
+- Open: device test of the one-time rebuild time on a large list (200k titles: unverified); words in any order not done.
+- Next free: T-369, B-418, TESTING T229.
+
 ## UPDATE 2026-12-21 - T-368 issue #427 search misses titles (branch fix/427-search-missing-titles)
 
 - Done: analysis only, no code change. Result and plan in `docs/tasks/T-368-issue-427-search-missing-titles.md`. Proven causes: punctuation and spacing are not folded in `SearchIndex.norm`, words must be contiguous and in order, Xtream commas become a look-alike character, letters such as o-slash and l-stroke are not folded. Source type, example title and category are unknown: questions for the reporter are in the task file.
