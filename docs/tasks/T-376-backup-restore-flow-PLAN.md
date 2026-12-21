@@ -46,6 +46,8 @@
 
 ### T-376a – Settings overview: order and its own Backup tile
 
+**Status T-376a:** done in code on 21 Dec 2026, **not compiled, not device tested**. Register B-425, TESTING T236, CHANGELOG, `DictT376.kt` + `DictT376Test`. Checks: see WORK_STATE.
+
 | File | Change | Reason |
 |---|---|---|
 | `SettingsHub.kt` | `GROUPS` order: System, Account, Content, Playback, Appearance. System = General (page 0), Language & Region (1), Memory (13), **Backup (new, 23)**. Diagnostics (14) moves to the footer: About, Diagnostics, Reset all, one gap, Donate (still alone at the bottom right). `FIRST = 0`. | Problems 1, 2. Four tiles per column, so the grid stays on one screen and Donate stays visible. |

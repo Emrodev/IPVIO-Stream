@@ -1,3 +1,9 @@
+## UPDATE 2026-12-21 (8) - T-376a Settings overview and Backup tile (branch claude/serene-fermi-jlovmk)
+
+- Done in code, **not compiled, not device tested**: groups System, Account, Content, Playback, Appearance; Backup tile (page 23, `SettingsNav.BACKUP`, `BackupPage`) in System; Diagnostics in the footer; focus starts on General; the Backup tab left Memory. New `BackupFlowLogic.kt`, `DictT376.kt` (+ `DictT376Test`, registered in `Lang.kt`; later subtasks add rows there). Register: B-425 new; B-125, B-126, B-159, B-382 updated. TESTING T236, CHANGELOG, task file status.
+- Checks: see the report below in this block (behaviour-check, ui-check, english-check). Not run: Gradle, JVM tests (`SettingsGroupsTest`, `DictT376Test`), compile, device.
+- Next: T-376b (Backup page with three tabs). Next free: T-377, B-426, TESTING T237.
+
 ## UPDATE 2026-12-21 (7) - T-376 backup and restore flow, plan only (branch claude/serene-fermi-jlovmk)
 
 - Done: analysis and plan in `docs/tasks/T-376-backup-restore-flow-PLAN.md`. No code change.
