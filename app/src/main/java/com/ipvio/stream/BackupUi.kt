@@ -30,11 +30,19 @@ internal fun BackupTab(ctx: Context) {
     var busy by remember { mutableStateOf(false) }
     var remotes by remember { mutableStateOf<List<DriveSync.Remote>?>(null) }
     var chosen by remember { mutableStateOf(BackupSelectLogic.ALL) }
-    val noPicker = "This device has no file picker. Use \"Create backup\" instead."
+    // T-369: when the picker was started; a cancel right after it means the device has no picker (see BackupPickerLogic)
+    var launchedAt by remember { mutableStateOf(0L) }
+    var launchedFull by remember { mutableStateOf(false) }
+    var launchedLoad by remember { mutableStateOf(false) }
+    fun cancelled() {
+        if (BackupPickerLogic.looksMissing(launchedAt, android.os.SystemClock.elapsedRealtime()))
+            backupMsg = if (launchedLoad) BackupPickerLogic.LOAD_MESSAGE else BackupPickerLogic.saveMessage(launchedFull)
+    }
 
     // Save to a freely chosen place (Google Drive, Downloads, USB ...) or load from there
     val saveAs = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
+        if (uri == null) cancelled()
+        else scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     val txt = Backup.exportText(ctx, false, chosen) ?: return@runCatching false
@@ -46,7 +54,8 @@ internal fun BackupTab(ctx: Context) {
     }
     // Same, but with playlists and logins: for the second device (contains passwords, keep the file private)
     val saveAsFull = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
+        if (uri == null) cancelled()
+        else scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     val txt = Backup.exportText(ctx, true, chosen) ?: return@runCatching false
@@ -57,7 +66,8 @@ internal fun BackupTab(ctx: Context) {
         }
     }
     val loadFrom = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
+        if (uri == null) cancelled()
+        else scope.launch {
             val n = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
@@ -81,12 +91,14 @@ internal fun BackupTab(ctx: Context) {
             }
         }
         PillButton("Sicherung speichern unter …") {
+            launchedAt = android.os.SystemClock.elapsedRealtime(); launchedFull = false; launchedLoad = false
             try { saveAs.launch("ipvio_backup.json") }
-            catch (e: Exception) { backupMsg = noPicker }
+            catch (e: Exception) { backupMsg = BackupPickerLogic.saveMessage(false) }
         }
         PillButton("Sicherung mit Playlists speichern …") {
+            launchedAt = android.os.SystemClock.elapsedRealtime(); launchedFull = true; launchedLoad = false
             try { saveAsFull.launch("ipvio_backup_full.json") }
-            catch (e: Exception) { backupMsg = "This device has no file picker. Use the Wi-Fi transfer below." }
+            catch (e: Exception) { backupMsg = BackupPickerLogic.saveMessage(true) }
         }
     }
     if (drive) PillRow {
@@ -115,8 +127,9 @@ internal fun BackupTab(ctx: Context) {
             }
         }
         ConfirmPill("Sicherung aus Datei laden …") {
+            launchedAt = android.os.SystemClock.elapsedRealtime(); launchedLoad = true
             try { loadFrom.launch(arrayOf("*/*")) }
-            catch (e: Exception) { backupMsg = "This device has no file picker. Use the Wi-Fi transfer below, or the Restore backup button for a backup made here." }
+            catch (e: Exception) { backupMsg = BackupPickerLogic.LOAD_MESSAGE }
         }
     }
     if (drive) PillRow {

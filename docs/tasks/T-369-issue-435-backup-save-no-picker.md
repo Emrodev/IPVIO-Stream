@@ -79,10 +79,10 @@ On an Android TV box and a Fire TV, "Save backup with playlists ..." shows rough
 
 ## Test results
 
-- Analysis only. Not run: Gradle, JVM tests, device tests, `behaviour-check.sh` (no code change).
+- Not run: Gradle, JVM tests, device tests, kotlinc (none here). See WORK_STATE for `behaviour-check.sh`.
 - Planned device test (maintainer, a TV box or Fire TV without DocumentsUI, plus a normal device): both save buttons, with and without a picker; Wi-Fi transfer with the playlist box.
 
 ## Status
 
-Needs maintainer approval before implementation (manifest `<queries>` question, section 5 and 6; backup is a protected area, message-only change expected).
-Planned. Nothing implemented.
+Option B approved by the maintainer. Implemented without a manifest change (see below). (was: manifest `<queries>` question, section 5 and 6; backup is a protected area, message-only change expected).
+Implemented, not compiled, not device tested. Instead of `resolveActivity` (needs `<queries>`), the app launches as before and treats a throw or a cancel under 1.2 s as "no picker" (`BackupPickerLogic`). The `<queries>` question is closed: no manifest change.
