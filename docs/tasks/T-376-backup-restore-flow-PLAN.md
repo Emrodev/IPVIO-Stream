@@ -1,6 +1,6 @@
 # T-376 – Backup and restore made simple (first start, own Settings tile, Google Drive)
 
-- **Status:** analysis and plan only, **no code change**. Waits for the maintainer's approval (CLAUDE.md section 6: visible effect on all users, phone-to-TV transfer UI, Settings overview layout).
+- **Status:** plan approved by the maintainer on 21 Dec 2026 (all six questions answered as recommended, see "Decisions"). Implementation in progress, one commit per subtask.
 - **Source:** maintainer report, 21 Dec 2026 (screenshot of the touch Add playlist screen). The maintainer created a Google Drive backup on device A, installed the app on device B and tried to restore it.
 - **Depends on:** T-335 (Backup tab), T-370/#435 (no-picker message), T-205 (Drive auto backup), T-371 (content type switches), T-140 (Add playlist steps on TV). All are in `dev`.
 - **Subtasks (one PR each, in this order):** T-376a Settings overview, T-376b Backup page, T-376c first start, T-376d result after a restore.
@@ -117,7 +117,16 @@ New texts use German keys, with the English column and the other 14 languages in
 - The Fire TV feature check hides the file option on Fire TV even where a file manager could answer. That is acceptable: B-382/T-370 say the document UI is missing there.
 - F3 is the most likely cause, but no device test was done. If device B's restore card showed "Includes playlists" in the report, the cause is somewhere else (then: log `Backup.restoreText` result and `PlaylistStore.lists` after the restart).
 
-## Questions for the maintainer
+## Decisions (maintainer, 21 Dec 2026)
+
+- Q1 yes: Diagnostics moves to the footer row, Backup goes into System.
+- Q2 yes: the Backup tab leaves Memory.
+- Q3 (a): "Back up now" without a sync password asks for it once; "Back up without playlists" is the second button.
+- Q4 yes: "From a file on this device" is hidden on Fire TV.
+- Q5 yes: tile title "Backup".
+- Q6 yes: "intro screen" means the Add playlist screen.
+
+## Questions for the maintainer (answered, see above)
 
 - **Q1:** Diagnostics to the footer row (next to About) so Backup fits in System with four tiles? Alternative: five tiles in System with a smaller tile height (risk: Donate off screen).
 - **Q2:** Remove the "Backup" tab from Memory (recommended), or keep it as a link to the new page?

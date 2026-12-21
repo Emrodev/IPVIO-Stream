@@ -19,6 +19,10 @@ import kotlinx.coroutines.withContext
  * Settings > Memory > Backup (T-335): the screen is split into "Create backup" and "Restore backup".
  * New texts are English source texts for now (not yet in the translation dictionaries), like the Live sync rows.
  */
+/** T-376: Settings > Backup, its own tile in System (before: third tab of Memory). */
+@Composable
+internal fun BackupPage(ctx: Context) = BackupTab(ctx)
+
 @Composable
 internal fun BackupTab(ctx: Context) {
     val scope = rememberCoroutineScope()
