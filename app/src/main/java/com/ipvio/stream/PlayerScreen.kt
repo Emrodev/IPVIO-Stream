@@ -521,7 +521,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
     /** "Only for a foreign audio track": subtitles on when the audio is in a language that is not set. */
     fun autoSubs() {
-        if (manualTracks || cur.live || AppSettings.subMode != TrackLogic.SUB_FOREIGN) return
+        // T-379: a new stream (also after a subtitle attach) reports empty tracks first; deciding then switched an attached subtitle off
+        if (!TrackLogic.autoSubsMayDecide(AppSettings.subMode, manualTracks, cur.live, !player.currentTracks.isEmpty)) return
         val audio = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
             ?.let { g -> (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { TrackLogic.guess(g.getTrackFormat(it).language, g.getTrackFormat(it).label) } }
         val want = TrackLogic.subsWanted(AppSettings.subMode, audio, AppSettings.subLangEffective(), AppSettings.audioLang)
@@ -1877,8 +1878,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     subKey(), player, panelFocus, back, { closePanel() }
                 ) { s ->
                     notice = Lang.tr("Untertitel geladen") + ": " + s.label
-                    // Remember the choice like a subtitle picked by hand (on again next time)
-                    h.postDelayed({ tracksVer++; rememberTracks() }, 1500)
+                    // Remember the choice like a subtitle picked by hand (on again next time).
+                    // T-379: stored at once. Read back from the player 1.5 s later, the reloading stream often had no tracks yet
+                    // (nothing stored) or the subtitle had been switched off by then (stored as "off").
+                    manualTracks = true
+                    val tm = TrackLogic.afterSubAttach(TrackMemory.get(ctx, cur.itemId), s.lang, s.label)
+                    TrackMemory.set(ctx, cur.itemId, tm.first, tm.second)
+                    tracksVer++
                     panelParent = Panel.NONE; panel = Panel.NONE
                 }
 
