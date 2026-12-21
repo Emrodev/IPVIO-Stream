@@ -85,7 +85,7 @@ T-379f based on the data from T-379d. T-379g at any time.
 
 ### T-379a – Send the playlist's own headers (fixes A1) – priority 1
 
-Status: **implemented in code on branch `claude/t377a-playlist-headers`, not compiled, not device tested** (JVM `StreamHeaderLogicTest` 29/29 with kotlinc; behaviour B-431, TESTING T241).
+Status: **implemented in code on branch `claude/t377a-playlist-headers`, not compiled, not device tested** (JVM `StreamHeaderLogicTest` 29/29 with kotlinc; behaviour B-432, TESTING T242).
 
 Affected files: `StreamHeaderLogic.kt` (new, pure Kotlin), `Models.kt` (parser), `PlayerUaHttp.kt`, `PlayerStream.kt`,
 `LiveTap.kt`, `LivePreview.kt`, `DualView.kt`, `LiveCopy.kt`, `LiveTimeshift.kt`, `MediaProbe.kt`, download path

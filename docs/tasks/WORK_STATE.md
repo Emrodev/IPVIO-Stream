@@ -4,7 +4,7 @@
 - Tests: `StreamHeaderLogicTest` 29/29 run with kotlinc outside Gradle. Not run: Gradle, Android files compile, device.
 - Not covered: downloads and their HLS quality list send no playlist headers; no "headers from list" line in the report yet.
 - Open: other series/episode paths keep the suffix inside the stored episode address (untested); history entries of channels that gained headers start fresh (address changed).
-- Next: maintainer builds and runs B-431 steps; then T-379b. Next free: T-380, B-432, TESTING T242.
+- Next: maintainer builds and runs B-432 steps; then T-379b. Next free: T-380, B-433, TESTING T243.
 
 ## UPDATE 2026-12-21 (14) - T-379 plan: player robustness (403 on public lists, missing sound, smooth playback) (branch claude/player-stream-robustness-plan)
 
@@ -12,7 +12,12 @@
 - Findings from the code: the M3U parser drops `#EXTVLCOPT`/`#KODIPROP`/`#EXTHTTP` headers and the pipe suffix (about 5 % of iptv-org entries need a User-Agent or Referer); a live 403 is always retried as a connection limit (about 28 s, "Connection lost") and ends with the username/password text; live channels have no check for silent playback; FFmpeg availability is not in the report (TECH-DEBT 12); no per-playback quality data.
 - Subtasks T-379a to T-379g with priorities, risks and device test steps in the plan. Each needs the maintainer's approval (player and IPTV core, visible texts, settings).
 - Not run: Gradle, JVM tests, device tests (nothing to run: docs only).
-- Next: maintainer approves the order (recommended a, b, c, d). Renumbered from T-377 (taken by the Discover flow on dev). T-378 is left for the open subtitle fix PR. Next free: T-380 (B and TESTING numbers: see the dev entry below).
+- Next: maintainer approves the order (recommended a, b, c, d). Renumbered from T-377 (taken by the Discover flow on dev). T-378 is the guide matching on dev. Next free: T-380 (B and TESTING numbers: see the dev entry below).
+## UPDATE 2026-12-21 (14) - T-378 guide matching: loose forms, tag country, more sports channels (branch claude/epg-match-improve)
+
+- Done in code, **not compiled by Gradle, not device tested**: `EpgMatchLogic.kt` (loose stage, country choice, `merge`, `missingNotes`, RULES 3), `Epg.kt` (merge of guide files, Diagnostics lines for sports channels without a programme), `LangTagLogic.isLangWord`, `SportLogic.CHANNEL` (SPORT1, MagentaSport, …). Task file `docs/tasks/T-378-epg-matching-loose-forms.md` (with measurements), B-431, B-325 marker updated, TESTING T241, CHANGELOG.
+- Checks: `EpgMatchLogicTest` 26/26, `EpgCacheLogicTest` + `EpgOverrideLogicTest` (54 together), `SportLogicTest` 2/2 with kotlinc 2.0.21 outside Gradle. Not run: Gradle, CI, device.
+- Next: maintainer device steps of B-431; send the Diagnostics lines "sports channels have no program" for further tuning. Next free: T-379, B-432, TESTING T242.
 
 ## UPDATE 2026-12-21 (13) - T-377 Discover as a guided flow (branch claude/discover-redesign)
 
