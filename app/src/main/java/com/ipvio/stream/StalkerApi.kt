@@ -64,8 +64,8 @@ object StalkerApi {
      * One request: HTTP code and body. On "429 Too Many Requests" waits as the portal asks (at most a few seconds)
      * and tries once more – portals that limit requests otherwise lock the box out for a while. null = no connection.
      */
-    private fun call(src: StalkerLogic.Source, url: String, token: String?): Pair<Int, String>? {
-        for (round in 0 until 2) {
+    private fun call(src: StalkerLogic.Source, url: String, token: String?, retry429: Boolean = true): Pair<Int, String>? {
+        for (round in 0 until (if (retry429) 2 else 1)) {
             val res = try {
                 client.newCall(req(src, url, token)).execute().use { r ->
                     val wait = if (r.code == 429) (r.header("Retry-After")?.trim()?.toLongOrNull() ?: 2L).coerceIn(1L, 6L) else 0L
@@ -74,7 +74,7 @@ object StalkerApi {
             } catch (e: Exception) {
                 return null
             }
-            if (res.first == 429 && round == 0) { Thread.sleep(res.third * 1000); continue }
+            if (res.first == 429 && round == 0 && retry429) { Thread.sleep(res.third * 1000); continue }
             return res.first to res.second
         }
         return null
@@ -425,6 +425,75 @@ object StalkerApi {
             if (stopped || (stopAtFirst && sb.isNotEmpty())) break
         }
         return Found(sb.toString(), budget - left[0], unsorted, skipped, stopped)
+    }
+
+    /**
+     * T-365: result of [searchCategory]: new M3U lines, requests made, the portal ignored `search=` ([ignored], judged from the
+     * first page, see [StalkerFindLogic.serverSearched]), more matches than [StalkerFindLogic.SERVER_SEARCH_PAGES] pages
+     * ([beyond]), no answer ([failed]), the portal answered "429 Too Many Requests" ([limited]), and the caller's [take]
+     * refused a request before the category was searched to the end ([interrupted]).
+     */
+    class Searched(
+        val m3u: String, val requests: Int, val ignored: Boolean = false, val beyond: Boolean = false, val failed: Boolean = false,
+        val limited: Boolean = false, val interrupted: Boolean = false,
+    ) {
+        /** The category was searched to the end (its matches up to the page cap are in [m3u]). */
+        val finished: Boolean get() = !ignored && !failed && !limited && !interrupted
+    }
+
+    /** T-365: one search page: the answer, or the HTTP code of a failed request (429 = slow down), read per request, not from [note]. */
+    private class SearchAnswer(val obj: JSONObject?, val code: Int)
+
+    private fun searchRequest(src: StalkerLogic.Source, s: Session, url: String): SearchAnswer {
+        // No retry of a 429 here: the caller slows all parallel searches down instead
+        val (code, body) = call(src, url, s.token, retry429 = false) ?: return SearchAnswer(null, 0)
+        if (code !in 200..299 || authFailed(body)) return SearchAnswer(null, code)
+        return SearchAnswer(jsonOf(body)?.opt("js") as? JSONObject, code)
+    }
+
+    /**
+     * T-365: the portal's own search inside one category, as its STB web page asks for it (category, `search=`, the other
+     * filters set to "all"). Reads up to [StalkerFindLogic.SERVER_SEARCH_PAGES] pages of matches. [take] books one request
+     * before each page and answers false when the caller wants no further request. Safe to call from several threads once a
+     * session exists: each call has its own rows; only a call with [relogin] (one running alone) logs in again after a failed
+     * page, because parallel logins would push each other's token out on a portal that allows one device.
+     */
+    fun searchCategory(
+        src: StalkerLogic.Source, c: StalkerFindLogic.Cat, text: String, relogin: Boolean, take: () -> Boolean,
+    ): Searched {
+        val sb = StringBuilder()
+        val em = Emitter(src) { sb.append(it).append('\n') }
+        val q = StalkerFindLogic.serverText(text)
+        var requests = 0
+        var pages = 1
+        var beyond = false
+        var p = 1
+        while (p <= pages) {
+            if (!take()) return Searched(sb.toString(), requests, beyond = beyond, interrupted = true)
+            requests++
+            var ans = SearchAnswer(null, 0)
+            for (attempt in 0 until (if (relogin) 2 else 1)) {
+                val s = runCatching { login(src, force = attempt > 0) }.getOrNull() ?: break
+                val extra = "&category=${enc(c.id)}&genre=*&abc=*&search=${enc(q)}&sortby=added&fav=0&hd=0&not_ended=0&p=$p"
+                ans = searchRequest(src, s, StalkerLogic.api(s.endpoint, c.type, "get_ordered_list", extra))
+                if (ans.obj != null || ans.code == 429) break
+            }
+            val obj = ans.obj ?: return Searched(sb.toString(), requests, beyond = beyond, failed = ans.code != 429, limited = ans.code == 429)
+            val a = obj.optJSONArray("data")
+            val rows = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+            val total = obj.optInt("total_items", rows.size)
+            if (p == 1) {
+                val names = rows.map { it.optString("name").ifBlank { it.optString("title") } }
+                if (!StalkerFindLogic.serverSearched(names, total, c.total, q)) return Searched("", requests, ignored = true)
+                val per = obj.optInt("max_page_items", rows.size)
+                pages = StalkerFindLogic.searchPages(total, per)
+                beyond = per > 0 && total > pages * per
+            }
+            rows.forEach { em.video(it, c.type, c.id, c.name) }
+            if (rows.isEmpty()) break
+            p++
+        }
+        return Searched(sb.toString(), requests, beyond = beyond)
     }
 
     private val probed = HashSet<Int>()

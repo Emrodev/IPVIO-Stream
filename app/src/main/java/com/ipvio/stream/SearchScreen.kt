@@ -300,7 +300,12 @@ fun SearchScreen(
             if (r.phase != StalkerFindLogic.Phase.UNFINISHED) portal = q to r
         }
     }
-    val portalNote = portal?.takeIf { it.first == q }?.second?.let { r ->
+    // T-365: while the portal's own search runs it counts the categories: "40 of 120" and a bar under the hit count
+    val portalProgress = StalkerFind.progress?.takeIf { it.first == q.trim().lowercase() &&
+        portal?.takeIf { p -> p.first == q }?.second?.phase == StalkerFindLogic.Phase.RUNNING }
+    val portalNote = portalProgress?.let { (_, done, all) ->
+        Lang.tr(StalkerFindLogic.PROGRESS_NOTE).replace("{0}", done.toString()).replace("{1}", all.toString())
+    } ?: portal?.takeIf { it.first == q }?.second?.let { r ->
         r.phase?.let { Lang.tr(StalkerFindLogic.note(it, r.added)).replace("{0}", r.added.toString()) }
     }
     val searching = q.length >= 2 && found.first != q
@@ -421,7 +426,16 @@ fun SearchScreen(
                     (portalNote?.let { " · $it" } ?: ""),
                     color = Muted, fontSize = skf(19), modifier = Modifier.padding(start = sk(4)), raw = true,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)   // T-363: one line, so the keyboard below never moves
-                Spacer(Modifier.height(sk(24)))
+                // T-365: progress of the portal search; the same height with and without the bar, so the keyboard never moves
+                Spacer(Modifier.height(sk(10)))
+                Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
+                    if (portalProgress != null) {
+                        Box(Modifier.fillMaxSize().background(Surf2))
+                        Box(Modifier.fillMaxWidth(StalkerFindLogic.progressFraction(portalProgress.second, portalProgress.third))
+                            .fillMaxHeight().background(Accent2))
+                    }
+                }
+                Spacer(Modifier.height(sk(24) - sk(10) - DS.ProgressHeight))
                 // Fixed area: the same height in both states, so the keyboard below never moves
                 // T-224i: on touch the area takes the free height (no app keyboard below) and scrolls, so taller rows are never cut
                 Column(

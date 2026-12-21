@@ -206,6 +206,92 @@ object StalkerFindLogic {
         return if (t.startsWith(ARTICLE)) listOf(t) else listOf(t, ARTICLE + t)
     }
 
+    /**
+     * T-365: categories searched at the same time with the portal's own search. Small, because the account allows one device
+     * and the portal may block a box that sends many requests at once.
+     */
+    const val SERVER_SEARCH_PARALLEL = 4
+
+    /** T-365: most pages of matches read per category (about 14 to 20 titles each); more matches are rare for one word. */
+    const val SERVER_SEARCH_PAGES = 3
+
+    /**
+     * T-365: requests of the portal's own search within [SEARCH_WINDOW_MS]. One request per category, so one search over all
+     * categories of a big portal (about 130) fits, with room for a few second pages.
+     */
+    const val SERVER_SEARCH_BUDGET = 200
+
+    /** T-365: at least this long between the starts of two portal search requests (at most 10 per second in all). */
+    const val SERVER_SEARCH_GAP_MS = 100L
+
+    /** T-365: found titles are added to the list after this many categories, so hits show while the search goes on. */
+    const val SERVER_SEARCH_CHUNK = 20
+
+    /** T-365: widest gap between two portal search requests after slow-downs ([slowerGap]). */
+    const val SERVER_SEARCH_MAX_GAP_MS = 1000L
+
+    /** T-365: slow-downs after "429 Too Many Requests" within one search before it stops and tries again later. */
+    const val SERVER_SEARCH_SLOWDOWNS = 4
+
+    /** T-365: a category that got "429" is searched again this often within the same search. */
+    const val SERVER_SEARCH_REQUEUE = 2
+
+    /** T-365: pause after a "429" before the search goes on with wider gaps. */
+    const val SERVER_SEARCH_PAUSE_MS = 2_000L
+
+    /** T-365: gap between requests after one more "429": two and a half times wider, at most [SERVER_SEARCH_MAX_GAP_MS]. */
+    fun slowerGap(gap: Long): Long = (gap * 5 / 2).coerceIn(SERVER_SEARCH_GAP_MS, SERVER_SEARCH_MAX_GAP_MS)
+
+    /** T-365: wait before searching on after the portal answered "429 Too Many Requests". */
+    const val SERVER_SEARCH_BACKOFF_MS = 15_000L
+
+    /**
+     * T-365: wait before the automatic retry of an unfinished portal search: [SERVER_SEARCH_BACKOFF_MS] after a 429 answer
+     * ([limited]), otherwise until the request budget is free again ([budgetFullIn]).
+     */
+    fun retryInMs(limited: Boolean, budgetFullIn: Long): Long = if (limited) SERVER_SEARCH_BACKOFF_MS else budgetFullIn
+
+    /**
+     * T-365: the note while the portal's own search runs: categories searched so far / all (German key, translated by the caller).
+     * Short, because the search panel is narrow; the bar under the hit count shows the same progress.
+     */
+    const val PROGRESS_NOTE = "Portal {0}/{1}"
+
+    /** T-365: share of the categories searched, for the bar under the hit count (0 to 1; 0 when [total] is 0). */
+    fun progressFraction(done: Int, total: Int): Float = if (total <= 0) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
+
+    /** T-365: text sent to the portal's search. */
+    fun serverText(text: String): String = text.trim()
+
+    /**
+     * T-365: the portal really searched (its STB page searches inside a category), judged from the first page of the answer:
+     * [names] on the page, [total] matches the portal reports, [catTotal] titles of the category (0 = unknown), [text] the
+     * search text. A portal that ignores `search=` sends the normal list: the full total, and names without the text.
+     */
+    fun serverSearched(names: List<String>, total: Int, catTotal: Int, text: String): Boolean {
+        val t = key(text.trim())
+        if (names.isEmpty()) return true
+        if (names.all { key(it).contains(t) }) return true
+        // Filtered by other fields too (original name, actors): fewer than the whole category
+        return catTotal > 0 && total in 0 until catTotal
+    }
+
+    /**
+     * T-365: categories searched with the portal's own search: those of the preferred languages [pref] first (in their
+     * order), then every other category of [types], in the portal's order. One request each, so all can be searched.
+     */
+    fun searchOrder(cats: List<Cat>, pref: List<String>, langOf: (String) -> String, types: Set<String>): List<Cat> {
+        val all = cats.filter { it.type in types }
+        val rank = { c: Cat -> pref.indexOf(langOf(c.name)).let { if (it < 0) pref.size else it } }
+        return all.sortedBy(rank)   // stable: the portal's order stays within each language
+    }
+
+    /** T-365: pages of matches to read in one category: [total] matches, [per] per page, at most [SERVER_SEARCH_PAGES]. */
+    fun searchPages(total: Int, per: Int): Int {
+        if (per <= 0 || total <= 0) return 1
+        return ((total + per - 1) / per).coerceIn(1, SERVER_SEARCH_PAGES)
+    }
+
     /** T-363: state of the portal look-up of one search text, shown next to the hit count. */
     enum class Phase { RUNNING, DONE, WAITING, UNFINISHED }
 
