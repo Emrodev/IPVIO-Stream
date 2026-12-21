@@ -3,9 +3,16 @@
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
-- **Phase:** 2, **Richtung vom Nutzer korrigiert (21.12.2026)**, wartet auf die Auswahl je Element
-- **Aktuelle Auswahlseite:** `elements.html`, 29 Elemente mit je „Heute" und vier Vorschlägen. Hochgeladene Fassung (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, die Auswahl liegt dort in `picks/current`: `picks` (je Element eine Liste, Mehrfachauswahl) und `notes` (Notizen). Elemente sind 1 bis 29 nummeriert, Karten 1.1 bis 29.5; der Nutzer verweist damit im Chat
-- **Nächstes Paket:** Auswahl auslesen, kurz auf Stimmigkeit prüfen, Regeln in Tokens und Bausteine übertragen
+- **Phase:** 2, Auswahl je Element. Runde 1 beantwortet, **wartet auf Runde 2**
+- **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
+- **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
+- **Nächstes Paket:** Runde 2 auslesen, Regeln in Tokens und Bausteine übertragen
+
+## Antworten aus Runde 1 (21.12.2026)
+
+1: 1.5, 1.3, 1.1 · 2: 2.5, 2.3 · 3: 3.3, 3.1 · 4: 4.1, 4.5 · 5: 5.3, 5.2, 5.1, 5.5 · 6: 6.3 · 7: 7.2, 7.3 · 8: 8.2, 8.1 · 9: 9.2 · 10: 10.1 · 11: 11.2, 11.1, 11.3 · 12: 12.1 · 13: 13.1 · 14: 14.1, 14.5 · 15: 15.5, 15.3, 15.1 · 16: 16.3, 16.1 · 17: 17.4, 17.1, 17.3 · 18: 18.1 · 19: 19.3, 19.2 · 20: 20.1, 20.3, 20.2 · 21: 21.3, 21.4, 21.5, 21.1 · 22: 22.4, 22.1 · 23: 23.2, 23.1 · 24: 24.3, 24.1 · 25: 25.1, 25.3 · 26: 26.1 · 27: 27.3, 27.5 · 28: 28.4, 28.3 · 29: 29.2, 29.5
+
+Notizen: 5 Mix aus verschiedenen Ecken, auf der Seriendetailseite sehen alle Knöpfe gleich aus. 7 nicht zu viele Pillen. 8 mit Akzentfarbe. 15 „Heute" hat die meisten Infos, die anderen sehen besser aus. 23 Tasten sehen alle gleich aus. 27 Taste mit Zähler darunter.
 
 ## Korrektur des Auftrags (geht vor BRIEF.md)
 
