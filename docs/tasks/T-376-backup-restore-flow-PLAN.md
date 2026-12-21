@@ -18,15 +18,15 @@
 ## Analysis (from the code in `dev`, nothing run on a device)
 
 **F1 – The first screen starts the system file picker directly (problem 3).**
-`AddPlaylistScreen.kt` launches `pickBackup` (`ActivityResultContracts.OpenDocument`) from "Restore backup from another device": on TV in step 1 (`ListButton("Sicherung von anderem Gerät einspielen", …)`) and on touch at the bottom of the form. Fire TV and many TV boxes have no document UI. Fire OS shows its own "no app" message **without throwing**, so the app's fallback in the `catch` (`needPhone(PhoneHelp.BACKUP)`, the QR window) never runs. The fast-cancel check from T-370 (`BackupPickerLogic.looksMissing`) is only in `BackupUi.kt`, not on this screen.
+`AddPlaylistScreen.kt` launches `pickBackup` (`ActivityResultContracts.OpenDocument`) from "Restore backup from another device": on TV in step 1 ("Restore backup from another device") and on touch at the bottom of the form. Fire TV and many TV boxes have no document UI. Fire OS shows its own "no app" message **without throwing**, so the app's fallback in the `catch` (`needPhone(PhoneHelp.BACKUP)`, the QR window) never runs. The fast-cancel check from T-370 (`BackupPickerLogic.looksMissing`) is only in `BackupUi.kt`, not on this screen.
 
 **F2 – The first screen has no Google Drive restore (problem 4).** The only ways are the file picker (F1) and the phone page (`/restore`, see F8). For Drive the user must enter demo mode ("Continue without playlist"), open Settings > Memory > Backup and connect Google at the bottom of that page.
 
 **F3 – Drive backups made with the Backup tab button never contain playlists (problem 7, most likely cause).**
 - `BackupUi.kt`, "Save Backup to Google Drive": `Backup.exportSync(ctx, null, chosen)`. The passphrase is always `null`, so the encrypted `secure` part (playlists, logins, API keys) is never written, even when a sync password is saved.
-- `DriveUi.kt`, "Jetzt in Drive sichern" (Drive section further down the same page): playlists only when "Playlists und API-Schlüssel mitsichern" is on and a sync password is set.
+- `DriveUi.kt`, "Back up to Drive now" (Drive section further down the same page): playlists only when "Also back up playlists and API keys" is on and a sync password is set.
 - Restoring such a backup on device B writes favourites, history and settings, then `Profiles.restart`. After the restart `MainActivity` sets `adding = PlaylistStore.savedUrl(ctx) == null`: there is no playlist, so the Add playlist screen comes back. Favourites and history are restored but cannot be seen. That matches "back to the first screen without the backup".
-- **Unverified on a device.** Check: the restore card shows "Ohne Playlists." ("Without playlists.") for such a backup. Assumption: "intro screen" in the report means the Add playlist screen, not the Discover intro (B-361).
+- **Unverified on a device.** Check: the restore card shows "Without playlists." for such a backup. Assumption: "intro screen" in the report means the Add playlist screen, not the Discover intro (B-361).
 
 **F4 – Two Drive restore entry points with different password handling.**
 - Backup tab, "Import Backup from Google Drive": `DriveRestore(ctx, list, DriveSync.passphrase(ctx).orEmpty())`. On a new device no passphrase is stored and the block has no password field. For a backup with encrypted playlists the message says "enter the sync password above", but there is no field above it.
@@ -34,7 +34,7 @@
 
 **F5 – The Backup page is one long list with duplicates.** Order today (`BackupTab` → `TransferSection` → `DriveSection`): Create (3 switches, 3 file buttons, Drive button) · Restore (2 file buttons, Drive button) · Wi-Fi transfer · undo last restore · Google Drive (connect, live sync, playlists and password, back up now, show backups, daily backup, disconnect). It has two "save to Drive" buttons (one with playlists, one never) and two "restore from Drive" flows.
 
-**F6 – Settings overview (problems 1, 2).** `SettingsGroups.GROUPS` in `SettingsHub.kt`: Aussehen (Appearance), Wiedergabe (Playback), Inhalte (Content), Konto (Account), System, each with exactly 4 tiles. B-159: one screen, no scrolling, at most 4 tiles per column (`SettingsGroupsTest.groupsFitOneScreenGrid`). Footer row: About, Reset all, two empty slots, Donate bottom right. A fifth tile in "System" would push the footer row (and Donate) down, off the screen on a 720p TV. That is the risk the maintainer saw.
+**F6 – Settings overview (problems 1, 2).** `SettingsGroups.GROUPS` in `SettingsHub.kt`: Appearance, Playback, Content, Account, System, each with exactly 4 tiles. B-159: one screen, no scrolling, at most 4 tiles per column (`SettingsGroupsTest.groupsFitOneScreenGrid`). Footer row: About, Reset all, two empty slots, Donate bottom right. A fifth tile in "System" would push the footer row (and Donate) down, off the screen on a 720p TV. That is the risk the maintainer saw.
 
 **F7 – Phone and TV first screens differ (problems 5, 6), confirmed.** B-099: the two steps (step 1 ways, step 2 manual entry) exist **on TV only**. "Tablet and phone keep the old one-screen layout until T-140 step 4", which was never done. On touch one form shows the mode buttons, the fields, the content type switches, "Add" and "Restore backup" all together (the maintainer's screenshot). The content type switches (T-371) are always visible on touch and only under "Advanced" on TV. That is the opposite of what B-419 states ("touch: under Advanced; TV: buttons above Add"). Code and register do not match.
 
@@ -48,10 +48,10 @@
 
 | File | Change | Reason |
 |---|---|---|
-| `SettingsHub.kt` | `GROUPS` order: System, Konto, Inhalte, Wiedergabe, Aussehen. System = Allgemein (0), Sprache & Region (1), Speicher (13), **Sicherung (new, 23)**. Diagnose (14) moves to the footer: About, Diagnose, Reset all, one gap, Donate (still alone at the bottom right). `FIRST = 0`. | Problems 1, 2. Four tiles per column, so the grid stays on one screen and Donate stays visible. |
-| `SettingsHub.kt` | `CATS` gets entry 23 (icon `AIcon.History`, an existing icon; title "Sicherung", subtitle about Google Drive, phone, file). `SettingsNav.BACKUP = 23`. Page 23 opens the new Backup page (T-376b; until then the existing `BackupTab`). Search hits for backup, Google Drive and transfer point to 23. | New pages get indices after the last one; no page number changes. |
-| `SettingsHub.kt` (`StoragePage`) | The "Sicherung" tab leaves Memory. Tabs: Cache, History, Downloads. | One place for backups. **Question Q2.** |
-| `SettingsGroupsTest.kt` | 0..23; first tile = Allgemein; Backup in System; footer + Donate fit the columns. | Section 17. |
+| `SettingsHub.kt` | `GROUPS` order: System, Account, Content, Playback, Appearance. System = General (page 0), Language & Region (1), Memory (13), **Backup (new, 23)**. Diagnostics (14) moves to the footer: About, Diagnostics, Reset all, one gap, Donate (still alone at the bottom right). `FIRST = 0`. | Problems 1, 2. Four tiles per column, so the grid stays on one screen and Donate stays visible. |
+| `SettingsHub.kt` | `CATS` gets entry 23 (icon `AIcon.History`, an existing icon; title "Backup", subtitle about Google Drive, phone, file). `SettingsNav.BACKUP = 23`. Page 23 opens the new Backup page (T-376b; until then the existing `BackupTab`). Search hits for backup, Google Drive and transfer point to 23. | New pages get indices after the last one; no page number changes. |
+| `SettingsHub.kt` (`StoragePage`) | The "Backup" tab leaves Memory. Tabs: Cache, History, Downloads. | One place for backups. **Question Q2.** |
+| `SettingsGroupsTest.kt` | 0..23; first tile = General; Backup in System; footer + Donate fit the columns. | Section 17. |
 
 Not changed: page numbers 0..22, the reset pages (`SettingsResetLogic`), focus memory B-380.
 
@@ -96,7 +96,7 @@ Files: `AddPlaylistScreen.kt`, `AddPlaylistStepLogic.kt` (+ test), `DriveUi.kt` 
 
 ## Texts
 
-New texts use German keys, with the English column and the other 14 languages in a new `DictT376.kt`, like `DictT371.kt`. The T-335 texts that are English only today ("Create backup", "Restore backup", "Save Backup to Google Drive", …) are moved to German keys while the page is rebuilt. The assistant's translations are not reviewed by native speakers. **Question Q5:** tile title "Sicherung" (English "Backup").
+New texts use German keys, with the English column and the other 14 languages in a new `DictT376.kt`, like `DictT371.kt`. The T-335 texts that are English only today ("Create backup", "Restore backup", "Save Backup to Google Drive", …) are moved to German keys while the page is rebuilt. The assistant's translations are not reviewed by native speakers. **Question Q5:** tile title "Backup".
 
 ## Acceptance criteria
 
@@ -119,11 +119,11 @@ New texts use German keys, with the English column and the other 14 languages in
 
 ## Questions for the maintainer
 
-- **Q1:** Diagnose to the footer row (next to About) so Backup fits in System with four tiles? Alternative: five tiles in System with a smaller tile height (risk: Donate off screen).
+- **Q1:** Diagnostics to the footer row (next to About) so Backup fits in System with four tiles? Alternative: five tiles in System with a smaller tile height (risk: Donate off screen).
 - **Q2:** Remove the "Backup" tab from Memory (recommended), or keep it as a link to the new page?
 - **Q3:** Drive "Back up now" without a sync password: (a) ask for it once (recommended), or (b) back up without playlists with a warning?
 - **Q4:** Hide "From a file on this device" on Fire TV (recommended)?
-- **Q5:** Tile title "Sicherung" / "Backup"?
+- **Q5:** Tile title "Backup" (the same word as the Memory tab today)?
 - **Q6:** Does "intro screen" in the report mean the Add playlist screen? (The plan assumes it does.)
 
 ## Documentation (with each subtask)
