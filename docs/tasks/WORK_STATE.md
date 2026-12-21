@@ -41,6 +41,13 @@
 - Subtasks T-379a to T-379g with priorities, risks and device test steps in the plan. Each needs the maintainer's approval (player and IPTV core, visible texts, settings).
 - Not run: Gradle, JVM tests, device tests (nothing to run: docs only).
 - Next: maintainer approves the order (recommended a, b, c, d). Renumbered from T-377 (taken by the Discover flow on dev). T-378 is the guide matching on dev. Next free: T-380 (B and TESTING numbers: see the dev entry below).
+## UPDATE 2026-12-21 - T-379 online subtitle shows at once and stays on (B-432, branch fix/subsearch-subtitle-stays-on)
+
+- Cause and change in `docs/tasks/T-379-subtitle-search-stays-on.md`: `autoSubs()` switched an attached subtitle off on the empty tracks right after the reload; the delayed `rememberTracks()` stored nothing or "off". Now the automatic rule waits for known tracks and the choice is stored at once (`TrackLogic.autoSubsMayDecide`, `TrackLogic.afterSubAttach`).
+- Tests: `PlaybackLogicTest.subtitleFromSearchStaysOn` run standalone with kotlinc 2.0.21 (OK). Not run: Gradle, device. Register B-432, TESTING T242, CHANGELOG.
+- Renumbered twice when `dev` was merged in: T-377 / B-430 / T240 went to the Discover flow (PR #455), T-378 / B-431 / T241 to guide matching (PR #458).
+- Next free: T-380, B-433, TESTING T243.
+
 ## UPDATE 2026-12-21 (14) - T-378 guide matching: loose forms, tag country, more sports channels (branch claude/epg-match-improve)
 
 - Done in code, **not compiled by Gradle, not device tested**: `EpgMatchLogic.kt` (loose stage, country choice, `merge`, `missingNotes`, RULES 3), `Epg.kt` (merge of guide files, Diagnostics lines for sports channels without a programme), `LangTagLogic.isLangWord`, `SportLogic.CHANNEL` (SPORT1, MagentaSport, …). Task file `docs/tasks/T-378-epg-matching-loose-forms.md` (with measurements), B-431, B-325 marker updated, TESTING T241, CHANGELOG.
@@ -3039,3 +3046,10 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
   actions hint and suggestions heading, DictT275 rows, tests, CHANGELOG, B-360.
 - Checks: behaviour-check 2 missing markers in SettingsTabs.kt (pre-existing, not touched); ui-check 0 over baseline; JVM tests not run here.
 - Open: device test; not committed (commit only on request).
+
+## UPDATE - T-380 series page on TV, two columns (working tree)
+- Maintainer approved implementation (screenshot of the current page, "no button may be missing"). Plan and risks: `docs/tasks/T-380-series-page-two-columns.md`; draft: `docs/design/series-detail-sketch*.png`.
+- Done: `DetailScreen.kt` (two columns on TV only, buttons moved into lambdas, second row behind "Show more", compact episode rows, season chips), `DetailTouchLogic.twoColumn` + test, B-433, CHANGELOG, TESTING T243.
+- Checks: behaviour-check 0 missing; ui-check 0 over baseline; protected-check no change; brace balance only. Not compiled, JVM test not run, not device tested.
+- Open: compile in Android Studio, device test of B-433 (focus order season chips and episodes, trailer, long seasons); cast and similar rows are now in the left column (compact); check on the device that everything fits on one screen. Pushed to dev (e86e1b92); the cast change follows.
+
