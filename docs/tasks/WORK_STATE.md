@@ -1,3 +1,12 @@
+## UPDATE 2026-12-21 (7) - T-376 backup and restore flow, plan only (branch claude/serene-fermi-jlovmk)
+
+- Done: analysis and plan in `docs/tasks/T-376-backup-restore-flow-PLAN.md`. No code change.
+- Findings: the first screen launches the system file picker directly (Fire TV shows "no app" without throwing, so the app fallback never runs); no Drive restore on the first screen; "Save Backup to Google Drive" in the Backup tab never includes playlists (`exportSync(ctx, null, ...)`), so a restore on a new device ends on the Add playlist screen (most likely cause of the report, not device tested); two Drive restore flows, one without a password field; touch first screen is still one form (T-140 step 4 never done); content type switches visible on touch, under Advanced on TV (B-419 text says the reverse).
+- Plan: T-376a overview order System, Account, Content, Playback, Appearance + Backup tile in System (Diagnose to the footer, Donate stays); T-376b Backup page with tabs Google Drive / Phone (Wi-Fi) / File; T-376c first start "Restore backup" chooser, same steps on touch; T-376d message after a restore.
+- Waits for: maintainer approval and answers Q1 to Q6 in the task file.
+- Not run: Gradle, JVM tests, device tests.
+- Next free: T-377, B-425, TESTING T236.
+
 ## UPDATE 2026-12-21 (6) - T-375 categories bar, TV guide, category memory, compact header (branch fix/categories-bar-and-guide)
 
 - Done in code, **not compiled, not device tested**: CategoriesScreen (count next to title, no View/Columns pills, pill-style sliders button, quick menu hint, `DictT375.kt`), PlayerScreen (guide list follows the Live TV playlists), PlayerLive + `PlayerOverlayFilterLogic.catRowIndex` (scroll the category column before focus), `HeaderCompactLogic` + Header.kt. Register B-424, TESTING T235, CHANGELOG.
