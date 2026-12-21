@@ -77,4 +77,27 @@ object BackupFlowLogic {
 
     /** Address of the restore page on the receiver of the Add playlist screen (route `/restore`, unchanged). */
     fun restoreUrl(address: String): String = address.trimEnd('/') + "/restore"
+
+    // ---- T-376d: result of a restore (F9) ----
+
+    /** Extra on the restart intent (`next`). Holds one of the NOTE_* codes, never a display text. Nothing is stored. */
+    const val EXTRA_NOTE = "restore_note"
+    const val NOTE_RESTORED = "restored"
+    const val NOTE_UNDONE = "undone"
+
+    const val NOTE_RESTORED_TEXT = "Sicherung wiederhergestellt."
+    const val NOTE_RESTORED_NO_PLAYLIST_TEXT = "Sicherung wiederhergestellt. Füge deine Playlist hinzu, um deine Favoriten zu sehen."
+    const val NOTE_UNDONE_TEXT = "Wiederherstellung rückgängig gemacht."
+    const val NO_PLAYLISTS_LINE = "Diese Sicherung enthält keine Playlists. Füge deine Playlist nach dem Neustart wieder hinzu. Favoriten, Verlauf und Einstellungen bleiben erhalten."
+
+    /** Note (German key) shown once after the restart, or null for an unknown code. */
+    fun restartNote(code: String?, hasPlaylistAfterRestore: Boolean): String? = when (code) {
+        NOTE_RESTORED -> if (hasPlaylistAfterRestore) NOTE_RESTORED_TEXT else NOTE_RESTORED_NO_PLAYLIST_TEXT
+        NOTE_UNDONE -> NOTE_UNDONE_TEXT
+        else -> null
+    }
+
+    /** Line on the restore card for a backup without playlists, or null when the backup has playlists. */
+    fun noPlaylistsLine(hasSecure: Boolean, hasPlainPlaylists: Boolean): String? =
+        if (hasSecure || hasPlainPlaylists) null else NO_PLAYLISTS_LINE
 }

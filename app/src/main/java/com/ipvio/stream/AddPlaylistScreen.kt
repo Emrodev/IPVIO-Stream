@@ -96,7 +96,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
         // Full transfer from another device (settings, history, playlists with logins): also possible from the phone page
         receiver.restore = { t ->
             val ok = Backup.restoreText(ctx, t) >= 0
-            if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx) }, 1500)
+            if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }, 1500)
             ok
         }
         receiver.onEpg = { u ->
@@ -136,7 +136,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
                 }.getOrDefault(-1)
             }
-            if (n >= 0) Profiles.restart(ctx) else PlaylistStore.error = "Keine gültige Sicherung gefunden."
+            if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) else PlaylistStore.error = "Keine gültige Sicherung gefunden."
         }
     }
     // T-230 (audit B3): switching between step 1 and 2 replaces the focused button; the focus waits on an invisible anchor

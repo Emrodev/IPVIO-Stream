@@ -83,7 +83,7 @@ internal fun BackupFileTab(ctx: Context) {
                     if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
                 }.getOrDefault(-1)
             }
-            if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
+            if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) else backupMsg = "Keine gültige Sicherung gefunden."
         }
     }
 
@@ -118,7 +118,7 @@ internal fun BackupFileTab(ctx: Context) {
         ConfirmPill("Sicherung wiederherstellen") {
             scope.launch {
                 val n = withContext(Dispatchers.IO) { Backup.restore(ctx) }
-                if (n >= 0) Profiles.restart(ctx) else backupMsg = "Keine gültige Sicherung gefunden."
+                if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) else backupMsg = "Keine gültige Sicherung gefunden."
             }
         }
         ConfirmPill("Sicherung aus Datei laden …") {

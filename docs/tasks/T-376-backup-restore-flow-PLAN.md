@@ -1,6 +1,6 @@
 # T-376 – Backup and restore made simple (first start, own Settings tile, Google Drive)
 
-- **Status:** plan approved by the maintainer on 21 Dec 2026 (all six questions answered as recommended, see "Decisions"). Implementation in progress, one commit per subtask.
+- **Status:** plan approved by the maintainer on 21 Dec 2026 (all six questions answered as recommended, see "Decisions"). All four subtasks (a, b, c, d) are implemented in code, **not compiled, not device tested**. The maintainer's device steps for the whole flow are at the end of this file.
 - **Source:** maintainer report, 21 Dec 2026 (screenshot of the touch Add playlist screen). The maintainer created a Google Drive backup on device A, installed the app on device B and tried to restore it.
 - **Depends on:** T-335 (Backup tab), T-370/#435 (no-picker message), T-205 (Drive auto backup), T-371 (content type switches), T-140 (Add playlist steps on TV). All are in `dev`.
 - **Subtasks (one PR each, in this order):** T-376a Settings overview, T-376b Backup page, T-376c first start, T-376d result after a restore.
@@ -93,6 +93,8 @@ Files: `AddPlaylistScreen.kt`, `AddPlaylistStepLogic.kt` (+ test), `DriveUi.kt` 
 
 ### T-376d – Clear result after a restore
 
+**Status T-376d:** done in code on 21 Dec 2026, **not compiled, not device tested**. `Profiles.restart(c, note)` (optional code on the launch intent), `AppNav.restoreNote`, read once in `MainActivity.onCreate` and shown with `AppToast` after the restart; `BackupFlowLogic.restartNote` / `noPlaylistsLine`; line in `DriveRestore`; all restore paths pass `NOTE_RESTORED`, undo passes `NOTE_UNDONE`. 4 rows in `DictT376.kt`. Register B-428, TESTING T239. Which text shows is decided after the restart from `PlaylistStore.savedUrl`. Not shown: restart after moving downloads (not a restore).
+
 - Before restoring a backup without playlists, the content card says: "This backup has no playlists. After the restart add your playlist again. Favourites, history and settings are kept."
 - After the restart, a one-time line shows on the screen the app opens (Home, or Add playlist when there is none). Examples: "Backup restored." or "Backup restored. Add your playlist to see your favourites." Mechanism: an extra on the restart intent (`Profiles.restart(ctx, note)` puts it on `next`). Nothing is stored. The class name `RestartActivity` and the manifest stay unchanged.
 
@@ -150,3 +152,14 @@ New texts use German keys, with the English column and the other 14 languages in
 - Plan only. Not run: Gradle, JVM tests, device tests.
 - Planned JVM tests: `SettingsGroupsTest` (updated), `AddPlaylistStepLogicTest` (touch steps), `BackupFlowLogicTest` (new).
 - Planned device tests: the acceptance criteria on a Fire TV, a Google TV box and a phone. Includes one Drive round trip with a sync password and one without.
+
+## Device test steps for the whole flow (maintainer, all **not device tested**)
+
+1. Device A: Settings > System > Backup > Google Drive: connect, set a sync password (8+ characters), "Back up to Drive now". The line says playlists are included.
+2. Device B, fresh install: first screen > "Restore backup" > "From Google Drive" > connect > pick A's backup > password > "Restore". The app restarts on Home, shows "Backup restored.", A's playlist loads, favourites, history and settings are there.
+3. Same with a backup made without a password (choose "Back up without playlists"): the card says "This backup has no playlists ..."; after the restart Add playlist shows "Backup restored. Add your playlist to see your favourites."
+4. Fire TV: no first-screen path shows "You don't have an app that can do this".
+5. Phone and TV first screens have the same steps; the content type switches are only in manual entry under "Advanced".
+6. Settings overview: System, Account, Content, Playback, Appearance; Backup is in System; Donate visible at the bottom right at 720p and 1080p; focus starts on "General".
+7. Old backup files, Wi-Fi backups and older Drive backups still restore; "Undo last restore" shows "Restore undone.".
+8. Rotate or reopen the app after a restore: the note does not come back.

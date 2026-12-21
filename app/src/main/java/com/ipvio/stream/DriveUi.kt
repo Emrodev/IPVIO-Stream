@@ -267,6 +267,7 @@ internal fun DriveRestore(ctx: Context, list: List<DriveSync.Remote>, pass: Stri
                 else -> "Ohne Playlists."
             }, color = Muted, fontSize = 15.sp
         )
+        BackupFlowLogic.noPlaylistsLine(su.hasSecure, su.hasPlainPlaylists)?.let { Hint(it) }
         if (SyncLogic.Category.FAVORITES in su.categories)
             ToggleRow("Favoriten und Listen", null, fav) { fav = it }
         if (SyncLogic.Category.HISTORY in su.categories)
@@ -302,7 +303,7 @@ internal fun DriveRestore(ctx: Context, list: List<DriveSync.Remote>, pass: Stri
                 when {
                     n >= 0 -> {
                         if (pl && su.hasSecure) DriveSync.savePassphrase(ctx, use)
-                        Profiles.restart(ctx)
+                        Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED)
                     }
                     n == Backup.ERR_PASSPHRASE -> { wrongOnce = true; onStatus("Falsches Sync-Passwort. Es wurde nichts geändert.") }
                     n == Backup.ERR_SAFETY -> onStatus("Die Sicherheitskopie ließ sich nicht anlegen. Es wurde nichts geändert.")
@@ -325,7 +326,7 @@ internal fun UndoRestoreRow(ctx: Context) {
     ConfirmPill("Letzte Wiederherstellung rückgängig") {
         scope.launch {
             val n = withContext(Dispatchers.IO) { Backup.undoLastRestore(ctx) }
-            if (n >= 0) Profiles.restart(ctx) else status = "Rückgängig machen ist fehlgeschlagen."
+            if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_UNDONE) else status = "Rückgängig machen ist fehlgeschlagen."
         }
     }
     StatusLine(status)

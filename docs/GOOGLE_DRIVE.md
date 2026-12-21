@@ -31,7 +31,7 @@ then the sync password field, one "Back up to Drive now" button (all categories,
 without one it asks once: "Back up with playlists" or "Back up without playlists"), "Restore from Google Drive", live sync,
 the daily automatic backup and "Disconnect from Google". The earlier second pair of Drive buttons in the Backup tab was removed:
 its save button never included playlists. A restore card has its own password field when the chosen backup has encrypted playlists
-and no working password is known. The BuildConfig fields `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, the Drive scope and the
+and no working password is known. A backup without playlists says so on the card before "Restore" (T-376d); after the restart a one-time note tells the result. The BuildConfig fields `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, the Drive scope and the
 backup keys are unchanged.
 
 Without the two values below the Google Drive section stays hidden. The transfer over Wi-Fi

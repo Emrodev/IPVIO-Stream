@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -76,5 +77,32 @@ class BackupFlowLogicTest {
     fun restoreUrlAppendsTheRestoreRouteOnce() {
         assertEquals("http://192.168.1.5:8080/restore", BackupFlowLogic.restoreUrl("http://192.168.1.5:8080"))
         assertEquals("http://192.168.1.5:8080/restore", BackupFlowLogic.restoreUrl("http://192.168.1.5:8080/"))
+    }
+
+    // ---- T-376d ----
+
+    @Test
+    fun restartNoteDependsOnPlaylistAfterRestore() {
+        assertEquals(BackupFlowLogic.NOTE_RESTORED_TEXT, BackupFlowLogic.restartNote(BackupFlowLogic.NOTE_RESTORED, true))
+        assertEquals(BackupFlowLogic.NOTE_RESTORED_NO_PLAYLIST_TEXT, BackupFlowLogic.restartNote(BackupFlowLogic.NOTE_RESTORED, false))
+    }
+
+    @Test
+    fun undoNoteIgnoresPlaylistState() {
+        assertEquals(BackupFlowLogic.NOTE_UNDONE_TEXT, BackupFlowLogic.restartNote(BackupFlowLogic.NOTE_UNDONE, true))
+        assertEquals(BackupFlowLogic.NOTE_UNDONE_TEXT, BackupFlowLogic.restartNote(BackupFlowLogic.NOTE_UNDONE, false))
+    }
+
+    @Test
+    fun unknownOrMissingNoteCodeShowsNothing() {
+        assertNull(BackupFlowLogic.restartNote(null, true))
+        assertNull(BackupFlowLogic.restartNote("other", false))
+    }
+
+    @Test
+    fun noPlaylistsLineOnlyForBackupsWithoutPlaylists() {
+        assertEquals(BackupFlowLogic.NO_PLAYLISTS_LINE, BackupFlowLogic.noPlaylistsLine(hasSecure = false, hasPlainPlaylists = false))
+        assertNull(BackupFlowLogic.noPlaylistsLine(hasSecure = true, hasPlainPlaylists = false))
+        assertNull(BackupFlowLogic.noPlaylistsLine(hasSecure = false, hasPlainPlaylists = true))
     }
 }

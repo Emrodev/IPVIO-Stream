@@ -137,6 +137,9 @@ class MainActivity : ComponentActivity() {
         // the home screen is composed, reading its state crashes ("state that was created after the snapshot was taken").
         @Suppress("UNUSED_VARIABLE") val guide = Xmltv.logoVersion
         intent?.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
+        // T-376d: note after a restore restart; taken off the intent so a recreation (rotation) does not show it again
+        if (savedInstanceState == null) intent?.getStringExtra(BackupFlowLogic.EXTRA_NOTE)?.let { AppNav.restoreNote = it }
+        intent?.removeExtra(BackupFlowLogic.EXTRA_NOTE)
         // T-361: a Watch Next card; not again when the system hands the old intent back (restore, Recents)
         if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) WatchNext.fromIntent(intent)
         // T-224b: on phone and tablet keep content out of the camera cut-out (zero padding when there is none; TV: no padding at all)
@@ -515,6 +518,14 @@ private fun AppContent() {
         while (!LateInitLogic.liveSyncMayStart(Reminders.foreground)) delay(500)
         runCatching { LiveSync.start(ctx) }
         Diag.note(LateInitLogic.line(t1 - t0, android.os.SystemClock.uptimeMillis() - t1))
+    }
+    // T-376d: one-time note after a restore (Home, or Add playlist when the backup had no playlist); an existing toast pill
+    LaunchedEffect(Unit) {
+        val code = AppNav.restoreNote ?: return@LaunchedEffect
+        AppNav.restoreNote = null
+        val text = BackupFlowLogic.restartNote(code, PlaylistStore.savedUrl(ctx) != null) ?: return@LaunchedEffect
+        delay(800)   // let the first screen and the toast host appear
+        AppToast.show(ctx, Lang.tr(text), true)
     }
     // Interrupted in the middle of adding last time (crash, power loss): the add screen automatically continues loading
     val resumeAdd = remember { PlaylistStore.pending(ctx)?.autoResume == true }

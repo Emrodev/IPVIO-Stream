@@ -52,7 +52,7 @@ internal fun TransferSection(ctx: Context) {
             restore = { t ->
                 val ok = Backup.restoreText(ctx, t) >= 0
                 // Restart so all settings apply (after answering the phone)
-                if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx) }, 1500)
+                if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }, 1500)
                 ok
             }
             crash = { phoneDiagReport(ctx) }

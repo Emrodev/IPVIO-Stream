@@ -175,10 +175,12 @@ object Profiles {
         restart(c)
     }
 
-    fun restart(c: Context) {
+    /** [note]: optional `BackupFlowLogic.NOTE_*` code (T-376d). It rides on the launch intent only; nothing is stored. */
+    fun restart(c: Context, note: String? = null) {
         val ctx = c.applicationContext
         val next = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return
         next.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        if (note != null) next.putExtra(BackupFlowLogic.EXTRA_NOTE, note)
         ctx.startActivity(
             Intent(ctx, RestartActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra("next", next).putExtra("pid", android.os.Process.myPid())
