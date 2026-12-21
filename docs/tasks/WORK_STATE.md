@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (6) - T-375 categories bar, TV guide, category memory, compact header (branch fix/categories-bar-and-guide)
+
+- Done in code, **not compiled, not device tested**: CategoriesScreen (count next to title, no View/Columns pills, pill-style sliders button, quick menu hint, `DictT375.kt`), PlayerScreen (guide list follows the Live TV playlists), PlayerLive + `PlayerOverlayFilterLogic.catRowIndex` (scroll the category column before focus), `HeaderCompactLogic` + Header.kt. Register B-424, TESTING T235, CHANGELOG.
+- Checks: `HeaderCompactLogicTest` and `PlayerOverlayFilterLogicTest` run with kotlinc 2.5.0 (9/9, script `tools/shell-test/run.sh` is a draft, not finished). behaviour-check and ui-check run. Not run: Gradle, device.
+- Open, not done: (a) Movies cast "Cast unavailable ... SSLHandshakeException": cause not found (same TMDB call as for series; guess: DNS server or network, unverified); (b) "Auto genre is on by default": the code default is off (`ipvio_filter` false), unclear which screen is meant; (c) several playlists ticked on the Home start tab: needs a design decision (Home has no per-section selection, only the single "active" playlist).
+- Next free: T-376, B-425, TESTING T236.
+
 ## UPDATE 2026-12-21 (merge) - PRs #453, #452, #450, #449, #447 merged into dev; IDs renumbered
 
 - Parallel sessions used the same IDs. Renumbered while merging: #437 stays T-370 (B-420, T231); #434 is T-372 (B-421); #430 is T-373 (B-422, T232); #390 is T-374 (B-423, T233); content types T-371 (B-419) has T234. The earlier T-370 (backup, #435) and T-370 (#437) task files share the number.

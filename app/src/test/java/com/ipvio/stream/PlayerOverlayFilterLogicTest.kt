@@ -18,4 +18,14 @@ class PlayerOverlayFilterLogicTest {
     @Test fun noPlaylistSelectedShowsNothing() {
         assertEquals(emptyList<Pair<String, Int>>(), PlayerOverlayFilterLogic.filter(all, setOf(-1)) { it.second })
     }
+
+    @Test fun categoryRowIndexFollowsTheRowOrder() {
+        val lists = listOf("l1", "l2")
+        val cats = listOf("FR", "DE", "UK")
+        assertEquals(0, PlayerOverlayFilterLogic.catRowIndex("FAV", "FAV", lists, cats))
+        assertEquals(2, PlayerOverlayFilterLogic.catRowIndex("l2", "FAV", lists, cats))
+        assertEquals(3, PlayerOverlayFilterLogic.catRowIndex("ALL", "FAV", lists, cats))
+        assertEquals(5, PlayerOverlayFilterLogic.catRowIndex("DE", "FAV", lists, cats))
+        assertEquals(0, PlayerOverlayFilterLogic.catRowIndex("gone", "FAV", lists, cats))
+    }
 }

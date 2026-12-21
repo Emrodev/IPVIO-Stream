@@ -271,9 +271,15 @@ fun CategoriesScreen(
                     Text("  ·  ", color = Muted, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                     Text(openFolder.prefix, color = Accent2, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 }
+                // T-375: the number of categories stands next to the title (it was at the end of the pill row and was squeezed when the search field opened)
+                Text("  ${shown.size}", color = Muted, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, raw = true, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
                 Spacer(Modifier.weight(1f))
                 // The same hint as in Live TV: how to reach the menu of a category (favorite, move, private)
-                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text(if (isTouch()) "Kategorie lange berühren = Favorit" else "OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)   // T-224f: touch wording
+                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Column(horizontalAlignment = Alignment.End) {
+                    Text(if (isTouch()) "Kategorie lange berühren = Favorit" else "OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)   // T-224f: touch wording
+                    // T-375: the quick menu of a title (T-366) is not found by itself
+                    Text(if (isTouch()) "Titel lange berühren = Schnellmenü" else "Menütaste oder OK halten auf einem Titel = Schnellmenü", color = Muted, fontSize = 15.sp)
+                }
             }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
@@ -303,24 +309,16 @@ fun CategoriesScreen(
                         val sorts = listOf("Standard", "A–Z")
                         DropdownPill("Sortierung", sorts[if (az) 1 else 0], sorts, if (az) 1 else 0, icon = FIcon.Sort) { az = it == 1 }
                     }
-                    val views = listOf("Liste", "Kacheln")
-                    DropdownPill("Ansicht", views[if (CatPrefs.listView) 0 else 1], views, if (CatPrefs.listView) 0 else 1, icon = FIcon.View) { CatPrefs.set(ctx, it == 0) }
-                    if (CatPrefs.listView) {
-                        val pr = listOf(0, 4, 5, 6, 7)
-                        val prl = pr.map { if (it == 0) "Auto (5)" else "$it" }
-                        val pi = pr.indexOf(General.perRow).let { if (it < 0) 0 else it }
-                        DropdownPill("Spalten", prl[pi], prl, pi, icon = FIcon.View) { General.setPerRow(ctx, pr[it]) }
-                    }
+                    // T-375: "View" and "Columns" are only in the quick settings (panel after the pills)
                     // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
                     if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)
                     // T-369: quick settings of the categories (panel like the Sports Hub one)
-                    HubIconButton(AIcon.Sliders) { quickOpen = true }
+                    FilterPill("", false, aicon = AIcon.Sliders) { quickOpen = true }
                     if (quickOpen) CatQuickSettings(
                         series = area == CatOrder.SERIES, area = area, provider = saved, az = az, onAz = { az = it },
                         mode = mode, onSource = { mode = if (it == 1) 0 else 1; folder = null; AppSettings.set(ctx, mode == 0) },
                         onClose = { quickOpen = false }, onAll = { quickOpen = false; SettingsNav.openPage = 2; onGoTab(MenuLogic.SETTINGS) }
                     )
-                    Text("${shown.size} Kategorien", color = Muted, fontSize = 15.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))

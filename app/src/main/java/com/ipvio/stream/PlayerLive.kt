@@ -216,7 +216,10 @@ fun ChannelOverlay(
             ) {
                 Text("Kategorien", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                 Text("OK halten = Kategorie als Favorit", color = Muted, fontSize = 13.sp)
-                LazyColumn {
+                // T-375: scroll to the selected category before focus is requested on it (a row far down is not composed, focus then landed elsewhere)
+                val catState = rememberLazyListState()
+                LaunchedEffect(Unit) { catState.scrollToItem(maxOf(PlayerOverlayFilterLogic.catRowIndex(chanCat, FAV_CAT, myLists.map { ChannelListLogic.key(it) }, catNames) - 2, 0)) }
+                LazyColumn(state = catState) {
                     item {
                         PCatRow("Favoriten", favItems.size, chanCat == FAV_CAT, true, if (chanCat == FAV_CAT) Modifier.focusRequester(catsFocus) else Modifier, null, { onChanCat(FAV_CAT) }) { onShowCats(false) }
                     }

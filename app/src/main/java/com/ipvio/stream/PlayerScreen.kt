@@ -1755,10 +1755,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
 
         // ---------------------------------------------------------------- Channel list & TV guide
+        // T-368: the channel list follows the playlists chosen for Live TV (before: every playlist, also unticked ones).
+        // T-375: the TV guide uses the same list (it listed every playlist)
+        val overlaySrc = remember(AreaSource.version, PlaylistMode.version, PlaylistStore.sourceNames) { AreaSource.sources(ctx, SectionSourceLogic.SECTION_LIVE) }
+        val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayFilterLogic.filter(liveAll, overlaySrc) { it.src } }
         if (showChannels) {
-            // T-368: the list follows the playlists chosen for Live TV (before: every playlist, also unticked ones)
-            val overlaySrc = remember(AreaSource.version, PlaylistMode.version, PlaylistStore.sourceNames) { AreaSource.sources(ctx, SectionSourceLogic.SECTION_LIVE) }
-            val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayFilterLogic.filter(liveAll, overlaySrc) { it.src } }
             ChannelOverlay(
                 overlayLive, cur.itemId, curItem,
                 chanCat, { chanCat = it },
@@ -1777,7 +1778,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (showGuide) {
             Guide(
                 zapSrc, cur.itemId, guideFocus, onClose = { showGuide = false }, onArchive = { ch, e -> playArchive(ch, e) },
-                all = liveAll.ifEmpty { zapSrc }, onPickIn = { ch, src -> switchTo(ch, src) }
+                all = overlayLive.ifEmpty { liveAll.ifEmpty { zapSrc } }, onPickIn = { ch, src -> switchTo(ch, src) }
             ) { switchTo(it, zapSrc) }
         }
 
