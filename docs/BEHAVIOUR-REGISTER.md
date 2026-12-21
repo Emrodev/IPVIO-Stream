@@ -3920,3 +3920,13 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `MetaRepo.saveInBackground(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps: 1. With a TMDB key and a new list, switch the network off while "Detecting genres" runs: the number stays. 2. Switch it on again: the number moves on within 5 minutes. 3. Leave the app, stop it, start it again: the number starts about where it was.
 - Status: offline and refused-key paths tried on an emulator; counting on and keeping it across a restart tried on an Android TV 11 device. A cut network and 429 not tried on a device.
+
+### B-442 Recommendations on the Android TV home screen (T-383)
+
+- Expected: off by default, no channel is written. With Settings > General > "Recommendations on the TV home screen" on, Discover on and a working TMDB key, the recommendations page of the TV home screen shows a row "Recommended for you" with up to 8 Discover picks of the active profile (ranked as "Surprise me", any length, movies and series, one seed per day so the row stays the same during a day). Selecting a card opens the title's page, it does not start playback. Switch off, Discover off, no key or no playlist: the channel and its cards are removed. Another profile: the cards of the previous profile are removed. A pick never counts as shown in Discover.
+- Marker: `fun publish(c: Context)` in `app/src/main/java/com/ipvio/stream/PreviewRow.kt`
+- Marker: `PreviewRow.publish(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `LaunchedEffect(PreviewRow.request)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `General.setRecommendRow(ctx, it); PreviewRow.publish(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: 1. Discover on with a TMDB key; open Discover once so the pool exists. 2. Switch on, leave the app with Home and wait a minute: the launcher's recommendations page has the row. 3. Select a card: the title's page opens. 4. Switch Discover off or the new switch off: the row goes. 5. Switch profile: the other profile's picks only. 6. Fire TV and phone: the switch is not shown.
+- Status: tried on an Android TV 11 device with a third-party launcher 2026-12-21: the row appeared with Discover picks and selecting a card opened the title's page (movies and series). Google TV, Fire TV and other launchers **not tried**. JVM tests `PreviewRowLogicTest`.

@@ -5,6 +5,12 @@
 - Tried on an emulator and an Android TV 11 device (B-440). Open: a cut network or 429 on a real device.
 - Next free: T-382, B-441, TESTING T251.
 
+## UPDATE 2026-12-21 - T-383 Discover picks on the TV home screen (branch feat/T-383-tv-recommendations, from dev)
+
+- Done: switch "Recommendations on the TV home screen" (off by default), a preview channel with the Discover picks; `docs/tasks/T-383-tv-recommendations.md`. Tried on an Android TV 11 device with a third-party launcher (an earlier base).
+- IDs: T-383, B-442, TESTING T252. T-381, T-382, B-440, B-441, T250, T251 are taken by local branches for genre detection.
+- Next free: T-390, B-449, TESTING T254.
+
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
 
 - Done in code, **not compiled, not device tested**: new `FrameRateModeLogic.kt` (pure: mode, display mode pick, rate choice) and `DisplayRate.kt` (Android 12+ surface call with the always strategy, Android 6 to 11 preferred display mode, restore); `FrameRateProbe` uses them in Always (declared rate at the first frame, probe result), `PlaybackPrefs.fpsAlways` (new key `fps_always`), the setting is a three value choice in Settings > Player, Media3's strategy stays off in Always (`PlayerBuild`, `PlayerHandover`), kept-player signature, reset, `DisplayRate.restore` when the player screen closes; 3 rows in `DictT379.kt`.

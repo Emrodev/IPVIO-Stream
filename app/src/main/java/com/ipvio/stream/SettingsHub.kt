@@ -722,6 +722,8 @@ private fun GeneralPage(ctx: Context) {
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     // T-361: only where there is a TV home screen that shows it
     if (remember { WatchNext.supported(ctx) }) ToggleRow("Weiterschauen auf dem TV-Startbildschirm", "Angefangene Filme und Serien des aktiven Profils erscheinen auf dem Startbildschirm von Android TV und Google TV. Auswählen setzt an der gemerkten Stelle fort.", General.watchNext) { General.setWatchNext(ctx, it) }
+    // T-383: the Discover picks as the recommendations row of the TV home screen
+    if (remember { PreviewRow.supported(ctx) }) ToggleRow("Empfehlungen auf dem TV-Startbildschirm", "Vorschläge aus Discover erscheinen auf der Empfehlungsseite des TV-Startbildschirms. Benötigt Discover und einen TMDB-Schlüssel. Auswählen öffnet die Detailseite.", General.recommendRow) { General.setRecommendRow(ctx, it); PreviewRow.publish(ctx) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
 
     SectionTitle("Bedienung")
