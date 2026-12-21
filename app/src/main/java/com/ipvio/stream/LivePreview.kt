@@ -110,7 +110,7 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
                 .setBufferDurationsMs(bp[0], bp[1], bp[2], bp[3])
                 .setTargetBufferBytes(bp[4])
                 .build()
-            val headerHolder = StreamHeaderHolder()   // T-377a
+            val headerHolder = StreamHeaderHolder()   // T-379a
             ExoPlayer.Builder(ctx, SoftAudio.factory(ctx))
                 .setLoadControl(lc)
                 .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, PlayerUaHttp.wrap(ctx, http, headerHolder)))))

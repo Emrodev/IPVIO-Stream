@@ -20,7 +20,7 @@ cached segments are read from the device) → `TapAwareDataSource` (`tap://` add
 `IptvLoadErrorPolicy` (`PlayerNet.kt`: 6 retries inside Media3 with a growing pause up to 5 s, none for final HTTP 4xx and
 certificate mismatches).
 
-### Playlist headers (T-377a)
+### Playlist headers (T-379a)
 
 `PlayerUaHttp.wrap` takes a `StreamHeaderHolder` per player (`StreamHeaders.bind`). `openStream` (`PlayerStream.kt`) splits the
 address with `StreamHeaderLogic.split`, gives the player the clean address and puts the playlist's headers into the holder. The

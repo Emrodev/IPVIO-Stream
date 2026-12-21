@@ -20,7 +20,7 @@ object PlayerUaHttp {
     /**
      * [http] with a User-Agent header per request; [sources] is asked per request. A header already set is kept.
      * #309: a stream on the host of a stored Stalker login also gets that login's MAC cookie (see [StalkerStreamLogic]).
-     * T-377a: [holder] carries the headers the playlist asked for (`#EXTVLCOPT` and the like) for the stream the player plays now.
+     * T-379a: [holder] carries the headers the playlist asked for (`#EXTVLCOPT` and the like) for the stream the player plays now.
      * They go with EVERY request of that player (playlist, segments, keys, also on other hosts), as VLC does, and win over the
      * app's User-Agent and the Stalker cookie. A header Media3 set itself is kept.
      */
@@ -49,7 +49,7 @@ object PlayerUaHttp {
     }
 }
 
-/** T-377a: the playlist headers of the stream one player plays now; read per request by [PlayerUaHttp.wrap]. */
+/** T-379a: the playlist headers of the stream one player plays now; read per request by [PlayerUaHttp.wrap]. */
 class StreamHeaderHolder {
     @Volatile var headers: Map<String, String> = emptyMap()
     /** Host of the stream the headers belong to (lower case, null = unknown); a Cookie is sent only there. */
@@ -57,7 +57,7 @@ class StreamHeaderHolder {
 }
 
 /**
- * T-377a: which [StreamHeaderHolder] belongs to which player, so that [openStream] can set the headers of the stream it opens.
+ * T-379a: which [StreamHeaderHolder] belongs to which player, so that [openStream] can set the headers of the stream it opens.
  * Weak keys: a released player takes its entry with it. A player without an entry (for example a probe) sends no playlist headers.
  */
 object StreamHeaders {

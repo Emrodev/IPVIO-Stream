@@ -46,7 +46,7 @@ class DiscoverScreenLogicTest {
     }
 
     @Test fun pickerSwitch_decidesStartAndBack() {
-        assertEquals(Stage.PICKER, L.startStage(picker = true))
+        assertEquals(Stage.WELCOME, L.startStage(picker = true))   // T-377: welcome screen first
         assertEquals(Stage.RESULTS, L.startStage(picker = false))
         assertTrue(L.backToPicker(Stage.RESULTS, picker = true))
         assertFalse(L.backToPicker(Stage.RESULTS, picker = false))
