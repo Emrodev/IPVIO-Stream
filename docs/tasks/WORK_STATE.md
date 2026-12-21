@@ -11,6 +11,7 @@
 - Tests: `BufferTuneLogicTest` 16/16 with kotlinc. Not run: Gradle, Android compile, device.
 - Open: thresholds are guesses (headroom 120 %, 6 s steps, 15 to 40 s); no device data; reconnects of a live channel do not use the offset (only the first open of the channel by `PlayerScreen`); the offset is not shown to the viewer.
 - Next: T-379g. Next free: T-380, B-439, TESTING T249.
+- Next: T-379g. Next free: T-380, B-437, TESTING T247.
 ## UPDATE 2026-12-21 (19) - T-380 pass 3: series page like the target image (branch dev)
 
 - Done in code, **not compiled, not device tested**: the two-column series page on TV now follows `docs/design/series-detail-target.webp` (framed picture top right, season pills over it, panel from a quarter of the height past the bottom edge, "Up next" band with "WATCH NOW", "Episodes (N)" with "Jump to episode", plain episode rows; left: kicker, title, meta chips with a quality chip, audio/subtitle line, 3-line description, 46 px pill buttons, hairline, cast, similar titles). Every button kept. Details, measurements and what still differs: `docs/tasks/T-380-series-page-two-columns.md` (pass 3). Files: `DetailScreen.kt`, `HomeParts.kt`, `CastUi.kt`, `MediaProbe.kt`, `MediaProbeLogic.kt`, `AppIcons.kt`, `MediaProbeLogicTest.kt`; B-433, CHANGELOG, TESTING T243.
