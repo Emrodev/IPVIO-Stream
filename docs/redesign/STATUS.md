@@ -20,7 +20,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 
 | Phase | Befehl | Stand |
 |---|---|---|
-| 1 | `init` (PRODUCT.md, Platform android, TV und Telefon gleichrangig) | offen |
+| 1 | `init` (PRODUCT.md, Platform android, TV und Telefon gleichrangig) | erledigt 21.12.: alte Look-Vorgaben entfernt, TV und Telefon gleichrangig. Rückfragen zum Produkt laufen über STOP 1 |
 | 1 | `document` | bewusst nicht (würde den alten Look festschreiben) |
 | 2a | `shape` Startseite; `shape` Kanal-/Programmliste | offen |
 | 2a | `bolder` / `quieter` / `typeset` / `layout` / `colorize` (wo Varianten zu ähnlich sind) | offen |
@@ -32,7 +32,11 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 
-## Prüfumgebung
+## Prüfumgebung (am 21.12.2026 ausprobiert)
 
-- Android-SDK unter `/opt/android-sdk` (flüchtig, pro Container neu): `cmdline-tools` von `dl.google.com`, dann `platform-tools`, `platforms;android-37.0`, `build-tools;37.0.0`; `ANDROID_HOME` setzen.
-- Kein `/dev/kvm`, also kein brauchbarer Emulator. TV und Telefon testet der Maintainer.
+- **Build und Tests laufen hier:** `testDebugUnitTest assembleDebug` erfolgreich, 3119 Tests, 0 Fehler, 2 übersprungen, knapp 5 Minuten. Die Aussage in `CLAUDE.md` Abschnitt 3 („cannot run Gradle") gilt für diese Umgebung nicht mehr.
+- Pro neuem Container nötig: Android-SDK nach `/opt/android-sdk` (`cmdline-tools` von `dl.google.com`, dann `platform-tools`, `platforms;android-37.0`, `build-tools;37.0.0`, `ANDROID_HOME` setzen) und JDK 25 (`apt-get install openjdk-25-jdk-headless`, foojay ist gesperrt).
+- Kein `/dev/kvm`, also kein brauchbarer Emulator. Leistung, Fernbedienung, Wiedergabe und Touch testet der Maintainer.
+- **Screenshots der echten App funktionieren:** Roborazzi 1.82.0 mit Robolectric 4.19-beta-1 (sdk 36) rendert `MainActivity` im Demo-Modus für TV und Telefon in rund 35 s. Nur in einer Wegwerfkopie probiert, nicht im Projekt. Vorlage: `evidence/SpikeShotTest.kt.txt`. Dort waren zusätzlich zwei Testschalter in `MainActivity` eingebaut (Startbildschirm überspringen, Reiter wählen).
+- Dafür nötig: `isIncludeAndroidResources = true`; Maven-Central-Spiegel `https://maven-central.storage-download.googleapis.com/maven2` in `settings.gradle.kts` und als `robolectric.dependency.repo.url` (nur in dieser Umgebung, weil `gcp.mirrors.maven.org` gesperrt ist).
+- Bild vom heutigen Stand: `evidence/vorher-tv-telefon.jpg`. Telefon hochkant ist dort erzwungen; Standard der App ist Querformat.
