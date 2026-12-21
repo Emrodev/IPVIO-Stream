@@ -6,7 +6,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-377a: header tags of a playlist, the pipe suffix, validation and limits. */
+/** T-379a: header tags of a playlist, the pipe suffix, validation and limits. */
 class StreamHeaderLogicTest {
     private val ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"
 

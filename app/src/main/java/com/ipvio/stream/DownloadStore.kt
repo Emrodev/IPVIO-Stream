@@ -236,7 +236,7 @@ object DownloadStore {
      * False = refused (not supported, or not enough free space).
      */
     fun enqueue(c: Context, item: Item, url: String, variantUrl: String? = null): Boolean {
-        // T-377a: the address without a playlist header suffix (the cache key is the address the player plays); downloads send no playlist headers
+        // T-379a: the address without a playlist header suffix (the cache key is the address the player plays); downloads send no playlist headers
         val src = StreamHeaderLogic.clean(variantUrl ?: url)
         if (!DownloadLogic.supported(src) || !DownloadLogic.hasRoom(freeBytes(c))) return false
         val id = DownloadLogic.keyFor(item)
