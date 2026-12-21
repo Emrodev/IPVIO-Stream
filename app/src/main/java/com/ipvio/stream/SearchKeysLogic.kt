@@ -25,7 +25,8 @@ import java.nio.channels.FileChannel
  */
 object SearchKeysLogic {
     const val MAGIC = 0x4950564B   // "IPVK"
-    const val VERSION = 1
+    /** T-368: 2 = punctuation and spacing folded out of the keys (version 1 files are made again by [Catalog]). */
+    const val VERSION = 2
     private const val NL: Byte = '\n'.code.toByte()
 
     /** Search key of a title: as [SearchIndex] folds it; a line break (the key separator) becomes a space. */

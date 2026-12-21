@@ -43,3 +43,6 @@ keystore.properties
 **/.impeccable/live/deferred-svelte-component-accepts.json
 **/.impeccable/live/*.png
 # impeccable-ignore-end
+
+# Results of tools/device-test/eval-language-versions.sh (local runs, not part of the repository)
+/eval-language-*

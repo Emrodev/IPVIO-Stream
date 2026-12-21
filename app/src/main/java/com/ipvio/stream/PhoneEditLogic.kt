@@ -15,7 +15,7 @@ object PhoneEditLogic {
     const val ADDRESS_INVALID = "Adresse ist ungültig. Beginnt mit http:// oder https://."
 
     /** Content modes on the phone page (English, the phone pages are English); same order as PlaylistMode 0..2. */
-    val MODE_LABELS = listOf("Live TV + movies & series", "Live TV only", "Movies & series only")
+    val MODE_LABELS = listOf("Live TV + movies & series", "Live TV only", "Movies & series only")   // T-371: the page now shows tick boxes; kept for the call
 
     /** Kinds of playlist as the phone page knows them. */
     const val KIND_M3U = "m3u"
@@ -51,13 +51,16 @@ object PhoneEditLogic {
 
     /**
      * Checks a save request. Null = invalid: no index, empty name, no valid address (an http(s) address, or a Stalker
-     * portal with a valid MAC address), content mode outside 0..2, or an invalid backup server.
+     * portal with a valid MAC address), content mode outside 0..2, no content type ticked (T-371), or an invalid backup server.
      */
     fun parseSave(body: String): Save? {
         val index = field(body, "i").trim().toIntOrNull() ?: return null
         val name = field(body, "name").trim()
-        val mode = field(body, "mode").trim().toIntOrNull() ?: return null
+        var mode = field(body, "mode").trim().toIntOrNull() ?: return null
         if (name.isEmpty() || mode !in 0..2) return null
+        // T-371: the page sends the ticked types as `t` fields (live, movies, series); the legacy `mode` stays for older pages
+        val ticked = pairs(body).filter { it.first == "t" }.map { it.second }
+        if (ticked.isNotEmpty() || field(body, "tt") == "1") mode = PlaylistModeLogic.maskFromFields(ticked)?.let { PlaylistModeLogic.codeOf(it) } ?: return null   // no type ticked: refused
         val url = if (field(body, "kind") == KIND_STALKER) {
             stalkerUrl(pairs(body).toMap()) ?: return null
         } else {
@@ -111,9 +114,11 @@ p{color:#c8ccd8}
     fun editPage(rows: List<Row>, code: String, modes: List<String>): String {
         if (rows.isEmpty()) return page("Edit playlists", "<p>No playlist is saved on the TV.</p>")
         val forms = rows.joinToString("") { r ->
-            val modeOptions = modes.withIndex().joinToString("") { (i, label) ->
-                "<option value=\"$i\"${if (i == r.mode) " selected" else ""}>${esc(label)}</option>"
-            }
+            // T-371 (#440): three tick boxes instead of one list; `mode` stays as a hidden field for older versions of the TV
+            val typeBoxes = listOf("live" to ("Live TV" to PlaylistModeLogic.LIVE), "movies" to ("Movies" to PlaylistModeLogic.MOVIES), "series" to ("Series" to PlaylistModeLogic.SERIES))
+                .joinToString("") { (v, p) ->
+                    "<label style=\"display:flex;gap:8px;align-items:center\"><input style=\"width:auto\" type=\"checkbox\" name=\"t\" value=\"$v\"${if (PlaylistModeLogic.maskOf(r.mode) and p.second != 0) " checked" else ""}> ${p.first}</label>"
+                }
             // Backup servers belong to Xtream playlists only (the app ignores them for M3U); one empty field for a new one
             val backupFields = if (r.kind != KIND_XTREAM) "" else
                 r.backups.joinToString("") { b -> "<input name=\"b\" value=\"${esc(b)}\" placeholder=\"Backup server\">" } +
@@ -125,7 +130,7 @@ p{color:#c8ccd8}
             "<form method=\"post\" action=\"/edit/save\"><h2>$title</h2>$hidden" +
                 "<label>Name</label><input name=\"name\" value=\"${esc(r.name)}\" required>" +
                 addressFields(r) +
-                "<label>Content</label><select name=\"mode\">$modeOptions</select>$backupLabel$backupFields" +
+                "<label>Content (at least one)</label>$typeBoxes<input type=\"hidden\" name=\"tt\" value=\"1\"><input type=\"hidden\" name=\"mode\" value=\"${PlaylistModeLogic.legacyCode(PlaylistModeLogic.maskOf(r.mode))}\">$backupLabel$backupFields" +
                 "<button type=\"submit\">Save</button></form>"
         }
         return page("Edit playlists", forms)

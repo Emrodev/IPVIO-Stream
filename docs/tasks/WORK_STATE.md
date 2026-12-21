@@ -1,3 +1,126 @@
+## UPDATE 2026-12-21 (merge) - PRs #453, #452, #450, #449, #447 merged into dev; IDs renumbered
+
+- Parallel sessions used the same IDs. Renumbered while merging: #437 stays T-370 (B-420, T231); #434 is T-372 (B-421); #430 is T-373 (B-422, T232); #390 is T-374 (B-423, T233); content types T-371 (B-419) has T234. The earlier T-370 (backup, #435) and T-370 (#437) task files share the number.
+- Not run: Gradle, JVM tests, device tests (behaviour-check: 0 missing).
+- Next free: T-375, B-424, TESTING T235.
+
+## UPDATE 2026-12-21 (5) - T-371 implemented after approval of option B (branch plan/440-content-type-toggles)
+
+- Done in code, **not compiled, not device tested**: three content type switches per playlist (Live TV, Movies, Series). New `PlaylistModeLogic.kt` (mask, mode codes 0..6, pseudo codes), `PlaylistMode` stores `t_<hash>` in `ipvio_plmode` and keeps `m_<hash>` as the nearest old value; `LangTagLogic` gets `~movie` / `~series` and `modeHides`; section eligibility per type; edit window (three On/Off rows), phone edit page (tick boxes, `t` fields plus `tt` marker, legacy `mode` still accepted), add screen (touch: Advanced; TV: buttons). New texts in `DictT371.kt` (2 rows, 16 languages, assistant drafts). Register B-419, TESTING T230, CHANGELOG.
+- Checks that ran: `behaviour-check.sh` 1301 markers, 0 missing; `untranslated-check.py` 0 findings; `ui-check.sh` no new entries; `english-check.sh` one CODE note (the new hint constant, same pattern as `BACKUP_HINT`, German is the translation key); `protected-check.sh` lists only older additions (no new pref name: `ipvio_plmode` gets a new key only). Not run: Gradle, JVM tests (`PlaylistModeLogicTest`, `DictT371Test` written), compile (no kotlinc here), device tests.
+- Open: database build for the new combinations is unverified (`CatalogModeLogic` uses `LangTagLogic.hides`, now kind aware); the add screen has no switches on the `file://` and direct-link paths; `docs/FEATURES.md` not updated; B-419 / T230 may need renumbering at merge (sibling branches).
+- Next: maintainer builds, runs the device steps of B-419; then a pull request into `dev` on request.
+
+## UPDATE 2026-12-21 (4) - T-371 issue #440 content types per playlist, plan only (branch plan/440-content-type-toggles)
+
+- Done: analysis and plan in `docs/tasks/T-371-issue-440-content-types-per-playlist.md`. No code change. Finding: a per-playlist content mode already exists (`PlaylistMode`, `ipvio_plmode`: Live TV + Movies & Series / Live TV only / Movies & Series only, in the edit view); Choose content (T-109c) stores left-out categories per playlist and already has a type filter with "Select all" / "Select none".
+- Recommendation: option B, three per-type flags added next to the existing mode (additive key, old key kept, existing combinations keep identical cache signatures). Option A (bulk helper over the category selection, no storage change) does not stay off for new categories.
+- Stopped for approval: storage change and load-path change (CLAUDE.md section 6). Open questions are listed in the task file.
+- Not run: Gradle, JVM tests, device tests. No PR, no issue comment. Register and TESTING numbers not reserved (sibling branches use T-368 to T-370).
+- Next free task id seen on all branches: T-372.
+## UPDATE 2026-12-21 (5) - T-370 option B implemented after approval (branch plan/437-subtitle-language-version)
+
+- Done in code, **not compiled, not device tested**: `SubtitleVersionLogic.kt` (new), `DetailScreen.kt` (Source dropdown order and Play without a chosen source), `SubtitleVersionLogicTest` (8 tests, not run). Register B-419, TESTING T230, CHANGELOG. T-369 was already in dev. Search, lists and player untouched.
+- Checks: behaviour-check 1300 markers, 0 missing; untranslated-check 0 findings. Not run: Gradle, JVM tests, device tests.
+- Open: pull request into dev (not created); option C (probe per version) not started.
+- Next free: T-371, B-420, TESTING T231.
+
+## UPDATE 2026-12-21 (4) - T-370 plan for issue #437 subtitle language and movie version (branch plan/437-subtitle-language-version)
+
+- Done: analysis and plan only, no code change: `docs/tasks/T-370-issue-437-subtitle-language-version.md`. Result: subtitle languages cannot be known without opening a stream (Xtream, Stalker, M3U); recommended option B (order of versions in Playback Options only), C (probe per version) later and optional, A (search preference) not recommended.
+- Waits for the maintainer: approval of the scope. Depends on T-369 / #436 being merged first.
+- Not run: Gradle, JVM tests, device tests. No PR, no issue comment.
+- Next free: T-371, B-419, TESTING T230.
+
+## UPDATE 2026-12-21 (3) - T-369 issue #436 movie language versions (branch fix/436-movie-language-versions)
+
+- Cause proven: in the database mode `Sources.withLanguages` matched movie versions by title key only; the `tmdb` column and `item_tmdb` index already exist, so no schema change. Memory mode already matched by id. Fix: `Catalog.sameTmdb` + `MovieSourcesLogic.withTmdbRows` (other languages only). Register B-418, TESTING T229, CHANGELOG, `docs/tasks/T-369-issue-436-movie-language-versions.md`.
+- Checks: `behaviour-check.sh` 1297 markers, 0 missing; `untranslated-check.py` 0 findings. Not run: Gradle, JVM tests (new tests written), compile, device tests.
+- Not touched: search matching (#427), subtitle language picking the version (#437). No PR, no issue comment.
+- Next free: T-370, B-419, TESTING T230.
+
+## UPDATE 2026-12-21 (3) - T-370 issue #435 backup save fails without a document picker (branch plan/435-backup-save-no-picker)
+
+- Done: analysis and plan only, no code change. `docs/tasks/T-370-issue-435-backup-save-no-picker.md`. Both "Save backup as ..." and "Save backup with playlists ..." use `CreateDocument`; the playlist case is only a different button. Likely cause: no document UI on the TV firmware (unverified). Recommended: option B (own clear message, point to the Wi-Fi transfer); no playlist file left on the device.
+- UPDATE: option B approved and implemented (`BackupPickerLogic.kt`, `BackupUi.kt`, test, B-382, T230, CHANGELOG); no manifest change. Not compiled. Old note: possible manifest `<queries>` entry; backup is a protected area. No issue comment posted; questions for the reporter are in the task file.
+- Not run: Gradle, JVM tests, device tests.
+- Next free: T-371, B-419, TESTING T231.
+
+## UPDATE 2026-12-21 (2) - T-368 implemented after approval (branch fix/427-search-missing-titles)
+
+- Done in code: `SearchIndex.norm` folds punctuation, spacing, "&" and ø æ œ ł đ ı; `SearchKeysLogic.VERSION` 2; `Catalog.rebuildKeys` makes an old key file again from the database on the first search. Register B-417, TESTING T228, CHANGELOG.
+- Checks: the folding compiled and run with kotlinc outside Gradle (13 checks OK). `behaviour-check.sh` 1293 markers, 0 missing; `untranslated-check.py` 0 findings. Not run: Gradle, JVM tests, device tests. `Catalog.rebuildKeys` is **not compiled**.
+- Open: device test of the one-time rebuild time on a large list (200k titles: unverified); words in any order not done.
+- Next free: T-369, B-418, TESTING T229.
+
+## UPDATE 2026-12-21 - T-368 issue #427 search misses titles (branch fix/427-search-missing-titles)
+
+- Done: analysis only, no code change. Result and plan in `docs/tasks/T-368-issue-427-search-missing-titles.md`. Proven causes: punctuation and spacing are not folded in `SearchIndex.norm`, words must be contiguous and in order, Xtream commas become a look-alike character, letters such as o-slash and l-stroke are not folded. Source type, example title and category are unknown: questions for the reporter are in the task file.
+- Stopped for approval: the fix changes the stored search key file (`pl_<key>.keys`), a protected cache format, and has a visible effect for all users.
+- Not run: Gradle, JVM tests, device tests. No comment was posted on the issue.
+- Next free: T-369, B-417, TESTING T228.
+## UPDATE 2026-12-21 - T-368 series "Recently added" order, issue #434 (branch fix/434-series-sort-newest-first)
+
+- Cause proven for Xtream: series items never had an added date. Fix: `lastMod` written as `added` in the placeholder and read by the parser. Register B-417, `SeriesAddedDateTest`. Not compiled, no tests run, not device tested. Open: "Last modified" itself, Stalker/M3U unverified; ask the reporter for playlist type and an example series. Next free: T-369, B-418.
+
+## UPDATE 2026-12-21 (3) - T-369 category title sort and quick settings panel (issue #430), branch claude/t-368-category-quick-settings
+
+- Approved by the maintainer, implemented, **not compiled, not device tested**: new `CatSortLogic.kt` (+ `CatSortLogicTest`), key `cat_sort` in `ipvio_cat`, `BrowseReq.sortFixed`, sliders button and panel `CatQuick.kt` after the pills (rows of `SportQuick.kt` made `internal`), `DictT369.kt` (6 texts, 16 languages, `DictT369Test`), hint line in Settings > View. Register B-418, CHANGELOG, TESTING T229, task file `docs/tasks/T-369-category-quick-settings-PLAN.md`.
+- Checks run: behaviour-check 1294 markers, 0 missing; untranslated-check 0 findings; ui-check 0 over baseline. Not run: Gradle, JVM tests, device tests.
+- Open: D5 (update text of issue #430) needs approval; no PR yet.
+- Next free: T-369, B-418, TESTING T229.
+## UPDATE 2026-12-21 - T-368 live player channel list follows the Live TV playlist choice, issue #390 (branch fix/T-368-player-channel-list-playlist-filter)
+
+- Cause found with the reporter's repro: Left in the live player listed every playlist (`liveAll` unfiltered). Fix at the `ChannelOverlay` call site in `PlayerScreen.kt` with `PlayerOverlayFilterLogic`. Task `docs/tasks/T-368-player-channel-list-playlist-filter.md`, B-417, T228.
+- Checks: behaviour-check 1292 markers, 0 missing. Not run: Gradle, JVM tests, device tests.
+- Open: pull request into `dev` (not opened), reply on the issue (needs approval). Next free: T-369, B-418, TESTING T229.
+
+## UPDATE 2026-12-21 - PRs #386, #405, #412 brought into dev (T-367, B-416)
+
+- #412 (start perf script) and #405 (wide Categories pill) merged; only CHANGELOG conflicts. The `T-336` id in #405's CHANGELOG and register lines was removed (it belongs to the Sports Hub task).
+- #386 (profile switch shows the cached home): #385 is already in dev, so only its last commit was taken over and re-applied by hand to the current code (HomeScreen: the "still loading" message is combined with the database route of T-287; PlaylistStore.preread: duplicate snapshot read dropped). Renumbered from T-282/B-288/T106 (taken) to T-367/B-416/T227. Task file `docs/tasks/T-367-profile-switch-cached-home.md`.
+- Checks run: behaviour-check 1290 markers, 0 missing; ui-check no new entries. Not run: Gradle, JVM tests, device tests (the PR author's device results were measured on the old base).
+- Open: issue #390 (which "list"? needs the reporter), issue #392 (waits for the reporter on 1.5.8).
+- Next free: T-369, B-418, TESTING T228.
+
+## UPDATE 2026-12-21 (2) - Dependency pull requests #420 to #426 merged into dev
+
+- Done (squash merges, in this order): #420 `gradle/actions/setup-gradle` 6.4.1 to 6.5.0, #421 `actions/setup-java` 6.2.0 to 6.3.0 (both change `build.yml` and `release.yml`; actions stay pinned to commit SHAs), #422 Gradle wrapper 9.6.0 to 9.9.4, #423 Kotlin compose plugin (Kotlin 2.5.0 was already in `dev` since `464f9c79`, so no content change), #425 WireGuard tunnel 1.0.20230706 to 1.0.20260102, #426 `org.json` (tests only) 20250517 to 20261213. #424 was already closed (its Compose BOM 2026.12.00 is in `dev` since `464f9c79`).
+- Approval: the maintainer asked for the merge; this covers the workflow and dependency changes of sections 6 and 12.
+- Checks that ran: CI of every pull request green (build, rule-checks, mobsfscan, test-change-warning). Not run here: Gradle, JVM tests, device tests.
+- Open: Gradle 9.9.4 with AGP 9.4.1 is **unverified** beyond the CI debug build; the signed release build only runs on the next merge into `main`. Build once in Android Studio. WireGuard update: test the VPN on a device.
+- Note: `gradlew.bat` shows a phantom CRLF change after pulls (`.gitattributes` `*.bat text eol=crlf`); not committed.
+
+## UPDATE 2026-12-21 - T-366 quick menu in the full catalogs, issue #333 (branch dev)
+
+- Done in code, **not compiled, not device tested**: `quick = true` on the title cards of the full lists (`BrowseScreen.kt` grid, landscape and cinema views; `CategoriesScreen.kt` preview grid), so Menu key / long OK / long press opens the Home quick menu (favorite, my list, seen). Register B-415, CHANGELOG, task file `docs/tasks/T-366-catalog-quick-menu.md`.
+- Not changed: live channel cards (long OK already toggles the favorite, B-227) and the Live TV channel list (own menu, B-231). The reporter also asked for channels; confirm on device whether that is enough.
+- Checks: `behaviour-check.sh` 1284 markers, 0 missing; `untranslated-check.py` 0 findings. Not run: Gradle, JVM tests, device tests.
+- Next free: T-367, B-416.
+
+## UPDATE 2026-12-21 - Merge of pull requests #442 to #446 into dev (T-361 to T-365)
+
+- Done: reviewed and merged into `dev` (head `bf7aadc7`): #442 T-361 Watch Next (B-410), #443 T-362 always show playback options (B-411, already merged before), #445 T-364 hold the trailer while options are shown (B-413), #444 T-363 Stalker search "the" + text and portal look-up note (B-412), #446 T-365 the portal's own search in every category with progress (B-414; builds on #444).
+- How: the branches live in forks and could not be updated, so they were merged locally in the order 442, 445, 444, 446 and pushed to `dev` as a fast-forward. Conflicts were only in `docs/BEHAVIOUR-REGISTER.md`; both entries kept. GitHub marks all four pull requests as merged.
+- Checks that ran: CI of every pull request green (build, rule-checks, mobsfscan, test-change-warning); `behaviour-check.sh` 1281 markers, 0 missing; `untranslated-check.py` 0 findings; `protected-check.sh` lists only the new `ipvio_watchnext` preference and the `WRITE_EPG_DATA` permission (intended, T-361). Not run here: Gradle, JVM tests, device tests.
+- Open: B-410 to B-414 are **not device tested** (Watch Next on Google TV and Fire TV; the trailer hold needs a TMDB key; portal search on a real portal). Register entry order is B-411, B-410, B-413, B-412, B-414 (cosmetic). The T-361 and T-363 branch IDs differ from the PR titles (T-362 was renumbered from T-361).
+- Before a release: run `/pre-release-check`; release notes still to write.
+- Next free: T-366, B-415.
+
+## UPDATE 2026-12-21 - T-361 Watch Next, issue #285 (branch feat/T-361-watch-next, from origin/dev 5c095492)
+
+- Done: "Continue watching" on the Android TV home screen, new switch, off by default; startup crash in `Xmltv` fixed; `MainActivity` is `singleTop` so a card reaches a running app. Details and changed files: `docs/tasks/T-361-watch-next.md`.
+- IDs: renumbered from T-359 and B-409 because upstream used them meanwhile (Live TV focus memory). Task T-361, register B-410, TESTING T226.
+- Open: pull request into `dev`. Tried on an Android TV 11 device with a third-party launcher; Google TV and Fire TV not tried.
+- Next free: T-362, B-411, TESTING T227.
+
+## UPDATE 2026-12-19 - T-356, T-357, T-358 rebased on dev after 1.5.8 (branch fix/T-321-stalker-language-versions)
+
+- Rebased on `origin/dev` (62505d39). Upstream used T-342, T-343 and B-391 meanwhile, so this branch's IDs are now T-356 (Stalker language versions), T-357 (evaluation suite, set L) and B-407.
+- New T-358, B-408: in the database mode (default since T-272) a Stalker portal's Categories page showed "14" for every category and a preview that stopped at 13 or 14 cards, and the search missed titles found on the portal later. Fixed in `CategoriesScreen.kt`, `SearchScreen.kt` with `CatStalkerLogic.kt` and `StalkerFindLogic.withLater`.
+- Checks: `testDebugUnitTest` 2826 tests, 0 failures; `assembleDebug`; behaviour-check 1257 markers, 0 missing; emulator (replica mock, volume 0) counts and preview fixed. CHANGELOG entries moved from 1.5.8 to Unreleased (they were not in 1.5.8).
+- Next free: T-359, B-409, TESTING T226.
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
@@ -1067,6 +1190,13 @@ Follow-ups and gaps to the draft (details in the task files): D1 corner radius o
 - Checks run: page script under Node (filters, select/clear), behaviour-check 764 markers 0 missing, ui-check no new values, brace balance. Not run: Gradle, JVM tests (no Kotlin compiler here), device.
 - Open: device test B-379; redesign of `/r` beyond touch targets needs its own plan; search covers group names and language codes only.
 - Next free at the time of this entry: T-325, B-380, TESTING T201 (the IDs of this branch are T-324, B-379, TESTING T200).
+## UPDATE 2026-12-16 - T-356 Stalker language versions, T-357 set L (branch fix/T-356-stalker-language-versions, from dev)
+
+- Done: T-356 steps 1 to 5 (audio language decides the version; bracket language word; portal look-up on the detail page and in search with request budgets and a page cache; Play picks the preferred version; "FR" code in the header). Files: `StalkerFind.kt`, `StalkerFindLogic.kt` (new), `StalkerApi.kt`, `StalkerMore.kt`, `LangVersions.kt`, `LangMergeLogic.kt`, `LangTagLogic.kt`, `Playback.kt`, `DetailScreen.kt`, `SearchScreen.kt`, `PlaylistStore.kt`. B-407, CHANGELOG, TESTING, FEATURES, mock README.
+- Test tools: replica mock (`portal_snapshot.py`, `replica.py`, profile `replica`), `api_check.py --replica`, `tools/device-test/eval-language-versions.sh` (T-357 set L: L1, L5, L6, L9).
+- Checks run: `testDebugUnitTest` 1813 tests, 0 failures; `assembleDebug`; behaviour-check 765 markers, 0 missing; api_check --replica 35/35; emulator set L: release 1.5.7 fails L1/L5, this branch passes L1, L5, L6, L9.
+- Open: T-356 step 6 (track labels), the search note for portals that ignore `sortby=name`, device test on Shield/Fire TV, real-portal test with the fixed build, database mode. Not committed (maintainer decides).
+- Next free: T-323, B-336 (T-262 to T-320 and B-274 to B-334 are used by upstream branches not yet in dev).
 
 ## UPDATE 2026-12-13 - T-259, issue #309 (branch claude/issue-309-stalker-live-headers)
 

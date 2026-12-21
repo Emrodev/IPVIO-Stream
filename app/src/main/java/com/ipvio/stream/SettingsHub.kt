@@ -88,6 +88,7 @@ private val SETTING_HITS = listOf(
     SettingHit("Startseite (Starttab, Autostart)", 0, "start tab beim start"),
     SettingHit("Letzten Sender beim Start abspielen", 0, "autostart live sender"),
     SettingHit("Letzten Film oder Serie beim Start fortsetzen", 0, "weiterschauen resume"),
+    SettingHit("Weiterschauen auf dem TV-Startbildschirm", 0, "watch next android google tv"),
     SettingHit("Filme und Serien direkt zu den Kategorien", 0, "kategorien menü"),
     SettingHit("Tastatur des Geräts in der Suche", 0, "suche tastatur keyboard"),
     SettingHit("Beenden bestätigen", 0, "zurück beenden exit"),
@@ -710,6 +711,8 @@ private fun GeneralPage(ctx: Context) {
         } else Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.START_CHANNEL_TV))
     }
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
+    // T-361: only where there is a TV home screen that shows it
+    if (remember { WatchNext.supported(ctx) }) ToggleRow("Weiterschauen auf dem TV-Startbildschirm", "Angefangene Filme und Serien des aktiven Profils erscheinen auf dem Startbildschirm von Android TV und Google TV. Auswählen setzt an der gemerkten Stelle fort.", General.watchNext) { General.setWatchNext(ctx, it) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
 
     SectionTitle("Bedienung")
@@ -1645,7 +1648,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
                 // Source type and content mode, visible without opening the edit window (a "Live TV only" list has no movies)
                 val srcType = when { StalkerLogic.parse(pl.url) != null -> "Stalker"; XtreamLogic.fromUrl(pl.url) != null -> "Xtream"; else -> "M3U" }
                 val plMode = PlaylistMode.version.let { PlaylistMode.get(ctx, pl.url) }   // version: redraw after a change
-                Text(PlaylistStore.hostOf(pl.url) + "  ·  " + srcType + (if (plMode != PlaylistMode.ALL) "  ·  " + Lang.tr(PlaylistMode.labels[plMode]) else ""),
+                Text(PlaylistStore.hostOf(pl.url) + "  ·  " + srcType + (if (plMode != PlaylistMode.ALL) "  ·  " + PlaylistMode.label(plMode) else ""),
                     color = if (plMode != PlaylistMode.ALL) Accent2 else Muted, fontSize = 15.sp, maxLines = 1, raw = true)
                 // #286: subscription end of an Xtream login (one small request when the page opens, kept for 10 minutes)
                 XtreamLogic.fromUrl(pl.url)?.let { acct ->
