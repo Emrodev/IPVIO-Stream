@@ -3559,7 +3559,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `StalkerFind.lookup(ctx, item)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `StalkerFindLogic.lookupOnDetail(item.kind == Kind.LIVE, DemoMode.active, showActions)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `const val DETAIL_WINDOW_BUDGET = 120` in `app/src/main/java/com/ipvio/stream/StalkerFindLogic.kt`
-- Marker: `StalkerFind.search(ctx, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `StalkerFind.search(ctx, q, running)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt` (T-363: the call also reports when the look-up starts)
 - Marker: `class RequestBudget(private val limit: Int` in `app/src/main/java/com/ipvio/stream/StalkerFindLogic.kt`
 - Marker: `stopAtFirst: Boolean = false, keepGoing: () -> Boolean` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
 - Marker: `LangVersions.addFound(if (found.isNotEmpty() && opened != null) listOf(opened) + found else found)` in `app/src/main/java/com/ipvio/stream/StalkerFind.kt`
@@ -3588,3 +3588,13 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Test steps: 1. Live TV, pick "All channels". 2. Right, then Down 19 times. 3. Left, then Right: the same channel is focused. 4. Left, Down to another category, Up back, Right: the same channel again. 5. A category never entered: Right focuses its first channel. 6. B-001 and the Left-key category memory (Left goes back to the chosen category) still work.
 - Status: steps 1 to 4 emulator tested 2026-12-20 with the replica mock; **not device tested**. JVM test `LiveChanReturnLogicTest` run and green.
 
+
+### B-412 Search on a Stalker portal: "the" + text, and a note on the portal look-up (T-363)
+
+- Expected: on a Stalker list whose first load left titles out, typing at least 3 letters in Search and pausing 1.5 s looks the text up on the portal, and also the text with "the " in front (unless it starts with "the "), category by category within the shared budget of 60 requests per 2 minutes. "cage" finds "The Cage" even when it was not loaded. The hit count line shows the look-up on the same line: "Searching the portal too …" while it runs; "Portal search continues shortly …" when the budget ran out (it runs again by itself once the budget is free, at most twice, only while the same text stays on screen); then "{0} more titles from the portal" / "1 more title from the portal" / "Portal searched", or "Portal search not finished – try again in a minute" after the last retry. A new text or leaving Search stops the wait. Lists without a Stalker source, and portals with every title loaded, show no note. Words inside a name other than after "the" are found only among loaded titles (the portal pages by name and ignores `search=`).
+- Marker: `fun portalTexts(text: String): List<String>` in `app/src/main/java/com/ipvio/stream/StalkerFindLogic.kt`
+- Marker: `for (cat in cands) for (t in texts) {` in `app/src/main/java/com/ipvio/stream/StalkerFind.kt`
+- Marker: `delay(StalkerFind.searchFreeInMs() + 1000)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `(portalNote?.let { " · $it" } ?: "")` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps: 1. Stalker list (replica mock), Search, type "cage": the line shows "Searching the portal too …" within about 2 s. 2. With a big English series category the budget runs out: "Portal search continues shortly …", and after about 2 minutes the look-up runs again; "The Cage" appears under Series and the line ends with "1 more title from the portal". 3. Type another text during the wait: the wait stops. 4. An Xtream or M3U list: no note. 5. B-407 (versions found on the detail page) still works.
+- Status: steps 1 and 2 emulator tested 2026-12-20 with the replica mock; step 3 tested by leaving Search during the wait instead of typing (no retry within 150 s); steps 4 and 5 not run; **not device tested**. JVM test `SearchPortalNoteTest` run and green.

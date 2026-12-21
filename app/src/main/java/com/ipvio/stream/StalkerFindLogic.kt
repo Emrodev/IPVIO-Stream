@@ -49,6 +49,9 @@ object StalkerFindLogic {
         }
 
         fun spend(n: Int, now: Long) { if (n > 0) spent.addLast(now to n) }
+
+        /** T-363: milliseconds from [now] until every booked request has left the window (the whole budget is free again). */
+        fun fullIn(now: Long): Long = spent.lastOrNull()?.let { (it.first + windowMs - now).coerceAtLeast(0) } ?: 0
     }
 
     enum class Order { ASC, DESC, UNSORTED }
@@ -187,5 +190,47 @@ object StalkerFindLogic {
     fun laterHits(all: List<Item>, later: Set<String>, q: String): Triple<List<Item>, List<Item>, List<Item>> {
         if (later.isEmpty()) return Triple(emptyList(), emptyList(), emptyList())
         return SearchIndex(all.filter { it.id in later }).find(q)
+    }
+
+    /** T-363: leading word that portal names often start with before the word a user types ("The Altruists" for "altrui"). */
+    const val ARTICLE = "the "
+
+    /**
+     * T-363: texts looked up on the portal for the search text [text] (lower case). A portal pages by name and ignores
+     * `search=`, so it can only find names that start with a text. Besides the text itself, the same text after "the " is
+     * looked up, unless the text already starts with it. Words further inside a name are found only among loaded titles.
+     */
+    fun portalTexts(text: String): List<String> {
+        val t = key(text.trim())
+        if (t.isEmpty()) return emptyList()
+        return if (t.startsWith(ARTICLE)) listOf(t) else listOf(t, ARTICLE + t)
+    }
+
+    /** T-363: state of the portal look-up of one search text, shown next to the hit count. */
+    enum class Phase { RUNNING, DONE, WAITING, UNFINISHED }
+
+    /**
+     * T-363: an unfinished search look-up (budget used up) runs again this often by itself, each time once the whole budget
+     * is free again ([RequestBudget.fullIn]), and only while the same text stays on the search screen.
+     */
+    const val SEARCH_RETRIES = 2
+
+    /** T-363: phase to show after a look-up ended [UNFINISHED] with [retriesLeft] automatic retries still to come. */
+    fun afterUnfinished(retriesLeft: Int): Phase = if (retriesLeft > 0) Phase.WAITING else Phase.UNFINISHED
+
+    /**
+     * T-363: the note next to the hit count (German key, translated by the caller). [added]: titles the look-up added.
+     * WAITING: the request budget ran out and the look-up goes on by itself once it is free; UNFINISHED: it ran out after
+     * the last automatic retry, so the user may search again later.
+     */
+    fun note(phase: Phase, added: Int): String = when (phase) {
+        Phase.RUNNING -> "Suche auch auf dem Portal …"
+        Phase.WAITING -> "Portal-Suche geht gleich weiter …"
+        Phase.UNFINISHED -> "Portal-Suche nicht fertig – versuch es gleich noch mal"
+        Phase.DONE -> when {
+            added == 1 -> "1 weiterer Titel vom Portal"
+            added > 1 -> "{0} weitere Titel vom Portal"
+            else -> "Portal durchsucht"
+        }
     }
 }

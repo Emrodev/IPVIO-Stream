@@ -279,9 +279,29 @@ fun SearchScreen(
     }
     // T-356: a Stalker portal's titles that the first load left out: look on the portal too, once per text, after typing stops.
     // New titles change the list, so the index and the hits above are made again by themselves.
+    // T-363: how the portal look-up of this text is going, shown next to the hit count (only for the text it was made for)
+    var portal by remember { mutableStateOf<Pair<String, StalkerFind.SearchResult>?>(null) }
     LaunchedEffect(q) {
         StalkerFind.typing(q)
-        if (q.trim().length >= StalkerFindLogic.MIN_QUERY && !DemoMode.active) { delay(1500); StalkerFind.search(ctx, q) }
+        if (q.trim().length >= StalkerFindLogic.MIN_QUERY && !DemoMode.active) {
+            delay(1500)
+            val running = { portal = q to StalkerFind.SearchResult(StalkerFindLogic.Phase.RUNNING) }
+            var r = StalkerFind.search(ctx, q, running)
+            // Budget used up: go on by itself once it is free again (leaving the screen or a new text cancels this)
+            var retries = StalkerFindLogic.SEARCH_RETRIES
+            while (r.phase == StalkerFindLogic.Phase.UNFINISHED) {
+                portal = q to StalkerFind.SearchResult(StalkerFindLogic.afterUnfinished(retries), r.added)
+                if (retries == 0) break
+                retries--
+                delay(StalkerFind.searchFreeInMs() + 1000)
+                val before = r.added
+                r = StalkerFind.search(ctx, q, running).let { StalkerFind.SearchResult(it.phase, it.added + before) }
+            }
+            if (r.phase != StalkerFindLogic.Phase.UNFINISHED) portal = q to r
+        }
+    }
+    val portalNote = portal?.takeIf { it.first == q }?.second?.let { r ->
+        r.phase?.let { Lang.tr(StalkerFindLogic.note(it, r.added)).replace("{0}", r.added.toString()) }
     }
     val searching = q.length >= 2 && found.first != q
     val (rm0, rs0, rl0) = if (q.length < 2 || searching) none else found.second
@@ -397,8 +417,10 @@ fun SearchScreen(
                 }
                 Spacer(Modifier.height(sk(12)))
                 Text(Lang.tr("{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString())
-                    .replace("{1}", listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }.toString()),
-                    color = Muted, fontSize = skf(19), modifier = Modifier.padding(start = sk(4)), raw = true)
+                    .replace("{1}", listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }.toString()) +
+                    (portalNote?.let { " · $it" } ?: ""),
+                    color = Muted, fontSize = skf(19), modifier = Modifier.padding(start = sk(4)), raw = true,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)   // T-363: one line, so the keyboard below never moves
                 Spacer(Modifier.height(sk(24)))
                 // Fixed area: the same height in both states, so the keyboard below never moves
                 // T-224i: on touch the area takes the free height (no app keyboard below) and scrolls, so taller rows are never cut
