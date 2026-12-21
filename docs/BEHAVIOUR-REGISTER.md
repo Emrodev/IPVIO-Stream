@@ -3597,3 +3597,16 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `"Wiedergabe-Optionen immer zeigen"` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
 - Test steps: 1. Switch off (default): open a movie with two sources: only "Playback options" is shown. 2. Settings > Audio & subtitles: switch "Always show playback options" on. 3. Open the same movie: "Hide options" and "Source: Automatic" are shown, Play is focused. 4. "Hide options" closes them. 5. A movie with one source: only Play, no options button. 6. A series with language versions: the "Language" dropdown is shown. 7. Switch to another profile: its own setting (off).
 - Status: steps 1 to 5 emulator tested 2026-12-20 with the replica mock (Michael with an English and a French version); steps 6 and 7 **not device tested**. JVM test `PlayOptionsOpenTest` run and green.
+
+### B-410 "Continue watching" on the Android TV home screen (T-361, #285)
+
+- Expected: off by default, no card is written. With Settings > General > "Continue watching on the TV home screen" on, the Watch Next row of the TV home screen holds the started movies and series of the active profile, the same entries as the in-app "Continue watching" row (adult titles left out when parental control keeps them off the home pages). Selecting a card resumes that movie or episode at the saved position, with the app closed or still open in the background (also when the launcher replaces the flags of the card intent). Switching off removes the cards. A card the viewer removed on the home screen does not come back until the title is watched again. An old card intent from Recents does not start playback.
+- Marker: `fun publish(c: Context)` in `app/src/main/java/com/ipvio/stream/WatchNext.kt`
+- Marker: `WatchNext.publish(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `LaunchedOnList(WatchNext.request)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `WatchNextLogic.visible(resumeAll, noAdult)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `LazySeries.load(ctx, item) != null` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `val guide = Xmltv.logoVersion` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `android:launchMode="singleTop"` in `app/src/main/AndroidManifest.xml`
+- Test steps (**not device tested**): 1. Switch on. 2. Play a movie for more than 30 seconds, press Home: a card with the progress is in the row. 3. Select it: the movie resumes. 4. Finish an episode, press Home: the card offers the next one. 5. Remove the title in the app's row (long OK): the card goes. 6. Switch profile: only that profile's titles. 7. Switch off: the cards go. 8. Fire TV and phone: the switch is not shown.
+- Status: emulator tested 2026-12-20 (Android TV 34, fake provider) and tried on an Android TV 11 device 2026-12-21; see T-361. JVM tests `WatchNextLogicTest`.

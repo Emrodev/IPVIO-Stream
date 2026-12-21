@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 - T-361 Watch Next, issue #285 (branch feat/T-361-watch-next, from origin/dev 5c095492)
+
+- Done: "Continue watching" on the Android TV home screen, new switch, off by default; startup crash in `Xmltv` fixed; `MainActivity` is `singleTop` so a card reaches a running app. Details and changed files: `docs/tasks/T-361-watch-next.md`.
+- IDs: renumbered from T-359 and B-409 because upstream used them meanwhile (Live TV focus memory). Task T-361, register B-410, TESTING T226.
+- Open: pull request into `dev`. Tried on an Android TV 11 device with a third-party launcher; Google TV and Fire TV not tried.
+- Next free: T-362, B-411, TESTING T227.
+
 ## UPDATE 2026-12-19 - T-356, T-357, T-358 rebased on dev after 1.5.8 (branch fix/T-321-stalker-language-versions)
 
 - Rebased on `origin/dev` (62505d39). Upstream used T-342, T-343 and B-391 meanwhile, so this branch's IDs are now T-356 (Stalker language versions), T-357 (evaluation suite, set L) and B-407.

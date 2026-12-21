@@ -909,8 +909,8 @@ fun HomeScreen(
         else { lastBack = now; AppToast.show(ctx, Lang.tr("Noch einmal Zurück drücken zum Beenden")) }
     }
 
-    val resumeAll by remember(byId) { derivedStateOf { WatchStore.entries.mapNotNull { e -> byId[e.itemId]?.let { e to it } } } }
-    val resumeList = remember(resumeAll, noAdult) { if (!noAdult) resumeAll else resumeAll.filterNot { ParentalLogic.isAdult(it.second.group, it.second.title) } }
+    val resumeAll by remember(byId) { derivedStateOf { WatchNextLogic.row(WatchStore.entries, byId, noAdult = false) } }
+    val resumeList = remember(resumeAll, noAdult) { WatchNextLogic.visible(resumeAll, noAdult) }
     // T-285c: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed.
     // T-338: on every tab, not only on Home: after a playlist load the next start must find a snapshot even when the app was
     // left on another tab (the inputs below do not depend on the tab; the big picture's candidates are the home page's own)

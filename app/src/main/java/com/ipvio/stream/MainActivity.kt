@@ -133,7 +133,12 @@ class MainActivity : ComponentActivity() {
         Coil.setImageLoader(DevicePerf.imageLoader(this))
         StartPerf.step("Coil.setImageLoader")
         ScreenAwake.attach(this)
+        // T-361: create the guide object here, on the main thread, before the first composition. Created first by a loader thread while
+        // the home screen is composed, reading its state crashes ("state that was created after the snapshot was taken").
+        @Suppress("UNUSED_VARIABLE") val guide = Xmltv.logoVersion
         intent?.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
+        // T-361: a Watch Next card; not again when the system hands the old intent back (restore, Recents)
+        if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) WatchNext.fromIntent(intent)
         // T-224b: on phone and tablet keep content out of the camera cut-out (zero padding when there is none; TV: no padding at all)
         val touch = SystemBarsLogic.immersive(SizeClassLogic.of(MobilePrefs.isMobile(this), resources.configuration.smallestScreenWidthDp))
         // T-285a: read the saved playlists before the first frame. The list is Compose state filled by "list-preread" (above): a
@@ -190,6 +195,7 @@ class MainActivity : ComponentActivity() {
         PlayerHandoverSwitch.fromIntent(intent)   // T-342b: test builds only
         AutoTest.keyTestExtras(intent)   // T-319: test build only
         intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
+        WatchNext.fromIntent(intent)   // T-361
     }
 
     // T-296: the theme's window background is painted under everything on every frame; the app paints its own background over it.
@@ -279,6 +285,7 @@ class MainActivity : ComponentActivity() {
         // W-010b: upload pending changes when leaving the app
         LiveSync.onBackground()
         super.onStop()
+        WatchNext.publish(this)   // T-361: after super.onStop, so the player has saved its position
     }
 
     /** Home key (or app switch) by the user – not on the screensaver and not on trailer/external player. */
@@ -871,6 +878,36 @@ private fun AppContent() {
             else -> ColourKeyLogic.tabOf(a)?.let { t -> leave(); goTab(t) }
         }
     }
+    // T-361: a card of the Watch Next row was selected: resume it like the card of the in-app "Continue watching" row
+    LaunchedOnList(WatchNext.request) { all ->
+        val r = WatchNext.request ?: return@LaunchedOnList
+        if (all.isEmpty()) return@LaunchedOnList
+        if (android.os.SystemClock.elapsedRealtime() - r.at > WatchNextLogic.REQUEST_TTL_MS) { WatchNext.request = null; return@LaunchedOnList }
+        WatchStore.init(ctx)
+        // Only a title of this profile's row: the activity is exported, so the id is not trusted
+        val byId = all.firstOrNull { it.id == r.id }?.let { mapOf(it.id to it) } ?: return@LaunchedOnList
+        val (e, item) = WatchNextLogic.row(WatchStore.entries, byId, Parental.adultOffHome).firstOrNull() ?: return@LaunchedOnList
+        General.startupHandled = true
+        // T-361: after a start a series still has its placeholder episode, which has no address: load the episodes first (B-410).
+        // The request stays set until then: clearing it cancels this effect
+        val before = playing
+        val ready = !LazySeries.isStub(item) || LazySeries.load(ctx, item) != null
+        WatchNext.request = null
+        if (item.kind == Kind.LIVE || playing !== before) return@LaunchedOnList   // something else was started meanwhile
+        RemoteUi.show = false
+        top = null; trail.clear(); browse = null; cats = null; adding = false
+        pushTop(item)
+        if (!ready) return@LaunchedOnList   // the series page says why and tries again
+        val t = WatchStore.target(ctx, item, e)
+        start(item, t.first, t.second, e.pos)
+    }
+    // T-361: keep the Watch Next row in step with the list, the resume points and the switch (during playback: at onStop)
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            if (playing != null) null
+            else listOf(PlaylistStore.channels.size, PlaylistStore.loading, General.watchNext, WatchStore.entries.toList())
+        }.distinctUntilChanged().collectLatest { if (it != null) { delay(2_000); WatchNext.publish(ctx) } }
+    }
     // "Stop" on the phone: close the player
     LaunchedEffect(RemoteHub.closeTick) { if (RemoteHub.closeTick > 0 && playing != null) playing = null }
     // Reminders while the app is open: card with "Switch" (instead of a notification)
@@ -888,7 +925,7 @@ private fun AppContent() {
     // What counts is what ran last: a channel or a movie / series.
     LaunchedEffect(hasChannels) {
         val all = PlaylistStore.channels   // T-263: read when the effect runs, not while composing
-        if (all.isNotEmpty() && !General.startupHandled) {
+        if (all.isNotEmpty() && !General.startupHandled && WatchNext.request == null) {
             General.startupHandled = true
             val lastId = History.ids.firstOrNull()
             val last = if (lastId == null || playing != null) null else all.firstOrNull { it.id == lastId }

@@ -41,6 +41,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Feature | Code anchor | Code present | Device tested | Notes |
 |---|---|---|---|---|
 | Trailer behind the detail page header (Prime Video style) and on the home screen | `TrailerPreview.kt`, `TrailerLogic.kt` | yes | yes | WebView under the Compose view with a hole in the backgrounds (`TrailerHole`); see CHANGELOG |
+| "Continue watching" on the Android TV home screen (Watch Next) | `WatchNext.kt`, `WatchNextLogic.kt` | yes | no | Off by default; API 26 and up with a TV provider |
 | Home screen | `HomeScreen.kt`, `HomeParts.kt` | yes | unknown | Reported as lost after updates, see Known issues |
 | Favorites for channels, movies and series | `Store.kt` (`Library`), `CatFavs.kt` | yes | unknown | |
 | Manual order of favorites | `FavOrderLogic.kt`, `FavReorder.kt` | yes | no | T-014 and T-018 |
