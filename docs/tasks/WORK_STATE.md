@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (9) - T-376b Backup page with three tabs (branch claude/serene-fermi-jlovmk)
+
+- Done in code, **not compiled, not device tested**: `BackupPage` with tabs Google Drive (only with a Google client), Phone (Wi-Fi), File. Drive tab: status line (playlists included or not), sync password field, one "Back up to Drive now" (asks once without a valid password: with or without playlists), "Restore from Google Drive", live sync, daily backup, disconnect (`DriveTab` replaces `DriveSection`). `DriveRestore` has its own password field for encrypted playlists (F4). Duplicate Drive buttons of the Backup tab removed (F3). `TransferSection` no longer holds Drive or the undo row (undo is on the File tab). `BackupTab` renamed `BackupFileTab`. T-335 English-only texts moved to German keys with existing dictionary rows; 10 new rows in `DictT376.kt`. `BackupFlowLogic` + `BackupFlowLogicTest`. Register B-426 new, B-382 and B-198 updated; GOOGLE_DRIVE.md, TESTING T237, CHANGELOG.
+- Open: with a saved password there is no way to back up without playlists except Disconnect (old switch removed, per plan); "Undo last restore" only on the File tab, also after a Drive or Wi-Fi restore; focus order inside the tabs not checked on a device.
+- Not run: Gradle, kotlinc, JVM tests (`BackupFlowLogicTest`, `DictT376Test`), device. Checks that ran: see the commit report.
+- Next: T-376c (first start). Next free: T-377, B-427, TESTING T238.
+
 ## UPDATE 2026-12-21 (8) - T-376a Settings overview and Backup tile (branch claude/serene-fermi-jlovmk)
 
 - Done in code, **not compiled, not device tested**: groups System, Account, Content, Playback, Appearance; Backup tile (page 23, `SettingsNav.BACKUP`, `BackupPage`) in System; Diagnostics in the footer; focus starts on General; the Backup tab left Memory. New `BackupFlowLogic.kt`, `DictT376.kt` (+ `DictT376Test`, registered in `Lang.kt`; later subtasks add rows there). Register: B-425 new; B-125, B-126, B-159, B-382 updated. TESTING T236, CHANGELOG, task file status.

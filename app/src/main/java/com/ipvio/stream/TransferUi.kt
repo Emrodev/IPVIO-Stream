@@ -37,7 +37,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Settings > Storage: transfer to another device (round 20).
- * Wi-Fi: small page for the phone (download/upload backup, crash report). Google Drive: optional.
+ * Wi-Fi: small page for the phone (download/upload backup, crash report). T-376b: the Phone (Wi-Fi) tab of the Backup page;
+ * Google Drive has its own tab (DriveTab) and the undo row moved to the File tab.
  */
 @Composable
 internal fun TransferSection(ctx: Context) {
@@ -90,8 +91,6 @@ internal fun TransferSection(ctx: Context) {
             PillButton("Übertragung beenden", Modifier.focusRequester(stopReq)) { server.stop(); serving = false }
         }
     }
-    UndoRestoreRow(ctx)
-    if (DriveSync.available()) DriveSection(ctx)
 }
 
 /** QR code (black on white, with a border – so phone cameras also read it on a dark screen). */

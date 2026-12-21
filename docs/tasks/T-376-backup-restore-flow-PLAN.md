@@ -59,6 +59,8 @@ Not changed: page numbers 0..22, the reset pages (`SettingsResetLogic`), focus m
 
 ### T-376b – Backup page: one page, three ways
 
+**Status T-376b:** done in code on 21 Dec 2026, **not compiled, not device tested**. `BackupPage` (tabs), `BackupFileTab`, `DriveTab` (replaces `DriveSection`), `DriveRestore` password field, `TransferSection` without Drive, `BackupFlowLogic` + `BackupFlowLogicTest`, `DictT376` rows. Register B-426 new, B-382 and B-198 updated. TESTING T237. Known change: with a saved sync password "Back up to Drive now" always includes playlists (the old switch "Also back up playlists and API keys" is gone); to back up without playlists on that device, disconnect (this forgets the password). The old duplicate Drive buttons are removed.
+
 The new page `BackupPage` (in `BackupUi.kt`) has three tabs (`SettingsTabs`). They are the same three ways the first start offers (T-376c):
 
 1. **Google Drive**

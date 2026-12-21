@@ -16,23 +16,28 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Settings > Memory > Backup (T-335): the screen is split into "Create backup" and "Restore backup".
- * New texts are English source texts for now (not yet in the translation dictionaries), like the Live sync rows.
+ * Settings > Backup (T-335, T-376b): one page with three tabs, the same three ways the first start offers:
+ * Google Drive (only when the build has a Google client), Phone (Wi-Fi), File. Texts are German source texts (translation keys).
  */
-/** T-376: Settings > Backup, its own tile in System (before: third tab of Memory). */
 @Composable
-internal fun BackupPage(ctx: Context) = BackupTab(ctx)
+internal fun BackupPage(ctx: Context) {
+    val drive = DriveSync.available()
+    val ways = BackupFlowLogic.ways(drive)
+    SettingsTabs(BackupFlowLogic.tabNames(drive), "backup") { i ->
+        when (ways[i]) {
+            BackupFlowLogic.Way.DRIVE -> DriveTab(ctx)
+            BackupFlowLogic.Way.PHONE -> TransferSection(ctx)
+            BackupFlowLogic.Way.FILE -> BackupFileTab(ctx)
+        }
+    }
+}
 
+/** The File tab: what the backup contains, save to the device or a chosen place, restore from the device, undo. */
 @Composable
-internal fun BackupTab(ctx: Context) {
+internal fun BackupFileTab(ctx: Context) {
     val scope = rememberCoroutineScope()
     var backupMsg by remember { mutableStateOf<String?>(null) }
     // What a new backup contains; all parts by default (the same file as before the choice existed)
-    // Drive buttons only when the app has Drive set up and the user is connected (T-335c)
-    remember { if (DriveSync.available()) DriveSync.init(ctx); 0 }
-    val drive = DriveSync.available() && DriveSync.connected
-    var busy by remember { mutableStateOf(false) }
-    var remotes by remember { mutableStateOf<List<DriveSync.Remote>?>(null) }
     var chosen by remember { mutableStateOf(BackupSelectLogic.ALL) }
     // T-370: when the picker was started; a cancel right after it means the device has no picker (see BackupPickerLogic)
     var launchedAt by remember { mutableStateOf(0L) }
@@ -82,11 +87,11 @@ internal fun BackupTab(ctx: Context) {
         }
     }
 
-    SectionTitle("Create backup")
-    Hint("Choose what the backup contains. Everything is on by default.")
-    ToggleRow("Favorites and lists", null, SyncLogic.Category.FAVORITES in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.FAVORITES) }
-    ToggleRow("History and continue watching", null, SyncLogic.Category.HISTORY in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.HISTORY) }
-    ToggleRow("Settings, profiles and hidden items", null, SyncLogic.Category.SETTINGS in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.SETTINGS) }
+    SectionTitle("Sicherung erstellen")
+    Hint("Wähle, was die Sicherung enthält. Standardmäßig ist alles an.")
+    ToggleRow("Favoriten und Listen", null, SyncLogic.Category.FAVORITES in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.FAVORITES) }
+    ToggleRow("Verlauf und Weiterschauen", null, SyncLogic.Category.HISTORY in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.HISTORY) }
+    ToggleRow("Einstellungen, Profile und Ausblendungen", null, SyncLogic.Category.SETTINGS in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.SETTINGS) }
     PillRow {
         PillButton("Sicherung erstellen") {
             scope.launch {
@@ -105,24 +110,10 @@ internal fun BackupTab(ctx: Context) {
             catch (e: Exception) { backupMsg = BackupPickerLogic.saveMessage(true) }
         }
     }
-    if (drive) PillRow {
-        PillButton("Save Backup to Google Drive") {
-            if (busy) return@PillButton
-            busy = true
-            backupMsg = "Sichern …"
-            scope.launch {
-                // Playlists stay out here; they go with the sync password in Settings > Memory > Google Drive
-                val t = withContext(Dispatchers.IO) { Backup.exportSync(ctx, null, chosen) }
-                backupMsg = if (t == null) "Sicherung fehlgeschlagen."
-                else DriveSync.upload(ctx, t).fold({ "In Google Drive gesichert." }, { driveError(it) })
-                busy = false
-            }
-        }
-    }
     Hint("„Speichern unter“ lässt dich den Ort wählen, zum Beispiel Google Drive, Downloads oder einen USB-Stick – so nimmst du die Sicherung auf ein anderes Gerät mit.")
     Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Playlists und Zugangsdaten sind nur in „Sicherung mit Playlists“ enthalten (die Datei enthält Passwörter, gib sie nicht weiter). Beim Wiederherstellen startet die App neu. Auf einem neuen Gerät geht das gleich beim Hinzufügen der ersten Playlist.")
 
-    SectionTitle("Restore backup")
+    SectionTitle("Sicherung wiederherstellen")
     PillRow {
         ConfirmPill("Sicherung wiederherstellen") {
             scope.launch {
@@ -136,23 +127,6 @@ internal fun BackupTab(ctx: Context) {
             catch (e: Exception) { backupMsg = BackupPickerLogic.LOAD_MESSAGE }
         }
     }
-    if (drive) PillRow {
-        PillButton("Import Backup from Google Drive") {
-            if (busy) return@PillButton
-            busy = true
-            backupMsg = "Laden …"
-            scope.launch {
-                DriveSync.list(ctx).onSuccess {
-                    remotes = it
-                    backupMsg = if (it.isEmpty()) "In Google Drive gibt es noch keine Sicherung." else ""
-                }.onFailure { backupMsg = driveError(it) }
-                busy = false
-            }
-        }
-    }
-    if (drive) remotes?.takeIf { it.isNotEmpty() }?.let { list ->
-        DriveRestore(ctx, list, DriveSync.passphrase(ctx).orEmpty()) { backupMsg = it }
-    }
     StatusLine(backupMsg, fontSize = 15.sp, modifier = Modifier.widthIn(max = 680.dp))
-    TransferSection(ctx)
+    UndoRestoreRow(ctx)
 }
