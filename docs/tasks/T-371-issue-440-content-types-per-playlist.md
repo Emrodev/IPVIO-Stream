@@ -2,7 +2,7 @@
 
 ## Status
 
-**Needs maintainer approval before implementation.** Plan only. No code changed, nothing compiled, nothing run.
+**Option B approved by the maintainer; implemented, not compiled, not device tested.** Defaults taken for the open questions: switches in the add screen too, existing labels reused (two new hint texts in `DictT371.kt`, assistant translations, not reviewed by native speakers), `ipvio_plmode` not added to the backup, no Stalker work (option B is source independent).
 Decision needed from the maintainer: option B below (new stored per-type flags, storage change) or option A (bulk helper, no storage change). Section "Open questions" lists the rest.
 
 ID note: T-370 is used twice on sibling branches (`plan/435-backup-save-no-picker`, `plan/437-subtitle-language-version`), T-369 twice, T-368 three times. T-371 was free on every `origin` branch when this file was written. Register (B-) and TESTING (T) numbers are not reserved here; take the next free ones when the work is implemented.
@@ -179,4 +179,4 @@ Claude cannot run Gradle here; tests count as passed only when CI or the maintai
 
 ## Test results
 
-Not run: Gradle, JVM tests, compile, device tests, `.claude/scripts/behaviour-check.sh` (no code or register change in this task). Analysis only, from reading the code on `origin/dev` 24ddead2.
+Implemented on top of `origin/dev` 24ddead2. Register B-419 and TESTING T230 added (numbers may need renumbering at merge: sibling branches). Not run: Gradle, JVM tests (`PlaylistModeLogicTest`, `DictT371Test` written), compile (no kotlinc here), device tests. Check results are in WORK_STATE.

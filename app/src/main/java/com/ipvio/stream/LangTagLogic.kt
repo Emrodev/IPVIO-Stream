@@ -20,9 +20,12 @@ object LangTagLogic {
      */
     const val NO_LIVE = "~live"
     const val NO_VOD = "~vod"
+    /** T-371: movies only / series only left out (live and the other one stay). */
+    const val NO_MOVIE = "~movie"
+    const val NO_SERIES = "~series"
     /** #151: "Combine seasons" is on. Travels in the same set so a change makes the stored cache invalid. */
     const val MERGE_SEASONS = "~merge"
-    val PSEUDO = setOf(NO_LIVE, NO_VOD, MERGE_SEASONS)
+    val PSEUDO = setOf(NO_LIVE, NO_VOD, NO_MOVIE, NO_SERIES, MERGE_SEASONS)
 
     /**
      * T-109c: the content choice of a playlist (categories the user left out) travels in the same set as one more pseudo
@@ -34,7 +37,14 @@ object LangTagLogic {
 
     /** Is an entry of this language and kind left out? */
     fun hides(hidden: Set<String>, lang: String, kind: Kind): Boolean =
-        lang in hidden || (if (kind == Kind.LIVE) NO_LIVE in hidden else NO_VOD in hidden)
+        lang in hidden || modeHides(hidden, kind)
+
+    /** T-371: is this kind left out by the content mode of the playlist alone (not by a language)? */
+    fun modeHides(hidden: Set<String>, kind: Kind): Boolean = when (kind) {
+        Kind.LIVE -> NO_LIVE in hidden
+        Kind.MOVIE -> NO_VOD in hidden || NO_MOVIE in hidden
+        Kind.SERIES -> NO_VOD in hidden || NO_SERIES in hidden
+    }
 
     /** Is [word] (any case) a known language or country code of [CODES]? Used by `MatchLogic.searchTitle` (T-227e); [CODES] itself stays private. */
     fun isCode(word: String): Boolean = CODES.containsKey(word.uppercase())

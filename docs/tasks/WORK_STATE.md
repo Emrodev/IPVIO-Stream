@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (5) - T-371 implemented after approval of option B (branch plan/440-content-type-toggles)
+
+- Done in code, **not compiled, not device tested**: three content type switches per playlist (Live TV, Movies, Series). New `PlaylistModeLogic.kt` (mask, mode codes 0..6, pseudo codes), `PlaylistMode` stores `t_<hash>` in `ipvio_plmode` and keeps `m_<hash>` as the nearest old value; `LangTagLogic` gets `~movie` / `~series` and `modeHides`; section eligibility per type; edit window (three On/Off rows), phone edit page (tick boxes, `t` fields plus `tt` marker, legacy `mode` still accepted), add screen (touch: Advanced; TV: buttons). New texts in `DictT371.kt` (2 rows, 16 languages, assistant drafts). Register B-419, TESTING T230, CHANGELOG.
+- Checks that ran: `behaviour-check.sh` 1301 markers, 0 missing; `untranslated-check.py` 0 findings; `ui-check.sh` no new entries; `english-check.sh` one CODE note (the new hint constant, same pattern as `BACKUP_HINT`, German is the translation key); `protected-check.sh` lists only older additions (no new pref name: `ipvio_plmode` gets a new key only). Not run: Gradle, JVM tests (`PlaylistModeLogicTest`, `DictT371Test` written), compile (no kotlinc here), device tests.
+- Open: database build for the new combinations is unverified (`CatalogModeLogic` uses `LangTagLogic.hides`, now kind aware); the add screen has no switches on the `file://` and direct-link paths; `docs/FEATURES.md` not updated; B-419 / T230 may need renumbering at merge (sibling branches).
+- Next: maintainer builds, runs the device steps of B-419; then a pull request into `dev` on request.
+
 ## UPDATE 2026-12-21 (4) - T-371 issue #440 content types per playlist, plan only (branch plan/440-content-type-toggles)
 
 - Done: analysis and plan in `docs/tasks/T-371-issue-440-content-types-per-playlist.md`. No code change. Finding: a per-playlist content mode already exists (`PlaylistMode`, `ipvio_plmode`: Live TV + Movies & Series / Live TV only / Movies & Series only, in the edit view); Choose content (T-109c) stores left-out categories per playlist and already has a type filter with "Select all" / "Select none".
