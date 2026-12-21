@@ -3,8 +3,9 @@
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
-- **Phase:** 2a (fünf Richtungen), läuft
-- **Nächstes Paket:** `gallery.html` mit Richtungen A bis E (`redesign-designer`, Opus, high), danach STOP 2
+- **Phase:** 2a (fünf Richtungen) fertig, **wartet an STOP 2** auf die Wahl der Richtung
+- **Nächstes Paket:** nach der Wahl Schritt 2b, erste Komponentengruppe in `gallery.html`, danach STOP 3
+- **Galerie als privater Link (nur für den Nutzer):** https://claude.ai/artifact/BYwv4oHU2LZ7QYmta2rvKb – Quelle bleibt `gallery.html`, nach Änderungen dort neu hochladen
 
 ## Erledigt
 
@@ -13,6 +14,15 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - [x] Zehn UX-Probleme und Bugliste in `INVENTORY.md`, Vorschläge in `FUNCTIONAL_PROPOSALS.md` (Opus, high)
 - [x] Build, Tests und Screenshots der App hier ausprobiert
 - [x] Impeccable geprüft: vorhanden, Launcher läuft
+- [x] 2a: `gallery.html` mit A Abendlinie, B Vorhang, C Klartext, D Zehn Tasten, E Mattscheibe; Konzepte in `shape/`
+
+## Offene Fragen an STOP 2
+
+1. Welche Richtung oder Mischung? Empfehlung: A als Basis; Glas aus E für Schnellmenü (Telefon) und Bedienung über dem Bild; Filme und Serien auf der Startseite als normale Bildkarten ohne Zeitachse.
+2. Folgt die App am Telefon der Drehung auch bei bestehenden Nutzern, oder bleibt Quer voreingestellt?
+3. Nur falls D gewünscht ist: Zifferntasten auf der Startseite wären neues Verhalten und brauchen eine Freigabe.
+
+Bekannte Schwächen der Galerie: In A am TV sitzt die Reihenüberschrift eng unter der Zeitleiste und zwischen Kacheln bleiben leere Flächen; aus der Tiefe der Kanalliste braucht das Schnellmenü zwei Tasten (Links, Hoch); lange Namen enden teils mit Auslassungspunkten; im Schnellmenü wirken nur „Sortierung" und „Vorschau". Geprüft nur in Chromium, Leistung auf einem Fire TV nicht gemessen.
 
 ## Entscheidungen von STOP 1 (21.12.2026, „Empfehlung OK")
 
@@ -40,8 +50,8 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 |---|---|---|
 | 1 | `init` (PRODUCT.md, Platform android, TV und Telefon gleichrangig) | erledigt 21.12.: alte Look-Vorgaben entfernt, TV und Telefon gleichrangig. Rückfragen zum Produkt laufen über STOP 1 |
 | 1 | `document` | bewusst nicht (würde den alten Look festschreiben) |
-| 2a | `shape` Startseite; `shape` Kanal-/Programmliste | offen |
-| 2a | `bolder` / `quieter` / `typeset` / `layout` / `colorize` (wo Varianten zu ähnlich sind) | offen |
+| 2a | `shape` Startseite; `shape` Kanal-/Programmliste | erledigt 21.12., Ergebnis in `shape/` |
+| 2a | `bolder` / `quieter` / `typeset` / `layout` / `colorize` (wo Varianten zu ähnlich sind) | `typeset`, `layout` angewendet; `quieter` nur teilweise gelesen; `bolder`, `colorize` nicht nötig, Richtungen sind klar verschieden |
 | 2b | `shape` vor jedem größeren Bildschirmkonzept | offen |
 | 2b | `live` (anbieten, wenn unentschieden) | offen |
 | 3 | `critique` auf drei zusammengesetzte Bildschirme | offen |
