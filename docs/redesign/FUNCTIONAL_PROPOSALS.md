@@ -1,6 +1,8 @@
 # Vorschläge für die vier funktionalen Änderungen
 
-Stand: Phase 1, zur Freigabe an STOP 1. Grundlage ist gelesener Code (`dev` d7834887). Nichts davon ist gebaut oder auf einem Gerät geprüft.
+**Freigegeben am 21.12.2026: alle Empfehlungen in den Abschnitten 1 bis 4, dazu Abschnitt 5 auf Wunsch des Nutzers.**
+
+Stand: Phase 1. Grundlage ist gelesener Code (`dev` d7834887). Nichts davon ist gebaut oder auf einem Gerät geprüft.
 
 **Gilt für alle vier:**
 
@@ -367,3 +369,45 @@ Vorgeschlagene Reihenfolge in getrennten Commits: (a) Fortschritt und Ergebnis, 
 ### Tests ohne Gerät
 
 Länder-Erkennung mit erfundenen Namen (alle Zeilen der Tabellen), Regel plus Ausnahmen über mehrere Aktualisierungen, Playlist ohne neue Schlüssel verhält sich wie heute, Arten überspringen gegen einen lokalen Testserver (Vorbild `XtreamPipeTest`, `ContentChoiceLoadTest`), kein Fehlalarm „unvollständig", Zahlen im Ergebnis, `scanCategories` gleich `classify`. Echte Anbieter und Ladezeiten nur beim Nutzer.
+
+---
+
+## 5. Schnellmenü auf passenden Bildschirmen (Wunsch des Nutzers an STOP 1)
+
+### Kurzfassung
+
+Der Sports Hub hat einen Knopf, der rechts ein Menü mit den wichtigsten Einstellungen dieses Bildschirms öffnet. Das bewährt sich laut Nutzer sehr gut und wird zum festen Muster der App. Es löst einen Teil von Problem 4 (unsichtbare Aktionen), 5 (Player-Menü) und 10 (verstreute Einstellungen).
+
+### Was es heute gibt
+
+Zwei fast gleich gebaute Fassungen: `SportQuick.kt` (Sports Hub) und `CatQuick.kt` (Kategorien von Filmen und Serien). Gemeinsam: 352,5 dp breites Panel rechts, abgedunkelter Hintergrund, Fokus auf der ersten Zeile, Zurück schließt, letzte Zeile führt zu allen Einstellungen. Bausteine `QuickRow`, `QuickSwitchRow`, `QuickSelectRow`. Das Verhalten bleibt, das Aussehen wird neu.
+
+### Regeln
+
+1. **Nur, was diesen Bildschirm betrifft**, und nur Einstellungen, die es schon gibt. Keine neuen Funktionen, keine neuen Schlüssel.
+2. **Höchstens sieben Zeilen**, die letzte führt immer zur passenden Einstellungsseite.
+3. **Wirkt sofort.** Der Bildschirm dahinter bleibt sichtbar.
+4. **Immer derselbe Knopf an derselben Stelle:** letztes Element der Kopfzeile, mit Beschriftung für Bildschirmleser.
+5. **TV:** Panel rechts, Zurück schließt, der Fokus kehrt auf den Knopf zurück. **Telefon:** Blatt von unten. **Tablet:** Panel rechts.
+6. **Einstellungen und Aktionen trennen.** Aktionen zu einem Titel oder Sender (Favorit, Gesehen) gehören ins Kontextmenü, nicht hierher.
+
+### Wo es passt
+
+Die Zeilen sind Vorschläge und werden beim Bau des Bildschirms gegen die vorhandenen Einstellungen geprüft.
+
+| Bildschirm | Mögliche Zeilen |
+|---|---|
+| Startseite | Startseite anpassen, Vorschau, Schrift- und Anzeigegröße |
+| Live TV | Sortierung, Ansicht, Vorschau, Playlist |
+| TV-Guide | Kategorie, Darstellung, Playlist |
+| Filme, Serien, Kategorien | Sortierung, Quelle, Ansicht, Spalten (vorhanden, `CatQuick.kt`) |
+| Sports Hub | wie heute (`SportQuick.kt`) |
+| Player | die häufigsten Einstellungen (Ton, Untertitel, Bildformat), Seltenes unter „Mehr" |
+
+**Bewusst nicht:** Detailseite (hat ein „Mehr" für Aktionen), Suche, Einstellungen selbst, Boomer-Modus (soll weniger Auswahl zeigen).
+
+### Betroffener Code und Risiken
+
+- Nur UI. Die vorhandenen Setter werden aufgerufen, gespeichert wird wie heute.
+- Risiko: Das Menü wird zur Rumpelkammer. Gegenmittel sind Regel 1 und 2.
+- Im Player darf es keine zweite Bedienung neben den vorhandenen Panels werden, es ersetzt deren oberste Ebene.

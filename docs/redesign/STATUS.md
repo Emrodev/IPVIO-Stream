@@ -3,8 +3,8 @@
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Nicht pushen, nicht mergen ohne Freigabe.
-- **Phase:** 1 abgeschlossen, **STOP 1: wartet auf Antworten des Nutzers**
-- **Nächstes Paket:** nach den Antworten Phase 2a, vier Richtungen in `gallery.html` (`redesign-designer`, Opus, high). Vorher `shape` für Startseite und Kanalliste.
+- **Phase:** 2a (vier Richtungen), läuft
+- **Nächstes Paket:** `gallery.html` mit Richtungen A bis D (`redesign-designer`, Opus, high), danach STOP 2
 
 ## Erledigt
 
@@ -14,16 +14,21 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - [x] Build, Tests und Screenshots der App hier ausprobiert
 - [x] Impeccable geprüft: vorhanden, Launcher läuft
 
-## Offene Entscheidungen (STOP 1)
+## Entscheidungen von STOP 1 (21.12.2026, „Empfehlung OK")
 
-1. Ausgangsstand `dev` richtig? (Annahme: ja. `main` hat nur 1.5.8, der Refactor steckt in `dev`.)
-2. Texte: beim vorhandenen Wörterbuch bleiben (Empfehlung) oder 2793 Texte in String-Ressourcen umziehen?
-3. Farbwahl durch Nutzer behalten oder eine feste neue Identität?
-4. Die zwölf Entscheidungen in `FUNCTIONAL_PROPOSALS.md` (je drei pro Vorschlag, alle mit Empfehlung)
-5. Bug Nr. 1 (Ausschluss im Boomer-Modus nach Wiederherstellung) vorab in `dev` beheben?
-6. Vor einem Push: `CLAUDE.md` Abschnitt 4 verlangt Englisch auf GitHub, die Redesign-Dokumente sind deutsch.
+1. Ausgangsstand ist `dev`.
+2. Texte bleiben im Wörterbuch (`I18nCore`, `Dict*.kt`). Kein Umzug in String-Ressourcen, nur Ausreißer einsammeln. Damit ist Punkt 5 des Auftrags bewusst geändert.
+3. Eine feste Identität mit wenigen abgestimmten Akzenten statt freier Farbwahl. Gespeicherte Schlüssel bleiben erhalten.
+4. Alle Empfehlungen in `FUNCTIONAL_PROPOSALS.md` sind freigegeben, auch: „Klassisch" entfällt, Boomer-Optionen gekürzt, Eingriff in IPTV-Kern und Boomer-Zweig des Players.
+5. Boomer-Ausschluss vorab beheben: erledigt als T-384 auf lokalem Branch `fix/boomer-restore-lockout` (von `dev`). Tests grün, nicht am Gerät geprüft, nicht gepusht.
+6. Die deutschen Redesign-Dokumente dürfen auf GitHub.
+7. **Neu:** Das Schnellmenü des Sports Hub wird Muster für alle passenden Bildschirme (`FUNCTIONAL_PROPOSALS.md`, Abschnitt 5).
 
-Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in alle vorhandenen 16 Sprachen eintragen, keine neue Sprache; `PRODUCT.md` und Agenten bleiben englisch; Roborazzi als Screenshot-Bibliothek vorgesehen (neue Test-Abhängigkeit, Einbau in Phase 4).
+Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in alle vorhandenen 16 Sprachen eintragen, keine neue Sprache; `PRODUCT.md` und Agenten bleiben englisch; Roborazzi als Screenshot-Bibliothek (neue Test-Abhängigkeit, Einbau in Phase 4).
+
+## Offen
+
+- Push der Branches `redesign` und `fix/boomer-restore-lockout`: wartet auf Freigabe. Bis dahin existieren sie nur in diesem Container.
 
 ## Impeccable-Checkliste
 
