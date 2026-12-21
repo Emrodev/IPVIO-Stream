@@ -206,6 +206,12 @@ class Catalog private constructor(
         return query(CatalogLogic.VERSIONS_SQL, arrayOf(key, kind.toString()), ::rowOf).mapNotNull { item(it) }
     }
 
+    /** T-369: every entry of [kind] with the provider's TMDB id [tmdb] (all languages and qualities) in playlist order, no episodes. */
+    fun sameTmdb(tmdb: Int, kind: Kind): List<Item> {
+        if (tmdb <= 0 || !CatalogLogic.paged(kind)) return emptyList()
+        return query(CatalogLogic.TMDB_VERSIONS_SQL, arrayOf(tmdb.toString(), CatalogLogic.kindCode(kind).toString()), ::rowOf).mapNotNull { item(it) }
+    }
+
     /** T-108 (E20): titles with the title key [hash] ([CatalogLogic.libHash]) of [kind] in playlist order, no episodes. */
     fun byLib(hash: Long, kind: Kind): List<Item> =
         query(CatalogLogic.BY_LIB_SQL, arrayOf(hash.toString(), CatalogLogic.kindCode(kind).toString()), ::rowOf).mapNotNull { item(it) }

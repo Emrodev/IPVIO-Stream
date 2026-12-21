@@ -299,9 +299,12 @@ object Sources {
             dbAlts[item.id]?.let { return withFound(item, it, all) }
             if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
                 PlaylistStore.catalogNow()?.let { cat ->
-                    val rows = runCatching { cat.sameTitle(item.mk) }.getOrNull()
-                    if (rows != null) {
+                    val titleRows = runCatching { cat.sameTitle(item.mk) }.getOrNull()
+                    if (titleRows != null) {
                         val filter = PlaylistStore.shownFilter()
+                        // T-369: language versions with another title are found by the TMDB id (as in the memory mode)
+                        val byId = if (item.tmdb > 0) runCatching { cat.sameTmdb(item.tmdb, item.kind) }.getOrNull().orEmpty() else emptyList()
+                        val rows = MovieSourcesLogic.withTmdbRows(item, titleRows, byId)
                         val r = MovieSourcesLogic.fromRows(item, rows.filter(filter))
                         if (dbAlts.size > 100) dbAlts.clear()
                         dbAlts[item.id] = r
