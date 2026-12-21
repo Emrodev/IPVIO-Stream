@@ -6,8 +6,11 @@ package com.ipvio.stream
  */
 object SportLogic {
     // Word boundaries prevent hits like "Transport"; brands without a word boundary (Eurosport, DAZN …) stand alone.
+    // T-378: a number may follow the word ("SPORT1", "Sport1+", "Sportdigital1+"); more brands written as one word
+    // ("MagentaSport", "SportTV1", "Sportitalia", "Sportsnet")
     private val CHANNEL = Regex(
-        """\b(sports?|spor|sportklub|sportdigital|deportes?|esportes?|sportivo)\b|eurosport|dazn|espn|bein\s?sports?|sky\s?sports?|supersport|""" +
+        """\b(sports?|spor|sportklub|sportdigital|deportes?|esportes?|sportivo)(?=\d|\b)|eurosport|dazn|espn|bein\s?sports?|sky\s?sports?|supersport|""" +
+            """magenta\s?sport|\bsport\s?tv|\bsportitalia|\bsportsnet|\bmotorvision|""" +
             """ziggo\s?sport|setanta|\btsn\d?\b|arena\s?sport|nova\s?sport|polsat\s?sport|eleven\s?sports?|\bfox\s?sports?\b|""" +
             """laliga|bundesliga|premier\s?league|champions\s?league|\b(nba|nfl|nhl|mlb|ufc|wwe|f1|motogp|ppv)\b|formula\s?1|formel\s?1|""" +
             """\b(tennis|golf|rugby|cricket|racing|fight|fußball|fussball|football|soccer|futbol|calcio|darts|snooker)\b""",

@@ -1,3 +1,9 @@
+## UPDATE 2026-12-21 (14) - T-378 guide matching: loose forms, tag country, more sports channels (branch claude/epg-match-improve)
+
+- Done in code, **not compiled by Gradle, not device tested**: `EpgMatchLogic.kt` (loose stage, country choice, `merge`, `missingNotes`, RULES 3), `Epg.kt` (merge of guide files, Diagnostics lines for sports channels without a programme), `LangTagLogic.isLangWord`, `SportLogic.CHANNEL` (SPORT1, MagentaSport, …). Task file `docs/tasks/T-378-epg-matching-loose-forms.md` (with measurements), B-431, B-325 marker updated, TESTING T241, CHANGELOG.
+- Checks: `EpgMatchLogicTest` 26/26, `EpgCacheLogicTest` + `EpgOverrideLogicTest` (54 together), `SportLogicTest` 2/2 with kotlinc 2.0.21 outside Gradle. Not run: Gradle, CI, device.
+- Next: maintainer device steps of B-431; send the Diagnostics lines "sports channels have no program" for further tuning. Next free: T-379, B-432, TESTING T242.
+
 ## UPDATE 2026-12-21 (13) - T-377 Discover as a guided flow (branch claude/discover-redesign)
 
 - Done in code, **not compiled with Gradle, not device tested**: Discover opens on a centred welcome screen (playlist posters, "Let's go", "Same as last time"), then one question per screen with a step rail, then centred results with an in-app "Trailer" button and "Change choice". A title is never shown twice in one visit; the "More like this" two-title loop is fixed. Task file `docs/tasks/T-377-discover-guided-flow.md`, register B-430 (B-360, B-429 updated), TESTING T240, CHANGELOG, `DictT377.kt` (16 languages, assistant translations).
