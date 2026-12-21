@@ -1,3 +1,46 @@
+## UPDATE 2026-12-21 (12) - T-376 merged with dev for PR #454
+
+- `dev` merged into `claude/serene-fermi-jlovmk` (PR #454 had conflicts). One conflict in `docs/BEHAVIOUR-REGISTER.md`: a parallel session had added "B-425 Discover picker chips (T-376)" in dev. T-376 keeps B-425 to B-428; the Discover entry is now B-429 (text and marker unchanged).
+- Not run: Gradle, JVM tests, device tests. behaviour-check after the merge: see the commit.
+- Next free: T-377, B-430, TESTING T240.
+
+## UPDATE 2026-12-21 (11) - T-376d Result after a restore; T-376 complete in code (branch claude/serene-fermi-jlovmk)
+
+- Done in code, **not compiled, not device tested**: `Profiles.restart(c, note: String? = null)` puts a code on the launch intent; `MainActivity.onCreate` reads it once (only without saved state), removes it and keeps it in `AppNav.restoreNote`; `App` shows it with `AppToast` after the restart ("Backup restored." / "Backup restored. Add your playlist to see your favourites." when no playlist / "Restore undone."). Drive restore card shows "This backup has no playlists ..." for backups without playlists. Used by Drive restore, file restore (Backup tab), first start file restore, Wi-Fi restore (first start and Settings), undo. `BackupFlowLogic` rules + 4 tests, 4 rows in `DictT376.kt`. Register B-428, TESTING T239, CHANGELOG, GOOGLE_DRIVE.md, task file (status of T-376 and the device test steps for the whole flow).
+- Not changed: `Backup.kt`, prefs, `PhoneImport.kt`, manifest, `RestartActivity`, player/IPTV core.
+- Checks: see the commit report (behaviour-check, ui-check, english-check, protected-check, untranslated-check). Not run: Gradle, JVM tests, device.
+- Open: the toast shows 0.8 s after the first frame; if the app shows the Profile chooser first, the note appears there (unverified). Note text is chosen from `PlaylistStore.savedUrl` after the restart, not from the backup content.
+- Next: the maintainer builds and runs the device steps at the end of `docs/tasks/T-376-backup-restore-flow-PLAN.md`. Next free: T-377, B-429, TESTING T240.
+
+## UPDATE 2026-12-21 (10) - T-376c First start restore chooser, same steps on TV and touch (branch claude/serene-fermi-jlovmk)
+
+- Done in code, **not compiled, not device tested**: step 1 ("Add playlist", "Restore backup", "Continue without playlist"/"Cancel", notice) on TV and touch; new step "Restore backup" with "From Google Drive" (inline `DriveConnect`, list, `DriveRestore` with password field; only with `DriveSync.available()`), "From phone or computer (Wi-Fi)" (QR, address and code of `/restore` of this screen's receiver) and "From a file on this device" (hidden on Fire TV, T-370 fast-cancel check, own message `BackupFlowLogic.NO_PICKER`). Manual entry: content type switches only under "Advanced" on both; old restore block on touch removed. New `AddPlaylistRestoreUi.kt`; `AddPlaylistStepLogic.Step`; `BackupFlowLogic` rules; 9 rows in `DictT376.kt`. Register B-427 new, B-099/B-229/B-419 updated; TESTING T238; CHANGELOG.
+- Checks that ran: behaviour-check 1336 markers, 0 missing; ui-check no new entries; english-check KEY/CODE notes only (German source keys); protected-check no change; untranslated-check 0 findings. Not run: Gradle, kotlinc (not installed), JVM tests (`AddPlaylistStepLogicTest`, `BackupFlowLogicTest`, `DictT376Test`), device.
+- Open: M3U "File from device" in the manual entry keeps its old behaviour; focus order inside the Drive and Wi-Fi panels not checked; touch step 2 keeps its compact buttons (only the types moved under "Advanced").
+- Next: T-376d (message after a restore). Next free: T-377, B-428, TESTING T239.
+
+## UPDATE 2026-12-21 (9) - T-376b Backup page with three tabs (branch claude/serene-fermi-jlovmk)
+
+- Done in code, **not compiled, not device tested**: `BackupPage` with tabs Google Drive (only with a Google client), Phone (Wi-Fi), File. Drive tab: status line (playlists included or not), sync password field, one "Back up to Drive now" (asks once without a valid password: with or without playlists), "Restore from Google Drive", live sync, daily backup, disconnect (`DriveTab` replaces `DriveSection`). `DriveRestore` has its own password field for encrypted playlists (F4). Duplicate Drive buttons of the Backup tab removed (F3). `TransferSection` no longer holds Drive or the undo row (undo is on the File tab). `BackupTab` renamed `BackupFileTab`. T-335 English-only texts moved to German keys with existing dictionary rows; 10 new rows in `DictT376.kt`. `BackupFlowLogic` + `BackupFlowLogicTest`. Register B-426 new, B-382 and B-198 updated; GOOGLE_DRIVE.md, TESTING T237, CHANGELOG.
+- Open: with a saved password there is no way to back up without playlists except Disconnect (old switch removed, per plan); "Undo last restore" only on the File tab, also after a Drive or Wi-Fi restore; focus order inside the tabs not checked on a device.
+- Not run: Gradle, kotlinc, JVM tests (`BackupFlowLogicTest`, `DictT376Test`), device. Checks that ran: see the commit report.
+- Next: T-376c (first start). Next free: T-377, B-427, TESTING T238.
+
+## UPDATE 2026-12-21 (8) - T-376a Settings overview and Backup tile (branch claude/serene-fermi-jlovmk)
+
+- Done in code, **not compiled, not device tested**: groups System, Account, Content, Playback, Appearance; Backup tile (page 23, `SettingsNav.BACKUP`, `BackupPage`) in System; Diagnostics in the footer; focus starts on General; the Backup tab left Memory. New `BackupFlowLogic.kt`, `DictT376.kt` (+ `DictT376Test`, registered in `Lang.kt`; later subtasks add rows there). Register: B-425 new; B-125, B-126, B-159, B-382 updated. TESTING T236, CHANGELOG, task file status.
+- Checks: see the report below in this block (behaviour-check, ui-check, english-check). Not run: Gradle, JVM tests (`SettingsGroupsTest`, `DictT376Test`), compile, device.
+- Next: T-376b (Backup page with three tabs). Next free: T-377, B-426, TESTING T237.
+
+## UPDATE 2026-12-21 (7) - T-376 backup and restore flow, plan only (branch claude/serene-fermi-jlovmk)
+
+- Done: analysis and plan in `docs/tasks/T-376-backup-restore-flow-PLAN.md`. No code change.
+- Findings: the first screen launches the system file picker directly (Fire TV shows "no app" without throwing, so the app fallback never runs); no Drive restore on the first screen; "Save Backup to Google Drive" in the Backup tab never includes playlists (`exportSync(ctx, null, ...)`), so a restore on a new device ends on the Add playlist screen (most likely cause of the report, not device tested); two Drive restore flows, one without a password field; touch first screen is still one form (T-140 step 4 never done); content type switches visible on touch, under Advanced on TV (B-419 text says the reverse).
+- Plan: T-376a overview order System, Account, Content, Playback, Appearance + Backup tile in System (Diagnose to the footer, Donate stays); T-376b Backup page with tabs Google Drive / Phone (Wi-Fi) / File; T-376c first start "Restore backup" chooser, same steps on touch; T-376d message after a restore.
+- Waits for: maintainer approval and answers Q1 to Q6 in the task file.
+- Not run: Gradle, JVM tests, device tests.
+- Next free: T-377, B-425, TESTING T236.
+
 ## UPDATE 2026-12-21 (6) - T-375 categories bar, TV guide, category memory, compact header (branch fix/categories-bar-and-guide)
 
 - Done in code, **not compiled, not device tested**: CategoriesScreen (count next to title, no View/Columns pills, pill-style sliders button, quick menu hint, `DictT375.kt`), PlayerScreen (guide list follows the Live TV playlists), PlayerLive + `PlayerOverlayFilterLogic.catRowIndex` (scroll the category column before focus), `HeaderCompactLogic` + Header.kt. Register B-424, TESTING T235, CHANGELOG.

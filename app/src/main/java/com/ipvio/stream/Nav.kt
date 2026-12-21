@@ -130,6 +130,8 @@ object AppNav {
     var homeScrollKey by androidx.compose.runtime.mutableStateOf("")
     /** Player open? Then the background refresh postpones reloading the playlist (no stutter in the middle of a movie). */
     @Volatile var playing = false
+    /** T-376d: `BackupFlowLogic.NOTE_*` code of the restart after a restore; shown once as a toast, then cleared. Never stored. */
+    @Volatile var restoreNote: String? = null
     /** Channel to be opened (tapping a reminder notification). */
     var openChannel by androidx.compose.runtime.mutableStateOf<String?>(null)
     @Volatile var leftByUser = false
