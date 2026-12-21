@@ -3790,3 +3790,11 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Expected: on Discover, genre, mood, time and type are chips of one minimum width with the label centred. The chosen chip has an accent line and a dot at its left edge; choosing another chip moves no text. Focus is a white fill with dark text. OK on a chip still marks it and moves to the next row; OK on the last row starts the search. "Show more" still opens the full genre list.
 - Marker: `private fun ChoiceChip(` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (Fire TV, **not device tested**): open Discover, move through all four rows with the D-pad, check the chosen chip, the row alignment, a long label (try Russian or German) and font scale 1.3.
+
+### B-430 A subtitle from the online search shows at once and stays on (T-377)
+
+- Expected: in a movie or episode, track menu > "Search subtitles online" > pick a result: the notice "Subtitle loaded" appears and the subtitle shows at once, with every "Subtitles" setting (off, always, only for a foreign audio track) and whatever the audio language. Starting the same title again plays with this subtitle on. Choosing "Off" in the track menu afterwards is remembered as before.
+- Marker: `fun autoSubsMayDecide(mode: Int, manual: Boolean, live: Boolean, tracksKnown: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaybackLogic.kt`
+- Marker: `TrackLogic.afterSubAttach(TrackMemory.get(ctx, cur.itemId), s.lang, s.label)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): 1. Settings: subtitles "only for a foreign audio track", subtitle language German. 2. Play a movie with German audio that has no remembered track choice; track menu > "Search subtitles online" > pick a German result: the subtitle shows without opening the track menu again. 3. Back, start the movie again: the subtitle is on. 4. Repeat with a movie with English audio, and with the setting "off": same result. 5. Track menu > subtitles "Off", Back, start again: subtitles stay off. 6. A movie where nothing was searched: subtitles follow the setting as before.
+- Status: **not device tested**. JVM `PlaybackLogicTest.subtitleFromSearchStaysOn` run standalone with kotlinc (OK).
