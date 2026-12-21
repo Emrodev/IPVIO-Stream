@@ -447,6 +447,46 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
 
     /**
+     * T-379c: silent playback check, also for live. The stream has audio tracks but none is selected: select another playable one
+     * (at most [AudioCheckLogic.MAX_SWITCHES] times per stream), or say that this device cannot play the sound. One report line each,
+     * with codec, channels and sample rate only. Not for the Home preview (its audio is off on purpose) and not when audio is off.
+     */
+    var audioChecks by remember { mutableIntStateOf(0) }
+    val audioLines = remember { HashSet<String>() }
+    var audioNoticed by remember { mutableStateOf(false) }
+    fun silentAudioCheck() {
+        if (PlayerHandover.isPreviewing(player)) return
+        val refs = ArrayList<Pair<androidx.media3.common.Tracks.Group, Int>>()
+        val list = ArrayList<AudioCheckLogic.Track>()
+        for (g in player.currentTracks.groups) {
+            if (g.type != C.TRACK_TYPE_AUDIO) continue
+            for (i in 0 until g.length) {
+                val f = g.getTrackFormat(i)
+                refs.add(g to i)
+                list.add(AudioCheckLogic.Track(f.sampleMimeType, f.channelCount.coerceAtLeast(0), f.sampleRate.coerceAtLeast(0), g.isTrackSupported(i), g.isTrackSelected(i)))
+            }
+        }
+        val r = AudioCheckLogic.check(list, player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_AUDIO))
+        when (r.verdict) {
+            AudioCheckLogic.Verdict.OK -> {}
+            AudioCheckLogic.Verdict.SWITCH -> {
+                if (audioChecks >= AudioCheckLogic.MAX_SWITCHES) return
+                audioChecks++
+                AudioCheckLogic.line(r, list.size)?.let { Diag.note(it) }
+                val ref = refs[r.index]
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setOverrideForType(androidx.media3.common.TrackSelectionOverride(ref.first.mediaTrackGroup, ref.second)).build()
+            }
+            AudioCheckLogic.Verdict.UNPLAYABLE -> {
+                if (audioNoticed) return
+                audioNoticed = true
+                AudioCheckLogic.line(r, list.size)?.let { Diag.note(it) }
+                notice = AudioCheckLogic.notice(AudioCheckLogic.codec(r.track?.mime))
+            }
+        }
+    }
+
+    /**
      * Error comes from the audio decoder: choose another playable audio track (preferably the second language, otherwise any) and
      * restart. Returns true if playback continues this way.
      */
@@ -812,6 +852,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             override fun onTracksChanged(tracks: Tracks) {
                 tracksVer++
                 ensureAudio()
+                silentAudioCheck()
                 autoSubs()
                 val vf = player.videoFormat
                 if (vf != null) showInfo(vf.width, vf.height)
@@ -825,6 +866,17 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             }
         }
         player.addListener(l)
+        // T-379c: which audio decoder and which output path (PCM or passthrough, tunneling) this playback uses; each line once per stream
+        val audioLog = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            private fun once(line: String) { if (!PlayerHandover.isPreviewing(player) && audioLines.add(line)) Diag.note(line) }
+            override fun onAudioDecoderInitialized(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
+                once(AudioCheckLogic.decoderLine(decoderName))
+            }
+            override fun onAudioTrackInitialized(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, audioTrackConfig: androidx.media3.exoplayer.audio.AudioSink.AudioTrackConfig) {
+                once(AudioCheckLogic.outputLine(AudioCheckLogic.encodingName(audioTrackConfig.encoding), audioTrackConfig.sampleRate, audioTrackConfig.tunneling, audioTrackConfig.offload))
+            }
+        }
+        player.addAnalyticsListener(audioLog)
         // T-267: a copy of the playing live channel waits as the next item, so a server-side end continues without a gap
         val liveCopy = LiveCopy(player, h) { LiveCopyLogic.Channel(cur.live, cur.archive != null, StalkerLogic.isItem(cur.url)) }
         player.addListener(liveCopy)
@@ -844,6 +896,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             liveCopy.release()
             player.removeListener(liveCopy)
             player.removeListener(l)
+            player.removeAnalyticsListener(audioLog)
             // Stop first: the sound ends at once, even if the release takes a moment (T-051)
             runCatching { player.stop() }
             // T-342b (b4): kept for the next open when allowed (not on 1 GB boxes, not after an error, not while the app closes)
@@ -1114,7 +1167,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             else if (!player.playWhenReady && player.playbackState == Player.STATE_READY) behindSec++
         }
     }
-    LaunchedEffect(cur.itemId, cur.url) { audioFixTries = 0 }
+    LaunchedEffect(cur.itemId, cur.url) { audioFixTries = 0; audioChecks = 0; audioNoticed = false; audioLines.clear() }
     LaunchedEffect(cur.itemId) {
         triedUrls.clear()
         applyTrackPrefs()
