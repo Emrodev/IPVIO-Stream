@@ -1,3 +1,11 @@
+## UPDATE 2026-12-21 (14) - T-377a Send the playlist's own headers (branch claude/t377a-playlist-headers)
+
+- Done in code, **not compiled, not device tested**: new `StreamHeaderLogic.kt` (pure: tag parsing, pipe suffix, validation, `Collector`); `Models.kt` parser reads the tags and the item gets `playUrl()` (id still from the address as written); `PlayerUaHttp.kt` (`StreamHeaderHolder`, `StreamHeaders` registry, headers on every request, win over the app User-Agent); `PlayerStream.openStream` splits the address; holders bound in `PlayerBuild`, `DualView`, `LivePreview`; `MediaProbe`, `LiveTap`, `TapLogic.tappable`, `HlsLogic.isHls`, `DownloadLogic.isDash`, `DownloadStore.enqueue`, `DownloadUi`, `openExternal`, `Catchup.urlFor` use the clean address.
+- Tests: `StreamHeaderLogicTest` 29/29 run with kotlinc outside Gradle. Not run: Gradle, Android files compile, device.
+- Not covered: downloads and their HLS quality list send no playlist headers; no "headers from list" line in the report yet.
+- Open: other series/episode paths keep the suffix inside the stored episode address (untested); history entries of channels that gained headers start fresh (address changed).
+- Next: maintainer builds and runs B-430 steps; then T-377b. Next free: T-378, B-431, TESTING T241.
+
 ## UPDATE 2026-12-21 (13) - T-377 plan: player robustness (403 on public lists, missing sound, smooth playback) (branch claude/player-stream-robustness-plan)
 
 - Plan only, **no code change**: `docs/tasks/T-377-player-stream-robustness-PLAN.md`. Trigger: user report (diagnostics: public M3U list on raw.githubusercontent.com, HTTP 403, "Connection lost – retrying", some channels without sound).

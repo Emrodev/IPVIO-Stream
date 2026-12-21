@@ -69,10 +69,10 @@ fun VodDownloadButton(item: Item, url: String, h: Int) {
         if (!HlsLogic.isHls(url)) { start(null); return }
         busy = true
         scope.launch {
-            val text = EpgNet.fetch(url)
+            val text = EpgNet.fetch(StreamHeaderLogic.clean(url))   // T-377a
             busy = false
             if (text == null) { message = "Die Playlist konnte nicht geladen werden."; return@launch }
-            val v = HlsLogic.variants(text, url)
+            val v = HlsLogic.variants(text, StreamHeaderLogic.clean(url))
             if (v.isEmpty()) start(null) else { variants = v; picking = true }
         }
     }

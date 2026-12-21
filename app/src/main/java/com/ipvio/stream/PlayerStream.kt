@@ -7,7 +7,16 @@ import androidx.media3.common.MediaItem
  * (formerly with .mpd without the DASH module: crash on this line). false = not playable.
  */
 internal fun openStream(player: androidx.media3.exoplayer.ExoPlayer, url: String, startMs: Long, item: MediaItem? = null): Boolean = try {
-    player.setMediaItem(item ?: MediaItem.fromUri(url), startMs)
+    // T-377a: the playlist's headers go to the player's holder; the player only ever sees the address without them
+    val (clean, headers) = StreamHeaderLogic.split(url)
+    StreamHeaders.apply(player, headers)
+    val itemUri = item?.localConfiguration?.uri?.toString()
+    val media = when {
+        item == null -> MediaItem.fromUri(clean)
+        itemUri != null && StreamHeaderLogic.clean(itemUri).length != itemUri.length -> item.buildUpon().setUri(StreamHeaderLogic.clean(itemUri)).build()
+        else -> item
+    }
+    player.setMediaItem(media, startMs)
     player.prepare()
     player.playWhenReady = true
     true

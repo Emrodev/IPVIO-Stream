@@ -20,6 +20,16 @@ cached segments are read from the device) → `TapAwareDataSource` (`tap://` add
 `IptvLoadErrorPolicy` (`PlayerNet.kt`: 6 retries inside Media3 with a growing pause up to 5 s, none for final HTTP 4xx and
 certificate mismatches).
 
+### Playlist headers (T-377a)
+
+`PlayerUaHttp.wrap` takes a `StreamHeaderHolder` per player (`StreamHeaders.bind`). `openStream` (`PlayerStream.kt`) splits the
+address with `StreamHeaderLogic.split`, gives the player the clean address and puts the playlist's headers into the holder. The
+`ResolvingDataSource` adds them to every request of that player (playlist, segments, keys, any host); they win over the app's
+User-Agent and the Stalker cookie, and a header Media3 set itself is kept. Players: main player, live preview, second picture.
+`LiveTap` (OkHttp) and `MediaProbe` split the address the same way. External player, downloads (`DownloadStore.enqueue`) and the
+HLS quality list of a download use the clean address and send no playlist headers (not covered). The header names, never the values,
+may be shown in the report.
+
 ## Buffers
 
 - Main player: `Mem.loadControl` with the plan of the RAM tier (`Mem.bufferPlan`: tier 0 below about 1.5 GB, tier 1 below

@@ -491,7 +491,12 @@ object M3uParser {
         }
 
     /** An entry of the list: the #EXTINF line is only split further on demand (logo, tvg-id). */
-    private class Entry(val info: String, val name: String, val group: String, val url: String) {
+    private class Entry(val info: String, val name: String, val group: String, val url: String, val hdr: String? = null) {
+        /**
+         * T-377a: the address the player gets: [url] plus the header tags of the entry as a normalized pipe suffix. [url] itself
+         * stays as the playlist wrote it, because the id of an item is its hash (favourites and history keep working).
+         */
+        fun playUrl(): String = if (hdr == null) url else StreamHeaderLogic.merge(url, hdr)
         /** T-175 (#255): display title of movies and channels (whole text after the first unquoted comma); kind, season and series key still use [name]. */
         fun title(): String = M3uNameLogic.displayTitle(info, name)   // a function, not a stored value: no extra field per entry of a large list
     }
@@ -531,10 +536,12 @@ object M3uParser {
         var titleGroup = false
         var header = false
         var k = 0
+        val hdrTags = StreamHeaderLogic.Collector()   // T-377a: #EXTVLCOPT / #KODIPROP / #EXTHTTP / #EXTINF attributes of the next address
         for (line in lines) {
             val l = line.trim()
             if (!header && l.startsWith("#EXTM3U")) { header = true; onHeader(l) }
             if (l.startsWith("#EXTINF")) {
+                hdrTags.info(l)
                 info = l
                 name = l.substringAfterLast(',').trim()
                 val g = attr(l, "group-title")?.ifBlank { null } ?: M3uGroupLogic.fromInfo(l)
@@ -543,11 +550,14 @@ object M3uParser {
             } else if (l.startsWith("#EXTGRP:", ignoreCase = true)) {
                 extGroup = M3uGroupLogic.fromExtGrp(l)
                 if (!titleGroup && info != null) group = extGroup ?: "Sonstige"
-            } else if (l.isNotEmpty() && !l.startsWith("#")) {
+            } else if (l.startsWith("#")) {
+                hdrTags.tag(l)
+            } else if (l.isNotEmpty()) {
                 val n = name
                 val inf = info
+                val hdr = hdrTags.take()   // also resets the tags, so they never reach the next entry
                 if (n != null && inf != null) {
-                    onEntry(Entry(inf, n, group, l))
+                    onEntry(Entry(inf, n, group, l, hdr))
                     if (++k % 2000 == 0) check?.invoke()
                 }
                 name = null; info = null; extGroup = null
@@ -777,18 +787,18 @@ object M3uParser {
                     val vl = pool.ofOrNull(langPrefix(e.name))
                     val label = if (vl === memoVl && q === memoQ && group === memoGroup) memoLabel
                     else pool.of(listOfNotNull(vl, q, group.take(18)).joinToString(" · ")).also { memoVl = vl; memoQ = q; memoGroup = group; memoLabel = it }
-                    acc.add(season, num, pool.of(EpisodeTable.prefixOf(e.url)), e.url, label, q, vl)
+                    acc.add(season, num, pool.of(EpisodeTable.prefixOf(e.url)), e.playUrl(), label, q, vl)
                 }
                 Kind.MOVIE -> {
                     val year = (YEAR.find(e.name) ?: YEAR.find(e.title()))?.groupValues?.get(1)?.toIntOrNull()
-                    emit(Item(IdAlias.idOf(e.url), Kind.MOVIE, TitleText.title(clean(e.title())), year, e.url,
+                    emit(Item(IdAlias.idOf(e.url), Kind.MOVIE, TitleText.title(clean(e.title())), year, e.playUrl(),
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q, lang = kd.lang,
                         added = attr(e.info, "added")?.toLongOrNull() ?: 0L,
                         tmdb = attr(e.info, "tmdb")?.toIntOrNull()?.takeIf { it > 0 } ?: 0))
                 }
                 Kind.LIVE -> {
                     val id = IdAlias.idOf(e.url)   // T-170 (#227): stays the same when the login of the playlist changes
-                    emit(Item(id, Kind.LIVE, TitleText.decode(e.title()), null, e.url,
+                    emit(Item(id, Kind.LIVE, TitleText.decode(e.title()), null, e.playUrl(),
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q,
                         tvgId = attr(e.info, "tvg-id")?.ifBlank { null }, lang = kd.lang))
                     CatchupLogic.fromInfo(e.info, e.url, headCu)?.let { catchup[id] = it }
