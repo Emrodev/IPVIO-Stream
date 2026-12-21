@@ -3,7 +3,7 @@ package com.ipvio.stream
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** T-368 (#430): sort of the titles inside categories. */
+/** T-369 (#430): sort of the titles inside categories. */
 class CatSortLogicTest {
     private val n = 10
 

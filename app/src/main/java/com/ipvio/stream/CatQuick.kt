@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * T-368 (#430): quick settings panel of the Categories screen (Movies and Series), the same look as the Sports Hub panel ([SportQuickSettings]):
+ * T-369 (#430): quick settings panel of the Categories screen (Movies and Series), the same look as the Sports Hub panel ([SportQuickSettings]):
  * a glass panel on the right edge, the page dimmed behind it, focus on the first row, Back closes. Rows: sort of the titles in the categories (new,
  * key `cat_sort`, see [CatSortLogic]) and mirrors of settings that exist as pills on the page (order of the categories, view, columns, source).
  * The last row opens Settings > View. The pills stay as they are.

@@ -120,7 +120,7 @@ object CatPrefs {
         Profiles.sp(c, "ipvio_cat").edit().putBoolean("list", v).apply()
     }
 
-    /** T-368 (#430): sort of the titles in the categories, see [CatSortLogic]. New key `cat_sort`; not stored = [CatSortLogic.NOT_SET]. */
+    /** T-369 (#430): sort of the titles in the categories, see [CatSortLogic]. New key `cat_sort`; not stored = [CatSortLogic.NOT_SET]. */
     var titleSort by mutableIntStateOf(CatSortLogic.NOT_SET)
     private var sortInited = false
     fun initSort(c: Context) {
@@ -313,7 +313,7 @@ fun CategoriesScreen(
                     }
                     // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
                     if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)
-                    // T-368: quick settings of the categories (panel like the Sports Hub one)
+                    // T-369: quick settings of the categories (panel like the Sports Hub one)
                     HubIconButton(AIcon.Sliders) { quickOpen = true }
                     if (quickOpen) CatQuickSettings(
                         series = area == CatOrder.SERIES, area = area, provider = saved, az = az, onAz = { az = it },
@@ -327,7 +327,7 @@ fun CategoriesScreen(
             if (mode == 0 && req.ipvio.isEmpty()) AutoGenresOff()
             else {
                 if (mode == 0 && Classifier.running) Text("Genres werden gerade im Hintergrund erkannt. Die Kategorien erscheinen nach und nach.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 8.dp))
-                                // T-368 (#430): the sort is the user's choice (default: newest first), for auto genres and provider categories alike
+                                // T-369 (#430): the sort is the user's choice (default: newest first), for auto genres and provider categories alike
                 val catSort = CatSortLogic.effective(CatPrefs.titleSort, AppSettings.browseSort, SORTS.size, area == CatOrder.SERIES)
                 // Menu key / long OK on a provider category: move it (switches to the own order)
                 val onMove: ((String, Int) -> Unit)? = if (saved && area != null) { name, how ->

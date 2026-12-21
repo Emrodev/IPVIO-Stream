@@ -1,6 +1,20 @@
-## UPDATE 2026-12-21 (3) - T-368 category title sort and quick settings panel (issue #430), branch claude/t-368-category-quick-settings
+## UPDATE 2026-12-21 (2) - T-368 implemented after approval (branch fix/427-search-missing-titles)
 
-- Approved by the maintainer, implemented, **not compiled, not device tested**: new `CatSortLogic.kt` (+ `CatSortLogicTest`), key `cat_sort` in `ipvio_cat`, `BrowseReq.sortFixed`, sliders button and panel `CatQuick.kt` after the pills (rows of `SportQuick.kt` made `internal`), `DictT368.kt` (6 texts, 16 languages, `DictT368Test`), hint line in Settings > View. Register B-417, CHANGELOG, TESTING T228, task file `docs/tasks/T-368-category-quick-settings-PLAN.md`.
+- Done in code: `SearchIndex.norm` folds punctuation, spacing, "&" and ø æ œ ł đ ı; `SearchKeysLogic.VERSION` 2; `Catalog.rebuildKeys` makes an old key file again from the database on the first search. Register B-417, TESTING T228, CHANGELOG.
+- Checks: the folding compiled and run with kotlinc outside Gradle (13 checks OK). `behaviour-check.sh` 1293 markers, 0 missing; `untranslated-check.py` 0 findings. Not run: Gradle, JVM tests, device tests. `Catalog.rebuildKeys` is **not compiled**.
+- Open: device test of the one-time rebuild time on a large list (200k titles: unverified); words in any order not done.
+- Next free: T-369, B-418, TESTING T229.
+
+## UPDATE 2026-12-21 - T-368 issue #427 search misses titles (branch fix/427-search-missing-titles)
+
+- Done: analysis only, no code change. Result and plan in `docs/tasks/T-368-issue-427-search-missing-titles.md`. Proven causes: punctuation and spacing are not folded in `SearchIndex.norm`, words must be contiguous and in order, Xtream commas become a look-alike character, letters such as o-slash and l-stroke are not folded. Source type, example title and category are unknown: questions for the reporter are in the task file.
+- Stopped for approval: the fix changes the stored search key file (`pl_<key>.keys`), a protected cache format, and has a visible effect for all users.
+- Not run: Gradle, JVM tests, device tests. No comment was posted on the issue.
+- Next free: T-369, B-417, TESTING T228.
+
+## UPDATE 2026-12-21 (3) - T-369 category title sort and quick settings panel (issue #430), branch claude/t-368-category-quick-settings
+
+- Approved by the maintainer, implemented, **not compiled, not device tested**: new `CatSortLogic.kt` (+ `CatSortLogicTest`), key `cat_sort` in `ipvio_cat`, `BrowseReq.sortFixed`, sliders button and panel `CatQuick.kt` after the pills (rows of `SportQuick.kt` made `internal`), `DictT369.kt` (6 texts, 16 languages, `DictT369Test`), hint line in Settings > View. Register B-418, CHANGELOG, TESTING T229, task file `docs/tasks/T-369-category-quick-settings-PLAN.md`.
 - Checks run: behaviour-check 1294 markers, 0 missing; untranslated-check 0 findings; ui-check 0 over baseline. Not run: Gradle, JVM tests, device tests.
 - Open: D5 (update text of issue #430) needs approval; no PR yet.
 - Next free: T-369, B-418, TESTING T229.

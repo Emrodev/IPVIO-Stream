@@ -1,4 +1,4 @@
-# T-368 – Categories: choose the title sort, with a quick settings panel (issue #430)
+# T-369 – Categories: choose the title sort, with a quick settings panel (issue #430)
 
 Approved by the maintainer (D1 to D5 as proposed). Implemented, **not compiled, not device tested**.
 
@@ -61,19 +61,19 @@ Recommendation: B. The global setting stays as is.
 | Für die Kategorien von Filmen und Serien · Zurück schließt | For the categories of movies and series · Back closes (sub line) |
 | Neue Hinweis-Zeile bei „Standardsortierung“ | adjusted hint text (D2) |
 Existing strings reused: the 10 `SORTS` labels, "Ansicht", "Spalten", "Quelle", "Sortierung", "Alle Ansichtseinstellungen" (check that this exact key exists; **unverified**).
-Dictionary files: a new `DictT368.kt` with the main block (de, en, tr, bs, hr, sr, es, fr, it) plus the columns nl, ar, pl, zh, pt, he, uk (16 languages, pattern of `DictT321.kt`), a `loadT368Texts()` call next to `loadT321Texts()` in `Lang.kt`, and a `DictT368Test`. Run `.claude/scripts/untranslated-check.py`. Texts are written by the assistant, not checked by native speakers.
+Dictionary files: a new `DictT369.kt` with the main block (de, en, tr, bs, hr, sr, es, fr, it) plus the columns nl, ar, pl, zh, pt, he, uk (16 languages, pattern of `DictT321.kt`), a `loadT369Texts()` call next to `loadT321Texts()` in `Lang.kt`, and a `DictT369Test`. Run `.claude/scripts/untranslated-check.py`. Texts are written by the assistant, not checked by native speakers.
 
 ## Affected files
-- `CategoriesScreen.kt` (`catSort`, button, panel call), `BrowseScreen.kt` (`BrowseReq.sortFixed`, `defaultSort`, three reset sites), `MainActivity.kt` (pass `sortFixed` in `onPick`), `CatPrefs` in `CategoriesScreen.kt` (new key), `SportQuick.kt` (rows `internal`), new `CatQuick.kt`, new `CatSortLogic.kt`, `ViewSettings.kt` (hint text), new `DictT368.kt`, `Lang.kt`.
-- Docs: `docs/BEHAVIOUR-REGISTER.md` (new entry B-417), `docs/FEATURES.md`, `docs/TESTING.md` (T228), `CHANGELOG.md`.
+- `CategoriesScreen.kt` (`catSort`, button, panel call), `BrowseScreen.kt` (`BrowseReq.sortFixed`, `defaultSort`, three reset sites), `MainActivity.kt` (pass `sortFixed` in `onPick`), `CatPrefs` in `CategoriesScreen.kt` (new key), `SportQuick.kt` (rows `internal`), new `CatQuick.kt`, new `CatSortLogic.kt`, `ViewSettings.kt` (hint text), new `DictT369.kt`, `Lang.kt`.
+- Docs: `docs/BEHAVIOUR-REGISTER.md` (new entry B-418), `docs/FEATURES.md`, `docs/TESTING.md` (T228), `CHANGELOG.md`.
 
 ## Not changed
 `PlayerScreen.kt`, playlist sources, EPG, existing SharedPreferences names and keys (`browse_sort` stays), backup JSON keys, manifest, phone-remote routes, `CatOrder` storage.
 
 ## Tests (to write with the implementation)
 - `CatSortLogicTest` (JVM): key absent and no global -> 0; absent and global 4 -> 4; explicit 2 with global 4 -> 2; -1 with global 4 -> 4; -1 without global -> 0; out-of-range value -> 0.
-- `DictT368Test` (16 languages, no duplicate keys), `untranslated-check.py`, `behaviour-check.sh`, `ui-check.sh`, `protected-check`.
-- Register entry B-417 with code markers and device test steps.
+- `DictT369Test` (16 languages, no duplicate keys), `untranslated-check.py`, `behaviour-check.sh`, `ui-check.sh`, `protected-check`.
+- Register entry B-418 with code markers and device test steps.
 
 ## Device test steps (draft)
 1. Fresh state: open Movies > Categories > Auto genres: a genre opens newest first (was rating).
@@ -95,7 +95,7 @@ Dictionary files: a new `DictT368.kt` with the main block (de, en, tr, bs, hr, s
 `docs/BEHAVIOUR-REGISTER.md`, `docs/FEATURES.md`, `docs/TESTING.md`, `CHANGELOG.md` (under Unreleased).
 
 ## Test results
-Ran: `behaviour-check.sh` (see WORK_STATE), `untranslated-check.py` 0 findings, `ui-check.sh` 0 over baseline. Not run: Gradle, JVM tests (`CatSortLogicTest`, `DictT368Test`), device tests.
+Ran: `behaviour-check.sh` (see WORK_STATE), `untranslated-check.py` 0 findings, `ui-check.sh` 0 over baseline. Not run: Gradle, JVM tests (`CatSortLogicTest`, `DictT369Test`), device tests.
 
 ## Status
-implemented, not built, not device tested. Approved by the maintainer. Plan deviations: the panel rows are Title sort, Source, Sorting, View, Columns, All view settings (no description lines); "Sortierung der Titel" etc. are 6 new texts (see `DictT368.kt`). Open: D5 (update text of issue #430) not done, needs approval.
+implemented, not built, not device tested. Approved by the maintainer. Plan deviations: the panel rows are Title sort, Source, Sorting, View, Columns, All view settings (no description lines); "Sortierung der Titel" etc. are 6 new texts (see `DictT369.kt`). Open: D5 (update text of issue #430) not done, needs approval.

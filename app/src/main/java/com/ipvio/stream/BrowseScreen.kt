@@ -63,7 +63,7 @@ data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0
     val siblings: List<Pair<String, List<Item>>>? = null,
     /** T-108e: set when [items] is exactly a provider category or a whole kind; the test build then pages from the database. */
     val db: BrowseDbReq? = null,
-    /** T-368 (#430): [sort] is the user's category sort choice and wins over the global "Default sort". */
+    /** T-369 (#430): [sort] is the user's category sort choice and wins over the global "Default sort". */
     val sortFixed: Boolean = false)
 
 /** #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed). */
@@ -130,7 +130,7 @@ internal val SORTS = listOf("Neu hinzugefügt", "Beliebtheit", "Rating: beste zu
 internal fun defaultSort(tabSort: Int): Int =
     if (AppSettings.browseSort in SORTS.indices) AppSettings.browseSort else tabSort.coerceIn(0, SORTS.lastIndex)
 
-/** T-368: a fixed category sort wins over the global default. */
+/** T-369: a fixed category sort wins over the global default. */
 internal fun defaultSort(req: BrowseReq): Int = if (req.sortFixed) req.sort.coerceIn(0, SORTS.lastIndex) else defaultSort(req.sort)
 
 /** Index of "Zuletzt geändert" in [SORTS]: appended at the end so stored sort indexes (browse_sort, fixed indexes in Home and Search) keep their meaning. */

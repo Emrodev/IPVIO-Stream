@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-368 (#430): the sort of the titles inside the categories of Movies and Series. No Android imports, so JVM tests cover it.
+ * T-369 (#430): the sort of the titles inside the categories of Movies and Series. No Android imports, so JVM tests cover it.
  * Stored value (key `cat_sort` in `ipvio_cat`): [NOT_SET] = never chosen, [FOLLOW] = "Same as default sort", 0 until the number of sorts = index in `SORTS`.
  */
 object CatSortLogic {
