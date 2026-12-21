@@ -2141,7 +2141,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `fun tmdbOf(f: Map<String, String>): Int? =` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
 - Marker: `if (s.tmdb > 0) sb.append(" tmdb=\"").append(s.tmdb).append('"')` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
 - Marker: `if (acc.tmdb == 0) acc.tmdb = attr(e.info, "tmdb")` in `app/src/main/java/com/ipvio/stream/Models.kt`
-- Marker: `acc.q, lang = acc.lang, tmdb = acc.tmdb))` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `acc.q, lang = acc.lang, tmdb = acc.tmdb, added = acc.added))` in `app/src/main/java/com/ipvio/stream/Models.kt`
 - Test steps (**not device tested**): 1. Reload the Xtream playlist once (Settings > Playlists; the placeholder lines are rewritten). 2. Series and Movies still show the same cards as before, Continue watching and My list entries of series still resume (the series ids did not change). 3. Open a series, play an episode: works as before. 4. Restart the app: the series list loads from the cache without a reload. The id itself is not visible on screen until T-227a; a panel that sends no `tmdb` behaves exactly as before.
 - Status: not device tested. JVM tests `XtreamLogicTest` (5 new) and `SeriesTmdbParseTest` (5) run with kotlinc 2.0.21. Unverified: which panels send `tmdb` for series.
 
@@ -3702,3 +3702,9 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `SubtitleVersionLogic.playLang(item.lang` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps: 1. A movie in two languages (for example DE and FR tags), app language German, subtitle language French. 2. Open the movie, Playback Options: the German version is first, the French one second; **Play** starts the German one. 3. Remove the German version (or set the audio language to one the movie lacks): **Play** starts the French one. 4. Set the subtitle language to the same as the audio language: order as before. 5. Pick a source by hand: it stays.
 - Status: JVM tests `SubtitleVersionLogicTest` (8) written, **not run** (no Gradle here). **Not device tested.**
+### B-421 Series "Recently added" shows the newest series first on Xtream lists (T-372, issue #434)
+
+- Expected: on an Xtream API playlist (after one reload with this version) Series > "All series" > Sort > "Recently added" lists the series with the newest provider date first. The date is the series' `last_modified` value (`get_series` has no separate added date), so "Last modified" gives the same order for dated series. Series without a date stay behind the dated ones. Movies keep their own added date and order. Lists loaded before this version carry no series dates until they are loaded again.
+- Marker: `if (s.lastMod > 0) sb.append(" added=\"").append(s.lastMod)` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
+- Marker: `tmdb = acc.tmdb, added = acc.added))` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Test steps (**not device tested**, Xtream playlist): 1. Update, reload the playlist (Settings > Playlists). 2. Series > All series > Sort > "Recently added": the newest series are first. 3. Sort > "Last modified": the same newest series are first. 4. Movies > All movies > "Recently added": unchanged. 5. Home row "Recently added" for series shows the same first titles. 6. Database mode on: repeat step 2.

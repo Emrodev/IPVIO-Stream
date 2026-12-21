@@ -53,6 +53,9 @@
 - Stopped for approval: the fix changes the stored search key file (`pl_<key>.keys`), a protected cache format, and has a visible effect for all users.
 - Not run: Gradle, JVM tests, device tests. No comment was posted on the issue.
 - Next free: T-369, B-417, TESTING T228.
+## UPDATE 2026-12-21 - T-368 series "Recently added" order, issue #434 (branch fix/434-series-sort-newest-first)
+
+- Cause proven for Xtream: series items never had an added date. Fix: `lastMod` written as `added` in the placeholder and read by the parser. Register B-417, `SeriesAddedDateTest`. Not compiled, no tests run, not device tested. Open: "Last modified" itself, Stalker/M3U unverified; ask the reporter for playlist type and an example series. Next free: T-369, B-418.
 
 ## UPDATE 2026-12-21 - PRs #386, #405, #412 brought into dev (T-367, B-416)
 
@@ -60,7 +63,7 @@
 - #386 (profile switch shows the cached home): #385 is already in dev, so only its last commit was taken over and re-applied by hand to the current code (HomeScreen: the "still loading" message is combined with the database route of T-287; PlaylistStore.preread: duplicate snapshot read dropped). Renumbered from T-282/B-288/T106 (taken) to T-367/B-416/T227. Task file `docs/tasks/T-367-profile-switch-cached-home.md`.
 - Checks run: behaviour-check 1290 markers, 0 missing; ui-check no new entries. Not run: Gradle, JVM tests, device tests (the PR author's device results were measured on the old base).
 - Open: issue #390 (which "list"? needs the reporter), issue #392 (waits for the reporter on 1.5.8).
-- Next free: T-368, B-417, TESTING T228.
+- Next free: T-369, B-418, TESTING T228.
 
 ## UPDATE 2026-12-21 (2) - Dependency pull requests #420 to #426 merged into dev
 
