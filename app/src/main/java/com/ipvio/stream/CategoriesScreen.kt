@@ -119,6 +119,19 @@ object CatPrefs {
         listView = v
         Profiles.sp(c, "ipvio_cat").edit().putBoolean("list", v).apply()
     }
+
+    /** T-368 (#430): sort of the titles in the categories, see [CatSortLogic]. New key `cat_sort`; not stored = [CatSortLogic.NOT_SET]. */
+    var titleSort by mutableIntStateOf(CatSortLogic.NOT_SET)
+    private var sortInited = false
+    fun initSort(c: Context) {
+        if (sortInited) return
+        sortInited = true
+        titleSort = Profiles.sp(c, "ipvio_cat").getInt("cat_sort", CatSortLogic.NOT_SET)
+    }
+    fun setTitleSort(c: Context, v: Int) {
+        titleSort = v
+        Profiles.sp(c, "ipvio_cat").edit().putInt("cat_sort", v).apply()
+    }
 }
 
 private val TILE_COLORS = listOf(
@@ -134,6 +147,8 @@ fun CategoriesScreen(
 ) {
     val ctx = LocalContext.current
     CatPrefs.init(ctx)
+    CatPrefs.initSort(ctx)
+    var quickOpen by remember { mutableStateOf(false) }
     // T-098: playlist selection on this page (same selection as the movies/series home screen). A change rebuilds the
     // categories for the selected playlists; until then the page keeps showing the previous ones.
     val section = when (start.area) { CatOrder.MOVIE -> 1; CatOrder.SERIES -> 2; else -> 0 }
@@ -298,6 +313,13 @@ fun CategoriesScreen(
                     }
                     // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
                     if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)
+                    // T-368: quick settings of the categories (panel like the Sports Hub one)
+                    HubIconButton(AIcon.Sliders) { quickOpen = true }
+                    if (quickOpen) CatQuickSettings(
+                        series = area == CatOrder.SERIES, area = area, provider = saved, az = az, onAz = { az = it },
+                        mode = mode, onSource = { mode = if (it == 1) 0 else 1; folder = null; AppSettings.set(ctx, mode == 0) },
+                        onClose = { quickOpen = false }, onAll = { quickOpen = false; SettingsNav.openPage = 2; onGoTab(MenuLogic.SETTINGS) }
+                    )
                     Text("${shown.size} Kategorien", color = Muted, fontSize = 15.sp)
                 }
             }
@@ -305,8 +327,8 @@ fun CategoriesScreen(
             if (mode == 0 && req.ipvio.isEmpty()) AutoGenresOff()
             else {
                 if (mode == 0 && Classifier.running) Text("Genres werden gerade im Hintergrund erkannt. Die Kategorien erscheinen nach und nach.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 8.dp))
-                // Auto genres: titles sorted by rating (best first); provider categories keep their sorting
-                val catSort = if (mode == 0) 2 else req.sort
+                                // T-368 (#430): the sort is the user's choice (default: newest first), for auto genres and provider categories alike
+                val catSort = CatSortLogic.effective(CatPrefs.titleSort, AppSettings.browseSort, SORTS.size, area == CatOrder.SERIES)
                 // Menu key / long OK on a provider category: move it (switches to the own order)
                 val onMove: ((String, Int) -> Unit)? = if (saved && area != null) { name, how ->
                     val names = map.keys.toList()

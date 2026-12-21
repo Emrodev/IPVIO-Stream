@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (3) - T-368 category title sort and quick settings panel (issue #430), branch claude/t-368-category-quick-settings
+
+- Approved by the maintainer, implemented, **not compiled, not device tested**: new `CatSortLogic.kt` (+ `CatSortLogicTest`), key `cat_sort` in `ipvio_cat`, `BrowseReq.sortFixed`, sliders button and panel `CatQuick.kt` after the pills (rows of `SportQuick.kt` made `internal`), `DictT368.kt` (6 texts, 16 languages, `DictT368Test`), hint line in Settings > View. Register B-417, CHANGELOG, TESTING T228, task file `docs/tasks/T-368-category-quick-settings-PLAN.md`.
+- Checks run: behaviour-check 1294 markers, 0 missing; untranslated-check 0 findings; ui-check 0 over baseline. Not run: Gradle, JVM tests, device tests.
+- Open: D5 (update text of issue #430) needs approval; no PR yet.
+- Next free: T-369, B-418, TESTING T229.
+
 ## UPDATE 2026-12-21 - PRs #386, #405, #412 brought into dev (T-367, B-416)
 
 - #412 (start perf script) and #405 (wide Categories pill) merged; only CHANGELOG conflicts. The `T-336` id in #405's CHANGELOG and register lines was removed (it belongs to the Sports Hub task).

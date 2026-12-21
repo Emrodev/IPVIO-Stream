@@ -1,6 +1,6 @@
 # T-368 – Categories: choose the title sort, with a quick settings panel (issue #430)
 
-Needs maintainer approval before implementation. Plan only, nothing implemented.
+Approved by the maintainer (D1 to D5 as proposed). Implemented, **not compiled, not device tested**.
 
 ## Goal
 1. The user chooses the sort of the titles inside the categories of Movies and Series (auto genres and provider categories).
@@ -95,7 +95,7 @@ Dictionary files: a new `DictT368.kt` with the main block (de, en, tr, bs, hr, s
 `docs/BEHAVIOUR-REGISTER.md`, `docs/FEATURES.md`, `docs/TESTING.md`, `CHANGELOG.md` (under Unreleased).
 
 ## Test results
-Not run (plan only). Gradle, JVM tests and device tests are not available here.
+Ran: `behaviour-check.sh` (see WORK_STATE), `untranslated-check.py` 0 findings, `ui-check.sh` 0 over baseline. Not run: Gradle, JVM tests (`CatSortLogicTest`, `DictT368Test`), device tests.
 
 ## Status
-planned. Needs maintainer approval before implementation (visible effect on existing users, new UI strings, section 6).
+implemented, not built, not device tested. Approved by the maintainer. Plan deviations: the panel rows are Title sort, Source, Sorting, View, Columns, All view settings (no description lines); "Sortierung der Titel" etc. are 6 new texts (see `DictT368.kt`). Open: D5 (update text of issue #430) not done, needs approval.
