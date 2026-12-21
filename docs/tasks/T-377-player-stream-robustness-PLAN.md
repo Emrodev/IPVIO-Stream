@@ -174,6 +174,8 @@ says which decoder and output path were used.
 
 ### T-377d – Playback quality line in the report (measurement for A4) – priority 2
 
+Status: **implemented in code on branch `claude/t377d-playback-quality` (from `claude/t377c-sound-checks`), not compiled, not device tested** (JVM `PlaybackSummaryLogicTest` 13/13, `DictT377Test` 6/6 with kotlinc; behaviour B-433, TESTING T243). Media3 API names (`PlaybackStatsListener`, `PlaybackStats` getters) are from memory: unverified until the build. Failed playbacks (fatal error) also get a line although shorter than 10 s.
+
 Affected files: `PlayerBuild.kt` (attach `PlaybackStatsListener`), `PlayerScreen.kt` (write on stop), `DiagLogic.kt`,
 new `PlaybackSummaryLogic.kt`.
 

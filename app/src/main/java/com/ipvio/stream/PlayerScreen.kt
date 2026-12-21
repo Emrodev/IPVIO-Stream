@@ -1166,6 +1166,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             else if (!player.playWhenReady && player.playbackState == Player.STATE_READY) behindSec++
         }
     }
+    // T-377d: a new stream for the quality line (the provider-host rule is the one of the error handling)
+    LaunchedEffect(cur.itemId, cur.url) {
+        PlaybackSummary.begin(cur.itemId, cur.live, StreamAccessLogic.isProviderHost(StreamHeaderLogic.split(cur.url).first, PlayerUaHttp.sources(ctx)))
+    }
     LaunchedEffect(cur.itemId, cur.url) { audioFixTries = 0; audioChecks = 0; audioNoticed = false; audioLines.clear() }
     LaunchedEffect(cur.itemId) {
         triedUrls.clear()

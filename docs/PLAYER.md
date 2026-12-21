@@ -145,6 +145,14 @@ Setting "Sound output" (`PlaybackPrefs.soundMode`, key `sound_mode`): Automatic 
 `EXTENSION_RENDERER_MODE_PREFER` and an audio sink wrapper (`NoPassthroughSink`, a `ForwardingAudioSink`) that answers "unsupported" for every
 compressed format, so no passthrough is chosen. The mode is part of the kept-player signature. Unverified: the 1.11.1 API names (written from memory).
 
+## Playback quality line (T-377d)
+
+`PlaybackSummary.attach` (called from `buildMainPlayer`) adds a Media3 `PlaybackStatsListener` and a small `AnalyticsListener` (decoder names, video frame rate) to the main player.
+`PlayerScreen` calls `PlaybackSummary.begin` for each opened stream, the Home preview calls it with `preview = true`; a finished playback is matched to the newest
+context that began before its start (`PlaybackSummaryLogic.pick`), a taken-over preview becomes the main playback. `PlaybackSummaryLogic` decides what is recorded (10 s or a
+fatal error), rates it (stutter: 2 rebuffers, 5 % buffering time or 60 dropped frames per minute) and keeps the last 20 in memory. The report shows one log line per
+playback plus the values "Playbacks" and "Player settings" (`diagReportLines`). Nothing is stored. Unverified: the `PlaybackStats` getter names (written from memory).
+
 ## Display frame rate (T-270)
 
 "Match frame rate" (`AppSettings.autoFps`) sets Media3's `videoChangeFrameRateStrategy` (`PlayerScreen.kt`): only a seamless switch. Media3 takes the rate from the format, and without one from its own estimator, which needs 15 frame durations within 1 ms of each other. `FrameRateProbe.kt` adds the case of a format without a rate: it takes the presentation times of the first 16 frames (`VideoFrameMetadataListener`), `FrameRateProbeLogic` averages the gaps (leaves out gaps under 0.6 or over 1.6 times the median, needs two thirds usable) and snaps to 23.976, 24, 25, 29.97, 30, 50, 59.94 or 60 within 1.5 %. The result goes to `Surface.setFrameRate(rate, FIXED_SOURCE)` of the player's `SurfaceView` (Android 11 and newer) on the main thread. A new stream, a seek or a stop restarts the probe; a stream where no rate is found takes back a rate this probe set before. The second picture and the previews are not probed. Not handled: a `TextureView` surface (the player uses a `SurfaceView`), interlaced streams whose decoder outputs fields (not seen, **unverified**).

@@ -43,4 +43,11 @@ class DictT377Test {
         assertEquals("Sound output", I18nCore.translate("Tonausgabe", 1))
         assertEquals("Always decode in the app", I18nCore.translate("Immer in der App dekodieren", 1))
     }
+
+    @Test
+    fun reportLabelsAreTranslated() {
+        I18nCore.load(DictT377)
+        assertEquals("Playbacks", I18nCore.translate("Wiedergaben", 1))
+        assertEquals("Player settings", I18nCore.translate("Player-Einstellungen", 1))
+    }
 }
