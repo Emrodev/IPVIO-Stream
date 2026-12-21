@@ -37,7 +37,7 @@ Planned split order (P5, each with tests and approval): `SettingsHub`, `LiveTab`
 | 9 | Flat package | 332 Kotlin files directly in one package (audit: 162; measured 2026-11-30) | later (target structure in [ARCHITECTURE.md](ARCHITECTURE.md)) |
 | 10 | Dependencies declared inline | versions in `app/build.gradle.kts`; version catalog holds only two plugins | later |
 | 11 | Undeclared direct use | `androidx.core` (FileProvider) and lifecycle are used without own declaration (`AppUpdate.kt:10`, `PlayerScreen.kt:74-75`) | later |
-| 12 | Media3 and FFmpeg decoder versions differ | 1.11.1 vs `1.9.0+1`, not tested on a device | later |
+| 12 | Media3 and FFmpeg decoder versions differ | 1.11.1 vs `1.9.0+1`, not tested on a device; since T-379c the report shows "FFmpeg audio: available / not available (reason)" at the first player build, so a device report answers whether it loads | later |
 | 13 | Unused BuildConfig fields | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (`app/build.gradle.kts:46-47`). Kept for 1.4 | none |
 | 14 | Lint check disabled | `UnsafeOptInUsageError` is off globally (`app/build.gradle.kts:85-87`) | later |
 | 15 | CI | actions pinned to `@v4`, not SHAs; Java 21 in CI vs toolchain 25; run status unknown (`build.yml:13-25`, `gradle-daemon-jvm.properties`) | later (approval needed) |

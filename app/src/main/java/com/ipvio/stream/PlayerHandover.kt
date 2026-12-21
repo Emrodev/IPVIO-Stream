@@ -34,9 +34,9 @@ object PlayerHandover {
     private var kept: BuiltPlayer? = null
 
     /** What a built player depends on (see [PlayerHandoverLogic.signature]). */
-    fun signature(ctx: Context): String = PlayerHandoverLogic.signature(
-        AppSettings.bufferMode, AppSettings.bufferLearned, Mem.tier(ctx), AppSettings.autoFps, PlayerUaHttp.sources(ctx).toString()
-    )
+    fun signature(ctx: Context): String = PlaybackPrefs.init(ctx).let { PlayerHandoverLogic.signature(
+        AppSettings.bufferMode, AppSettings.bufferLearned, Mem.tier(ctx), AppSettings.autoFps, PlayerUaHttp.sources(ctx).toString(), PlaybackPrefs.soundMode
+    ) }
 
     // ---- b3: preview ----
 
