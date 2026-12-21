@@ -1,5 +1,7 @@
 # IPVIO: full UI/UX redesign
 
+> **Correction by the maintainer, 21 Dec 2026 (takes precedence):** keep the existing layouts and structure. Redesign the elements only, chosen one by one in `elements.html`. See `STATUS.md`.
+
 ## Goal
 
 Redesign the entire UI of IPVIO, my native Kotlin IPTV app, so it has its own recognizable visual identity and feels like a professionally designed premium product. The redesign covers two equally finished experiences: TV and small screens (phones, with tablets in between). I choose the visual direction myself from rendered alternatives. You act as design director: you propose, build, and tell me honestly when a choice of mine is weak.

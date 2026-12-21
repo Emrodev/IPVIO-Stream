@@ -3,9 +3,13 @@
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
-- **Phase:** 2a (fünf Richtungen) fertig, **wartet an STOP 2** auf die Wahl der Richtung
-- **Nächstes Paket:** nach der Wahl Schritt 2b, erste Komponentengruppe in `gallery.html`, danach STOP 3
-- **Galerie als privater Link (nur für den Nutzer):** https://claude.ai/artifact/BYwv4oHU2LZ7QYmta2rvKb – Quelle bleibt `gallery.html`, nach Änderungen dort neu hochladen
+- **Phase:** 2, **Richtung vom Nutzer korrigiert (21.12.2026)**, wartet auf die Auswahl je Element
+- **Aktuelle Auswahlseite:** `elements.html`, 29 Elemente mit je „Heute" und vier Vorschlägen. Hochgeladene Fassung (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, die Auswahl liegt dort in `picks/current`
+- **Nächstes Paket:** Auswahl auslesen, kurz auf Stimmigkeit prüfen, Regeln in Tokens und Bausteine übertragen
+
+## Korrektur des Auftrags (geht vor BRIEF.md)
+
+Der Nutzer will **keinen neuen Aufbau und keine neue Struktur**. Der Aufbau aller Seiten bleibt. Neu gestaltet werden die Elemente: Knöpfe, Poster, Senderliste, Deckkraft, Ränder, Schatten, Ecken, Fokus und so weiter, gewählt je Element auf einer Auswahlseite. `gallery.html` (fünf Gesamtrichtungen) ist damit verworfen und dient nicht als Vorlage. Alte Antworten aus früheren Auswahlseiten nicht übernehmen.
 
 ## Erledigt
 
@@ -15,14 +19,6 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - [x] Build, Tests und Screenshots der App hier ausprobiert
 - [x] Impeccable geprüft: vorhanden, Launcher läuft
 - [x] 2a: `gallery.html` mit A Abendlinie, B Vorhang, C Klartext, D Zehn Tasten, E Mattscheibe; Konzepte in `shape/`
-
-## Offene Fragen an STOP 2
-
-1. Welche Richtung oder Mischung? Empfehlung: A als Basis; Glas aus E für Schnellmenü (Telefon) und Bedienung über dem Bild; Filme und Serien auf der Startseite als normale Bildkarten ohne Zeitachse.
-2. Folgt die App am Telefon der Drehung auch bei bestehenden Nutzern, oder bleibt Quer voreingestellt?
-3. Nur falls D gewünscht ist: Zifferntasten auf der Startseite wären neues Verhalten und brauchen eine Freigabe.
-
-Bekannte Schwächen der Galerie: In A am TV sitzt die Reihenüberschrift eng unter der Zeitleiste und zwischen Kacheln bleiben leere Flächen; aus der Tiefe der Kanalliste braucht das Schnellmenü zwei Tasten (Links, Hoch); lange Namen enden teils mit Auslassungspunkten; im Schnellmenü wirken nur „Sortierung" und „Vorschau". Geprüft nur in Chromium, Leistung auf einem Fire TV nicht gemessen.
 
 ## Entscheidungen von STOP 1 (21.12.2026, „Empfehlung OK")
 
