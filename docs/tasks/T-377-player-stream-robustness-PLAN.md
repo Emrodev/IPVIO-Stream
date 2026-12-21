@@ -187,6 +187,8 @@ new `PlaybackSummaryLogic.kt`.
 
 ### T-377e – Buffer and live tuning (A4) – priority 2, only with data from T-377d
 
+Status: **implemented in code on branch `claude/t377e-buffer-tuning` (from `claude/t377d-playback-quality`), not compiled, not device tested** (JVM `BufferTuneLogicTest` 16/16 with kotlinc; behaviour B-434, TESTING T244). Done although no T-377d device data exists (maintainer decision): conservative, bounded, per stream. The byte limit raise lives in `OnDemandLoadControl` (loading continues past the delegate's limit below the minimum seconds); the live edge offset is per channel, in memory. The thresholds still need a before/after check with the T-377d lines.
+
 - Byte limit at least `min ms × measured bitrate` (capped by the heap rule of `BufferLogic.byteLimit`), so a high
   bitrate stream on tier 0/1 still holds its minimum seconds. Low-RAM boxes keep a hard cap.
 - HLS live: when the summary shows stalls right at the live edge, use a larger target offset for that channel

@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (18) - T-377e Conservative buffer tuning (branch claude/t377e-buffer-tuning, from claude/t377d-playback-quality)
+
+- Done in code, **not compiled, not device tested**: new `BufferTuneLogic.kt` (byte limit rule, `LiveEdgeLogic` with a per-channel memory); `OnDemandLoadControl` keeps loading past the delegate's byte limit below the minimum seconds (announced or measured bitrate, capped by a fifth of the heap, at most 64 MB), `Mem.loadControl` passes the minimum and the heap; `PlaybackSummary` counts stalls near the live edge; `openStream(..., liveOffsetMs)` and `PlayerScreen` use the larger target offset for HLS live channels after 2 stalls.
+- Tests: `BufferTuneLogicTest` 16/16 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: thresholds are guesses (headroom 120 %, 6 s steps, 15 to 40 s); no device data; reconnects of a live channel do not use the offset (only the first open of the channel by `PlayerScreen`); the offset is not shown to the viewer.
+- Next: T-377g. Next free: T-378, B-435, TESTING T245.
+
 ## UPDATE 2026-12-21 (17) - T-377d Playback quality line (branch claude/t377d-playback-quality, from claude/t377c-sound-checks)
 
 - Done in code, **not compiled, not device tested**: new `PlaybackSummaryLogic.kt` (pure) and `PlaybackSummary.kt` (Media3 `PlaybackStatsListener` plus decoder/frame rate listener, memory only); attached in `buildMainPlayer`, `begin` from `PlayerScreen` and the Home preview; report values "Playbacks" and "Player settings" in `diagReportLines`; 2 rows in `DictT377.kt`.
