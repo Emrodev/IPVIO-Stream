@@ -13,7 +13,7 @@ Row 1: Play or Continue + From start, My list, Add to favorites / Favorite, Watc
 
 ## Risks
 - Not compiled, not seen on a device. Focus order between the left column, the season chips and the episodes is by geometry (Up on the first episode goes to the active season chip when there is no "Jump to episode" button).
-- The cast and similar-titles rows are not in the left column as in the sketch; they stay full width below (a later step).
+- Cast and similar-titles rows are in the left column (compact: `CastRow` / `SimilarRow` / `PersonCard` got `compact`). Whether everything fits on one 1080p screen is **unverified**; if the left column is taller than the screen, the page scrolls.
 - The trailer is only started while the focus is on the left column, so it does not cover the episode panel.
 
 ## Not changed

@@ -3037,5 +3037,5 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
 - Maintainer approved implementation (screenshot of the current page, "no button may be missing"). Plan and risks: `docs/tasks/T-380-series-page-two-columns.md`; draft: `docs/design/series-detail-sketch*.png`.
 - Done: `DetailScreen.kt` (two columns on TV only, buttons moved into lambdas, second row behind "Show more", compact episode rows, season chips), `DetailTouchLogic.twoColumn` + test, B-433, CHANGELOG, TESTING T243.
 - Checks: behaviour-check 0 missing; ui-check 0 over baseline; protected-check no change; brace balance only. Not compiled, JVM test not run, not device tested.
-- Open: compile in Android Studio, device test of B-433 (focus order season chips and episodes, trailer, long seasons); cast and similar rows are still full width below the first screen. Commit and push of this work was blocked in the session; the files are in the working tree.
+- Open: compile in Android Studio, device test of B-433 (focus order season chips and episodes, trailer, long seasons); cast and similar rows are now in the left column (compact); check on the device that everything fits on one screen. Pushed to dev (e86e1b92); the cast change follows.
 
