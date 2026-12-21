@@ -221,6 +221,7 @@ Automatic checks:
 | T211 | Player handover and kept player (T-342b b3, b4): `PlayerHandoverLogicTest` 10/10 (`canTake` for every exclusion, state after a take, preview cap, keep rules, settings signature, switch mask) and `ChannelOpenPerfLogicTest` +1 (path in the line), 18 tests with kotlinc 2.0.21 + JUnit 4.13.2. Device: `tools/device-test/t342b-channel-open.cmd -Compare` and the steps of B-394, B-395, not run. |
 | T227 | Home snapshot during the re-parse after a profile switch: shown while the stored list is parsed again, not during a download, a question or an error (T-367) | exists (`HomeSnapshotLogicTest`), with Gradle |
 | T228 | Search key folds punctuation, spacing and ø æ œ ł đ ı; titles found before are still found (T-368) | exists (`SearchLogicTest`, `SearchKeysLogicTest`, `ParseFastLogicTest`), with Gradle |
+| T230 | Picker missing message (T-370, #435): `BackupPickerLogicTest` (a cancel under 1.2 s means no picker, slower or backwards clock does not; playlist message names the Wi-Fi transfer). The picker itself runs on a device only (B-382) | not run (no Gradle) |
 
 Manual checks on a device or Fire TV, for each release:
 
