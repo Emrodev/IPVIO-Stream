@@ -37,8 +37,8 @@ object SettingsReset {
                 // T-222: playback tuning back to the defaults (the old behaviour)
                 PlaybackPrefs.setRetryLevel(ctx, PlaybackTuningLogic.NORMAL)
                 PlaybackPrefs.setLiveFallback(ctx, false)
-                PlaybackPrefs.setSoundMode(ctx, SoundModeLogic.AUTO)   // T-377c
-                PlaybackPrefs.setFpsAlways(ctx, false)   // T-377f
+                PlaybackPrefs.setSoundMode(ctx, SoundModeLogic.AUTO)   // T-379c
+                PlaybackPrefs.setFpsAlways(ctx, false)   // T-379f
                 PlaybackPrefs.setHomePreview(ctx, PlaybackPrefs.homePreviewDefault(ctx)) // T-307g: off on a weak device
                 DeadLinks.setHide(ctx, false)
             }

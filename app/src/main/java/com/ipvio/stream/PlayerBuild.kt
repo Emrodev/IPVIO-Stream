@@ -34,7 +34,7 @@ class BuiltPlayer(
  */
 @OptIn(UnstableApi::class)
 fun buildMainPlayer(ctx: Context): BuiltPlayer {
-    PlaybackPrefs.init(ctx)   // T-377f: frame rate mode
+    PlaybackPrefs.init(ctx)   // T-379f: frame rate mode
     // T-269: told per stream whether it is on demand (movie, episode, catch-up), see OnDemandLoadControl
     val loadControl = Mem.loadControl(ctx)
     // T-268: told per stream whether it is a live channel; the TS extractor keeps live sample times continuous only then
@@ -46,7 +46,7 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
         .setConnectTimeoutMs(10_000)
         .setReadTimeoutMs(15_000)
     // T-235 (#104, #108): each request carries its playlist's User-Agent instead of the Android default (PlayerUaHttp)
-    // T-377a: the playlist's own headers for the stream of this player (set by openStream)
+    // T-379a: the playlist's own headers for the stream of this player (set by openStream)
     val headerHolder = StreamHeaderHolder()
     val http = PlayerUaHttp.wrap(ctx, plainHttp, headerHolder)
     // W-005/W-007: renderers wrapped for the subtitle and audio delay (no change while both are 0)
@@ -68,11 +68,11 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
         .build()
         .also {
             // Frame rate: only switch if the TV can do it seamlessly (no flashing); can be turned off under Settings > Player
-            // T-377f: in "Always" the app asks the display itself (FrameRateProbe / DisplayRate), so Media3's seamless-only switch stays off
+            // T-379f: in "Always" the app asks the display itself (FrameRateProbe / DisplayRate), so Media3's seamless-only switch stays off
             it.videoChangeFrameRateStrategy = if (FrameRateModeLogic.media3Seamless(FrameRateModeLogic.mode(AppSettings.autoFps, PlaybackPrefs.fpsAlways))) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         }
     StreamHeaders.bind(player, headerHolder)
     ChannelOpenPerf.watch(player)   // T-342b (b1): test builds only
-    PlaybackSummary.attach(player)   // T-377d: quality line per playback and summary in the report
+    PlaybackSummary.attach(player)   // T-379d: quality line per playback and summary in the report
     return BuiltPlayer(player, loadControl, tsSplice, player.trackSelectionParameters, PlayerHandover.signature(ctx))
 }

@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-377f: the setting "Match frame rate" with three values (pure logic, no Android, covered by FrameRateModeLogicTest).
+ * T-379f: the setting "Match frame rate" with three values (pure logic, no Android, covered by FrameRateModeLogicTest).
  *
  * Off and "Only seamless" are what [AppSettings.autoFps] meant before (off / on), so an existing user keeps exactly the old
  * behaviour. "Always" is a second, new switch (`PlaybackPrefs.fpsAlways`) that only counts while `autoFps` is on: the display is asked

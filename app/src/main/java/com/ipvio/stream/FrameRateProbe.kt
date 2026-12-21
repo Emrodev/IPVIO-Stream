@@ -80,7 +80,7 @@ class FrameRateProbe private constructor(private val player: ExoPlayer, private 
 
     /** R-09: a frame was rendered for the first time on the current surface (also a new one): set the stream's rate again. */
     override fun onRenderedFirstFrame() {
-        // T-377f "Always": the stream's rate (probe, else the one its format declares) is asked for even when the change is not seamless
+        // T-379f "Always": the stream's rate (probe, else the one its format declares) is asked for even when the change is not seamless
         if (always()) {
             val rate = FrameRateModeLogic.rateFor(streamRate, player.videoFormat?.frameRate ?: 0f)
             if (rate > 0f && speed == 1f) setOnSurface(rate)
@@ -103,10 +103,10 @@ class FrameRateProbe private constructor(private val player: ExoPlayer, private 
         runCatching { surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }.onSuccess { applied = fps; streamRate = fps }
     }
 
-    /** T-377f: "Match frame rate: Always" is chosen (it only counts while "Match frame rate" is on). */
+    /** T-379f: "Match frame rate: Always" is chosen (it only counts while "Match frame rate" is on). */
     private fun always(): Boolean = AppSettings.autoFps && PlaybackPrefs.fpsAlways
 
-    /** T-377f: [DisplayRate.apply] for [fps] (0 = give back); Android 12+ on the surface, Android 6 to 11 as the window's display mode. */
+    /** T-379f: [DisplayRate.apply] for [fps] (0 = give back); Android 12+ on the surface, Android 6 to 11 as the window's display mode. */
     private fun applyAlways(fps: Float) {
         if (fps <= 0f && applied <= 0f) return
         val v = view()

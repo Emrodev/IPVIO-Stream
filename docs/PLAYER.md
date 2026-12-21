@@ -20,7 +20,7 @@ cached segments are read from the device) → `TapAwareDataSource` (`tap://` add
 `IptvLoadErrorPolicy` (`PlayerNet.kt`: 6 retries inside Media3 with a growing pause up to 5 s, none for final HTTP 4xx and
 certificate mismatches).
 
-### Playlist headers (T-377a)
+### Playlist headers (T-379a)
 
 `PlayerUaHttp.wrap` takes a `StreamHeaderHolder` per player (`StreamHeaders.bind`). `openStream` (`PlayerStream.kt`) splits the
 address with `StreamHeaderLogic.split`, gives the player the clean address and puts the playlist's headers into the holder. The
@@ -31,7 +31,7 @@ User-Agent and the Stalker cookie, and a header Media3 set itself is kept. Playe
 HLS quality list of a download use the clean address and send no playlist headers (not covered). The header names, never the values,
 may be shown in the report.
 
-### 403 on third-party hosts (T-377b)
+### 403 on third-party hosts (T-379b)
 
 `onPlayerError` asks `StreamAccessLogic.isProviderHost` whether the stream host is a host of a shown playlist or of its backup
 servers (`PlayerUaHttp.sources`). Only then does `LiveRecoverLogic.limitRetry` retry a live 401/403 quietly (4 tries, 28 s). On any
@@ -133,7 +133,7 @@ second for live) is read only inside `LiveChipSlot` (T-222).
 prepares at the live edge. Still pictures for the home cards: first after 15 s, then every 2 minutes (`LiveStills.kt`).
 Several qualities of the same channel are found by base name (`LiveBundleLogic`) 0.8 s after a zap.
 
-## Sound checks (T-377c)
+## Sound checks (T-379c)
 
 `PlayerScreen.silentAudioCheck` runs from `onTracksChanged` (live and on demand). The rule is `AudioCheckLogic.check`: audio tracks exist, none is
 selected, the audio type is not switched off (Home preview) -> select the first supported track (`MAX_SWITCHES` = 2 per stream) or, when none is
@@ -145,12 +145,12 @@ Setting "Sound output" (`PlaybackPrefs.soundMode`, key `sound_mode`): Automatic 
 `EXTENSION_RENDERER_MODE_PREFER` and an audio sink wrapper (`NoPassthroughSink`, a `ForwardingAudioSink`) that answers "unsupported" for every
 compressed format, so no passthrough is chosen. The mode is part of the kept-player signature. Unverified: the 1.11.1 API names (written from memory).
 
-## Report fixes (T-377g)
+## Report fixes (T-379g)
 
 `Diag.report(msg, channel)` keeps the kind (`DiagLogic.errorKind`) and the channel tag (`DiagLogic.channelTag`, 8 hex digits) of the newest 500 errors in memory; only the player error line passes
 a channel. `diagReportLines` shows `DiagLogic.summarize` as "Error summary". `StartTimingLogic.line` returns "not measurable" when onCreate or the first frame is more than 60 s after the process start.
 
-## Buffer tuning (T-377e)
+## Buffer tuning (T-379e)
 
 `OnDemandLoadControl.shouldContinueLoading`: when the delegate (`DefaultLoadControl`, `prioritizeTimeOverSizeThresholds` false) stopped at its byte limit, less than the
 minimum buffer is loaded and the allocator holds less than `BufferTuneLogic.limit`, loading goes on. The bitrate is the larger of what `onTracksSelected` sums up from the
@@ -160,7 +160,7 @@ Live edge: `PlaybackSummary` counts a stall (BUFFERING after READY, playing, not
 `LiveEdgeLogic.memory`; from 2 stalls on, `openStream(..., liveOffsetMs)` builds the item with `MediaItem.LiveConfiguration.setTargetOffsetMs` for HLS live channels (not catch-up, not TS).
 No numbers come from device data yet.
 
-## Playback quality line (T-377d)
+## Playback quality line (T-379d)
 
 `PlaybackSummary.attach` (called from `buildMainPlayer`) adds a Media3 `PlaybackStatsListener` and a small `AnalyticsListener` (decoder names, video frame rate) to the main player.
 `PlayerScreen` calls `PlaybackSummary.begin` for each opened stream, the Home preview calls it with `preview = true`; a finished playback is matched to the newest
@@ -172,7 +172,7 @@ playback plus the values "Playbacks" and "Player settings" (`diagReportLines`). 
 
 "Match frame rate" (`AppSettings.autoFps`) sets Media3's `videoChangeFrameRateStrategy` (`PlayerScreen.kt`): only a seamless switch. Media3 takes the rate from the format, and without one from its own estimator, which needs 15 frame durations within 1 ms of each other. `FrameRateProbe.kt` adds the case of a format without a rate: it takes the presentation times of the first 16 frames (`VideoFrameMetadataListener`), `FrameRateProbeLogic` averages the gaps (leaves out gaps under 0.6 or over 1.6 times the median, needs two thirds usable) and snaps to 23.976, 24, 25, 29.97, 30, 50, 59.94 or 60 within 1.5 %. The result goes to `Surface.setFrameRate(rate, FIXED_SOURCE)` of the player's `SurfaceView` (Android 11 and newer) on the main thread. A new stream, a seek or a stop restarts the probe; a stream where no rate is found takes back a rate this probe set before. The second picture and the previews are not probed. Not handled: a `TextureView` surface (the player uses a `SurfaceView`), interlaced streams whose decoder outputs fields (not seen, **unverified**).
 
-### "Always" (T-377f)
+### "Always" (T-379f)
 
 "Match frame rate" has three values (`FrameRateModeLogic`): Off and Only seamless are the old `AppSettings.autoFps` (off, on); Always is the new `PlaybackPrefs.fpsAlways`
 (key `fps_always`, counts only while `autoFps` is on). In Always, `buildMainPlayer` and `PlayerHandover` set Media3's strategy to off and `FrameRateProbe` asks the display

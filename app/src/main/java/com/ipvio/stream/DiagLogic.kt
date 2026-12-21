@@ -27,14 +27,14 @@ object DiagLogic {
         return (fresh + (at to text)).takeLast(max)
     }
 
-    /** T-377g: errors kept for the grouped summary (the newest ones). */
+    /** T-379g: errors kept for the grouped summary (the newest ones). */
     const val MAX_ERRORS = 500
 
     /** One error as a kind (see [errorKind]) and the tag of its channel, when it has one. */
     data class Err(val kind: String, val channelTag: String?)
 
     /**
-     * T-377g: the kind of an error message for grouping. "Playback: ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 403)" is "HTTP 403";
+     * T-379g: the kind of an error message for grouping. "Playback: ERROR_CODE_IO_BAD_HTTP_STATUS (HTTP 403)" is "HTTP 403";
      * decoder and network error codes are "decoder" and "network"; another "Playback: X" is X without its prefix, in lower case; the rest is "other".
      */
     fun errorKind(msg: String): String {
@@ -52,7 +52,7 @@ object DiagLogic {
     fun channelTag(id: String): String = String.format("%08x", id.hashCode())
 
     /**
-     * T-377g: "HTTP 403 ×97 on 23 channels, HTTP 404 ×10 on 4 channels, decoder ×5": the biggest groups first (at most 6, then
+     * T-379g: "HTTP 403 ×97 on 23 channels, HTTP 404 ×10 on 4 channels, decoder ×5": the biggest groups first (at most 6, then
      * "+N other"), the number of distinct channel tags only for groups that have some. [total] = errors counted since the start;
      * when it is larger than [errs] (the list keeps the newest [MAX_ERRORS]) the text says so.
      */

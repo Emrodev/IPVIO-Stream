@@ -48,7 +48,7 @@ object PlayerHandover {
         built.tsSplice.on = true
         built.loadControl.setOnDemand(false)
         val e = Entry(built, itemId)
-        PlaybackSummary.begin(itemId, true, null, preview = true)   // T-377d: the preview is no playback of the viewer, unless the player screen takes it over
+        PlaybackSummary.begin(itemId, true, null, preview = true)   // T-379d: the preview is no playback of the viewer, unless the player screen takes it over
         preview = e
         return e
     }
@@ -77,7 +77,7 @@ object PlayerHandover {
     }
 
     private fun frameRateStrategy(): Int =
-        if (FrameRateModeLogic.media3Seamless(FrameRateModeLogic.mode(AppSettings.autoFps, PlaybackPrefs.fpsAlways))) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF   // T-377f
+        if (FrameRateModeLogic.media3Seamless(FrameRateModeLogic.mode(AppSettings.autoFps, PlaybackPrefs.fpsAlways))) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF   // T-379f
 
     /** True while [player] is the Home preview and not (yet) taken: its events must not count for a channel open. */
     fun isPreviewing(player: Player): Boolean = preview?.let { it.built.player === player && !it.taken } == true

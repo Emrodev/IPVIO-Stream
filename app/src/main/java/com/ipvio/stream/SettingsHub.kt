@@ -922,7 +922,7 @@ private fun PlayerPage(ctx: Context) {
     ToggleRow("Live-Vorschau auf der Startseite", "Spielt einen markierten Sender auf der Startseite ohne Ton im großen Bild. Das braucht eine zweite Verbindung zum Anbieter und etwas Arbeitsspeicher. Aus: nur das letzte Standbild oder das Logo.", PlaybackPrefs.homePreview) {
         PlaybackPrefs.setHomePreview(ctx, it)
     }
-    // T-377f: Off / Only seamless are the old switch (autoFps off / on); Always is the new key fps_always (counts only with autoFps on)
+    // T-379f: Off / Only seamless are the old switch (autoFps off / on); Always is the new key fps_always (counts only with autoFps on)
     val fpsNames = listOf("Aus", "Nur nahtlos", "Immer (kurz schwarzes Bild)")
     val fpsMode = FrameRateModeLogic.choice(FrameRateModeLogic.mode(AppSettings.autoFps, PlaybackPrefs.fpsAlways))
     SelectRow("Bildrate anpassen", fpsNames[fpsMode], fpsNames, fpsMode) {
@@ -1158,8 +1158,8 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
         "Speicher" to (Mem.totalMb(ctx).toString() + " MB · " + listOf("wenig", "mittel", "viel")[Mem.tier(ctx)]),
         "Letzter Fehler" to err,
         "Fehler seit Start" to Diag.errorCount.toString(),
-        "Fehlerübersicht" to Diag.errorSummary(),   // T-377g
-        "Wiedergaben" to PlaybackSummary.summaryText(),   // T-377d
+        "Fehlerübersicht" to Diag.errorSummary(),   // T-379g
+        "Wiedergaben" to PlaybackSummary.summaryText(),   // T-379d
         "Player-Einstellungen" to PlaybackSummary.settingsText(ctx),
         "Log" to Diag.history.joinToString("\n") { DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(it.first)) + "  " + it.second },
         "Bildschirm wach" to (if (ScreenAwake.isOn) Lang.tr("an") + " (" + ScreenAwake.reasons + ")" else Lang.tr("aus")) +

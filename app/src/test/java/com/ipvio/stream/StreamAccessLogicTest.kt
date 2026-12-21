@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** T-377b: provider host rule, the one browser User-Agent retry and the report line. */
+/** T-379b: provider host rule, the one browser User-Agent retry and the report line. */
 class StreamAccessLogicTest {
     private val sources = listOf(
         PlayerUaLogic.Source("http://provider.example:8080/get.php?username=u&password=p", false),

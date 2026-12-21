@@ -6,7 +6,7 @@ import android.view.Window
 import java.lang.ref.WeakReference
 
 /**
- * T-377f: asks the display for a frame rate in "Always" mode (the picture may go black for a moment). Rules: [FrameRateModeLogic].
+ * T-379f: asks the display for a frame rate in "Always" mode (the picture may go black for a moment). Rules: [FrameRateModeLogic].
  * Android 12 and newer: `Surface.setFrameRate(rate, FIXED_SOURCE, CHANGE_FRAME_RATE_ALWAYS)`. Android 6 to 11: the window's
  * `preferredDisplayModeId` from `Display.supportedModes` (same resolution only), set back to 0 (no preference) when the player closes.
  * Device behaviour (Fire TV's own "Match original frame rate", Google TV's system setting) is unverified.

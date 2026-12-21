@@ -8,7 +8,7 @@ import org.junit.Test
 import com.ipvio.stream.FrameRateModeLogic.DMode
 import com.ipvio.stream.FrameRateModeLogic.Mode
 
-/** T-377f: "Match frame rate: Off / Only seamless / Always". */
+/** T-379f: "Match frame rate: Off / Only seamless / Always". */
 class FrameRateModeLogicTest {
     @Test fun existingUsersKeepTheirBehaviour() {
         // before: autoFps on = only seamless (default), off = off; the new key defaults to false

@@ -39,7 +39,7 @@ object Diag {
         onMain { history = DiagLogic.append(history, now, msg) }
     }
 
-    /** T-377g: the errors since the start as kind and channel tag (no address, no name), for the grouped summary in the report. */
+    /** T-379g: the errors since the start as kind and channel tag (no address, no name), for the grouped summary in the report. */
     private val errors = ArrayList<DiagLogic.Err>()
 
     /** The grouped summary of the errors since the start, e.g. "HTTP 403 ×97 on 23 channels, decoder ×5". */

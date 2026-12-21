@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-377e: byte limit raise for high bitrate streams and the live edge offset. */
+/** T-379e: byte limit raise for high bitrate streams and the live edge offset. */
 class BufferTuneLogicTest {
     private val MB = 1024L * 1024L
     private val heap = 256L * MB
