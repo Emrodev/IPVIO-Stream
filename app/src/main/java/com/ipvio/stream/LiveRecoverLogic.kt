@@ -34,7 +34,7 @@ object LiveRecoverLogic {
 
     /**
      * Retry a live 401 or 403 after [retries] earlier tries: only live, only a few times, so a real wrong login still ends with its message.
-     * T-377b: only when the stream is on the provider's own server ([providerHost]: a host of a shown playlist or its backup servers).
+     * T-379b: only when the stream is on the provider's own server ([providerHost]: a host of a shown playlist or its backup servers).
      * A third-party host (public list) answers 403 for other reasons, waiting 28 s does not help there.
      */
     fun limitRetry(live: Boolean, status: Int, retries: Int, providerHost: Boolean): Boolean =
