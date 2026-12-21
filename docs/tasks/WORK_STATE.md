@@ -1,15 +1,22 @@
-## UPDATE 2026-12-21 (17) - T-380 pass 3: series page like the target image (branch dev)
+## UPDATE 2026-12-21 (19) - T-380 pass 3: series page like the target image (branch dev)
 
 - Done in code, **not compiled, not device tested**: the two-column series page on TV now follows `docs/design/series-detail-target.webp` (framed picture top right, season pills over it, panel from a quarter of the height past the bottom edge, "Up next" band with "WATCH NOW", "Episodes (N)" with "Jump to episode", plain episode rows; left: kicker, title, meta chips with a quality chip, audio/subtitle line, 3-line description, 46 px pill buttons, hairline, cast, similar titles). Every button kept. Details, measurements and what still differs: `docs/tasks/T-380-series-page-two-columns.md` (pass 3). Files: `DetailScreen.kt`, `HomeParts.kt`, `CastUi.kt`, `MediaProbe.kt`, `MediaProbeLogic.kt`, `AppIcons.kt`, `MediaProbeLogicTest.kt`; B-433, CHANGELOG, TESTING T243.
 - Checks: `MediaProbeLogicTest` 17/17 (kotlinc); ui-check 0 over baseline; behaviour-check 2 missing markers from other commits (LiveRecoverLogic/PlayerScreen); protected-check, english-check, untranslated-check clean. Not run: Gradle, device.
-- Next: maintainer builds and runs the B-433 steps next to the target image. Next free: T-381, B-435, TESTING T245.
+- Next: maintainer builds and runs the B-433 steps next to the target image. Next free: T-381, B-437, TESTING T247.
+
+## UPDATE 2026-12-21 (18) - T-379d Playback quality line (branch claude/t377d-playback-quality, from claude/t377c-sound-checks)
+
+- Done in code, **not compiled, not device tested**: new `PlaybackSummaryLogic.kt` (pure) and `PlaybackSummary.kt` (Media3 `PlaybackStatsListener` plus decoder/frame rate listener, memory only); attached in `buildMainPlayer`, `begin` from `PlayerScreen` and the Home preview; report values "Playbacks" and "Player settings" in `diagReportLines`; 2 rows in `DictT379.kt`.
+- Tests: `PlaybackSummaryLogicTest` 13/13, `DictT379Test` 6/6 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: `PlaybackStats` getters and `PlaybackStatsListener` constructor are from memory (unverified); matching a finished playback to its context uses elapsed time (`pick`), untested on a device; the frame rate text in "Player settings" follows `AppSettings.autoFps` until T-379f.
+- Next: T-379e. Next free: T-380, B-436, TESTING T246.
 
 ## UPDATE 2026-12-21 (17) - T-379c Silent playback checks and sound mode (branch claude/t377c-sound-checks, from claude/t377b-403-handling)
 
 - Done in code, **not compiled, not device tested**: new `AudioCheckLogic.kt` and `SoundModeLogic.kt` (pure); `PlayerScreen.silentAudioCheck` (also live; select another supported track or notice), `AnalyticsListener` for audio decoder and output path (once per stream), `SoftAudio` (FFmpeg report line, sound mode -> `EXTENSION_RENDERER_MODE_PREFER` and `NoPassthroughSink`), setting "Sound output" (`PlaybackPrefs.soundMode`, new key `sound_mode`, reset restores Automatic, part of the kept-player signature), 4 rows in `DictT379.kt`.
 - Tests: `AudioCheckLogicTest` 12/12, `SoundModeLogicTest` 6/6, `DictT379Test` 5/5 with kotlinc. Not run: Gradle, Android compile, device.
 - Open: Media3 1.11.1 sources not reachable, so `ForwardingAudioSink.getFormatSupport`, `AnalyticsListener.onAudioDecoderInitialized/onAudioTrackInitialized`, `AudioSink.AudioTrackConfig` fields are from memory (unverified); TECH-DEBT 12 decision after a device report.
-- Next: T-379d. Next free: T-380, B-435, TESTING T245.
+- Next: T-379d. Next free: T-380, B-437, TESTING T247.
 
 ## UPDATE 2026-12-21 (16) - T-379b Honest 403 handling and texts (branch claude/t377b-403-handling, from claude/t377a-playlist-headers)
 
