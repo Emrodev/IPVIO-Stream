@@ -480,7 +480,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
     /** "Only for a foreign audio track": subtitles on when the audio is in a language that is not set. */
     fun autoSubs() {
-        if (manualTracks || cur.live || AppSettings.subMode != TrackLogic.SUB_FOREIGN) return
+        // T-379: a new stream (also after a subtitle attach) reports empty tracks first; deciding then switched an attached subtitle off
+        if (!TrackLogic.autoSubsMayDecide(AppSettings.subMode, manualTracks, cur.live, !player.currentTracks.isEmpty)) return
         val audio = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
             ?.let { g -> (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { TrackLogic.guess(g.getTrackFormat(it).language, g.getTrackFormat(it).label) } }
         val want = TrackLogic.subsWanted(AppSettings.subMode, audio, AppSettings.subLangEffective(), AppSettings.audioLang)
@@ -1755,9 +1756,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
 
         // ---------------------------------------------------------------- Channel list & TV guide
+        // T-368: the channel list follows the playlists chosen for Live TV (before: every playlist, also unticked ones).
+        // T-375: the TV guide uses the same list (it listed every playlist)
+        val overlaySrc = remember(AreaSource.version, PlaylistMode.version, PlaylistStore.sourceNames) { AreaSource.sources(ctx, SectionSourceLogic.SECTION_LIVE) }
+        val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayFilterLogic.filter(liveAll, overlaySrc) { it.src } }
         if (showChannels) {
             ChannelOverlay(
-                liveAll, cur.itemId, curItem,
+                overlayLive, cur.itemId, curItem,
                 chanCat, { chanCat = it },
                 showCats, { showCats = it },
                 focusedCh, { focusedCh = it },
@@ -1774,7 +1779,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (showGuide) {
             Guide(
                 zapSrc, cur.itemId, guideFocus, onClose = { showGuide = false }, onArchive = { ch, e -> playArchive(ch, e) },
-                all = liveAll.ifEmpty { zapSrc }, onPickIn = { ch, src -> switchTo(ch, src) }
+                all = overlayLive.ifEmpty { liveAll.ifEmpty { zapSrc } }, onPickIn = { ch, src -> switchTo(ch, src) }
             ) { switchTo(it, zapSrc) }
         }
 
@@ -1793,8 +1798,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     subKey(), player, panelFocus, back, { closePanel() }
                 ) { s ->
                     notice = Lang.tr("Untertitel geladen") + ": " + s.label
-                    // Remember the choice like a subtitle picked by hand (on again next time)
-                    h.postDelayed({ tracksVer++; rememberTracks() }, 1500)
+                    // Remember the choice like a subtitle picked by hand (on again next time).
+                    // T-379: stored at once. Read back from the player 1.5 s later, the reloading stream often had no tracks yet
+                    // (nothing stored) or the subtitle had been switched off by then (stored as "off").
+                    manualTracks = true
+                    val tm = TrackLogic.afterSubAttach(TrackMemory.get(ctx, cur.itemId), s.lang, s.label)
+                    TrackMemory.set(ctx, cur.itemId, tm.first, tm.second)
+                    tracksVer++
                     panelParent = Panel.NONE; panel = Panel.NONE
                 }
 

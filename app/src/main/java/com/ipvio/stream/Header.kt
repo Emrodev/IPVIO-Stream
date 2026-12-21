@@ -77,10 +77,17 @@ fun HeaderBar(
     /** The search pill; false on the Settings tab, which has its own search for settings (T-163). */
     showSearch: Boolean = true
 ) {
+    // T-375: with several playlists and a clock the left group (search, tabs) was squeezed and cut. The header shrinks step by step:
+    // search as magnifier, narrower playlist pill, tabs as icons ([HeaderCompactLogic])
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+    val level = HeaderCompactLogic.level(
+        maxWidth.value / Design.k, tabs.map { Lang.tr(it.label).length }, showSearch,
+        PlaylistStore.lists.size > 1, General.showClock, showView
+    )
     Row(
         // T-224a: on touch the row grows so its buttons reach 48 real dp, plus the 2 px frame of the bell group
         // (touchMin is 0 on TV, so the row stays 52 design px there)
-        modifier.fillMaxWidth().padding(start = dpx(38), end = dpx(36), top = dpx(14)).height(maxOf(dpx(52), touchMin() + dpx(4))),
+        Modifier.fillMaxWidth().padding(start = dpx(38), end = dpx(36), top = dpx(14)).height(maxOf(dpx(52), touchMin() + dpx(4))),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Left group with weight: a weighted child is measured after the fixed ones, so playlist, clock, bell and profile
@@ -90,7 +97,7 @@ fun HeaderBar(
             Modifier.weight(1f).clipToBounds().then(if (isTouch()) Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (showSearch) SearchPill(if (tabs.isEmpty()) 467 else 330, onSearch, onLeftEdge)
+            if (showSearch) SearchPill(if (level >= 1) HeaderCompactLogic.SEARCH_ICON else if (tabs.isEmpty()) 467 else 330, onSearch, onLeftEdge, iconOnly = level >= 1)
             if (tabs.isNotEmpty()) {
                 Spacer(Modifier.width(dpx(22)))
                 // T-230 (audit B7): Up from the content into the tabs goes to the last focused tab, not to the nearest one.
@@ -98,7 +105,7 @@ fun HeaderBar(
                 val tabChoice = remember { FocusChoice() }
                 Row(Modifier.enterRemembered(tabChoice), horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically) {
                     tabs.forEachIndexed { i, t ->
-                        NavTab(t, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null, tabChoice)
+                        NavTab(t, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null, tabChoice, iconOnly = level >= 3)
                     }
                 }
             }
@@ -110,7 +117,7 @@ fun HeaderBar(
         }
         if (PlaylistStore.lists.size > 1) {
             // At most 280 design pixels wide: a long playlist name is cut instead of pushing the icons out
-            Box(Modifier.widthIn(max = dpx(280))) {
+            Box(Modifier.widthIn(max = dpx(if (level >= 2) HeaderCompactLogic.PLAYLIST_NARROW else 280))) {
                 if (areaTab in 1..2) AreaPlaylistPill(areaTab) else PlaylistSwitchButton()
             }
             Spacer(Modifier.width(dpx(14)))
@@ -138,10 +145,11 @@ fun HeaderBar(
             Spacer(Modifier.width(HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, dpx(36).value).dp))
         }
     }
+    }
 }
 
 @Composable
-private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean) {
+private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconOnly: Boolean = false) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)   // B-132: the search is an input field, a rectangle
     Row(
@@ -160,13 +168,13 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean) {
         horizontalArrangement = Arrangement.spacedBy(dpx(14))
     ) {
         MenuIcon(4, if (f) DS.FocusInk else Tok.TextMid, Modifier.size(dpx(22)))
-        Text("Suche nach Sendern, Filmen, Serien …", color = if (f) DS.FocusInk else Tok.TextLow, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (!iconOnly) Text("Suche nach Sendern, Filmen, Serien …", color = if (f) DS.FocusInk else Tok.TextLow, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /** Tab: calm (text and icon on a light surface), selected: white surface with dark text. */
 @Composable
-private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice? = null) {
+private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice? = null, iconOnly: Boolean = false) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "navtab")
     val shape = RoundedCornerShape(DS.RadiusPillPercent)
@@ -194,7 +202,7 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
         horizontalArrangement = Arrangement.spacedBy(dpx(9))
     ) {
         AppIcon(t.icon, if (f) DS.FocusInk else Tok.TextMid, size = dpx(18))
-        Text(t.label, color = if (f) DS.FocusInk else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        if (!iconOnly || f) Text(t.label, color = if (f) DS.FocusInk else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

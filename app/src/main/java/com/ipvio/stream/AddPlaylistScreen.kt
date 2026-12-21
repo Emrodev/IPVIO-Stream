@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.LaunchedEffect
+import com.ipvio.stream.AddPlaylistStepLogic.Step as AddStep
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -59,11 +60,12 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     var user by remember { mutableStateOf(pendX?.second ?: "") }
     var pass by remember { mutableStateOf(pendX?.third ?: "") }
     var showPass by remember { mutableStateOf(false) }
-    // T-140: on TV the screen has two steps. Step 1 offers the phone (QR code) and the other ways; step 2 is the manual entry.
-    // An interrupted entry goes straight to step 2 (its fields are filled in).
+    // T-140, T-376c: the screen has the same steps on TV and touch. Step 1 offers "Add playlist", "Restore backup" and the demo
+    // mode; MANUAL is the manual entry; RESTORE is the choice of the restore way. An interrupted entry goes straight to MANUAL
+    // (its fields are filled in).
     val sc = currentSizeClass()
     val tv = sc == SizeClass.TV
-    var manual by remember { mutableStateOf(AddPlaylistStepLogic.startsManual(pend != null)) }
+    var step by remember { mutableStateOf(AddPlaylistStepLogic.start(pend != null)) }
     // T-140 (TV): a device without a file picker opens a help window with the phone address instead of an error text.
     // null = closed, otherwise the kind of file the phone should send
     var phoneHelp by remember { mutableStateOf<PhoneHelp?>(null) }
@@ -76,7 +78,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
             Handler(Looper.getMainLooper()).post {
                 val u = if (inp.isXtream) PlaylistStore.xtreamUrl(inp.host, inp.user, inp.pass) else inp.url
                 stalker = false
-                manual = true
+                step = AddStep.MANUAL
                 if (inp.isXtream) { xtream = true; host = inp.host; user = inp.user; pass = inp.pass } else { xtream = false; url = inp.url }
                 if (u == null) PlaylistStore.error = "Angaben unvollständig: Server, Benutzername und Passwort nötig."
                 else {
@@ -94,7 +96,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
         // Full transfer from another device (settings, history, playlists with logins): also possible from the phone page
         receiver.restore = { t ->
             val ok = Backup.restoreText(ctx, t) >= 0
-            if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx) }, 1500)
+            if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }, 1500)
             ok
         }
         receiver.onEpg = { u ->
@@ -119,8 +121,14 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
         }
     }
     // Backup of another device (with playlists and logins): load the file, the app restarts with everything in place
+    // T-376c (F1): a cancel right after the launch means the device has no picker (Fire OS shows its own message and returns
+    // "cancelled" at once, see BackupPickerLogic): then the app's own message points to Google Drive and the Wi-Fi transfer
+    var pickLaunchedAt by remember { mutableStateOf(0L) }
     val pickBackup = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        if (uri == null) {
+            if (BackupPickerLogic.looksMissing(pickLaunchedAt, android.os.SystemClock.elapsedRealtime())) PlaylistStore.error = BackupFlowLogic.NO_PICKER
+            return@rememberLauncherForActivityResult
+        }
         scope.launch {
             val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
@@ -128,16 +136,21 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
                 }.getOrDefault(-1)
             }
-            if (n >= 0) Profiles.restart(ctx) else PlaylistStore.error = "Keine gültige Sicherung gefunden."
+            if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) else PlaylistStore.error = "Keine gültige Sicherung gefunden."
         }
     }
     // T-230 (audit B3): switching between step 1 and 2 replaces the focused button; the focus waits on an invisible anchor
     // of the screen meanwhile (FocusPark.kt) instead of landing on the top-left element for 120 ms
     val park = rememberFocusPark()
-    // T-140: on TV, Back in the manual step returns to step 1
-    val back = AddPlaylistStepLogic.back(tv, manual, canCancel)
+    // T-140, T-376c: Back in the manual or restore step returns to step 1 (TV and touch)
+    val back = AddPlaylistStepLogic.back(step, canCancel)
     BackHandler(enabled = back != AddPlaylistStepLogic.Back.NONE) {
-        if (back == AddPlaylistStepLogic.Back.TO_STEP_ONE) { park.park(); manual = false } else { PlaylistStore.clearPending(ctx); onDone() }
+        if (back == AddPlaylistStepLogic.Back.TO_STEP_ONE) { park.park(); PlaylistStore.error = null; step = AddStep.WAYS } else { PlaylistStore.clearPending(ctx); onDone() }
+    }
+    // The file picker of "From a file on this device" (step RESTORE): remembers when it was started (fast-cancel check above)
+    fun launchBackupPicker() {
+        pickLaunchedAt = android.os.SystemClock.elapsedRealtime()
+        try { pickBackup.launch(arrayOf("*/*")) } catch (e: Exception) { PlaylistStore.error = BackupFlowLogic.NO_PICKER }
     }
 
     // Interrupted in the middle of loading last time: continue automatically without entering anything again
@@ -154,6 +167,11 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
 
     // #90: some providers reject the VLC user-agent (403); this playlist can send the app's own identifier instead
     var nativeUa by remember { mutableStateOf(false) }
+    // T-371 (#440): content types of the new playlist (all on = nothing stored)
+    var types by remember { mutableStateOf(PlaylistModeLogic.ALL) }
+    var typesErr by remember { mutableStateOf<String?>(null) }
+    // T-376c: the rarely needed fields (and the content type switches, problem 5) sit behind "Advanced", on TV and touch
+    var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank()) }
     // #75: box model for portals that accept only certain models (pressed again for the next one)
     var stbModel by remember { mutableStateOf(StalkerModelLogic.DEFAULT) }
     // Same start for "Hinzufügen" and "Sprachen wählen"; the second one asks for the languages first (#73, 19 Nov feedback)
@@ -165,6 +183,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
         else {
             if (xtream && !stalker) PlaylistStore.setBackups(ctx, finalUrl, backups.toList())
             PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
+            if (types != PlaylistModeLogic.ALL) PlaylistMode.setTypes(ctx, finalUrl, types)   // T-371: before the load reads it
             if (chooseLanguages) PlaylistStore.requestLanguageChoice()
             scope.launch { if (PlaylistStore.load(ctx, finalUrl, true)) onDone() }
         }
@@ -174,11 +193,16 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
 
     // Start focus on the M3U/Xtream choice (not on an input field: that would open the on-screen keyboard immediately)
     val startFocus = remember { FocusRequester() }
-    // T-140 (TV): the first focus is on "Enter manually" in step 1 and on the first mode choice in step 2
+    // T-140 (TV): the first focus is on "Add playlist" in step 1, on the first mode choice in step 2, on the first way in "Restore backup"
     val hubFocus = remember { FocusRequester() }
     val manualFocus = remember { FocusRequester() }
+    val restoreFocus = remember { FocusRequester() }
     // T-230: as soon as the target is laid out (before: after a fixed 120 ms)
-    LaunchedEffect(tv, manual) { park.land(FocusSwapLogic.waitMs(120)) { (if (!tv) startFocus else if (manual) manualFocus else hubFocus).requestFocus() } }
+    LaunchedEffect(tv, step) {
+        park.land(FocusSwapLogic.waitMs(120)) {
+            (when (step) { AddStep.WAYS -> hubFocus; AddStep.RESTORE -> restoreFocus; AddStep.MANUAL -> if (tv) manualFocus else startFocus }).requestFocus()
+        }
+    }
 
     // Phone (narrow or portrait): single column, without the phone card, smaller margins
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
@@ -196,7 +220,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
     if (tv) {
         // T-140 (TV): no density override, texts at the design sizes, the phone (QR code) is the first way
         val phoneAddress = if (serving && ip != null) "http://" + ip + ":" + receiver.port else null
-        // Without a file picker (most TV boxes) the phone page takes over: show its address instead of an error text
+        // Without a file picker (most TV boxes) the phone page takes over: show its address instead of an error text (M3U file, step 2)
         fun needPhone(kind: PhoneHelp) {
             if (phoneAddress == null) PlaylistStore.error = "Die Übertragung vom Handy ist gerade nicht verfügbar. Das Gerät muss mit dem WLAN verbunden sein."
             else phoneHelp = kind
@@ -211,8 +235,8 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
             FocusParkAnchor(park)   // T-230: size 0, stays while the steps are swapped
             // Both steps have the same two parts: the way to enter on the left, the phone card on the right
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-                if (!manual) {
-                    // Step 1: the other ways
+                if (step == AddStep.WAYS) {
+                    // Step 1: add a playlist, restore a backup, or continue without
                     Column(
                         // Padding in the scroll area: the focused button is enlarged and must not be cut off
                         Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
@@ -223,16 +247,13 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                             Text("IPVIO", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Text("Playlist hinzufügen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
-                        ListButton("Manuell eingeben", Modifier.fillMaxWidth().focusRequester(hubFocus), primary = true) { park.park(); manual = true }
-                        ListButton("Sicherung von anderem Gerät einspielen", Modifier.fillMaxWidth()) {
-                            try { pickBackup.launch(arrayOf("*/*")) }
-                            catch (e: Exception) { needPhone(PhoneHelp.BACKUP) }
-                        }
-                        // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
-                        // Settings then offer "Playlist hinzufügen" to leave it.
-                        if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); onDone() }
-                        else ListButton("Weiter ohne Playlist", Modifier.fillMaxWidth()) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
-                        PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
+                        AddWaysButtons(
+                            canCancel, hubFocus,
+                            onAdd = { park.park(); step = AddStep.MANUAL },
+                            onRestore = { park.park(); PlaylistStore.error = null; step = AddStep.RESTORE },
+                            onCancel = { PlaylistStore.clearPending(ctx); onDone() },
+                            onDemo = { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
+                        )
                         // Many new users ask which link to enter: say clearly that the app brings no content of its own
                         Column(
                             // T-119 (DESIGN.md 4.3): notice = accent stripe on the left, no surface or frame
@@ -246,9 +267,21 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                                 color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                         }
                     }
+                } else if (step == AddStep.RESTORE) {
+                    // T-376c: step "Restore backup": Google Drive, Wi-Fi, file
+                    Column(
+                        Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            BrandMark(Modifier.size(36.dp))
+                            Text("Sicherung wiederherstellen", color = Color.White, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
+                        }
+                        RestoreStep(ctx, phoneAddress, receiver.code, restoreFocus, onPickFile = { launchBackupPicker() },
+                            onBack = { park.park(); PlaylistStore.error = null; step = AddStep.WAYS })
+                    }
                 } else {
                     // Step 2: manual entry. One column of fields for the chosen mode; the rarely needed ones sit behind "Advanced"
-                    var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank()) }
                     Column(
                         Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -293,6 +326,10 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                             } else {
                                 ListButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), Modifier.fillMaxWidth(), chevron = false) { nativeUa = !nativeUa }
                             }
+                            for ((bit, label) in TYPE_SWITCHES) ListButton(Lang.tr(label) + ": " + Lang.tr(if (types and bit != 0) "An" else "Aus"), Modifier.fillMaxWidth(), chevron = false) {
+                                val next = PlaylistModeLogic.toggle(types, bit); typesErr = if (next == types) TYPES_LAST_HINT else null; types = next
+                            }
+                            Text(typesErr ?: TYPES_HINT, color = if (typesErr != null) DS.Error else Muted, fontSize = DS.TextHint, lineHeight = 21.sp)
                             if (xtream && !stalker) {
                                 BackupFields(backups)
                                 ListButton("+ Backup-Server", Modifier.fillMaxWidth(), chevron = false) { backups.add("") }
@@ -305,7 +342,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             // The button says what a press does: open the expert fields, or go back to the simple ones
                             ListButton(if (advanced) "Einfach" else "Erweitert", Modifier.weight(1f), center = true) { advanced = !advanced }
-                            ListButton("Zurück", Modifier.weight(1f), center = true) { manual = false }
+                            ListButton("Zurück", Modifier.weight(1f), center = true) { park.park(); step = AddStep.WAYS }
                         }
                         if (tooBig && !PlaylistStore.loading) ListButton("Sprachen wählen", Modifier.fillMaxWidth(), center = true) { startLoad(true) }
                     }
@@ -342,80 +379,94 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                 Text("IPVIO", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                 Text("Playlist hinzufügen", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
             }
-            // Many new users ask which link to enter: say clearly that the app brings no content of its own
-            Column(
-                // T-119 (DESIGN.md 4.3): notice = accent stripe on the left, no surface or frame
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard))
-                    .drawBehind { drawRect(AccentMark, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
-                    .padding(start = 14.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text("Wichtig zu wissen", color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("IPVIO Stream ist nur ein Abspielgerät. Die App liefert selbst keine Sender, Filme, Serien und keine Playlist. Den Link oder die Zugangsdaten bekommst du von deinem IPTV-Anbieter oder aus deiner eigenen Quelle. Wir können dir keinen Link nennen.",
-                    color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
-            }
-            // The padding sits inside the scrolling row: an enlarged (focused) button must not be cut off at its edge
-            FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FocusButton("M3U-Link", Modifier.focusRequester(startFocus), primary = !xtream && !stalker, compact = true) { xtream = false; stalker = false }
-                FocusButton("Xtream-Login", primary = xtream && !stalker, compact = true) { xtream = true; stalker = false }
-                FocusButton("Stalker-Portal", primary = stalker, compact = true) { stalker = true; xtream = false }
-            }
-            if (stalker) {
-                Field(portal, { portal = it }, "Portal-Adresse (z. B. http://portal.tld:8080/c/)")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(mac, { mac = it }, "MAC-Adresse", Modifier.weight(1f))
-                    Field(sn, { sn = it }, "Seriennummer (optional)", Modifier.weight(1f))
+            if (step == AddStep.WAYS) {
+                // T-376c: step 1 on touch, the same as on TV: add a playlist, restore a backup, or continue without
+                AddWaysButtons(
+                    canCancel, hubFocus,
+                    onAdd = { park.park(); step = AddStep.MANUAL },
+                    onRestore = { park.park(); PlaylistStore.error = null; step = AddStep.RESTORE },
+                    onCancel = { PlaylistStore.clearPending(ctx); onDone() },
+                    onDemo = { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
+                )
+                // Many new users ask which link to enter: say clearly that the app brings no content of its own
+                Column(
+                    // T-119 (DESIGN.md 4.3): notice = accent stripe on the left, no surface or frame
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard))
+                        .drawBehind { drawRect(AccentMark, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
+                        .padding(start = 14.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text("Wichtig zu wissen", color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("IPVIO Stream ist nur ein Abspielgerät. Die App liefert selbst keine Sender, Filme, Serien und keine Playlist. Den Link oder die Zugangsdaten bekommst du von deinem IPTV-Anbieter oder aus deiner eigenen Quelle. Wir können dir keinen Link nennen.",
+                        color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(devId, { devId = it }, "Device ID (optional)", Modifier.weight(1f))
-                    Field(devId2, { devId2 = it }, "Device ID 2 (optional)", Modifier.weight(1f))
-                }
-                Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
-            } else if (!xtream) {
-                Field(url, { url = it }, "http://…/playlist.m3u")
-                FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FocusButton("Aus Zwischenablage einfügen", compact = true) {
-                        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.primaryClip?.getItemAt(0)?.text?.let { url = it.toString() }
-                    }
-                    // Round 20: M3U file from the device (USB stick, Downloads …); on devices without a file picker via the phone page
-                    FocusButton("Datei vom Gerät", compact = true) {
-                        try { pickFile.launch(arrayOf("*/*")) }
-                        catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Lade die Datei über die Handy-Seite rechts hoch." }
-                    }
-                }
+            } else if (step == AddStep.RESTORE) {
+                RestoreStep(ctx, if (serving && ip != null) "http://" + ip + ":" + receiver.port else null, receiver.code, restoreFocus,
+                    onPickFile = { launchBackupPicker() }, onBack = { park.park(); PlaylistStore.error = null; step = AddStep.WAYS })
             } else {
-                Field(host, { host = it }, "Server (z. B. http://server.tld:8080)")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(user, { user = it }, "Benutzername", Modifier.weight(1f))
-                    Field(pass, { pass = it }, "Passwort", Modifier.weight(1f), password = !showPass)
+                // The padding sits inside the scrolling row: an enlarged (focused) button must not be cut off at its edge
+                FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FocusButton("M3U-Link", Modifier.focusRequester(startFocus), primary = !xtream && !stalker, compact = true) { xtream = false; stalker = false }
+                    FocusButton("Xtream-Login", primary = xtream && !stalker, compact = true) { xtream = true; stalker = false }
+                    FocusButton("Stalker-Portal", primary = stalker, compact = true) { stalker = true; xtream = false }
                 }
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
-                    FocusButton(if (showPass) "Passwort verbergen" else "Passwort anzeigen", compact = true) { showPass = !showPass }
+                if (stalker) {
+                    Field(portal, { portal = it }, "Portal-Adresse (z. B. http://portal.tld:8080/c/)")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Field(mac, { mac = it }, "MAC-Adresse", Modifier.weight(1f))
+                        Field(sn, { sn = it }, "Seriennummer (optional)", Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Field(devId, { devId = it }, "Device ID (optional)", Modifier.weight(1f))
+                        Field(devId2, { devId2 = it }, "Device ID 2 (optional)", Modifier.weight(1f))
+                    }
+                    Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
+                } else if (!xtream) {
+                    Field(url, { url = it }, "http://…/playlist.m3u")
+                    FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FocusButton("Aus Zwischenablage einfügen", compact = true) {
+                            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.primaryClip?.getItemAt(0)?.text?.let { url = it.toString() }
+                        }
+                        // Round 20: M3U file from the device (USB stick, Downloads …); on devices without a file picker via the phone page
+                        FocusButton("Datei vom Gerät", compact = true) {
+                            try { pickFile.launch(arrayOf("*/*")) }
+                            catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Lade die Datei über die Handy-Seite rechts hoch." }
+                        }
+                    }
+                } else {
+                    Field(host, { host = it }, "Server (z. B. http://server.tld:8080)")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Field(user, { user = it }, "Benutzername", Modifier.weight(1f))
+                        Field(pass, { pass = it }, "Passwort", Modifier.weight(1f), password = !showPass)
+                    }
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
+                        FocusButton(if (showPass) "Passwort verbergen" else "Passwort anzeigen", compact = true) { showPass = !showPass }
+                    }
+                    BackupFields(backups)
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
+                        FocusButton("+ Backup-Server", compact = true) { backups.add("") }
+                    }
+                    Text(BACKUP_HINT, color = Muted, fontSize = 15.sp)
                 }
-                BackupFields(backups)
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
-                    FocusButton("+ Backup-Server", compact = true) { backups.add("") }
+                // T-371 (#440), T-376c: which content types the playlist loads; only behind "Advanced" (all on = nothing stored)
+                if (advanced) {
+                    FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((bit, label) in TYPE_SWITCHES) FocusButton(Lang.tr(label) + ": " + Lang.tr(if (types and bit != 0) "An" else "Aus"), compact = true) {
+                            val next = PlaylistModeLogic.toggle(types, bit); typesErr = if (next == types) TYPES_LAST_HINT else null; types = next
+                        }
+                    }
+                    Text(typesErr ?: TYPES_HINT, color = if (typesErr != null) DS.Error else Muted, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 8.dp))
                 }
-                Text(BACKUP_HINT, color = Muted, fontSize = 15.sp)
-            }
-            PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = 15.sp, lineHeight = 18.sp) }
-            FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), compact = true) { nativeUa = !nativeUa }
-                if (stalker) FocusButton("STB $stbModel", compact = true) { stbModel = StalkerModelLogic.next(stbModel) }
-                FocusButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", primary = true, compact = true) { startLoad(false) }
-                if (tooBig && !PlaylistStore.loading) FocusButton("Sprachen wählen", primary = true, compact = true) { startLoad(true) }
-                if (canCancel) FocusButton("Abbrechen", compact = true) { PlaylistStore.clearPending(ctx); onDone() }
-                // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
-                // Settings then offer "Playlist hinzufügen" to leave it.
-                else FocusButton("Weiter ohne Playlist", compact = true) { PlaylistStore.clearPending(ctx); PlaylistStore.error = null; DemoMode.enter(); onDone() }
-            }
-            // Second device? Take everything over in one step
-            Text("Schon ein anderes Gerät mit IPVIO Stream? Spiele die Sicherung ein: Playlists, Zugangsdaten, Verlauf, Favoriten und Einstellungen sind danach sofort da.", color = Muted, fontSize = 15.sp, lineHeight = 16.sp)
-            Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
-                FocusButton("Sicherung von anderem Gerät einspielen", compact = true) {
-                    try { pickBackup.launch(arrayOf("*/*")) }
-                    catch (e: Exception) { PlaylistStore.error = "Auf diesem Gerät gibt es keine Dateiauswahl. Spiele die Sicherung über die Handy-Seite rechts ein." }
+                PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = 15.sp, lineHeight = 18.sp) }
+                FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!stalker) FocusButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), compact = true) { nativeUa = !nativeUa }
+                    if (stalker) FocusButton("STB $stbModel", compact = true) { stbModel = StalkerModelLogic.next(stbModel) }
+                    FocusButton(if (PlaylistStore.loading) "Lade…" else "Hinzufügen", primary = true, compact = true) { startLoad(false) }
+                    if (tooBig && !PlaylistStore.loading) FocusButton("Sprachen wählen", primary = true, compact = true) { startLoad(true) }
+                    // T-376c: the same two buttons as the TV step 2 (the mode switch of the expert fields, and back to step 1)
+                    FocusButton(if (advanced) "Einfach" else "Erweitert", compact = true) { advanced = !advanced }
+                    FocusButton("Zurück", compact = true) { park.park(); PlaylistStore.error = null; step = AddStep.WAYS }
                 }
             }
         }
@@ -633,6 +684,11 @@ internal fun Step(n: Int, text: String) {
 }
 
 /** Explanation under the backup fields (Add playlist and Settings > Playlists). */
+/** T-371 (#440): hints of the three content type switches (add screen and edit window). */
+/** The three switches: bit and German key (same keys as the dictionaries). */
+internal val TYPE_SWITCHES = listOf(PlaylistModeLogic.LIVE to "Live TV", PlaylistModeLogic.MOVIES to "Filme", PlaylistModeLogic.SERIES to "Serien")
+internal const val TYPES_HINT = "Abgeschaltete Inhalte werden aus dieser Playlist nicht geladen. Einzelne Kategorien wählst du weiter unter „Inhalte wählen“."
+internal const val TYPES_LAST_HINT = "Mindestens ein Inhaltstyp muss eingeschaltet bleiben."
 internal const val BACKUP_HINT = "Fällt der Server aus, wechselt die App von selbst zu einem Backup-Server. Anbieter nennen sie oft als weitere Server- oder DNS-Adressen; Benutzername und Passwort bleiben gleich."
 internal const val BACKUP_INVALID = "Backup-Server ungültig: Adresse wie http://server.tld:8080 eingeben."
 

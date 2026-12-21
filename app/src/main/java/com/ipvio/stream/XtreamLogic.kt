@@ -151,6 +151,8 @@ object XtreamLogic {
         sb.append(" group-title=\"").append(attr(s.group)).append('"')
         // T-227d: the provider's TMDB id (digits only), read back by the parser into the series item
         if (s.tmdb > 0) sb.append(" tmdb=\"").append(s.tmdb).append('"')
+        // T-368 (#434): get_series has no "added" field; its "last_modified" is the only date of a series, so "Recently added" can sort by it
+        if (s.lastMod > 0) sb.append(" added=\"").append(s.lastMod).append('"')
         sb.append(',').append(s.name).append(" S01E01")
         return sb.append('\n').append("${a.base}/series/${pathPart(a.user)}/${pathPart(a.pass)}/${s.id}.$LAZY_EXT").toString()
     }

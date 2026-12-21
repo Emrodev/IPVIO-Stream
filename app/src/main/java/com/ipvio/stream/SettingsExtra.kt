@@ -33,6 +33,12 @@ fun TrackSettingsSection(ctx: Context) {
         if (AppSettings.audioLang.isNotEmpty()) SelectRow("Zweite Tonspur", Langs.AUDIO2[a2].second, Langs.AUDIO2.map { it.second }, a2) {
             AppSettings.setTrackExtra(ctx, Langs.AUDIO2[it].first, AppSettings.subMode, AppSettings.ccPref)
         }
+        // T-362: choose the language version, quality or source on every title page without opening the options first
+        ToggleRow(
+            "Wiedergabe-Optionen immer zeigen",
+            "Titelseiten zeigen Sprache, Qualität und Quelle gleich an, wenn ein Titel mehrere hat. So wählst du vor jedem Abspielen.",
+            AppSettings.playOptsOpen
+        ) { AppSettings.setPlayOptsOpen(ctx, it) }
         SelectRow("Untertitel", Langs.SUB_MODES[AppSettings.subMode], Langs.SUB_MODES, AppSettings.subMode) {
             AppSettings.setTrackExtra(ctx, AppSettings.audioLang2, it, AppSettings.ccPref)
         }

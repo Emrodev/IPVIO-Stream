@@ -12,4 +12,17 @@ object DetailOptionsLogic {
      */
     fun showOptionsRow(multi: Boolean, qualityCount: Int, langCount: Int, sourceCount: Int): Boolean =
         multi && (qualityCount > 1 || langCount > 1 || sourceCount > 1)
+
+    /**
+     * T-362: whether the playback options (language, quality, source) start open on a title page. Closed unless the user
+     * switched on "Always show playback options"; the button "Hide options" still closes them for this page.
+     */
+    fun openAtStart(alwaysShow: Boolean): Boolean = alwaysShow
+
+    /**
+     * T-364: hold the trailer that starts by itself, so the playback options are seen (they are hidden while it plays). Only
+     * with "Always show playback options" on ([alwaysShow]), only for a title that has choices ([hasChoices]; a title with one
+     * source keeps its trailer), and never once the user started or stopped the trailer on this page ([byUser]).
+     */
+    fun holdTrailer(alwaysShow: Boolean, hasChoices: Boolean, byUser: Boolean): Boolean = alwaysShow && hasChoices && !byUser
 }

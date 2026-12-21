@@ -206,6 +206,12 @@ class Catalog private constructor(
         return query(CatalogLogic.VERSIONS_SQL, arrayOf(key, kind.toString()), ::rowOf).mapNotNull { item(it) }
     }
 
+    /** T-369: every entry of [kind] with the provider's TMDB id [tmdb] (all languages and qualities) in playlist order, no episodes. */
+    fun sameTmdb(tmdb: Int, kind: Kind): List<Item> {
+        if (tmdb <= 0 || !CatalogLogic.paged(kind)) return emptyList()
+        return query(CatalogLogic.TMDB_VERSIONS_SQL, arrayOf(tmdb.toString(), CatalogLogic.kindCode(kind).toString()), ::rowOf).mapNotNull { item(it) }
+    }
+
     /** T-108 (E20): titles with the title key [hash] ([CatalogLogic.libHash]) of [kind] in playlist order, no episodes. */
     fun byLib(hash: Long, kind: Kind): List<Item> =
         query(CatalogLogic.BY_LIB_SQL, arrayOf(hash.toString(), CatalogLogic.kindCode(kind).toString()), ::rowOf).mapNotNull { item(it) }
@@ -483,9 +489,36 @@ class Catalog private constructor(
         offMain()
         if (stamp == 0L) return SearchKeysLogic.Hits(LongArray(0), LongArray(0))
         val k = keys ?: synchronized(this) {
-            keys ?: (SearchKeysLogic.open(keysFile, stamp, MAPPED_KEYS) ?: SearchKeysLogic.open(keysFile, stamp, false))?.also { keys = it }
+            keys ?: (SearchKeysLogic.open(keysFile, stamp, MAPPED_KEYS) ?: SearchKeysLogic.open(keysFile, stamp, false)
+                // T-368: a key file of an older version (other folding) is made again from the titles in this database, once
+                ?: if (rebuildKeys()) SearchKeysLogic.open(keysFile, stamp, MAPPED_KEYS) ?: SearchKeysLogic.open(keysFile, stamp, false) else null)?.also { keys = it }
         } ?: return SearchKeysLogic.Hits(LongArray(0), LongArray(0))
         return k.find(q)
+    }
+
+    /**
+     * T-368: writes the key file again from the movie and series titles of this database (the folding of the keys changed, so a
+     * file of an older version cannot be used). Row order, folding and stamp as [CatalogWriter]; made in a temporary file and
+     * renamed into place. Streams the rows (no list of titles in memory). false = not made (the search then finds nothing, as
+     * with a missing key file, until the next full load).
+     */
+    private fun rebuildKeys(): Boolean {
+        val tmp = File(keysFile.path + ".tmp")
+        val w = SearchKeysLogic.Writer(tmp)
+        return try {
+            lock.read {
+                check(!closed) { "closed" }
+                db.rawQuery("SELECT rowid, kind, title FROM item WHERE kind IN (1, 2) ORDER BY rowid", null).use { c ->
+                    while (c.moveToNext()) w.add(c.getInt(1), c.getInt(0), c.getString(2))
+                }
+            }
+            w.finish(stamp)
+            tmp.renameTo(keysFile).also { if (!it) tmp.delete() }
+        } catch (e: Exception) {
+            runCatching { w.abort() }
+            tmp.delete()
+            false
+        }
     }
 
     private fun close() {

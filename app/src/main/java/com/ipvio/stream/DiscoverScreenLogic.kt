@@ -55,10 +55,14 @@ object DiscoverScreenLogic {
     /** The row after [step], or null after the last row (then the results are computed). */
     fun nextStep(step: Int): Int? = if (step + 1 < STEPS) step + 1 else null
 
-    enum class Stage { PICKER, RESULTS }
+    /** T-377: [WELCOME] is the short screen before the first question (DiscoverFlowLogic). */
+    enum class Stage { WELCOME, PICKER, RESULTS }
 
-    /** With the picker switched off ("Mood choice (MoodPicker)" off) the screen opens on the results of the last choice. */
-    fun startStage(picker: Boolean): Stage = if (picker) Stage.PICKER else Stage.RESULTS
+    /**
+     * With the picker switched off ("Mood choice (MoodPicker)" off) the screen opens on the results of the last choice.
+     * T-377: with the picker on it opens on the welcome screen (before: straight on the first question).
+     */
+    fun startStage(picker: Boolean): Stage = if (picker) Stage.WELCOME else Stage.RESULTS
 
     /** True when Back on [stage] returns to the picker; false = Back leaves the screen (handled by the app as usual). */
     fun backToPicker(stage: Stage, picker: Boolean): Boolean = stage == Stage.RESULTS && picker

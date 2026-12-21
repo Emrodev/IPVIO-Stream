@@ -9,7 +9,7 @@ class SettingsGroupsTest {
     private val all = SettingsGroups.GROUPS.flatMap { it.second } + SettingsGroups.FOOTER + SettingsGroups.DONATE
 
     @Test fun everyPageAppearsExactlyOnce() {
-        assertEquals((0..22).toList(), all.sorted())
+        assertEquals((0..23).toList(), all.sorted())
     }
 
     @Test fun groupsFitOneScreenGrid() {
@@ -24,5 +24,24 @@ class SettingsGroupsTest {
 
     @Test fun firstTileIsTopLeftOfTheGrid() {
         assertEquals(SettingsGroups.FIRST, SettingsGroups.GROUPS.first().second.first())
+    }
+
+    // T-376: System first, Appearance last; Backup in System; Diagnostics in the footer; Donate stays apart
+    @Test fun groupOrderStartsWithSystemAndEndsWithAppearance() {
+        assertEquals(listOf("System", "Konto", "Inhalte", "Wiedergabe", "Aussehen"), SettingsGroups.GROUPS.map { it.first })
+    }
+
+    @Test fun backupTileIsInSystem() {
+        assertTrue(SettingsNav.BACKUP in SettingsGroups.GROUPS.first { it.first == "System" }.second)
+    }
+
+    @Test fun diagnosticsIsInTheFooterAndDonateIsNot() {
+        assertTrue(14 in SettingsGroups.FOOTER)
+        assertTrue(SettingsGroups.DONATE !in SettingsGroups.FOOTER)
+        assertTrue(SettingsGroups.GROUPS.none { SettingsGroups.DONATE in it.second })
+    }
+
+    @Test fun firstTileIsGeneral() {
+        assertEquals(0, SettingsGroups.FIRST)
     }
 }

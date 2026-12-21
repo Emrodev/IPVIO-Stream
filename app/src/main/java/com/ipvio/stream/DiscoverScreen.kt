@@ -1,6 +1,9 @@
 package com.ipvio.stream
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,20 +11,22 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -31,16 +36,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ipvio.stream.DiscoverLogic.Reason
 import com.ipvio.stream.DiscoverLogic.Scored
 import com.ipvio.stream.DiscoverScreenLogic.Choice
@@ -50,6 +55,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import com.ipvio.stream.DiscoverFlowLogic as F
 import com.ipvio.stream.DiscoverMenuLogic as L
 import com.ipvio.stream.DiscoverScreenLogic as S
 
@@ -81,8 +87,10 @@ class DiscoverCard(val item: Item, val scored: Scored, val reason: Reason)
 object DiscoverSession {
     var profile = -1
     var choice by mutableStateOf<Choice?>(null)
-    var stage by mutableStateOf(Stage.PICKER)
+    var stage by mutableStateOf(Stage.WELCOME)
     var step by mutableIntStateOf(0)
+    /** T-377: a question slides in from the right going forward and from the left going back. */
+    var forward by mutableStateOf(true)
     var cards by mutableStateOf<List<DiscoverCard>>(emptyList())
     var index by mutableIntStateOf(0)
     var busy by mutableStateOf(false)
@@ -90,6 +98,8 @@ object DiscoverSession {
     var noPool by mutableStateOf(false)
     /** "More like this" found nothing. */
     var noSimilar by mutableStateOf(false)
+    /** T-377: a new choice found only titles already shown in this visit, so the round started over. */
+    var startedOver by mutableStateOf(false)
     /** Share of movies and series with TMDB data, from the last pool build. */
     var coverage by mutableStateOf<Int?>(null)
     /** Bumped when new results arrive: the Play pill takes the focus. */
@@ -103,21 +113,37 @@ object DiscoverSession {
     /** Titles dropped on this screen ("Next", "Not interested") by item id and TMDB key. */
     val skipIds = HashSet<String>()
     val skipKeys = HashSet<String>()
+    /**
+     * T-377: every title shown in this visit, by item id, TMDB key and title key ([F.titleKey]). None of them is shown again
+     * ("Next", "More like this", a new choice) until a new choice finds nothing else and the round starts over.
+     */
+    val shownIds = HashSet<String>()
+    val shownKeys = HashSet<String>()
+    val shownTitles = HashSet<String>()
 
     fun clear() {
-        showProfile = false; profile = -1; choice = null; stage = Stage.PICKER; step = 0; cards = emptyList(); index = 0; busy = false
-        noPool = false; noSimilar = false; coverage = null; started = false
+        showProfile = false; profile = -1; choice = null; stage = Stage.WELCOME; step = 0; forward = true; cards = emptyList(); index = 0; busy = false
+        noPool = false; noSimilar = false; startedOver = false; coverage = null; started = false
         ranked = emptyList(); request = null; taste = DiscoverLogic.Taste(); skipIds.clear(); skipKeys.clear()
+        shownIds.clear(); shownKeys.clear(); shownTitles.clear()
     }
+
+    /** T-377: remembers [shown] as shown in this visit. */
+    fun markShown(shown: List<DiscoverCard>) {
+        shown.forEach { shownIds += it.item.id; shownKeys += it.scored.candidate.tmdbKey }
+        shownTitles += F.shownTitleKeys(shown.map { it.scored.candidate })
+    }
+
+    fun forgetShown() { shownIds.clear(); shownKeys.clear(); shownTitles.clear() }
 }
 
 /**
  * The Discover screen (menu area [MenuLogic.DISCOVER]). T-275e: header with the name, the subtitle and a "Settings" pill
- * (Settings > Discover); states ([L.screen]) no TMDB key, Discover off, ready. T-275f: the ready state is the picker (mood,
- * time, type as steps 1 — 2 — 3) and the results (billboard of the focused title with its explanation, the actions Play,
- * More like this, Not interested, My list, Next, and five poster cards). T-275g: without a stored choice the ready state is
- * the first-run intro ([DiscoverIntro]) until the user answers. Everything is computed off the main thread
- * ([DiscoverPool], `Dispatchers.Default`) and only while this screen is open; leaving the area frees the pool.
+ * (Settings > Discover); states ([L.screen]) no TMDB key, Discover off, ready. T-275g: without a stored choice the ready
+ * state is the first-run intro ([DiscoverIntro]) until the user answers. T-377: the ready state is a guided flow, centred:
+ * a welcome screen, one question per screen ([DiscoverQuestion]) and the results with the focused title over its picture.
+ * Everything is computed off the main thread ([DiscoverPool], `Dispatchers.Default`) and only while this screen is open;
+ * leaving the area frees the pool.
  *
  * [onPlay]: a movie starts, a series opens its detail page (as "Play" on Home). [onOpen]: a card opens the detail page.
  */
@@ -135,7 +161,10 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
     val intro = DiscoverIntroLogic.showIntro(keyWorks, settings.on)
     val openSettings: (Int) -> Unit = { page -> SettingsNav.openPage = page; onTab(MenuLogic.SETTINGS) }
     val ses = DiscoverSession
-    val showResults = state == L.Screen.READY && !intro && ses.stage == Stage.RESULTS
+    val ready = state == L.Screen.READY && !intro
+    val showResults = ready && ses.stage == Stage.RESULTS && !ses.showProfile
+    // T-377: while a question is open the header keeps only the name: one question, nothing else to look at
+    val inQuestion = ready && ses.stage == Stage.PICKER && !ses.showProfile
     // T-275g: after "Skip for now" the intro's pills are gone; the focus moves to "Turn on" of the off state
     var refocus by remember { mutableIntStateOf(0) }
     LaunchedEffect(refocus) { if (refocus > 0) focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
@@ -143,25 +172,36 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
 
     // The sidebar padding goes on the content only (as on the Downloads tab)
     Box(Modifier.fillMaxSize()) {
-        // T-275f (DESIGN.md 4.6): the focused result fills the background like the Home billboard, with the reading shade
-        if (focused != null) BillboardBackdrop(focused.item, Modifier.fillMaxSize(), readShade = true)
+        if (focused != null) {
+            // T-377: the focused result fills the background; the text sits in the middle, so the shade is even across the
+            // width (darker at the top for the header and at the bottom for the posters) instead of the Home shade from the left
+            BillboardBackdrop(focused.item, Modifier.fillMaxSize(), dim = 0.2f, readShade = false)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(*F.RESULT_SHADE.map { (y, a) -> y to Bg.copy(alpha = a) }.toTypedArray())))
+        }
         Column(
-            Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp).returnLevel(),
+            Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp, bottom = dpx(18)).returnLevel(),
             verticalArrangement = Arrangement.spacedBy(dpx(14))
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+            Box(Modifier.fillMaxWidth().heightIn(min = dpx(64))) {
+                // T-377: "Change choice" on the results (touch has no Back key on screen; on TV it is the same as Back twice)
+                if (showResults && settings.picker) SmallPill(F.CHANGE, Modifier.align(Alignment.CenterStart), icon = AIcon.Left) {
+                    ses.forward = false; ses.step = 0; ses.stage = Stage.PICKER
+                }
+                Column(Modifier.align(Alignment.Center).widthIn(max = dpx(620)), horizontalAlignment = Alignment.CenterHorizontally) {
                     // "Discover" is a name and is not translated (as the settings tile)
-                    Text("Discover", color = Tok.TextHi, fontSize = spx(36), fontWeight = FontWeight.ExtraBold)
+                    Text("Discover", color = Tok.TextHi, fontSize = spx(30), fontWeight = FontWeight.ExtraBold)
                     val c = ses.choice
                     if (showResults && c != null) Text(
-                        raw = true, color = Tok.TextLow, fontSize = spx(19), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        text = listOf(S.moodText(c.mood), S.timeText(c.time), S.typeText(c.type)).joinToString("  ·  ") { Lang.tr(it) } +
+                        raw = true, color = Tok.TextMid, fontSize = spx(17), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        text = F.summary(c).joinToString("  ·  ") { Lang.tr(it) } +
                             (ses.coverage?.takeIf { S.lowCoverage(it) }?.let { "  ·  " + Lang.tr(S.COVERAGE_LABEL) + ": $it %" } ?: "")
-                    ) else Text(DiscoverSettingsLogic.TILE_SUB, color = Tok.TextLow, fontSize = spx(19))
+                    ) else if (!inQuestion) Text(DiscoverSettingsLogic.TILE_SUB, color = Tok.TextLow, fontSize = spx(17), textAlign = TextAlign.Center)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
-                    if (state == L.Screen.READY && !intro) SmallPill(S.PROFILE_BUTTON, icon = AIcon.Star) { ses.showProfile = !ses.showProfile }
+                if (!inQuestion) Row(
+                    Modifier.align(Alignment.CenterEnd),
+                    horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (ready) SmallPill(S.PROFILE_BUTTON, icon = AIcon.Star) { ses.showProfile = !ses.showProfile }
                     SmallPill(L.SETTINGS, icon = AIcon.Gear) { openSettings(SettingsNav.DISCOVER) }
                 }
             }
@@ -190,7 +230,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
     }
 }
 
-/** T-275f: picker and results (ready state). */
+/** T-275f, T-377: the guided flow (welcome, questions) and the results (ready state). */
 @Composable
 private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, onPlay: (Item) -> Unit, onOpen: (Item) -> Unit) {
     val ctx = LocalContext.current
@@ -199,7 +239,7 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
     val job = remember { arrayOfNulls<Job>(1) }
     val gen = remember { IntArray(1) }
 
-    // First open (or another profile): preselect the last choice, start on the picker or, with the picker off, on the results
+    // First open (or another profile): preselect the last choice, start on the welcome screen or, with the picker off, on the results
     if (ses.profile != Profiles.active || ses.choice == null) {
         ses.clear()
         ses.profile = Profiles.active
@@ -214,16 +254,26 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
         val history = if (settings.useHistory) History.ids.toList() else emptyList()
         val adultOff = Parental.adultOffHome
         val skip = HashSet(ses.skipIds) to HashSet(ses.skipKeys)
+        val shown = Shown(HashSet(ses.shownIds), HashSet(ses.shownKeys), HashSet(ses.shownTitles))
         ses.busy = true
         ses.noSimilar = false
+        ses.startedOver = false
+        // T-377: the stage the request was started from; if the user moved on meanwhile ("Change choice"), stay there
+        val from = ses.stage
         job[0] = scope.launch {
             try {
-                val r = discoverCompute(ctx, on, settings, c, history, adultOff, skip.first, skip.second, seed)
+                var r = discoverCompute(ctx, on, settings, c, history, adultOff, skip.first, skip.second, shown, seed)
+                // T-377: a new choice that finds only titles already shown starts the round again ("Not interested" stays out)
+                if (r != null && seed == null && F.startOver(r.cards.size, shown.ids.size, moreLikeThis = false)) {
+                    val again = discoverCompute(ctx, on, settings, c, history, adultOff, skip.first, skip.second, Shown.NONE, null)
+                    if (again != null && again.cards.isNotEmpty()) { ses.forgetShown(); ses.startedOver = true; r = again }
+                }
                 if (r == null) { ses.noPool = true; ses.cards = emptyList() }
                 else if (seed != null && r.cards.isEmpty()) ses.noSimilar = true
                 else {
                     ses.noPool = false
                     ses.cards = r.cards; ses.ranked = r.ranked; ses.request = r.request; ses.taste = r.taste; ses.index = 0
+                    ses.markShown(r.cards)
                     if (seed == null) {
                         DiscoverStore.countMood(ctx, on, c.mood.key)
                         DiscoverStore.setLastChoice(ctx, on, S.encodeChoice(c))
@@ -231,8 +281,7 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
                     DiscoverStore.addHistory(ctx, on, r.cards.map { it.item.id })
                 }
                 ses.coverage = DiscoverPool.coverage?.let { (m, t) -> S.coveragePercent(m, t) }
-                ses.stage = Stage.RESULTS
-                ses.focusTick++
+                if (ses.stage == from) { ses.stage = Stage.RESULTS; ses.focusTick++ }
             } finally {
                 // A newer request may already run: only the latest one ends the busy state
                 if (gen[0] == my) ses.busy = false
@@ -248,13 +297,34 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
             else launch { runCatching { DiscoverPool.get(ctx, on) } }
         }
     }
-    BackHandler(enabled = S.backToPicker(ses.stage, settings.picker) && !ses.busy) {
-        ses.stage = Stage.PICKER; ses.step = 0; ses.focusTick++
+    // T-377: Back walks the flow backwards (results > last question > ... > first question > welcome); on the welcome
+    // screen, and on the results with the picker off, Back leaves Discover as before. A running request is dropped.
+    val back = F.back(ses.stage, ses.step, settings.picker)
+    BackHandler(enabled = back != null && !ses.showProfile) {
+        back?.let { t ->
+            job[0]?.cancel(); gen[0]++; ses.busy = false
+            ses.forward = false; ses.stage = t.stage; ses.step = t.step; ses.focusTick++
+        }
     }
 
-    if (ses.stage == Stage.PICKER) {
-        DiscoverPicker(choice, ses.busy) { c, done -> ses.choice = c; if (done) run(c) }
-        return
+    when (ses.stage) {
+        Stage.WELCOME -> {
+            val last = remember(ses.stage, Profiles.active) { S.decodeChoice(DiscoverStore.lastChoice(ctx)) }
+            DiscoverWelcome(
+                on, last,
+                onStart = { ses.forward = true; ses.step = 0; ses.stage = Stage.PICKER },
+                onLast = { c -> ses.choice = c; ses.cards = emptyList(); ses.stage = Stage.RESULTS; run(c) }
+            )
+            return
+        }
+        Stage.PICKER -> {
+            DiscoverQuestion(choice, ses.step.coerceIn(0, S.STEPS - 1), ses.forward, ses.busy, ses.coverage) { c, done ->
+                ses.choice = c
+                if (done) run(c) else { ses.forward = true; ses.step = S.nextStep(ses.step) ?: ses.step }
+            }
+            return
+        }
+        Stage.RESULTS -> Unit
     }
     when {
         // T-275i: a new request keeps the cards on screen; the spinner shows only when there is nothing yet
@@ -272,73 +342,13 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
     }
 }
 
-/** Picker: three rows of pills (steps 1 — 2 — 3). OK marks a pill and moves to the next row; after the last row [onChoice] gets done = true. */
+/**
+ * T-377: the results, centred. The focused title over its picture (title, meta line, description, the explanation), one
+ * status line, the actions Play, Trailer (in the app, when TMDB knows one), More like this, Not interested, My list, Next,
+ * and the row of up to five posters. The poster whose title is shown carries an accent dot, so it is clear which title the
+ * actions act on while the focus is on the actions.
+ */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boolean) -> Unit) {
-    val ses = DiscoverSession
-    val rows = remember { List(S.STEPS) { if (it == 0) ContentFocus.req else FocusRequester() } }
-    LaunchedEffect(ses.step, ses.focusTick) { focusSoon(300) { runCatching { rows[ses.step].requestFocus() }.isSuccess } }
-
-    @Composable
-    fun <T> stepRow(step: Int, values: List<T>, selected: T, label: (T) -> String, more: Boolean = false, onMore: () -> Unit = {}, pick: (T) -> Choice) {
-        Column(verticalArrangement = Arrangement.spacedBy(dpx(10))) {
-            Step(step + 1, S.STEP_TITLES[step])
-            FlowRow(
-                Modifier.padding(start = 40.dp).onFocusChanged { if (it.hasFocus && ses.step != step) ses.step = step },
-                horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(10))
-            ) {
-                for (v in values) {
-                    val sel = v == selected
-                    ModeTab(label(v), sel, (if (sel) Modifier.focusRequester(rows[step]) else Modifier).widthIn(min = dpx(150))) {
-                        val next = S.nextStep(step)
-                        onChoice(pick(v), next == null)
-                        if (next != null) ses.step = next
-                    }
-                }
-                if (more) ModeTab(S.MORE_SHOW, false, Modifier.widthIn(min = dpx(150))) { onMore() }
-            }
-        }
-    }
-
-    var lastTop by remember { mutableFloatStateOf(0f) }
-    Column(
-        Modifier.fillMaxSize()
-            // DESIGN.md 4.3 Steps: the numbers are joined by a thin line (as on "Add playlist"), from step 1 to step 3
-            .drawBehind { drawLine(DS.GlassLine, androidx.compose.ui.geometry.Offset(14.dp.toPx(), 14.dp.toPx()), androidx.compose.ui.geometry.Offset(14.dp.toPx(), (lastTop + 14.dp.toPx()).coerceAtLeast(14.dp.toPx())), 1.dp.toPx()) },
-        verticalArrangement = Arrangement.spacedBy(dpx(22))
-    ) {
-        var genresAll by remember { mutableStateOf(false) }
-        val genreRow = S.genreRow(genresAll, choice.genre)
-        stepRow(0, genreRow.first, choice.genre, S::genreText, more = genreRow.second, onMore = { genresAll = true; ses.focusTick++ }) { choice.copy(genre = it) }
-        stepRow(1, DiscoverLogic.Mood.values().toList(), choice.mood, S::moodText) { choice.copy(mood = it) }
-        stepRow(2, DiscoverLogic.TimeSlot.values().toList(), choice.time, S::timeText) { choice.copy(time = it) }
-        Box(Modifier.onGloballyPositioned { lastTop = it.positionInParent().y }) {
-            stepRow(3, DiscoverLogic.ContentType.values().toList(), choice.type, S::typeText) { choice.copy(type = it) }
-        }
-        Row(Modifier.padding(start = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
-            // DESIGN.md 4.5: loading = spinner only, in accent; the picker stays usable
-            if (busy) Spinner(Accent2, Modifier.size(dpx(36)))
-            ses.coverage?.takeIf { S.lowCoverage(it) }?.let { Notice(S.COVERAGE_LABEL, it, S.COVERAGE_LOW) }
-        }
-    }
-}
-
-/** DESIGN.md 4.3 Notice: accent stripe on the left, no surface (as on "Add playlist"). */
-@Composable
-private fun Notice(title: String?, percent: Int?, text: String) {
-    Column(
-        Modifier.widthIn(max = dpx(900)).clip(RoundedCornerShape(DS.RadiusCard))
-            .drawBehind { drawRect(AccentMark, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
-            .padding(start = 14.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        if (title != null) Text(raw = true, text = Lang.tr(title) + (percent?.let { ": $it %" } ?: ""), color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
-        Text(text, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** Results: billboard info of the focused card, its explanation, the five actions and the row of cards. */
 @Composable
 private fun DiscoverResults(
     settings: DiscoverPrefsLogic.Settings, on: Boolean,
@@ -350,6 +360,8 @@ private fun DiscoverResults(
     val cards = ses.cards
     val card = cards.getOrNull(ses.index) ?: cards.first()
     LaunchedEffect(ses.focusTick) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
+    // The trailer of the shown title, played in the app ([TrailerDialog]); outside the app when it cannot be embedded
+    var trailer by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     /** "Next" and "Not interested": the focused card makes room for the next title of the ranking (off the main thread). */
     fun replace(drop: DiscoverCard) {
@@ -358,9 +370,11 @@ private fun DiscoverResults(
         val ranked = ses.ranked
         val shown = ses.cards.map { it.scored }
         val at = ses.cards.indexOf(drop)
-        val skip = HashSet(ses.skipIds)
+        // T-377: never a title shown before in this visit (by id or by title), only titles not seen yet
+        val skip = HashSet(ses.skipIds).apply { addAll(ses.shownIds) }
+        val titles = HashSet(ses.shownTitles)
         scope.launch {
-            val next = discoverNext(ranked, shown, at, skip)
+            val next = discoverNext(ranked, shown, at, skip, titles)
             val i = ses.cards.indexOf(drop)
             if (i < 0) return@launch
             val newCard = next?.let { (item, s) ->
@@ -368,49 +382,119 @@ private fun DiscoverResults(
             }
             ses.cards = S.replaceAt(ses.cards, i, newCard)
             ses.index = S.focusAfterRemove(i, ses.cards.size)
-            newCard?.let { DiscoverStore.addHistory(ctx, on, listOf(it.item.id)) }
+            newCard?.let { ses.markShown(listOf(it)); DiscoverStore.addHistory(ctx, on, listOf(it.item.id)) }
         }
     }
     fun signal(c: DiscoverCard) = DiscoverPrefsLogic.Signal(c.scored.candidate.tmdbKey, c.scored.candidate.genreIds)
+    val meta = rememberFullMeta(card.item, rememberMeta(card.item))
+    val trailerKey = meta?.trailerKey?.takeIf { TrailerLogic.validKey(it) }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(16))) {
-        BillboardInfo(card.item)
-        // DESIGN.md 4.3 Notice with the explanation ("Show explanations")
-        if (settings.explain) Notice(null, null, DiscoverSettingsLogic.reasonText(card.reason))
-        if (ses.noSimilar) Text(S.NO_SIMILAR, color = Tok.TextLow, fontSize = DS.TextHint)
-        Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
-            PillButton(S.PLAY, Modifier.focusRequester(ContentFocus.req), icon = AIcon.Play) { onPlay(card.item) }
-            SmallPill(S.MORE, icon = AIcon.Sparkle) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.weight(1f))
+        // Fixed height, text at its bottom: moving along the posters never moves the buttons
+        Box(Modifier.fillMaxWidth().height(dpx(F.HERO_HEIGHT)), contentAlignment = Alignment.BottomCenter) {
+            DiscoverHero(card, settings.explain)
+        }
+        Box(Modifier.height(dpx(40)).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val line = when {
+                ses.noSimilar -> S.NO_SIMILAR
+                ses.startedOver -> F.STARTED_OVER
+                else -> null
+            }
+            if (line != null) Text(line, color = Tok.TextMid, fontSize = DS.TextHint, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else if (ses.busy) Spinner(Accent2, Modifier.size(dpx(26)))
+        }
+        // DESIGN.md 4.1 / B-134: Play is the one accent pill, the other actions are glass buttons; wraps on a narrow screen
+        FlowRow(
+            Modifier.widthIn(max = dpx(1440)),
+            horizontalArrangement = Arrangement.spacedBy(dpx(14), Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(dpx(12))
+        ) {
+            HeroButton(S.PLAY, AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), 50) { onPlay(card.item) }
+            if (trailerKey != null) HeroButton(F.TRAILER, AIcon.Live, false, Modifier, 50) { trailer = trailerKey to card.item.title }
+            HeroButton(S.MORE, AIcon.Sparkle, false, Modifier, 50) {
                 DiscoverStore.like(ctx, on, signal(card))
                 onMore(card.item)
             }
-            SmallPill(S.NOT_INTERESTED, icon = AIcon.EyeOff) {
+            HeroButton(S.NOT_INTERESTED, AIcon.EyeOff, false, Modifier, 50) {
                 DiscoverStore.dislike(ctx, on, signal(card))
                 replace(card)
             }
             val inList = Library.isWatch(card.item.id)
-            SmallPill(if (inList) S.IN_LIST else S.MY_LIST, icon = if (inList) AIcon.Check else AIcon.Plus) {
+            HeroButton(if (inList) S.IN_LIST else S.MY_LIST, if (inList) AIcon.Check else AIcon.Plus, false, Modifier, 50) {
                 Library.toggleWatch(ctx, card.item.id)
                 if (!inList) DiscoverStore.like(ctx, on, signal(card))
             }
-            SmallPill(S.NEXT, icon = AIcon.Right) { replace(card) }
+            HeroButton(S.NEXT, AIcon.Right, false, Modifier, 50) { replace(card) }
         }
-        Text(S.ACTION_HINT, color = Tok.TextMid, fontSize = DS.TextHint)
-        Spacer(Modifier.weight(1f))
-        Text(S.SUGGESTIONS, color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(dpx(18)), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(dpx(34)))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(dpx(18), Alignment.CenterHorizontally), verticalAlignment = Alignment.Top
+        ) {
             cards.forEachIndexed { i, c ->
                 androidx.compose.runtime.key(c.item.id) {
-                    PosterCard(c.item, onClick = { onOpen(c.item) }, modifier = Modifier.width(dpx(150)), onFocus = { ses.index = i })
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PosterCard(c.item, onClick = { onOpen(c.item) }, modifier = Modifier.width(dpx(132)), onFocus = { ses.index = i })
+                        // The title shown above: an accent dot under its poster (DESIGN.md 2.1, accent marks)
+                        Box(Modifier.size(dpx(8)).clip(CircleShape).background(if (i == ses.index) AccentMark else Color.Transparent))
+                    }
                 }
             }
-            // Fewer than five: show what there is plus one pill that widens the choice
+            // Fewer than five: show what there is plus one button that widens the choice
             val c = ses.choice
             val w = c?.let { S.widen(it) }
             if (cards.size < DiscoverLogic.RESULTS && w != null && !ses.busy) {
-                SmallPill(w.second, icon = AIcon.Plus) { onWiden(w.first) }
+                Box(Modifier.height(dpx(198)), contentAlignment = Alignment.Center) {
+                    HeroButton(w.second, AIcon.Plus, false, Modifier, 50) { onWiden(w.first) }
+                }
             }
         }
+    }
+    trailer?.let { (key, title) ->
+        TrailerDialog(key, onClose = { trailer = null }, onOpenExternal = { openTrailer(ctx, key, title) })
+    }
+}
+
+/**
+ * T-377: the shown title, centred: title (one line, long titles smaller, as the Home banner), meta line, up to three lines
+ * of description and, with "Show explanations" on, the explanation behind a small accent sparkle. Crossfades when the
+ * title changes (instant with reduced motion).
+ */
+@Composable
+private fun DiscoverHero(card: DiscoverCard, explain: Boolean) {
+    Crossfade(card, animationSpec = tween(if (Look.motion == 0) 0 else 320), label = "discoverHero") { c ->
+        val item = c.item
+        val m = rememberFullMeta(item, rememberMeta(item))
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(dpx(14))
+        ) {
+            val tsz = BillboardLogic.titleSp(item.title.length, false)
+            Text(
+                raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz, false)),
+                fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = dpx(1300))
+            )
+            HeroMetaLine(item, m)
+            m?.overview?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    raw = true, text = TitleText.short(it, F.DESC_CHARS), color = Tok.TextMid, fontSize = spx(20), lineHeight = spx(29),
+                    maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = dpx(960))
+                )
+            }
+            if (explain) Row(horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(AIcon.Sparkle, AccentMark, size = dpx(18))
+                Text(DiscoverSettingsLogic.reasonText(c.reason), color = Accent2, fontSize = spx(18), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** T-377: titles already shown in this visit; a request leaves them out ([discoverCompute]). */
+private class Shown(val ids: Set<String>, val keys: Set<String>, val titles: Set<String>) {
+    companion object {
+        val NONE = Shown(emptySet(), emptySet(), emptySet())
     }
 }
 
@@ -423,7 +507,7 @@ private class DiscoverResult(val cards: List<DiscoverCard>, val ranked: List<Sco
  */
 private suspend fun discoverCompute(
     ctx: android.content.Context, on: Boolean, s: DiscoverPrefsLogic.Settings, choice: Choice,
-    history: List<String>, adultOff: Boolean, skipIds: Set<String>, skipKeys: Set<String>, seed: Item?
+    history: List<String>, adultOff: Boolean, skipIds: Set<String>, skipKeys: Set<String>, shown: Shown, seed: Item?
 ): DiscoverResult? {
     val pool = DiscoverPool.get(ctx, on) ?: return null
     if (pool.isEmpty()) return null
@@ -436,8 +520,9 @@ private suspend fun discoverCompute(
         val watched = if (s.useHistory) history.mapNotNull { byId[it]?.genreIds } else emptyList()
         var cand = marked
         val similar: Set<String>
-        val sessionIds = HashSet(skipIds)
-        val sessionKeys = HashSet(skipKeys)
+        // T-377: titles already shown in this visit are left out like the dropped ones
+        val sessionIds = HashSet(skipIds).apply { addAll(shown.ids) }
+        val sessionKeys = HashSet(skipKeys).apply { addAll(shown.keys) }
         if (seed != null) {
             // T-275i: when TMDB has no "similar" titles for the seed, titles of the same kind that share a genre
             val fromTmdb = withTimeoutOrNull(SIMILAR_TIMEOUT_MS) { similarIds(ctx, seed, marked) } ?: emptySet()
@@ -460,11 +545,12 @@ private suspend fun discoverCompute(
         val ex = S.exclusions(history, s.useHistory, profile.disliked.map { it.tmdbKey }, s.personal, sessionIds, sessionKeys, adultOff)
         // A genre filter applies to the browse request only; "More like this" keeps to the seed's neighbours
         val req = DiscoverLogic.Request(choice.mood, choice.time, choice.type, seed = System.nanoTime(), genre = if (seed == null) choice.genre else null)
-        var ranked = DiscoverLogic.rank(cand, req, taste, ex)
+        // T-377: one title per name (two language versions with different TMDB matches) and none already shown by name
+        var ranked = F.distinctTitles(DiscoverLogic.rank(cand, req, taste, ex), shown.titles)
         // Runtime top-up (plan section 3.3): only when the time matters, at most 30 cached detail requests
         if (choice.time != DiscoverLogic.TimeSlot.ANY) {
             val rt = DiscoverPool.topUp(ctx, on, ranked.take(DiscoverPoolLogic.TOP_UP_MAX).map { it.candidate })
-            if (rt.isNotEmpty()) ranked = DiscoverLogic.rank(DiscoverPoolLogic.withRuntimes(cand, rt), req, taste, ex)
+            if (rt.isNotEmpty()) ranked = F.distinctTitles(DiscoverLogic.rank(DiscoverPoolLogic.withRuntimes(cand, rt), req, taste, ex), shown.titles)
         }
         // A few spare picks: a title the playlist no longer has is skipped
         val picks = DiscoverLogic.diverse(ranked, DiscoverLogic.RESULTS * 2)
@@ -493,12 +579,17 @@ private suspend fun similarIds(ctx: android.content.Context, item: Item, pool: L
     return pool.filter { it.itemId != item.id && it.tmdbKey != own && (it.itemId in ids || it.tmdbKey in keys) }.mapTo(HashSet()) { it.itemId }
 }
 
-/** The next card for "Next" / "Not interested": the replacement from the ranking whose playlist title still exists. */
-private suspend fun discoverNext(ranked: List<Scored>, cards: List<Scored>, index: Int, skip: Set<String>): Pair<Item, Scored>? =
+/**
+ * The next card for "Next" / "Not interested": the replacement from the ranking whose playlist title still exists.
+ * T-377: [skip] holds the dropped titles and every title shown in this visit; [titles] their title keys, so a title is not
+ * shown twice under another language version either.
+ */
+private suspend fun discoverNext(ranked: List<Scored>, cards: List<Scored>, index: Int, skip: Set<String>, titles: Set<String>): Pair<Item, Scored>? =
     withContext(Dispatchers.Default) {
         val tried = HashSet(skip)
+        val fresh = F.distinctTitles(ranked, titles)
         repeat(10) {
-            val s = S.replacement(ranked, cards, index, tried) ?: return@withContext null
+            val s = S.replacement(fresh, cards, index, tried) ?: return@withContext null
             DiscoverPool.items(listOf(s.candidate.itemId)).firstOrNull()?.let { return@withContext it to s }
             tried += s.candidate.itemId
         }
@@ -526,7 +617,8 @@ private fun DiscoverProfile(ctx: android.content.Context, on: Boolean) {
         names[key]?.let { ses.skipIds.remove(it.first) }
         DiscoverGate.changed()
     }
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
+    // T-377: a centred column like the rest of the screen
+    LazyColumn(Modifier.fillMaxHeight().widthIn(max = dpx(1000)), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
         item { Text(raw = true, text = Lang.tr(S.PROFILE_BUTTON), color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.ExtraBold) }
         item { Text(raw = true, text = Lang.tr(S.PROFILE_LIKED) + ": ${p.liked.size}", color = Accent2, fontSize = DS.TextHint, fontWeight = FontWeight.Bold) }
         if (p.liked.isEmpty()) item { Text(Lang.tr(S.PROFILE_EMPTY), color = Tok.TextLow, fontSize = DS.TextHint) }

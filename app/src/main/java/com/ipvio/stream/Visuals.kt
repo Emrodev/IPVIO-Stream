@@ -140,8 +140,8 @@ fun ProgressRing(fraction: Float, modifier: Modifier = Modifier, ringSize: andro
     }
 }
 
-/** T-124: dashed outline of a poster (empty states). */
-private fun Modifier.ghostOutline(): Modifier = this.drawBehind {
+/** T-124: dashed outline of a poster (empty states). T-377: internal, also the placeholders of the Discover welcome posters. */
+internal fun Modifier.ghostOutline(): Modifier = this.drawBehind {
     val sw = DS.Line.toPx()
     val r = DS.RadiusCard.toPx()
     drawRoundRect(

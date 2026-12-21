@@ -78,7 +78,9 @@ private val CATS = listOf(
     // Donate is the last tile of the overview (bottom right); pages added later get indices after it
     Cat(AIcon.HeartFilled, "Spende", "Unterstütze IPVIO Stream"),
     // T-275d: IPVIO Discover (DiscoverSettingsPage.kt); "Discover" is a name and is not translated
-    Cat(AIcon.Sparkle, "Discover", DiscoverSettingsLogic.TILE_SUB)
+    Cat(AIcon.Sparkle, "Discover", DiscoverSettingsLogic.TILE_SUB),
+    // T-376: Backup has its own tile in System (before: third tab of Memory)
+    Cat(AIcon.History, "Sicherung", BackupFlowLogic.TILE_SUB)
 )
 
 /** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. */
@@ -88,6 +90,7 @@ private val SETTING_HITS = listOf(
     SettingHit("Startseite (Starttab, Autostart)", 0, "start tab beim start"),
     SettingHit("Letzten Sender beim Start abspielen", 0, "autostart live sender"),
     SettingHit("Letzten Film oder Serie beim Start fortsetzen", 0, "weiterschauen resume"),
+    SettingHit("Weiterschauen auf dem TV-Startbildschirm", 0, "watch next android google tv"),
     SettingHit("Filme und Serien direkt zu den Kategorien", 0, "kategorien menü"),
     SettingHit("Tastatur des Geräts in der Suche", 0, "suche tastatur keyboard"),
     SettingHit("Beenden bestätigen", 0, "zurück beenden exit"),
@@ -136,7 +139,10 @@ private val SETTING_HITS = listOf(
     SettingHit("PIN", 12, "pin passwort jugendschutz"),
     SettingHit("Inhalte ab 18", 12, "adult erwachsene jugendschutz"),
     SettingHit("Cache und Speicher", 13, "cache speicher storage"),
-    SettingHit("Sicherung erstellen", 13, "backup sicherung"),
+    SettingHit("Sicherung erstellen", SettingsNav.BACKUP, "backup sicherung"),
+    SettingHit("Sicherung wiederherstellen", SettingsNav.BACKUP, "backup restore einspielen"),
+    SettingHit("Google Drive", SettingsNav.BACKUP, "drive cloud google sync"),
+    SettingHit("Auf ein anderes Gerät übertragen", SettingsNav.BACKUP, "transfer handy wlan wifi"),
     SettingHit("Diagnose und Bericht", 14, "log bericht fehler status"),
     SettingHit("Import von Letterboxd, Trakt, MyAnimeList", 15, "import trakt letterboxd"),
     SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
@@ -158,30 +164,33 @@ object SettingsNav {
     const val SPORT = 18
     /** T-275d: Settings > Discover (also opened from the Discover screen, T-275e/f). */
     const val DISCOVER = DiscoverSettingsLogic.PAGE
+    /** T-376: Settings > Backup (own tile in System). */
+    const val BACKUP = 23
     var openPage by androidx.compose.runtime.mutableIntStateOf(-1)
 }
 
 /**
  * Groups of the settings overview (B-125). Each entry is the index into [CATS], which is also the page number,
- * so moving a tile between groups never changes a page. Every index 0..22 appears exactly once.
+ * so moving a tile between groups never changes a page. Every index 0..23 appears exactly once.
  */
 internal object SettingsGroups {
     /** Heading and tile indices, in display order. */
     val GROUPS: List<Pair<String, List<Int>>> = listOf(
-        "Aussehen" to listOf(2, 3, 17, 4),              // Ansicht, Design und Farbe, Startseite anpassen, Menü
-        "Wiedergabe" to listOf(5, 6, 8, 16),            // Player, Ton & Untertitel, Live-TV & Guide, Boomer Mode
-        "Inhalte" to listOf(7, 9, 15, 18),              // Genres & Kategorien, Playlists, Import & Trakt, Sports Hub
-        "Konto" to listOf(10, 11, 12, 22),              // Profile, API-Schlüssel, Jugendschutz, Discover (T-275d)
-        "System" to listOf(0, 1, 13, 14)                // Allgemein, Sprache & Region, Speicher, Diagnose
+        // T-376: System first, Appearance last (maintainer decision)
+        "System" to listOf(0, 1, 13, SettingsNav.BACKUP), // General, Language & Region, Memory, Backup
+        "Konto" to listOf(10, 11, 12, 22),              // Profiles, API keys, Parental control, Discover (T-275d)
+        "Inhalte" to listOf(7, 9, 15, 18),              // Genres & categories, Playlists, Import & Trakt, Sports Hub
+        "Wiedergabe" to listOf(5, 6, 8, 16),            // Player, Audio & subtitles, Live TV & guide, Boomer Mode
+        "Aussehen" to listOf(2, 3, 17, 4)               // View, Design and colour, Customize Home, Menu
     )
-    /** Set apart below the groups, without a heading: About and Reset all (bottom left). */
-    val FOOTER: List<Int> = listOf(19, 20)
+    /** Set apart below the groups, without a heading: About, Diagnostics (T-376) and Reset all (bottom left). */
+    val FOOTER: List<Int> = listOf(19, 14, 20)
     /** Donate: apart from every other tile, bottom right of the overview, always visible (T-161). */
     const val DONATE = 21
     /** "Reset all": the only tile with the danger outline at rest. */
     const val RESET = 20
     /** The tile that gets the focus when the overview opens (top left). */
-    const val FIRST = 2
+    const val FIRST = 0
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -196,7 +205,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
         val p = SettingsNav.openPage
         if (p >= 0) { SettingsNav.openPage = -1; last = p; page = p }
     }
-    // The first tile of the overview is the top left one ("Ansicht", B-125), so that is where focus starts
+    // The first tile of the overview is the top left one ("Allgemein" since T-376, before "Ansicht", B-125), so that is where focus starts
     val cardFocus = remember { List(CATS.size) { if (it == SettingsGroups.FIRST) ContentFocus.req else FocusRequester() } }
     val backFocus = remember { FocusRequester() }
     // T-077: the page scrolls in edge mode while the settings are open (see SmoothSpec in MainActivity)
@@ -269,7 +278,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                     SettingsGroups.FOOTER.forEach { idx ->
                         SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
                     }
-                    // empty columns in between, so Donate stands alone at the right edge, under "System"
+                    // empty columns in between, so Donate stands alone at the right edge, under the last group
                     repeat(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { Spacer(Modifier.weight(1f)) }
                     SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; go(SettingsGroups.DONATE) }
                 }
@@ -322,6 +331,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 SettingsNav.RESET_ALL -> ResetAllPage(ctx)
                 SettingsNav.RESET_ALL + 1 -> DonateSection(ctx)
                 SettingsNav.DISCOVER -> DiscoverSettingsPage(ctx)
+                SettingsNav.BACKUP -> BackupPage(ctx)
             }
             // Every settings tab ends with a way back to the defaults. It resets only the settings of the tab that is open.
             if (SettingsResetLogic.hasReset(page)) {
@@ -710,6 +720,8 @@ private fun GeneralPage(ctx: Context) {
         } else Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.START_CHANNEL_TV))
     }
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
+    // T-361: only where there is a TV home screen that shows it
+    if (remember { WatchNext.supported(ctx) }) ToggleRow("Weiterschauen auf dem TV-Startbildschirm", "Angefangene Filme und Serien des aktiven Profils erscheinen auf dem Startbildschirm von Android TV und Google TV. Auswählen setzt an der gemerkten Stelle fort.", General.watchNext) { General.setWatchNext(ctx, it) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
 
     SectionTitle("Bedienung")
@@ -774,7 +786,8 @@ private fun StoragePage(ctx: Context) {
     // Sizes and deleting run in the background: the metadata folder can contain tens of thousands of files
     var sizes by remember { mutableStateOf(List(General.AREAS.size) { 0L }) }
     LaunchedEffect(tick) { sizes = withContext(Dispatchers.IO) { General.AREAS.map { General.areaSize(ctx, it) } } }
-    SettingsTabs(listOf("Zwischenspeicher", "Verlauf", "Sicherung", "Downloads"), "storage") { tab ->
+    // T-376: the "Backup" tab moved to its own tile (Settings > System > Backup)
+    SettingsTabs(listOf("Zwischenspeicher", "Verlauf", "Downloads"), "storage") { tab ->
     if (tab == 0) {
     General.AREAS.forEachIndexed { i, a ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -796,8 +809,7 @@ private fun StoragePage(ctx: Context) {
     }
     Hint("Meine Liste und Favoriten bleiben immer erhalten.")
     }
-    if (tab == 3) DownloadsSettings(ctx)
-    if (tab == 2) BackupTab(ctx)
+    if (tab == 2) DownloadsSettings(ctx)
     }
 }
 
@@ -1645,7 +1657,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
                 // Source type and content mode, visible without opening the edit window (a "Live TV only" list has no movies)
                 val srcType = when { StalkerLogic.parse(pl.url) != null -> "Stalker"; XtreamLogic.fromUrl(pl.url) != null -> "Xtream"; else -> "M3U" }
                 val plMode = PlaylistMode.version.let { PlaylistMode.get(ctx, pl.url) }   // version: redraw after a change
-                Text(PlaylistStore.hostOf(pl.url) + "  ·  " + srcType + (if (plMode != PlaylistMode.ALL) "  ·  " + Lang.tr(PlaylistMode.labels[plMode]) else ""),
+                Text(PlaylistStore.hostOf(pl.url) + "  ·  " + srcType + (if (plMode != PlaylistMode.ALL) "  ·  " + PlaylistMode.label(plMode) else ""),
                     color = if (plMode != PlaylistMode.ALL) Accent2 else Muted, fontSize = 15.sp, maxLines = 1, raw = true)
                 // #286: subscription end of an Xtream login (one small request when the page opens, kept for 10 minutes)
                 XtreamLogic.fromUrl(pl.url)?.let { acct ->

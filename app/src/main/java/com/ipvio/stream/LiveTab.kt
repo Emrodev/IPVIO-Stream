@@ -271,6 +271,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             }
         }
     }
+    // T-359 (#432): channel last focused per category (session only), and the row that gets the focus when the list is entered again
+    val chanMemo = remember { mutableMapOf<String, String>() }
+    val backReq = remember { FocusRequester() }
+    var backId by remember { mutableStateOf<String?>(null) }
     val restoreId = remember { LastFocus.pending }
     LaunchedEffect(Unit) {
         val id = restoreId ?: return@LaunchedEffect
@@ -299,6 +303,18 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 kotlinx.coroutines.delay(40)
                 runCatching { chanState.scrollToItem(0) }
                 repeat(15) { kotlinx.coroutines.delay(30); if (focusOk(firstChan)) return@launch }
+            }
+            return
+        }
+        // T-359 (#432): back to the channel that was focused last in this category; it stays in view if it still is
+        val back = LiveChanReturnLogic.target(chanMemo, sel, list.map { it.id })
+        if (back > 0) {
+            backId = list[back].id
+            plScope.launch {
+                if (chanState.layoutInfo.visibleItemsInfo.none { it.index == back }) runCatching { chanState.scrollToItem(maxOf(back - 2, 0)) }
+                repeat(15) { kotlinx.coroutines.delay(30); if (focusOk(backReq)) return@launch }
+                runCatching { chanState.scrollToItem(0) }
+                focusOk(firstChan)
             }
             return
         }
@@ -663,11 +679,12 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         ChannelLine(
                             ch, (if (i == 0) Modifier.focusRequester(firstChan) else Modifier)
                                 .then(if (ch.id == restoreId) Modifier.focusRequester(restoreReq) else Modifier)
+                                .then(if (ch.id == backId) Modifier.focusRequester(backReq) else Modifier)
                                 .then(if (i == list.lastIndex) Modifier.focusRequester(lastChan) else Modifier)
                                 // Favorites: the focus follows a channel that was just moved
                                 .then(if (sel == FAV_CAT) Modifier.followFav(ch.id) else Modifier), curList,
                             onNewList = { newList(ch.id) },
-                            onFocus = { focusTarget = ch; inChannels = true; chanFocusIdx = i; plScope.launch { holdJump(chanState, i) } },
+                            onFocus = { focusTarget = ch; inChannels = true; chanFocusIdx = i; chanMemo[sel] = ch.id; plScope.launch { holdJump(chanState, i) } },
                             variants = variantsOf[ch.id].orEmpty(),
                             favShown = if (sel == FAV_CAT) list else null,
                             onVariant = { v -> ZapContext.list = list; ZapContext.key = sel; LiveMemory.setSel(ctx, sel); onOpen(v) }

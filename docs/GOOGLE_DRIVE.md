@@ -24,15 +24,18 @@ The app only uses the scope `https://www.googleapis.com/auth/drive.file`: it cre
 in the user's Drive and can only see the folder and files it created itself, nothing else.
 (The hidden app folder, scope `drive.appdata`, is refused by Google in the TV sign-in with `invalid_scope`.)
 
-Backup tab (T-335): Settings > Memory > Backup has "Save Backup to Google Drive" (section Create backup) and
-"Import Backup from Google Drive" (section Restore backup). They appear only when the BuildConfig values below are set and the
-user is connected. Saving uses the switches of the Create section (favorites and lists, history and continue watching, settings
-and profiles) and uploads this device's sync file without playlists; playlists still need the sync password in the Google Drive
-section. Importing lists the backups and opens the same restore flow as the Google Drive section (category choice, safety copy).
-The BuildConfig fields `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and the backup keys are unchanged.
+Backup page (T-335, rebuilt by T-376b, B-426): Settings > System > Backup has the tabs "Google Drive", "Phone (Wi-Fi)" and "File".
+The Google Drive tab appears only when the BuildConfig values below are set. Not connected: "Connect with Google". Connected:
+one line says whether playlists and logins are included (encrypted), which depends on a valid sync password (8 characters or more);
+then the sync password field, one "Back up to Drive now" button (all categories, with playlists when the password is valid;
+without one it asks once: "Back up with playlists" or "Back up without playlists"), "Restore from Google Drive", live sync,
+the daily automatic backup and "Disconnect from Google". The earlier second pair of Drive buttons in the Backup tab was removed:
+its save button never included playlists. A restore card has its own password field when the chosen backup has encrypted playlists
+and no working password is known. A backup without playlists says so on the card before "Restore" (T-376d); after the restart a one-time note tells the result. The BuildConfig fields `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, the Drive scope and the
+backup keys are unchanged.
 
 Without the two values below the Google Drive section stays hidden. The transfer over Wi-Fi
-(Settings > Storage > Transfer over Wi-Fi) always works without any setup.
+(Settings > Backup > Phone (Wi-Fi)) always works without any setup.
 
 ## Setup (once, free)
 
