@@ -31,6 +31,18 @@ User-Agent and the Stalker cookie, and a header Media3 set itself is kept. Playe
 HLS quality list of a download use the clean address and send no playlist headers (not covered). The header names, never the values,
 may be shown in the report.
 
+### 403 on third-party hosts (T-377b)
+
+`onPlayerError` asks `StreamAccessLogic.isProviderHost` whether the stream host is a host of a shown playlist or of its backup
+servers (`PlayerUaHttp.sources`). Only then does `LiveRecoverLogic.limitRetry` retry a live 401/403 quietly (4 tries, 28 s). On any
+other host a 403 gets one automatic retry with a browser User-Agent (`StreamAccessLogic.BROWSER_UA`), only when the list gave no
+User-Agent for the channel and only once per stream; the value is kept per host in `BrowserUa` (memory of the running session, no
+storage) and `PlayerUaHttp.wrap` uses it for requests to that host. If the retry fails the value is dropped again. The final text
+for a third-party 403 does not mention username or password (`playbackErrorText(..., thirdParty)`); "Connection lost - retrying"
+shows only for errors without an HTTP status, otherwise "Server error (n) - retrying". Each final failed open adds one report line
+(`StreamAccessLogic.reportLine`: status, playlist host yes/no, User-Agent source list/playlist/browser retry/default, header names of
+the list, host only as an 8-digit tag). `LiveTap` (OkHttp) and downloads do not use the browser value.
+
 ## Buffers
 
 - Main player: `Mem.loadControl` with the plan of the RAM tier (`Mem.bufferPlan`: tier 0 below about 1.5 GB, tier 1 below

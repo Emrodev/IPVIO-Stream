@@ -3545,8 +3545,8 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 ### B-396 Live 401 or 403 is retried a few times (#392)
 
 - Expected: a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there).
-- Marker: `fun limitRetry(live: Boolean, status: Int, retries: Int): Boolean` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
-- Marker: `val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `fun limitRetry(live: Boolean, status: Int, retries: Int, providerHost: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
+- Marker: `val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries, providerHost)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): on an account with 1 connection, play a channel on a second device, then open a channel here (picture should start after the other device stops, within about 30 s, without a manual retry); wrong password (error text after about 30 s); a movie with a wrong password (error at once as before).
 - Status: not device tested.
 
@@ -3802,3 +3802,15 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `fun playUrl(): String` in `app/src/main/java/com/ipvio/stream/Models.kt`
 - Test steps (**not device tested**): 1. Add `https://raw.githubusercontent.com/iptv-org/iptv/master/streams/de.m3u`; play "AXN Black", "AXN White", "DW English": they play (before: HTTP 403). 2. Add `.../us.m3u`: "ABC", "Bloomberg Originals" play; `.../uk.m3u`: "Sky Sports News" plays (Referer). 3. A channel without header tags still plays as before; an Xtream playlist and a Stalker portal play as before. 4. Favourites and history of a channel that gained headers are still there after a reload. 5. Live preview on Home, second picture (PiP, split) and rewind/record of such a channel play. 6. "Open externally" on such a channel: the external player gets an address without `|`. 7. Settings > Diagnostics shows no header values.
 - Status: **not device tested**. JVM `StreamHeaderLogicTest` run with kotlinc (29 tests).
+
+### B-431 A 403 on a third-party host is handled honestly (T-377b)
+
+- Expected: a live 401/403 is retried quietly 4 times (3, 5, 8, 12 s) only when the stream is on the provider's own server (a host of a shown playlist or of its backup servers). A 403 on any other host (public list) gets one automatic retry with a browser User-Agent when the list gave no User-Agent for that channel; the value is remembered per host for the running session only (memory, no storage). If it still fails, the player ends within about 3 s with "This channel refuses access (403). It is often available only in some countries or only on the broadcaster's website." (movies and episodes: "This title refuses access (403). ..."). The text about username, password or subscription stays for the provider's own server. "Connection lost - retrying" shows only for network errors; an answer with an HTTP status shows "Server error (503) - retrying (2)". Each final failed open writes one report line (status, playlist host yes/no, User-Agent source, header names of the list, host only as a short tag, no address, no header value).
+- Marker: `fun limitRetry(live: Boolean, status: Int, retries: Int, providerHost: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
+- Marker: `object StreamAccessLogic` in `app/src/main/java/com/ipvio/stream/StreamAccessLogic.kt`
+- Marker: `object BrowserUa` in `app/src/main/java/com/ipvio/stream/StreamAccessLogic.kt`
+- Marker: `headers["User-Agent"] = BrowserUa.get(PlayerUaLogic.hostOf(spec.uri.toString()))` in `app/src/main/java/com/ipvio/stream/PlayerUaHttp.kt`
+- Marker: `StreamAccessLogic.shouldBrowserRetry(status, providerHost, listUa, streamHost, browserTried == cur.url)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `thirdParty = !providerHost` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): 1. Play a channel of a public list that also fails in VLC (geo-blocked): after about 3 s the "refuses access (403)" text shows, no "Connection lost - retrying". 2. A channel that needs a browser User-Agent and has none in the list: it plays after the one retry; a second channel of the same host plays at once. 3. Xtream login whose connection limit is reached (second device playing): the quiet tries still happen and the login text shows at the end. 4. Open Settings > Diagnostics: one "Open failed" line per failed channel, without an address. 5. Restart the app: the browser value of step 2 is gone (first play retries again).
+- Status: **not device tested**. JVM `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `DictT377Test` run with kotlinc.

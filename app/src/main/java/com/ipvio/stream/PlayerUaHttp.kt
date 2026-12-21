@@ -34,7 +34,9 @@ object PlayerUaHttp {
             }
             val shown = sources()
             if (!own.containsKey("User-Agent") && spec.httpRequestHeaders.keys.none { it.equals("User-Agent", true) }) {
-                headers["User-Agent"] = PlayerUaLogic.forStream(spec.uri.toString(), shown, BuildConfig.VERSION_NAME)
+                // T-377b: a browser value that worked (or is tried) for this third-party host wins over the VLC default
+                headers["User-Agent"] = BrowserUa.get(PlayerUaLogic.hostOf(spec.uri.toString()))
+                    ?: PlayerUaLogic.forStream(spec.uri.toString(), shown, BuildConfig.VERSION_NAME)
             }
             if (!own.containsKey("Cookie") && spec.httpRequestHeaders.keys.none { it.equals("Cookie", true) }) {
                 StalkerStreamLogic.cookieFor(spec.uri.toString(), shown.map { it.url })?.let { headers["Cookie"] = it }

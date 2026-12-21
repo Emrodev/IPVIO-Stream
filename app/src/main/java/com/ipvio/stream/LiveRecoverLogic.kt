@@ -32,9 +32,13 @@ object LiveRecoverLogic {
     /** Live answers 401 or 403 that are retried (many providers answer so while the old connection of the login is still counted). */
     const val LIMIT_TRIES = 4
 
-    /** Retry a live 401 or 403 after [retries] earlier tries: only live, only a few times, so a real wrong login still ends with its message. */
-    fun limitRetry(live: Boolean, status: Int, retries: Int): Boolean =
-        live && (status == 401 || status == 403) && retries < LIMIT_TRIES
+    /**
+     * Retry a live 401 or 403 after [retries] earlier tries: only live, only a few times, so a real wrong login still ends with its message.
+     * T-377b: only when the stream is on the provider's own server ([providerHost]: a host of a shown playlist or its backup servers).
+     * A third-party host (public list) answers 403 for other reasons, waiting 28 s does not help there.
+     */
+    fun limitRetry(live: Boolean, status: Int, retries: Int, providerHost: Boolean): Boolean =
+        live && providerHost && (status == 401 || status == 403) && retries < LIMIT_TRIES
 
     /** Pause before try [attempt] (1 = first) after a live 401 or 403: 3, 5, 8, 12 s (about 28 s in all, the time a provider needs to free the connection). */
     fun limitDelayMs(attempt: Int): Long = when (attempt.coerceAtLeast(1)) { 1 -> 3_000L; 2 -> 5_000L; 3 -> 8_000L; else -> 12_000L }
