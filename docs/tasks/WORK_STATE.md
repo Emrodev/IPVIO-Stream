@@ -1,3 +1,11 @@
+## UPDATE 2026-12-21 (13) - T-377 plan: player robustness (403 on public lists, missing sound, smooth playback) (branch claude/player-stream-robustness-plan)
+
+- Plan only, **no code change**: `docs/tasks/T-377-player-stream-robustness-PLAN.md`. Trigger: user report (diagnostics: public M3U list on raw.githubusercontent.com, HTTP 403, "Connection lost – retrying", some channels without sound).
+- Findings from the code: the M3U parser drops `#EXTVLCOPT`/`#KODIPROP`/`#EXTHTTP` headers and the pipe suffix (about 5 % of iptv-org entries need a User-Agent or Referer); a live 403 is always retried as a connection limit (about 28 s, "Connection lost") and ends with the username/password text; live channels have no check for silent playback; FFmpeg availability is not in the report (TECH-DEBT 12); no per-playback quality data.
+- Subtasks T-377a to T-377g with priorities, risks and device test steps in the plan. Each needs the maintainer's approval (player and IPTV core, visible texts, settings).
+- Not run: Gradle, JVM tests, device tests (nothing to run: docs only).
+- Next: maintainer approves the order (recommended a, b, c, d). Next free: T-378, B-430, TESTING T240.
+
 ## UPDATE 2026-12-21 (12) - T-376 merged with dev for PR #454
 
 - `dev` merged into `claude/serene-fermi-jlovmk` (PR #454 had conflicts). One conflict in `docs/BEHAVIOUR-REGISTER.md`: a parallel session had added "B-425 Discover picker chips (T-376)" in dev. T-376 keeps B-425 to B-428; the Discover entry is now B-429 (text and marker unchanged).
