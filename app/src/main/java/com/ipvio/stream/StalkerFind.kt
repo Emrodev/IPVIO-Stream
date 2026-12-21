@@ -42,6 +42,9 @@ object StalkerFind {
     /** T-356: all search look-ups share one request budget per time window (typing one word starts several). */
     private val searchBudget = StalkerFindLogic.RequestBudget(StalkerFindLogic.SEARCH_BUDGET, StalkerFindLogic.SEARCH_WINDOW_MS)
 
+    /** T-363: milliseconds until the whole search budget is free again (the wait before an automatic retry). */
+    fun searchFreeInMs(): Long = synchronized(lock) { searchBudget.fullIn(System.currentTimeMillis()) }
+
     /** T-356: all detail-page look-ups share one request budget per time window (see [StalkerFindLogic.DETAIL_WINDOW_BUDGET]). */
     private val detailBudget = StalkerFindLogic.RequestBudget(StalkerFindLogic.DETAIL_WINDOW_BUDGET, StalkerFindLogic.SEARCH_WINDOW_MS)
 
@@ -88,37 +91,82 @@ object StalkerFind {
         }
     }
 
-    /** Search text [q]: look for titles starting with it in the categories of the preferred languages. */
-    suspend fun search(c: Context, q: String): Int {
+    /**
+     * T-363: outcome of a search look-up, for the note next to the hit count. [phase] null: nothing to show (no Stalker
+     * list, every title already loaded, or the text changed before the look-up ended). [added]: titles added to the list.
+     */
+    class SearchResult(val phase: StalkerFindLogic.Phase?, val added: Int = 0)
+
+    /**
+     * Search text [q]: look for titles starting with it, and with "the " before it (T-363, [StalkerFindLogic.portalTexts]),
+     * in the categories of the preferred languages. [onStart] runs on the caller's thread right before the first request.
+     */
+    suspend fun search(c: Context, q: String, onStart: () -> Unit = {}): SearchResult {
+        val none = SearchResult(null)
         val text = q.trim()
-        if (text.length < StalkerFindLogic.MIN_QUERY) return 0
-        val u = PlaylistStore.shownUrl ?: return 0
-        val src = StalkerLogic.parse(u) ?: return 0
+        if (text.length < StalkerFindLogic.MIN_QUERY) return none
+        val u = PlaylistStore.shownUrl ?: return none
+        val src = StalkerLogic.parse(u) ?: return none
         val lower = text.lowercase()
         latest = lower
-        if (synchronized(lock) { StalkerFindLogic.coveredBy(lower, complete) } || !once("s|$u|$lower")) return 0
+        // Already searched to the end in this session (this text, or a shorter one it starts with): nothing new on the portal
+        if (synchronized(lock) { StalkerFindLogic.coveredBy(lower, complete) }) return SearchResult(StalkerFindLogic.Phase.DONE)
+        // Still running from an earlier call (the same text typed again), or ended in categories that ignore sorting by name:
+        // no note, so the screen never says "searched" while a look-up is still going
+        if (!once("s|$u|$lower")) return none
         val cands = StalkerFindLogic.candidates(cats(c, u), LangVersions.pref(), ::langOf, setOf("vod", "series"), null)
-        if (cands.isEmpty()) return 0
+        if (cands.isEmpty()) return none
         val budget = synchronized(lock) { searchBudget.left(System.currentTimeMillis()) }
         if (budget < StalkerFindLogic.MIN_LEFT) {
             synchronized(lock) { done.remove("s|$u|$lower") }   // may run later, when the budget allows it again
             Diag.note("T-356 search on the portal skipped: request budget used up for now")
-            return 0
+            return SearchResult(StalkerFindLogic.Phase.UNFINISHED)
         }
-        return lookupWith(c, u) {
-            // A newer search text stops this search at its next request; the requests made so far still count
-            val f = StalkerApi.findTitle(src, cands, text, budget, prefix = true) { latest == lower }
-            synchronized(lock) {
-                searchBudget.spend(f.requests, System.currentTimeMillis())
-                if (f.stopped) done.remove("s|$u|$lower")   // not searched to the end: may run again
-                else if (f.skipped == 0 && f.unsorted == 0 && f.requests < budget) complete.add(lower)
+        onStart()
+        var stopped = false
+        var unfinished = false
+        var unsorted = false
+        val added = lookupWith(c, u) {
+            val found = ArrayList<Item>()
+            val texts = StalkerFindLogic.portalTexts(lower)
+            var used = 0
+            var requests = 0
+            // T-363: category by category, every text before the next category. The second text reuses the category's first
+            // and last page (cached by StalkerApi), so it costs only its own binary search; a budget that runs out leaves
+            // whole categories for the next try instead of the second text everywhere.
+            run {
+                for (cat in cands) for (t in texts) {
+                    val left = budget - used
+                    if (left < StalkerFindLogic.MIN_LEFT) { unfinished = true; return@run }
+                    // A newer search text stops this search at its next request; the requests made so far still count
+                    val f = StalkerApi.findTitle(src, listOf(cat), t, left, prefix = true) { latest == lower }
+                    used += f.requests
+                    requests += f.requests
+                    synchronized(lock) { searchBudget.spend(f.requests, System.currentTimeMillis()) }
+                    found += parse(f)
+                    if (f.stopped) { stopped = true; return@run }
+                    // Budget ran out: another try later gets further. A category that ignores sorting by name cannot be searched
+                    // this way at all, so it does not ask for another try; it only keeps the text from counting as searched to the end
+                    if (f.skipped > 0) unfinished = true
+                    if (f.unsorted > 0) unsorted = true
+                }
             }
-            val keep = parse(f)
+            synchronized(lock) {
+                // Not searched to the end (text changed or budget used up): the same text may run again later
+                if (stopped || unfinished) done.remove("s|$u|$lower")
+                else if (!unsorted) complete.add(lower)
+            }
             Diag.note(
-                "T-356 search on the portal: ${f.requests} requests, ${keep.size} found" +
-                    (if (f.unsorted > 0) ", ${f.unsorted} unsorted" else "") + (if (f.stopped) ", stopped: the text changed" else "")
+                "T-356 search on the portal (${texts.size} texts, ${cands.size} categories): $requests requests, ${found.size} found" +
+                    (if (unsorted) ", some categories unsorted" else "") + (if (unfinished) ", budget used up" else "") +
+                    (if (stopped) ", stopped: the text changed" else "")
             )
-            keep
+            found
+        }
+        return when {
+            stopped -> none
+            unfinished -> SearchResult(StalkerFindLogic.Phase.UNFINISHED, added)
+            else -> SearchResult(StalkerFindLogic.Phase.DONE, added)
         }
     }
 
