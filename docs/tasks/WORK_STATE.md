@@ -1,3 +1,9 @@
+## UPDATE 2026-12-21 (22) - T-384 Boomer Mode can be left without a PIN (branch fix/boomer-restore-lockout, from dev)
+
+- Done in code: new `BoomerExitLogic.kt` (pure), used by both exit gestures in `BoomerHome`. Task `docs/tasks/T-384-boomer-exit-without-pin.md`, B-441, TESTING T251, CHANGELOG.
+- Checks: Gradle `testDebugUnitTest` green (all tests, `BoomerExitLogicTest` 2/2), so the app compiles; ui-check and english-check clean; behaviour-check 3 missing markers, all from earlier commits (`Mem.kt`, `LiveRecoverLogic.kt`, `PlayerScreen.kt`). Not run: device.
+- Next: maintainer device test B-441, then a pull request into dev. Next free: T-385, B-442, TESTING T252.
+
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
 
 - Done in code, **not compiled, not device tested**: new `FrameRateModeLogic.kt` (pure: mode, display mode pick, rate choice) and `DisplayRate.kt` (Android 12+ surface call with the always strategy, Android 6 to 11 preferred display mode, restore); `FrameRateProbe` uses them in Always (declared rate at the first frame, probe result), `PlaybackPrefs.fpsAlways` (new key `fps_always`), the setting is a three value choice in Settings > Player, Media3's strategy stays off in Always (`PlayerBuild`, `PlayerHandover`), kept-player signature, reset, `DisplayRate.restore` when the player screen closes; 3 rows in `DictT379.kt`.

@@ -268,13 +268,19 @@ fun BoomerHome(
     var secs by remember { mutableIntStateOf(0) }
     var askPin by remember { mutableStateOf(false) }
     var pinErr by remember { mutableStateOf<String?>(null) }
+    // T-384: without a PIN on this device (restored backup) nothing could be entered, so the mode ends at once
+    val exitGesture = {
+        when (BoomerExitLogic.onExitGesture(Parental.pinSet)) {
+            BoomerExitLogic.Exit.ASK_PIN -> { pinErr = null; askPin = true }
+            BoomerExitLogic.Exit.LEAVE -> Boomer.setEnabled(ctx, false)
+        }
+    }
     LaunchedEffect(backHeld) {
         secs = 0
         if (backHeld) {
             for (i in 1..Boomer.EXIT_SEC) { delay(1000); secs = i }
             backHeld = false
-            pinErr = null
-            askPin = true
+            exitGesture()
         }
     }
     // Never fall out of the app by accident
@@ -308,7 +314,7 @@ fun BoomerHome(
                 Text(
                     "Was möchtest du sehen?", color = Color.White, fontSize = spx(52), fontWeight = FontWeight.ExtraBold,
                     // On the phone without a remote: long-touching the title opens the PIN prompt
-                    modifier = Modifier.weight(1f).pointerInput(Unit) { detectTapGestures(onLongPress = { pinErr = null; askPin = true }) }
+                    modifier = Modifier.weight(1f).pointerInput(Unit) { detectTapGestures(onLongPress = { exitGesture() }) }
                 )
                 // Clock with date, top right (follows the "clock" block switch of the layout)
                 if (BoomerLayout.shown("clock")) ClockWidget(Modifier, 56, 24)

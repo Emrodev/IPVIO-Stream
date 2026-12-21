@@ -3910,3 +3910,11 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `var fpsAlways by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (**not device tested**): 1. After the update the setting shows "Only seamless" (or "Off" if it was off): behaviour unchanged. 2. Choose "Always" on a 60 Hz TV that cannot switch seamlessly, play a 25 or 50 fps channel: after a short black picture the TV runs at 50 Hz (check the TV's info display), motion is even; the report has the "Frame rate: always" line. 3. A 24 fps movie: 24 or 48 Hz. 4. Leave the player on Android 6 to 11: the TV goes back to its normal mode. 5. Fire TV: with its own "Match original frame rate" set to always, nothing breaks; with it off, the app's switch works or the report says "no matching mode". 6. Switch back to "Only seamless": no black picture on a start.
 - Status: **not device tested**, **not compiled**. Device behaviour of Fire TV and Google TV system settings is unverified. JVM `FrameRateModeLogicTest` run with kotlinc.
+
+### B-441 Boomer Mode can be left without a PIN on the device (T-384)
+
+- Expected: holding Back for 10 seconds (or a long press on the title on touch) asks for the PIN when the active profile has one. When it has none, for example after restoring a backup on a new device, Boomer Mode ends at once.
+- Marker: `object BoomerExitLogic` in `app/src/main/java/com/ipvio/stream/BoomerExitLogic.kt`
+- Marker: `when (BoomerExitLogic.onExitGesture(Parental.pinSet))` in `app/src/main/java/com/ipvio/stream/Boomer.kt`
+- Test steps (**not device tested**): 1. With a PIN: start Boomer Mode, hold Back for 10 seconds: the PIN is asked, a wrong PIN is refused, the right one ends the mode. 2. Save a backup while Boomer Mode is on, restore it on a device (or a fresh install) without a PIN: the app starts in Boomer Mode; hold Back for 10 seconds: the normal app appears. 3. On a phone: the same with a long press on the title.
+- Status: **not device tested**.
