@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Discover: the choice screen looks tidier. Every choice (genre, mood, time, type) is a chip of the same size with its label centred; the chosen one has a thin accent line and a dot that no longer pushes the text aside; the rows line up as a grid; the step titles are larger. Nothing changes in how Discover picks titles. Not built here, not device tested (T-356).
 - Internal (dependency update, from the bot pull requests #423 and #424): Kotlin and the Compose compiler plugin 2.2.10 to 2.5.0, Compose BOM 2026.09.00 to 2026.12.00, and `compileSdk` 37 to 37.1 (needed by Compose 1.13; `targetSdk` and `minSdk` unchanged, so no change in runtime behaviour is intended). Not built here, not device tested.
 
 ## 1.5.8 (versionCode 24)

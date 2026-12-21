@@ -1,6 +1,12 @@
 package com.ipvio.stream
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +47,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.offset
 import com.ipvio.stream.DiscoverLogic.Reason
 import com.ipvio.stream.DiscoverLogic.Scored
 import com.ipvio.stream.DiscoverScreenLogic.Choice
@@ -283,20 +291,20 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
     @Composable
     fun <T> stepRow(step: Int, values: List<T>, selected: T, label: (T) -> String, more: Boolean = false, onMore: () -> Unit = {}, pick: (T) -> Choice) {
         Column(verticalArrangement = Arrangement.spacedBy(dpx(10))) {
-            Step(step + 1, S.STEP_TITLES[step])
+            PickerStep(step + 1, S.STEP_TITLES[step])
             FlowRow(
                 Modifier.padding(start = 40.dp).onFocusChanged { if (it.hasFocus && ses.step != step) ses.step = step },
-                horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(10))
+                horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(12))
             ) {
                 for (v in values) {
                     val sel = v == selected
-                    ModeTab(label(v), sel, (if (sel) Modifier.focusRequester(rows[step]) else Modifier).widthIn(min = dpx(150))) {
+                    ChoiceChip(label(v), sel, if (sel) Modifier.focusRequester(rows[step]) else Modifier) {
                         val next = S.nextStep(step)
                         onChoice(pick(v), next == null)
                         if (next != null) ses.step = next
                     }
                 }
-                if (more) ModeTab(S.MORE_SHOW, false, Modifier.widthIn(min = dpx(150))) { onMore() }
+                if (more) ChoiceChip(S.MORE_SHOW, false, Modifier) { onMore() }
             }
         }
     }
@@ -321,6 +329,48 @@ private fun DiscoverPicker(choice: Choice, busy: Boolean, onChoice: (Choice, Boo
             if (busy) Spinner(Accent2, Modifier.size(dpx(36)))
             ses.coverage?.takeIf { S.lowCoverage(it) }?.let { Notice(S.COVERAGE_LABEL, it, S.COVERAGE_LOW) }
         }
+    }
+}
+
+/** Column width of the picker chips: six fit in a row, so the rows line up as a grid (longer labels grow, none is cut). */
+private val CHIP_MIN_WIDTH get() = dpx(160)
+
+/**
+ * One choice of the Discover picker. DESIGN.md 4.1 (pill with a dot for the chosen one, white fill on focus) with two
+ * corrections to the shared [ModeTab]: the dot sits in the left padding instead of taking room in the row, so the label is
+ * centred in every chip and nothing moves when the choice changes; the chosen chip also has a thin accent line (DESIGN.md
+ * 2.1, accent marks: selected borders), because a 7 dp dot alone is hard to see from the sofa. All chips share one minimum
+ * width, so the rows form a grid.
+ */
+@Composable
+private fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "choiceChip")
+    val shape = RoundedCornerShape(DS.RadiusField)
+    Box(
+        modifier.widthIn(min = CHIP_MIN_WIDTH).focusZoom { sc }
+            .clip(shape).background(if (f) DS.FocusFill else DS.Overlay1)
+            .border(DS.Line, if (f) DS.FocusFill else if (selected) AccentMark else DS.Overlay3, shape)
+            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
+            .touchTarget().heightIn(min = DS.ButtonHeight).padding(horizontal = dpx(22)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) Box(Modifier.align(Alignment.CenterStart).offset(x = -dpx(12)).size(7.dp).clip(CircleShape).background(if (f) DS.FocusInk else AccentMark))
+        Text(text, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** One numbered step of the picker (DESIGN.md 4.3 Steps): the title is centred on its number and larger than the chips' text. */
+@Composable
+private fun PickerStep(n: Int, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(28.dp).clip(CircleShape).background(Surf).border(DS.Line, AccentMark, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(n.toString(), color = AccentMark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(text, color = Tok.TextHi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
