@@ -2,7 +2,7 @@
 
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
-- **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Nicht pushen, nicht mergen ohne Freigabe.
+- **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
 - **Phase:** 2a (vier Richtungen), läuft
 - **Nächstes Paket:** `gallery.html` mit Richtungen A bis D (`redesign-designer`, Opus, high), danach STOP 2
 
@@ -20,7 +20,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 2. Texte bleiben im Wörterbuch (`I18nCore`, `Dict*.kt`). Kein Umzug in String-Ressourcen, nur Ausreißer einsammeln. Damit ist Punkt 5 des Auftrags bewusst geändert.
 3. Eine feste Identität mit wenigen abgestimmten Akzenten statt freier Farbwahl. Gespeicherte Schlüssel bleiben erhalten.
 4. Alle Empfehlungen in `FUNCTIONAL_PROPOSALS.md` sind freigegeben, auch: „Klassisch" entfällt, Boomer-Optionen gekürzt, Eingriff in IPTV-Kern und Boomer-Zweig des Players.
-5. Boomer-Ausschluss vorab beheben: erledigt als T-384 auf lokalem Branch `fix/boomer-restore-lockout` (von `dev`). Tests grün, nicht am Gerät geprüft, nicht gepusht.
+5. Boomer-Ausschluss vorab beheben: erledigt als T-384 auf lokalem Branch `fix/boomer-restore-lockout` (von `dev`). Tests grün, nicht am Gerät geprüft, gepusht.
 6. Die deutschen Redesign-Dokumente dürfen auf GitHub.
 7. **Neu:** Das Schnellmenü des Sports Hub wird Muster für alle passenden Bildschirme (`FUNCTIONAL_PROPOSALS.md`, Abschnitt 5).
 
@@ -28,9 +28,9 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 
 8. **Hinweis des Nutzers:** Das Telefon gab es bisher praktisch nur im Querformat. Hochformat ist also neu, Quer ist das Gewohnte und muss mindestens so gut werden. Vorgabe für den Bau: Die App folgt der Drehung des Geräts; die vorhandene Einstellung „Auf dem Handy im Querformat" (`ipvio_mobile`/`landscape`) bleibt. Ob sie für bestehende Nutzer an bleibt, an STOP 2 fragen. Die Galerie zeigt Telefon hochkant und quer.
 
-## Offen
+## Push-Freigabe (21.12.2026)
 
-- Push der Branches `redesign` und `fix/boomer-restore-lockout`: wartet auf Freigabe. Bis dahin existieren sie nur in diesem Container.
+- `redesign` darf nach jedem Arbeitspaket nach GitHub gepusht werden. `fix/boomer-restore-lockout` ist gepusht. Kein Pull Request und kein Merge ohne Freigabe.
 
 ## Impeccable-Checkliste
 
