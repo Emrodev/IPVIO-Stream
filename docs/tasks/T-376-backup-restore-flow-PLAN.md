@@ -78,6 +78,8 @@ Files: `BackupUi.kt` (page), `DriveUi.kt` (`DriveConnect` internal, field in `Dr
 
 ### T-376c – First start: "Restore backup" opens a choice, same steps on TV and phone
 
+**Status T-376c:** done in code on 21 Dec 2026, **not compiled, not device tested**. `AddPlaylistScreen.kt` (steps on TV and touch, advanced switches), new `AddPlaylistRestoreUi.kt` (`AddWaysButtons`, `RestoreStep`), `AddPlaylistStepLogic` (`Step` enum), `BackupFlowLogic` (ways rules, texts), 9 new rows in `DictT376.kt`. Register B-427 new; B-099, B-229, B-419 updated. TESTING T238. Open: the Drive panel needs a network and a Google client; focus order inside the panels not checked on a device; the system "no app" message cannot be ruled out for the M3U "File from device" button of the manual entry (it keeps its own error text, unchanged).
+
 - **Step 1** (TV **and** touch): "Add playlist" (primary), "Restore backup", "Continue without playlist" (or "Cancel"), the "Good to know" notice. On TV the phone card (QR for sending a playlist login) stays on the right.
 - **Step "Restore backup"** (new), three buttons:
   1. **From Google Drive**, shown only when `DriveSync.available()` (builds without a Google client ID hide it). Connect inline (code and QR for google.com/device), pick the backup, see the content card with the password field when needed, "Restore", restart.

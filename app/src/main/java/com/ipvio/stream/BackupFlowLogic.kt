@@ -46,4 +46,35 @@ object BackupFlowLogic {
     /** Playlists can be restored when the backup has none that are encrypted, or the password is long enough. */
     fun restoreCanProceed(hasSecure: Boolean, playlistsChosen: Boolean, password: String): Boolean =
         !(playlistsChosen && hasSecure && !SyncLogic.validPassphrase(password))
+
+    // ---- T-376c: restore chooser of the first start (Add playlist screen) ----
+
+    /** Google Drive is offered only in a build with a Google client (decision T-376: otherwise the option is left out). */
+    fun driveOptionShown(driveAvailable: Boolean): Boolean = driveAvailable
+
+    /** Fire TV has no document UI, so "From a file on this device" is hidden there (decision Q4). */
+    fun fileOptionShown(fireTv: Boolean): Boolean = !fireTv
+
+    /** The restore ways of the first start, in button order: Drive (if available), Wi-Fi (always), file (not on Fire TV). */
+    fun firstStartWays(driveAvailable: Boolean, fireTv: Boolean): List<Way> = buildList {
+        if (driveOptionShown(driveAvailable)) add(Way.DRIVE)
+        add(Way.PHONE)
+        if (fileOptionShown(fireTv)) add(Way.FILE)
+    }
+
+    const val WAY_DRIVE = "Von Google Drive"
+    const val WAY_PHONE = "Vom Handy oder Computer (WLAN)"
+    const val WAY_FILE = "Aus einer Datei auf diesem Gerät"
+    const val RESTORE_TITLE = "Woher kommt die Sicherung?"
+    const val PHONE_STEPS = "Auf dem alten Gerät: Einstellungen > Backup > Handy (WLAN) > Sicherung herunterladen. Öffne danach diese Adresse und lade die Datei hoch."
+    const val NO_PICKER = "Dieses Gerät hat keine Dateiauswahl. Nutze Google Drive oder die Übertragung per WLAN."
+    const val DRIVE_SIGN_IN = "Melde dich mit Google an, um die Sicherungen in deinem Google Drive zu sehen."
+    const val DRIVE_NONE = "Keine Sicherung in Google Drive gefunden."
+    const val DRIVE_SEARCHING = "Sicherungen werden gesucht …"
+
+    /** Label (German key) of a restore way on the first start. */
+    fun wayLabel(w: Way): String = when (w) { Way.DRIVE -> WAY_DRIVE; Way.PHONE -> WAY_PHONE; Way.FILE -> WAY_FILE }
+
+    /** Address of the restore page on the receiver of the Add playlist screen (route `/restore`, unchanged). */
+    fun restoreUrl(address: String): String = address.trimEnd('/') + "/restore"
 }

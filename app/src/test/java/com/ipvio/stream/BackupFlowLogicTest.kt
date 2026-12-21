@@ -54,4 +54,27 @@ class BackupFlowLogicTest {
         assertFalse(BackupFlowLogic.restoreCanProceed(hasSecure = true, playlistsChosen = true, password = "short"))
         assertTrue(BackupFlowLogic.restoreCanProceed(hasSecure = true, playlistsChosen = true, password = "long-enough"))
     }
+
+    @Test
+    fun firstStartOffersDriveOnlyWithGoogleClientAndFileNotOnFireTv() {
+        val d = BackupFlowLogic.Way.DRIVE; val p = BackupFlowLogic.Way.PHONE; val f = BackupFlowLogic.Way.FILE
+        assertEquals(listOf(d, p, f), BackupFlowLogic.firstStartWays(driveAvailable = true, fireTv = false))
+        assertEquals(listOf(p, f), BackupFlowLogic.firstStartWays(driveAvailable = false, fireTv = false))
+        assertEquals(listOf(d, p), BackupFlowLogic.firstStartWays(driveAvailable = true, fireTv = true))
+        assertEquals(listOf(p), BackupFlowLogic.firstStartWays(driveAvailable = false, fireTv = true))
+    }
+
+    @Test
+    fun fileAndDriveOptionRules() {
+        assertTrue(BackupFlowLogic.driveOptionShown(true))
+        assertFalse(BackupFlowLogic.driveOptionShown(false))
+        assertTrue(BackupFlowLogic.fileOptionShown(false))
+        assertFalse(BackupFlowLogic.fileOptionShown(true))
+    }
+
+    @Test
+    fun restoreUrlAppendsTheRestoreRouteOnce() {
+        assertEquals("http://192.168.1.5:8080/restore", BackupFlowLogic.restoreUrl("http://192.168.1.5:8080"))
+        assertEquals("http://192.168.1.5:8080/restore", BackupFlowLogic.restoreUrl("http://192.168.1.5:8080/"))
+    }
 }
