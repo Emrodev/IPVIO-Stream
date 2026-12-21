@@ -70,7 +70,7 @@ object PlaybackSummary {
         val join = s.meanJoinTimeMs
         val stat = PlaybackSummaryLogic.Stat(
             c.live, c.providerHost, s.totalPlayTimeMs, if (join < 0L) -1L else join, s.totalRebufferCount, s.totalRebufferTimeMs,
-            s.totalDroppedFrames, s.meanVideoFormatBitrate.coerceAtLeast(0), c.fps, c.videoDecoder, c.audioDecoder, s.fatalErrorCount
+            s.totalDroppedFrames.toInt(), s.meanVideoFormatBitrate.coerceAtLeast(0), c.fps, c.videoDecoder, c.audioDecoder, s.fatalErrorCount
         )
         if (!PlaybackSummaryLogic.recordable(stat)) return
         synchronized(lock) { stats = PlaybackSummaryLogic.push(stats, stat) }
