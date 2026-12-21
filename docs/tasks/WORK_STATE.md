@@ -1,3 +1,9 @@
+## UPDATE 2026-12-21 (19) - T-379e Conservative buffer tuning (branch claude/t377e-buffer-tuning, from claude/t377d-playback-quality)
+
+- Done in code, **not compiled, not device tested**: new `BufferTuneLogic.kt` (byte limit rule, `LiveEdgeLogic` with a per-channel memory); `OnDemandLoadControl` keeps loading past the delegate's byte limit below the minimum seconds (announced or measured bitrate, capped by a fifth of the heap, at most 64 MB), `Mem.loadControl` passes the minimum and the heap; `PlaybackSummary` counts stalls near the live edge; `openStream(..., liveOffsetMs)` and `PlayerScreen` use the larger target offset for HLS live channels after 2 stalls.
+- Tests: `BufferTuneLogicTest` 16/16 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: thresholds are guesses (headroom 120 %, 6 s steps, 15 to 40 s); no device data; reconnects of a live channel do not use the offset (only the first open of the channel by `PlayerScreen`); the offset is not shown to the viewer.
+- Next: T-379g. Next free: T-380, B-437, TESTING T247.
 ## UPDATE 2026-12-21 (19) - T-380 pass 3: series page like the target image (branch dev)
 
 - Done in code, **not compiled, not device tested**: the two-column series page on TV now follows `docs/design/series-detail-target.webp` (framed picture top right, season pills over it, panel from a quarter of the height past the bottom edge, "Up next" band with "WATCH NOW", "Episodes (N)" with "Jump to episode", plain episode rows; left: kicker, title, meta chips with a quality chip, audio/subtitle line, 3-line description, 46 px pill buttons, hairline, cast, similar titles). Every button kept. Details, measurements and what still differs: `docs/tasks/T-380-series-page-two-columns.md` (pass 3). Files: `DetailScreen.kt`, `HomeParts.kt`, `CastUi.kt`, `MediaProbe.kt`, `MediaProbeLogic.kt`, `AppIcons.kt`, `MediaProbeLogicTest.kt`; B-433, CHANGELOG, TESTING T243.
@@ -9,7 +15,7 @@
 - Done in code, **not compiled, not device tested**: new `PlaybackSummaryLogic.kt` (pure) and `PlaybackSummary.kt` (Media3 `PlaybackStatsListener` plus decoder/frame rate listener, memory only); attached in `buildMainPlayer`, `begin` from `PlayerScreen` and the Home preview; report values "Playbacks" and "Player settings" in `diagReportLines`; 2 rows in `DictT379.kt`.
 - Tests: `PlaybackSummaryLogicTest` 13/13, `DictT379Test` 6/6 with kotlinc. Not run: Gradle, Android compile, device.
 - Open: `PlaybackStats` getters and `PlaybackStatsListener` constructor are from memory (unverified); matching a finished playback to its context uses elapsed time (`pick`), untested on a device; the frame rate text in "Player settings" follows `AppSettings.autoFps` until T-379f.
-- Next: T-379e. Next free: T-380, B-436, TESTING T246.
+- Next: T-379e. Next free: T-380, B-438, TESTING T248.
 
 ## UPDATE 2026-12-21 (17) - T-379c Silent playback checks and sound mode (branch claude/t377c-sound-checks, from claude/t377b-403-handling)
 

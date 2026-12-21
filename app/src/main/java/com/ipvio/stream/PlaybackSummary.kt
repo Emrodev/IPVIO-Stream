@@ -2,7 +2,9 @@ package com.ipvio.stream
 
 import android.content.Context
 import android.os.SystemClock
+import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -38,6 +40,21 @@ object PlaybackSummary {
             }
             override fun onAudioDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
                 synchronized(lock) { contexts.lastOrNull()?.audioDecoder = decoderName }
+            }
+            // T-379e: a stall right at the live edge of a live channel (not after a seek) counts for that channel
+            private var wasReady = false
+            private var lastSeekAt = 0L
+            override fun onPositionDiscontinuity(eventTime: AnalyticsListener.EventTime, oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) lastSeekAt = SystemClock.elapsedRealtime()
+            }
+            override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
+                if (state == Player.STATE_BUFFERING && wasReady && player.playWhenReady && SystemClock.elapsedRealtime() - lastSeekAt > 5_000L) {
+                    val c = synchronized(lock) { contexts.lastOrNull() }
+                    val off = player.currentLiveOffset
+                    val target = player.currentMediaItem?.liveConfiguration?.targetOffsetMs ?: C.TIME_UNSET
+                    if (c != null && c.live && c.kind == PlaybackSummaryLogic.Kind.MAIN && off != C.TIME_UNSET && LiveEdgeLogic.nearEdge(off, target)) LiveEdgeLogic.memory.note(c.tag, off)
+                }
+                wasReady = state == Player.STATE_READY
             }
             override fun onVideoInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?) {
                 if (format.frameRate > 0f) synchronized(lock) { contexts.lastOrNull()?.fps = format.frameRate }

@@ -1009,7 +1009,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             LiveTimeshift.stop()
             // Unknown format (e.g. without a matching module): notice instead of a crash
             val item = if (cur.live) null else SubSearch.item(ctx, playUrl, subKey())
-            if (!openStream(player, playUrl, if (cur.startMs > 0) cur.startMs else 0L, item)) { msg = PlayerLogic.MSG_FORMAT; buffering = false }
+            // T-379e: only an HLS live channel whose earlier playbacks stalled repeatedly near the live edge; everything else is unchanged
+            val edgeMs = if (cur.live && cur.archive == null && HlsLogic.isHls(playUrl)) LiveEdgeLogic.memory.offsetFor(PlaybackSummaryLogic.tagOf(cur.itemId)) else -1L
+            if (edgeMs > 0L) Diag.note(LiveEdgeLogic.line(edgeMs))
+            if (!openStream(player, playUrl, if (cur.startMs > 0) cur.startMs else 0L, item, edgeMs)) { msg = PlayerLogic.MSG_FORMAT; buffering = false }
         } else if (tookPending) {
             // T-342b (b3): the player already plays this address (taken from the Home preview). Its READY and first-frame events
             // happened before this screen listened, so the state is read from the player now; otherwise the spinner would stay.

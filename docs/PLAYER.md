@@ -145,6 +145,16 @@ Setting "Sound output" (`PlaybackPrefs.soundMode`, key `sound_mode`): Automatic 
 `EXTENSION_RENDERER_MODE_PREFER` and an audio sink wrapper (`NoPassthroughSink`, a `ForwardingAudioSink`) that answers "unsupported" for every
 compressed format, so no passthrough is chosen. The mode is part of the kept-player signature. Unverified: the 1.11.1 API names (written from memory).
 
+## Buffer tuning (T-379e)
+
+`OnDemandLoadControl.shouldContinueLoading`: when the delegate (`DefaultLoadControl`, `prioritizeTimeOverSizeThresholds` false) stopped at its byte limit, less than the
+minimum buffer is loaded and the allocator holds less than `BufferTuneLogic.limit`, loading goes on. The bitrate is the larger of what `onTracksSelected` sums up from the
+selected audio and video formats and what the buffer measures (`allocated bytes / buffered time` from 2 s buffered). The limit is the wanted bytes (minimum seconds x bitrate x 1.2) but at
+most the larger of the plan and `heapCap` (a fifth of the heap, at most 64 MB). No change for tier 2 (no byte limit), preview mode and streams that fit their plan.
+Live edge: `PlaybackSummary` counts a stall (BUFFERING after READY, playing, not within 5 s of a seek) of a live channel whose live offset is within the target offset (or 10 s) plus 2 s in
+`LiveEdgeLogic.memory`; from 2 stalls on, `openStream(..., liveOffsetMs)` builds the item with `MediaItem.LiveConfiguration.setTargetOffsetMs` for HLS live channels (not catch-up, not TS).
+No numbers come from device data yet.
+
 ## Playback quality line (T-379d)
 
 `PlaybackSummary.attach` (called from `buildMainPlayer`) adds a Media3 `PlaybackStatsListener` and a small `AnalyticsListener` (decoder names, video frame rate) to the main player.
