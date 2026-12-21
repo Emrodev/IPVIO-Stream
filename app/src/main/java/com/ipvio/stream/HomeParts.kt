@@ -211,7 +211,9 @@ fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier =
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "herobtn")
     // Button hierarchy (B-134): the primary action is a pill in the accent colour; the other actions are square buttons
-    val shape = if (primary || LocalPillButtons.current) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
+    // T-380: on the two-column series page every button is a pill with less space at the sides, so the first row fits
+    val pills = LocalPillButtons.current
+    val shape = if (primary || pills) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
     // T-147 step 1: on tablet and phone the button is at least 48 dp high (touch); on TV the focus ring marks it, no minimum.
     // T-224a: 48 real dp (touchHeight follows the UI factor; before 48 app dp, about 35 real dp on a phone)
@@ -223,9 +225,9 @@ fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier =
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = { pulse.pulse(); onClick() })
-            .padding(horizontal = dpx(h * 0.6f)),
+            .padding(horizontal = dpx(h * (if (pills) 0.42f else 0.6f))),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
+        horizontalArrangement = Arrangement.spacedBy(dpx(h * (if (pills) 0.22f else 0.28f)))
     ) {
         AppIcon(icon, if (f) DS.FocusInk else if (primary) OnAccent else Color.White, size = dpx(h * 0.4f))
         Text(text, color = ink, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -238,8 +240,9 @@ fun DetailPill(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "detpill")
-    // B-134: detail chips (names, jumps) are rectangles; only the light primary action stays a pill
-    val shape = if (light) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
+    // B-134: detail chips (names, jumps) are rectangles; only the light primary action stays a pill.
+    // T-380: on the two-column series page (LocalPillButtons) they are pills too, like every other button there.
+    val shape = if (light || LocalPillButtons.current) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else Color.White
     Row(
         modifier.focusZoom { s * pulse.scale }.height(touchHeight(dpx(h))).clip(shape)   // T-224a
