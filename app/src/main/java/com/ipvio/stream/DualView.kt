@@ -72,11 +72,13 @@ internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier
                 // a cushion of 2 s under the byte limit; above the minimum the byte limit applies
                 .apply { if (PreviewBufferLogic.secondStreamTimeFirst(Mem.tier(ctx), small)) setPrioritizeTimeOverSizeThresholds(true) }
                 .build()
+            val headerHolder = StreamHeaderHolder()   // T-379a
             ExoPlayer.Builder(ctx, SoftAudio.factory(ctx))
                 .setLoadControl(lc)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, PlayerUaHttp.wrap(ctx, http)))))
+                .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, PlayerUaHttp.wrap(ctx, http, headerHolder)))))
                 .build()
                 .also {
+                    StreamHeaders.bind(it, headerHolder)
                     it.addListener(object : Player.Listener {
                         override fun onPlayerError(error: PlaybackException) {
                             tip = secondStreamTip(error)
