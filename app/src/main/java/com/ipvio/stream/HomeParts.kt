@@ -198,6 +198,9 @@ fun rememberFullMeta(item: Item, base: Meta?, enabled: Boolean = true): Meta? {
     return v
 }
 
+/** T-380: with true every [HeroButton] is a pill (the two-column series page), not only the primary one. */
+val LocalPillButtons = compositionLocalOf { false }
+
 /**
  * Big button in the top picture (round 14): when not selected all are equally calm (dark glass, "Watch now" with a colored icon),
  * only the selected button is filled (white, dark text). Before, "Watch now" was always colored and looked selected.
@@ -208,7 +211,7 @@ fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier =
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "herobtn")
     // Button hierarchy (B-134): the primary action is a pill in the accent colour; the other actions are square buttons
-    val shape = if (primary) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
+    val shape = if (primary || LocalPillButtons.current) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
     val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
     // T-147 step 1: on tablet and phone the button is at least 48 dp high (touch); on TV the focus ring marks it, no minimum.
     // T-224a: 48 real dp (touchHeight follows the UI factor; before 48 app dp, about 35 real dp on a phone)

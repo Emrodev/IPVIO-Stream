@@ -25,6 +25,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -82,8 +84,8 @@ private const val EP_PANE = 1
 /** Up to this length the description is always shown completely (no "Read more"). */
 private const val FULL_TEXT_CHARS = 800
 
-/** T-380: up to this length the description is complete in the left column of the two-column series page (4 lines). */
-private const val TWO_COL_CHARS = 240
+/** T-380: up to this length the description is complete in the left column of the two-column series page (3 lines). */
+private const val TWO_COL_CHARS = 190
 
 /**
  * Detail page. Series with a placeholder (episodes are only loaded on opening, see [LazySeries]) fetch their episodes first;
@@ -154,10 +156,13 @@ fun DetailScreen(
         }
         return
     }
-    DetailScreenFull(
-        if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
-        embedded, autoFocus, onTopUp, showActions, onRestoreOpen
-    )
+    // T-380: on the two-column series page all buttons are pills
+    CompositionLocalProvider(LocalPillButtons provides DetailTouchLogic.twoColumn(item.kind == Kind.SERIES, embedded, showActions, isTouch())) {
+        DetailScreenFull(
+            if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
+            embedded, autoFocus, onTopUp, showActions, onRestoreOpen
+        )
+    }
 }
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -788,25 +793,22 @@ private fun DetailScreenFull(
                         SeasonChip(
                             sn, sn == season, item.episodes.count { it.season == sn },
                             item.episodes.count { it.season == sn && progress[ResumeLogic.key(it.season, it.num)]?.done == true },
-                            (if (sn == season) Modifier.focusRequester(seasonReq) else Modifier).width(dpx(150)),
+                            if (sn == season) Modifier.focusRequester(seasonReq) else Modifier,
                             onSelect = { selectSeason(sn) }
                         )
                     }
                 }
-                // The panel runs down to the bottom edge of the screen: rounded at the top only
+                // The panel runs down to the bottom edge of the screen: rounded at the top only. At its top the "Up next" band
+                // (full width, a little lighter), below it the episodes as plain rows with thin lines between them.
                 val panelShape = RoundedCornerShape(topStart = DS.RadiusPanel, topEnd = DS.RadiusPanel)
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().clip(panelShape).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, panelShape)
-                        .padding(horizontal = dpx(12), vertical = dpx(12)),
-                    verticalArrangement = Arrangement.spacedBy(dpx(8))
-                ) {
+                Column(Modifier.weight(1f).fillMaxWidth().clip(panelShape).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, panelShape)) {
                     nextEp?.let { ep ->
                         NextUpCard(
                             ep, metaOf(ep),
                             Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp) { focusActiveSeason(); true } else false }
                         ) { playNext(ep) }
                     }
-                    episodesBody()
+                    Column(Modifier.weight(1f).fillMaxWidth().padding(start = dpx(14), end = dpx(14), top = dpx(10)), content = episodesBody)
                 }
             }
         } else Row(paneMark, horizontalArrangement = Arrangement.spacedBy(dpx(28))) {
@@ -889,7 +891,7 @@ private fun DetailScreenFull(
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         // T-240 (issue #338): MDBList ratings join the IMDb and Rotten Tomatoes row (T-211 phase A, B-207)
                         val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE && !trailerVisible))
-                        if (!trailerVisible) HeroMetaLine(item, meta, dots = false, mdb = mdbChips)
+                        if (!trailerVisible) { if (twoCol) MetaChips(item, meta, mdbChips) else HeroMetaLine(item, meta, dots = false, mdb = mdbChips) }
                         // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
                         if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
                         // Movie started: small progress bar with remaining time
@@ -918,12 +920,13 @@ private fun DetailScreenFull(
                             // Short and medium descriptions (up to about 800 characters) are shown completely, without "Read more".
                             // In the cinema preview (without buttons) it is at most 6 lines.
                             maxLines = if (descExpanded || (showActions && (meta?.overview?.length ?: 0) <= fullChars)) Int.MAX_VALUE
-                                else if (!showActions) 8 else 4,
+                                else if (!showActions) 8 else if (twoCol) 3 else 4,
                             overflow = TextOverflow.Ellipsis,
                             onTextLayout = { if (!descExpanded) descOverflow = it.hasVisualOverflow }
                         )
                         if (showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > fullChars)) {
-                            DetailPill(if (descExpanded) "Weniger" else "Mehr lesen", Modifier.onFocusChanged { topMoreFocused = it.isFocused }, trailing = if (descExpanded) AIcon.Up else AIcon.Down) { descExpanded = !descExpanded }
+                            if (twoCol) TextLinkButton(if (descExpanded) "Weniger" else "Mehr lesen", if (descExpanded) AIcon.Up else AIcon.Plus, Modifier.onFocusChanged { topMoreFocused = it.isFocused }) { descExpanded = !descExpanded }
+                            else DetailPill(if (descExpanded) "Weniger" else "Mehr lesen", Modifier.onFocusChanged { topMoreFocused = it.isFocused }, trailing = if (descExpanded) AIcon.Up else AIcon.Down) { descExpanded = !descExpanded }
                         }
                         }
                         if (showActions) {
@@ -1049,7 +1052,7 @@ private fun DetailScreenFull(
                         }
                     }
                     // T-380: seasons and episodes on the right, next to the info (not while the trailer plays under the page)
-                    if (twoCol && !trailerVisible) epPane(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.46f).padding(top = dpx(230)).height(paneH + 36.dp - dpx(230)))
+                    if (twoCol && !trailerVisible) epPane(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.46f).padding(top = dpx(120)).height(paneH + 36.dp - dpx(120)))
                 }
             }
             if (item.kind == Kind.SERIES && !twoCol) item(key = "eppane") {
@@ -1110,17 +1113,19 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
         modifier.fillMaxWidth().padding(vertical = dpx(6))
             .focusZoom(pivotX = 0f) { sc }
             .clip(shape).background(if (f) DS.Overlay1 else Color.Transparent)
+            // T-380 (compact): a thin line under each row instead of a box
+            .then(if (compact) Modifier.drawBehind { drawLine(DS.Hairline, Offset(0f, size.height), Offset(size.width, size.height), 1f) } else Modifier)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .favKeys(onToggleSeen)
             // T-052a: menu key starts the download of this episode
             .then(if (onMenu != null) Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.Menu) { onMenu(); true } else false } else Modifier)
             .tapOrHold(if (touchMenu != null) ({ menuOpen = true }) else null, onClick)
-            .padding(dpx(if (compact) 10 else 14)),
+            .padding(dpx(if (compact) 8 else 14)),
         horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 14 else 22)), verticalAlignment = Alignment.CenterVertically
     ) {
         if (menuOpen && touchMenu != null) OptionPopup(touchMenu, -1, { menuOpen = false }) { i -> menuOpen = false; onTouchMenu(i) }
         Box(
-            Modifier.width(dpx(if (compact) 190 else 300)).height(dpx(if (compact) 107 else 169)).clip(RoundedCornerShape(DS.RadiusCard))
+            Modifier.width(dpx(if (compact) 150 else 300)).height(dpx(if (compact) 84 else 169)).clip(RoundedCornerShape(DS.RadiusCard))
                 .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2)))
                 .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value },
             contentAlignment = Alignment.Center
@@ -1154,12 +1159,9 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
                 v.quality?.let { QualityBadge(it) }
                 if (!compact) metaBits()
             }
-            if (compact) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                metaBits()
-                em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(15), maxLines = 1) }
-            }
+            if (compact) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { metaBits() }
             if (!compact) em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(16)) }
-            em?.overview?.let { Text(raw = true, text = it, color = if (f) Tok.TextMid else Tok.TextLow, fontSize = spx(if (compact) 17 else 18), lineHeight = spx(if (compact) 23 else 25), maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis) }
+            if (!compact) em?.overview?.let { Text(raw = true, text = it, color = if (f) Tok.TextMid else Tok.TextLow, fontSize = spx(if (compact) 17 else 18), lineHeight = spx(if (compact) 23 else 25), maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis) }
             if (touchHint) Text("Folge lange berühren = gesehen oder Download", color = Muted, fontSize = spx(15))
             else if (f) Text(if (prog?.done == true) "OK lange drücken = als ungesehen markieren" else "OK lange drücken = als gesehen markieren", color = Muted, fontSize = spx(15))
         }
@@ -1168,73 +1170,112 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
 }
 
 /**
- * T-380: season chip of the two-column series page: the name and a thin progress line (watched episodes of the season).
- * White with dark ink on focus; the shown season has the accent colour and an accent outline. OK shows the season.
+ * T-380: season chip of the two-column series page: a pill with the name; a thin line under the name shows the watched part
+ * of the season (only when something was watched). White with dark ink on focus; the shown season has an accent outline.
  */
 @Composable
 private fun SeasonChip(season: Int, selected: Boolean, count: Int, seen: Int, modifier: Modifier, onSelect: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)
-    val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = 0.18f) else DS.Overlay1, focusTween(), label = "seasonChipBg")
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = 0.18f) else DS.Overlay2, focusTween(), label = "seasonChipBg")
     val ink = if (f) DS.FocusInk else if (selected) Tok.TextHi else Tok.TextMid
-    Column(
+    Box(
         modifier.clip(shape).background(bgC)
             .border(DS.Line, if (f) DS.FocusFill else if (selected) AccentMark else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onSelect)
-            .padding(horizontal = dpx(10), vertical = dpx(9)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(dpx(6))
+            .clickable(onClick = onSelect),
+        contentAlignment = Alignment.Center
     ) {
-        Text(Lang.tr("Staffel") + " " + season, color = ink, fontSize = spx(18), fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true)
-        Box(Modifier.fillMaxWidth().height(dpx(3)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (f) DS.FocusInk.copy(alpha = 0.2f) else DS.Overlay2)) {
-            if (count > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(seen.toFloat() / count).background(if (f) DS.FocusInk else Accent2))
+        Text(Lang.tr("Staffel") + " " + season, color = ink, fontSize = spx(18), fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true,
+            modifier = Modifier.padding(horizontal = dpx(22), vertical = dpx(11)))
+        if (count > 0 && seen > 0) Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = dpx(4)).fillMaxWidth(0.55f).height(dpx(3))
+                .clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (f) DS.FocusInk.copy(alpha = 0.2f) else DS.Overlay3)
+        ) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth((seen.toFloat() / count).coerceIn(0f, 1f)).background(if (f) DS.FocusInk else Accent2))
         }
     }
 }
 
+/** T-380: a small label with a surface, for the meta line of the two-column series page. */
+@Composable
+private fun MetaChip(content: @Composable () -> Unit) {
+    Box(Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay2).padding(horizontal = dpx(12), vertical = dpx(6))) { content() }
+}
+
+/** T-380: the meta line as chips: year, genre, seasons and episodes, age rating, ratings (the text of [HeroMetaLine], in chips that wrap). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MetaChips(item: Item, m: Meta?, mdb: List<Pair<String, String>>) {
+    val parts = ArrayList<Pair<String, Boolean>>()   // text, raw (do not translate)
+    (m?.year ?: item.year?.toString())?.let { parts.add(it to true) }
+    m?.genres?.firstOrNull()?.let { parts.add(it to true) }
+    seriesCountText(item).takeIf { it.isNotEmpty() }?.let { parts.add(it to false) }
+    m?.age?.let { parts.add(it to true) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
+        parts.forEach { (p, raw) -> MetaChip { Text(p, color = Tok.TextMid, fontSize = spx(16), raw = raw, maxLines = 1) } }
+        if (m != null && (m.imdbRating != null || m.rtRating != null || m.rating != null || mdb.isNotEmpty())) MetaChip { ScoreRow(m, 16, mdb) }
+    }
+}
+
+/** T-380: a quiet text button with an icon ("+ Read more"); white with dark ink on focus. */
+@Composable
+private fun TextLinkButton(text: String, icon: AIcon, modifier: Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val ink = if (f) DS.FocusInk else Muted
+    Row(
+        modifier.clip(shape).background(if (f) DS.FocusFill else Color.Transparent)
+            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick).padding(horizontal = dpx(10), vertical = dpx(6)),
+        horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIcon(icon, ink, size = dpx(18))
+        Text(text, color = ink, fontSize = spx(17), fontWeight = FontWeight.Medium, maxLines = 1)
+    }
+}
+
 /**
- * T-380: the episode that Play starts, as a larger card at the top of the episode panel (picture with "Up next", title, rating,
- * length, two lines of text and a "Watch now" mark). OK plays it, like OK on the episode row below.
+ * T-380: the episode that Play starts, as a band at the top of the episode panel: "Up next", the title, then the picture (with the
+ * length) next to rating, length, date, three lines of text and a "Watch now" mark. OK plays it, like OK on the episode row below.
  */
 @Composable
 private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusCard)
-    val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "nextUp")
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "nextUpFb")
-    Row(
-        modifier.fillMaxWidth().focusZoom(pivotX = 0f) { sc }.clip(shape).background(if (f) DS.Overlay2 else DS.Overlay1)
+    Column(
+        modifier.fillMaxWidth().background(if (f) DS.Overlay2 else DS.Overlay1)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
-            .padding(dpx(10)),
-        horizontalArrangement = Arrangement.spacedBy(dpx(18)), verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = dpx(16), vertical = dpx(14)),
+        verticalArrangement = Arrangement.spacedBy(dpx(10))
     ) {
-        Box(
-            Modifier.width(dpx(250)).height(dpx(140)).clip(RoundedCornerShape(DS.RadiusCard))
-                .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2)))
-                .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value },
-            contentAlignment = Alignment.Center
-        ) {
-            if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text("E${ep.num}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-            Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { Badge("Als Nächstes", DS.Scrim, Tok.TextHi) }
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(raw = true, text = "S${ep.season} · E${ep.num}  ${em?.name ?: ep.title}", color = Tok.TextHi, fontSize = spx(24), fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
-                em?.runtime?.let { Badge("$it Min") }
-                em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(15), maxLines = 1) }
-            }
-            em?.overview?.let { Text(raw = true, text = it, color = Tok.TextMid, fontSize = spx(17), lineHeight = spx(23), maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            Row(
-                Modifier.padding(top = 2.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.FocusFill).padding(horizontal = dpx(18), vertical = dpx(7)),
-                horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
+        Badge("Als Nächstes", DS.Overlay3, Tok.TextMid)
+        Text(raw = true, text = "S${ep.season} · E${ep.num}: ${em?.name ?: ep.title}", color = Tok.TextHi, fontSize = spx(24), fontWeight = FontWeight.Bold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
+            Box(
+                Modifier.width(dpx(250)).height(dpx(140)).clip(RoundedCornerShape(DS.RadiusCard))
+                    .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2)))
+                    .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value },
+                contentAlignment = Alignment.Center
             ) {
-                AppIcon(AIcon.Play, DS.FocusInk, size = dpx(18))
-                Text(raw = true, text = Lang.tr("Jetzt ansehen").uppercase(), color = DS.FocusInk, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Text("E${ep.num}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                em?.runtime?.let { Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) { Badge("$it Min", DS.Scrim, Tok.TextHi, AIcon.Play) } }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                    em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(15), maxLines = 1) }
+                }
+                em?.overview?.let { Text(raw = true, text = it, color = Tok.TextMid, fontSize = spx(17), lineHeight = spx(23), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                Row(
+                    Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.FocusFill).padding(horizontal = dpx(18), vertical = dpx(7)),
+                    horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AppIcon(AIcon.Play, DS.FocusInk, size = dpx(18))
+                    Text(raw = true, text = Lang.tr("Jetzt ansehen").uppercase(), color = DS.FocusInk, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
             }
         }
     }

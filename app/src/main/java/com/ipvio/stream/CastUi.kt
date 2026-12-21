@@ -83,7 +83,7 @@ fun CastRow(
     if (cast.isEmpty()) return
     // T-380 (compact): in the left column of the series page: less space above and around the row, closer cards
     Column(Modifier.padding(top = if (compact) 14.dp else 30.dp)) {
-        Text("Besetzung", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Besetzung", color = Color.White, fontSize = if (compact) spx(24) else 22.sp, fontWeight = FontWeight.Bold)
         // T-230 (audit B6): Up/Down from "Similar titles" (or the row above) come back to the last focused person, not to the
         // card that happens to be above. A direct restore (DetailFocus "c:") still focuses its own card: the restorer is empty
         // on a newly opened page and holds the same card otherwise.
@@ -105,7 +105,7 @@ fun SimilarRow(
 ) {
     if (list.isEmpty()) return
     Column(Modifier.padding(top = if (compact) 10.dp else 26.dp)) {
-        Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color.White, fontSize = if (compact) spx(24) else 22.sp, fontWeight = FontWeight.Bold)
         // T-230 (audit B6): the row remembers its last focused title (as the cast row above)
         LazyRow(
             Modifier.offset(x = -RowEdge).focusRestorer(), state = state,
