@@ -9,7 +9,7 @@ import androidx.media3.common.MediaItem
 internal fun openStream(player: androidx.media3.exoplayer.ExoPlayer, url: String, startMs: Long, item: MediaItem? = null): Boolean = try {
     // T-377a: the playlist's headers go to the player's holder; the player only ever sees the address without them
     val (clean, headers) = StreamHeaderLogic.split(url)
-    StreamHeaders.apply(player, headers)
+    StreamHeaders.apply(player, headers, PlayerUaLogic.hostOf(clean))
     val itemUri = item?.localConfiguration?.uri?.toString()
     val media = when {
         item == null -> MediaItem.fromUri(clean)

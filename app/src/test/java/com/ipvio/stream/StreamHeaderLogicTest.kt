@@ -187,4 +187,14 @@ class StreamHeaderLogicTest {
     @Test fun namesForReportHaveNoValues() {
         assertEquals("User-Agent, Referer", StreamHeaderLogic.namesOf(mapOf("User-Agent" to "secret", "Referer" to "secret2")))
     }
+
+    @Test
+    fun cookieOnlyToStreamHost() {
+        val h = mapOf("Referer" to "https://a.example/", "Cookie" to "s=1")
+        assertEquals(h, StreamHeaderLogic.forRequest(h, "cdn.example", "cdn.example"))
+        assertEquals(mapOf("Referer" to "https://a.example/"), StreamHeaderLogic.forRequest(h, "cdn.example", "subs.example"))
+        assertEquals(mapOf("Referer" to "https://a.example/"), StreamHeaderLogic.forRequest(h, null, null))
+        val noCookie = mapOf("User-Agent" to "X")
+        assertEquals(noCookie, StreamHeaderLogic.forRequest(noCookie, "a", "b"))
+    }
 }

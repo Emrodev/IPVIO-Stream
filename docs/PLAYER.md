@@ -24,7 +24,8 @@ certificate mismatches).
 
 `PlayerUaHttp.wrap` takes a `StreamHeaderHolder` per player (`StreamHeaders.bind`). `openStream` (`PlayerStream.kt`) splits the
 address with `StreamHeaderLogic.split`, gives the player the clean address and puts the playlist's headers into the holder. The
-`ResolvingDataSource` adds them to every request of that player (playlist, segments, keys, any host); they win over the app's
+`ResolvingDataSource` adds them to every request of that player (playlist, segments, keys, any host), except a playlist `Cookie`, which
+goes only to the stream's own host (`StreamHeaderLogic.forRequest`); they win over the app's
 User-Agent and the Stalker cookie, and a header Media3 set itself is kept. Players: main player, live preview, second picture.
 `LiveTap` (OkHttp) and `MediaProbe` split the address the same way. External player, downloads (`DownloadStore.enqueue`) and the
 HLS quality list of a download use the clean address and send no playlist headers (not covered). The header names, never the values,

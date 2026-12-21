@@ -154,6 +154,16 @@ object StreamHeaderLogic {
         return base + suffixOf(all)
     }
 
+    /**
+     * Headers of a stream for one request to [requestHost]: a Cookie only when the request goes to the stream's own host
+     * [streamHost] (both lower case); the other headers always. Unknown hosts get no Cookie.
+     */
+    fun forRequest(headers: Map<String, String>, streamHost: String?, requestHost: String?): Map<String, String> {
+        if (!headers.containsKey("Cookie")) return headers
+        if (streamHost != null && streamHost == requestHost) return headers
+        return headers.filterKeys { it != "Cookie" }
+    }
+
     /** Names only, for the report ("User-Agent, Referer"); never the values. */
     fun namesOf(headers: Map<String, String>): String = headers.keys.joinToString(", ")
 

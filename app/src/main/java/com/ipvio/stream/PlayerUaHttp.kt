@@ -27,7 +27,8 @@ object PlayerUaHttp {
     fun wrap(http: DataSource.Factory, holder: StreamHeaderHolder? = null, sources: () -> List<PlayerUaLogic.Source>): DataSource.Factory =
         ResolvingDataSource.Factory(http) { spec ->
             val headers = HashMap<String, String>()
-            val own = holder?.headers.orEmpty()
+            // A playlist Cookie goes only to the stream's own host, never to other hosts the player asks (CDN, subtitles)
+            val own = holder?.let { h -> StreamHeaderLogic.forRequest(h.headers, h.host, PlayerUaLogic.hostOf(spec.uri.toString())) }.orEmpty()
             for ((name, value) in own) {
                 if (spec.httpRequestHeaders.keys.none { it.equals(name, true) }) headers[name] = value
             }
@@ -51,6 +52,8 @@ object PlayerUaHttp {
 /** T-377a: the playlist headers of the stream one player plays now; read per request by [PlayerUaHttp.wrap]. */
 class StreamHeaderHolder {
     @Volatile var headers: Map<String, String> = emptyMap()
+    /** Host of the stream the headers belong to (lower case, null = unknown); a Cookie is sent only there. */
+    @Volatile var host: String? = null
 }
 
 /**
@@ -64,5 +67,9 @@ object StreamHeaders {
     fun bind(player: Any, holder: StreamHeaderHolder) { holders[player] = holder }
 
     /** Sets the headers of the stream [player] opens next (empty = none); no-op for a player without a holder. */
-    fun apply(player: Any, headers: Map<String, String>) { holders[player]?.headers = headers }
+    fun apply(player: Any, headers: Map<String, String>, host: String? = null) {
+        val h = holders[player] ?: return
+        h.host = host
+        h.headers = headers
+    }
 }
