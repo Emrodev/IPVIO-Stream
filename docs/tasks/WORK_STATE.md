@@ -1,3 +1,12 @@
+## UPDATE 2026-12-21 - Merge of pull requests #442 to #446 into dev (T-361 to T-365)
+
+- Done: reviewed and merged into `dev` (head `bf7aadc7`): #442 T-361 Watch Next (B-410), #443 T-362 always show playback options (B-411, already merged before), #445 T-364 hold the trailer while options are shown (B-413), #444 T-363 Stalker search "the" + text and portal look-up note (B-412), #446 T-365 the portal's own search in every category with progress (B-414; builds on #444).
+- How: the branches live in forks and could not be updated, so they were merged locally in the order 442, 445, 444, 446 and pushed to `dev` as a fast-forward. Conflicts were only in `docs/BEHAVIOUR-REGISTER.md`; both entries kept. GitHub marks all four pull requests as merged.
+- Checks that ran: CI of every pull request green (build, rule-checks, mobsfscan, test-change-warning); `behaviour-check.sh` 1281 markers, 0 missing; `untranslated-check.py` 0 findings; `protected-check.sh` lists only the new `ipvio_watchnext` preference and the `WRITE_EPG_DATA` permission (intended, T-361). Not run here: Gradle, JVM tests, device tests.
+- Open: B-410 to B-414 are **not device tested** (Watch Next on Google TV and Fire TV; the trailer hold needs a TMDB key; portal search on a real portal). Register entry order is B-411, B-410, B-413, B-412, B-414 (cosmetic). The T-361 and T-363 branch IDs differ from the PR titles (T-362 was renumbered from T-361).
+- Before a release: run `/pre-release-check`; release notes still to write.
+- Next free: T-366, B-415.
+
 ## UPDATE 2026-12-21 - T-361 Watch Next, issue #285 (branch feat/T-361-watch-next, from origin/dev 5c095492)
 
 - Done: "Continue watching" on the Android TV home screen, new switch, off by default; startup crash in `Xmltv` fixed; `MainActivity` is `singleTop` so a card reaches a running app. Details and changed files: `docs/tasks/T-361-watch-next.md`.
