@@ -1,3 +1,7 @@
+## UPDATE 2026-12-21 - T-276 parked in GitHub issue #466
+
+- Feature request #466 created with the key points and steps; work continues there when there is time. Nothing implemented.
+
 ## UPDATE 2026-12-14 (3) - T-276 approved
 
 - Maintainer approved the plan with D1 to D10 as recommended (plain SQLite, overrides per profile and in the backup as a new key, regular lists = Movies, Series, search, Home rows, setup row only with a TMDB key, genre chip "Anime" unchanged, anime is not Animation, 90-day refresh, Kids = Family + Animation, smart pass reads keys from the playlist database in pages).

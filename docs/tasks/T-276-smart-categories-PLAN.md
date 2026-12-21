@@ -1,5 +1,7 @@
 # T-276 Smart categories: Anime, Kids, Animation (PLAN)
 
+GitHub issue: #466.
+
 Status: **plan approved** (maintainer, 14 Dec 2026: decisions D1 to D10 as recommended). Nothing is implemented yet.
 Next: T-276a. T-276e and T-276f start only after `claude/vesper-refactor` is merged into `dev`.
 
