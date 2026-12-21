@@ -35,4 +35,11 @@ object DetailTouchLogic {
 
     /** The profile column of the person page scrolls on touch (M23). On TV its focus order and size stay as they are. */
     fun profileScrolls(touch: Boolean): Boolean = touch
+
+    /**
+     * T-380: the series page has two columns (info and buttons left, seasons and episodes right) on TV only. Phone and tablet
+     * keep the one-column page; the embedded category preview and the info-only cinema preview have no episodes area of their own.
+     */
+    fun twoColumn(isSeries: Boolean, embedded: Boolean, showActions: Boolean, touch: Boolean): Boolean =
+        isSeries && !embedded && showActions && !touch
 }

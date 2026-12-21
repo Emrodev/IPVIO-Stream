@@ -36,7 +36,9 @@ enum class AIcon {
     // Round 14
     Edit, Heart, HeartFilled, Sliders, Layers,
     // T-321f: magnifier of the Sports Hub Teams search field
-    Search
+    Search,
+    // T-380: three dots ("More" button of the two-column series page)
+    More
 }
 
 @Composable
@@ -197,6 +199,7 @@ private fun DrawScope.drawAIcon(icon: AIcon, c: Color) {
         AIcon.Right -> poly(c, u, 2.4f, false, 9f, 5.5f, 15.5f, 12f, 9f, 18.5f)
         AIcon.Caret -> fillPoly(c, u, 7f, 9.5f, 17f, 9.5f, 12f, 15.5f)
         AIcon.Dot -> drawCircle(c, radius = 4.5f * u, center = Offset(12f * u, 12f * u))
+        AIcon.More -> for (x in listOf(5.5f, 12f, 18.5f)) drawCircle(c, radius = 1.9f * u, center = Offset(x * u, 12f * u))
         AIcon.Gear -> {
             for (i in 0 until 8) {
                 val a = i * PI / 4 + PI / 8
