@@ -3661,3 +3661,11 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `val stillLoading = { AppToast.show(ctx, Lang.tr("Die Playlist wird noch geladen.")) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (TV): 1. Two profiles with different language choices, both used once. 2. Switch from one to the other: its own rows within about 2 s, no "Loading playlist" screen, no crash. 3. Switch back: the same. 4. Switch, and while the list is still read press OK on a movie card: the message "The playlist is still loading." shows, the title page opens once when the list is there, Back returns to the home page. 5. Same with "Show all": the message only. 6. Switch to a new profile that never showed its home page: the loading screen as before. 7. Cold start of the same profile afterwards: rows without a re-parse.
 - Status: steps 2, 3, 4 and 7 device tested on a Smart TV Pro (13 Dec 2026, 14,124 titles): rows 1.9–2.0 s after the OK press (before 6.9 s), the list in at 8.9–9.2 s, the title opened once. Steps 5 and 6 **not device tested**. JVM test `HomeSnapshotLogicTest.snapshotShowsWhileTheStoredListIsParsedAgain`.
+
+### B-417 Live player: the channel list (Left) shows only the playlists chosen for Live TV (T-368, issue #390)
+
+- Expected: with two playlists and only one ticked for Live TV (Live TV > "Playlist" row), Left in a running live stream opens the channel list with the categories, "All channels" and channels of the ticked playlist only. With every playlist ticked or none chosen, the list is unchanged.
+- Marker: `val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayFilterLogic.filter(liveAll, overlaySrc) { it.src } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (sources.isEmpty()) all else all.filter { sourceOf(it) in sources }` in `app/src/main/java/com/ipvio/stream/PlayerOverlayFilterLogic.kt`
+- Test steps (Android TV or Fire TV): 1. Two playlists active; in Live TV tick only playlist 1. 2. Start a channel of playlist 1. 3. Press Left: only the categories and channels of playlist 1 show. 4. Back to Live TV, tick both: Left in a stream shows both. 5. Zapping with Up/Down still works.
+- Status: **not device tested**. JVM test `PlayerOverlayFilterLogicTest`. Not run: Gradle.

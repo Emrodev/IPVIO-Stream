@@ -1,3 +1,9 @@
+## UPDATE 2026-12-21 - T-368 live player channel list follows the Live TV playlist choice, issue #390 (branch fix/T-368-player-channel-list-playlist-filter)
+
+- Cause found with the reporter's repro: Left in the live player listed every playlist (`liveAll` unfiltered). Fix at the `ChannelOverlay` call site in `PlayerScreen.kt` with `PlayerOverlayFilterLogic`. Task `docs/tasks/T-368-player-channel-list-playlist-filter.md`, B-417, T228.
+- Checks: behaviour-check 1292 markers, 0 missing. Not run: Gradle, JVM tests, device tests.
+- Open: pull request into `dev` (not opened), reply on the issue (needs approval). Next free: T-369, B-418, TESTING T229.
+
 ## UPDATE 2026-12-21 - PRs #386, #405, #412 brought into dev (T-367, B-416)
 
 - #412 (start perf script) and #405 (wide Categories pill) merged; only CHANGELOG conflicts. The `T-336` id in #405's CHANGELOG and register lines was removed (it belongs to the Sports Hub task).
