@@ -1,8 +1,16 @@
+## UPDATE 2026-12-21 (20) - T-379g Report fixes (branch claude/t377g-report-fixes, from claude/t377e-buffer-tuning)
+
+- Done in code, **not compiled, not device tested**: `StartTimingLogic.line` says "not measurable" over 60 s; `Diag.report(msg, channel)` and `DiagLogic` (`errorKind`, `channelTag`, `summarize`) feed a new report value "Error summary" (row in `DictT379.kt`); the player error line passes the channel tag.
+- Tests: `DiagLogicTest` + `DiagLogicAgeAndRepeatTest` 11/11 (the new tests are in the second class), `TestBuildLogicTest` 7/7, `DictT379Test` 7/7 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: only the player error line carries a channel; other errors are grouped by kind only; the grouping is in memory (restart clears it).
+- Next: T-379f. Next free: T-380, B-438, TESTING T248.
+
 ## UPDATE 2026-12-21 (19) - T-379e Conservative buffer tuning (branch claude/t377e-buffer-tuning, from claude/t377d-playback-quality)
 
 - Done in code, **not compiled, not device tested**: new `BufferTuneLogic.kt` (byte limit rule, `LiveEdgeLogic` with a per-channel memory); `OnDemandLoadControl` keeps loading past the delegate's byte limit below the minimum seconds (announced or measured bitrate, capped by a fifth of the heap, at most 64 MB), `Mem.loadControl` passes the minimum and the heap; `PlaybackSummary` counts stalls near the live edge; `openStream(..., liveOffsetMs)` and `PlayerScreen` use the larger target offset for HLS live channels after 2 stalls.
 - Tests: `BufferTuneLogicTest` 16/16 with kotlinc. Not run: Gradle, Android compile, device.
 - Open: thresholds are guesses (headroom 120 %, 6 s steps, 15 to 40 s); no device data; reconnects of a live channel do not use the offset (only the first open of the channel by `PlayerScreen`); the offset is not shown to the viewer.
+- Next: T-379g. Next free: T-380, B-439, TESTING T249.
 - Next: T-379g. Next free: T-380, B-437, TESTING T247.
 ## UPDATE 2026-12-21 (19) - T-380 pass 3: series page like the target image (branch dev)
 

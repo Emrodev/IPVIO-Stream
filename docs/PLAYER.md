@@ -145,6 +145,11 @@ Setting "Sound output" (`PlaybackPrefs.soundMode`, key `sound_mode`): Automatic 
 `EXTENSION_RENDERER_MODE_PREFER` and an audio sink wrapper (`NoPassthroughSink`, a `ForwardingAudioSink`) that answers "unsupported" for every
 compressed format, so no passthrough is chosen. The mode is part of the kept-player signature. Unverified: the 1.11.1 API names (written from memory).
 
+## Report fixes (T-379g)
+
+`Diag.report(msg, channel)` keeps the kind (`DiagLogic.errorKind`) and the channel tag (`DiagLogic.channelTag`, 8 hex digits) of the newest 500 errors in memory; only the player error line passes
+a channel. `diagReportLines` shows `DiagLogic.summarize` as "Error summary". `StartTimingLogic.line` returns "not measurable" when onCreate or the first frame is more than 60 s after the process start.
+
 ## Buffer tuning (T-379e)
 
 `OnDemandLoadControl.shouldContinueLoading`: when the delegate (`DefaultLoadControl`, `prioritizeTimeOverSizeThresholds` false) stopped at its byte limit, less than the

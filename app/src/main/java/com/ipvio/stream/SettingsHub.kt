@@ -1151,6 +1151,7 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
         "Speicher" to (Mem.totalMb(ctx).toString() + " MB · " + listOf("wenig", "mittel", "viel")[Mem.tier(ctx)]),
         "Letzter Fehler" to err,
         "Fehler seit Start" to Diag.errorCount.toString(),
+        "Fehlerübersicht" to Diag.errorSummary(),   // T-379g
         "Wiedergaben" to PlaybackSummary.summaryText(),   // T-379d
         "Player-Einstellungen" to PlaybackSummary.settingsText(ctx),
         "Log" to Diag.history.joinToString("\n") { DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(it.first)) + "  " + it.second },
