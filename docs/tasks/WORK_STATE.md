@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (3) - T-369 issue #435 backup save fails without a document picker (branch plan/435-backup-save-no-picker)
+
+- Done: analysis and plan only, no code change. `docs/tasks/T-369-issue-435-backup-save-no-picker.md`. Both "Save backup as ..." and "Save backup with playlists ..." use `CreateDocument`; the playlist case is only a different button. Likely cause: no document UI on the TV firmware (unverified). Recommended: option B (own clear message, point to the Wi-Fi transfer); no playlist file left on the device.
+- Stopped for approval: possible manifest `<queries>` entry; backup is a protected area. No issue comment posted; questions for the reporter are in the task file.
+- Not run: Gradle, JVM tests, device tests.
+- Next free: T-370.
+
 ## UPDATE 2026-12-21 (2) - T-368 implemented after approval (branch fix/427-search-missing-titles)
 
 - Done in code: `SearchIndex.norm` folds punctuation, spacing, "&" and ø æ œ ł đ ı; `SearchKeysLogic.VERSION` 2; `Catalog.rebuildKeys` makes an old key file again from the database on the first search. Register B-417, TESTING T228, CHANGELOG.
