@@ -3,11 +3,31 @@
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
-- **Phase:** 2, Auswahl je Element. Runde 1 und 2 beantwortet, **wartet auf Fokus (1) und Knöpfe (5)**
+- **Phase:** 4, Pilot. Auswahl abgeschlossen (Runde 1 bis 3), Film- und Seriendetail auf dem TV umgebaut (T-385), **wartet auf Rückmeldung zu den Bildern und auf den Test am Fire TV**
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** Runde 3 auslesen, dann Regeln in Tokens und Bausteine übertragen und eine Seite als Pilot mit echten App-Bildern zeigen
+- **Nächstes Paket:** nach Freigabe des Piloten Startseite und Live TV auf `LocalKeyLook` umstellen, danach die übrigen Seiten. Zum Schluss fällt der Schalter weg.
+
+## Nachtauftrag (21.12.2026, abends)
+
+Der Nutzer ist nicht da und will morgen einen fertigen Branch zum Testen. Auftrag: alle Pakete allein nacheinander abarbeiten, bei Fragen immer die empfohlene Lösung. Der Masterprompt (`BRIEF.md`) gilt weiter, nur der Aufbau der Seiten bleibt. Ausdrücklich gewünscht: Schnelleinstellungen als Sidebar auf passenden Seiten, Überarbeitung des Einfachen Modus, Überarbeitung aller Einstellungen unter „Appearance", bei allem eine schlichte, speichersparende Version für schwache Geräte. Kein Merge nach `dev` oder `main`, kein PR, kein Release.
+
+Anleitung für jede Session: `NIGHT-RUN.md`. Jede Seite läuft in einer eigenen Session, eine nach der anderen; die Haupt-Session startet sie.
+
+Dem Nutzer gestellte Fragen; ohne andere Antwort gilt die Vorgabe: (1) schlichte Version geht bei wenig Arbeitsspeicher von selbst an, solange „Geräteleistung" auf Automatisch steht; (2) unter Appearance fällt nichts weg, nur neu geordnet mit Vorschau (ersetzt Entscheidung 3 von STOP 1); (3) Handy bleibt standardmäßig quer; (4) `fix/boomer-restore-lockout` kommt mit in `redesign`.
+
+Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
+
+- [x] 1 Film- und Seriendetail (T-385): 3123 Tests ohne Fehler, nicht am Gerät geprüft
+- [ ] 2 Startseite, Filme und Serien, Live TV
+- [ ] 3 Schnelleinstellungen als Sidebar
+- [ ] 4 Einstellungen, vor allem Appearance
+- [ ] 5 Einfacher Modus (mit T-384)
+- [ ] 6 Sports Hub
+- [ ] 7 Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import
+- [ ] 8 Player-Leiste
+- [ ] 9 Gesamtprüfung und Testliste für den Nutzer
 
 ## Antworten aus Runde 1 (21.12.2026)
 
@@ -23,12 +43,19 @@ Notiz zu 5: Der Fokus macht die Schrift dunkel und schwer lesbar. **Vorgabe: hel
 
 Meine Entscheidung zu 15: 15.6 für die Größen Normal und Groß, 15.9 für Klein. Die Einstellung „Senderzeilen" gibt es schon (`channel_row_size`), es kommt keine neue Funktion dazu. Zeilen behalten eine feste Höhe.
 
+## Antworten aus Runde 3 (21.12.2026)
+
+Fokus: **1.7 Satte Farbe**. Knöpfe: **5.10 Zwei Stärken**. Notiz: Diese Knöpfe **nur als Symbol**, der Text erscheint erst, wenn der Cursor draufsteht (zum Beispiel „Zu Favoriten hinzufügen"). Danach im Chat: gilt auch für die **Film-Detailseite**, nicht nur für Serien.
+
+So umgesetzt (`KeyLook.kt`, T-385): Nur Abspielen/Fortsetzen trägt Text und behält seine Farbe, im Fokus mit weißem Ring. Alle anderen sind Symbolknöpfe, die Zeile für den Text darunter ist fest reserviert. Handy und Tablet haben keinen Cursor und behalten beschriftete Knöpfe. Die Fokusfarbe wird aus der Akzentfarbe so berechnet, dass weiße Schrift in jedem Farbschema gut lesbar ist (`ThemeMath.focusFillRgb`).
+
 ## Korrektur des Auftrags (geht vor BRIEF.md)
 
 Der Nutzer will **keinen neuen Aufbau und keine neue Struktur**. Der Aufbau aller Seiten bleibt. Neu gestaltet werden die Elemente: Knöpfe, Poster, Senderliste, Deckkraft, Ränder, Schatten, Ecken, Fokus und so weiter, gewählt je Element auf einer Auswahlseite. `gallery.html` (fünf Gesamtrichtungen) ist damit verworfen und dient nicht als Vorlage. Alte Antworten aus früheren Auswahlseiten nicht übernehmen.
 
 ## Erledigt
 
+- [x] Pilot: Film- und Seriendetail auf dem TV (T-385)
 - [x] Branch angelegt, Agenten in `.claude/agents/` angelegt
 - [x] Inventar: `INVENTORY.md` mit vier Teilen (Sonnet, medium)
 - [x] Zehn UX-Probleme und Bugliste in `INVENTORY.md`, Vorschläge in `FUNCTIONAL_PROPOSALS.md` (Opus, high)

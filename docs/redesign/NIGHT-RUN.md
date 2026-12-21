@@ -1,0 +1,101 @@
+# Nachtlauf: Anleitung für jede Arbeits-Session
+
+Stand 21.12.2026. Jede Seite bekommt eine eigene Session. Diese Datei enthält alles, was eine Session braucht. Reihenfolge und Haken stehen in `STATUS.md`, Abschnitt „Nachtauftrag".
+
+## Lesen, in dieser Reihenfolge
+
+1. `CLAUDE.md`
+2. diese Datei
+3. `STATUS.md`: Abschnitte „Nachtauftrag", „Antworten aus Runde 1", Runde 2, Runde 3 und Phase 4
+4. das eigene Paket unten, dazu die genannten Stellen in `FUNCTIONAL_PROPOSALS.md` und `docs/DESIGN.md` (Abschnitt 3, Key-Look)
+5. als Vorlage den fertigen Umbau: `KeyLook.kt`, `DetailScreen.kt`, `docs/tasks/T-385-key-look-detail-pages.md`
+
+`BRIEF.md` nur bei Bedarf. Wo er dem Nachtauftrag widerspricht, gilt der Nachtauftrag.
+
+## Was der Nutzer will
+
+- **Der Aufbau der Seiten bleibt.** Neu wird jedes Element: Knöpfe, Karten, Zeilen, Deckkraft, Ränder, Schatten, Fokus. Ausnahmen, bei denen auch Aufbau und Bedienung besser werden sollen: Appearance-Einstellungen, Einfacher Modus, Sports Hub (freigegebene Vorschläge).
+- Nebenknöpfe zeigen **nur das Symbol**, der Text erscheint darunter, sobald der Cursor darauf steht. Auf dem Handy bleibt der Text stehen, dort gibt es keinen Cursor.
+- Auf dem Fokus bleibt **heller Text hell**. Dunkle Schrift auf dem Fokus fand er schwer lesbar.
+- **Schwache Geräte** bekommen auf jeder Seite eine schlichte, speichersparende Fassung.
+- Impeccable durchgehend benutzen: `critique`, `audit`, `polish` und was sonst passt.
+- Er ist nicht da. **Nie auf eine Antwort warten**, keine Rückfrage-Dialoge. Offene Fragen nach Empfehlung entscheiden und in `STATUS.md` festhalten.
+
+## Regeln der neuen Elemente
+
+- `LocalKeyLook provides DetailTouchLogic.keyLook(isTouch())` (TV) schaltet eine Seite um. Gemeinsame Bausteine lesen den Schalter und bleiben ohne ihn unverändert. Paket 9 entfernt den Schalter.
+- **Fokus:** `focusColors()` = tiefe Akzentfläche, Text hell. Hauptknopf behält den Akzent und bekommt den weißen Ring. Bilder behalten den weißen Rahmen, in Filmreihen wird der Rest dunkler (nicht auf schwachen Geräten).
+- **Knöpfe:** `KeyButton`. Aktionen gefüllt, Schalter mit Umriss, 9 dp Ecken (`DS.RadiusKey`).
+- **Flächen:** deckende Zeilen, Haarlinie nur bei Glas und Fenstern, Schatten nur auf dem Fokus.
+- **Sender:** 15.6 für normale und große Zeilen, 15.9 für kleine (`channel_row_size`), feste Zeilenhöhe.
+- Alle weiteren Nummern stehen in der Tabelle in `STATUS.md`; so sehen sie aus: `elements.html`, `elements-2.html`, `elements-3.html`.
+- Farben und Maße nur aus `DS`, `Look`, `ThemeMath`, `dpx`/`spx`. Keine festen Farben im Bildschirmcode.
+- **Schwaches Gerät:** `DevicePerf.reduceVisuals`. Keine großen Hintergrundbilder und keine Verläufe darüber, kleinere Bildgrößen (`leanImage`), keine Schatten, keine Bewegung, kein Weichzeichnen. Farben, Abstände und Fokus bleiben gleich.
+
+## Grenzen
+
+- Nur Darstellung. Funktionen, Daten, Wiedergabe und gespeicherte Schlüssel bleiben. Keine Funktion fällt weg, außer sie ist in `FUNCTIONAL_PROPOSALS.md` ausdrücklich freigegeben.
+- Geschützt laut `CLAUDE.md` Abschnitt 5: SharedPreferences-Namen und -Schlüssel, Dateinamen, Backup-Schlüssel, Manifest-Komponenten, Handy-Routen, deutsche Übersetzungsschlüssel, Player- und IPTV-Kern.
+- Neue Texte: deutscher Schlüssel im Wörterbuch, übersetzt in alle vorhandenen Sprachen.
+- Keine neuen Abhängigkeiten, kein Eingriff in Gradle oder CI. Roborazzi läuft nur in der Wegwerfkopie von `tools/shots.sh`.
+- Das Repo ist öffentlich: keine echten Playlists, Zugangsdaten oder Tokens, nur erfundene Sender und Titel.
+- Deutsch nur in `docs/redesign/` und in den Wörterbüchern. Alles andere (Code, Commits, CHANGELOG, Register, Aufgabendateien) ist englisch, ohne deutsche Oberflächentexte.
+- Nur nach `redesign` pushen. **Kein PR, kein Merge nach `dev` oder `main`, kein Release, kein Force-Push.**
+- Keine Subagenten, außer für eine große, klar getrennte Lesefrage. Sparsam arbeiten.
+- `overdrive` ist gesperrt. Kein Modell nutzen, das extra abgerechnet wird.
+
+## Werkzeuge
+
+```
+docs/redesign/tools/setup.sh                                  # einmal pro Container: JDK 25 und Android SDK
+export ANDROID_HOME=/opt/android-sdk
+./gradlew testDebugUnitTest                                   # alle Tests
+./gradlew assembleDebug                                       # Build
+docs/redesign/tools/shots.sh OUT.png '*ShotMovieTest *AppHomeTest' m0 m3 home0 home1
+```
+
+- `shots.sh` zeichnet die echte App mit Beispieldaten in einer Kopie unter `/tmp/ipvio-shots`. `DetailShotTest.kt.txt` zeichnet eine einzelne Seite, `AppShotTest.kt.txt` die ganze App im Demo-Modus mit Tastendrücken. Für eine neue Seite eine Klasse nach demselben Muster in `/tmp/ipvio-shots/extra/*.kt` legen; was andere brauchen können, nach `docs/redesign/tools/` übernehmen.
+- Endet ein Bilderlauf nach 100 s mit „SHOT gave up", fordert die Seite ohne Ende neue Frames an; die Bilder bis dahin sind da. Bekannt: Startseite beim zweiten Druck nach unten (`home3` in `AppHomeTest`). Ob die App dort auch am Gerät dauernd zeichnet, ist **ungeklärt**; Paket 2 prüft es kurz (Verdacht: Billboard in `HomeScreen.kt`).
+- **Keine Bilder für den Nutzer** (sein Wunsch: Tokens sparen, er sieht die App beim Installieren). Bilder dienen nur der eigenen Kontrolle: je Seite ein bis zwei Bögen mit Ruhezustand, Fokus, schwachem Gerät und Handy quer (850×392). Keine Galerien, keine Vorher-Nachher-Seiten.
+- Ein Bild ist kein Gerätetest. Fire TV und Handy prüft der Nutzer.
+
+## Ablauf eines Pakets
+
+1. `git fetch origin redesign && git checkout redesign && git pull --ff-only`, dann `setup.sh`.
+2. Aufgabendatei `docs/tasks/T-NNN-…md` mit der nächsten freien Nummer anlegen.
+3. `impeccable critique` der Seite: Was ist schlecht?
+4. Umbauen, in kleinen Commits.
+5. Einen Kontrollbogen ansehen und Fehler beheben.
+6. `impeccable audit`, dann `impeccable polish`; Befunde beheben.
+7. Prüfen: `testDebugUnitTest`, `assembleDebug`, `.claude/scripts/behaviour-check.sh`, `.claude/scripts/ui-check.sh`. Im Register fehlten schon vor dem Umbau 3 Marker (`Mem.kt`, `LiveRecoverLogic.kt`, `PlayerScreen.kt`); mehr dürfen es nicht werden.
+8. Doku: `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, Aufgabendatei, `docs/DESIGN.md` bei neuen Regeln, Haken und kurze Notiz in `STATUS.md` samt Impeccable-Tabelle.
+9. Pushen nach `redesign`. Wird der Push abgelehnt: holen, mergen, erneut pushen.
+10. Kurz melden: was geändert ist, welche Prüfungen liefen und mit welchem Ergebnis, was offen oder ungeprüft ist, welche Schritte am Gerät zu testen sind.
+
+Wird ein Paket nicht ganz fertig: Der Branch muss trotzdem bauen und die Tests bestehen. Was fehlt, steht in `STATUS.md`.
+
+## Pakete
+
+### 2 Startseite, Filme und Serien, Live TV
+`HomeScreen.kt`, `HomeParts.kt`, `Sidebar.kt`, `BrowseScreen.kt`, `CategoriesScreen.kt`, `LiveTab.kt`, `ViewLive.kt`. Aufbau bleibt. `FUNCTIONAL_PROPOSALS.md` Abschnitt 2 gilt nur, soweit er den Aufbau nicht ändert. Senderzeilen 15.6 und 15.9. Kategorie- und Fokusgedächtnis dürfen sich nicht ändern (Register).
+
+### 3 Schnelleinstellungen als Sidebar
+`FUNCTIONAL_PROPOSALS.md` Abschnitt 5. Vorlagen: `SportQuick.kt`, `CatQuick.kt`, `HomeQuickMenu.kt`. Ein gemeinsames Panel rechts, dann auf Startseite, Live TV und TV-Guide einbauen. Nur vorhandene Einstellungen, höchstens sieben Zeilen, wirkt sofort, Zurück schließt und gibt den Fokus an den Knopf zurück.
+
+### 4 Einstellungen, vor allem Appearance
+`SettingsHub.kt` (Gruppe mit den Kacheln 2, 3, 17, 4), `ViewSettings.kt`, `DesignPreview.kt`, `HomeLayout.kt`, `SettingsTabs.kt`. Der Nutzer findet diese Seiten „alle echt schlecht gemacht" und wünscht eine sinnvolle Logik und UX. Erst `critique` und eine kurze Neuordnung in `docs/redesign/` schreiben (welche Einstellung wo, warum), dann bauen. Vorgaben: Die Live-Vorschau für Änderungen am Home Screen funktioniert so nicht gut; er schlägt eine **Seitenleiste** vor: Einstellungen in der Leiste, daneben groß die Startseite, die sich sofort ändert. Dasselbe Muster für Ansicht und Farben prüfen. **Keine Einstellung fällt weg**, gespeicherte Schlüssel und die Einstellungssuche bleiben. Danach die übrigen Einstellungsseiten auf die neuen Elemente umstellen.
+
+### 5 Einfacher Modus
+`Boomer.kt`, `FUNCTIONAL_PROPOSALS.md` Abschnitt 3 (freigegeben, auch die Kürzung der Optionen). Zuerst `origin/fix/boomer-restore-lockout` (T-384) in `redesign` mergen; B-441 ist nicht am Gerät getestet. Große Flächen, wenig Auswahl, gut lesbar aus drei Metern.
+
+### 6 Sports Hub
+`Sport*.kt`, `FUNCTIONAL_PROPOSALS.md` Abschnitt 1. Das Schnellmenü bleibt, wie es ist, und bekommt das gemeinsame Panel aus Paket 3.
+
+### 7 Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import
+`SearchScreen.kt`, Guide-Dateien, `Dropdown.kt`, Dialoge, `LoadingOverlay.kt` (27.6), Code-Eingabe (23.6), `AddPlaylistScreen.kt`, `ListImportUi.kt`, Downloads. `FUNCTIONAL_PROPOSALS.md` Abschnitt 4 für den Import; Parser und Quellen bleiben unberührt.
+
+### 8 Player-Leiste
+`PlayerControls.kt`, `PlayerPanels.kt`, `PlayerSettingsPanels.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`. Nur das Aussehen und die oberste Menüebene. Wiedergabe, Puffer, Tastenlogik und `PlayerScreen.kt` außerhalb der Darstellung nicht anfassen.
+
+### 9 Gesamtprüfung
+Jede Seite noch einmal ansehen: Passen alle zusammen? Reste des alten Aussehens und den Schalter `LocalKeyLook` entfernen. `impeccable audit` und `polish` über die ganze App, `/code-review` über den Unterschied zu `dev`, Befunde beheben. Alle Tests, Build, Registerprüfung. `dev` in `redesign` mergen, falls `dev` weiter ist. Danach `docs/redesign/TESTLISTE.md` schreiben: kurze Schritte für Fire TV und Handy, das Wichtigste zuerst, dazu eine ehrliche Liste dessen, was offen oder ungeprüft ist.

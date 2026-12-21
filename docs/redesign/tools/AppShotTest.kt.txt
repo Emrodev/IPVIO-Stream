@@ -1,0 +1,69 @@
+package com.ipvio.stream
+
+import android.view.KeyEvent
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.TimeUnit
+
+/** The whole app in demo mode: start tab, then key presses. Copy a class at the end for other pages. */
+abstract class AppShotBase {
+    protected val L = KeyEvent.KEYCODE_DPAD_LEFT; protected val R = KeyEvent.KEYCODE_DPAD_RIGHT
+    protected val U = KeyEvent.KEYCODE_DPAD_UP; protected val D = KeyEvent.KEYCODE_DPAD_DOWN
+    protected val OK = KeyEvent.KEYCODE_DPAD_CENTER; protected val BACK = KeyEvent.KEYCODE_BACK; protected val MENU = KeyEvent.KEYCODE_MENU
+    /** A page that requests a frame without end keeps the paused clock from advancing: give up after 100 s, the pictures so far are kept. */
+    private val watchdog = kotlin.concurrent.thread(isDaemon = true) { Thread.sleep(100_000); System.err.println("SHOT gave up: the page never comes to rest"); Runtime.getRuntime().halt(3) }
+    private fun pump(n: Int) = repeat(n) { Thread.sleep(25); ShadowLooper.idleMainLooper(120, TimeUnit.MILLISECONDS) }
+
+    protected fun app(tab: Int, touch: Boolean, vararg steps: Pair<String, List<Int>>) {
+        val app = RuntimeEnvironment.getApplication()
+        // 60 frames per second instead of 1000 (the Robolectric default)
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+        val pm = Shadows.shadowOf(app.packageManager)
+        pm.setSystemFeature("android.software.leanback", !touch)
+        pm.setSystemFeature("android.hardware.touchscreen", touch)
+        System.setProperty("shot.tab", tab.toString())
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(touch)
+        DemoMode.enter()
+        val c = Robolectric.buildActivity(MainActivity::class.java).setup()
+        DemoMode.enter()
+        val a = c.get()
+        c.windowFocusChanged(true)
+        pump(60)
+        views(a.window.decorView).firstOrNull { it.javaClass.simpleName == "AndroidComposeView" }?.requestFocus()
+        pump(40)
+        for ((name, keys) in steps) {
+            for (k in keys) { a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, k)); a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, k)); pump(10) }
+            captureScreenRoboImage("build/shots/$name.png")
+        }
+        c.pause().stop().destroy()
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w960dp-h540dp-land-television-xhdpi")
+class AppHomeTest : AppShotBase() {
+    @Test fun shot() = app(0, false, "home0" to emptyList(), "home1" to listOf(R), "home2" to listOf(D), "home3" to listOf(D))
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w960dp-h540dp-land-television-xhdpi")
+class AppTab1Test : AppShotBase() {
+    @Test fun shot() = app(1, false, "tab1a" to emptyList(), "tab1b" to listOf(R), "tab1c" to listOf(D))
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w850dp-h392dp-land-xhdpi")
+class AppPhoneTest : AppShotBase() {
+    @Test fun shot() = app(0, true, "phone0" to emptyList())
+}
