@@ -120,13 +120,13 @@ class EpgMatchLogicTest {
         val guide = mapOf("dazn1.de" to listOf("DAZN 1"), "dazn1.es" to listOf("DAZN 1"))
         val r = EpgMatchLogic.match(listOf(ch("a", "DAZN 1 (DE)", lang = "de"), ch("b", "DAZN 1 (DE)"), ch("c", "DAZN 1")), guide)
         assertEquals("dazn1.de", r.byItem["a"])
-        // T-377: the name's own tag "(DE)" names the country (before T-377: no program)
+        // T-378: the name's own tag "(DE)" names the country (before T-378: no program)
         assertEquals("dazn1.de", r.byItem["b"])
         // no tag and no language: still no program rather than a wrong one
         assertNull(r.byItem["c"])
     }
 
-    // ---- T-377: loose forms, country of the tag, choice among several guide channels
+    // ---- T-378: loose forms, country of the tag, choice among several guide channels
 
     @Test fun looseNameReadsUnusualTagsAndTechnicalWords() {
         for (n in listOf("DE • DAZN 1 \u1D34\u1D30", "DE \u27BE DAZN 1", "DE DAZN 1 HD", "DAZN 1 DE", "DAZN 1 HD DE", "DE: DAZN 1 HD (BACKUP)",
@@ -224,7 +224,7 @@ class EpgMatchLogicTest {
             guide
         )
         assertNull(r.byItem["a"])
-        // without a country tag a single guide channel is taken as before T-377
+        // without a country tag a single guide channel is taken as before T-378
         assertEquals("skysports.kr", r.byItem["b"])
         // international channels carry the broadcaster's country
         assertEquals("euronewsgerman.fr", r.byItem["c"])

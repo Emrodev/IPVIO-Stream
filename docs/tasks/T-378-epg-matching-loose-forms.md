@@ -1,4 +1,4 @@
-# T-377 – Guide matching: loose name forms, country of the tag, more sports channels
+# T-378 – Guide matching: loose name forms, country of the tag, more sports channels
 
 ## Goal
 Every channel, above all every sports channel of the Sports Hub, gets its TV guide programme when the guide has it, also when the provider writes the name differently from the guide. The Sports Hub reads only the guide (`SportLogic.collect` → `Xmltv.forItem`), so a channel without a guide match shows no shows and finds no games.
@@ -33,7 +33,7 @@ Guide: iptv-org channel database (32,303 channels, IDs like "SkySport1.de", up t
 Most remaining "wrong" ones are errors of the reference data (for example "Eurosport 1 Germany" → "eurosport1.de" where the reference says ".fr", "DAZN 1 Spain" → "dazn1.es" where it says ".uk"). A hand-made list of 66 sports channel names (Sky Sport DE/AT/UK, DAZN, Eurosport, Sport1, beIN, ESPN, TNT, Canal+, …): 49 right, 14 missing, 3 wrong before; 66 right after. Match time on 32,303 guide channels (warm JVM): 117 ms before, about 290 ms after.
 
 ## Acceptance criteria
-See B-430.
+See B-431.
 
 ## Risks
 - A loose match can be wrong where the strict stage found nothing; it is taken only when its country fits the channel. Wrong cases seen in the measurement: a handful per 2,700.

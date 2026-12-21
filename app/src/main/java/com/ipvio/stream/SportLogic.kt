@@ -6,7 +6,7 @@ package com.ipvio.stream
  */
 object SportLogic {
     // Word boundaries prevent hits like "Transport"; brands without a word boundary (Eurosport, DAZN …) stand alone.
-    // T-377: a number may follow the word ("SPORT1", "Sport1+", "Sportdigital1+"); more brands written as one word
+    // T-378: a number may follow the word ("SPORT1", "Sport1+", "Sportdigital1+"); more brands written as one word
     // ("MagentaSport", "SportTV1", "Sportitalia", "Sportsnet")
     private val CHANNEL = Regex(
         """\b(sports?|spor|sportklub|sportdigital|deportes?|esportes?|sportivo)(?=\d|\b)|eurosport|dazn|espn|bein\s?sports?|sky\s?sports?|supersport|""" +

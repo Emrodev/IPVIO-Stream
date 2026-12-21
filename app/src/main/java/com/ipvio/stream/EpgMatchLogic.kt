@@ -9,7 +9,7 @@ package com.ipvio.stream
  * display names. A name used by several guide channels is only taken when the guide ID's country ending fits the channel's
  * language; otherwise the channel gets no program (better none than a wrong one).
  *
- * T-377: when the strict forms find nothing that fits the channel's country, a looser form is tried ([looseName], [looseId]):
+ * T-378: when the strict forms find nothing that fits the channel's country, a looser form is tried ([looseName], [looseId]):
  * bare or unusual language tags ("DE • DAZN 1", "DAZN 1 DE"), more technical words ("50FPS", "BACKUP"), leading zeros
  * ("Sky Sport 01"), country words ("Eurosport 1 Deutschland") and quality endings in IDs ("SkySport1HD.de"). Among several
  * guide channels the country of the channel's tag wins ("UK: …" → ".uk"), then its language; a guide channel whose country
@@ -90,7 +90,7 @@ object EpgMatchLogic {
     /** Does a guide ID's country fit the channel language from [LangTagLogic] ("uk"/"us"/"gb" for English)? */
     fun countryFits(country: String?, lang: String?): Boolean {
         if (country == null || lang == null) return false
-        // T-377: "uk" is the language Ukrainian and the guide country United Kingdom
+        // T-378: "uk" is the language Ukrainian and the guide country United Kingdom
         if (country == lang) return lang != "uk"
         return when (lang) {
             "en" -> country in setOf("uk", "us", "gb", "ie", "ca", "au")
@@ -104,7 +104,7 @@ object EpgMatchLogic {
     }
 
 
-    // ---- T-377: countries, loose forms and the choice among several guide channels
+    // ---- T-378: countries, loose forms and the choice among several guide channels
 
     /** Guide ID countries with one clear language (for [conflicts]). Countries with several languages (ch, be, ca, qa …) are left out. */
     private val COUNTRY_LANG = mapOf(
@@ -167,7 +167,7 @@ object EpgMatchLogic {
     }
 
     /**
-     * T-377: looser comparison form, used only when the strict form finds nothing that fits: any tag at the start (also
+     * T-378: looser comparison form, used only when the strict form finds nothing that fits: any tag at the start (also
      * "DE • ", "DE DAZN 1"), language and country codes at the end ("DAZN 1 DE"), language and country words anywhere
      * ("Eurosport 1 Deutschland", "beIN Sports 1 Turk"), more technical words ("50FPS", "BACKUP", "HEVC"), leading zeros in
      * numbers ("Sky Sport 01"); "+" is read as "plus" ("Sport1+" = guide ID "Sport1Plus").
@@ -194,7 +194,7 @@ object EpgMatchLogic {
     private fun dropZeros(word: String): String =
         if (word.length > 1 && word[0] == '0' && word.all { it.isDigit() }) word.trimStart('0').ifEmpty { "0" } else word
 
-    /** T-377: looser form of a tvg-id or guide ID: [normId] with leading zeros removed and quality endings cut ("SkySport1HD.de" → "skysport1"). */
+    /** T-378: looser form of a tvg-id or guide ID: [normId] with leading zeros removed and quality endings cut ("SkySport1HD.de" → "skysport1"). */
     fun looseId(id: String?): String {
         if (id.isNullOrBlank()) return ""
         val t = id.trim().lowercase()
@@ -208,7 +208,7 @@ object EpgMatchLogic {
         return k
     }
 
-    /** T-377: guide ID country named by a channel: tvg-id ending, then a tag at the start or end of the name ("UK: …" → "uk"). */
+    /** T-378: guide ID country named by a channel: tvg-id ending, then a tag at the start or end of the name ("UK: …" → "uk"). */
     internal fun countryHint(name: String, tvgId: String?): String? {
         tvgId?.let { idCountry(it) }?.takeIf { it in COUNTRY_LANG || it == "ch" }?.let { return it }
         val first = TAG_FIRST.find(name)?.groupValues?.get(1)?.uppercase()
@@ -247,7 +247,7 @@ object EpgMatchLogic {
 
     /**
      * One guide channel out of [cands] for a channel, or null when none fits or several fit equally. [keepOnly] = a single
-     * candidate is taken whatever its country (as before T-377): international channels carry the broadcaster's country
+     * candidate is taken whatever its country (as before T-378): international channels carry the broadcaster's country
      * ("Euronews German" = "euronewsgerman.fr"). [key] = the form that found the candidates: among several of the right
      * country the one whose guide ID has this form wins ("tlc.us" before "tlcbalkan.us", whose display name is "TLC" too).
      */
@@ -289,7 +289,7 @@ object EpgMatchLogic {
     /**
      * Result: [redirect] = tvg-id (lower case) that is not in the guide → guide ID to use for it;
      * [byItem] = channel ID without tvg-id → guide ID. Guide IDs in lower case.
-     * T-377: [weak] = keys of both maps found only by the loose form or the playlist's main language; a later guide file may
+     * T-378: [weak] = keys of both maps found only by the loose form or the playlist's main language; a later guide file may
      * replace them with a strict match ([merge]).
      */
     class Result(val redirect: Map<String, String>, val byItem: Map<String, String>, val weak: Set<String> = emptySet()) {
@@ -317,7 +317,7 @@ object EpgMatchLogic {
             }
             index
         }
-        // T-377: loose forms of the display names and of the guide IDs themselves, in one index (all three are passed on as
+        // T-378: loose forms of the display names and of the guide IDs themselves, in one index (all three are passed on as
         // Lazy, so an index is built only when a channel reaches it)
         val byLoose = lazy(LazyThreadSafetyMode.NONE) {
             val index = LooseIndex(guide.size * 3)
@@ -349,7 +349,7 @@ object EpgMatchLogic {
     }
 
     /**
-     * T-377: the guide channel of one channel and whether it is weak. Strict forms first (as before T-377); their hit is
+     * T-378: the guide channel of one channel and whether it is weak. Strict forms first (as before T-378); their hit is
      * kept when it is of the channel's own country, or fits and no loose hit of the own country exists. Otherwise the loose
      * forms, whose hit must fit; then the strict hit that does not fit (as before); last, for a channel without any
      * language, the choice by the playlist's main language.
@@ -380,7 +380,7 @@ object EpgMatchLogic {
         // that only the loose form finds ("ServusTV Deutschland")
         if (strict != null && fit.ok(strict) && !(loose != null && loose != strict && fit.exact(loose))) return strict to false
         if (loose != null && fit.ok(loose)) return loose to true
-        // a strict hit that does not fit is kept as before T-377; a loose one is never taken without a fitting country
+        // a strict hit that does not fit is kept as before T-378; a loose one is never taken without a fitting country
         if (strict != null) return strict to false
         // no language at all and several guide channels: the playlist's main language decides
         if (fit.lang != null || fit.hint != null) return null
@@ -396,7 +396,7 @@ object EpgMatchLogic {
         if (key.isEmpty()) null else choose(byLoose[key], fit, key)?.takeIf { fit.ok(it) }
 
     /**
-     * T-377: loose form → guide IDs, compact: most forms name one guide channel, so a form holds the ID itself and only a
+     * T-378: loose form → guide IDs, compact: most forms name one guide channel, so a form holds the ID itself and only a
      * shared form a set (a large guide has tens of thousands of channels; this runs on weak TV sticks too).
      */
     private class LooseIndex(capacity: Int) {
@@ -413,7 +413,7 @@ object EpgMatchLogic {
     }
 
     /**
-     * T-377: adds the result of one guide file to the maps of the earlier files. A key matched strictly stays; a weak key
+     * T-378: adds the result of one guide file to the maps of the earlier files. A key matched strictly stays; a weak key
      * ([Result.weak]) is replaced by a strict match of a later file. [weak] is kept up to date.
      */
     fun merge(m: Result, red: MutableMap<String, String>, bi: MutableMap<String, String>, weak: MutableSet<String>) {
@@ -421,12 +421,12 @@ object EpgMatchLogic {
         for ((k, v) in m.byItem) if (k !in bi || (k in weak && k !in m.weak)) { bi[k] = v; if (k in m.weak) weak.add(k) else weak.remove(k) }
     }
 
-    /** T-377: keys an earlier guide file has already matched for good (strictly): a later file leaves them alone. */
+    /** T-378: keys an earlier guide file has already matched for good (strictly): a later file leaves them alone. */
     fun settled(red: Map<String, String>, bi: Map<String, String>, weak: Set<String>): Set<String> =
         if (weak.isEmpty()) red.keys + bi.keys else (red.keys + bi.keys).filterTo(HashSet()) { it !in weak }
 
     /**
-     * T-377: lines for Settings > Diagnostics about the sports channels without a program (the Sports Hub reads only the
+     * T-378: lines for Settings > Diagnostics about the sports channels without a program (the Sports Hub reads only the
      * guide): a count, then the names (quality variants of one channel once, each line within the log's 160 characters,
      * at most [maxLines] lines of names). Empty when every sports channel has a program. Names only, never an address.
      */

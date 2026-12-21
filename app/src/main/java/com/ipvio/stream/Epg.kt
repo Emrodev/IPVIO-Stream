@@ -290,7 +290,7 @@ object Xmltv {
             }
             val red = HashMap<String, String>()
             val bi = HashMap<String, String>()
-            // T-377: keys matched only loosely so far; a later guide file may replace them with a strict match
+            // T-378: keys matched only loosely so far; a later guide file may replace them with a strict match
             val weak = HashSet<String>()
             // T-153: logos of all guide channels, and the channel list for the picker (first guide file wins an ID)
             val allIcons = HashMap<String, String>()
@@ -373,7 +373,7 @@ object Xmltv {
     }
 
     /**
-     * T-377: the sports channels without a program, in Settings > Diagnostics (the Sports Hub reads only the guide). Names
+     * T-378: the sports channels without a program, in Settings > Diagnostics (the Sports Hub reads only the guide). Names
      * only. Runs on the guide worker after [publish].
      */
     private fun noteMissingSports() {
@@ -397,7 +397,7 @@ object Xmltv {
         status = if (progs.isEmpty()) "Keine Programmdaten erhalten (${err ?: "leer"})"
         else if (cut) "Geladen: ${progs.size} Sender mit Programm (gekürzt, Speicher knapp)"
         else "Geladen: ${progs.size} Sender mit Programm"
-        runCatching { noteMissingSports() }   // T-377
+        runCatching { noteMissingSports() }   // T-378
     }
 
     private fun parseTime(s: String?): Long? = xmltvTime(s)
@@ -472,7 +472,7 @@ object Xmltv {
                 if (ev == XmlPullParser.START_TAG && p.name == "programme" && !matched) {
                     matched = true
                     if (chans.isNotEmpty() && guide.isNotEmpty()) {
-                        // T-377: a loose match of an earlier file gives way to a strict match of this one
+                        // T-378: a loose match of an earlier file gives way to a strict match of this one
                         val m = EpgMatchLogic.match(chans, guide, EpgMatchLogic.settled(red, bi, weak))
                         EpgMatchLogic.merge(m, red, bi, weak)
                         wanted = wantedIds + m.targets

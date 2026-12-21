@@ -49,7 +49,7 @@ object LangTagLogic {
     /** Is [word] (any case) a known language or country code of [CODES]? Used by `MatchLogic.searchTitle` (T-227e); [CODES] itself stays private. */
     fun isCode(word: String): Boolean = CODES.containsKey(word.uppercase())
 
-    /** T-377: is [word] (any case) a whole language or country word of [WORDS] ("Deutschland", "Turk")? Used by `EpgMatchLogic.looseName`. */
+    /** T-378: is [word] (any case) a whole language or country word of [WORDS] ("Deutschland", "Turk")? Used by `EpgMatchLogic.looseName`. */
     fun isLangWord(word: String): Boolean = WORDS.containsKey(word.uppercase())
 
     /** Abbreviation → language. Ambiguous abbreviations (IN, AL, NO, CA, SE, BE, MY) deliberately left out: "beIN Sports", "Al Jazeera" … */
