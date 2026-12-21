@@ -3,8 +3,8 @@
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
-- **Phase:** 2a (vier Richtungen), läuft
-- **Nächstes Paket:** `gallery.html` mit Richtungen A bis D (`redesign-designer`, Opus, high), danach STOP 2
+- **Phase:** 2a (fünf Richtungen), läuft
+- **Nächstes Paket:** `gallery.html` mit Richtungen A bis E (`redesign-designer`, Opus, high), danach STOP 2
 
 ## Erledigt
 
@@ -27,6 +27,8 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in alle vorhandenen 16 Sprachen eintragen, keine neue Sprache; `PRODUCT.md` und Agenten bleiben englisch; Roborazzi als Screenshot-Bibliothek (neue Test-Abhängigkeit, Einbau in Phase 4).
 
 8. **Hinweis des Nutzers:** Das Telefon gab es bisher praktisch nur im Querformat. Hochformat ist also neu, Quer ist das Gewohnte und muss mindestens so gut werden. Vorgabe für den Bau: Die App folgt der Drehung des Geräts; die vorhandene Einstellung „Auf dem Handy im Querformat" (`ipvio_mobile`/`landscape`) bleibt. Ob sie für bestehende Nutzer an bleibt, an STOP 2 fragen. Die Galerie zeigt Telefon hochkant und quer.
+
+9. **Wunsch des Nutzers:** fünfte Richtung E auf Grundlage des iOS-Glas-Designs. Bedingung: am TV kein Live-Blur, sondern eine vorab weichgezeichnete Kopie des Hintergrunds auf wenigen festen Flächen; eigene Schrift und Symbole.
 
 ## Push-Freigabe (21.12.2026)
 
