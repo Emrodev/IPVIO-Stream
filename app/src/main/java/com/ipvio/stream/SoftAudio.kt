@@ -23,6 +23,9 @@ object SoftAudio {
     private var checked = false
     private var ok = false
 
+    /** T-379d: the result of the FFmpeg check for the report, null while it was not made yet. */
+    fun checkedResult(): Boolean? = if (checked) ok else null
+
     fun available(ctx: Context): Boolean {
         if (checked) return ok
         checked = true

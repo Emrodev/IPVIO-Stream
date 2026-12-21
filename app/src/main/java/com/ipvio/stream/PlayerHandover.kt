@@ -48,6 +48,7 @@ object PlayerHandover {
         built.tsSplice.on = true
         built.loadControl.setOnDemand(false)
         val e = Entry(built, itemId)
+        PlaybackSummary.begin(itemId, true, null, preview = true)   // T-379d: the preview is no playback of the viewer, unless the player screen takes it over
         preview = e
         return e
     }
