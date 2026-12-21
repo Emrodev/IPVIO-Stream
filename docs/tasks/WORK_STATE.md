@@ -1,3 +1,9 @@
+## UPDATE 2026-12-21 (merge) - PRs #453, #452, #450, #449, #447 merged into dev; IDs renumbered
+
+- Parallel sessions used the same IDs. Renumbered while merging: #437 stays T-370 (B-420, T231); #434 is T-372 (B-421); #430 is T-373 (B-422, T232); #390 is T-374 (B-423, T233); content types T-371 (B-419) has T234. The earlier T-370 (backup, #435) and T-370 (#437) task files share the number.
+- Not run: Gradle, JVM tests, device tests (behaviour-check: 0 missing).
+- Next free: T-375, B-424, TESTING T235.
+
 ## UPDATE 2026-12-21 (5) - T-371 implemented after approval of option B (branch plan/440-content-type-toggles)
 
 - Done in code, **not compiled, not device tested**: three content type switches per playlist (Live TV, Movies, Series). New `PlaylistModeLogic.kt` (mask, mode codes 0..6, pseudo codes), `PlaylistMode` stores `t_<hash>` in `ipvio_plmode` and keeps `m_<hash>` as the nearest old value; `LangTagLogic` gets `~movie` / `~series` and `modeHides`; section eligibility per type; edit window (three On/Off rows), phone edit page (tick boxes, `t` fields plus `tt` marker, legacy `mode` still accepted), add screen (touch: Advanced; TV: buttons). New texts in `DictT371.kt` (2 rows, 16 languages, assistant drafts). Register B-419, TESTING T230, CHANGELOG.
@@ -63,6 +69,11 @@
 - Checks run: behaviour-check 1294 markers, 0 missing; untranslated-check 0 findings; ui-check 0 over baseline. Not run: Gradle, JVM tests, device tests.
 - Open: D5 (update text of issue #430) needs approval; no PR yet.
 - Next free: T-369, B-418, TESTING T229.
+## UPDATE 2026-12-21 - T-368 live player channel list follows the Live TV playlist choice, issue #390 (branch fix/T-368-player-channel-list-playlist-filter)
+
+- Cause found with the reporter's repro: Left in the live player listed every playlist (`liveAll` unfiltered). Fix at the `ChannelOverlay` call site in `PlayerScreen.kt` with `PlayerOverlayFilterLogic`. Task `docs/tasks/T-368-player-channel-list-playlist-filter.md`, B-417, T228.
+- Checks: behaviour-check 1292 markers, 0 missing. Not run: Gradle, JVM tests, device tests.
+- Open: pull request into `dev` (not opened), reply on the issue (needs approval). Next free: T-369, B-418, TESTING T229.
 
 ## UPDATE 2026-12-21 - PRs #386, #405, #412 brought into dev (T-367, B-416)
 
