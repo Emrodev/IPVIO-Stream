@@ -3910,3 +3910,13 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `var fpsAlways by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (**not device tested**): 1. After the update the setting shows "Only seamless" (or "Off" if it was off): behaviour unchanged. 2. Choose "Always" on a 60 Hz TV that cannot switch seamlessly, play a 25 or 50 fps channel: after a short black picture the TV runs at 50 Hz (check the TV's info display), motion is even; the report has the "Frame rate: always" line. 3. A 24 fps movie: 24 or 48 Hz. 4. Leave the player on Android 6 to 11: the TV goes back to its normal mode. 5. Fire TV: with its own "Match original frame rate" set to always, nothing breaks; with it off, the app's switch works or the report says "no matching mode". 6. Switch back to "Only seamless": no black picture on a start.
 - Status: **not device tested**, **not compiled**. Device behaviour of Fire TV and Google TV system settings is unverified. JVM `FrameRateModeLogicTest` run with kotlinc.
+
+### B-440 Genre detection counts answered titles only and keeps them (T-381)
+
+- Expected: while TMDB does not answer (no connection, 429, server error) the counter of "Detecting genres" does not move; the batch is tried again after 5, 10, 20, 40 and 80 seconds, then its open titles wait for the next pass. A refused key (401) ends the pass. The stored index is written every 500 finished titles, at most once a minute, and when the app is left. It is not written before it was read.
+- Marker: `val step = ClassifierLogic.settle(open, MetaRepo.transientFailures.get() != failures)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `ClassifierLogic.saveDue(sinceSave, System.currentTimeMillis() - lastSave)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `if (!dirty || !indexReady || indexIncomplete) return` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `MetaRepo.saveInBackground(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps: 1. With a TMDB key and a new list, switch the network off while "Detecting genres" runs: the number stays. 2. Switch it on again: the number moves on within 5 minutes. 3. Leave the app, stop it, start it again: the number starts about where it was.
+- Status: not device tested.

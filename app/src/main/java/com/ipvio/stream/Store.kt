@@ -949,10 +949,29 @@ object Classifier {
             val batch = CalmLogic.genreBatch(light)
             val step = CalmLogic.batchesPerStep(batch)
             var n = 0
+            var sinceSave = 0
+            var lastSave = System.currentTimeMillis()
+            var waitNoted = false
+            MetaRepo.keyRejected = false
             for (chunk in todo.chunked(batch)) {
                 if (lowMemory()) { MetaRepo.trim(); if (lowMemory()) { version++; return } }
-                coroutineScope { chunk.map { async { MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it) } }.awaitAll() }
-                progress += chunk.size
+                // T-381: a title counts when TMDB answered; without an answer the pass waits and tries it again
+                var open = chunk
+                var attempt = 1
+                while (true) {
+                    val failures = MetaRepo.transientFailures.get()
+                    coroutineScope { open.map { async { MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it) } }.awaitAll() }
+                    if (MetaRepo.keyRejected) { note("Genre detection stopped: TMDB refused the key"); return }
+                    val step = ClassifierLogic.settle(open, MetaRepo.transientFailures.get() != failures) { ClassifierLogic.needsWork(stateOf(it)) }
+                    progress += step.finished
+                    sinceSave += step.finished
+                    if (step.retry.isEmpty() || attempt >= ClassifierLogic.MAX_ATTEMPTS) break
+                    if (!waitNoted) { waitNoted = true; note("Genre detection waits: no answer from TMDB") }
+                    open = step.retry
+                    kotlinx.coroutines.delay(ClassifierLogic.retryDelayMs(attempt))
+                    attempt++
+                    while (AppNav.playing) kotlinx.coroutines.delay(2000)
+                }
                 n++
                 if (n % step == 0) version++
                 // Gentle on weak boxes: short pause between batches, and none at all while something plays
@@ -960,7 +979,11 @@ object Classifier {
                 while (AppNav.playing) kotlinx.coroutines.delay(2000)
                 // T-096: no requests while the viewer presses keys (at most 30 s per batch)
                 Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)
-                if (n % (200 * 12 / batch) == 0) MetaRepo.saveIndex(ctx)
+                if (ClassifierLogic.saveDue(sinceSave, System.currentTimeMillis() - lastSave)) {
+                    MetaRepo.saveIndex(ctx)
+                    sinceSave = 0
+                    lastSave = System.currentTimeMillis()
+                }
             }
             if (todo.isNotEmpty()) { version++; MetaRepo.saveIndex(ctx) }
             note(ClassifierLogic.line("end", ClassifierLogic.counts(items.map { stateOf(it) }),
