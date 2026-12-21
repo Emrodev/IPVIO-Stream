@@ -3797,7 +3797,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `object StreamHeaderLogic` in `app/src/main/java/com/ipvio/stream/StreamHeaderLogic.kt`
 - Marker: `class Collector` in `app/src/main/java/com/ipvio/stream/StreamHeaderLogic.kt`
 - Marker: `class StreamHeaderHolder` in `app/src/main/java/com/ipvio/stream/PlayerUaHttp.kt`
-- Marker: `StreamHeaders.apply(player, headers)` in `app/src/main/java/com/ipvio/stream/PlayerStream.kt`
+- Marker: `StreamHeaders.apply(player, headers, PlayerUaLogic.hostOf(clean))` in `app/src/main/java/com/ipvio/stream/PlayerStream.kt`
 - Marker: `StreamHeaders.bind(player, headerHolder)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `fun playUrl(): String` in `app/src/main/java/com/ipvio/stream/Models.kt`
 - Test steps (**not device tested**): 1. Add `https://raw.githubusercontent.com/iptv-org/iptv/master/streams/de.m3u`; play "AXN Black", "AXN White", "DW English": they play (before: HTTP 403). 2. Add `.../us.m3u`: "ABC", "Bloomberg Originals" play; `.../uk.m3u`: "Sky Sports News" plays (Referer). 3. A channel without header tags still plays as before; an Xtream playlist and a Stalker portal play as before. 4. Favourites and history of a channel that gained headers are still there after a reload. 5. Live preview on Home, second picture (PiP, split) and rewind/record of such a channel play. 6. "Open externally" on such a channel: the external player gets an address without `|`. 7. Settings > Diagnostics shows no header values.
