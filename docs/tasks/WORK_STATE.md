@@ -1,8 +1,8 @@
 ## UPDATE 2026-12-21 - T-381 Genre detection counts only answered titles (branch fix/T-381-genre-detection-failures, from dev)
 
 - Done: failed TMDB requests no longer count; retry with growing waits; index saved every 500 titles and in onStop. `docs/tasks/T-381-genre-detection-failed-requests.md`. Unit tests and build pass.
-- behaviour-check reports 3 markers missing in `Mem.kt`, `LiveRecoverLogic.kt` and `PlayerScreen.kt`; this branch does not touch those files.
-- Open: device test (B-440), pull request.
+- Three stale markers of B-274 and B-396 are updated in a separate commit (they failed rule-checks on dev).
+- Tried on an emulator and an Android TV 11 device (B-440). Open: a cut network or 429 on a real device.
 - Next free: T-382, B-441, TESTING T251.
 
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)

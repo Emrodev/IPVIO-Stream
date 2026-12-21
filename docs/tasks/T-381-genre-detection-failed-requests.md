@@ -22,3 +22,5 @@ Batch size, pauses, the wait while something plays or keys are pressed, and the 
 ## Tests
 
 `ClassifierLogicTest`. Device: B-440 in `docs/BEHAVIOUR-REGISTER.md`.
+
+Emulator, 241 test titles, TMDB not reachable: before the change the pass reported its end after 241 failed requests with 0 titles stored; after it the counter stayed at 0. With a made-up key the pass stops.

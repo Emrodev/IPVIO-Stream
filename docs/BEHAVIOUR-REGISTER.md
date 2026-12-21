@@ -3919,4 +3919,4 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `if (!dirty || !indexReady || indexIncomplete) return` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Marker: `MetaRepo.saveInBackground(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps: 1. With a TMDB key and a new list, switch the network off while "Detecting genres" runs: the number stays. 2. Switch it on again: the number moves on within 5 minutes. 3. Leave the app, stop it, start it again: the number starts about where it was.
-- Status: not device tested.
+- Status: offline and refused-key paths tried on an emulator; counting on and keeping it across a restart tried on an Android TV 11 device. A cut network and 429 not tried on a device.
