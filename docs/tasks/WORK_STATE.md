@@ -1,3 +1,9 @@
+## UPDATE 2026-12-21 (12) - T-376 merged with dev for PR #454
+
+- `dev` merged into `claude/serene-fermi-jlovmk` (PR #454 had conflicts). One conflict in `docs/BEHAVIOUR-REGISTER.md`: a parallel session had added "B-425 Discover picker chips (T-376)" in dev. T-376 keeps B-425 to B-428; the Discover entry is now B-429 (text and marker unchanged).
+- Not run: Gradle, JVM tests, device tests. behaviour-check after the merge: see the commit.
+- Next free: T-377, B-430, TESTING T240.
+
 ## UPDATE 2026-12-21 (11) - T-376d Result after a restore; T-376 complete in code (branch claude/serene-fermi-jlovmk)
 
 - Done in code, **not compiled, not device tested**: `Profiles.restart(c, note: String? = null)` puts a code on the launch intent; `MainActivity.onCreate` reads it once (only without saved state), removes it and keeps it in `AppNav.restoreNote`; `App` shows it with `AppToast` after the restart ("Backup restored." / "Backup restored. Add your playlist to see your favourites." when no playlist / "Restore undone."). Drive restore card shows "This backup has no playlists ..." for backups without playlists. Used by Drive restore, file restore (Backup tab), first start file restore, Wi-Fi restore (first start and Settings), undo. `BackupFlowLogic` rules + 4 tests, 4 rows in `DictT376.kt`. Register B-428, TESTING T239, CHANGELOG, GOOGLE_DRIVE.md, task file (status of T-376 and the device test steps for the whole flow).
