@@ -30,4 +30,17 @@ class DictT377Test {
             assertTrue(de, I18nCore.translate(de, 1) != de)
         }
     }
+
+    @Test
+    fun soundNoticeIsTranslatedWithTheCodec() {
+        I18nCore.load(DictT377)
+        assertEquals("This device cannot play the sound of this channel (AC-3)", I18nCore.translate(AudioCheckLogic.notice("AC-3"), 1))
+    }
+
+    @Test
+    fun soundSettingTextsAreTranslated() {
+        I18nCore.load(DictT377)
+        assertEquals("Sound output", I18nCore.translate("Tonausgabe", 1))
+        assertEquals("Always decode in the app", I18nCore.translate("Immer in der App dekodieren", 1))
+    }
 }

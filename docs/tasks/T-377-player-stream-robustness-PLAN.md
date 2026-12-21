@@ -145,6 +145,8 @@ provider 403 caused by a connection limit still gets its 4 quiet tries.
 
 ### T-377c – Detect and fix missing sound (fixes A3) – priority 1
 
+Status: **implemented in code on branch `claude/t377c-sound-checks` (from `claude/t377b-403-handling`), not compiled, not device tested** (JVM `AudioCheckLogicTest` 12/12, `SoundModeLogicTest` 6/6, `DictT377Test` 5/5 with kotlinc; behaviour B-432, TESTING T242). Pure rules in `AudioCheckLogic.kt` and `SoundModeLogic.kt`. The passthrough switch is a `ForwardingAudioSink` wrapper (`getFormatSupport` answers "unsupported" for compressed formats), not a `DefaultAudioSink.Builder` option; the Media3 1.11.1 sources jar was not reachable (Maven Central 404, Google Maven blocked), so the Media3 API names are **unverified** until the build. Decision 4 (FFmpeg version) stays open: the report line gives the data.
+
 Affected files: `PlayerScreen.kt` (`onTracksChanged`), `SoftAudio.kt`, `PlayerBuild.kt`, `Diag`, settings
 (`SettingsHub.kt` / player settings), new dictionary rows.
 

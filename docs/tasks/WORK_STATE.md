@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (16) - T-377c Silent playback checks and sound mode (branch claude/t377c-sound-checks, from claude/t377b-403-handling)
+
+- Done in code, **not compiled, not device tested**: new `AudioCheckLogic.kt` and `SoundModeLogic.kt` (pure); `PlayerScreen.silentAudioCheck` (also live; select another supported track or notice), `AnalyticsListener` for audio decoder and output path (once per stream), `SoftAudio` (FFmpeg report line, sound mode -> `EXTENSION_RENDERER_MODE_PREFER` and `NoPassthroughSink`), setting "Sound output" (`PlaybackPrefs.soundMode`, new key `sound_mode`, reset restores Automatic, part of the kept-player signature), 4 rows in `DictT377.kt`.
+- Tests: `AudioCheckLogicTest` 12/12, `SoundModeLogicTest` 6/6, `DictT377Test` 5/5 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: Media3 1.11.1 sources not reachable, so `ForwardingAudioSink.getFormatSupport`, `AnalyticsListener.onAudioDecoderInitialized/onAudioTrackInitialized`, `AudioSink.AudioTrackConfig` fields are from memory (unverified); TECH-DEBT 12 decision after a device report.
+- Next: T-377d. Next free: T-378, B-433, TESTING T243.
+
 ## UPDATE 2026-12-21 (15) - T-377b Honest 403 handling and texts (branch claude/t377b-403-handling, from claude/t377a-playlist-headers)
 
 - Done in code, **not compiled, not device tested**: new `StreamAccessLogic.kt` (pure: provider host rule, browser retry rule, User-Agent source, report line, `BrowserUa` per-host memory); `LiveRecoverLogic.limitRetry` has a `providerHost` parameter (limit loop only on provider hosts); `PlayerScreen.onPlayerError` does one browser User-Agent retry on a third-party 403, shows "Server error (n) - retrying" when an HTTP status exists, writes one report line per final failed open, passes `thirdParty` to `playbackErrorText`; `PlayerUaHttp.wrap` uses `BrowserUa`; `DictT377.kt` (3 rows, 16 languages, registered in `Lang.kt`).

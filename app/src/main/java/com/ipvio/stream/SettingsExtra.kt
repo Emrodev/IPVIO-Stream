@@ -104,6 +104,10 @@ fun SourceSettingsSection(ctx: Context) {
         "Lässt Bild und Ton über einen gemeinsamen Hardware-Pfad des Geräts laufen. Kann bei Sendern helfen, bei denen das Bild ruckelt, während der Ton normal läuft. Wirkt nur, wenn das Gerät es für den Sender kann. Bleibt das Bild schwarz oder läuft der Ton versetzt, schalte es aus. Die Ton-Verzögerung kann dabei wirkungslos sein, und mit einem Zusatzbild ist es aus.",
         PlaybackPrefs.tunneling
     ) { PlaybackPrefs.setTunneling(ctx, it) }
+    // T-377c: the sound mode is read when a player is built, so it applies from the next channel
+    val soundNames = listOf("Automatisch", "Immer in der App dekodieren")
+    SelectRow("Tonausgabe", soundNames[PlaybackPrefs.soundMode], soundNames, PlaybackPrefs.soundMode) { PlaybackPrefs.setSoundMode(ctx, it) }
+    Hint("Automatisch: Das Gerät entscheidet, ob Ton wie AC-3 oder DTS unverändert an Fernseher oder Receiver weitergegeben wird. „Immer in der App dekodieren“ wandelt den Ton in der App um und schaltet diese Weitergabe aus. Das hilft, wenn Sender ohne Ton laufen. Surround-Ton über HDMI oder ARC geht dabei verloren, wenn dein Receiver sonst Dolby oder DTS bekäme. Gilt ab dem nächsten gestarteten Sender.")
     Text("Dieses Gerät: " + DeviceCaps.summary(), color = Muted, fontSize = 15.sp)
     if (PlaybackPrefs.learnedCap in 1..3) PillRow {   // T-224j (P4)
         Text("Gelernt: 4K ruckelte hier mehrmals – Automatik nimmt höchstens Full HD.", color = DS.Warning, fontSize = 15.sp)
