@@ -3,18 +3,27 @@
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Nicht pushen, nicht mergen ohne Freigabe.
-- **Phase:** 1 (App verstehen), läuft
-- **Nächstes Paket:** Inventar (Sonnet, medium), dann UX-Probleme und Vorschläge (Opus, high), dann `init`, dann STOP 1
+- **Phase:** 1 abgeschlossen, **STOP 1: wartet auf Antworten des Nutzers**
+- **Nächstes Paket:** nach den Antworten Phase 2a, vier Richtungen in `gallery.html` (`redesign-designer`, Opus, high). Vorher `shape` für Startseite und Kanalliste.
 
 ## Erledigt
 
 - [x] Branch angelegt, Agenten in `.claude/agents/` angelegt
+- [x] Inventar: `INVENTORY.md` mit vier Teilen (Sonnet, medium)
+- [x] Zehn UX-Probleme und Bugliste in `INVENTORY.md`, Vorschläge in `FUNCTIONAL_PROPOSALS.md` (Opus, high)
+- [x] Build, Tests und Screenshots der App hier ausprobiert
 - [x] Impeccable geprüft: vorhanden, Launcher läuft
 
-## Offene Entscheidungen
+## Offene Entscheidungen (STOP 1)
 
-- Welcher Stand ist aktuell: `dev` (Annahme) oder `main` (1.5.8)? Frage an STOP 1.
-- `CLAUDE.md` Abschnitt 4 verlangt Englisch für alles auf GitHub, der Auftrag verlangt deutsche Dokumente. Vor einem Push klären.
+1. Ausgangsstand `dev` richtig? (Annahme: ja. `main` hat nur 1.5.8, der Refactor steckt in `dev`.)
+2. Texte: beim vorhandenen Wörterbuch bleiben (Empfehlung) oder 2793 Texte in String-Ressourcen umziehen?
+3. Farbwahl durch Nutzer behalten oder eine feste neue Identität?
+4. Die zwölf Entscheidungen in `FUNCTIONAL_PROPOSALS.md` (je drei pro Vorschlag, alle mit Empfehlung)
+5. Bug Nr. 1 (Ausschluss im Boomer-Modus nach Wiederherstellung) vorab in `dev` beheben?
+6. Vor einem Push: `CLAUDE.md` Abschnitt 4 verlangt Englisch auf GitHub, die Redesign-Dokumente sind deutsch.
+
+Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in alle vorhandenen 16 Sprachen eintragen, keine neue Sprache; `PRODUCT.md` und Agenten bleiben englisch; Roborazzi als Screenshot-Bibliothek vorgesehen (neue Test-Abhängigkeit, Einbau in Phase 4).
 
 ## Impeccable-Checkliste
 
