@@ -161,10 +161,12 @@ fun CategoriesScreen(
     BackHandler(enabled = inPills || isTouch()) { onBack() }
     // #96: an open folder ("FR ›") — back leaves the folder first
     // T-329: a title opened from a subgroup leaves this page; on the way back the same subgroup opens again
+    // T-360 (#433): also when a subgroup of the folder was opened as a list (the flag is used once)
     var folder by remember {
         mutableStateOf(CatFolderMemoryLogic.folderToRestore(
             req.title, CatMemory.folder[req.title], CatMemory.restore,
-            CatFolderCache.v.get(req.provider) { folderViewOf(req.provider) }.first.map { it.prefix }
+            CatFolderCache.v.get(req.provider) { folderViewOf(req.provider) }.first.map { it.prefix },
+            picked = CatMemory.pickedInFolder.remove(req.title) == true
         ))
     }
     SideEffect { if (folder != null) CatMemory.folder[req.title] = folder!! else CatMemory.folder.remove(req.title) }
@@ -196,7 +198,10 @@ fun CategoriesScreen(
             if (FocusSwapLogic.swapParks(folder, f.prefix)) park.park()
             searching = false; query = ""
             folder = f.prefix
-        } else { onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
+        } else {
+            // T-360 (#433): Back from this list reopens the folder it was picked in
+            if (mode == 1 && folder != null) CatMemory.pickedInFolder[req.title] = true
+            onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
     }
     // Opening or closing a folder replaces the rows under the focus: put the focus on the first row of the new list
     // (before, it fell to the sidebar, which opened, and the list kept the old position)
@@ -346,9 +351,12 @@ object CatMemory {
     val restore = HashMap<String, Boolean>()
     /** T-329: open subgroup per category page (page title to folder prefix); used with [restore] on the way back from a title. */
     val folder = HashMap<String, String>()
+    /** T-360 (#433): page titles whose open folder had one of its subgroups opened as a list; read once on the way back. */
+    val pickedInFolder = HashMap<String, Boolean>()
 
     fun reset() {
         folder.clear()
+        pickedInFolder.clear()
         sel.clear()
         selName.clear()
         item.clear()
