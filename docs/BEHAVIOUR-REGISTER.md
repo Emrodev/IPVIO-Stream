@@ -3588,3 +3588,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Test steps: 1. Live TV, pick "All channels". 2. Right, then Down 19 times. 3. Left, then Right: the same channel is focused. 4. Left, Down to another category, Up back, Right: the same channel again. 5. A category never entered: Right focuses its first channel. 6. B-001 and the Left-key category memory (Left goes back to the chosen category) still work.
 - Status: steps 1 to 4 emulator tested 2026-12-20 with the replica mock; **not device tested**. JVM test `LiveChanReturnLogicTest` run and green.
 
+
+### B-411 Title page: "Always show playback options" opens the language, quality and source choices (T-362)
+
+- Expected: Settings > Audio & subtitles has the switch "Always show playback options" (off by default, per profile). When it is on, a movie or series page that has more than one source, quality or language version opens with its options already shown ("Hide options" instead of "Playback options", the "Source", "Quality" or "Language" dropdowns below), and Play keeps the focus. "Hide options" still closes them for that page. A title with a single version shows no options button and no empty row. When the switch is off, the page behaves as before (options closed until "Playback options" is pressed). Settings > Audio & subtitles > Reset sets it back to off.
+- Marker: `mutableStateOf(DetailOptionsLogic.openAtStart(AppSettings.playOptsOpen))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `playOptsOpen = p.getBoolean("play_opts_open", false)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `"Wiedergabe-Optionen immer zeigen"` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
+- Test steps: 1. Switch off (default): open a movie with two sources: only "Playback options" is shown. 2. Settings > Audio & subtitles: switch "Always show playback options" on. 3. Open the same movie: "Hide options" and "Source: Automatic" are shown, Play is focused. 4. "Hide options" closes them. 5. A movie with one source: only Play, no options button. 6. A series with language versions: the "Language" dropdown is shown. 7. Switch to another profile: its own setting (off).
+- Status: steps 1 to 5 emulator tested 2026-12-20 with the replica mock (Michael with an English and a French version); steps 6 and 7 **not device tested**. JVM test `PlayOptionsOpenTest` run and green.

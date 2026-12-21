@@ -373,7 +373,8 @@ private fun DetailScreenFull(
     var focusTick by remember { mutableIntStateOf(0) }
     var jumpOpen by remember(item.id) { mutableStateOf(false) }
     // Serien-Detail (B-135): playback options (source, quality, language) are folded away behind one button
-    var showOptions by remember(item.id) { mutableStateOf(false) }
+    // T-362: open from the start when the user chose "Always show playback options"
+    var showOptions by remember(item.id) { mutableStateOf(DetailOptionsLogic.openAtStart(AppSettings.playOptsOpen)) }
     var jumpText by remember(item.id) { mutableStateOf("") }
     val jumpReq = remember { FocusRequester() }
 
