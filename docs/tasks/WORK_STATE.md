@@ -1,9 +1,16 @@
-## UPDATE 2026-12-21 (3) - T-369 issue #435 backup save fails without a document picker (branch plan/435-backup-save-no-picker)
+## UPDATE 2026-12-21 (3) - T-369 issue #436 movie language versions (branch fix/436-movie-language-versions)
 
-- Done: analysis and plan only, no code change. `docs/tasks/T-369-issue-435-backup-save-no-picker.md`. Both "Save backup as ..." and "Save backup with playlists ..." use `CreateDocument`; the playlist case is only a different button. Likely cause: no document UI on the TV firmware (unverified). Recommended: option B (own clear message, point to the Wi-Fi transfer); no playlist file left on the device.
-- UPDATE: option B approved and implemented (`BackupPickerLogic.kt`, `BackupUi.kt`, test, B-382, T229, CHANGELOG); no manifest change. Not compiled. Old note: possible manifest `<queries>` entry; backup is a protected area. No issue comment posted; questions for the reporter are in the task file.
+- Cause proven: in the database mode `Sources.withLanguages` matched movie versions by title key only; the `tmdb` column and `item_tmdb` index already exist, so no schema change. Memory mode already matched by id. Fix: `Catalog.sameTmdb` + `MovieSourcesLogic.withTmdbRows` (other languages only). Register B-418, TESTING T229, CHANGELOG, `docs/tasks/T-369-issue-436-movie-language-versions.md`.
+- Checks: `behaviour-check.sh` 1297 markers, 0 missing; `untranslated-check.py` 0 findings. Not run: Gradle, JVM tests (new tests written), compile, device tests.
+- Not touched: search matching (#427), subtitle language picking the version (#437). No PR, no issue comment.
+- Next free: T-370, B-419, TESTING T230.
+
+## UPDATE 2026-12-21 (3) - T-370 issue #435 backup save fails without a document picker (branch plan/435-backup-save-no-picker)
+
+- Done: analysis and plan only, no code change. `docs/tasks/T-370-issue-435-backup-save-no-picker.md`. Both "Save backup as ..." and "Save backup with playlists ..." use `CreateDocument`; the playlist case is only a different button. Likely cause: no document UI on the TV firmware (unverified). Recommended: option B (own clear message, point to the Wi-Fi transfer); no playlist file left on the device.
+- UPDATE: option B approved and implemented (`BackupPickerLogic.kt`, `BackupUi.kt`, test, B-382, T230, CHANGELOG); no manifest change. Not compiled. Old note: possible manifest `<queries>` entry; backup is a protected area. No issue comment posted; questions for the reporter are in the task file.
 - Not run: Gradle, JVM tests, device tests.
-- Next free: T-370.
+- Next free: T-371, B-419, TESTING T231.
 
 ## UPDATE 2026-12-21 (2) - T-368 implemented after approval (branch fix/427-search-missing-titles)
 

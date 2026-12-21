@@ -30,7 +30,7 @@ internal fun BackupTab(ctx: Context) {
     var busy by remember { mutableStateOf(false) }
     var remotes by remember { mutableStateOf<List<DriveSync.Remote>?>(null) }
     var chosen by remember { mutableStateOf(BackupSelectLogic.ALL) }
-    // T-369: when the picker was started; a cancel right after it means the device has no picker (see BackupPickerLogic)
+    // T-370: when the picker was started; a cancel right after it means the device has no picker (see BackupPickerLogic)
     var launchedAt by remember { mutableStateOf(0L) }
     var launchedFull by remember { mutableStateOf(false) }
     var launchedLoad by remember { mutableStateOf(false) }

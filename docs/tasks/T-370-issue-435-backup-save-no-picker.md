@@ -1,4 +1,4 @@
-# T-369 – Backup save with playlist fails on TV boxes without a document picker (issue #435)
+# T-370 – Backup save with playlist fails on TV boxes without a document picker (issue #435)
 
 ## Goal
 

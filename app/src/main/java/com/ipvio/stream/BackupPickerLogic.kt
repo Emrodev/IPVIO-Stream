@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-369 (issue #435): the message for a file picker that is missing or did not open. No Android imports.
+ * T-370 (issue #435): the message for a file picker that is missing or did not open. No Android imports.
  * Some TV firmwares (Fire OS, TV boxes) have no handler for "create document"; they show a system message and
  * return "cancelled" at once instead of throwing, so the app also treats a very fast cancel as "no picker".
  */
