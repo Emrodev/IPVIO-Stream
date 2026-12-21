@@ -261,15 +261,16 @@ fun CategoriesScreen(
                 if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Text(if (isTouch()) "Kategorie lange berühren = Favorit" else "OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)   // T-224f: touch wording
             }
             Spacer(Modifier.height(10.dp))
-            if (searching) {
-                Field(query, { query = it.take(60) }, "Search category", Modifier.widthIn(max = 520.dp), autoOpen = true, height = dpx(50))
-                Spacer(Modifier.height(10.dp))
-            }
             Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
                 // T-224f (M8): on touch the pill row scrolls sideways, so the last pills are not cut off
                 Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Search (#225): the same search as the header pill of the other screens (tab 4), icon only
-                    SearchIconPill { searching = true }
+                    // Search (#225, T-336): the first pill is wide and reads "Categories"; OK turns it into the input field in place
+                    if (searching) {
+                        Field(query, { query = it.take(60) }, "Categories", Modifier.width(dpx(300)), autoOpen = true, height = dpx(50),
+                            leading = { MenuIcon(MenuLogic.SEARCH, Tok.TextMid, Modifier.size(18.dp)) })
+                    } else {
+                        SearchIconPill { searching = true }
+                    }
                     // Provider categories first; the choice is saved (same setting as "Automatic genres")
                     val modes = listOf("Anbieter-Kategorien", "Auto-Genres")
                     val sel = if (mode == 0) 1 else 0
@@ -695,13 +696,13 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
 }
 
 /** Explains why the automatic genres are empty (library too large) and what you can do. */
-/** Search button of the Categories pill row (#225): a round pill with the search icon, same focus colours as the header search. */
+/** Search button of the Categories pill row (#225): a wide pill with the search icon and the text "Categories", same focus colours as the header search. */
 @Composable
 private fun SearchIconPill(onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusPillPercent)
     Box(
-        Modifier.height(dpx(50)).width(dpx(70)).clip(shape)
+        Modifier.height(dpx(50)).width(dpx(190)).clip(shape)
             .background(if (f) DS.FocusFill else Color.Black.copy(alpha = 0.8f))
             .border(1.dp, if (f) DS.FocusFill else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -709,7 +710,10 @@ private fun SearchIconPill(onClick: () -> Unit) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        MenuIcon(MenuLogic.SEARCH, if (f) DS.FocusInk else Tok.TextMid, Modifier.size(dpx(22)))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MenuIcon(MenuLogic.SEARCH, if (f) DS.FocusInk else Tok.TextMid, Modifier.size(dpx(22)))
+            Text("Categories", color = if (f) DS.FocusInk else Tok.TextMid, fontSize = 18.sp)
+        }
     }
 }
 
