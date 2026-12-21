@@ -17,7 +17,8 @@ internal fun DnsSection(ctx: Context) {
     val scope = rememberCoroutineScope()
     val presets = listOf("Systemstandard", "Cloudflare (1.1.1.1)", "Google (8.8.8.8)", "Quad9 (9.9.9.9)", "Eigene Adresse")
     val values = listOf("", "1.1.1.1 1.0.0.1", "8.8.8.8 8.8.4.4", "9.9.9.9 149.112.112.112")
-    val current = AppDns.text()
+    // The saved text is held in Compose state: AppDns is a plain object, so picking a preset would not redraw the row otherwise.
+    var current by remember { mutableStateOf(AppDns.text()) }
     val presetIdx = values.indexOf(current).let { if (it >= 0) it else 4 }
     var custom by remember { mutableStateOf(presetIdx == 4) }
     var text by remember { mutableStateOf(current) }
@@ -27,13 +28,13 @@ internal fun DnsSection(ctx: Context) {
     Hint("Der DNS-Server löst die Adressen der Anbieter und Dienste auf, mit denen die App spricht. Hilft, wenn ein Anbieter beim Provider gesperrt ist, und für mehr Privatsphäre. Antwortet der Server nicht, nutzt die App den DNS des Geräts. Gilt nicht für den Videostream selbst und nicht für ein VPN.")
     SelectRow("DNS-Server", if (custom) presets[4] else presets[presetIdx], presets, if (custom) 4 else presetIdx, active = AppDns.servers.isNotEmpty()) {
         if (it == 4) { custom = true; text = AppDns.text() }
-        else { custom = false; AppDns.set(ctx, values[it]); result = null }
+        else { custom = false; AppDns.set(ctx, values[it]); current = AppDns.text(); result = null }
     }
     if (custom) {
         Field(text, { text = it }, "IP-Adresse oder https://…/dns-query (bis zu 3, mit Leerzeichen getrennt)")
         if (text.isNotBlank() && DnsLogic.parseServers(text).isEmpty()) Hint("Ungültig: eine IP-Adresse wie 1.1.1.1 oder eine https-Adresse eingeben.")
         PillButton("DNS speichern", light = true) {
-            if (text.isBlank() || DnsLogic.parseServers(text).isNotEmpty()) { AppDns.set(ctx, text); result = null }
+            if (text.isBlank() || DnsLogic.parseServers(text).isNotEmpty()) { AppDns.set(ctx, text); current = AppDns.text(); result = null }
         }
     }
     if (AppDns.servers.isNotEmpty()) {

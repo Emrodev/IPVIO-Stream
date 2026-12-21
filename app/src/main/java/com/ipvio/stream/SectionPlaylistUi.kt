@@ -104,7 +104,7 @@ fun SectionPlaylistPopup(tab: Int, onChanged: () -> Unit = {}, onDismiss: () -> 
                     val key = PlaylistStore.key(pl.url)
                     val mode = PlaylistMode.get(ctx, pl.url)
                     val fits = SectionSourceLogic.eligible(mode, tab)
-                    if (!fits) DisabledRow(pl.name + " · " + Lang.tr(PlaylistMode.labels.getOrElse(mode) { "" }))
+                    if (!fits) DisabledRow(pl.name + " · " + PlaylistMode.label(mode))
                     else {
                         val shown = key in shownKeys
                         OptionRow(pl.name, SectionSourceLogic.checked(shown, true, key, sel)) {

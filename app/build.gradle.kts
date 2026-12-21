@@ -127,7 +127,7 @@ dependencies {
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
 
     // T-049e: VPN with WireGuard (official tunnel library, Apache-2.0; runs the Go backend and the VpnService). See AppVpn.kt
-    implementation("com.wireguard.android:tunnel:1.0.20230706")
+    implementation("com.wireguard.android:tunnel:1.0.20260102")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
@@ -137,5 +137,5 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Real JSON implementation for JVM unit tests (the Android android.jar only has stubs that throw).
     // Needed by ListImportLogic.parseTrakt, which swallows the stub exception and returns an empty list.
-    testImplementation("org.json:json:20250517")
+    testImplementation("org.json:json:20261213")
 }

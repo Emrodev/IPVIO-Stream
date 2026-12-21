@@ -85,6 +85,18 @@ private const val FULL_TEXT_CHARS = 800
  * Detail page. Series with a placeholder (episodes are only loaded on opening, see [LazySeries]) fetch their episodes first;
  * while that runs, the page shows a spinner, on an error "Try again".
  */
+/**
+ * T-356: the version of [opened] a detail page shows. A series opened in a language the user does not prefer shows its
+ * version in a preferred language when one is known or found on the portal later ([LangVersions.foundTick]). A version
+ * picked by hand stays. Callers play and record the returned item.
+ */
+@Composable
+fun rememberShownVersion(opened: Item): Item {
+    if (opened.kind != Kind.SERIES) return opened
+    val tick = LangVersions.foundTick
+    return remember(opened.id, tick) { LangVersions.preferredSeries(opened) ?: opened }
+}
+
 @Composable
 fun DetailScreen(
     item: Item, all: List<Item>, onPlay: (String, String, Long) -> Unit,
@@ -218,7 +230,9 @@ private fun DetailScreenFull(
     // T-099: a series in other languages is its own entry of the provider; the language choice opens that version
     // T-108e (E17): database mode: the versions are read from the database first (background), then the same lookup
     // T-287: also read again when the database becomes readable (a page opened over the home snapshot before the list was there)
-    val seriesLangs by produceState(remember(item) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, item, PlaylistStore.dbKey) {
+    // T-356: and when versions were found on the portal (LangVersions.foundTick)
+    val langTick = LangVersions.foundTick
+    val seriesLangs by produceState(remember(item, langTick) { if (item.kind == Kind.SERIES) LangVersions.others(item) else emptyList() }, langTick, item, PlaylistStore.dbKey) {
         if (item.kind != Kind.SERIES || PlaylistStore.dbKey == null) return@produceState
         withContext(BgWork.io) { LangVersions.loadDb(ctx, item) }
         value = LangVersions.others(item)
@@ -227,8 +241,22 @@ private fun DetailScreenFull(
     fun save() = VariantPref.set(ctx, item.id, prefQ, prefLang, prefLabel)
     val qCap = remember { PlaybackPrefs.cap(ctx) }
     fun pick(ep: Episode) = pickVariant(ep, prefQ, prefLang, prefLabel, qCap)
+    // T-356: without a chosen source, Play starts a version in a preferred language (audio language first) when this one is not
+    val prefLangs = LangVersions.pref()
+    // T-370: with no version in an audio language, a version in a subtitle language is preferred over the first one
+    val subLangs = SubLangLogic.chosen(AppSettings.subLang, AppSettings.subLangsExtra, Lang.code())
+    val prefVar = SubtitleVersionLogic.playLang(item.lang, movieVars.mapNotNull { it.lang }, prefLangs, subLangs)
+        ?.let { l -> movieVars.firstOrNull { it.lang == l } }
     val playUrl = if (item.kind == Kind.SERIES) eps.firstOrNull()?.let { pick(it).url }
-        else DownloadStore.localUrlFor(ctx, item) ?: (movieVars.firstOrNull { it.label == prefLabel }?.url ?: item.url)
+        else DownloadStore.localUrlFor(ctx, item) ?: (movieVars.firstOrNull { it.label == prefLabel }?.url ?: prefVar?.url ?: item.url)
+    // T-356: language of the version Play starts; shown when it is not a preferred one, so French is never a surprise
+    val playLang = movieVars.firstOrNull { it.url == playUrl }?.lang ?: item.lang
+    val foreignLang = playLang.takeIf { it !in prefLangs && it != LangTagLogic.UNKNOWN && it != LangTagLogic.ADULT && !LangTagLogic.isPseudo(it) }
+    // T-356: the portal may have this title in a preferred language that the first load left out: look for it once, only
+    // on an opened page (the Cinema preview while moving through a category has no buttons and starts no look-up)
+    LaunchedEffect(item.id, showActions) {
+        if (StalkerFindLogic.lookupOnDetail(item.kind == Kind.LIVE, DemoMode.active, showActions)) StalkerFind.lookup(ctx, item)
+    }
 
     val tmdbId = meta?.tmdbId
     val imdbId = meta?.imdbId
@@ -348,7 +376,8 @@ private fun DetailScreenFull(
     var focusTick by remember { mutableIntStateOf(0) }
     var jumpOpen by remember(item.id) { mutableStateOf(false) }
     // Serien-Detail (B-135): playback options (source, quality, language) are folded away behind one button
-    var showOptions by remember(item.id) { mutableStateOf(false) }
+    // T-362: open from the start when the user chose "Always show playback options"
+    var showOptions by remember(item.id) { mutableStateOf(DetailOptionsLogic.openAtStart(AppSettings.playOptsOpen)) }
     var jumpText by remember(item.id) { mutableStateOf("") }
     val jumpReq = remember { FocusRequester() }
 
@@ -472,6 +501,13 @@ private fun DetailScreenFull(
     val touchInput = LocalInputModeManager.current.inputMode == InputMode.Touch
     val headerTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     var trailerPaused by remember(item.id) { mutableStateOf(false) }
+    // T-364: with "Always show playback options" on, a title with choices opens with its trailer held: the trailer hides the
+    // choices while it plays. "Resume trailer" still starts it; once the user starts or stops it, the page leaves it alone.
+    var trailerByUser by remember(item.id) { mutableStateOf(false) }
+    val hasChoices = (item.kind == Kind.MOVIE && movieAlts.size > 1) || multi || seriesLangs.isNotEmpty()
+    LaunchedEffect(item.id, hasChoices) {
+        if (DetailOptionsLogic.holdTrailer(AppSettings.playOptsOpen, hasChoices, trailerByUser)) trailerPaused = true
+    }
     var trailerMenu by remember { mutableStateOf(false) }
     var trailerInApp by remember { mutableStateOf(false) }
     val trailerOk = !embedded && showActions && item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
@@ -486,7 +522,7 @@ private fun DetailScreenFull(
     val trailerVisible = TrailerHole.rect != null
     // T-345: Back while the trailer plays does what "Trailer stoppen" does; the page stays. Declared after the page's own Back
     // handler, so it is called first while it is enabled.
-    BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerPaused = true }
+    BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerByUser = true; trailerPaused = true }
     Box(Modifier.fillMaxSize().holeBackground(Bg)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
@@ -527,6 +563,7 @@ private fun DetailScreenFull(
                         if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
                             Kicker(kindLabel(item.kind), raw = false)
                             qualityOf(item)?.let { PreviewQualityBadge(it) }
+                            foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
                         }
                         if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -580,7 +617,7 @@ private fun DetailScreenFull(
                         ) {
                             val bh = 44
                             ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12)) {
-                                if (trailerVisible) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
+                                if (trailerVisible) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
                                 if (resume != null) {
                                     val oneSeason = seasons.size <= 1
                                     val label = when {
@@ -609,7 +646,7 @@ private fun DetailScreenFull(
                                 // Round 14: movies and series as favorites (appear under "Favorites")
                                 val fav = Library.isFav(item.id)
                                 HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh) { Library.toggleFav(ctx, item.id) }
-                                if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerPaused = !trailerPaused }
+                                if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
                                 HeroButton("Trailer", AIcon.Play, false, Modifier, bh) {
                                     // T-244 (#339): the button always asks; the automatic trailer setting only controls the header preview
                                     if (DetailTouchLogic.trailerButtonAsks()) trailerMenu = true else openTrailer(ctx, meta?.trailerKey, item.title)
@@ -693,7 +730,8 @@ private fun DetailScreenFull(
                             DetailPill(if (showOptions) "Optionen ausblenden" else "Wiedergabe-Optionen") { showOptions = !showOptions }
                         if (showOptions && !trailerVisible && item.kind == Kind.MOVIE && movieAlts.size > 1) ActionRow(Modifier, 10.dp, centered = true) {
                             // Choose the source explicitly (takes precedence over quality) or automatically to suit the device
-                            val so = listOf("Automatisch") + movieVars.map { it.label }
+                            // T-370: audio language versions first, then those in a subtitle language (order only)
+                            val so = listOf("Automatisch") + SubtitleVersionLogic.order(movieVars, { it.lang ?: "" }, prefLangs, subLangs).map { it.label }
                             DropdownPill("Quelle", prefLabel ?: "Automatisch", so, so.indexOf(prefLabel).coerceAtLeast(0), active = prefLabel != null) {
                                 prefLabel = if (it == 0) null else so[it]; save()
                             }
@@ -739,7 +777,8 @@ private fun DetailScreenFull(
                         if (showOptions && !trailerVisible && seriesLangs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             val versions = listOf(item) + seriesLangs
                             val names = versions.map { LangTagLogic.name(it.lang) }
-                            DropdownPill("Sprache", names[0], names, 0) { if (it > 0) onOpenItem(versions[it]) }
+                            // T-356: a version picked here is kept (never switched to the preferred language)
+                            DropdownPill("Sprache", names[0], names, 0) { if (it > 0) { LangVersions.choose(versions[it]); onOpenItem(versions[it]) } }
                         }
                         credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
                             if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -607,6 +607,8 @@ object M3uParser {
     ) {
         /** T-227d: the provider's TMDB id, the first non-zero value of the series' entries; 0 = none. */
         var tmdb = 0
+        /** T-368 (#434): the provider's date of the series (newest value of its entries); 0 = none. */
+        var added = 0L
         /** T-067: split off from the first series of the same name (then its year or country tells them apart). */
         var split = false
         var n = 0
@@ -770,6 +772,7 @@ object M3uParser {
                     }
                     if (acc.done) return@entries
                     if (acc.tmdb == 0) acc.tmdb = attr(e.info, "tmdb")?.toIntOrNull()?.takeIf { it > 0 } ?: 0
+                    attr(e.info, "added")?.toLongOrNull()?.let { if (it > acc.added) acc.added = it }
                     val num = m?.groupValues?.get(3)?.toIntOrNull() ?: (acc.total + 1)
                     val vl = pool.ofOrNull(langPrefix(e.name))
                     val label = if (vl === memoVl && q === memoQ && group === memoGroup) memoLabel
@@ -825,7 +828,7 @@ object M3uParser {
             // title ("The Office (UK)"). The first series stays exactly as before.
             val year = if (acc.split) SeriesKeyLogic.yearOf(acc.dist) else null
             val title = if (acc.split && acc.dist != null && year == null) "${acc.title} (${acc.dist})" else acc.title
-            emit(Item("s_$key", Kind.SERIES, title, year, "", acc.logo, acc.group, EpisodeTable.of(eps, pool), acc.q, lang = acc.lang, tmdb = acc.tmdb))
+            emit(Item("s_$key", Kind.SERIES, title, year, "", acc.logo, acc.group, EpisodeTable.of(eps, pool), acc.q, lang = acc.lang, tmdb = acc.tmdb, added = acc.added))
         }
         out.trimToSize()
         lastSeasonJoins = nJoin

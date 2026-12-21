@@ -61,11 +61,33 @@ class SearchIndex(val all: List<Item>) {
         }
 
         private val MARKS = Regex("""\p{Mn}+""")
+
+        /**
+         * Search key of a title or of a typed text. T-368: besides lower case and removed accents, every character that is not a
+         * letter, digit or part of a letter (punctuation, symbols, spaces) is left out, so "Spider-Man", "Spider Man" and
+         * "spiderman", "Mission: Impossible" and "mission impossible", "Schindler's List" and "schindlers list" are one key; "&"
+         * counts as "and". Letters that NFD keeps whole are folded by [FOLD] (ø, æ, œ, ł, đ, ı).
+         */
         fun norm(t: String): String {
-            // T-135: plain ASCII has no accents to take apart, no marks and no "ß": the result is the lower-case text. Saves
-            // a decomposition and a regular expression (both native calls on Android) per title while the database is written.
-            if (t.all { it.code < 0x80 }) return t.lowercase()
-            return java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(MARKS, "").replace("ß", "ss")
+            val lower = t.lowercase()
+            // plain ASCII has no accents to take apart (saves a decomposition and a regular expression per title)
+            val folded = if (lower.all { it.code < 0x80 }) lower
+            else java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD).replace(MARKS, "").replace("ß", "ss")
+            val sb = StringBuilder(folded.length)
+            for (c in folded) {
+                if (c == '&') { sb.append("and"); continue }
+                val f = if (c.code >= 0x80) FOLD[c] else null
+                if (f != null) { sb.append(f); continue }
+                if (Character.isLetterOrDigit(c) || isMark(c) || Character.isSurrogate(c)) sb.append(c)
+            }
+            return sb.toString()
+        }
+
+        private val FOLD: Map<Char, String> = mapOf('ø' to "o", 'æ' to "ae", 'œ' to "oe", 'ł' to "l", 'đ' to "d", 'ı' to "i")
+
+        private fun isMark(c: Char): Boolean = when (Character.getType(c)) {
+            Character.COMBINING_SPACING_MARK.toInt(), Character.ENCLOSING_MARK.toInt() -> true
+            else -> false
         }
     }
 }

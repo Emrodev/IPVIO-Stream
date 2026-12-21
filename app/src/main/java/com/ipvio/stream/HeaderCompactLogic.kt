@@ -1,0 +1,41 @@
+package com.ipvio.stream
+
+/**
+ * T-375: how much the top header of Movies, Series and Live TV has to shrink so its buttons are not squeezed. With several playlists the
+ * playlist pill and the clock take much room next to the search field and the tabs; the tabs then lost their width (the last ones were cut).
+ * Levels, each step adds to the one before: 0 = as designed, 1 = search is only its magnifier, 2 = the playlist pill is narrower,
+ * 3 = the tabs show only their icon. All widths are design pixels (see `dpx`). Pure Kotlin without Android imports.
+ */
+object HeaderCompactLogic {
+    const val SEARCH_FULL_WITH_TABS = 330
+    const val SEARCH_FULL_ALONE = 467
+    const val SEARCH_ICON = 62
+    const val PLAYLIST_FULL = 280
+    const val PLAYLIST_NARROW = 190
+    const val CLOCK = 150
+    const val RIGHT_GROUP = 150
+    const val VIEW_BUTTON = 62
+    const val GAP = 14
+    const val PADDING = 74   // start 38 + end 36
+
+    /** Estimated width of one tab with its label. */
+    fun tabWidth(labelChars: Int, iconOnly: Boolean): Int = if (iconOnly) 62 else 63 + 10 * labelChars
+
+    /** Width the header needs at [level]. [tabChars] holds the label length of each tab (empty = no tabs). */
+    fun need(level: Int, tabChars: List<Int>, showSearch: Boolean, playlist: Boolean, clock: Boolean, view: Boolean): Int {
+        var w = PADDING
+        if (showSearch) w += if (level >= 1) SEARCH_ICON else if (tabChars.isEmpty()) SEARCH_FULL_ALONE else SEARCH_FULL_WITH_TABS
+        if (tabChars.isNotEmpty()) w += 22 + tabChars.sumOf { tabWidth(it, level >= 3) } + 8 * (tabChars.size - 1)
+        w += GAP
+        if (view) w += VIEW_BUTTON + GAP
+        if (playlist) w += (if (level >= 2) PLAYLIST_NARROW else PLAYLIST_FULL) + GAP
+        if (clock) w += CLOCK + GAP
+        return w + RIGHT_GROUP
+    }
+
+    /** The lowest level whose need fits [availableDesignPx]; the highest level when nothing fits. */
+    fun level(availableDesignPx: Float, tabChars: List<Int>, showSearch: Boolean, playlist: Boolean, clock: Boolean, view: Boolean): Int {
+        for (l in 0..3) if (need(l, tabChars, showSearch, playlist, clock, view) <= availableDesignPx) return l
+        return 3
+    }
+}

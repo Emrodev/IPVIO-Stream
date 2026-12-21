@@ -20,9 +20,12 @@ object LangTagLogic {
      */
     const val NO_LIVE = "~live"
     const val NO_VOD = "~vod"
+    /** T-371: movies only / series only left out (live and the other one stay). */
+    const val NO_MOVIE = "~movie"
+    const val NO_SERIES = "~series"
     /** #151: "Combine seasons" is on. Travels in the same set so a change makes the stored cache invalid. */
     const val MERGE_SEASONS = "~merge"
-    val PSEUDO = setOf(NO_LIVE, NO_VOD, MERGE_SEASONS)
+    val PSEUDO = setOf(NO_LIVE, NO_VOD, NO_MOVIE, NO_SERIES, MERGE_SEASONS)
 
     /**
      * T-109c: the content choice of a playlist (categories the user left out) travels in the same set as one more pseudo
@@ -34,7 +37,14 @@ object LangTagLogic {
 
     /** Is an entry of this language and kind left out? */
     fun hides(hidden: Set<String>, lang: String, kind: Kind): Boolean =
-        lang in hidden || (if (kind == Kind.LIVE) NO_LIVE in hidden else NO_VOD in hidden)
+        lang in hidden || modeHides(hidden, kind)
+
+    /** T-371: is this kind left out by the content mode of the playlist alone (not by a language)? */
+    fun modeHides(hidden: Set<String>, kind: Kind): Boolean = when (kind) {
+        Kind.LIVE -> NO_LIVE in hidden
+        Kind.MOVIE -> NO_VOD in hidden || NO_MOVIE in hidden
+        Kind.SERIES -> NO_VOD in hidden || NO_SERIES in hidden
+    }
 
     /** Is [word] (any case) a known language or country code of [CODES]? Used by `MatchLogic.searchTitle` (T-227e); [CODES] itself stays private. */
     fun isCode(word: String): Boolean = CODES.containsKey(word.uppercase())
@@ -177,7 +187,18 @@ object LangTagLogic {
             ParseFastLogic.NO -> {}
             else -> TAG_END.find(name)?.let { m -> CODES[m.groupValues[1].uppercase()]?.let { return it } }
         }
-        return null
+        return detectWordSuffix(name)
+    }
+
+    /** T-356: a language word in brackets at the end ("Michael 4K (French)", "Hope [Hindi] (2026)"), as some Stalker portals name versions; a year in brackets may follow. */
+    private val WORD_END = Regex("""[\[(]\s*(\p{L}{4,})\s*[\])]\s*(?:\(\d{4}\)\s*)?$""")
+
+    /** Language of a bracketed language word at the end of [name], or null. Cheap check first: the name must end with ) or ]. */
+    fun detectWordSuffix(name: String): String? {
+        val t = name.trimEnd()
+        if (t.isEmpty() || (t.last() != ')' && t.last() != ']')) return null
+        val m = WORD_END.find(t) ?: return null
+        return WORDS[m.groupValues[1].uppercase()]
     }
 
     /** Unicode script to language for [detectScript] (T-109a). Latin, digits and symbols are not listed: they say nothing. */

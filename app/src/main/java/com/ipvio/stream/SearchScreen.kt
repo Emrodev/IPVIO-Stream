@@ -264,14 +264,49 @@ fun SearchScreen(
             if (SearchStartLogic.waitsForIndex(idx != null, db != null)) return@withContext null
             // Without the index (T-290) only the database hits show; the live channels follow when the index is ready
             (idx?.find(q) ?: Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())).let { (m0, s0, l) ->
-                val m = db?.first ?: m0
-                val s = db?.second ?: s0
+                // T-358: titles that came from the portal later are in memory only: add them to the database's hits
+                // (the in-memory index holds only live channels then, so the later titles are matched on their own)
+                val later = if (db == null) emptySet() else LangVersions.foundIds() + StalkerMore.addedIds()
+                val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)
+                val m = StalkerFindLogic.withLater(db?.first, if (db == null) m0 else lm, later) { it.id }
+                val s = StalkerFindLogic.withLater(db?.second, if (db == null) s0 else ls, later) { it.id }
                 Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l)
             }
                 .also { SpeedLog.since("S4", "search", t0, it.first.size + it.second.size + it.third.size, "hits") }   // T-108b, no search text
                 .also { if (it.first.isNotEmpty() || it.second.isNotEmpty() || it.third.isNotEmpty()) SpeedLog.milestone("U4", it.first.size + it.second.size + it.third.size, "hits", openedAt) }
         }
         if (res != null) value = q to res
+    }
+    // T-356: a Stalker portal's titles that the first load left out: look on the portal too, once per text, after typing stops.
+    // New titles change the list, so the index and the hits above are made again by themselves.
+    // T-363: how the portal look-up of this text is going, shown next to the hit count (only for the text it was made for)
+    var portal by remember { mutableStateOf<Pair<String, StalkerFind.SearchResult>?>(null) }
+    LaunchedEffect(q) {
+        StalkerFind.typing(q)
+        if (q.trim().length >= StalkerFindLogic.MIN_QUERY && !DemoMode.active) {
+            delay(1500)
+            val running = { portal = q to StalkerFind.SearchResult(StalkerFindLogic.Phase.RUNNING) }
+            var r = StalkerFind.search(ctx, q, running)
+            // Budget used up: go on by itself once it is free again (leaving the screen or a new text cancels this)
+            var retries = StalkerFindLogic.SEARCH_RETRIES
+            while (r.phase == StalkerFindLogic.Phase.UNFINISHED) {
+                portal = q to StalkerFind.SearchResult(StalkerFindLogic.afterUnfinished(retries), r.added)
+                if (retries == 0) break
+                retries--
+                delay(StalkerFind.searchFreeInMs() + 1000)
+                val before = r.added
+                r = StalkerFind.search(ctx, q, running).let { StalkerFind.SearchResult(it.phase, it.added + before) }
+            }
+            if (r.phase != StalkerFindLogic.Phase.UNFINISHED) portal = q to r
+        }
+    }
+    // T-365: while the portal's own search runs it counts the categories: "40 of 120" and a bar under the hit count
+    val portalProgress = StalkerFind.progress?.takeIf { it.first == q.trim().lowercase() &&
+        portal?.takeIf { p -> p.first == q }?.second?.phase == StalkerFindLogic.Phase.RUNNING }
+    val portalNote = portalProgress?.let { (_, done, all) ->
+        Lang.tr(StalkerFindLogic.PROGRESS_NOTE).replace("{0}", done.toString()).replace("{1}", all.toString())
+    } ?: portal?.takeIf { it.first == q }?.second?.let { r ->
+        r.phase?.let { Lang.tr(StalkerFindLogic.note(it, r.added)).replace("{0}", r.added.toString()) }
     }
     val searching = q.length >= 2 && found.first != q
     val (rm0, rs0, rl0) = if (q.length < 2 || searching) none else found.second
@@ -387,9 +422,20 @@ fun SearchScreen(
                 }
                 Spacer(Modifier.height(sk(12)))
                 Text(Lang.tr("{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString())
-                    .replace("{1}", listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }.toString()),
-                    color = Muted, fontSize = skf(19), modifier = Modifier.padding(start = sk(4)), raw = true)
-                Spacer(Modifier.height(sk(24)))
+                    .replace("{1}", listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }.toString()) +
+                    (portalNote?.let { " · $it" } ?: ""),
+                    color = Muted, fontSize = skf(19), modifier = Modifier.padding(start = sk(4)), raw = true,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)   // T-363: one line, so the keyboard below never moves
+                // T-365: progress of the portal search; the same height with and without the bar, so the keyboard never moves
+                Spacer(Modifier.height(sk(10)))
+                Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
+                    if (portalProgress != null) {
+                        Box(Modifier.fillMaxSize().background(Surf2))
+                        Box(Modifier.fillMaxWidth(StalkerFindLogic.progressFraction(portalProgress.second, portalProgress.third))
+                            .fillMaxHeight().background(Accent2))
+                    }
+                }
+                Spacer(Modifier.height(sk(24) - sk(10) - DS.ProgressHeight))
                 // Fixed area: the same height in both states, so the keyboard below never moves
                 // T-224i: on touch the area takes the free height (no app keyboard below) and scrolls, so taller rows are never cut
                 Column(
