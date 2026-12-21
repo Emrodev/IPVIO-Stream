@@ -59,7 +59,7 @@ fun PersonCard(p: Person, onClick: () -> Unit, modifier: Modifier = Modifier, co
             else Text(raw = true, text = p.name.split(" ").mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase(), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         }
         Text(raw = true, text = p.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(top = if (compact) 6.dp else 8.dp))
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
         p.role?.let { Text(raw = true, text = it, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
     }
 }
@@ -82,14 +82,14 @@ fun CastRow(
 ) {
     if (cast.isEmpty()) return
     // T-380 (compact): in the left column of the series page: less space above and around the row, closer cards
-    Column(Modifier.padding(top = if (compact) 14.dp else 30.dp)) {
+    Column(Modifier.padding(top = if (compact) 20.dp else 30.dp)) {
         Text("Besetzung", color = Color.White, fontSize = if (compact) spx(24) else 22.sp, fontWeight = FontWeight.Bold)
         // T-230 (audit B6): Up/Down from "Similar titles" (or the row above) come back to the last focused person, not to the
         // card that happens to be above. A direct restore (DetailFocus "c:") still focuses its own card: the restorer is empty
         // on a newly opened page and holds the same card otherwise.
         LazyRow(
             Modifier.offset(x = -RowEdge).focusRestorer(), state = state,
-            contentPadding = PaddingValues(horizontal = RowEdge, vertical = if (compact) 6.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp)
+            contentPadding = PaddingValues(horizontal = RowEdge, vertical = if (compact) 12.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp)
         ) {
             items(cast.distinctBy { it.id }, key = { it.id }) { p ->
                 PersonCard(p, { onPerson(p) }, if (restoreReq != null && p.id == restoreId) Modifier.focusRequester(restoreReq) else Modifier, compact)
@@ -109,7 +109,7 @@ fun SimilarRow(
         // T-230 (audit B6): the row remembers its last focused title (as the cast row above)
         LazyRow(
             Modifier.offset(x = -RowEdge).focusRestorer(), state = state,
-            contentPadding = PaddingValues(horizontal = RowEdge, vertical = if (compact) 6.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)
+            contentPadding = PaddingValues(horizontal = RowEdge, vertical = if (compact) 12.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)
         ) {
             items(list.distinctBy { it.id }, key = { it.id }) { i ->
                 PosterCard(i, { onOpen(i) }, Modifier.width(if (compact) dpx(120) else 150.dp).then(if (restoreReq != null && i.id == restoreId) Modifier.focusRequester(restoreReq) else Modifier))

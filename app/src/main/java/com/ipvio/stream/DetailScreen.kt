@@ -539,7 +539,8 @@ private fun DetailScreenFull(
     // T-345: Back while the trailer plays does what "Trailer stoppen" does; the page stays. Declared after the page's own Back
     // handler, so it is called first while it is enabled.
     BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerByUser = true; trailerPaused = true }
-    val bh = if (twoCol) 40 else 44
+    // T-380: the target design has taller pills in its first row (about 46 design pixels)
+    val bh = if (twoCol) 46 else 44
     // T-380: "Up next" card at the top of the episode panel: the episode Play starts (resume point), or the first one
     val nextEp: Episode? = if (!twoCol || eps.isEmpty()) null else {
         val rse = resumeSE
@@ -682,15 +683,22 @@ private fun DetailScreenFull(
     }
     val episodesBody: @Composable ColumnScope.() -> Unit = {
                         Row(
-                            Modifier.padding(bottom = dpx(6)),
+                            Modifier.padding(bottom = dpx(if (twoCol) 12 else 6)),
                             horizontalArrangement = Arrangement.spacedBy(dpx(16)), verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                // existing dictionary keys: "lade Infos …" and "Episoden" (the count is written before the translated word)
-                                if (epLoading) Lang.tr("lade Infos …") else "${eps.size} " + Lang.tr("Episoden"),
-                                color = Muted, fontSize = spx(15), raw = true
+                                // existing dictionary keys: "lade Infos …" and "Episoden" (the count is written before or, twoCol, after the word)
+                                if (epLoading) Lang.tr("lade Infos …") else if (twoCol) Lang.tr("Episoden") + " (${eps.size})" else "${eps.size} " + Lang.tr("Episoden"),
+                                color = Muted, fontSize = spx(if (twoCol) 17 else 15), raw = true
                             )
-                            if (item.episodes.size > EpisodeLogic.LONG) DetailPill("Zu Folge springen", icon = AIcon.Down) { jumpOpen = !jumpOpen }
+                            // T-380: on the two-column page "Jump to episode" is always there (design); Up on it goes to the "Up next" band
+                            // by position, or to the shown season when there is no band
+                            if (twoCol) DetailPill(
+                                "Zu Folge springen",
+                                Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && nextEp == null) { focusActiveSeason(); true } else false },
+                                trailing = AIcon.Down, h = 36
+                            ) { jumpOpen = !jumpOpen }
+                            else if (item.episodes.size > EpisodeLogic.LONG) DetailPill("Zu Folge springen", icon = AIcon.Down) { jumpOpen = !jumpOpen }
                         }
                         // Long season: sections (TMDB seasons or blocks of 50 episodes) instead of an endless list
                         if (groups.size > 1) {
@@ -736,8 +744,8 @@ private fun DetailScreenFull(
                                                 // Left: to the season selection; Right: next section, at the end of the season the next season
                                                 Key.DirectionLeft -> { if (ev.nativeKeyEvent.repeatCount == 0) { if (groups.size > 1 && gi > 0) switchGroup(-1) else focusActiveSeason() }; true }
                                                 Key.DirectionRight -> { if (ev.nativeKeyEvent.repeatCount == 0) switchGroup(1); true }
-                                                Key.DirectionUp -> if (j == 0 && groups.size > 1) { focusActiveGroup(); true }
-                                                    else if (j == 0 && twoCol && nextEp == null && item.episodes.size <= EpisodeLogic.LONG) { focusActiveSeason(); true } else false
+                                                // twoCol: Up on the first episode reaches "Jump to episode" above it by position
+                                                Key.DirectionUp -> if (j == 0 && groups.size > 1) { focusActiveGroup(); true } else false
                                                 else -> false
                                             }
                                         },
@@ -808,7 +816,7 @@ private fun DetailScreenFull(
                             Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp) { focusActiveSeason(); true } else false }
                         ) { playNext(ep) }
                     }
-                    Column(Modifier.weight(1f).fillMaxWidth().padding(start = dpx(14), end = dpx(14), top = dpx(10)), content = episodesBody)
+                    Column(Modifier.weight(1f).fillMaxWidth().padding(start = dpx(14), end = dpx(14), top = dpx(18)), content = episodesBody)
                 }
             }
         } else Row(paneMark, horizontalArrangement = Arrangement.spacedBy(dpx(28))) {
@@ -851,6 +859,8 @@ private fun DetailScreenFull(
         }
         // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
         if (!trailerVisible) {
+        // T-380: behind the framed picture the full picture stays only as a dark texture
+        if (twoCol) Box(Modifier.fillMaxSize().background(Bg.copy(alpha = .62f)))
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.3f to Bg.copy(alpha = .92f), 0.55f to Bg.copy(alpha = .5f), 0.8f to Color.Transparent)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg)))
         }
@@ -875,6 +885,17 @@ private fun DetailScreenFull(
                         // twoCol: only the left column counts as the header (the trailer must not start while an episode has the focus)
                         .then(if (twoCol) Modifier else Modifier.onFocusChanged { heroFocused = it.hasFocus })
                 ) {
+                    // T-380: the picture of the series in a frame at the top right; the season chips and the episode panel lie over its
+                    // lower part (design: about 640 x 360 design pixels, 12 from the top of the screen, 145 from the right edge)
+                    if (twoCol && !trailerVisible) meta?.backdrop?.let { bd ->
+                        val frame = RoundedCornerShape(DS.RadiusCard)
+                        AsyncImage(
+                            bd, null,
+                            Modifier.align(Alignment.TopEnd).offset(y = -dpx(40)).padding(end = dpx(104))
+                                .width(dpx(640)).height(dpx(360)).clip(frame).border(DS.Line, DS.GlassLine, frame),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                     Column(
                         Modifier.align(if (twoCol || (embedded && !showActions)) Alignment.TopStart else Alignment.BottomStart)
                             .then(if (twoCol) Modifier.fillMaxWidth(0.5f).padding(top = dpx(24)).onFocusChanged { heroFocused = it.hasFocus }
@@ -884,16 +905,31 @@ private fun DetailScreenFull(
                         // Round 17b: overline with glow bar, huge title (design "Cinematic Remake", picture 2)
                         if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
                             Kicker(kindLabel(item.kind), raw = false)
-                            qualityOf(item)?.let { PreviewQualityBadge(it) }
-                            foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
+                            // T-380: on the two-column page quality and language are chips in the meta row (as in the design)
+                            if (!twoCol) qualityOf(item)?.let { PreviewQualityBadge(it) }
+                            if (!twoCol) foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
                         }
-                        if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(if (twoCol) 64 else 84), lineHeight = spx(if (twoCol) 64 else 84), fontWeight = FontWeight.ExtraBold,
+                        if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(if (twoCol) 64 else 84), lineHeight = spx(if (twoCol) 70 else 84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         // T-240 (issue #338): MDBList ratings join the IMDb and Rotten Tomatoes row (T-211 phase A, B-207)
                         val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE && !trailerVisible))
-                        if (!trailerVisible) { if (twoCol) MetaChips(item, meta, mdbChips) else HeroMetaLine(item, meta, dots = false, mdb = mdbChips) }
+                        // T-380: the two-column page reads the tracks once: quality, codec, HDR and channels go into the last chip, audio and
+                        // subtitles into the line under the chips
+                        val probe = rememberProbe(if (twoCol && item.kind != Kind.LIVE && !DemoMode.active) playUrl else null)
+                        if (!trailerVisible) {
+                            if (twoCol) MetaChips(
+                                item, meta, mdbChips,
+                                listOfNotNull(MediaProbeLogic.qualityChip(qualities.ifEmpty { listOfNotNull(qualityOf(item)) }, probe), foreignLang),
+                                Modifier.padding(top = dpx(6))
+                            ) else HeroMetaLine(item, meta, dots = false, mdb = mdbChips)
+                        }
                         // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
-                        if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
+                        if (twoCol && !trailerVisible) probe?.let { pr ->
+                            MediaProbeLogic.tracksLine(pr, { langLabel(it) }, Lang.tr("Ton"), Lang.tr("Untertitel")).takeIf { it.isNotEmpty() }?.let {
+                                Text(raw = true, text = it, color = Muted, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        if (!twoCol && showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
                         // Movie started: small progress bar with remaining time
                         if (!trailerVisible && item.kind != Kind.SERIES && resume != null && resume.dur > 0 && !ResumeLogic.finished(resume.pos, resume.dur)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
@@ -916,13 +952,14 @@ private fun DetailScreenFull(
                             // polish P3: without a description and with a TMDB key, nothing is shown (no "not found" line)
                             raw = meta?.overview != null,
                             text = meta?.overview ?: if (MetaRepo.usable(item)) "Keine Beschreibung gefunden." else "Tipp: Unter Einstellungen > API-Schlüssel einen eigenen TMDB-Schlüssel eintragen, dann erscheinen hier Beschreibung, Cover und Bewertungen.",
-                            color = Tok.TextMid, fontSize = spx(17), lineHeight = spx(25),
+                            color = Tok.TextMid, fontSize = spx(if (twoCol) 18 else 17), lineHeight = spx(if (twoCol) 28 else 25),
                             // Short and medium descriptions (up to about 800 characters) are shown completely, without "Read more".
                             // In the cinema preview (without buttons) it is at most 6 lines.
                             maxLines = if (descExpanded || (showActions && (meta?.overview?.length ?: 0) <= fullChars)) Int.MAX_VALUE
                                 else if (!showActions) 8 else if (twoCol) 3 else 4,
                             overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { if (!descExpanded) descOverflow = it.hasVisualOverflow }
+                            onTextLayout = { if (!descExpanded) descOverflow = it.hasVisualOverflow },
+                            modifier = if (twoCol) Modifier.padding(top = dpx(8)) else Modifier
                         )
                         if (showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > fullChars)) {
                             if (twoCol) TextLinkButton(if (descExpanded) "Weniger" else "Mehr lesen", if (descExpanded) AIcon.Up else AIcon.Plus, Modifier.onFocusChanged { topMoreFocused = it.isFocused }) { descExpanded = !descExpanded }
@@ -947,7 +984,7 @@ private fun DetailScreenFull(
                                         listFavBtns()
                                         watchedBtn()
                                         trailerBtns()
-                                        HeroButton(if (moreOpen) "Weniger" else "Mehr anzeigen", if (moreOpen) AIcon.Up else AIcon.Down, false, Modifier, bh) { moreOpen = !moreOpen }
+                                        HeroButton(if (moreOpen) "Weniger" else "Mehr anzeigen", if (moreOpen) AIcon.Up else AIcon.More, false, Modifier, bh) { moreOpen = !moreOpen }
                                     }
                                 }
                                 if (!trailerVisible && moreOpen) ActionRow(Modifier, dpx(12), wrap = true) {
@@ -975,7 +1012,6 @@ private fun DetailScreenFull(
                             }
                             }
                         }
-                        if (twoCol && !trailerVisible) Box(Modifier.fillMaxWidth().height(1.dp).background(DS.Hairline))
                         // Serien-Detail (B-135): the playback options are one button, opened on demand
                         if (!trailerVisible && (item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
                             DetailPill(if (showOptions) "Optionen ausblenden" else "Wiedergabe-Optionen") { showOptions = !showOptions }
@@ -1044,15 +1080,18 @@ private fun DetailScreenFull(
                                 }
                             }
                         }
-                        // T-380: cast and similar titles under the buttons, as in the design (compact rows)
+                        // T-380: a hairline under the buttons (and the playback options and directors, when shown), then cast and similar
+                        // titles, as in the design (compact rows). The similar titles run past the bottom edge of the screen.
                         if (twoCol && !trailerVisible) {
+                            Box(Modifier.padding(top = dpx(12)).fillMaxWidth().height(DS.Line).background(DS.Hairline))
                             castBlock(true)
                             similarBlock(true)
                         }
                         }
                     }
                     // T-380: seasons and episodes on the right, next to the info (not while the trailer plays under the page)
-                    if (twoCol && !trailerVisible) epPane(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.46f).padding(top = dpx(120)).height(paneH + 36.dp - dpx(120)))
+                    // The panel starts at about a quarter of the screen height and runs a little past the bottom edge (no lower corners seen)
+                    if (twoCol && !trailerVisible) epPane(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.46f).padding(top = dpx(120)).height(paneH + 36.dp - dpx(120) + dpx(24)))
                 }
             }
             if (item.kind == Kind.SERIES && !twoCol) item(key = "eppane") {
@@ -1109,42 +1148,65 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
     // T-122 (DESIGN.md 3): the focused episode picture gets the white 4 dp frame; the row itself only a faint surface, no shadow
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "ep")
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "epFb")
+    // T-380 (compact): plain rows of the design: small picture, title line, length line, chevron, a thin line between the rows
+    val hint = if (prog?.done == true) "OK lange drücken = als ungesehen markieren" else "OK lange drücken = als gesehen markieren"
     Row(
-        modifier.fillMaxWidth().padding(vertical = dpx(6))
+        modifier.fillMaxWidth().padding(vertical = dpx(if (compact) 0 else 6))
             .focusZoom(pivotX = 0f) { sc }
             .clip(shape).background(if (f) DS.Overlay1 else Color.Transparent)
-            // T-380 (compact): a thin line under each row instead of a box
             .then(if (compact) Modifier.drawBehind { drawLine(DS.Hairline, Offset(0f, size.height), Offset(size.width, size.height), 1f) } else Modifier)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .favKeys(onToggleSeen)
             // T-052a: menu key starts the download of this episode
             .then(if (onMenu != null) Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.Menu) { onMenu(); true } else false } else Modifier)
             .tapOrHold(if (touchMenu != null) ({ menuOpen = true }) else null, onClick)
-            .padding(dpx(if (compact) 8 else 14)),
+            .padding(horizontal = dpx(if (compact) 6 else 14), vertical = dpx(if (compact) 9 else 14)),
         horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 14 else 22)), verticalAlignment = Alignment.CenterVertically
     ) {
         if (menuOpen && touchMenu != null) OptionPopup(touchMenu, -1, { menuOpen = false }) { i -> menuOpen = false; onTouchMenu(i) }
         Box(
-            Modifier.width(dpx(if (compact) 150 else 300)).height(dpx(if (compact) 84 else 169)).clip(RoundedCornerShape(DS.RadiusCard))
+            Modifier.width(dpx(if (compact) 106 else 300)).height(dpx(if (compact) 60 else 169)).clip(RoundedCornerShape(DS.RadiusCard))
                 .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2)))
                 .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value },
             contentAlignment = Alignment.Center
         ) {
             if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text("E${ep.num}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            else Text("E${ep.num}", color = Color.White, fontSize = if (compact) 16.sp else 26.sp, fontWeight = FontWeight.ExtraBold)
             // Selected: round play button in the middle
-            if (f) Box(Modifier.align(Alignment.Center).size(dpx(58)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
-                AppIcon(AIcon.Play, DS.FocusInk, size = dpx(26))
+            if (f) Box(Modifier.align(Alignment.Center).size(dpx(if (compact) 30 else 58)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
+                AppIcon(AIcon.Play, DS.FocusInk, size = dpx(if (compact) 15 else 26))
             }
-            // Progress: bar at the bottom, watched = check mark top right
-            if (prog != null && prog.done) Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { Badge("Gesehen", DS.Scrim, Accent2, AIcon.Check) }
+            // Progress: bar at the bottom, watched = check mark top right (compact: the mark only, the word does not fit)
+            if (prog != null && prog.done) Box(Modifier.align(Alignment.TopEnd).padding(if (compact) 3.dp else 6.dp)) {
+                if (compact) Badge("", DS.Scrim, Accent2, AIcon.Check) else Badge("Gesehen", DS.Scrim, Accent2, AIcon.Check)
+            }
             else if (prog != null && prog.fraction > 0.02f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(DS.ProgressHeight)) {
                 Box(Modifier.fillMaxWidth(prog.fraction).fillMaxHeight().background(Accent2))
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            // T-380 (compact, narrow panel): title and quality on one line, rating, length and download state on the next
-            val metaBits: @Composable () -> Unit = {
+        if (compact) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(raw = true, text = "E${ep.num} · ${em?.name ?: ep.title}", color = Tok.TextHi, fontSize = spx(18),
+                        fontWeight = if (f) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false))
+                    v.quality?.let { QualityBadge(it) }
+                }
+                // Length, rating and download state as quiet text; on focus the long-OK hint follows on the same line (fixed row height)
+                Row(horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalAlignment = Alignment.CenterVertically) {
+                    em?.runtime?.let { Text(raw = true, text = "$it Min", color = Muted, fontSize = spx(15), maxLines = 1) }
+                    em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = Muted, fontSize = spx(15), maxLines = 1) }
+                    if (dlState == DownloadStore.DONE) Text("Heruntergeladen", color = Accent2, fontSize = spx(15), maxLines = 1)
+                    else if (dlState != null && dlState >= 0) Text(raw = true, text = Lang.tr("Lädt {0} %").replace("{0}", dlState.toString()), color = Accent2, fontSize = spx(15), maxLines = 1)
+                    if (f) Text(hint, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                }
+            }
+            AppIcon(AIcon.Right, if (f) Tok.TextHi else Muted, size = dpx(22))
+        } else Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(raw = true, text = "S${ep.season} · E${ep.num}  ${em?.name ?: ep.title}", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = spx(if (f) 26 else 24), fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                v.quality?.let { QualityBadge(it) }
                 // T-214 (DESIGN.md 4.2): IMDb rating as text, no yellow badge
                 em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
                 if (em?.imdb == null) em?.rating?.let { RatingBadge(it, DS.Overlay2) }
@@ -1153,19 +1215,11 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
                 if (dlState == DownloadStore.DONE) Badge("Heruntergeladen", DS.Scrim, Accent2)
                 else if (dlState != null && dlState >= 0) Badge(Lang.tr("Lädt {0} %").replace("{0}", dlState.toString()), DS.Scrim, Accent2)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(raw = true, text = "S${ep.season} · E${ep.num}  ${em?.name ?: ep.title}", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = spx(if (compact) (if (f) 22 else 20) else if (f) 26 else 24), fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                v.quality?.let { QualityBadge(it) }
-                if (!compact) metaBits()
-            }
-            if (compact) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { metaBits() }
-            if (!compact) em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(16)) }
-            if (!compact) em?.overview?.let { Text(raw = true, text = it, color = if (f) Tok.TextMid else Tok.TextLow, fontSize = spx(if (compact) 17 else 18), lineHeight = spx(if (compact) 23 else 25), maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis) }
+            em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(16)) }
+            em?.overview?.let { Text(raw = true, text = it, color = if (f) Tok.TextMid else Tok.TextLow, fontSize = spx(18), lineHeight = spx(25), maxLines = 3, overflow = TextOverflow.Ellipsis) }
             if (touchHint) Text("Folge lange berühren = gesehen oder Download", color = Muted, fontSize = spx(15))
-            else if (f) Text(if (prog?.done == true) "OK lange drücken = als ungesehen markieren" else "OK lange drücken = als gesehen markieren", color = Muted, fontSize = spx(15))
+            else if (f) Text(hint, color = Muted, fontSize = spx(15))
         }
-        if (compact) AppIcon(AIcon.Right, Muted, size = dpx(26))
     }
 }
 
@@ -1186,8 +1240,8 @@ private fun SeasonChip(season: Int, selected: Boolean, count: Int, seen: Int, mo
             .clickable(onClick = onSelect),
         contentAlignment = Alignment.Center
     ) {
-        Text(Lang.tr("Staffel") + " " + season, color = ink, fontSize = spx(18), fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true,
-            modifier = Modifier.padding(horizontal = dpx(22), vertical = dpx(11)))
+        Text(Lang.tr("Staffel") + " " + season, color = ink, fontSize = spx(17), fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true,
+            modifier = Modifier.padding(horizontal = dpx(19), vertical = dpx(10)))
         if (count > 0 && seen > 0) Box(
             Modifier.align(Alignment.BottomCenter).padding(bottom = dpx(4)).fillMaxWidth(0.55f).height(dpx(3))
                 .clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (f) DS.FocusInk.copy(alpha = 0.2f) else DS.Overlay3)
@@ -1203,18 +1257,22 @@ private fun MetaChip(content: @Composable () -> Unit) {
     Box(Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay2).padding(horizontal = dpx(12), vertical = dpx(6))) { content() }
 }
 
-/** T-380: the meta line as chips: year, genre, seasons and episodes, age rating, ratings (the text of [HeroMetaLine], in chips that wrap). */
+/**
+ * T-380: the meta line as chips: year, genre, seasons and episodes, age rating, ratings (the text of [HeroMetaLine], in chips
+ * that wrap), then [extra] (content texts: the quality chip "HD · 4K · 5.1" and the language code of a foreign version).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MetaChips(item: Item, m: Meta?, mdb: List<Pair<String, String>>) {
+private fun MetaChips(item: Item, m: Meta?, mdb: List<Pair<String, String>>, extra: List<String>, modifier: Modifier = Modifier) {
     val parts = ArrayList<Pair<String, Boolean>>()   // text, raw (do not translate)
     (m?.year ?: item.year?.toString())?.let { parts.add(it to true) }
     m?.genres?.firstOrNull()?.let { parts.add(it to true) }
     seriesCountText(item).takeIf { it.isNotEmpty() }?.let { parts.add(it to false) }
     m?.age?.let { parts.add(it to true) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalArrangement = Arrangement.spacedBy(dpx(8))) {
         parts.forEach { (p, raw) -> MetaChip { Text(p, color = Tok.TextMid, fontSize = spx(16), raw = raw, maxLines = 1) } }
         if (m != null && (m.imdbRating != null || m.rtRating != null || m.rating != null || mdb.isNotEmpty())) MetaChip { ScoreRow(m, 16, mdb) }
+        extra.forEach { e -> MetaChip { Text(e, color = Tok.TextMid, fontSize = spx(16), raw = true, maxLines = 1) } }
     }
 }
 
@@ -1235,24 +1293,29 @@ private fun TextLinkButton(text: String, icon: AIcon, modifier: Modifier, onClic
 }
 
 /**
- * T-380: the episode that Play starts, as a band at the top of the episode panel: "Up next", the title, then the picture (with the
- * length) next to rating, length, date, three lines of text and a "Watch now" mark. OK plays it, like OK on the episode row below.
+ * T-380: the episode that Play starts, as a band at the top of the episode panel (design): a small "UP NEXT" label, the title over
+ * the full width, then the picture (length at its bottom right) next to rating, length and date, three lines of text and a white
+ * "WATCH NOW" pill. The whole band is one focus target: OK plays it, like OK on the episode row below.
  */
 @Composable
 private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "nextUpFb")
+    val pill = RoundedCornerShape(DS.RadiusPillPercent)
     Column(
         modifier.fillMaxWidth().background(if (f) DS.Overlay2 else DS.Overlay1)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
-            .padding(horizontal = dpx(16), vertical = dpx(14)),
+            .padding(start = dpx(20), end = dpx(20), top = dpx(18), bottom = dpx(22)),
         verticalArrangement = Arrangement.spacedBy(dpx(10))
     ) {
-        Badge("Als Nächstes", DS.Overlay3, Tok.TextMid)
-        Text(raw = true, text = "S${ep.season} · E${ep.num}: ${em?.name ?: ep.title}", color = Tok.TextHi, fontSize = spx(24), fontWeight = FontWeight.Bold,
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Row(horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
+        // Existing key "Als Nächstes", written in capitals like the design
+        Text(raw = true, text = Lang.tr("Als Nächstes").uppercase(), color = Tok.TextMid, fontSize = spx(14), fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp, maxLines = 1,
+            modifier = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Overlay3).padding(horizontal = dpx(8), vertical = dpx(3)))
+        Text(raw = true, text = "S${ep.season} · E${ep.num}:  ${em?.name ?: ep.title}", color = Tok.TextHi, fontSize = spx(21), fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.padding(top = dpx(4)), horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
             Box(
                 Modifier.width(dpx(250)).height(dpx(140)).clip(RoundedCornerShape(DS.RadiusCard))
                     .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2)))
@@ -1263,18 +1326,24 @@ private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: ()
                 else Text("E${ep.num}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                 em?.runtime?.let { Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) { Badge("$it Min", DS.Scrim, Tok.TextHi, AIcon.Play) } }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                    em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(15), maxLines = 1) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(9))) {
+                Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
+                    // T-214 (DESIGN.md 4.2): IMDb as text, no yellow logo
+                    em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold, maxLines = 1) }
+                    em?.runtime?.let {
+                        Text(raw = true, text = "$it Min", color = Tok.TextMid, fontSize = spx(16), maxLines = 1,
+                            modifier = Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay2).padding(horizontal = dpx(8), vertical = dpx(2)))
+                    }
+                    em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(16), maxLines = 1) }
                 }
-                em?.overview?.let { Text(raw = true, text = it, color = Tok.TextMid, fontSize = spx(17), lineHeight = spx(23), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                em?.overview?.let { Text(raw = true, text = it, color = Tok.TextMid, fontSize = spx(16), lineHeight = spx(23), maxLines = 3, overflow = TextOverflow.Ellipsis) }
                 Row(
-                    Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.FocusFill).padding(horizontal = dpx(18), vertical = dpx(7)),
+                    Modifier.clip(pill).background(DS.FocusFill).padding(horizontal = dpx(16), vertical = dpx(8)),
                     horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AppIcon(AIcon.Play, DS.FocusInk, size = dpx(18))
-                    Text(raw = true, text = Lang.tr("Jetzt ansehen").uppercase(), color = DS.FocusInk, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    AppIcon(AIcon.Play, DS.FocusInk, size = dpx(16))
+                    Text(raw = true, text = Lang.tr("Jetzt ansehen").uppercase(), color = DS.FocusInk, fontSize = spx(15), fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.5.sp, maxLines = 1)
                 }
             }
         }
