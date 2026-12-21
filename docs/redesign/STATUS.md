@@ -3,16 +3,25 @@
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
-- **Phase:** 2, Auswahl je Element. Runde 1 beantwortet, **wartet auf Runde 2**
+- **Phase:** 2, Auswahl je Element. Runde 1 und 2 beantwortet, **wartet auf Fokus (1) und Knöpfe (5)**
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
-- **Nächstes Paket:** Runde 2 auslesen, Regeln in Tokens und Bausteine übertragen
+- **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
+- **Nächstes Paket:** Runde 3 auslesen, dann Regeln in Tokens und Bausteine übertragen und eine Seite als Pilot mit echten App-Bildern zeigen
 
 ## Antworten aus Runde 1 (21.12.2026)
 
 1: 1.5, 1.3, 1.1 · 2: 2.5, 2.3 · 3: 3.3, 3.1 · 4: 4.1, 4.5 · 5: 5.3, 5.2, 5.1, 5.5 · 6: 6.3 · 7: 7.2, 7.3 · 8: 8.2, 8.1 · 9: 9.2 · 10: 10.1 · 11: 11.2, 11.1, 11.3 · 12: 12.1 · 13: 13.1 · 14: 14.1, 14.5 · 15: 15.5, 15.3, 15.1 · 16: 16.3, 16.1 · 17: 17.4, 17.1, 17.3 · 18: 18.1 · 19: 19.3, 19.2 · 20: 20.1, 20.3, 20.2 · 21: 21.3, 21.4, 21.5, 21.1 · 22: 22.4, 22.1 · 23: 23.2, 23.1 · 24: 24.3, 24.1 · 25: 25.1, 25.3 · 26: 26.1 · 27: 27.3, 27.5 · 28: 28.4, 28.3 · 29: 29.2, 29.5
 
 Notizen: 5 Mix aus verschiedenen Ecken, auf der Seriendetailseite sehen alle Knöpfe gleich aus. 7 nicht zu viele Pillen. 8 mit Akzentfarbe. 15 „Heute" hat die meisten Infos, die anderen sehen besser aus. 23 Tasten sehen alle gleich aus. 27 Taste mit Zähler darunter.
+
+## Antworten aus Runde 2 (21.12.2026)
+
+7: 7.7 · 8: 8.6 · 15: alle vier gut, Entscheidung an mich übergeben · 23: 23.6 · 27: 27.6 · 5: offen, die gemischten Knöpfe gefallen nicht.
+
+Notiz zu 5: Der Fokus macht die Schrift dunkel und schwer lesbar. **Vorgabe: helle Schrift bleibt im Fokus hell**, wenn der Nutzer nicht ausdrücklich 1.1 wählt.
+
+Meine Entscheidung zu 15: 15.6 für die Größen Normal und Groß, 15.9 für Klein. Die Einstellung „Senderzeilen" gibt es schon (`channel_row_size`), es kommt keine neue Funktion dazu. Zeilen behalten eine feste Höhe.
 
 ## Korrektur des Auftrags (geht vor BRIEF.md)
 
