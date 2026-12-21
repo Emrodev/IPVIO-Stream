@@ -243,7 +243,10 @@ private fun DetailScreenFull(
     fun pick(ep: Episode) = pickVariant(ep, prefQ, prefLang, prefLabel, qCap)
     // T-356: without a chosen source, Play starts a version in a preferred language (audio language first) when this one is not
     val prefLangs = LangVersions.pref()
-    val prefVar = if (item.lang in prefLangs) null else prefLangs.firstNotNullOfOrNull { l -> movieVars.firstOrNull { it.lang == l } }
+    // T-370: with no version in an audio language, a version in a subtitle language is preferred over the first one
+    val subLangs = SubLangLogic.chosen(AppSettings.subLang, AppSettings.subLangsExtra, Lang.code())
+    val prefVar = SubtitleVersionLogic.playLang(item.lang, movieVars.mapNotNull { it.lang }, prefLangs, subLangs)
+        ?.let { l -> movieVars.firstOrNull { it.lang == l } }
     val playUrl = if (item.kind == Kind.SERIES) eps.firstOrNull()?.let { pick(it).url }
         else DownloadStore.localUrlFor(ctx, item) ?: (movieVars.firstOrNull { it.label == prefLabel }?.url ?: prefVar?.url ?: item.url)
     // T-356: language of the version Play starts; shown when it is not a preferred one, so French is never a surprise
@@ -727,7 +730,8 @@ private fun DetailScreenFull(
                             DetailPill(if (showOptions) "Optionen ausblenden" else "Wiedergabe-Optionen") { showOptions = !showOptions }
                         if (showOptions && !trailerVisible && item.kind == Kind.MOVIE && movieAlts.size > 1) ActionRow(Modifier, 10.dp, centered = true) {
                             // Choose the source explicitly (takes precedence over quality) or automatically to suit the device
-                            val so = listOf("Automatisch") + movieVars.map { it.label }
+                            // T-370: audio language versions first, then those in a subtitle language (order only)
+                            val so = listOf("Automatisch") + SubtitleVersionLogic.order(movieVars, { it.lang ?: "" }, prefLangs, subLangs).map { it.label }
                             DropdownPill("Quelle", prefLabel ?: "Automatisch", so, so.indexOf(prefLabel).coerceAtLeast(0), active = prefLabel != null) {
                                 prefLabel = if (it == 0) null else so[it]; save()
                             }

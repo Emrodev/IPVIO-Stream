@@ -1,7 +1,6 @@
 # T-370 – Issue #437: subtitle language and the version of a movie
 
-Status: **PLAN ONLY. Waiting for the maintainer's approval. Nothing implemented.**
-Depends on: T-369 / issue #436 (branch `fix/436-movie-language-versions`, not merged yet).
+Status: **Option B approved by the maintainer and implemented; not compiled with Gradle, not device tested.** T-369 is already in `dev`.
 Checks: code reading only. Not run: Gradle, JVM tests, device tests. Nothing was measured on a device.
 
 ## Goal
@@ -117,4 +116,4 @@ None. Plan only.
 
 ## Status
 
-PLAN. Open for the maintainer: approve B only, B then C, or change the scope. A is not recommended.
+IMPLEMENTED (option B). `SubtitleVersionLogic.kt`, `DetailScreen.kt` (dropdown order and Play), `SubtitleVersionLogicTest`, register B-419, TESTING T230, CHANGELOG. Option C stays a separate task.
