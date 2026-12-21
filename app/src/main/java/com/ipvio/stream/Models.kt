@@ -493,7 +493,7 @@ object M3uParser {
     /** An entry of the list: the #EXTINF line is only split further on demand (logo, tvg-id). */
     private class Entry(val info: String, val name: String, val group: String, val url: String, val hdr: String? = null) {
         /**
-         * T-377a: the address the player gets: [url] plus the header tags of the entry as a normalized pipe suffix. [url] itself
+         * T-379a: the address the player gets: [url] plus the header tags of the entry as a normalized pipe suffix. [url] itself
          * stays as the playlist wrote it, because the id of an item is its hash (favourites and history keep working).
          */
         fun playUrl(): String = if (hdr == null) url else StreamHeaderLogic.merge(url, hdr)
@@ -536,7 +536,7 @@ object M3uParser {
         var titleGroup = false
         var header = false
         var k = 0
-        val hdrTags = StreamHeaderLogic.Collector()   // T-377a: #EXTVLCOPT / #KODIPROP / #EXTHTTP / #EXTINF attributes of the next address
+        val hdrTags = StreamHeaderLogic.Collector()   // T-379a: #EXTVLCOPT / #KODIPROP / #EXTHTTP / #EXTINF attributes of the next address
         for (line in lines) {
             val l = line.trim()
             if (!header && l.startsWith("#EXTM3U")) { header = true; onHeader(l) }

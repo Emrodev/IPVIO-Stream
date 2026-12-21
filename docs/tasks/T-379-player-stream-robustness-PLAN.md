@@ -1,6 +1,6 @@
-# T-377 – Player robustness: HTTP 403 on public lists, missing sound, smooth playback (PLAN)
+# T-379 – Player robustness: HTTP 403 on public lists, missing sound, smooth playback (PLAN)
 
-Status: **plan, waiting for approval** (CLAUDE.md sections 5 and 6: player and IPTV core, visible texts, settings).
+Status: **approved by the maintainer** (21 Dec 2026); subtasks are implemented one by one, see the status line of each.
 Nothing in `app/src/main` is changed by this file.
 
 ## Trigger
@@ -80,12 +80,12 @@ Missing:
 
 ## Plan (subtasks, each its own branch and pull request)
 
-Order: T-377a and T-377b first (they fix the reported 403s), then T-377c (sound), T-377d (measurement), then T-377e and
-T-377f based on the data from T-377d. T-377g at any time.
+Order: T-379a and T-379b first (they fix the reported 403s), then T-379c (sound), T-379d (measurement), then T-379e and
+T-379f based on the data from T-379d. T-379g at any time.
 
-### T-377a – Send the playlist's own headers (fixes A1) – priority 1
+### T-379a – Send the playlist's own headers (fixes A1) – priority 1
 
-Status: **implemented in code on branch `claude/t377a-playlist-headers`, not compiled, not device tested** (JVM `StreamHeaderLogicTest` 29/29 with kotlinc; behaviour B-430, TESTING T240).
+Status: **implemented in code on branch `claude/t377a-playlist-headers`, not compiled, not device tested** (JVM `StreamHeaderLogicTest` 29/29 with kotlinc; behaviour B-432, TESTING T242).
 
 Affected files: `StreamHeaderLogic.kt` (new, pure Kotlin), `Models.kt` (parser), `PlayerUaHttp.kt`, `PlayerStream.kt`,
 `LiveTap.kt`, `LivePreview.kt`, `DualView.kt`, `LiveCopy.kt`, `LiveTimeshift.kt`, `MediaProbe.kt`, download path
@@ -120,12 +120,12 @@ Affected files: `StreamHeaderLogic.kt` (new, pure Kotlin), `Models.kt` (parser),
 Acceptance: the example channels above play on a device where they returned 403 before (they also play in VLC on the
 same network). No change for Xtream and Stalker playlists.
 
-### T-377b – Honest 403 handling and texts (fixes A2) – priority 1
+### T-379b – Honest 403 handling and texts (fixes A2) – priority 1
 
-Status: **implemented in code on branch `claude/t377b-403-handling` (from `claude/t377a-playlist-headers`), not compiled, not device tested** (JVM `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT377Test` 51/51 with kotlinc; behaviour B-431, TESTING T241). Pure rules in `StreamAccessLogic.kt`; the browser value is kept in memory per host (`BrowserUa`) and read by `PlayerUaHttp.wrap`; the retry text with a status is a new row "Serverfehler ({#0}) – neuer Versuch ({#1})" in `DictT377.kt`. Not covered: `LiveTap` and downloads do not use the browser value.
+Status: **implemented in code on branch `claude/t377b-403-handling` (from `claude/t377a-playlist-headers`), not compiled, not device tested** (JVM `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT379Test` 51/51 with kotlinc; behaviour B-433, TESTING T243). Pure rules in `StreamAccessLogic.kt`; the browser value is kept in memory per host (`BrowserUa`) and read by `PlayerUaHttp.wrap`; the retry text with a status is a new row "Serverfehler ({#0}) – neuer Versuch ({#1})" in `DictT379.kt`. Not covered: `LiveTap` and downloads do not use the browser value.
 
 Affected files: `LiveRecoverLogic.kt`, `PlayerLogic.kt` (`playbackErrorText`), `PlayerScreen.kt` (`onPlayerError`),
-`PlayerUaLogic.kt`, new dictionary rows (`DictT377.kt`, all UI languages).
+`PlayerUaLogic.kt`, new dictionary rows (`DictT379.kt`, all UI languages).
 
 1. `limitRetry` only when the stream host is a host of a shown playlist or its backup servers
    (`PlayerUaLogic.withBackups`, already available). A third-party host gets no 28 s loop.
@@ -143,9 +143,9 @@ Affected files: `LiveRecoverLogic.kt`, `PlayerLogic.kt` (`playbackErrorText`), `
 Acceptance: a 403 on a public list ends within about 3 s with the new text, without "Connection lost – retrying". A
 provider 403 caused by a connection limit still gets its 4 quiet tries.
 
-### T-377c – Detect and fix missing sound (fixes A3) – priority 1
+### T-379c – Detect and fix missing sound (fixes A3) – priority 1
 
-Status: **implemented in code on branch `claude/t377c-sound-checks` (from `claude/t377b-403-handling`), not compiled, not device tested** (JVM `AudioCheckLogicTest` 12/12, `SoundModeLogicTest` 6/6, `DictT377Test` 5/5 with kotlinc; behaviour B-432, TESTING T242). Pure rules in `AudioCheckLogic.kt` and `SoundModeLogic.kt`. The passthrough switch is a `ForwardingAudioSink` wrapper (`getFormatSupport` answers "unsupported" for compressed formats), not a `DefaultAudioSink.Builder` option; the Media3 1.11.1 sources jar was not reachable (Maven Central 404, Google Maven blocked), so the Media3 API names are **unverified** until the build. Decision 4 (FFmpeg version) stays open: the report line gives the data.
+Status: **implemented in code on branch `claude/t377c-sound-checks` (from `claude/t377b-403-handling`), not compiled, not device tested** (JVM `AudioCheckLogicTest` 12/12, `SoundModeLogicTest` 6/6, `DictT379Test` 5/5 with kotlinc; behaviour B-434, TESTING T244). Pure rules in `AudioCheckLogic.kt` and `SoundModeLogic.kt`. The passthrough switch is a `ForwardingAudioSink` wrapper (`getFormatSupport` answers "unsupported" for compressed formats), not a `DefaultAudioSink.Builder` option; the Media3 1.11.1 sources jar was not reachable (Maven Central 404, Google Maven blocked), so the Media3 API names are **unverified** until the build. Decision 4 (FFmpeg version) stays open: the report line gives the data.
 
 Affected files: `PlayerScreen.kt` (`onTracksChanged`), `SoftAudio.kt`, `PlayerBuild.kt`, `Diag`, settings
 (`SettingsHub.kt` / player settings), new dictionary rows.
@@ -172,9 +172,9 @@ Affected files: `PlayerScreen.kt` (`onTracksChanged`), `SoftAudio.kt`, `PlayerBu
 Acceptance: a channel with AC-3 audio on a device without an AC-3 decoder plays with sound, or says why not. The report
 says which decoder and output path were used.
 
-### T-377d – Playback quality line in the report (measurement for A4) – priority 2
+### T-379d – Playback quality line in the report (measurement for A4) – priority 2
 
-Status: **implemented in code on branch `claude/t377d-playback-quality` (from `claude/t377c-sound-checks`), not compiled, not device tested** (JVM `PlaybackSummaryLogicTest` 13/13, `DictT377Test` 6/6 with kotlinc; behaviour B-433, TESTING T243). Media3 API names (`PlaybackStatsListener`, `PlaybackStats` getters) are from memory: unverified until the build. Failed playbacks (fatal error) also get a line although shorter than 10 s.
+Status: **implemented in code on branch `claude/t377d-playback-quality` (from `claude/t377c-sound-checks`), not compiled, not device tested** (JVM `PlaybackSummaryLogicTest` 13/13, `DictT379Test` 6/6 with kotlinc; behaviour B-435, TESTING T245). Media3 API names (`PlaybackStatsListener`, `PlaybackStats` getters) are from memory: unverified until the build. Failed playbacks (fatal error) also get a line although shorter than 10 s.
 
 Affected files: `PlayerBuild.kt` (attach `PlaybackStatsListener`), `PlayerScreen.kt` (write on stop), `DiagLogic.kt`,
 new `PlaybackSummaryLogic.kt`.
@@ -185,15 +185,15 @@ new `PlaybackSummaryLogic.kt`.
   (buffer mode and learned level, tunneling, frame rate matching, retries level, sound setting, FFmpeg available).
 - Tests: `PlaybackSummaryLogicTest` (formatting, thresholds for "stutter").
 
-### T-377e – Buffer and live tuning (A4) – priority 2, only with data from T-377d
+### T-379e – Buffer and live tuning (A4) – priority 2, only with data from T-379d
 
 - Byte limit at least `min ms × measured bitrate` (capped by the heap rule of `BufferLogic.byteLimit`), so a high
   bitrate stream on tier 0/1 still holds its minimum seconds. Low-RAM boxes keep a hard cap.
 - HLS live: when the summary shows stalls right at the live edge, use a larger target offset for that channel
   (`MediaItem.LiveConfiguration`).
-- Each change is checked against T-377d numbers before and after (Fire TV and one Android TV box).
+- Each change is checked against T-379d numbers before and after (Fire TV and one Android TV box).
 
-### T-377f – Frame rate switching "always" (A4) – priority 3, visible change
+### T-379f – Frame rate switching "always" (A4) – priority 3, visible change
 
 - Setting (English proposal) "Match frame rate: Off / Only seamless / Always (short black picture)". "Always": Android 12 and newer
   `Surface.setFrameRate(rate, FIXED_SOURCE, CHANGE_FRAME_RATE_ALWAYS)`; Android 6 to 11
@@ -202,7 +202,7 @@ new `PlaybackSummaryLogic.kt`.
 - Device behaviour (Fire TV's own "Match original frame rate", Google TV system setting): **unverified**, test per
   device. Default stays "Only seamless" (the current behaviour of "Match frame rate").
 
-### T-377g – Report fixes (A5) – priority 3
+### T-379g – Report fixes (A5) – priority 3
 
 - Start timing: drop values over 60 s (or use `ApplicationStartInfo` on Android 15+), mark them "not measurable".
 - Error summary grouped by kind and status ("HTTP 403 ×97 on 23 channels, HTTP 404 ×10, decoder ×5"), rules in
@@ -210,13 +210,13 @@ new `PlaybackSummaryLogic.kt`.
 
 ## Risks
 
-- T-377a touches the M3U parser and every stream consumer. A missed consumer would send the suffix to a server (same
+- T-379a touches the M3U parser and every stream consumer. A missed consumer would send the suffix to a server (same
   failure as today for pipe addresses, no new kind of failure). Mitigation: one split function, grep list in the PR.
 - Longer addresses take more memory on very large lists (about 5 % of entries, about 150 bytes each on a public list).
-- Browser User-Agent retry (T-377b) could get through a block that a provider set on purpose. Only for third-party
+- Browser User-Agent retry (T-379b) could get through a block that a provider set on purpose. Only for third-party
   hosts, only after a 403, never for Xtream or Stalker.
-- T-377c "always decode" turns off surround passthrough for viewers who choose it (stated in the setting's text).
-- T-377f causes a short black picture on each switch; therefore not the default.
+- T-379c "always decode" turns off surround passthrough for viewers who choose it (stated in the setting's text).
+- T-379f causes a short black picture on each switch; therefore not the default.
 
 ## Documentation needed
 
@@ -226,15 +226,15 @@ release notes when released.
 
 ## Device test steps (for the maintainer, per subtask)
 
-1. T-377a: add `https://raw.githubusercontent.com/iptv-org/iptv/master/streams/de.m3u` and `…/us.m3u`; play "AXN Black",
+1. T-379a: add `https://raw.githubusercontent.com/iptv-org/iptv/master/streams/de.m3u` and `…/us.m3u`; play "AXN Black",
    "DW English", "ABC", "Bloomberg Originals". Before: 403 / "Connection lost – retrying". After: picture and sound. Same
    channels in VLC on the same network as a control. Check that favourites of these channels from before the update
    are still favourites.
-2. T-377b: play a channel that also fails in VLC (geo-blocked): the new text appears within about 3 s. With an Xtream
+2. T-379b: play a channel that also fails in VLC (geo-blocked): the new text appears within about 3 s. With an Xtream
    login whose connection limit is reached (second device playing): the quiet tries still happen.
-3. T-377c: a channel with AC-3 sound ("Technical info" shows "AC-3") on the TV speakers, then via HDMI/ARC: sound in both,
+3. T-379c: a channel with AC-3 sound ("Technical info" shows "AC-3") on the TV speakers, then via HDMI/ARC: sound in both,
    or the notice. Switch the new setting and compare. Report shows decoder and output path.
-4. T-377d: play 3 channels for 2 minutes each, open the report: three quality lines and the summary.
+4. T-379d: play 3 channels for 2 minutes each, open the report: three quality lines and the summary.
 
 ## Test results
 

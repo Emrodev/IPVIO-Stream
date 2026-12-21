@@ -45,7 +45,7 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
         .setConnectTimeoutMs(10_000)
         .setReadTimeoutMs(15_000)
     // T-235 (#104, #108): each request carries its playlist's User-Agent instead of the Android default (PlayerUaHttp)
-    // T-377a: the playlist's own headers for the stream of this player (set by openStream)
+    // T-379a: the playlist's own headers for the stream of this player (set by openStream)
     val headerHolder = StreamHeaderHolder()
     val http = PlayerUaHttp.wrap(ctx, plainHttp, headerHolder)
     // W-005/W-007: renderers wrapped for the subtitle and audio delay (no change while both are 0)
@@ -71,6 +71,6 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
         }
     StreamHeaders.bind(player, headerHolder)
     ChannelOpenPerf.watch(player)   // T-342b (b1): test builds only
-    PlaybackSummary.attach(player)   // T-377d: quality line per playback and summary in the report
+    PlaybackSummary.attach(player)   // T-379d: quality line per playback and summary in the report
     return BuiltPlayer(player, loadControl, tsSplice, player.trackSelectionParameters, PlayerHandover.signature(ctx))
 }

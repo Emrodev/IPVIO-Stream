@@ -6,7 +6,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-377c: the "Sound output" setting. */
+/** T-379c: the "Sound output" setting. */
 class SoundModeLogicTest {
     @Test fun automaticKeepsTheOldRendererMode() {
         assertEquals(SoundModeLogic.Ext.ON, SoundModeLogic.extension(SoundModeLogic.AUTO, true))

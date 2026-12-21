@@ -10,7 +10,7 @@ import androidx.media3.exoplayer.analytics.PlaybackStats
 import androidx.media3.exoplayer.analytics.PlaybackStatsListener
 
 /**
- * T-377d: per playback quality data from Media3's [PlaybackStatsListener] (no new dependency). The listener reports a finished
+ * T-379d: per playback quality data from Media3's [PlaybackStatsListener] (no new dependency). The listener reports a finished
  * playback (channel change, stop, release); [PlaybackSummaryLogic] decides whether it is worth a line, rates it and keeps the last 20.
  * Memory only: nothing is stored, nothing leaves the device except the diagnostics report the viewer copies. Rules and tests:
  * [PlaybackSummaryLogic]. The player screen calls [begin] when it opens a stream; the Home preview calls it with `preview = true`.

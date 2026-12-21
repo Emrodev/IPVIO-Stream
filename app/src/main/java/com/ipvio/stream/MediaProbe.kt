@@ -74,7 +74,7 @@ object MediaProbe {
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(10_000)
             .setReadTimeoutMs(15_000)
-        // T-377a: the playlist's headers of this stream, and the address without them
+        // T-379a: the playlist's headers of this stream, and the address without them
         val (cleanUrl, listHeaders) = StreamHeaderLogic.split(url)
         val holder = StreamHeaderHolder().also { it.headers = listHeaders }
         val msf = DefaultMediaSourceFactory(ctx)

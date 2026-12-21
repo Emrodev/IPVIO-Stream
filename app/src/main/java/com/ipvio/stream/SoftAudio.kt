@@ -23,7 +23,7 @@ object SoftAudio {
     private var checked = false
     private var ok = false
 
-    /** T-377d: the result of the FFmpeg check for the report, null while it was not made yet. */
+    /** T-379d: the result of the FFmpeg check for the report, null while it was not made yet. */
     fun checkedResult(): Boolean? = if (checked) ok else null
 
     fun available(ctx: Context): Boolean {
@@ -39,7 +39,7 @@ object SoftAudio {
             reason = AudioCheckLogic.reasonOf(t.javaClass.name, t.message)
             false
         }
-        // T-377c: one report line, so the report shows whether the FFmpeg audio build loads with this Media3 version (TECH-DEBT 12).
+        // T-379c: one report line, so the report shows whether the FFmpeg audio build loads with this Media3 version (TECH-DEBT 12).
         // The extra reads (native library, version) only go into the line; they do not change [ok].
         val native = if (ok) runCatching {
             Class.forName("androidx.media3.decoder.ffmpeg.FfmpegLibrary").getMethod("isAvailable").invoke(null) as Boolean
@@ -54,7 +54,7 @@ object SoftAudio {
     fun factory(ctx: Context): DefaultRenderersFactory {
         AudioLevel.init(ctx)
         PlaybackPrefs.init(ctx)
-        val mode = PlaybackPrefs.soundMode   // T-377c: Automatic = as before
+        val mode = PlaybackPrefs.soundMode   // T-379c: Automatic = as before
         return LevelledRenderersFactory(ctx, SoundModeLogic.blockPassthrough(mode))
             .setExtensionRendererMode(
                 when (SoundModeLogic.extension(mode, available(ctx))) {
@@ -86,7 +86,7 @@ object SoftAudio {
     }
 
     /**
-     * T-377c, "Always decode in the app": the sink says "unsupported" for every compressed format. The renderers then do not
+     * T-379c, "Always decode in the app": the sink says "unsupported" for every compressed format. The renderers then do not
      * pick the passthrough path and decode with a decoder (device or FFmpeg) instead; PCM, which the FFmpeg renderer asks for,
      * is answered by the real sink. [ForwardingAudioSink.getFormatSupport] is checked from memory of the Media3 API, not against
      * the 1.11.1 sources (not reachable from the assistant's environment): **unverified**, the build shows it.

@@ -1,39 +1,50 @@
-## UPDATE 2026-12-21 (17) - T-377d Playback quality line (branch claude/t377d-playback-quality, from claude/t377c-sound-checks)
+## UPDATE 2026-12-21 (18) - T-379d Playback quality line (branch claude/t377d-playback-quality, from claude/t377c-sound-checks)
 
-- Done in code, **not compiled, not device tested**: new `PlaybackSummaryLogic.kt` (pure) and `PlaybackSummary.kt` (Media3 `PlaybackStatsListener` plus decoder/frame rate listener, memory only); attached in `buildMainPlayer`, `begin` from `PlayerScreen` and the Home preview; report values "Playbacks" and "Player settings" in `diagReportLines`; 2 rows in `DictT377.kt`.
-- Tests: `PlaybackSummaryLogicTest` 13/13, `DictT377Test` 6/6 with kotlinc. Not run: Gradle, Android compile, device.
-- Open: `PlaybackStats` getters and `PlaybackStatsListener` constructor are from memory (unverified); matching a finished playback to its context uses elapsed time (`pick`), untested on a device; the frame rate text in "Player settings" follows `AppSettings.autoFps` until T-377f.
-- Next: T-377e. Next free: T-378, B-434, TESTING T244.
+- Done in code, **not compiled, not device tested**: new `PlaybackSummaryLogic.kt` (pure) and `PlaybackSummary.kt` (Media3 `PlaybackStatsListener` plus decoder/frame rate listener, memory only); attached in `buildMainPlayer`, `begin` from `PlayerScreen` and the Home preview; report values "Playbacks" and "Player settings" in `diagReportLines`; 2 rows in `DictT379.kt`.
+- Tests: `PlaybackSummaryLogicTest` 13/13, `DictT379Test` 6/6 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: `PlaybackStats` getters and `PlaybackStatsListener` constructor are from memory (unverified); matching a finished playback to its context uses elapsed time (`pick`), untested on a device; the frame rate text in "Player settings" follows `AppSettings.autoFps` until T-379f.
+- Next: T-379e. Next free: T-380, B-436, TESTING T246.
 
-## UPDATE 2026-12-21 (16) - T-377c Silent playback checks and sound mode (branch claude/t377c-sound-checks, from claude/t377b-403-handling)
+## UPDATE 2026-12-21 (17) - T-379c Silent playback checks and sound mode (branch claude/t377c-sound-checks, from claude/t377b-403-handling)
 
-- Done in code, **not compiled, not device tested**: new `AudioCheckLogic.kt` and `SoundModeLogic.kt` (pure); `PlayerScreen.silentAudioCheck` (also live; select another supported track or notice), `AnalyticsListener` for audio decoder and output path (once per stream), `SoftAudio` (FFmpeg report line, sound mode -> `EXTENSION_RENDERER_MODE_PREFER` and `NoPassthroughSink`), setting "Sound output" (`PlaybackPrefs.soundMode`, new key `sound_mode`, reset restores Automatic, part of the kept-player signature), 4 rows in `DictT377.kt`.
-- Tests: `AudioCheckLogicTest` 12/12, `SoundModeLogicTest` 6/6, `DictT377Test` 5/5 with kotlinc. Not run: Gradle, Android compile, device.
+- Done in code, **not compiled, not device tested**: new `AudioCheckLogic.kt` and `SoundModeLogic.kt` (pure); `PlayerScreen.silentAudioCheck` (also live; select another supported track or notice), `AnalyticsListener` for audio decoder and output path (once per stream), `SoftAudio` (FFmpeg report line, sound mode -> `EXTENSION_RENDERER_MODE_PREFER` and `NoPassthroughSink`), setting "Sound output" (`PlaybackPrefs.soundMode`, new key `sound_mode`, reset restores Automatic, part of the kept-player signature), 4 rows in `DictT379.kt`.
+- Tests: `AudioCheckLogicTest` 12/12, `SoundModeLogicTest` 6/6, `DictT379Test` 5/5 with kotlinc. Not run: Gradle, Android compile, device.
 - Open: Media3 1.11.1 sources not reachable, so `ForwardingAudioSink.getFormatSupport`, `AnalyticsListener.onAudioDecoderInitialized/onAudioTrackInitialized`, `AudioSink.AudioTrackConfig` fields are from memory (unverified); TECH-DEBT 12 decision after a device report.
-- Next: T-377d. Next free: T-378, B-433, TESTING T243.
+- Next: T-379d. Next free: T-380, B-437, TESTING T247.
 
-## UPDATE 2026-12-21 (15) - T-377b Honest 403 handling and texts (branch claude/t377b-403-handling, from claude/t377a-playlist-headers)
+## UPDATE 2026-12-21 (16) - T-379b Honest 403 handling and texts (branch claude/t377b-403-handling, from claude/t377a-playlist-headers)
 
-- Done in code, **not compiled, not device tested**: new `StreamAccessLogic.kt` (pure: provider host rule, browser retry rule, User-Agent source, report line, `BrowserUa` per-host memory); `LiveRecoverLogic.limitRetry` has a `providerHost` parameter (limit loop only on provider hosts); `PlayerScreen.onPlayerError` does one browser User-Agent retry on a third-party 403, shows "Server error (n) - retrying" when an HTTP status exists, writes one report line per final failed open, passes `thirdParty` to `playbackErrorText`; `PlayerUaHttp.wrap` uses `BrowserUa`; `DictT377.kt` (3 rows, 16 languages, registered in `Lang.kt`).
-- Tests: `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT377Test` 51/51 with kotlinc; the error-text tests 5/5 as a copy. Not run: Gradle, Android compile, full `CoreLogicTest`, device.
+- Done in code, **not compiled, not device tested**: new `StreamAccessLogic.kt` (pure: provider host rule, browser retry rule, User-Agent source, report line, `BrowserUa` per-host memory); `LiveRecoverLogic.limitRetry` has a `providerHost` parameter (limit loop only on provider hosts); `PlayerScreen.onPlayerError` does one browser User-Agent retry on a third-party 403, shows "Server error (n) - retrying" when an HTTP status exists, writes one report line per final failed open, passes `thirdParty` to `playbackErrorText`; `PlayerUaHttp.wrap` uses `BrowserUa`; `DictT379.kt` (3 rows, 16 languages, registered in `Lang.kt`).
+- Tests: `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT379Test` 51/51 with kotlinc; the error-text tests 5/5 as a copy. Not run: Gradle, Android compile, full `CoreLogicTest`, device.
 - Open: `LiveTap` and downloads do not use the browser value; the user of a failing channel on a provider host that is not in a shown playlist (for example a hidden playlist) sees the third-party text.
-- Next: maintainer builds and runs B-431 steps; then T-377c. Next free: T-378, B-432, TESTING T242.
+- Next: maintainer builds and runs B-434 steps; then T-379c. Next free: T-380, B-435, TESTING T245.
 
-## UPDATE 2026-12-21 (14) - T-377a Send the playlist's own headers (branch claude/t377a-playlist-headers)
+## UPDATE 2026-12-21 (15) - T-379a Send the playlist's own headers (branch claude/t377a-playlist-headers)
 
 - Done in code, **not compiled, not device tested**: new `StreamHeaderLogic.kt` (pure: tag parsing, pipe suffix, validation, `Collector`); `Models.kt` parser reads the tags and the item gets `playUrl()` (id still from the address as written); `PlayerUaHttp.kt` (`StreamHeaderHolder`, `StreamHeaders` registry, headers on every request, win over the app User-Agent); `PlayerStream.openStream` splits the address; holders bound in `PlayerBuild`, `DualView`, `LivePreview`; `MediaProbe`, `LiveTap`, `TapLogic.tappable`, `HlsLogic.isHls`, `DownloadLogic.isDash`, `DownloadStore.enqueue`, `DownloadUi`, `openExternal`, `Catchup.urlFor` use the clean address.
 - Tests: `StreamHeaderLogicTest` 29/29 run with kotlinc outside Gradle. Not run: Gradle, Android files compile, device.
 - Not covered: downloads and their HLS quality list send no playlist headers; no "headers from list" line in the report yet.
 - Open: other series/episode paths keep the suffix inside the stored episode address (untested); history entries of channels that gained headers start fresh (address changed).
-- Next: maintainer builds and runs B-430 steps; then T-377b. Next free: T-378, B-431, TESTING T241.
+- Next: maintainer builds and runs B-433 steps; then T-379b. Next free: T-380, B-434, TESTING T244.
 
-## UPDATE 2026-12-21 (13) - T-377 plan: player robustness (403 on public lists, missing sound, smooth playback) (branch claude/player-stream-robustness-plan)
+## UPDATE 2026-12-21 (14) - T-379 plan: player robustness (403 on public lists, missing sound, smooth playback) (branch claude/player-stream-robustness-plan)
 
-- Plan only, **no code change**: `docs/tasks/T-377-player-stream-robustness-PLAN.md`. Trigger: user report (diagnostics: public M3U list on raw.githubusercontent.com, HTTP 403, "Connection lost – retrying", some channels without sound).
+- Plan only, **no code change**: `docs/tasks/T-379-player-stream-robustness-PLAN.md`. Trigger: user report (diagnostics: public M3U list on raw.githubusercontent.com, HTTP 403, "Connection lost – retrying", some channels without sound).
 - Findings from the code: the M3U parser drops `#EXTVLCOPT`/`#KODIPROP`/`#EXTHTTP` headers and the pipe suffix (about 5 % of iptv-org entries need a User-Agent or Referer); a live 403 is always retried as a connection limit (about 28 s, "Connection lost") and ends with the username/password text; live channels have no check for silent playback; FFmpeg availability is not in the report (TECH-DEBT 12); no per-playback quality data.
-- Subtasks T-377a to T-377g with priorities, risks and device test steps in the plan. Each needs the maintainer's approval (player and IPTV core, visible texts, settings).
+- Subtasks T-379a to T-379g with priorities, risks and device test steps in the plan. Each needs the maintainer's approval (player and IPTV core, visible texts, settings).
 - Not run: Gradle, JVM tests, device tests (nothing to run: docs only).
-- Next: maintainer approves the order (recommended a, b, c, d). Next free: T-378, B-430, TESTING T240.
+- Next: maintainer approves the order (recommended a, b, c, d). Renumbered from T-377 (taken by the Discover flow on dev). T-378 is the guide matching on dev. Next free: T-380 (B and TESTING numbers: see the dev entry below).
+## UPDATE 2026-12-21 (14) - T-378 guide matching: loose forms, tag country, more sports channels (branch claude/epg-match-improve)
+
+- Done in code, **not compiled by Gradle, not device tested**: `EpgMatchLogic.kt` (loose stage, country choice, `merge`, `missingNotes`, RULES 3), `Epg.kt` (merge of guide files, Diagnostics lines for sports channels without a programme), `LangTagLogic.isLangWord`, `SportLogic.CHANNEL` (SPORT1, MagentaSport, …). Task file `docs/tasks/T-378-epg-matching-loose-forms.md` (with measurements), B-431, B-325 marker updated, TESTING T241, CHANGELOG.
+- Checks: `EpgMatchLogicTest` 26/26, `EpgCacheLogicTest` + `EpgOverrideLogicTest` (54 together), `SportLogicTest` 2/2 with kotlinc 2.0.21 outside Gradle. Not run: Gradle, CI, device.
+- Next: maintainer device steps of B-431; send the Diagnostics lines "sports channels have no program" for further tuning. Next free: T-379, B-432, TESTING T242.
+
+## UPDATE 2026-12-21 (13) - T-377 Discover as a guided flow (branch claude/discover-redesign)
+
+- Done in code, **not compiled with Gradle, not device tested**: Discover opens on a centred welcome screen (playlist posters, "Let's go", "Same as last time"), then one question per screen with a step rail, then centred results with an in-app "Trailer" button and "Change choice". A title is never shown twice in one visit; the "More like this" two-title loop is fixed. Task file `docs/tasks/T-377-discover-guided-flow.md`, register B-430 (B-360, B-429 updated), TESTING T240, CHANGELOG, `DictT377.kt` (16 languages, assistant translations).
+- Checks: `DiscoverFlowLogicTest` + `DiscoverScreenLogicTest` ran with kotlinc 2.0.21: 31/31 passed. Compose files type-checked against Compose Multiplatform 1.7 desktop jars with stubs (one missing OptIn found and fixed). ui-check, behaviour-check, protected-check, untranslated-check clean; english-check only translation keys.
+- Next: the maintainer builds (or CI on a pull request into `dev`) and runs the B-430 device steps. Next free: T-378, B-431, TESTING T241.
 
 ## UPDATE 2026-12-21 (12) - T-376 merged with dev for PR #454
 
