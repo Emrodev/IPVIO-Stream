@@ -46,7 +46,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-397 Detail page: Back while the trailer plays stops the trailer (T-345)
 
 - Expected: on the detail page, while a trailer plays, Back does what "Trailer stoppen" does: the trailer stops and the detail page stays with its buttons. A second Back leaves the page as before. Back on a detail page without a playing trailer leaves as before.
-- Marker: `BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerPaused = true }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerByUser = true; trailerPaused = true }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Detail page of a title with a trailer, trailer plays. Press Back: the trailer stops, the page stays, the button reads "Trailer weiter". 2. Press Back again: the detail page closes. 3. Press "Trailer stoppen" then Back: the page closes at once.
 - Status: not device tested. Compose change, no JVM test possible.
 
@@ -3597,3 +3597,11 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `"Wiedergabe-Optionen immer zeigen"` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
 - Test steps: 1. Switch off (default): open a movie with two sources: only "Playback options" is shown. 2. Settings > Audio & subtitles: switch "Always show playback options" on. 3. Open the same movie: "Hide options" and "Source: Automatic" are shown, Play is focused. 4. "Hide options" closes them. 5. A movie with one source: only Play, no options button. 6. A series with language versions: the "Language" dropdown is shown. 7. Switch to another profile: its own setting (off).
 - Status: steps 1 to 5 emulator tested 2026-12-20 with the replica mock (Michael with an English and a French version); steps 6 and 7 **not device tested**. JVM test `PlayOptionsOpenTest` run and green.
+
+### B-413 Title page: with the options always shown, the trailer starts held on a title with choices (T-364)
+
+- Expected: with "Always show playback options" on (B-411), a movie or series page that has a choice (more than one source, versions of an episode, or other language versions) opens with its trailer held: "Resume trailer" is shown instead of "Stop trailer", and the options stay on screen. "Resume trailer" starts the trailer; Stop, Resume or Back on the trailer counts as the user's choice, and the page then leaves the trailer alone (also when the choices become known later). A title with one source, and the setting off, play the trailer by themselves as before (B-400).
+- Marker: `if (DetailOptionsLogic.holdTrailer(AppSettings.playOptsOpen, hasChoices, trailerByUser)) trailerPaused = true` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `fun holdTrailer(alwaysShow: Boolean, hasChoices: Boolean, byUser: Boolean): Boolean = alwaysShow && hasChoices && !byUser` in `app/src/main/java/com/ipvio/stream/DetailOptionsLogic.kt`
+- Test steps (needs a TMDB key for the trailer): 1. Setting on; open a movie with several sources: no trailer plays, "Resume trailer" and the options are shown. 2. "Resume trailer": the trailer plays. 3. A movie with one source: the trailer plays by itself. 4. Setting off: a movie with several sources plays its trailer by itself and shows "Playback options". 5. Back while the trailer plays still stops it (B-397).
+- Status: emulator 2026-12-20 (replica mock, no TMDB key, so no trailer): with the setting on, a two-source movie still opens with its options and "Hide options" works; the trailer steps **not device tested**. JVM test `TrailerHoldTest` run and green.
