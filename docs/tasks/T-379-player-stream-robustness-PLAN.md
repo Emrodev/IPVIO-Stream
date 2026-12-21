@@ -85,7 +85,7 @@ T-379f based on the data from T-379d. T-379g at any time.
 
 ### T-379a – Send the playlist's own headers (fixes A1) – priority 1
 
-Status: **implemented in code on branch `claude/t377a-playlist-headers`, not compiled, not device tested** (JVM `StreamHeaderLogicTest` 29/29 with kotlinc; behaviour B-431, TESTING T241).
+Status: **implemented in code on branch `claude/t377a-playlist-headers`, not compiled, not device tested** (JVM `StreamHeaderLogicTest` 29/29 with kotlinc; behaviour B-432, TESTING T242).
 
 Affected files: `StreamHeaderLogic.kt` (new, pure Kotlin), `Models.kt` (parser), `PlayerUaHttp.kt`, `PlayerStream.kt`,
 `LiveTap.kt`, `LivePreview.kt`, `DualView.kt`, `LiveCopy.kt`, `LiveTimeshift.kt`, `MediaProbe.kt`, download path
@@ -122,7 +122,7 @@ same network). No change for Xtream and Stalker playlists.
 
 ### T-379b – Honest 403 handling and texts (fixes A2) – priority 1
 
-Status: **implemented in code on branch `claude/t377b-403-handling` (from `claude/t377a-playlist-headers`), not compiled, not device tested** (JVM `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT379Test` 51/51 with kotlinc; behaviour B-432, TESTING T242). Pure rules in `StreamAccessLogic.kt`; the browser value is kept in memory per host (`BrowserUa`) and read by `PlayerUaHttp.wrap`; the retry text with a status is a new row "Serverfehler ({#0}) – neuer Versuch ({#1})" in `DictT379.kt`. Not covered: `LiveTap` and downloads do not use the browser value.
+Status: **implemented in code on branch `claude/t377b-403-handling` (from `claude/t377a-playlist-headers`), not compiled, not device tested** (JVM `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT379Test` 51/51 with kotlinc; behaviour B-433, TESTING T243). Pure rules in `StreamAccessLogic.kt`; the browser value is kept in memory per host (`BrowserUa`) and read by `PlayerUaHttp.wrap`; the retry text with a status is a new row "Serverfehler ({#0}) – neuer Versuch ({#1})" in `DictT379.kt`. Not covered: `LiveTap` and downloads do not use the browser value.
 
 Affected files: `LiveRecoverLogic.kt`, `PlayerLogic.kt` (`playbackErrorText`), `PlayerScreen.kt` (`onPlayerError`),
 `PlayerUaLogic.kt`, new dictionary rows (`DictT379.kt`, all UI languages).
@@ -145,7 +145,7 @@ provider 403 caused by a connection limit still gets its 4 quiet tries.
 
 ### T-379c – Detect and fix missing sound (fixes A3) – priority 1
 
-Status: **implemented in code on branch `claude/t377c-sound-checks` (from `claude/t377b-403-handling`), not compiled, not device tested** (JVM `AudioCheckLogicTest` 12/12, `SoundModeLogicTest` 6/6, `DictT379Test` 5/5 with kotlinc; behaviour B-432, TESTING T242). Pure rules in `AudioCheckLogic.kt` and `SoundModeLogic.kt`. The passthrough switch is a `ForwardingAudioSink` wrapper (`getFormatSupport` answers "unsupported" for compressed formats), not a `DefaultAudioSink.Builder` option; the Media3 1.11.1 sources jar was not reachable (Maven Central 404, Google Maven blocked), so the Media3 API names are **unverified** until the build. Decision 4 (FFmpeg version) stays open: the report line gives the data.
+Status: **implemented in code on branch `claude/t377c-sound-checks` (from `claude/t377b-403-handling`), not compiled, not device tested** (JVM `AudioCheckLogicTest` 12/12, `SoundModeLogicTest` 6/6, `DictT379Test` 5/5 with kotlinc; behaviour B-434, TESTING T244). Pure rules in `AudioCheckLogic.kt` and `SoundModeLogic.kt`. The passthrough switch is a `ForwardingAudioSink` wrapper (`getFormatSupport` answers "unsupported" for compressed formats), not a `DefaultAudioSink.Builder` option; the Media3 1.11.1 sources jar was not reachable (Maven Central 404, Google Maven blocked), so the Media3 API names are **unverified** until the build. Decision 4 (FFmpeg version) stays open: the report line gives the data.
 
 Affected files: `PlayerScreen.kt` (`onTracksChanged`), `SoftAudio.kt`, `PlayerBuild.kt`, `Diag`, settings
 (`SettingsHub.kt` / player settings), new dictionary rows.
