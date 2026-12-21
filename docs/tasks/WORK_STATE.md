@@ -12,6 +12,19 @@
 - Stopped for approval: storage change and load-path change (CLAUDE.md section 6). Open questions are listed in the task file.
 - Not run: Gradle, JVM tests, device tests. No PR, no issue comment. Register and TESTING numbers not reserved (sibling branches use T-368 to T-370).
 - Next free task id seen on all branches: T-372.
+## UPDATE 2026-12-21 (5) - T-370 option B implemented after approval (branch plan/437-subtitle-language-version)
+
+- Done in code, **not compiled, not device tested**: `SubtitleVersionLogic.kt` (new), `DetailScreen.kt` (Source dropdown order and Play without a chosen source), `SubtitleVersionLogicTest` (8 tests, not run). Register B-419, TESTING T230, CHANGELOG. T-369 was already in dev. Search, lists and player untouched.
+- Checks: behaviour-check 1300 markers, 0 missing; untranslated-check 0 findings. Not run: Gradle, JVM tests, device tests.
+- Open: pull request into dev (not created); option C (probe per version) not started.
+- Next free: T-371, B-420, TESTING T231.
+
+## UPDATE 2026-12-21 (4) - T-370 plan for issue #437 subtitle language and movie version (branch plan/437-subtitle-language-version)
+
+- Done: analysis and plan only, no code change: `docs/tasks/T-370-issue-437-subtitle-language-version.md`. Result: subtitle languages cannot be known without opening a stream (Xtream, Stalker, M3U); recommended option B (order of versions in Playback Options only), C (probe per version) later and optional, A (search preference) not recommended.
+- Waits for the maintainer: approval of the scope. Depends on T-369 / #436 being merged first.
+- Not run: Gradle, JVM tests, device tests. No PR, no issue comment.
+- Next free: T-371, B-419, TESTING T230.
 
 ## UPDATE 2026-12-21 (3) - T-369 issue #436 movie language versions (branch fix/436-movie-language-versions)
 
