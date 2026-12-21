@@ -19,7 +19,7 @@ Only the parts that were checked against the code are listed here. Everything el
 - Sizes: `src.length()` is replaced by 12 times the stored list (`XtreamPipe.sizeEstimate`) for the storage check and the window size; the real size is not known while streaming. The loading screen shows the growing size without a percentage.
 - Movies and series are still fetched in parallel into temporary files and copied into the pipe after the channels: only the channel part overlaps with the parse. Rollback: `XtreamPipe.ENABLED = false`. Gain **not measured** (TECH-DEBT row 30).
 
-## M3U header tags (T-377a)
+## M3U header tags (T-379a)
 
 The M3U parser (`Models.kt`, `entries()` with `StreamHeaderLogic.Collector`) reads these tags for the next address line and resets
 them after it: `#EXTVLCOPT:http-user-agent=`, `http-referrer=` / `http-referer=`, `http-origin=`;

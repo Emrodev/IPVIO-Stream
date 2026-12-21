@@ -12,7 +12,7 @@ import androidx.media3.exoplayer.analytics.PlaybackStats
 import androidx.media3.exoplayer.analytics.PlaybackStatsListener
 
 /**
- * T-377d: per playback quality data from Media3's [PlaybackStatsListener] (no new dependency). The listener reports a finished
+ * T-379d: per playback quality data from Media3's [PlaybackStatsListener] (no new dependency). The listener reports a finished
  * playback (channel change, stop, release); [PlaybackSummaryLogic] decides whether it is worth a line, rates it and keeps the last 20.
  * Memory only: nothing is stored, nothing leaves the device except the diagnostics report the viewer copies. Rules and tests:
  * [PlaybackSummaryLogic]. The player screen calls [begin] when it opens a stream; the Home preview calls it with `preview = true`.
@@ -41,7 +41,7 @@ object PlaybackSummary {
             override fun onAudioDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
                 synchronized(lock) { contexts.lastOrNull()?.audioDecoder = decoderName }
             }
-            // T-377e: a stall right at the live edge of a live channel (not after a seek) counts for that channel
+            // T-379e: a stall right at the live edge of a live channel (not after a seek) counts for that channel
             private var wasReady = false
             private var lastSeekAt = 0L
             override fun onPositionDiscontinuity(eventTime: AnalyticsListener.EventTime, oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {

@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-377c: silent playback checks (pure logic, no Android).
+ * T-379c: silent playback checks (pure logic, no Android).
  *
  * Media3 plays the picture without sound and without an error when the stream has audio tracks but none of them is selected
  * (no decoder on the device for the codec, or the track selector kept none). Live channels were not checked for that. This

@@ -15,7 +15,7 @@ object TestBuildLogic {
 
 /** T-318a: the one start timing line of a process (Diagnostics log, numbers only). */
 object StartTimingLogic {
-    /** T-377g: longest start time that counts as a measurement. */
+    /** T-379g: longest start time that counts as a measurement. */
     const val MAX_MS = 60_000L
     const val NOT_MEASURABLE = "Start: not measurable (the process start time of this device looks wrong)"
 
@@ -28,7 +28,7 @@ object StartTimingLogic {
      * taken at the end of `onCreate` and at the first draw. A missing or odd value gives `?` instead of a wrong number.
      */
     fun line(processStartUptime: Long, onCreateDone: Long, firstFrame: Long): String {
-        // T-377g: a start that "took" over a minute is a wrong process start time (seen: 4.4 hours on a TV box), not a real start
+        // T-379g: a start that "took" over a minute is a wrong process start time (seen: 4.4 hours on a TV box), not a real start
         if (notMeasurable(processStartUptime, onCreateDone, firstFrame)) return NOT_MEASURABLE
         fun ms(t: Long): String = if (processStartUptime <= 0L || t < processStartUptime) "?" else (t - processStartUptime).toString()
         return "Start: onCreate ${ms(onCreateDone)} ms, first frame ${ms(firstFrame)} ms after process start"

@@ -61,7 +61,7 @@ class DiagLogicAgeAndRepeatTest {
         assertEquals(true, l.single().second.startsWith("Database mode: memory keeps"))
     }
 
-    // ---- T-377g: grouped error summary ----
+    // ---- T-379g: grouped error summary ----
 
     @Test
     fun errorKind_groupsByStatusAndKind() {

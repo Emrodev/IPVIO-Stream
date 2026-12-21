@@ -91,7 +91,7 @@ object PlaybackPrefs {
     /** T-222: muted live preview of a highlighted channel on the home screen. On by default. */
     var homePreview by mutableStateOf(true)
         private set
-    /** T-377c: "Sound", [SoundModeLogic.AUTO] (as before) or [SoundModeLogic.DECODE] (decode in the app, no passthrough). Read when a player is built. */
+    /** T-379c: "Sound", [SoundModeLogic.AUTO] (as before) or [SoundModeLogic.DECODE] (decode in the app, no passthrough). Read when a player is built. */
     var soundMode by mutableIntStateOf(SoundModeLogic.AUTO)
         private set
     /** Learned limit: 3 = at most Full HD (4K stuttered here several times), 0 = none. */

@@ -3,7 +3,7 @@ package com.ipvio.stream
 import java.util.Locale
 
 /**
- * T-377d: the playback quality line and the summary of the last playbacks (pure logic, no Android, covered by PlaybackSummaryLogicTest).
+ * T-379d: the playback quality line and the summary of the last playbacks (pure logic, no Android, covered by PlaybackSummaryLogicTest).
  *
  * One report line per playback of at least [MIN_PLAY_MS] (or one that failed). No address, no channel name: only numbers, decoder names,
  * whether the host belongs to a shown playlist, and the verdict. The summary counts the last [KEEP] playbacks.

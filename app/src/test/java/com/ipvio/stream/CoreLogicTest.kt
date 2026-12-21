@@ -202,7 +202,7 @@ http://h/x
         assertFalse(isPermanentHttp(503))
     }
 
-    @Test fun fehler_403ThirdPartyHasNoLoginHint() {
+    @Test fun error403ThirdPartyHasNoLoginHint() {
         val live = playbackErrorText(0, 403, true, thirdParty = true)
         assertTrue(live.contains("verweigert den Zugriff (403)"))
         assertFalse(live.contains("Passwort"))

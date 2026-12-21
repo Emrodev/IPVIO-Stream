@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-377c: silent playback check, codec names and report lines. */
+/** T-379c: silent playback check, codec names and report lines. */
 class AudioCheckLogicTest {
     private fun t(mime: String, supported: Boolean, selected: Boolean, ch: Int = 2, rate: Int = 48000) =
         AudioCheckLogic.Track(mime, ch, rate, supported, selected)
