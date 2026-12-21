@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 (3) - T-369 issue #436 movie language versions (branch fix/436-movie-language-versions)
+
+- Cause proven: in the database mode `Sources.withLanguages` matched movie versions by title key only; the `tmdb` column and `item_tmdb` index already exist, so no schema change. Memory mode already matched by id. Fix: `Catalog.sameTmdb` + `MovieSourcesLogic.withTmdbRows` (other languages only). Register B-418, TESTING T229, CHANGELOG, `docs/tasks/T-369-issue-436-movie-language-versions.md`.
+- Checks: `behaviour-check.sh` 1297 markers, 0 missing; `untranslated-check.py` 0 findings. Not run: Gradle, JVM tests (new tests written), compile, device tests.
+- Not touched: search matching (#427), subtitle language picking the version (#437). No PR, no issue comment.
+- Next free: T-370, B-419, TESTING T230.
+
 ## UPDATE 2026-12-21 (2) - T-368 implemented after approval (branch fix/427-search-missing-titles)
 
 - Done in code: `SearchIndex.norm` folds punctuation, spacing, "&" and ø æ œ ł đ ı; `SearchKeysLogic.VERSION` 2; `Catalog.rebuildKeys` makes an old key file again from the database on the first search. Register B-417, TESTING T228, CHANGELOG.
