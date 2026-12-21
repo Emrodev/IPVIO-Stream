@@ -82,6 +82,9 @@ private const val EP_PANE = 1
 /** Up to this length the description is always shown completely (no "Read more"). */
 private const val FULL_TEXT_CHARS = 800
 
+/** T-380: up to this length the description is complete in the left column of the two-column series page (4 lines). */
+private const val TWO_COL_CHARS = 240
+
 /**
  * Detail page. Series with a placeholder (episodes are only loaded on opening, see [LazySeries]) fetch their episodes first;
  * while that runs, the page shows a spinner, on an error "Try again".
@@ -315,6 +318,11 @@ private fun DetailScreenFull(
     }
 
     val playFocus = remember { FocusRequester() }
+    // T-380: series on TV: info and buttons on the left, seasons and episodes on the right (DetailTouchLogic.twoColumn)
+    val twoCol = DetailTouchLogic.twoColumn(item.kind == Kind.SERIES, embedded, showActions, isTouch())
+    // The episodes area is its own item below the header, or (twoCol) a part of the header item
+    val epPaneIdx = if (twoCol) 0 else EP_PANE
+    var moreOpen by remember(item.id) { mutableStateOf(false) }
     // Back from a person or a similar title: go back there, not to "Resume"
     var topMoreFocused by remember { mutableStateOf(false) }
     var topRowFocused by remember { mutableStateOf(false) }
@@ -355,7 +363,8 @@ private fun DetailScreenFull(
         if (!restored) { restored = true; if (autoFocus) runCatching { playFocus.requestFocus() } }
     }
 
-    // Description: 4 lines by default, expandable with "Read more"
+    // Description: 4 lines by default, expandable with "Read more". In the narrow left column (twoCol) only short texts are shown in full.
+    val fullChars = if (twoCol) TWO_COL_CHARS else FULL_TEXT_CHARS
     var descExpanded by remember(item.id) { mutableStateOf(false) }
     var descOverflow by remember(item.id) { mutableStateOf(false) }
 
@@ -485,7 +494,7 @@ private fun DetailScreenFull(
             val row = idx - g.from
             withFrameNanos { }
             // Put the episodes area at the end of the page and make the target episode visible in the episode list
-            listState.scrollToItem(EP_PANE)
+            listState.scrollToItem(epPaneIdx)
             epListState.scrollToItem((row - 1).coerceAtLeast(0))
             // Try several times: the new row may only be there after a frame or two
             focusedIdx = -1
@@ -524,101 +533,11 @@ private fun DetailScreenFull(
     // T-345: Back while the trailer plays does what "Trailer stoppen" does; the page stays. Declared after the page's own Back
     // handler, so it is called first while it is enabled.
     BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerByUser = true; trailerPaused = true }
-    Box(Modifier.fillMaxSize().holeBackground(Bg)) {
-        // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
-        // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
-        // While the trailer plays under the page the picture steps aside (TrailerHole)
-        meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null && !embedded) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
-        // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
-        if (trailerAuto) {
-            // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
-            TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f), trailerLang = meta?.trailerLang)
-        }
-        // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
-        if (!trailerVisible) {
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.3f to Bg.copy(alpha = .92f), 0.55f to Bg.copy(alpha = .5f), 0.8f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg)))
-        }
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = 36.dp)) {
-            item {
-                Box(
-                    Modifier.fillMaxWidth().heightIn(min = dpx(if (embedded) 400 else 560)).then(if (trailerVisible) Modifier.fillParentMaxHeight() else Modifier)
-                        .onPreviewKeyEvent { ev ->
-                            if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp) {
-                                if (onTopUp != null) {
-                                    // Topmost control in the header ("Read more", otherwise the first button row): push the title row
-                                    // down again. This is decided here itself, not via the focus search (which found
-                                    // invisible targets in the shifted title row).
-                                    val moreShown = showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > FULL_TEXT_CHARS)
-                                    if (topMoreFocused || (!moreShown && topRowFocused)) { onTopUp(); return@onPreviewKeyEvent true }
-                                    return@onPreviewKeyEvent false
-                                }
-                                scope.launch { listState.scrollToItem(0) }
-                            }
-                            false
-                        }
-                        .onFocusChanged { heroFocused = it.hasFocus }
-                ) {
-                    Column(Modifier.align(if (embedded && !showActions) Alignment.TopStart else Alignment.BottomStart).widthIn(max = dpx(980)).padding(bottom = dpx(18)), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
-                        // Round 17b: overline with glow bar, huge title (design "Cinematic Remake", picture 2)
-                        if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
-                            Kicker(kindLabel(item.kind), raw = false)
-                            qualityOf(item)?.let { PreviewQualityBadge(it) }
-                            foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
-                        }
-                        if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(84), lineHeight = spx(84), fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        // T-240 (issue #338): MDBList ratings join the IMDb and Rotten Tomatoes row (T-211 phase A, B-207)
-                        val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE && !trailerVisible))
-                        if (!trailerVisible) HeroMetaLine(item, meta, dots = false, mdb = mdbChips)
-                        // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
-                        if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
-                        // Movie started: small progress bar with remaining time
-                        if (!trailerVisible && item.kind != Kind.SERIES && resume != null && resume.dur > 0 && !ResumeLogic.finished(resume.pos, resume.dur)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
-                                Box(Modifier.width(dpx(180)).height(DS.ProgressHeight)) {
-                                    Box(Modifier.fillMaxWidth((resume.pos.toFloat() / resume.dur).coerceIn(0f, 1f)).fillMaxHeight().background(Accent2))
-                                }
-                                Text("noch " + ((resume.dur - resume.pos) / 60000).coerceAtLeast(1) + " Min", color = Muted, fontSize = spx(15))
-                            }
-                        }
-                        if (!trailerVisible) {
-                        if (meta?.overview == null && !metaDone) {
-                            // Loading skeleton instead of briefly "No description found."
-                            val sk = shimmerColor()
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                SkeletonBox(Modifier.fillMaxWidth(0.92f).height(16.dp), sk)
-                                SkeletonBox(Modifier.fillMaxWidth(0.86f).height(16.dp), sk)
-                                SkeletonBox(Modifier.fillMaxWidth(0.6f).height(16.dp), sk)
-                            }
-                        } else if (meta?.overview != null || !MetaRepo.usable(item)) Text(
-                            // polish P3: without a description and with a TMDB key, nothing is shown (no "not found" line)
-                            raw = meta?.overview != null,
-                            text = meta?.overview ?: if (MetaRepo.usable(item)) "Keine Beschreibung gefunden." else "Tipp: Unter Einstellungen > API-Schlüssel einen eigenen TMDB-Schlüssel eintragen, dann erscheinen hier Beschreibung, Cover und Bewertungen.",
-                            color = Tok.TextMid, fontSize = spx(17), lineHeight = spx(25),
-                            // Short and medium descriptions (up to about 800 characters) are shown completely, without "Read more".
-                            // In the cinema preview (without buttons) it is at most 6 lines.
-                            maxLines = if (descExpanded || (showActions && (meta?.overview?.length ?: 0) <= FULL_TEXT_CHARS)) Int.MAX_VALUE
-                                else if (!showActions) 8 else 4,
-                            overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { if (!descExpanded) descOverflow = it.hasVisualOverflow }
-                        )
-                        if (showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > FULL_TEXT_CHARS)) {
-                            DetailPill(if (descExpanded) "Weniger" else "Mehr lesen", Modifier.onFocusChanged { topMoreFocused = it.isFocused }, trailing = if (descExpanded) AIcon.Up else AIcon.Down) { descExpanded = !descExpanded }
-                        }
-                        }
-                        if (showActions) {
-                        Spacer(Modifier.height(4.dp))
-                        // Buttons in the style of the big picture, smaller (round 15). Padding: the enlarged button would otherwise be cut off.
-                        // Two rows: Play/Resume/From start on top, below List, Favorite, Trailer, External. So nothing is
-                        // cut off at the right edge any more. Padding: the enlarged button would otherwise be cropped.
-                        Column(
-                            Modifier.offset(x = (-8).dp).padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(dpx(12))
-                        ) {
-                            val bh = 44
-                            ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12)) {
+    val bh = 44
+    val stopTrailerBtn: @Composable () -> Unit = {
                                 if (trailerVisible) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
+    }
+    val playBtns: @Composable () -> Unit = {
                                 if (resume != null) {
                                     val oneSeason = seasons.size <= 1
                                     val label = when {
@@ -640,13 +559,15 @@ private fun DetailScreenFull(
                                         playUrl?.let { onPlay(it, item.title + (if (item.kind == Kind.SERIES) " S" + season + "E" + (eps.firstOrNull()?.num ?: 1) else ""), 0L) }
                                     }
                                 }
-                            }
-                            if (!trailerVisible) ActionRow(Modifier, dpx(12)) {
+    }
+    val listFavBtns: @Composable () -> Unit = {
                                 val inList = Library.isWatch(item.id)
                                 HeroButton(if (inList) "In Meiner Liste" else "Meine Liste", if (inList) AIcon.Check else AIcon.Plus, false, Modifier, bh) { Library.toggleWatch(ctx, item.id) }
                                 // Round 14: movies and series as favorites (appear under "Favorites")
                                 val fav = Library.isFav(item.id)
                                 HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh) { Library.toggleFav(ctx, item.id) }
+    }
+    val trailerBtns: @Composable () -> Unit = {
                                 if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Close, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
                                 HeroButton("Trailer", AIcon.Play, false, Modifier, bh) {
                                     // T-244 (#339): the button always asks; the automatic trailer setting only controls the header preview
@@ -658,14 +579,15 @@ private fun DetailScreenFull(
                                 }
                                 if (trailerInApp) TrailerDialog(meta?.trailerKey, onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
                                 HeroButton("Extern", AIcon.External, false, Modifier, bh) { playUrl?.let { openExternal(ctx, it, item.title) } }
-                            }
-                            // Watched by hand: movie, season, whole series (also reachable per episode: long OK / menu key on the row)
-                            if (!trailerVisible) ActionRow(Modifier, dpx(12)) {
+    }
+    val pickDlBtns: @Composable () -> Unit = {
                                 // Own row for the episode picker: the top row is already full and cut off the button
                                 if (item.kind == Kind.SERIES && eps.isNotEmpty()) EpisodePickButton(item, eps, { ep -> pick(ep).url }, bh)
                                 // T-052a / T-055 (polish P1): season download sits with the episode picker and the watched buttons.
                                 // Shown for every series, also before the first play.
                                 if (item.kind == Kind.SERIES && eps.isNotEmpty()) SeasonDownloadButton(item, eps, { ep -> pick(ep).url }, bh)
+    }
+    val watchedBtn: @Composable () -> Unit = {
                                 // A finished resume point would otherwise keep offering "Continue"
                                 fun dropResume(keys: Collection<Long>) {
                                     if (resume == null) return
@@ -712,6 +634,8 @@ private fun DetailScreenFull(
                                         progVer++
                                     }
                                 }
+    }
+    val vodHistBtns: @Composable () -> Unit = {
                                 // T-052a: download of a movie file (step 1); polish P1 (film): with the watched buttons
                                 playUrl?.let { VodDownloadButton(item, it, bh) }
                                 if (item.id in History.ids) {
@@ -724,113 +648,15 @@ private fun DetailScreenFull(
                                         History.remove(ctx, item.id)
                                     }
                                 }
-                            }
-                        }
-                        // Serien-Detail (B-135): the playback options are one button, opened on demand
-                        if (!trailerVisible && (item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
-                            DetailPill(if (showOptions) "Optionen ausblenden" else "Wiedergabe-Optionen") { showOptions = !showOptions }
-                        if (showOptions && !trailerVisible && item.kind == Kind.MOVIE && movieAlts.size > 1) ActionRow(Modifier, 10.dp, centered = true) {
-                            // Choose the source explicitly (takes precedence over quality) or automatically to suit the device
-                            // T-370: audio language versions first, then those in a subtitle language (order only)
-                            val so = listOf("Automatisch") + SubtitleVersionLogic.order(movieVars, { it.lang ?: "" }, prefLangs, subLangs).map { it.label }
-                            DropdownPill("Quelle", prefLabel ?: "Automatisch", so, so.indexOf(prefLabel).coerceAtLeast(0), active = prefLabel != null) {
-                                prefLabel = if (it == 0) null else so[it]; save()
-                            }
-                            if (movieQs.size > 1 && prefLabel == null) {
-                                val qo = listOf("Automatisch (passend zum Gerät)") + movieQs
-                                DropdownPill("Qualität", prefQ ?: "Automatisch", qo, qo.indexOf(prefQ).coerceAtLeast(0), active = prefQ != null) {
-                                    prefQ = if (it == 0) null else qo[it]; save()
-                                }
-                            }
-                            Text("${movieAlts.size} Quellen · bei Störung wird automatisch gewechselt", color = Muted, fontSize = 15.sp)
-                        }
-                        if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) IconLabel(
-                            AIcon.Warning,
-                            if (movieAlts.size > 1) "Diese Quelle war zuletzt nicht erreichbar – es wird eine andere genommen."
-                            else "Diese Quelle war zuletzt nicht erreichbar.",
-                            DS.Warning, 14.sp, iconSize = 16.dp, maxLines = 3
-                        )
-                        // T-216: only with at least one dropdown, so "applies to all episodes" never stands alone
-                        if (showOptions && !trailerVisible && DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)) ActionRow(Modifier, 10.dp, centered = true) {
-                            if (qualities.size > 1) {
-                                val qo = listOf("Automatisch (passend zum Gerät)") + qualities
-                                DropdownPill("Qualität", prefQ ?: "Automatisch", qo, qo.indexOf(prefQ).coerceAtLeast(0), active = prefQ != null) {
-                                    prefQ = if (it == 0) null else qo[it]; save()
-                                }
-                            }
-                            if (langs.size > 1) {
-                                val lo = listOf("Automatisch") + langs
-                                DropdownPill("Sprache", prefLang ?: "Automatisch", lo, lo.indexOf(prefLang).coerceAtLeast(0), active = prefLang != null) {
-                                    val chosen = if (it == 0) null else lo[it]
-                                    prefLang = chosen; save()
-                                    // T-346 (#389): the language chosen here also replaces the audio track remembered in the player
-                                    chosen?.let { c -> TrackMemory.setAudio(ctx, item.id, c) }
-                                }
-                            }
-                            if (labels.size > 1) {
-                                val vo = listOf("Automatisch") + labels
-                                DropdownPill("Quelle", prefLabel ?: "Automatisch", vo, vo.indexOf(prefLabel).coerceAtLeast(0), active = prefLabel != null) {
-                                    prefLabel = if (it == 0) null else vo[it]; save()
-                                }
-                            }
-                            Text("gilt für alle Folgen", color = Muted, fontSize = 15.sp)
-                        }
-                        if (showOptions && !trailerVisible && seriesLangs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            val versions = listOf(item) + seriesLangs
-                            val names = versions.map { LangTagLogic.name(it.lang) }
-                            // T-356: a version picked here is kept (never switched to the preferred language)
-                            DropdownPill("Sprache", names[0], names, 0) { if (it > 0) { LangVersions.choose(versions[it]); onOpenItem(versions[it]) } }
-                        }
-                        credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
-                            if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Regie", color = Muted, fontSize = 15.sp)
-                                val dirBack = FocusReturnLogic.restoreId(memKey, FocusReturnLogic.DetailTarget.DIRECTOR)
-                                ds.take(3).forEach { d ->
-                                    // T-225: remember the chip, so Back from the person page lands on it again
-                                    DetailPill(d.name, if (dirBack == d.id.toString()) Modifier.focusRequester(restoreReq) else Modifier) {
-                                        DetailFocus.last[item.id] = FocusReturnLogic.detailKey(FocusReturnLogic.DetailTarget.DIRECTOR, d.id.toString())
-                                        onPerson(PersonRef(d.id, d.name, d.photo, item.id))
-                                    }
-                                }
-                            }
-                        }
-                        }
-                    }
-                }
-            }
-            if (item.kind == Kind.SERIES) item(key = "eppane") {
-                // Episodes area (round 16): seasons on the left with the shown season marked, episodes on the right.
-                // Right in the episode list = next season, Left = to the season selection.
-                Row(
-                    Modifier.fillMaxWidth().height(paneH).padding(top = dpx(12))
-                        // embedded (inside the category list): no own scroll to the episodes area, it competed with the list above
-                        .onFocusChanged { if (it.hasFocus && !embedded) scope.launch { listState.animateScrollToItem(EP_PANE) } }
-                        .focusProperties { enterTo { seasonReq } }
-                        .focusGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(dpx(28))
-                ) {
-                    LazyColumn(
-                        Modifier.width(dpx(96)).fillMaxHeight(),
-                        state = seasonRowState,
-                        verticalArrangement = Arrangement.spacedBy(dpx(6)),
-                        contentPadding = PaddingValues(vertical = dpx(8))
-                    ) {
-                        items(seasons, key = { it }) { sn ->
-                            SeasonEntry(
-                                sn, sn == season, item.episodes.count { it.season == sn },
-                                item.episodes.count { it.season == sn && progress[ResumeLogic.key(it.season, it.num)]?.done == true },
-                                if (sn == season) Modifier.focusRequester(seasonReq) else Modifier,
-                                onRight = {
-                                    // Right or OK: show the season and jump to the first episode (same season: to the last position)
-                                    if (sn != season) { enterAtEnd[0] = false; startFirst[0] = true; season = sn; targetIdx[0] = -1 }
-                                    else targetIdx[0] = epFocusIdx[0]
-                                    refocusEp = true
-                                    focusTick++
-                                }
-                            )
-                        }
-                    }
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
+    }
+    // Right or OK on a season: show it and jump to its first episode (same season: back to the last position)
+    val selectSeason: (Int) -> Unit = { sn ->
+        if (sn != season) { enterAtEnd[0] = false; startFirst[0] = true; season = sn; targetIdx[0] = -1 }
+        else targetIdx[0] = epFocusIdx[0]
+        refocusEp = true
+        focusTick++
+    }
+    val episodesBody: @Composable ColumnScope.() -> Unit = {
                         Row(
                             Modifier.padding(bottom = dpx(6)),
                             horizontalArrangement = Arrangement.spacedBy(dpx(16)), verticalAlignment = Alignment.CenterVertically
@@ -886,7 +712,8 @@ private fun DetailScreenFull(
                                                 // Left: to the season selection; Right: next section, at the end of the season the next season
                                                 Key.DirectionLeft -> { if (ev.nativeKeyEvent.repeatCount == 0) { if (groups.size > 1 && gi > 0) switchGroup(-1) else focusActiveSeason() }; true }
                                                 Key.DirectionRight -> { if (ev.nativeKeyEvent.repeatCount == 0) switchGroup(1); true }
-                                                Key.DirectionUp -> if (j == 0 && groups.size > 1) { focusActiveGroup(); true } else false
+                                                Key.DirectionUp -> if (j == 0 && groups.size > 1) { focusActiveGroup(); true }
+                                                    else if (j == 0 && twoCol && item.episodes.size <= EpisodeLogic.LONG) { focusActiveSeason(); true } else false
                                                 else -> false
                                             }
                                         },
@@ -913,7 +740,8 @@ private fun DetailScreenFull(
                                             DetailTouchLogic.EpAction.DOWNLOAD -> startEpisodeDownload(ctx, item, ep, v.url)
                                         }
                                     },
-                                    touchHint = DetailTouchLogic.showEpisodeHint(touchDevice, j)
+                                    touchHint = DetailTouchLogic.showEpisodeHint(touchDevice, j),
+                                    compact = twoCol
                                 ) {
                                     // a finished download plays from the device, otherwise the stream as before
                                     val local = DownloadStore.localUrlFor(ctx, episodeDownloadItem(item, ep))
@@ -921,8 +749,267 @@ private fun DetailScreenFull(
                                 }
                             }
                         }
+    }
+    // Episodes area. Wide (twoCol): season chips in a row, the episodes in a panel below. Otherwise (round 16): seasons on the
+    // left, episodes on the right. Right in the episode list = next season, Left = to the season selection.
+    val epPane: @Composable (Modifier) -> Unit = { paneMod ->
+        val paneMark = paneMod
+            // embedded (inside the category list): no own scroll to the episodes area, it competed with the list above
+            .onFocusChanged { if (it.hasFocus && !embedded) scope.launch { listState.animateScrollToItem(epPaneIdx) } }
+            .focusProperties { enterTo { seasonReq } }
+            .focusGroup()
+        if (twoCol) {
+            Column(paneMark) {
+                LazyRow(
+                    state = seasonRowState,
+                    horizontalArrangement = Arrangement.spacedBy(dpx(10)),
+                    contentPadding = PaddingValues(horizontal = dpx(6), vertical = dpx(8))
+                ) {
+                    items(seasons, key = { it }) { sn ->
+                        SeasonEntry(
+                            sn, sn == season, item.episodes.count { it.season == sn },
+                            item.episodes.count { it.season == sn && progress[ResumeLogic.key(it.season, it.num)]?.done == true },
+                            (if (sn == season) Modifier.focusRequester(seasonReq) else Modifier).width(dpx(112)),
+                            horizontal = true,
+                            onRight = { selectSeason(sn) }
+                        )
                     }
                 }
+                val panelShape = RoundedCornerShape(DS.RadiusPanel)
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().clip(panelShape).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, panelShape)
+                        .padding(horizontal = dpx(12), vertical = dpx(12)),
+                    content = episodesBody
+                )
+            }
+        } else Row(paneMark, horizontalArrangement = Arrangement.spacedBy(dpx(28))) {
+                    LazyColumn(
+                        Modifier.width(dpx(96)).fillMaxHeight(),
+                        state = seasonRowState,
+                        verticalArrangement = Arrangement.spacedBy(dpx(6)),
+                        contentPadding = PaddingValues(vertical = dpx(8))
+                    ) {
+                        items(seasons, key = { it }) { sn ->
+                            SeasonEntry(
+                                sn, sn == season, item.episodes.count { it.season == sn },
+                                item.episodes.count { it.season == sn && progress[ResumeLogic.key(it.season, it.num)]?.done == true },
+                                if (sn == season) Modifier.focusRequester(seasonReq) else Modifier,
+                                onRight = { selectSeason(sn) }
+                            )
+                        }
+                    }
+            Column(Modifier.weight(1f).fillMaxHeight(), content = episodesBody)
+        }
+    }
+    Box(Modifier.fillMaxSize().holeBackground(Bg)) {
+        // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
+        // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
+        // While the trailer plays under the page the picture steps aside (TrailerHole)
+        meta?.backdrop?.let { AsyncImage(it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null && !embedded) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+        // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
+        if (trailerAuto) {
+            // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
+            TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f), trailerLang = meta?.trailerLang)
+        }
+        // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
+        if (!trailerVisible) {
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.3f to Bg.copy(alpha = .92f), 0.55f to Bg.copy(alpha = .5f), 0.8f to Color.Transparent)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg)))
+        }
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = 36.dp)) {
+            item {
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = if (twoCol) paneH else dpx(if (embedded) 400 else 560)).then(if (trailerVisible) Modifier.fillParentMaxHeight() else Modifier)
+                        .onPreviewKeyEvent { ev ->
+                            if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp) {
+                                if (onTopUp != null) {
+                                    // Topmost control in the header ("Read more", otherwise the first button row): push the title row
+                                    // down again. This is decided here itself, not via the focus search (which found
+                                    // invisible targets in the shifted title row).
+                                    val moreShown = showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > FULL_TEXT_CHARS)
+                                    if (topMoreFocused || (!moreShown && topRowFocused)) { onTopUp(); return@onPreviewKeyEvent true }
+                                    return@onPreviewKeyEvent false
+                                }
+                                scope.launch { listState.scrollToItem(0) }
+                            }
+                            false
+                        }
+                        // twoCol: only the left column counts as the header (the trailer must not start while an episode has the focus)
+                        .then(if (twoCol) Modifier else Modifier.onFocusChanged { heroFocused = it.hasFocus })
+                ) {
+                    Column(
+                        Modifier.align(if (twoCol || (embedded && !showActions)) Alignment.TopStart else Alignment.BottomStart)
+                            .then(if (twoCol) Modifier.fillMaxWidth(0.46f).padding(top = dpx(40)).onFocusChanged { heroFocused = it.hasFocus }
+                                  else Modifier.widthIn(max = dpx(980)).padding(bottom = dpx(18))),
+                        verticalArrangement = Arrangement.spacedBy(dpx(12))
+                    ) {
+                        // Round 17b: overline with glow bar, huge title (design "Cinematic Remake", picture 2)
+                        if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
+                            Kicker(kindLabel(item.kind), raw = false)
+                            qualityOf(item)?.let { PreviewQualityBadge(it) }
+                            foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
+                        }
+                        if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(if (twoCol) 64 else 84), lineHeight = spx(if (twoCol) 64 else 84), fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        // T-240 (issue #338): MDBList ratings join the IMDb and Rotten Tomatoes row (T-211 phase A, B-207)
+                        val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE && !trailerVisible))
+                        if (!trailerVisible) HeroMetaLine(item, meta, dots = false, mdb = mdbChips)
+                        // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
+                        if (showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
+                        // Movie started: small progress bar with remaining time
+                        if (!trailerVisible && item.kind != Kind.SERIES && resume != null && resume.dur > 0 && !ResumeLogic.finished(resume.pos, resume.dur)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
+                                Box(Modifier.width(dpx(180)).height(DS.ProgressHeight)) {
+                                    Box(Modifier.fillMaxWidth((resume.pos.toFloat() / resume.dur).coerceIn(0f, 1f)).fillMaxHeight().background(Accent2))
+                                }
+                                Text("noch " + ((resume.dur - resume.pos) / 60000).coerceAtLeast(1) + " Min", color = Muted, fontSize = spx(15))
+                            }
+                        }
+                        if (!trailerVisible) {
+                        if (meta?.overview == null && !metaDone) {
+                            // Loading skeleton instead of briefly "No description found."
+                            val sk = shimmerColor()
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SkeletonBox(Modifier.fillMaxWidth(0.92f).height(16.dp), sk)
+                                SkeletonBox(Modifier.fillMaxWidth(0.86f).height(16.dp), sk)
+                                SkeletonBox(Modifier.fillMaxWidth(0.6f).height(16.dp), sk)
+                            }
+                        } else if (meta?.overview != null || !MetaRepo.usable(item)) Text(
+                            // polish P3: without a description and with a TMDB key, nothing is shown (no "not found" line)
+                            raw = meta?.overview != null,
+                            text = meta?.overview ?: if (MetaRepo.usable(item)) "Keine Beschreibung gefunden." else "Tipp: Unter Einstellungen > API-Schlüssel einen eigenen TMDB-Schlüssel eintragen, dann erscheinen hier Beschreibung, Cover und Bewertungen.",
+                            color = Tok.TextMid, fontSize = spx(17), lineHeight = spx(25),
+                            // Short and medium descriptions (up to about 800 characters) are shown completely, without "Read more".
+                            // In the cinema preview (without buttons) it is at most 6 lines.
+                            maxLines = if (descExpanded || (showActions && (meta?.overview?.length ?: 0) <= fullChars)) Int.MAX_VALUE
+                                else if (!showActions) 8 else 4,
+                            overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { if (!descExpanded) descOverflow = it.hasVisualOverflow }
+                        )
+                        if (showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > fullChars)) {
+                            DetailPill(if (descExpanded) "Weniger" else "Mehr lesen", Modifier.onFocusChanged { topMoreFocused = it.isFocused }, trailing = if (descExpanded) AIcon.Up else AIcon.Down) { descExpanded = !descExpanded }
+                        }
+                        }
+                        if (showActions) {
+                        Spacer(Modifier.height(4.dp))
+                        // Buttons in the style of the big picture, smaller (round 15). Padding: the enlarged button would otherwise be cut off.
+                        Column(
+                            Modifier.offset(x = (-8).dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(dpx(12))
+                        ) {
+                            if (twoCol) {
+                                // T-380: the buttons that are used most are in the first row, everything else behind "Show more".
+                                // No button is removed: Trailer, External, Pick episodes, Download season and "Remove from Recently watched"
+                                // are in the second row, which wraps instead of being cut off.
+                                ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12), wrap = true) {
+                                    if (trailerVisible) stopTrailerBtn()
+                                    playBtns()
+                                    if (!trailerVisible) {
+                                        listFavBtns()
+                                        watchedBtn()
+                                        HeroButton(if (moreOpen) "Weniger" else "Mehr anzeigen", if (moreOpen) AIcon.Up else AIcon.Down, false, Modifier, bh) { moreOpen = !moreOpen }
+                                    }
+                                }
+                                if (!trailerVisible && moreOpen) ActionRow(Modifier, dpx(12), wrap = true) {
+                                    trailerBtns()
+                                    pickDlBtns()
+                                    vodHistBtns()
+                                }
+                            } else {
+                            // Two rows: Play/Resume/From start on top, below List, Favorite, Trailer, External. So nothing is
+                            // cut off at the right edge any more.
+                            ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12)) {
+                                if (trailerVisible) stopTrailerBtn()
+                                playBtns()
+                            }
+                            if (!trailerVisible) ActionRow(Modifier, dpx(12)) {
+                                listFavBtns()
+                                trailerBtns()
+                            }
+                            // Watched by hand: movie, season, whole series (also reachable per episode: long OK / menu key on the row)
+                            if (!trailerVisible) ActionRow(Modifier, dpx(12)) {
+                                pickDlBtns()
+                                watchedBtn()
+                                vodHistBtns()
+                            }
+                            }
+                        }
+                        // Serien-Detail (B-135): the playback options are one button, opened on demand
+                        if (!trailerVisible && (item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
+                            DetailPill(if (showOptions) "Optionen ausblenden" else "Wiedergabe-Optionen") { showOptions = !showOptions }
+                        if (showOptions && !trailerVisible && item.kind == Kind.MOVIE && movieAlts.size > 1) ActionRow(Modifier, 10.dp, centered = true, wrap = twoCol) {
+                            // Choose the source explicitly (takes precedence over quality) or automatically to suit the device
+                            // T-370: audio language versions first, then those in a subtitle language (order only)
+                            val so = listOf("Automatisch") + SubtitleVersionLogic.order(movieVars, { it.lang ?: "" }, prefLangs, subLangs).map { it.label }
+                            DropdownPill("Quelle", prefLabel ?: "Automatisch", so, so.indexOf(prefLabel).coerceAtLeast(0), active = prefLabel != null) {
+                                prefLabel = if (it == 0) null else so[it]; save()
+                            }
+                            if (movieQs.size > 1 && prefLabel == null) {
+                                val qo = listOf("Automatisch (passend zum Gerät)") + movieQs
+                                DropdownPill("Qualität", prefQ ?: "Automatisch", qo, qo.indexOf(prefQ).coerceAtLeast(0), active = prefQ != null) {
+                                    prefQ = if (it == 0) null else qo[it]; save()
+                                }
+                            }
+                            Text("${movieAlts.size} Quellen · bei Störung wird automatisch gewechselt", color = Muted, fontSize = 15.sp)
+                        }
+                        if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) IconLabel(
+                            AIcon.Warning,
+                            if (movieAlts.size > 1) "Diese Quelle war zuletzt nicht erreichbar – es wird eine andere genommen."
+                            else "Diese Quelle war zuletzt nicht erreichbar.",
+                            DS.Warning, 14.sp, iconSize = 16.dp, maxLines = 3
+                        )
+                        // T-216: only with at least one dropdown, so "applies to all episodes" never stands alone
+                        if (showOptions && !trailerVisible && DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)) ActionRow(Modifier, 10.dp, centered = true, wrap = twoCol) {
+                            if (qualities.size > 1) {
+                                val qo = listOf("Automatisch (passend zum Gerät)") + qualities
+                                DropdownPill("Qualität", prefQ ?: "Automatisch", qo, qo.indexOf(prefQ).coerceAtLeast(0), active = prefQ != null) {
+                                    prefQ = if (it == 0) null else qo[it]; save()
+                                }
+                            }
+                            if (langs.size > 1) {
+                                val lo = listOf("Automatisch") + langs
+                                DropdownPill("Sprache", prefLang ?: "Automatisch", lo, lo.indexOf(prefLang).coerceAtLeast(0), active = prefLang != null) {
+                                    val chosen = if (it == 0) null else lo[it]
+                                    prefLang = chosen; save()
+                                    // T-346 (#389): the language chosen here also replaces the audio track remembered in the player
+                                    chosen?.let { c -> TrackMemory.setAudio(ctx, item.id, c) }
+                                }
+                            }
+                            if (labels.size > 1) {
+                                val vo = listOf("Automatisch") + labels
+                                DropdownPill("Quelle", prefLabel ?: "Automatisch", vo, vo.indexOf(prefLabel).coerceAtLeast(0), active = prefLabel != null) {
+                                    prefLabel = if (it == 0) null else vo[it]; save()
+                                }
+                            }
+                            Text("gilt für alle Folgen", color = Muted, fontSize = 15.sp)
+                        }
+                        if (showOptions && !trailerVisible && seriesLangs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val versions = listOf(item) + seriesLangs
+                            val names = versions.map { LangTagLogic.name(it.lang) }
+                            // T-356: a version picked here is kept (never switched to the preferred language)
+                            DropdownPill("Sprache", names[0], names, 0) { if (it > 0) { LangVersions.choose(versions[it]); onOpenItem(versions[it]) } }
+                        }
+                        credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
+                            if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Regie", color = Muted, fontSize = 15.sp)
+                                val dirBack = FocusReturnLogic.restoreId(memKey, FocusReturnLogic.DetailTarget.DIRECTOR)
+                                ds.take(3).forEach { d ->
+                                    // T-225: remember the chip, so Back from the person page lands on it again
+                                    DetailPill(d.name, if (dirBack == d.id.toString()) Modifier.focusRequester(restoreReq) else Modifier) {
+                                        DetailFocus.last[item.id] = FocusReturnLogic.detailKey(FocusReturnLogic.DetailTarget.DIRECTOR, d.id.toString())
+                                        onPerson(PersonRef(d.id, d.name, d.photo, item.id))
+                                    }
+                                }
+                            }
+                        }
+                        }
+                    }
+                    // T-380: seasons and episodes on the right, next to the info (not while the trailer plays under the page)
+                    if (twoCol && !trailerVisible) epPane(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).padding(top = dpx(190)).height(paneH - dpx(190)))
+                }
+            }
+            if (item.kind == Kind.SERIES && !twoCol) item(key = "eppane") {
+                epPane(Modifier.fillMaxWidth().height(paneH).padding(top = dpx(12)))
             }
             credits?.let { c ->
                 if (c.cast.isNotEmpty()) item(key = "cast") { CastRow(c.cast, castState, if (memKey?.startsWith("c:") == true) memKey.drop(2).toIntOrNull() else null, restoreReq) { p -> DetailFocus.last[item.id] = "c:" + p.id; onPerson(PersonRef(p.id, p.name, p.photo, item.id)) } }
@@ -960,8 +1047,8 @@ private fun WatchedChoiceDialog(seasonLabel: String, allLabel: String, onSeason:
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActionRow(modifier: Modifier, gap: Dp, centered: Boolean = false, content: @Composable () -> Unit) {
-    if (DetailTouchLogic.wrapRows(isTouch())) {
+private fun ActionRow(modifier: Modifier, gap: Dp, centered: Boolean = false, wrap: Boolean = false, content: @Composable () -> Unit) {
+    if (wrap || DetailTouchLogic.wrapRows(isTouch())) {
         FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) { content() }
     } else {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = if (centered) Alignment.CenterVertically else Alignment.Top) { content() }
@@ -969,7 +1056,7 @@ private fun ActionRow(modifier: Modifier, gap: Dp, centered: Boolean = false, co
 }
 
 @Composable
-private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.EpPos?, modifier: Modifier, onFocus: () -> Unit, onToggleSeen: () -> Unit, dlState: Int? = null, onMenu: (() -> Unit)? = null, touchMenu: List<String>? = null, onTouchMenu: (Int) -> Unit = {}, touchHint: Boolean = false, onClick: () -> Unit) {
+private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.EpPos?, modifier: Modifier, onFocus: () -> Unit, onToggleSeen: () -> Unit, dlState: Int? = null, onMenu: (() -> Unit)? = null, touchMenu: List<String>? = null, onTouchMenu: (Int) -> Unit = {}, touchHint: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     // T-224g (M11): on touch a long press opens the menu (watched, download) that long OK and the Menu key reach on TV
     var menuOpen by remember { mutableStateOf(false) }
@@ -986,12 +1073,12 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
             // T-052a: menu key starts the download of this episode
             .then(if (onMenu != null) Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.Menu) { onMenu(); true } else false } else Modifier)
             .tapOrHold(if (touchMenu != null) ({ menuOpen = true }) else null, onClick)
-            .padding(dpx(14)),
-        horizontalArrangement = Arrangement.spacedBy(dpx(22)), verticalAlignment = Alignment.CenterVertically
+            .padding(dpx(if (compact) 10 else 14)),
+        horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 14 else 22)), verticalAlignment = Alignment.CenterVertically
     ) {
         if (menuOpen && touchMenu != null) OptionPopup(touchMenu, -1, { menuOpen = false }) { i -> menuOpen = false; onTouchMenu(i) }
         Box(
-            Modifier.width(dpx(300)).height(dpx(169)).clip(RoundedCornerShape(DS.RadiusCard))
+            Modifier.width(dpx(if (compact) 190 else 300)).height(dpx(if (compact) 107 else 169)).clip(RoundedCornerShape(DS.RadiusCard))
                 .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2)))
                 .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value },
             contentAlignment = Alignment.Center
@@ -1009,10 +1096,8 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(raw = true, text = "S${ep.season} · E${ep.num}  ${em?.name ?: ep.title}", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = spx(if (f) 26 else 24), fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                v.quality?.let { QualityBadge(it) }
+            // T-380 (compact, narrow panel): title and quality on one line, rating, length and download state on the next
+            val metaBits: @Composable () -> Unit = {
                 // T-214 (DESIGN.md 4.2): IMDb rating as text, no yellow badge
                 em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
                 if (em?.imdb == null) em?.rating?.let { RatingBadge(it, DS.Overlay2) }
@@ -1021,8 +1106,18 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
                 if (dlState == DownloadStore.DONE) Badge("Heruntergeladen", DS.Scrim, Accent2)
                 else if (dlState != null && dlState >= 0) Badge(Lang.tr("Lädt {0} %").replace("{0}", dlState.toString()), DS.Scrim, Accent2)
             }
-            em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(16)) }
-            em?.overview?.let { Text(raw = true, text = it, color = if (f) Tok.TextMid else Tok.TextLow, fontSize = spx(18), lineHeight = spx(25), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(raw = true, text = "S${ep.season} · E${ep.num}  ${em?.name ?: ep.title}", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = spx(if (compact) (if (f) 22 else 20) else if (f) 26 else 24), fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                v.quality?.let { QualityBadge(it) }
+                if (!compact) metaBits()
+            }
+            if (compact) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                metaBits()
+                em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(15), maxLines = 1) }
+            }
+            if (!compact) em?.air?.let { Text(raw = true, text = it, color = Muted, fontSize = spx(16)) }
+            em?.overview?.let { Text(raw = true, text = it, color = if (f) Tok.TextMid else Tok.TextLow, fontSize = spx(if (compact) 17 else 18), lineHeight = spx(if (compact) 23 else 25), maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis) }
             if (touchHint) Text("Folge lange berühren = gesehen oder Download", color = Muted, fontSize = spx(15))
             else if (f) Text(if (prog?.done == true) "OK lange drücken = als ungesehen markieren" else "OK lange drücken = als gesehen markieren", color = Muted, fontSize = spx(15))
         }
@@ -1034,7 +1129,7 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
  * White with dark ink on focus; the shown season has the accent colour and an accent outline.
  */
 @Composable
-private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, modifier: Modifier, onRight: () -> Unit) {
+private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, modifier: Modifier, horizontal: Boolean = false, onRight: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)
     val bgC by animateColorAsState(if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = 0.18f) else DS.Overlay1, focusTween(), label = "seasonBg")
@@ -1044,7 +1139,8 @@ private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, m
             .border(DS.Line, if (f) DS.FocusFill else if (selected) AccentMark else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .onPreviewKeyEvent { ev ->
-                if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false
+                // In a row of season chips (T-380) Right moves to the next chip; OK picks the season
+                if (!horizontal && ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false
             }
             .clickable(onClick = onRight)
             .padding(horizontal = dpx(8), vertical = dpx(8)),
