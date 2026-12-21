@@ -1069,7 +1069,7 @@ private fun AppContent() {
                     val sibs = BrowseSiblings.entries.takeIf { genre == null && it.any { e -> e.first == name } }
                     // T-108e: a provider category can page from the database in the test build (list = exactly that category)
                     val dbReq = list.firstOrNull()?.kind?.takeIf { genre == null && it != Kind.LIVE && !isTopEntry(name) }?.let { BrowseDbReq(it, name) }
-                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null, siblings = sibs, db = dbReq))
+                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null, siblings = sibs, db = dbReq, sortFixed = !isTopEntry(name)))
                 },
                 onOpen = open,
                 onBack = { cats = null },

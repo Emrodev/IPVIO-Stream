@@ -308,6 +308,7 @@ private fun GridTab(ctx: Context) {
         DropdownPill("Standardsortierung", sortLabels[AppSettings.browseSort + 1], sortLabels, AppSettings.browseSort + 1,
             active = AppSettings.browseSort >= 0, icon = FIcon.Sort) { AppSettings.setBrowseSort(ctx, it - 1) }
         Hint("Gilt für alle Listen (Filme, Serien, Kategorien, Suche). „Jahr: neueste zuerst“ zeigt neue Titel oben; Titel ohne Jahr stehen am Ende. „Wie bisher“ lässt jede Liste ihre eigene Sortierung behalten.")
+        Hint("Die Sortierung der Titel in den Kategorien stellst du in den Schnelleinstellungen der Kategorien ein.")
         Hint("Das Raster kannst du zusätzlich direkt in der Rasteransicht mit dem Raster-Knopf ändern.")
     }
 }

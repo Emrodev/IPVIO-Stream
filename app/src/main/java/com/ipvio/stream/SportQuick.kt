@@ -122,7 +122,7 @@ internal fun SportQuickSettings(onClose: () -> Unit, onAll: () -> Unit) {
  * hub is touched (the panel is a dialog).
  */
 @Composable
-private fun QuickRow(modifier: Modifier, minHeight: Dp, role: Role? = null, onClick: () -> Unit, content: @Composable RowScope.(Boolean) -> Unit) {
+internal fun QuickRow(modifier: Modifier, minHeight: Dp, role: Role? = null, onClick: () -> Unit, content: @Composable RowScope.(Boolean) -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.03f) else 1f, focusTween(), label = "quickrow")
     val shape = RoundedCornerShape(DS.RadiusHub)
@@ -139,7 +139,7 @@ private fun QuickRow(modifier: Modifier, minHeight: Dp, role: Role? = null, onCl
 
 /** Title (up to two lines) and the description line under it. [title] and [desc] are German keys. */
 @Composable
-private fun RowScope.QuickTexts(title: String, desc: String?, f: Boolean) {
+internal fun RowScope.QuickTexts(title: String, desc: String?, f: Boolean) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -150,7 +150,7 @@ private fun RowScope.QuickTexts(title: String, desc: String?, f: Boolean) {
 
 /** Switch row (draft: `.sw`, 34.5 x 19.5 dp, accent track and dark knob at the right when on). OK flips it. */
 @Composable
-private fun QuickSwitchRow(title: String, desc: String?, on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+internal fun QuickSwitchRow(title: String, desc: String?, on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
     val shape = RoundedCornerShape(DS.RadiusHub)
     QuickRow(modifier, 49.5.dp, role = Role.Switch, onClick = { onChange(!on) }) { f ->
         QuickTexts(title, desc, f)
@@ -166,7 +166,7 @@ private fun QuickSwitchRow(title: String, desc: String?, on: Boolean, modifier: 
 
 /** Selection row: title and description left, the current value right (accent when [active], draft: no caret), OK opens the list. [value] is already in the user's language. */
 @Composable
-private fun QuickSelectRow(
+internal fun QuickSelectRow(
     title: String, desc: String?, value: String, options: List<String>, selected: Int, active: Boolean,
     modifier: Modifier, onPick: (Int) -> Unit
 ) {

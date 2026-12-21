@@ -62,7 +62,9 @@ data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0
     /** #27: the categories of the page the view was opened from; the "Category" pill switches between them (replaces the list). */
     val siblings: List<Pair<String, List<Item>>>? = null,
     /** T-108e: set when [items] is exactly a provider category or a whole kind; the test build then pages from the database. */
-    val db: BrowseDbReq? = null)
+    val db: BrowseDbReq? = null,
+    /** T-369 (#430): [sort] is the user's category sort choice and wins over the global "Default sort". */
+    val sortFixed: Boolean = false)
 
 /** #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed). */
 object BrowseSiblings {
@@ -72,7 +74,7 @@ object BrowseSiblings {
 class BrowseState(req0: BrowseReq) {
     /** Titles of the view; grows when a Stalker category is loaded further on opening ([StalkerMore]). */
     var req by mutableStateOf(req0)
-    var sort by mutableIntStateOf(defaultSort(req.sort))
+    var sort by mutableIntStateOf(defaultSort(req))
     var minRi by mutableIntStateOf(0)
     /** Year range: from/to, 0 = no limit ("Alle"). #27 UX: "Ab" and "Bis" pills; "2025 – 2025" = only 2025. */
     var yearFrom by mutableIntStateOf(0)
@@ -127,6 +129,9 @@ internal val SORTS = listOf("Neu hinzugefügt", "Beliebtheit", "Rating: beste zu
 /** Sort a list starts with: the fixed default from the settings, otherwise the one the tab brought along. */
 internal fun defaultSort(tabSort: Int): Int =
     if (AppSettings.browseSort in SORTS.indices) AppSettings.browseSort else tabSort.coerceIn(0, SORTS.lastIndex)
+
+/** T-369: a fixed category sort wins over the global default. */
+internal fun defaultSort(req: BrowseReq): Int = if (req.sortFixed) req.sort.coerceIn(0, SORTS.lastIndex) else defaultSort(req.sort)
 
 /** Index of "Zuletzt geändert" in [SORTS]: appended at the end so stored sort indexes (browse_sort, fixed indexes in Home and Search) keep their meaning. */
 internal const val SORT_LAST_MODIFIED = SeriesModLogic.SORT_INDEX
@@ -692,7 +697,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     }
                     item {
                         FilterTile("Zurücksetzen", null, false, pill("reset"), icon = FIcon.Reset) {
-                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
                         }
                     }
                     // View and grid: rarely needed, hence at the very end
@@ -731,7 +736,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     item(key = "reset-all") {
                         ActiveChip("Zurücksetzen", close = false) {
                             runCatching { filterFocus.requestFocus() }
-                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
                         }
                     }
                 }
@@ -742,7 +747,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 if (ready && list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(AIcon.Sliders, "Keine Treffer", "Mit diesen Filtern gibt es hier keine Titel.", action = "Filter zurücksetzen") {
                         runCatching { filterFocus.requestFocus() }
-                        state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req.sort)
+                        state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
                     }
                 }
                 if (!ready) {
