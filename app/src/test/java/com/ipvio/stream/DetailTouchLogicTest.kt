@@ -44,4 +44,13 @@ class DetailTouchLogicTest {
         assertTrue(DetailTouchLogic.wrapRows(true)); assertFalse(DetailTouchLogic.wrapRows(false))
         assertTrue(DetailTouchLogic.profileScrolls(true)); assertFalse(DetailTouchLogic.profileScrolls(false))
     }
+
+    @Test
+    fun twoColumnOnlyForASeriesPageOnTv() {
+        assertTrue(DetailTouchLogic.twoColumn(isSeries = true, embedded = false, showActions = true, touch = false))
+        assertFalse(DetailTouchLogic.twoColumn(isSeries = false, embedded = false, showActions = true, touch = false))
+        assertFalse(DetailTouchLogic.twoColumn(isSeries = true, embedded = true, showActions = true, touch = false))
+        assertFalse(DetailTouchLogic.twoColumn(isSeries = true, embedded = false, showActions = false, touch = false))
+        assertFalse(DetailTouchLogic.twoColumn(isSeries = true, embedded = false, showActions = true, touch = true))
+    }
 }
