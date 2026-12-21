@@ -85,7 +85,7 @@ T-379f based on the data from T-379d. T-379g at any time.
 
 ### T-379a – Send the playlist's own headers (fixes A1) – priority 1
 
-Status: **implemented in code on branch `claude/t377a-playlist-headers`, not compiled, not device tested** (JVM `StreamHeaderLogicTest` 29/29 with kotlinc; behaviour B-431, TESTING T241).
+Status: **implemented in code on branch `claude/t377a-playlist-headers`, not compiled, not device tested** (JVM `StreamHeaderLogicTest` 29/29 with kotlinc; behaviour B-432, TESTING T242).
 
 Affected files: `StreamHeaderLogic.kt` (new, pure Kotlin), `Models.kt` (parser), `PlayerUaHttp.kt`, `PlayerStream.kt`,
 `LiveTap.kt`, `LivePreview.kt`, `DualView.kt`, `LiveCopy.kt`, `LiveTimeshift.kt`, `MediaProbe.kt`, download path
@@ -122,7 +122,7 @@ same network). No change for Xtream and Stalker playlists.
 
 ### T-379b – Honest 403 handling and texts (fixes A2) – priority 1
 
-Status: **implemented in code on branch `claude/t377b-403-handling` (from `claude/t377a-playlist-headers`), not compiled, not device tested** (JVM `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT379Test` 51/51 with kotlinc; behaviour B-432, TESTING T242). Pure rules in `StreamAccessLogic.kt`; the browser value is kept in memory per host (`BrowserUa`) and read by `PlayerUaHttp.wrap`; the retry text with a status is a new row "Serverfehler ({#0}) – neuer Versuch ({#1})" in `DictT379.kt`. Not covered: `LiveTap` and downloads do not use the browser value.
+Status: **implemented in code on branch `claude/t377b-403-handling` (from `claude/t377a-playlist-headers`), not compiled, not device tested** (JVM `StreamAccessLogicTest`, `LiveRecoverLogicTest`, `StreamHeaderLogicTest`, `DictT379Test` 51/51 with kotlinc; behaviour B-433, TESTING T243). Pure rules in `StreamAccessLogic.kt`; the browser value is kept in memory per host (`BrowserUa`) and read by `PlayerUaHttp.wrap`; the retry text with a status is a new row "Serverfehler ({#0}) – neuer Versuch ({#1})" in `DictT379.kt`. Not covered: `LiveTap` and downloads do not use the browser value.
 
 Affected files: `LiveRecoverLogic.kt`, `PlayerLogic.kt` (`playbackErrorText`), `PlayerScreen.kt` (`onPlayerError`),
 `PlayerUaLogic.kt`, new dictionary rows (`DictT379.kt`, all UI languages).
