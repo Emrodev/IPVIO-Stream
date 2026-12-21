@@ -901,6 +901,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             runCatching { player.stop() }
             // T-342b (b4): kept for the next open when allowed (not on 1 GB boxes, not after an error, not while the app closes)
             val act = findActivity(ctx)
+            DisplayRate.restore(act?.window)   // T-379f: Android 6 to 11 gets the system display mode back
             val visible = act != null && !act.isFinishing && act.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             if (!PlayerHandover.keep(ctx, built, player.playerError != null, visible)) player.release()
             // Release the buffer (a running recording keeps holding it)

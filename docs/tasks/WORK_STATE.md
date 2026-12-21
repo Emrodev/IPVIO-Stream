@@ -1,9 +1,16 @@
+## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
+
+- Done in code, **not compiled, not device tested**: new `FrameRateModeLogic.kt` (pure: mode, display mode pick, rate choice) and `DisplayRate.kt` (Android 12+ surface call with the always strategy, Android 6 to 11 preferred display mode, restore); `FrameRateProbe` uses them in Always (declared rate at the first frame, probe result), `PlaybackPrefs.fpsAlways` (new key `fps_always`), the setting is a three value choice in Settings > Player, Media3's strategy stays off in Always (`PlayerBuild`, `PlayerHandover`), kept-player signature, reset, `DisplayRate.restore` when the player screen closes; 3 rows in `DictT379.kt`.
+- Tests: `FrameRateModeLogicTest` 12/12, `DictT379Test` 8/8 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: Fire TV and Google TV system behaviour unverified; a format change inside a stream (adaptive quality) is not re-applied (first frame and probe only); the display mode path is untested on any API 23 to 30 device; `Display.Mode` list of TV boxes may lack 50 Hz modes (then the report says "no matching mode").
+- T-379 chain complete in code (a to g). Next free: T-380, B-439, TESTING T249.
+
 ## UPDATE 2026-12-21 (20) - T-379g Report fixes (branch claude/t377g-report-fixes, from claude/t377e-buffer-tuning)
 
 - Done in code, **not compiled, not device tested**: `StartTimingLogic.line` says "not measurable" over 60 s; `Diag.report(msg, channel)` and `DiagLogic` (`errorKind`, `channelTag`, `summarize`) feed a new report value "Error summary" (row in `DictT379.kt`); the player error line passes the channel tag.
 - Tests: `DiagLogicTest` + `DiagLogicAgeAndRepeatTest` 11/11 (the new tests are in the second class), `TestBuildLogicTest` 7/7, `DictT379Test` 7/7 with kotlinc. Not run: Gradle, Android compile, device.
 - Open: only the player error line carries a channel; other errors are grouped by kind only; the grouping is in memory (restart clears it).
-- Next: T-379f. Next free: T-380, B-438, TESTING T248.
+- Next: T-379f. Next free: T-380, B-440, TESTING T250.
 
 ## UPDATE 2026-12-21 (19) - T-379e Conservative buffer tuning (branch claude/t377e-buffer-tuning, from claude/t377d-playback-quality)
 

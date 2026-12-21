@@ -197,6 +197,8 @@ Status: **implemented in code on branch `claude/t377e-buffer-tuning` (from `clau
 
 ### T-379f – Frame rate switching "always" (A4) – priority 3, visible change
 
+Status: **implemented in code on branch `claude/t377f-frame-rate-always` (from `claude/t377g-report-fixes`), not compiled, not device tested** (JVM `FrameRateModeLogicTest` 12/12, `DictT379Test` 8/8 with kotlinc; behaviour B-438, TESTING T248). The old `auto_fps` key keeps its meaning (off / only seamless); "Always" is the new key `fps_always`. Device behaviour of Fire TV and Google TV system settings is unverified.
+
 - Setting (English proposal) "Match frame rate: Off / Only seamless / Always (short black picture)". "Always": Android 12 and newer
   `Surface.setFrameRate(rate, FIXED_SOURCE, CHANGE_FRAME_RATE_ALWAYS)`; Android 6 to 11
   `WindowManager.LayoutParams.preferredDisplayModeId` from `Display.supportedModes`; back to the original mode when the

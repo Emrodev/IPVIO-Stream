@@ -34,6 +34,7 @@ class BuiltPlayer(
  */
 @OptIn(UnstableApi::class)
 fun buildMainPlayer(ctx: Context): BuiltPlayer {
+    PlaybackPrefs.init(ctx)   // T-379f: frame rate mode
     // T-269: told per stream whether it is on demand (movie, episode, catch-up), see OnDemandLoadControl
     val loadControl = Mem.loadControl(ctx)
     // T-268: told per stream whether it is a live channel; the TS extractor keeps live sample times continuous only then
@@ -67,7 +68,8 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
         .build()
         .also {
             // Frame rate: only switch if the TV can do it seamlessly (no flashing); can be turned off under Settings > Player
-            it.videoChangeFrameRateStrategy = if (AppSettings.autoFps) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+            // T-379f: in "Always" the app asks the display itself (FrameRateProbe / DisplayRate), so Media3's seamless-only switch stays off
+            it.videoChangeFrameRateStrategy = if (FrameRateModeLogic.media3Seamless(FrameRateModeLogic.mode(AppSettings.autoFps, PlaybackPrefs.fpsAlways))) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         }
     StreamHeaders.bind(player, headerHolder)
     ChannelOpenPerf.watch(player)   // T-342b (b1): test builds only

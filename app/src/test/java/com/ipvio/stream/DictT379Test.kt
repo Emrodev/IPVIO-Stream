@@ -56,4 +56,11 @@ class DictT379Test {
         I18nCore.load(DictT379)
         assertEquals("Error summary", I18nCore.translate("Fehlerübersicht", 1))
     }
+
+    @Test
+    fun frameRateTextsAreTranslated() {
+        I18nCore.load(DictT379)
+        assertEquals("Only seamless", I18nCore.translate("Nur nahtlos", 1))
+        assertEquals("Always (short black picture)", I18nCore.translate("Immer (kurz schwarzes Bild)", 1))
+    }
 }
