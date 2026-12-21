@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 - T-366 quick menu in the full catalogs, issue #333 (branch dev)
+
+- Done in code, **not compiled, not device tested**: `quick = true` on the title cards of the full lists (`BrowseScreen.kt` grid, landscape and cinema views; `CategoriesScreen.kt` preview grid), so Menu key / long OK / long press opens the Home quick menu (favorite, my list, seen). Register B-415, CHANGELOG, task file `docs/tasks/T-366-catalog-quick-menu.md`.
+- Not changed: live channel cards (long OK already toggles the favorite, B-227) and the Live TV channel list (own menu, B-231). The reporter also asked for channels; confirm on device whether that is enough.
+- Checks: `behaviour-check.sh` 1284 markers, 0 missing; `untranslated-check.py` 0 findings. Not run: Gradle, JVM tests, device tests.
+- Next free: T-367, B-416.
+
 ## UPDATE 2026-12-21 - Merge of pull requests #442 to #446 into dev (T-361 to T-365)
 
 - Done: reviewed and merged into `dev` (head `bf7aadc7`): #442 T-361 Watch Next (B-410), #443 T-362 always show playback options (B-411, already merged before), #445 T-364 hold the trailer while options are shown (B-413), #444 T-363 Stalker search "the" + text and portal look-up note (B-412), #446 T-365 the portal's own search in every category with progress (B-414; builds on #444).
