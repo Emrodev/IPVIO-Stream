@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-377a: HTTP headers a playlist asks for per channel. Public lists (for example iptv-org) mark many channels with
+ * T-379a: HTTP headers a playlist asks for per channel. Public lists (for example iptv-org) mark many channels with
  * `#EXTVLCOPT:http-user-agent=` and `#EXTVLCOPT:http-referrer=`; the servers answer 403 without them. Pure logic, no Android.
  *
  * The headers travel with the address as a normalized pipe suffix: `url|User-Agent=<encoded>&Referer=<encoded>`.

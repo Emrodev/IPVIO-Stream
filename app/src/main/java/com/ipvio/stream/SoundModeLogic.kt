@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-377c: the setting "Sound" (pure logic, no Android). Automatic keeps the behaviour of earlier versions. "Always decode in
+ * T-379c: the setting "Sound" (pure logic, no Android). Automatic keeps the behaviour of earlier versions. "Always decode in
  * the app" prefers the app's own (FFmpeg) audio decoder over the device's and turns compressed passthrough off, so AC-3,
  * E-AC-3 and DTS always leave the app as PCM. That helps setups that announce passthrough but stay silent.
  */

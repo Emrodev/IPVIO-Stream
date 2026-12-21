@@ -3,7 +3,7 @@ package com.ipvio.stream
 import java.util.LinkedHashMap
 
 /**
- * T-377e: two conservative buffer rules (pure logic, no Android, covered by BufferTuneLogicTest). No device data exists yet, so both
+ * T-379e: two conservative buffer rules (pure logic, no Android, covered by BufferTuneLogicTest). No device data exists yet, so both
  * only act where the stream itself shows the problem, and both are bounded.
  *
  * 1. Byte limit: [BufferLogic.byteLimit] is a size, the player's minimum buffer is a time. On tier 0 and 1 a high bitrate stream
@@ -60,7 +60,7 @@ object BufferTuneLogic {
         "Buffer: byte limit raised to " + limitBytes / (1024 * 1024) + " MB for " + String.format(java.util.Locale.US, "%.1f", bps / 1_000_000.0) + " Mbit/s"
 }
 
-/** T-377e: the larger live target offset of a channel with repeated stalls near the live edge (pure rules + a small memory). */
+/** T-379e: the larger live target offset of a channel with repeated stalls near the live edge (pure rules + a small memory). */
 object LiveEdgeLogic {
     /** Used as the playlist's target offset when it gives none. */
     const val BASE_GUESS_MS = 10_000L

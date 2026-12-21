@@ -3,7 +3,7 @@ package com.ipvio.stream
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * T-377b: rules for an HTTP 401 or 403 on a stream. Pure logic, no Android, covered by StreamAccessLogicTest.
+ * T-379b: rules for an HTTP 401 or 403 on a stream. Pure logic, no Android, covered by StreamAccessLogicTest.
  *
  * A provider's own server (a host of a shown playlist or of its backup servers) answers 401/403 while an old connection of
  * the login is still counted: those are retried quietly (LiveRecoverLogic). A third-party host (public lists such as iptv-org)
@@ -47,7 +47,7 @@ object StreamAccessLogic {
             ", host " + hostTag(host)
 }
 
-/** T-377b: the browser User-Agent that worked (or is being tried) per host, for the running session only. Never stored. */
+/** T-379b: the browser User-Agent that worked (or is being tried) per host, for the running session only. Never stored. */
 object BrowserUa {
     private val byHost = ConcurrentHashMap<String, String>()
 

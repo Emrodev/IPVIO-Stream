@@ -7,7 +7,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-377d: quality line, verdict thresholds, summary and context matching. */
+/** T-379d: quality line, verdict thresholds, summary and context matching. */
 class PlaybackSummaryLogicTest {
     private fun stat(
         live: Boolean = true, host: Boolean? = true, play: Long = 120_000, join: Long = 1_800, rb: Int = 0, rbMs: Long = 0,
