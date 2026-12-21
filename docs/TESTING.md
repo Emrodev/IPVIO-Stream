@@ -220,6 +220,7 @@ Automatic checks:
 | T210 | Channel open timing (T-342b b1, test builds): `ChannelOpenPerfLogicTest` 7/7 (stage order, deltas from the last stage seen, `-` for a missing stage, first mark wins, marks before OK or after the end dropped, numbers read back). Run with kotlinc 2.0.21 + JUnit 4.13.2. b2 (`buildMainPlayer`) is a pure move with no pure logic to test; CI compiles it. Device: `tools/device-test/t342b-channel-open.cmd`, not run (B-392, B-393). |
 | T211 | Player handover and kept player (T-342b b3, b4): `PlayerHandoverLogicTest` 10/10 (`canTake` for every exclusion, state after a take, preview cap, keep rules, settings signature, switch mask) and `ChannelOpenPerfLogicTest` +1 (path in the line), 18 tests with kotlinc 2.0.21 + JUnit 4.13.2. Device: `tools/device-test/t342b-channel-open.cmd -Compare` and the steps of B-394, B-395, not run. |
 | T227 | Home snapshot during the re-parse after a profile switch: shown while the stored list is parsed again, not during a download, a question or an error (T-367) | exists (`HomeSnapshotLogicTest`), with Gradle |
+| T228 | Search key folds punctuation, spacing and ø æ œ ł đ ı; titles found before are still found (T-368) | exists (`SearchLogicTest`, `SearchKeysLogicTest`, `ParseFastLogicTest`), with Gradle |
 
 Manual checks on a device or Fire TV, for each release:
 
