@@ -117,10 +117,11 @@ Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `Key
 | Sports Hub (T-390) | every element is a `HubKey` (surface, focus, press, menu, on TV and touch); texts inside read their ink from `hubHi`, `hubLow`, `hubMark`. One row for a game, `HubGameRow`: marks and channel keep their place when empty, scores in two columns. Every number that changes or stands in a column is a `HubNum` (digits of equal width). Text at least 15 sp. A game names its channel, not a count. Every state is a `HubEmpty` (what, why, next step) or a `HubNotice` above usable content | `SportBar.kt`, `SportUi.kt`, `SportStateLogic.kt` |
 | Windows and menus (T-391) | every window goes through `AppDialog`, every menu through `AppPopup` (display size, text size, mirrored, key look); almost black with a hairline, 14 dp corners (menu 9 dp), no shadow, no blur; content in `WindowCard` with `WindowTitle`, `WindowText`, `WindowButtons`; the cursor starts on `rememberStartFocus`. A question that removes something is an `AskDialog`: harmless answer first and with the cursor, the other one red, both with text | `AppWindow.kt`, `PopupLogic.kt` |
 | Number pad and keyboard (T-391) | solid keys like a remote; special keys (delete, cancel, layer) darker with a hairline; never mirrored for numbers | `InputKey`, `NumberKeys`, `PinPad` (`KeyPad.kt`) |
-| Loading (T-391) | `KeyLoader`: four keys, one lit after the other in steps, next to a number or a word (`LoadingLine`); stands still with motion off and on a weak device; a bar only when the size is known. The circle (`Spinner`) is left in the player only | `LoadKeys.kt`, `LoadKeysLogic.kt` |
+| Loading (T-391) | `KeyLoader`: four keys, one lit after the other in steps, next to a number or a word (`LoadingLine`); stands still with motion off and on a weak device; a bar only when the size is known. In the player on a solid plate (`PlayerLoading`), with one word where the keys stand still | `LoadKeys.kt`, `LoadKeysLogic.kt` |
 | TV guide (T-391) | solid fields without a line; running = tinted, past = darker, focus = accent fill with a line; colours from one `GuideInk` per guide | `PlayerGuide.kt` |
 | Icon key in a header (T-391) | `HeaderKey`: icon, name below on focus, next to the icon on touch | `QuickPanel.kt` |
 | Setup pages (T-392) | same layout and look on TV and touch: `Modifier.setupPage` (plain colour on a weak device), `aboveKeyboard` on touch. A way to go on is a `WayRow`: icon, name, one line that says who needs it; exactly one is the main action. An error is a `ProblemBox` above the form: message, next step, buttons that do it (cursor on the first). A choice of many things uses `CheckTile`: check box (all, some, none), chosen = accent line, no animation | `AddPlaylistParts.kt`, `LoadingOverlay.kt`, `ImportFlowLogic.kt` |
+| Player (T-393) | solid keys with the icon only, the name below on focus (`PRoundButton`), on touch a short name always below; Play / Pause = the one accent key; on = icon in the accent colour. Text on the picture only on the dimming that belongs to it (`playerHead`, `playerFoot`), everything else on `playerSurface` (solid, hairline). Menu row `PPanelRow`: setting = solid row with the value in the accent colour or a switch, entry of a list = no surface. No blur, no glow | `PlayerControls.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`, `PlayerMenuLogic.kt` |
 | Input field | sunken (`KeyWell`) on a page, `Surf` in a window; white ring on focus | `Field` (`Ui.kt`) |
 | Short message | light label with dark ink at the bottom | `AppToast.kt` |
 | Weak device | flat capsules, plain strip under captions, no dimmed neighbours, no page pictures | `keyGlass`, `captionShade`, `dimsRow` |
@@ -240,7 +241,7 @@ The player is a protected area (CLAUDE.md section 5). These are design targets o
 
 | Part | Decided |
 |---|---|
-| Controls | bar at the bottom on a dark gradient, free icons |
+| Controls | bar at the bottom on a dimming of its own, solid keys (T-393, before: free icons) |
 | Seek bar | thin bar with a preview picture above the knob |
 | Channel info when zapping | as today: dark overlay with gradient |
 | Next episode | glass card at the bottom right, picture and countdown, OK starts at once |

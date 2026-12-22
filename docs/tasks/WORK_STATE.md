@@ -1,3 +1,8 @@
+## UPDATE 2026-12-22 (5) - T-393 player bar, menus and overlays (branch redesign, package 8)
+
+- Done in code, drawing and menu levels only. Task `docs/tasks/T-393-player-look.md`, B-457, B-458, TESTING T256, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 8b (phone and tablet). Next free: T-394, B-459, TESTING T257.
+
 ## UPDATE 2026-12-22 (4) - T-392 first setup and playlist import (branch redesign, package 7b)
 
 - Done in code, load and stored data untouched; open parts are listed in the task. Task `docs/tasks/T-392-first-setup-import.md`, B-454 to B-456, TESTING T255, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.

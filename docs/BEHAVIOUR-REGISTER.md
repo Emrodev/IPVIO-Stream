@@ -728,7 +728,7 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 - Expected: the guide search window has 22 dp corners; the focused hit row is white with dark text. The sidebar keeps its white focus row. Multi view tiles keep the white 4 dp focus frame. Behaviour unchanged.
 - Marker: `.background(keySurface(f))` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt` (T-391)
-- Marker: `.border(if (f) 4.dp else 0.dp, if (f) Color.White else Color.Transparent, RoundedCornerShape(DS.RadiusCard))` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Marker: `.border(if (f) DS.PictureFocusBorder else 0.dp, if (f) Color.White else Color.Transparent, RoundedCornerShape(DS.RadiusCard))` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
 - Test steps: see `docs/tasks/T-121-design-stage-b-overlays.md`.
 - Status: not device tested.
 
@@ -836,11 +836,11 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 - Test steps (not device tested): 1. Load a playlist with Arabic or Cyrillic categories. 2. Settings > Languages: they appear under their language, not under "?". 3. Hide "?" (if you did): these titles now follow their language, not "?".
 - Open (T-109a, maintainer decision 4): a one-time migration of a hidden "?" is not done yet.
 
-### B-091 Player focus is white, live red and pills use the design tokens (T-138)
+### B-091 Player focus, live red and corners use the design tokens (T-138, look replaced by T-393)
 
-- Expected: the focused control button, archive row, guide row and guide block in the player have a white border (not green). The LIVE badge uses the error red. Round buttons and pills keep their round shape. Playback, guide content and keys are unchanged.
-- Marker: `if (f) DS.FocusFill else Color(0x59FFFFFF), shape)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
-- Marker: `val Live = DS.Error` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
+- Expected: the focused control button, archive row, guide row and guide block in the player are filled with the deep accent colour and keep light text; the play button keeps the accent and gets a white ring. The LIVE mark uses the red of the LIVE label. Buttons are keys with small corners (before T-393: white focus, round shapes). Playback, guide content and keys are unchanged.
+- Marker: `val c = keyButtonColors(hot && enabled, main)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `val Live = DS.SignLive` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
 - Test steps (not device tested): see `docs/tasks/T-138-player-look.md`.
 
 ### B-092 Content choice logic: folders, search and selection (T-109a, no screen yet)
@@ -1056,8 +1056,8 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Live TV, TV guide, a channel with archive: a past show that can be played shows the outline "IM ARCHIV". 2. The current show still shows "JETZT" with the accent fill. 3. Opening the archive show still starts playback from the archive.
 - Status: not device tested. Visual change in a protected file, approved by the maintainer on 2026-12-08 (visual items only).
 
-### B-117 Player: skip and next-episode pills use the theme's glass colour (UI loop, queue C15)
-- Marker: `// C15: glass token of the theme` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+### B-117 Player: skip and next-episode button is a solid key of the theme (UI loop, queue C15; glass until T-393)
+- Marker: `fun PSkipPill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Status: not device tested. Approved by the maintainer on 8 Dec 2026 (CLAUDE.md section 6).
 ### B-118 Player timeline: 6 dp accent track, no growth on focus; time bubble stays (UI loop, queue A7)
 - Marker: `// A7: the track is 6 dp at rest and on focus` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
@@ -1166,7 +1166,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: every small pill ("SmallPill", for example "Prüfen", "Umbenennen", "Neu laden", "Wechseln", "Hoch", "Runter") is at least 48 dp high with 15 sp text. The player guide (search, now, settings, zoom, row height, past shows) and the multi view (layout, close) keep the old 14 sp look (`compact = true`), so the protected player looks as before.
 - Marker: `// Decision (B-131): the default is a touch target of 48 dp` in `app/src/main/java/com/ipvio/stream/Components.kt`
-- Marker: `compact = true) { onClose() }` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Changed by T-393: the multi view uses the normal small button too.
+- Marker: `SmallPill("Schließen", icon = AIcon.Close) { onClose() }` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings: the small pills (Umbenennen, Wechseln, Neu laden, Hoch, Runter) are taller and their text is 15 sp; the rows still fit. 2. Live TV guide in the player: the pills look as before (small). 3. Multi view: the layout and close pills look as before. 4. Profiles: the actions still scroll sideways on a narrow screen.
 - Status: not device tested. Code only; no build here. The protected files only get the `compact = true` argument; no look change there.
 
@@ -1289,7 +1290,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: with the controls hidden, the clock (own settings) and the end time (own settings: switch, corner, opacity, size, background; default bottom right) show on the picture, each only when its switch is on. In the same corner they stack in one column, clock first. The control-bar line "Endet um" is unchanged The "Ends at" text in front of the end time can be switched off (T-258, row "End time: text" under "Endzeit im Bild"): then only the time shows. Default on. All end-time texts (picture, control bar, settings) are translated (T-258).
 - Marker: `fun BoxScope.POverlays(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `fun stacked(` in `app/src/main/java/com/ipvio/stream/ClockLayoutLogic.kt`
-- Marker: `14 -> openPanel(Panel.ENDOV, Panel.MENU)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PlayerMenuLogic.END_TIME -> openPanel(Panel.ENDOV, here)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `"endov_on"` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `fun endTimeText(` in `app/src/main/java/com/ipvio/stream/ClockLayoutLogic.kt`
 - Marker: `"endov_label"` in `app/src/main/java/com/ipvio/stream/Store.kt`
@@ -2052,15 +2053,15 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-234 Touch: player with channel list and guide buttons, pause, closing by tap, scrolling panels, guide and archive by touch (T-224h)
 
 - Expected: on a phone or tablet (not on TV) 1. The live control bar starts with "Channel list" and "TV guide" buttons (the remote opens them with Left and Right); on a channel with a working live buffer a "Pause" / "Play" button sits between rewind and fast-forward. All round buttons, the skip pill and the seek bar are at least 48 real dp. 2. Two double-taps in a row on the right edge switch to the next channel twice (not twice to the same one); the double-tap seek step follows a changed jump size. 3. A tap on a control button, the seek bar or while scrolling the channel list keeps the control bar (and the channel list, 15 s) open; the bar still hides after the set time without touch. 4. A tap on the picture closes an open panel or the channel list; a tap inside a panel or list (padding, title) does not. In the TV guide a tap on the picture does nothing; its header has a close button. 5. Panels are as high as the screen allows (before about 60 %); Subtitle style, Clock, End time and the two delay panels scroll when higher. 6. The channel list header has a "Categories" pill that opens the category column; a tap on a category selects it. 7. In the TV guide a tap on a category selects it and a horizontal drag on the grid moves the time window (right = earlier). 8. In the archive panel a tap on a channel or a day selects it. On TV and Fire TV nothing of this appears or changes: no extra buttons, the same panel height, tap on the picture toggles the bar only while nothing is open.
-- Marker: `PRoundButton(label = "Senderliste", onLabel = setLabel, onClick = { controls = false; openChannels() }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `PRoundButton(label = "TV-Guide", onLabel = setLabel, onClick = { controls = false; showGuide = true }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PRoundButton(label = "Senderliste", caption = "Senderliste", onLabel = setLabel, onClick = { controls = false; openChannels() }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PRoundButton(label = "TV-Guide", caption = "TV-Guide", onLabel = setLabel, onClick = { controls = false; showGuide = true }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `PRoundButton(label = if (playing) "Pause" else "Abspielen", onLabel = setLabel, onClick = { togglePlay() }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `Modifier.fillMaxSize().pointerInput(cur.live, PlayerTouchLogic.gestureKey(touchUi, cur.itemId, step)) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `.touchInteract { interact = System.currentTimeMillis() }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `PlayerTouchLogic.TapAction.CLOSE_PANEL -> { panelParent = Panel.NONE; panel = Panel.NONE }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `val maxH = PlayerTouchLogic.panelMaxDp(touch, LocalConfiguration.current.screenHeightDp, LocalUiFactor.current, 64, 240).dp` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `if (touch && scroll) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
-- Marker: `.size(maxOf(size, touchMin()))` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `else touchHeight(size)   // T-224h (V17): at least 48 real dp on touch` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `if (touchList) item { FilterPill("Kategorien", showCats, aicon = AIcon.Categories) { onShowCats(true) } }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
 - Marker: `.tapOrHold(onLong = onFav) { if (touch) onFocus(); onClick() }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt` (T-224m: the V7 tap moved from `clickable` into `tapOrHold`, same action)
 - Marker: `winStart = PlayerTouchLogic.dragWindow(winStart, dx, pxPerMin, minStart, base + maxSpan - viewMin * 60L)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
@@ -4095,3 +4096,18 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `ask.initial ?: CountryTagLogic.startExcluded(rows, ask.appLang)` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
 - Marker: `private fun ContentCountries(` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
 - Test steps (**not device tested**): 1. Add a large playlist: check that the countries are plausible and that "No clear country" is selected. 2. Hold OK on a country: its categories; drop one, Back: the tile shows a dash. 3. "Load": only the chosen categories are there. 4. Settings > Playlists > "Choose content": opens the categories with the stored choice, as before. 5. Choose on the phone: as before (languages there).
+
+### B-457 Player: control bar in the key look, readable on every picture (T-393)
+
+- Expected: every key is solid and shows only its icon; the name stands below the key with the focus, never past the edge of the screen. Play / Pause is the only key in the accent colour, with a white ring on focus. A thing that is on (favorite, extra picture, score overlay, a changed picture format) has its icon in the accent colour. The dimming belongs to the title and to the bar, so the text on it is readable on a white picture; on a weak device it is one plain surface, and the bar appears without a fade. Messages, loading, the seek display and the clock-like values stand on solid plates. Loading shows the four keys (with one word where they stand still) and gives way to the short confirmation. On phone and tablet a short name always stands below the keys, and every key is at least 48 real dp. **All keys of the remote, the gestures, the times after which things close and the order of the buttons are as before.** The end time stands next to the remaining time.
+- Marker: `internal fun Modifier.playerFoot(fade: Dp): Modifier =` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
+- Marker: `PlayerBarLogic.labelX(key, h.roundToPx(), p.width` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `PlayerLoading(Modifier.align(midAlign)) { flash == null && scrubTarget < 0 }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): 1. Movie: Down opens the bar on Play / Pause, Up on the timeline, Down again closes it; Left / Right with the bar closed jump. 2. Move over all keys: the name below, first and last one not cut off. 3. Live: OK opens the bar on the first key, Left the channel list, Right the TV guide, Up / Down switch the channel, holding OK goes to the last channel. 4. A bright scene (snow, white studio): title, times and names readable. 5. Weak device: bar opens at once, picture does not stutter. 6. Phone: names below the keys, tap and double tap as before, nothing under the camera cutout. 7. Intro: "OK" stands on the skip button, OK skips.
+
+### B-458 Player: menu "Settings" with a short first level (T-393)
+
+- Expected: the first level has at most seven rows: Audio & subtitles, picture format, video quality, playback speed (movies and series) or extra picture (live), sleep timer, last channel (live), "More settings". All other rows are under "More settings". With an extra picture running, "Extra picture" (in the menu and on its key) opens its own menu: sound, arrangement, size, position, swap, "Turn off extra picture". Left goes back one level and Back too, the cursor returns to the row it came from; on the first level only Back closes. No setting is gone.
+- Marker: `fun top(live: Boolean, lastChannel: Boolean): List<Int>` in `app/src/main/java/com/ipvio/stream/PlayerMenuLogic.kt`
+- Marker: `panelGrand = if (parent == Panel.NONE) Panel.NONE else panelParent` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): 1. Settings > More settings > Seek step, then Left three times: seek step, more, settings; the third Left does nothing, Back closes and the cursor is on the settings key. 2. Settings > Audio & subtitles > Subtitle style, Back twice: the settings menu. 3. Live: Extra picture, choose a channel, open Extra picture again: all its settings; "Turn off extra picture" ends it. 4. Switches ("Show end time", "Tech info") change at once and the menu stays open.

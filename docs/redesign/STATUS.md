@@ -7,7 +7,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** 8, Player-Leiste (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
+- **Nächstes Paket:** 8b, Handy und Tablet (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
 
 ## Nachtauftrag (21.12.2026, abends)
 
@@ -27,7 +27,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [x] 6 Sports Hub (T-390): vier Bereiche statt acht Reiter, ein Filter, eine Spielzeile mit Sendername, klare Zustände. 3192 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 7a Suche, TV-Guide, Dialoge, Laden, PIN, Downloads und kleine Seiten (T-391): Tests und Build ohne Fehler (Zahlen im Abschnitt unten), Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 7b Ersteinrichtung und Playlist-Import (T-392): ohne Eingriff in Parser, Quellen und Speicherung; was dafür offen bleibt, steht im Abschnitt unten. 3237 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
-- [ ] 8 Player-Leiste
+- [x] 8 Player: Leiste, Menüs, Einblendungen, Senderliste, Archiv, Mehrfachansicht (T-393): nur Darstellung und Menüebenen. 3246 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [ ] 8b Handy und Tablet im neuen Look
 - [ ] 9 Gesamtprüfung und Testliste für den Nutzer
 
@@ -163,6 +163,20 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Nicht gezeichnet: Tablet, Hochformat, offene Tastatur (nur am Gerät prüfbar), großes QR-Bild, Google-Drive-Anmeldung, Auswahl am Handy, Sprachfrage bei sehr großen Listen, lange Sprachen.
 - Bildwerkzeug: `SetupShotTest.kt.txt`. `PartShotTest` zeichnet jetzt nach jeder Taste, weil das Layout dort erst beim Zeichnen entsteht; damit gehen nach einem Seitenwechsel keine Tasten mehr verloren.
 
+## Player (T-393)
+
+- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-393-player-look.md`. Register B-457, B-458.
+- Prüfungen: 3246 Tests ohne Fehler (2 übersprungen), `assembleDebug` ohne Fehler, `ui-check` ohne neue Funde (33 feste Farben und 3 feste Ecken weniger, Grundlinie gesenkt), `untranslated-check` ohne Funde, `behaviour-check` nur die 3 alten Marker. Der Unterschied an `PlayerScreen.kt` ist Zeile für Zeile gelesen: Wiedergabe, Puffer, Umschalten, Wiederverbinden, Tasten, Zeiten und Reihenfolge der Effekte sind unverändert.
+- **Für den Nutzer spürbar:** Das Menü „Einstellungen" im Player hat höchstens sieben Zeilen, zuerst Audio & Untertitel und Bildformat; alles andere steht unter „Weitere Einstellungen". Läuft ein Zusatzbild, hat es ein eigenes Menü; Ausschalten braucht dadurch ein OK mehr. Die Endzeit steht jetzt neben der Restzeit.
+- Entschieden: `QuickPanel` wird im Player nicht benutzt, weil es ein eigenes Fenster ist, das Bild abdunkelt und dem Player die Tasten nimmt. Die vorhandenen Panels bekamen denselben Look.
+- Entschieden: Auf dem Handy steht unter den Tasten immer ein kurzer Name, nur nicht unter Zurück, Vor, Spulen und Wiedergabe. Der Favoritenstern in der Leiste ist im Akzent statt gold, weil dort „an" überall gleich aussieht.
+- Nebenbei behoben: Nach dem Schließen von „Qualität" über die Taste in der Live-Leiste kehrt der Cursor auf die Taste zurück.
+- Fertige Teile: `playerSurface`, `playerHead`/`playerFoot` (Abdunklung, die zum Text gehört), `PlayerMessage`, `PlayerFlash`, `PlayerLoading`, `PPanelRow` mit Schalter. Neue Menüzeile: Nummer und Ebene in `PlayerMenuLogic` (mit Test), Text und Wirkung in `PlayerScreen.kt`. Der Kreis `Spinner` ist entfernt, niemand benutzte ihn mehr.
+- Für Paket 8b: Der Player ist auf dem Handy schon im neuen Look, alles hängt an `isTouch()`, nicht am Schalter. Offen dort: Tablet und Hochformat ansehen; Menüs zeigen am Handy quer nur vier bis fünf Zeilen auf einmal und scrollen.
+- Für Paket 9: `LocalKeyLook provides true` um `ChannelOverlay` in `PlayerScreen.kt` fällt mit dem Schalter weg.
+- Nicht gezeichnet: Menü eines laufenden Zusatzbilds, Audio- und Untertitelliste mit Spuren, Folgenliste, Untertitelsuche, gefülltes Archiv, Tablet, lange Sprachen. Ob die Leiste auf dem Fire TV Stick flüssig aufgeht, kann nur das Gerät zeigen.
+- Bildwerkzeug: `PlayerShotTest.kt.txt` zeichnet den echten Player ohne Stream über weißem oder schwarzem Bild. Der erste Pfeil nach dem Öffnen bringt dort nur den Fokus in den Player, vor dem Umbau genauso. Die Warnung zum Bildschirmschoner ist nur im Werkzeug immer da.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -183,6 +197,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 5 | Paket 6: `critique` vorher (18/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-390-sports-hub.md` |
 | 5 | Paket 7a: `critique` vorher (20/40), `audit` (17/20), `harden`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-391-search-guide-windows.md` |
 | 5 | Paket 7b: `critique` vorher (18/40), `audit` (17/20), `onboard`, `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-392-first-setup-import.md` |
+| 5 | Paket 8: `critique` vorher (22/40), `audit` (17/20), `polish` | erledigt 22.12., Befunde in `docs/tasks/T-393-player-look.md` |
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 
