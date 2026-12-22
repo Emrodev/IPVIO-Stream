@@ -1,5 +1,7 @@
 # Nachtlauf: Anleitung für jede Arbeits-Session
 
+> **Seit 22.12.2026 gilt zuerst `FEEDBACK-1.md`** (Rückmeldung nach dem ersten Gerätetest): neue Grundregeln für Fokus, Glas, Laden und Knopffarben, neue Aufgaben F1 bis F14.
+
 Stand 21.12.2026. Jede Seite bekommt eine eigene Session. Diese Datei enthält alles, was eine Session braucht. Reihenfolge und Haken stehen in `STATUS.md`, Abschnitt „Nachtauftrag".
 
 ## Lesen, in dieser Reihenfolge

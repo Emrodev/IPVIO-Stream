@@ -1,0 +1,100 @@
+# Rückmeldung nach dem ersten Gerätetest (22.12.2026) und Plan
+
+Der Nutzer hat den Branch installiert und Seite für Seite durchgesehen. Alle Punkte stehen hier. Er hat alle nötigen Freigaben für diese Punkte erteilt, auch für neue Einstellungen. **Kein Merge nach `dev` oder `main`, kein PR, kein Release.** Jede Aufgabe läuft in einer eigenen Session, immer nur eine gleichzeitig.
+
+Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas anderes sagt, gilt diese Datei.** „DEV-Stand" heißt `origin/dev`: dort nachsehen, wie es vorher war (`git show origin/dev:<Datei>`).
+
+## Neue Grundregeln (ersetzen die alten)
+
+- **Fokus: Standard ist Weiß wie im DEV-Stand** (weiße Fläche, dunkle Schrift). Der Nutzer fand die grüne Akzentfläche gewöhnungsbedürftig. Wählbar: Weiß, Akzentfarbe, nur Umrandung.
+- **Kein Glas** in der ganzen App. Deckende Flächen.
+- **Die Ladeanimation mit den Vierecken gibt es nur beim Hinzufügen einer Playlist.** Überall sonst ein Kreis, der sich dreht, wie im DEV-Stand.
+- **Knopffarben:** Hauptknopf Akzent. Schwarz für alles, was den Titel betrifft (Meine Liste, Favorit, Trailer, Gesehen). Blau für alle anderen.
+- **Kompakter:** Mehr Inhalt auf einen Blick ist wichtiger als große Flächen. Gilt vor allem für Sports Hub, Einstellungen, Discover und Senderliste. (Ausnahme: Einfacher Modus.)
+- Neue Einstellungen kommen in Backup, Zurücksetzen und Einstellungssuche. Wer nichts gewählt hat, bekommt den neuen Standard.
+- Handy und Tablet ziehen mit, soweit es dort passt. Schwache Geräte bleiben schlicht.
+
+## Aufgaben
+
+### F1 Fokusfarbe und Ladeanzeige (ganze App)
+- [ ] Einstellung „Fokus" unter Design und Farbe: Weiß (Standard), Akzentfarbe, nur Umrandung. Wirkt überall, auch im Player, in Fenstern und auf Kacheln. Im Studio sofort zu sehen. Schrift und Symbole auf jeder Variante gut lesbar.
+- [ ] Ladeanimation mit den Vierecken nur noch bei „Playlist hinzufügen". Sonst der drehende Kreis, auch im Player; wo gar keine Anzeige nötig ist, keine.
+
+### F2 Glas, Kopfzeile, Seitenleiste
+- [ ] Startseite, Filme, Serien: Glas entfernen, auch am Knopf „Alle anzeigen".
+- [ ] Uhrzeit ohne Behälter.
+- [ ] Knopf der Schnelleinstellungen in den Behälter zu Aktualisieren, Hinweisen und Profil setzen.
+- [ ] Beim Aktualisieren der Playlist fehlt der dünne Ladebalken, der zeigt, wie weit es ist. Wieder einbauen.
+- [ ] Seitenleiste schmaler: Logo ganz weg, damit alle Seiten mehr Platz haben.
+
+### F3 Live TV: Senderliste
+- [ ] Logos weiter nach links, der Abstand zur Seitenleiste ist zu groß.
+- [ ] Bei „Normal" fehlen Infos, oft sogar der Name des Senders. „Klein" wird Standard. Gestaltung überarbeiten: Sender **und** laufende Sendung müssen in der Zeile lesbar sein, ohne die Vorschau rechts anzusehen, in jeder Größe.
+- [ ] Fortschrittslinie dünner und an den unteren Rand der Zeile, wie der Balken auf den Titelkarten.
+
+### F4 Filme, Serien, Kategorien, Filter, Kinoansicht
+- [ ] Diashow auf Filme und Serien: neben Abspielen der Knopf **Info** wie auf der Startseite statt „Zur Liste".
+- [ ] Schnelleinstellungen: Kartengröße „Normal" und „Groß" sind gleich groß. Fehler beheben, drei klar verschiedene Größen.
+- [ ] Kategorienseite: Beim Öffnen der Suche wird das Eingabefeld riesig. Es soll gleich groß bleiben.
+- [ ] Filter: Jahresauswahl neu gestalten, sie ist unschön und schlecht zu bedienen. Bewertung gleich mit, im selben Muster.
+- [ ] Kinoansicht: Knopf für Schnelleinstellungen mit den Ansichtseinstellungen. Dazu eine neue Einstellung, ob der Trailer auf der Infoseite von selbst läuft.
+- [ ] Kinoansicht, Detail nach Runter: Auch dort den Trailer in der App abspielen können.
+
+### F5 Filmdetail und Trailer
+- [ ] Knopffarben nach der Grundregel oben. Abspielen bleibt, wie es ist.
+- [ ] Während der Trailer läuft, gibt es „Abspielen" und „Trailer stoppen". Sobald der Cursor auf „Trailer stoppen" geht, springt die Ansicht zurück, der Cursor landet auf „Abspielen", und OK startet den Film. Neu: Die Traileransicht endet **nur** durch Zurück oder „Trailer stoppen", nicht durch Bewegen des Cursors. Auch auf der Startseite prüfen (Billboard).
+- [ ] „In der App abspielen" zeigt nur ein schwarzes Bild, der automatische Trailer funktioniert. Der Knopf soll genau dasselbe tun wie das Warten auf den automatischen Trailer. Gilt auch für den Trailer in Discover (F9) und die Serienseite.
+
+### F6 Seriendetail
+- [ ] Knopffarben wie beim Film.
+- [ ] „Mehr anzeigen" weg, alle Knöpfe in eine Reihe. Nur **ein** Download-Knopf, danach Auswahl „Folgen wählen" oder „Staffel wählen".
+- [ ] Bild rechts weg, es ist schon im Hintergrund zu sehen.
+- [ ] Marke „Als Nächstes" durch „Jetzt ansehen" ersetzen, den Knopf „Jetzt ansehen" in der Karte entfernen.
+- [ ] Staffelknöpfe schwarz wie die Titelknöpfe.
+- [ ] „Zu Folge springen" öffnet ein riesiges Eingabefeld. Viel kleiner.
+- [ ] „OK halten = gesehen" nicht mehr in die Folgenzeilen. Stattdessen ein Hinweistext oben rechts in der Ecke, auch dass Rechts in der Folgenliste zur nächsten Staffel führt (prüfen, ob es so ist, sonst einbauen).
+- [ ] Folgenzeile wird beim Markieren größer und zeigt die Beschreibung.
+- [ ] Besetzung und ähnliche Titel überarbeiten. Ähnliche Titel so groß wie auf der Filmseite und über die ganze Bildschirmbreite; die Folgenliste endet darüber.
+
+### F7 Sports Hub: Aufteilung und Dichte
+- [ ] Alles kleiner und dichter, deutlich mehr auf einen Blick, auf allen Seiten des Hubs.
+- [ ] Reiter wie im DEV-Stand zurück: Übersicht, Live, Spielplan, Ligen, Teams, Favoriten, Sender, Archiv. **Ligen und Teams getrennt.** Die guten Teile der neuen Fassung behalten (Spielzeile mit Sendername, klare Zustände, Fehlerbehebungen).
+- [ ] Sportarten: Mehrfachauswahl wie bei den Playlists.
+- [ ] Sender und Archiv: alle Sportarten als Filter sichtbar, wie im DEV-Stand.
+- [ ] Seite „Alle Sportsender" zurück: links Alle, Kalender, Meine Teams, dann die Gruppen (Fußball usw.), rechts die Sender. An den neuen Look anpassen.
+
+### F8 Sports Hub selbst zusammenstellen
+- [ ] Der Nutzer entscheidet selbst, welche Elemente er sieht und in welcher Reihenfolge, wie bei „Startseite anpassen": im Studio, mit Live-Vorschau, Rückgängig und Zurücksetzen. Dazu Reiter ein- und ausblenden und die Dichte.
+
+### F9 Discover
+- [ ] „Mein Profil" und „Einstellungen" sind viel zu groß. Kleiner, Symbol mit Text, eckig, und klar als Discover-Knöpfe erkennbar, nicht zu verwechseln mit dem Profil der Kopfzeile.
+- [ ] Ergebnisse: „Auswahl ändern", Profil, Einstellungen ebenfalls viel kleiner.
+- [ ] Titel unten etwas größer, die Marke „FILM" wird abgeschnitten und muss kleiner werden. Überschrift über der Reihe, etwa „Passende Titel".
+- [ ] Trailer zeigt nur Schwarz (Lösung aus F5 benutzen).
+- [ ] Der große Titel oben darf nicht auch an erster Stelle der Vorschläge unten stehen.
+- [ ] Bei jedem Druck auf „Weiter" oder „Kein Interesse" verschwindet der Trailer-Knopf und kommt wieder. Er soll ruhig stehen bleiben.
+- [ ] Nach „Mehr davon" springt der Cursor auf Abspielen. Der Cursor bleibt immer auf dem gedrückten Knopf.
+
+### F10 Einstellungen
+- [ ] Suchfeld viel zu hoch und groß.
+- [ ] Übersicht: Beschreibungen sind uneinheitlich, manche kleben am unteren Rand und sind abgeschnitten. Alles muss ganz lesbar und gleich ausgerichtet sein.
+- [ ] Alle Unterseiten (Allgemein und die übrigen, Beispiel API-Schlüssel) dichter, damit mehr Einstellungen auf einmal zu sehen sind.
+
+### F11 Appearance (der Nutzer lobt das Studio ausdrücklich: Muster behalten)
+- [ ] Ansicht: Gruppe „Beim Laden" ganz entfernen.
+- [ ] Stile richtig ausarbeiten: Drei sind zu wenig, und man sieht fast keinen Unterschied. Mehr und deutlich verschiedene Stile, dazu einer für schwache Geräte.
+- [ ] Anzeigegröße, Schriftgröße, Schriftart usw.: schon das Markieren eines Werts zeigt ihn in der Vorschau, OK übernimmt, Zurück verwirft.
+
+### F12 Player für Filme und Serien
+- [ ] Die Knöpfe gefallen nicht, die ursprünglichen waren schöner: rund wie im DEV-Stand, in Schwarz wie auf der Detailseite, **zentriert**.
+- [ ] Einstellungen wieder auf einer Ebene, ohne „Weitere Einstellungen".
+- [ ] Laden im Player: nur der drehende Kreis.
+
+### F13 Player für Live TV
+- [ ] Knöpfe rund wie im DEV-Stand, in Schwarz. Der dunkle Hintergrund der Leiste ist zu groß, viel kleiner.
+- [ ] Sendername, Logo, Sendung, Fortschritt und „Danach" nach **oben links**, LIVE bleibt oben rechts. Unten bleiben nur „Zuletzt gesehen", die Knöpfe und der Hinweistext.
+- [ ] Eigene Einstellungen statt derselben wie im Filmplayer: nur, was bei Live TV sinnvoll ist. Untertitel nur, wenn der Sender welche hat. Score-Overlay stört, wenn man nie Sport schaut: ab Werk aus dem Menü, einschaltbar.
+- [ ] Einstellung zum Anpassen: welche Knöpfe im Live-Player erscheinen und in welcher Reihenfolge, getrennt vom Filmplayer (vorhanden: `PlayerButtonPrefs.kt`).
+
+### F14 Gesamtprüfung
+- [ ] Jeden Haken dieser Datei am Code und im Bild nachprüfen, Code-Review des Unterschieds seit 9c36b620, `TESTLISTE.md` erneuern.
