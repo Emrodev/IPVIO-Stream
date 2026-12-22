@@ -63,6 +63,12 @@
 - Open: Fire TV and Google TV system behaviour unverified; a format change inside a stream (adaptive quality) is not re-applied (first frame and probe only); the display mode path is untested on any API 23 to 30 device; `Display.Mode` list of TV boxes may lack 50 Hz modes (then the report says "no matching mode").
 - T-379 chain complete in code (a to g). Next free: T-380, B-439, TESTING T249.
 
+## UPDATE 2026-12-21 - T-389, "Continue watching" on a series that was not opened yet (branch fix/T-389-resume-first-episode, from dev)
+
+- Resuming S1E1 (first episode of a combined season) after a fresh start failed with the "episodes could not be loaded" message: `WatchStore.target` found the stand-in episode. The three resume paths in `MainActivity.kt` now load the episodes first (`resume`). Task file `docs/tasks/T-389-resume-first-episode.md`, B-448, T253.
+- Seen on an Android TV 11 device without the fix. Checked on the same device with the fix on 2026-12-22: the "Continue watching" row played on the first press. The colour key "Continue watching" path (`RemoteHub.playReq`) has the same kind of gap and is not changed.
+- IDs: T-381 to T-388, B-440 to B-447, TESTING T250 to T252 are taken by other open branches. Next free: T-390, B-449, TESTING T254.
+
 ## UPDATE 2026-12-21 (20) - T-379g Report fixes (branch claude/t377g-report-fixes, from claude/t377e-buffer-tuning)
 
 - Done in code, **not compiled, not device tested**: `StartTimingLogic.line` says "not measurable" over 60 s; `Diag.report(msg, channel)` and `DiagLogic` (`errorKind`, `channelTag`, `summarize`) feed a new report value "Error summary" (row in `DictT379.kt`); the player error line passes the channel tag.
