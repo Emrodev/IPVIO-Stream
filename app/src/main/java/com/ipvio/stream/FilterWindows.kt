@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 /**
- * T-400: the year and rating windows of the title lists. Both work the same way: keys for the usual choices, the number of
- * titles at the top, "Reset" for this filter alone. Every choice acts at once on the list behind.
+ * T-400: the year window of the title lists: keys for the usual choices, the number of titles at the top, "Reset" for this
+ * filter alone. Every choice acts at once on the list behind. The rating filter is a selection list (T-474).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -49,7 +49,7 @@ private fun FilterWindow(title: String, hits: Int?, onReset: () -> Unit, onDismi
     }
 }
 
-/** Height of the keys in the filter windows, design pixels. */
+/** Height of the keys in the year window, design pixels. */
 private const val KEY_H = 58
 
 /** A row of keys; the chosen one carries the accent line. The key at [start] takes the cursor when the window opens. */
@@ -153,19 +153,6 @@ internal fun YearWindow(from: Int, to: Int, hits: Int?, onApply: (Int, Int) -> U
             }) { pick = false }
             if (!touch) Text("Links und Rechts ändern das Jahr, OK tippt es ein", color = Muted, fontSize = 15.sp)
         }
-    }
-}
-
-/** Rating filter in the same pattern: one key per minimum rating. [labels] and [selected] as stored (0 = all). */
-@Composable
-internal fun RatingWindow(labels: List<String>, selected: Int, hits: Int?, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    val start = remember { FocusRequester() }
-    val touch = isTouch()
-    // The cursor starts on the chosen minimum, without one on "7 and up"
-    val first = if (selected > 0) selected else labels.indexOf("≥ 7").coerceAtLeast(0)
-    LaunchedEffect(Unit) { if (!touch) focusSoon(600) { runCatching { start.requestFocus() }.getOrDefault(false) } }
-    FilterWindow("Rating", hits, onReset = { onPick(0) }, onDismiss = onDismiss) {
-        FilterKeys(labels, selected, first, start, onPick)
     }
 }
 

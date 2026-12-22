@@ -11,6 +11,10 @@
 
 ### Feedback after the second device test
 
+- **Rating filter** (T-474, B-590): a selection list under the "Rating" key again, without a window of its own. The year window stays.
+- **Cinema view and grid** (T-474, B-591): the quick settings button stands at the end of the filter row. Up from the titles goes to the filters (the last used one, else the first); Down returns to the title you came from. With no hit, "No results" is shown instead of the last title. Not tested on a device.
+- **Movie and series page** (T-474, B-592): "Play", then the black buttons together, then the blue ones; "From start" moved behind the black ones.
+- **Episode list** (T-474, B-593): the marked episode is big at once, without animation, zoom or wait, and the cursor keeps its place while you walk the list. Not tested on a device.
 - **Discover no longer shows old pages over each other after a trailer** (T-470, B-570, B-571): after "Stop trailer" or Back, the pages before stayed on the screen under the next ones. The same fault could show on other pages with a large background picture. Checked in the picture tool, not on a device.
 - **Trailer: the app stays open if the web view behind it dies** (T-470, B-572), and "Last crash" in Diagnostics now names a place also for a crash inside a library (B-573). The reported crash could not be reproduced.
 - **Sports Hub, Channels: every game once** (T-473, B-585 to B-587): a game shown on several channels is one line with time, title and the number of channels; OK offers the channels (favorite and recently watched first), a reminder asks for the channel. Women's, youth and second-team games, repeats and highlights stay separate. The calendar under "All sports channels" offers the channels the same way. Not tested on a device.
