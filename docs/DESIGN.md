@@ -96,7 +96,7 @@ Rules:
 
 ## 3. Focus and motion
 
-**Key look (redesign, T-385, T-386).** Pages that set `LocalKeyLook` (on TV: movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History, Live TV, Sports Hub, Archive, Search, Discover, Downloads, person page, TV guide, first setup with content choice, and Settings; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
+**Key look (redesign, T-385, T-386; since T-394 also on phone and tablet, see 4.8).** Pages that set `LocalKeyLook` (movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History, Live TV, Sports Hub, Archive, Search, Discover, Downloads, person page, TV guide, first setup with content choice, and Settings; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
 
 Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `KeyLookScope { … }`; the parts read the switch themselves.
 
@@ -124,6 +124,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `Key
 | Player (T-393) | solid keys with the icon only, the name below on focus (`PRoundButton`), on touch a short name always below; Play / Pause = the one accent key; on = icon in the accent colour. Text on the picture only on the dimming that belongs to it (`playerHead`, `playerFoot`), everything else on `playerSurface` (solid, hairline). Menu row `PPanelRow`: setting = solid row with the value in the accent colour or a switch, entry of a list = no surface. No blur, no glow | `PlayerControls.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`, `PlayerMenuLogic.kt` |
 | Input field | sunken (`KeyWell`) on a page, `Surf` in a window; white ring on focus | `Field` (`Ui.kt`) |
 | Short message | light label with dark ink at the bottom | `AppToast.kt` |
+| Phone and tablet (T-394) | the same parts; the only question left is text or icon: `DetailTouchLogic.iconOnly` (a name on focus needs a cursor, so touch keeps the text). Pressed look = `KeyPress`, given to every `clickable` by `App()` | `KeyPress.kt`, `DetailTouchLogic.kt` |
 | Weak device | flat capsules, plain strip under captions, no dimmed neighbours, no page pictures | `keyGlass`, `captionShade`, `dimsRow` |
 
 These rules apply to every focusable element.
@@ -267,6 +268,19 @@ The shared controls already use them: `PillButton`, `SmallPill` (also `compact`)
 `DetailPill`, `FilterPill`, `FilterTile`, `ActiveChip`, `OptionRow`, `StepButton`, `TopTab`, the header buttons and tabs,
 `SideItem`. The player controls follow too (T-224h: `PRoundButton`, `PSkipPill`, `PSeekBar`). On touch `App()` also sets Compose's
 `minimumTouchTargetSize` to the same value, so taps just outside a small target still hit it (**unverified**, device test).
+
+**Look (T-394).** Same shapes, colours and surfaces as on TV, no second set of components. Do not write `if (isTouch())` for a colour or a corner. Differences:
+
+| Topic | Rule | Code |
+|---|---|---|
+| Buttons | the text stays; icon keys that everybody knows (reload, bell, profile, back) have a spoken name | `KeyButton`, `HeaderKey` |
+| Pressed | focus colour at 60 percent behind the content, a light film above it for pictures, no motion; nothing at rest. Comes from `App()`, so a new element needs only `clickable` after its `clip` and background | `KeyPress` |
+| Text | design sizes (`spx`) never below 11 real sp; a label designed smaller keeps its design value | `TouchLayoutLogic.textFloor` |
+| Icons | at least 18 real dp in a button | `touchIcon`, `touchDp` |
+| Sidebar | names below the icons, width follows the longest name | `TouchLayoutLogic.railWidth` |
+| Upright | a design pixel is as large as in landscape; where `Design.narrow` is true columns become fewer or stand below each other | `cardCols`, `SidePanes`, `TouchLayoutLogic` |
+| Tablet sideways | Sports Hub: list left, page of the game right | `SportTouchLogic.split`, `LocalHubPane` |
+| Hints | say "touch and hold" or "tap", never "OK"; hints about Back or arrow keys are left out | `DictT394.kt` |
 
 **Long press.** Long OK and the Menu key have a touch twin: `Modifier.tapOrHold(onLong, onClick)` (`Keys.kt`). Use it in place
 of `clickable(onClick)` wherever an element has `favKeys` or `menuKeys`, and pass the same action:

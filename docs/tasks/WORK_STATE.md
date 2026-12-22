@@ -1,3 +1,8 @@
+## UPDATE 2026-12-22 (6) - T-394 phone and tablet (branch redesign, package 8b)
+
+- Done in code. Task `docs/tasks/T-394-phone-tablet-look.md`, B-459, B-460, TESTING T257, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 9 (final check, remove `LocalKeyLook`, test list). Next free: T-395, B-461, TESTING T258.
+
 ## UPDATE 2026-12-22 (5) - T-393 player bar, menus and overlays (branch redesign, package 8)
 
 - Done in code, drawing and menu levels only. Task `docs/tasks/T-393-player-look.md`, B-457, B-458, TESTING T256, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
