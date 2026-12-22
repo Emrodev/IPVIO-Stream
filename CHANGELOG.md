@@ -4,6 +4,9 @@
 
 ### Feedback after the first device test
 
+- **Trailer view** (T-401, B-400, B-472): while a trailer plays there are only "Play" and "Stop trailer". Left and Right move between them without ending the trailer; only "Stop trailer" or Back ends it. A second or held OK no longer starts the film, and the automatic trailer does not start again while the page stays open. Changed on request: before, any key stopped the trailer. On the start page the cursor now starts on "Stop trailer".
+- **"Play in app" shows the picture** (T-401, B-472): it now uses the same player as the automatic trailer, on movie and series pages, in the cinema view and in Discover. The separate trailer window with its black picture is gone. "Resume trailer" starts at once. Not tested on a device.
+- **Button colours** (T-401, B-472): "My list", "Favorite", "Trailer" and "Watched" are black, all other buttons keep the blue key colour, "Play" and "Resume" stay as they are.
 - **Movies and Series slideshow** (T-400, B-468): next to "Watch now" stands "More info", as on the start page, in place of "Add to list". "My list" is on the detail page.
 - **Card size** (T-400, B-469): "Small", "Normal" and "Large" are three clearly different sizes now; before, "Normal" and "Large" showed the same 8 posters. "Normal" is the size of everyone who never chose one and looks as before on the start page; a chosen "Large" is really larger now (6 posters per row).
 - **Category search** (T-400, B-469): the search field is the same size as its button, so nothing moves when it opens.

@@ -1,5 +1,7 @@
 package com.ipvio.stream
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -167,19 +169,23 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
     val inQuestion = ready && ses.stage == Stage.PICKER && !ses.showProfile
     // T-275g: after "Skip for now" the intro's pills are gone; the focus moves to "Turn on" of the off state
     var refocus by remember { mutableIntStateOf(0) }
+    // T-401: the trailer asked for in the results, played under this page like on the detail page
+    val trailer = remember { PageTrailer() }
+    val trailerOpen = trailer.open
     LaunchedEffect(refocus) { if (refocus > 0) focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
     val focused = if (showResults) ses.cards.getOrNull(ses.index) else null
 
     // The sidebar padding goes on the content only (as on the Downloads tab)
-    Box(Modifier.fillMaxSize()) {
-        if (focused != null && !DevicePerf.reduceVisuals) {
+    Box(Modifier.fillMaxSize().trailerGuard(trailer.guard)) {
+        PageTrailerPlayer(trailer)
+        if (focused != null && !DevicePerf.reduceVisuals && !trailerOpen) {
             // T-377: the focused result fills the background; the text sits in the middle, so the shade is even across the
             // width (darker at the top for the header and at the bottom for the posters) instead of the Home shade from the left
             BillboardBackdrop(focused.item, Modifier.fillMaxSize(), dim = 0.2f, readShade = false)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(*F.RESULT_SHADE.map { (y, a) -> y to Bg.copy(alpha = a) }.toTypedArray())))
         }
         Column(
-            Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp, bottom = dpx(18)).returnLevel(),
+            Modifier.fillMaxSize().graphicsLayer { alpha = if (trailerOpen) 0f else 1f }.sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp, bottom = dpx(18)).returnLevel(),
             verticalArrangement = Arrangement.spacedBy(dpx(14))
         ) {
             Box(Modifier.fillMaxWidth().heightIn(min = dpx(64))) {
@@ -222,17 +228,18 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
                         discoverAnswer(ctx, a)
                         if (DiscoverIntroLogic.opensSettings(a)) openSettings(SettingsNav.DISCOVER)
                         else if (!DiscoverIntroLogic.storedOn(a)) refocus++
-                    } else DiscoverReady(settings, on, onPlay, onOpen)
+                    } else DiscoverReady(settings, on, trailer, onPlay, onOpen)
                 }
             }
         }
-        Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()), sideFocus) { }
+        Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()).graphicsLayer { alpha = if (trailerOpen) 0f else 1f }, sideFocus) { }
+        PageTrailerControls(trailer)
     }
 }
 
 /** T-275f, T-377: the guided flow (welcome, questions) and the results (ready state). */
 @Composable
-private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, onPlay: (Item) -> Unit, onOpen: (Item) -> Unit) {
+private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, trailer: PageTrailer, onPlay: (Item) -> Unit, onOpen: (Item) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val ses = DiscoverSession
@@ -338,7 +345,7 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
             ) { w?.let { ses.choice = it.first; run(it.first) } }
             LaunchedEffect(ses.focusTick) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
         }
-        else -> DiscoverResults(settings, on, onPlay, onOpen, onMore = { seed -> run(choice, seed) }, onWiden = { c -> ses.choice = c; run(c) })
+        else -> DiscoverResults(settings, on, trailer, onPlay, onOpen, onMore = { seed -> run(choice, seed) }, onWiden = { c -> ses.choice = c; run(c) })
     }
 }
 
@@ -351,7 +358,7 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DiscoverResults(
-    settings: DiscoverPrefsLogic.Settings, on: Boolean,
+    settings: DiscoverPrefsLogic.Settings, on: Boolean, trailer: PageTrailer,
     onPlay: (Item) -> Unit, onOpen: (Item) -> Unit, onMore: (Item) -> Unit, onWiden: (Choice) -> Unit
 ) {
     val ctx = LocalContext.current
@@ -360,8 +367,9 @@ private fun DiscoverResults(
     val cards = ses.cards
     val card = cards.getOrNull(ses.index) ?: cards.first()
     LaunchedEffect(ses.focusTick) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
-    // The trailer of the shown title, played in the app ([TrailerDialog]); outside the app when it cannot be embedded
-    var trailer by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Another title is shown, or the results are left: the asked trailer ends
+    LaunchedEffect(card.item.id) { trailer.keepOnly(card.item.id) }
+    DisposableEffect(Unit) { onDispose { trailer.stop() } }
 
     /** "Next" and "Not interested": the focused card makes room for the next title of the ranking (off the main thread). */
     fun replace(drop: DiscoverCard) {
@@ -402,7 +410,7 @@ private fun DiscoverResults(
                 else -> null
             }
             if (line != null) Text(line, color = Tok.TextMid, fontSize = DS.TextHint, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            else if (ses.busy) LoadingCircle(dpx(26))
+            else if (ses.busy || trailer.loading) LoadingCircle(dpx(26))
         }
         // Play is the one accent key, the other actions show their name below while they have the focus; wraps on a narrow screen
         FlowRow(
@@ -411,7 +419,10 @@ private fun DiscoverResults(
             verticalArrangement = Arrangement.spacedBy(dpx(12))
         ) {
             HeroButton(S.PLAY, AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), 50) { onPlay(card.item) }
-            if (trailerKey != null) HeroButton(F.TRAILER, AIcon.Live, false, Modifier, 50) { trailer = trailerKey to card.item.title }
+            if (trailerKey != null) HeroButton(F.TRAILER, AIcon.Film, false, Modifier.focusRequester(trailer.button), 50, title = true) {
+                val item = card.item
+                trailer.ask(PageTrailer.Ask(item.id, trailerKey, item.title, meta?.trailerLang) { onPlay(item) })
+            }
             HeroButton(S.MORE, AIcon.Sparkle, false, Modifier, 50) {
                 DiscoverStore.like(ctx, on, signal(card))
                 onMore(card.item)
@@ -421,7 +432,7 @@ private fun DiscoverResults(
                 replace(card)
             }
             val inList = Library.isWatch(card.item.id)
-            HeroButton(if (inList) S.IN_LIST else S.MY_LIST, if (inList) AIcon.Check else AIcon.Plus, false, Modifier, 50) {
+            HeroButton(if (inList) S.IN_LIST else S.MY_LIST, if (inList) AIcon.Check else AIcon.Plus, false, Modifier, 50, title = true, on = inList) {
                 Library.toggleWatch(ctx, card.item.id)
                 if (!inList) DiscoverStore.like(ctx, on, signal(card))
             }
@@ -450,9 +461,6 @@ private fun DiscoverResults(
                 }
             }
         }
-    }
-    trailer?.let { (key, title) ->
-        TrailerDialog(key, onClose = { trailer = null }, onOpenExternal = { openTrailer(ctx, key, title) })
     }
 }
 

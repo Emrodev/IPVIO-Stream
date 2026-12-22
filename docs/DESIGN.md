@@ -101,7 +101,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 
 | Part | Rule | Code |
 |---|---|---|
-| Buttons, chips, filters | solid `Surf2` with the darker edge; chosen = accent line and accent text; main action = accent | `keyButtonColors`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton` |
+| Buttons, chips, filters | solid `Surf2` with the darker edge (title buttons black, see "Button colours" below); chosen = accent line and accent text; main action = accent | `keyButtonColors`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton` |
 | Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip`, `Modifier.focusOutline` |
 | No glass (T-398) | every surface is opaque; no translucent capsule or pill anywhere | |
 | Header icons | one solid container (`Surf2`, 9 dp, lower edge) with reload, notifications, profile and, last, quick settings | `HeaderBar`, `QuickSettings(grouped = true)` |
@@ -136,6 +136,18 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Empty page (T-396) | a page of the menu without content shows `EmptyState` (dashed posters, title, reason, next step) in the middle; an empty part of a page that goes on below shows `HubEmpty` at the start | `Visuals.kt`, `SportUi.kt` |
 | Very dark own colour (T-396) | `Accent1` is lifted until it stands out from the page (`ThemeMath.visibleFillRgb`); built-in themes never change | `Look.kt` |
 | Weak device | plain strip under captions, no dimmed neighbours, no page pictures | `captionShade`, `dimsRow` |
+
+**Button colours (T-401, the maintainer's rule).** A button's colour says what it acts on. Every screen uses these roles (`KeyRole`, `keyRest` in `KeyLook.kt`); no screen picks a button colour of its own.
+
+| Role | Colour at rest | Which buttons | Code |
+|---|---|---|---|
+| Main | accent | the one main action: Play, Resume, Watch now | `KeyRole.MAIN` (`HeroButton(primary = true)`) |
+| Title | black (`DS.KeyBlack`) with a fine light edge (`DS.KeyBlackLine`), so it reads as a button on dark and bright pictures | everything about the title itself: My list, Favorite, Trailer, Stop / Resume trailer, Watched | `KeyRole.TITLE` (`HeroButton(title = true)`) |
+| Action | the theme's key colour `Surf2` (blue in the standard design) | every other button, also the entries of the Trailer menu (`OptionPopup(rest = Surf2)`) | `KeyRole.ACTION` |
+
+A switched-on button (in My list, favorite, watched, reminder set) keeps its colour and gets an accent icon and edge. Focus is the chosen focus look for all roles.
+
+**Trailer view (T-401).** While a trailer is on the screen only two buttons are left, at the bottom start: "Play" (main) and "Stop trailer" (title): `TrailerControls` (`TrailerView.kt`), keys in `TrailerViewLogic`. Trailers are played by `TrailerPreview` under the page only; a WebView inside Compose or in a window stays black on TV devices.
 
 **The three focus looks (T-397, `look_focus`, `FocusLogic`).** White is the default; "Accent colour" is the deep accent fill with light text; "Outline only" keeps the surface and draws a 3 dp white ring. A new focusable element needs three things:
 

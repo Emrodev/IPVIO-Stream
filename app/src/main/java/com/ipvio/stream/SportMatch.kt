@@ -301,11 +301,11 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
             if (hasMain) HubMainButton(main, Modifier.focusRequester(first)) { if (main == SportStateLogic.Main.ARCHIVE) hub.playArchive(archive) else hub.watch(g) }
             // The channel that plays, and the way to another one
             if (g.state != 2 && chans.isNotEmpty()) HeroButton(SportFilterLogic.channelText(chans.map { it.title }), AIcon.Live, false, h = HUB_KEY, label = "Anderen Sender wählen", showText = true) { hub.nav.open(HubPage.Watch(g)) }
-            if (canRemind(g)) HeroButton("Erinnern", AIcon.Bell, false, h = HUB_KEY, toggle = true, on = SportAlerts.hasReminder(g.key), label = if (SportAlerts.hasReminder(g.key)) "Erinnerung entfernen" else "Erinnern") { toggleGameReminder(ctx, g) }
+            if (canRemind(g)) HeroButton("Erinnern", AIcon.Bell, false, h = HUB_KEY, on = SportAlerts.hasReminder(g.key), label = if (SportAlerts.hasReminder(g.key)) "Erinnerung entfernen" else "Erinnern") { toggleGameReminder(ctx, g) }
             // Score in a small window in the corner while you watch something else (shown until the game ends)
             if (!g.solo && g.state != 2) {
                 val on = SportAlerts.isPinned(g)
-                HeroButton("Score-Overlay", AIcon.Layers, false, h = HUB_KEY, toggle = true, on = on, label = if (on) "Score-Overlay: An" else "Score-Overlay: Aus") { SportAlerts.togglePin(ctx, g) }
+                HeroButton("Score-Overlay", AIcon.Layers, false, h = HUB_KEY, on = on, label = if (on) "Score-Overlay: An" else "Score-Overlay: Aus") { SportAlerts.togglePin(ctx, g) }
             }
             if (!g.solo && g.state != 2) AlertsButton(g, ctx)
         }

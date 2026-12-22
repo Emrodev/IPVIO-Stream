@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -167,7 +168,7 @@ fun DropdownPill(
 
 /** Menu or list of choices on an element. The cursor starts on [selected]. A question that removes something is an [AskDialog], not a menu. */
 @Composable
-fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, icons: List<AIcon?>? = null, closeOnSide: Boolean = false, onPick: (Int) -> Unit) {
+fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, icons: List<AIcon?>? = null, closeOnSide: Boolean = false, rest: Color = Color.Transparent, onPick: (Int) -> Unit) {
     AppPopup(belowAnchor, onDismiss) {
         val fr = remember { FocusRequester() }
         val state = rememberLazyListState(maxOf(selected - 2, 0))
@@ -179,9 +180,10 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
                     if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) { onDismiss(); true } else false
                 } else Modifier)
         ) {
-            LazyColumn(state = state) {
+            // T-401: rows with a surface of their own ([rest], buttons of a menu) stand apart
+            LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(if (rest == Color.Transparent) 0.dp else 6.dp)) {
                 itemsIndexed(options) { i, o ->
-                    OptionRow(o, i == selected, if (i == maxOf(selected, 0)) Modifier.focusRequester(fr) else Modifier, icons?.getOrNull(i)) { onPick(i) }
+                    OptionRow(o, i == selected, if (i == maxOf(selected, 0)) Modifier.focusRequester(fr) else Modifier, icons?.getOrNull(i), rest) { onPick(i) }
                 }
             }
         }
@@ -189,7 +191,7 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
 }
 
 @Composable
-fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, icon: AIcon? = null, onClick: () -> Unit) {
+fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, icon: AIcon? = null, rest: Color = Color.Transparent, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     // T-113: the focus fill on focus, like every focused row and button (before: highlight frame)
     val focus = focusColors()
@@ -197,7 +199,7 @@ fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, ic
     FocusInkScope(f) {
         Row(
             modifier.fillMaxWidth().clip(shape)
-                .background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+                .background(focusFill(f, rest)).focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable(onClick = onClick)
                 .touchTarget()   // T-224a

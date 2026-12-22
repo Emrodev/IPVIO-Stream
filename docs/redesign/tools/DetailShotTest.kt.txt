@@ -29,6 +29,21 @@ internal fun views(v: android.view.View): List<android.view.View> =
 /** One screen drawn alone, with invented data. One test class per picture series (each class runs in its own JVM). */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 abstract class DetailShotBase {
+    /** false = phone or tablet (no cursor). */
+    protected open val tv = true
+    /** Step keys that are no keys: no key for a while; the trailer's player reports "playing" (black or bright picture). */
+    protected val REST = -1; protected val PLAYING = -2; protected val PLAYING_BRIGHT = -3
+    private fun webViews(v: android.view.View): List<android.webkit.WebView> = if (v is android.webkit.WebView) listOf(v)
+        else if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { webViews(v.getChildAt(it)) } else emptyList()
+    private fun playing(a: ComponentActivity, bright: Boolean) {
+        var tries = 0
+        while (webViews(a.window.decorView).isEmpty() && tries++ < 150) { views(a.window.decorView).forEach { it.requestLayout(); it.invalidate() }; pump(1) }
+        val w = webViews(a.window.decorView).firstOrNull() ?: run { System.err.println("SHOT no trailer player"); return }
+        w.webChromeClient?.onConsoleMessage(android.webkit.ConsoleMessage("IPVIO_TRAILER_STATE 1", "t", 1, android.webkit.ConsoleMessage.MessageLevel.LOG))
+        // Robolectric draws no page: a plain view under the app stands for the picture
+        val picture = android.view.View(a).apply { setBackgroundColor(if (bright) android.graphics.Color.rgb(225, 228, 232) else android.graphics.Color.rgb(40, 52, 74)) }
+        a.findViewById<android.view.ViewGroup>(android.R.id.content).addView(picture, 0)
+    }
     protected val art = "file://" + java.io.File("../shot-art/art").canonicalPath
     /** A page that requests a frame without end keeps the paused clock from advancing: give up after 100 s, the pictures so far are kept. */
     private val watchdog = kotlin.concurrent.thread(isDaemon = true) { Thread.sleep(100_000); System.err.println("SHOT gave up: the page never comes to rest"); Runtime.getRuntime().halt(3) }
@@ -40,15 +55,15 @@ abstract class DetailShotBase {
         val app = RuntimeEnvironment.getApplication()
         // 60 frames per second instead of 1000 (the Robolectric default)
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
-        Shadows.shadowOf(app.packageManager).setSystemFeature("android.software.leanback", true)
-        Shadows.shadowOf(app.packageManager).setSystemFeature("android.hardware.touchscreen", false)
+        Shadows.shadowOf(app.packageManager).setSystemFeature("android.software.leanback", tv)
+        Shadows.shadowOf(app.packageManager).setSystemFeature("android.hardware.touchscreen", !tv)
         field<ConcurrentHashMap<String, Meta>>("provMem")["P|" + item.mk] = meta
         val names = listOf("Ein Licht im Hafen", "Die Funkstille", "Das zweite Boot", "Kein Wind", "Die Lotsin", "Ebbe")
         val seasons = field<HashMap<String, List<EpMeta>>>("seasons")
         for (s in 1..3) for (l in listOf("de", "en")) seasons["99|$s||$l"] = names.mapIndexed { i, n ->
             EpMeta(i + 1, n, "An Bord brennt Licht, aber niemand antwortet auf den Funk. Die Lotsin geht allein an Deck.", "$art${i % 4}.png", 7.4, null, 44 + i, "12.03.2024")
         }
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(!tv)
         val c = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val a = c.get()
         Library.init(a); WatchStore.init(a)
@@ -58,14 +73,15 @@ abstract class DetailShotBase {
             EpProgress.put(a, item.id, 2, 3, 1_700_000, 2_700_000)
             WatchStore.save(a, Entry(item.id, item.title + " S2E3", "http://example.invalid/23", 1_700_000, 2_700_000, 1L, 2, 3))
         }
-        val factor = ThemeMath.uiFactor(Look.uiScale, 960, 540)
-        Design.k = 960f / factor / Design.WIDTH
+        val wdp = if (tv) 960 else 850; val hdp = if (tv) 540 else 392
+        val factor = ThemeMath.uiFactor(Look.uiScale, wdp, hdp)
+        Design.k = if (tv) 960f / factor / Design.WIDTH else TouchLayoutLogic.scale(wdp.toFloat(), hdp.toFloat(), true)
         a.setContent {
             val d = LocalDensity.current
             val cfg = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
-            cfg.screenHeightDp = 540
+            cfg.screenHeightDp = hdp
             CompositionLocalProvider(LocalDensity provides Density(d.density * factor, d.fontScale), LocalUiFactor provides factor, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides SmoothSpec, androidx.compose.ui.platform.LocalConfiguration provides cfg) {
-                Box(Modifier.fillMaxSize().background(Bg)) { DetailScreen(item, listOf(item), { _, _, _ -> }, {}, {}, {}) }
+                Box(Modifier.fillMaxSize().holeBackground(Bg)) { DetailScreen(item, listOf(item), { _, _, _ -> }, {}, {}, {}) }
             }
         }
         c.windowFocusChanged(true)
@@ -75,7 +91,11 @@ abstract class DetailShotBase {
         views(a.window.decorView).firstOrNull { it.javaClass.simpleName == "AndroidComposeView" }?.requestFocus()
         pump(60)
         for ((name, keys) in steps) {
-            for (k in keys) { a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, k)); a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, k)); pump(10) }
+            for (k in keys) {
+                if (k == REST) pump(90)
+                else if (k == PLAYING || k == PLAYING_BRIGHT) { playing(a, k == PLAYING_BRIGHT); pump(80) }
+                else { a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, k)); a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, k)); pump(10) }
+            }
             captureScreenRoboImage("build/shots/$name.png")
         }
         c.pause().stop().destroy()

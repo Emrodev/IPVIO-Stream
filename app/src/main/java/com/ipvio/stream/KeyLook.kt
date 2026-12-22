@@ -167,13 +167,24 @@ fun Modifier.captionShade(from: Float, strip: Float, end: Color): Modifier =
     if (DevicePerf.reduceVisuals) drawBehind { val y = size.height * strip; drawRect(DS.Scrim, Offset(0f, y), Size(size.width, size.height - y)) }
     else background(Brush.verticalGradient(from to Color.Transparent, 1f to end))
 
-/** Strength of a key: the one main action, an action (filled), a switch such as "My list" (outline only). */
-enum class KeyRole { MAIN, ACTION, SWITCH }
+/**
+ * T-401: colour of a button by what it does (docs/DESIGN.md 3, "Button colours"). [MAIN] = the one main action (Play,
+ * Resume) in the accent; [TITLE] = everything about the title itself (My list, Favorite, Trailer, Watched) in black with
+ * a fine edge; [ACTION] = every other button in the theme's key colour (blue in the standard design).
+ */
+enum class KeyRole { MAIN, ACTION, TITLE }
+
+/** Surface of a button of [role] at rest; [KeyRole.MAIN] keeps the accent also in focus. */
+fun keyRest(role: KeyRole): Color = when (role) {
+    KeyRole.MAIN -> Accent1
+    KeyRole.ACTION -> Surf2
+    KeyRole.TITLE -> DS.KeyBlack
+}
 
 /**
  * Button of the detail pages in the key look. [KeyRole.MAIN] shows icon and text. The others show the icon only; [label] appears
  * below while the button has the focus. The line for it is always reserved, so nothing moves. [showText] keeps the text visible
- * (for example a download percentage). Without a cursor (phone, tablet) every button keeps its text ([DetailTouchLogic.iconOnly]). [on] = the switch is on: icon in the accent colour.
+ * (for example a download percentage). Without a cursor (phone, tablet) every button keeps its text ([DetailTouchLogic.iconOnly]). [on] = a switch is on: icon and edge in the accent colour.
  */
 @Composable
 fun KeyButton(
@@ -189,8 +200,9 @@ fun KeyButton(
     val height = touchHeight(dpx(h))
     val white = f && FocusLogic.darkInk(Look.focusStyle)
     val ink = if (white) DS.FocusInk else if (main) OnAccent else Color.White
-    val rest = if (role == KeyRole.ACTION) Surf2 else Bg
-    val fill = if (main) (if (white) Color.White else Accent1) else focusFill(f, rest)
+    val rest = keyRest(role)
+    val fill = if (main) (if (white) Color.White else rest) else focusFill(f, rest)
+    val restLine = if (on) AccentMark else if (role == KeyRole.TITLE) DS.KeyBlackLine else null
     val spoken = Lang.tr(label)
     Box(Modifier.padding(bottom = if (touch) 0.dp else dpx(KEY_LABEL_LINE))) {
         Row(
@@ -198,8 +210,8 @@ fun KeyButton(
                 .then(if (wide) Modifier else Modifier.width(dpx(h * 1.25f)))
                 .keyClip(shape) { f }
                 .background(fill)
-                .then(if (role == KeyRole.SWITCH && !f) Modifier else Modifier.keyEdge())
-                .then(if (main) Modifier else if (f) (if (Look.focusStyle == FocusLogic.ACCENT) Modifier.border(DS.Line, Accent2, shape) else Modifier.focusOutline(true, shape)) else if (role == KeyRole.SWITCH) Modifier.border(DS.Line, DS.GlassLine, shape) else Modifier)
+                .keyEdge()
+                .then(if (main) Modifier else if (f) (if (Look.focusStyle == FocusLogic.ACCENT) Modifier.border(DS.Line, Accent2, shape) else Modifier.focusOutline(true, shape)) else if (restLine != null) Modifier.border(DS.Line, restLine, shape) else Modifier)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .semantics { if (!wide) contentDescription = spoken }

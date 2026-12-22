@@ -193,11 +193,11 @@ fun rememberFullMeta(item: Item, base: Meta?, enabled: Boolean = true): Meta? {
 /** Button of the banner and the detail pages, drawn as [KeyButton]. */
 @Composable
 fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier = Modifier, h: Int = 50,
-    /** A switch and its state, the longer label under the focused button, text kept visible. */
-    toggle: Boolean = false, on: Boolean = false, label: String = text, showText: Boolean = false,
+    /** Black title button ([KeyRole.TITLE]), a switch's state, the label under the focused button, text kept visible. */
+    title: Boolean = false, on: Boolean = false, label: String = text, showText: Boolean = false,
     onClick: () -> Unit
 ) {
-    KeyButton(text, icon, if (primary) KeyRole.MAIN else if (toggle) KeyRole.SWITCH else KeyRole.ACTION, modifier, h, on, label, showText, onClick)
+    KeyButton(text, icon, if (primary) KeyRole.MAIN else if (title) KeyRole.TITLE else KeyRole.ACTION, modifier, h, on, label, showText, onClick)
 }
 
 /** Uniform button of the detail page (seasons, director, read more …): same look and height as the main buttons. */

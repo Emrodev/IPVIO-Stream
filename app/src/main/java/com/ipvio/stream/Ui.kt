@@ -146,6 +146,10 @@ object DS {
     /** Key look: larger corner (windows, panels), progress bar with a track. */
     val RadiusCapsule = 14.dp
     val KeyProgress = 5.dp
+    /** T-401: the black key of everything that concerns the title (My list, Favorite, Trailer, Watched), its fine edge and ink. */
+    val KeyBlack = Color(0xFF07080A)
+    val KeyBlackLine = Color(0x52FFFFFF)
+    val OnKeyBlack = Color(0xFFFFFFFF)
     /** T-399: progress line at the bottom edge of a channel row. */
     val EdgeProgress = 3.dp
     val KeyTrack = Color(0x33FFFFFF)

@@ -52,9 +52,11 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 (F4: gebaut und im Bild geprüft, nicht am Gerät. Trailerwiedergabe selbst ließ sich hier nicht abspielen. T-400.)
 
 ### F5 Filmdetail und Trailer
-- [ ] Knopffarben nach der Grundregel oben. Abspielen bleibt, wie es ist.
-- [ ] Während der Trailer läuft, gibt es „Abspielen" und „Trailer stoppen". Sobald der Cursor auf „Trailer stoppen" geht, springt die Ansicht zurück, der Cursor landet auf „Abspielen", und OK startet den Film. Neu: Die Traileransicht endet **nur** durch Zurück oder „Trailer stoppen", nicht durch Bewegen des Cursors. Auch auf der Startseite prüfen (Billboard).
+- [x] Knopffarben nach der Grundregel oben. Abspielen bleibt, wie es ist.
+- [x] Während der Trailer läuft, gibt es „Abspielen" und „Trailer stoppen". Sobald der Cursor auf „Trailer stoppen" geht, springt die Ansicht zurück, der Cursor landet auf „Abspielen", und OK startet den Film. Neu: Die Traileransicht endet **nur** durch Zurück oder „Trailer stoppen", nicht durch Bewegen des Cursors. Auch auf der Startseite prüfen (Billboard). (Tasten als JVM-Test und im Bild; am Gerät ungeprüft. Startseite nur am Code geprüft.)
 - [ ] „In der App abspielen" zeigt nur ein schwarzes Bild, der automatische Trailer funktioniert. Der Knopf soll genau dasselbe tun wie das Warten auf den automatischen Trailer. Gilt auch für den Trailer in Discover (F9) und die Serienseite.
+
+(F5: gebaut und im Bild geprüft, T-401. **Ob Bild und Ton bei „In der App abspielen" wirklich kommen, ist nur am Gerät prüfbar und noch offen**, deshalb dieser Haken erst danach.)
 
 ### F6 Seriendetail
 - [ ] Knopffarben wie beim Film.

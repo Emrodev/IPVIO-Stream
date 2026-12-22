@@ -990,7 +990,7 @@ fun HomeScreen(
             (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow, touch) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
         }.collectLatest { (wanted, _) ->
             Billboard.calm = false
-            if (wanted) { delay(BillboardLogic.CALM_IDLE_MS); Billboard.calmSel = BillboardLogic.CALM_PLAY; Billboard.calm = true }
+            if (wanted) { delay(BillboardLogic.CALM_IDLE_MS); Billboard.calmSel = BillboardLogic.CALM_STOP; Billboard.calm = true }
         }
     }
     LaunchedEffect(Unit) {
@@ -1001,8 +1001,10 @@ fun HomeScreen(
     }
     val calmA: () -> Float = remember(calmAnim) { { calmAnim.value } }
     val swallowed = remember { HashSet<Key>() }
+    // T-401: after "Stop trailer" a second or held OK starts nothing
+    val trailerKeys = remember { TrailerGuard() }
     val pivotSpec = remember(tab, General.homeClassic) { PivotSpec(BillboardLogic.rowPivot(General.homeClassic)) { states[tab.coerceIn(0, states.lastIndex)] } }
-    Box(Modifier.fillMaxSize().onPreviewKeyEvent { ev ->
+    Box(Modifier.fillMaxSize().trailerGuard(trailerKeys).onPreviewKeyEvent { ev ->
         val k = ev.key
         if (ev.type == KeyEventType.KeyUp) return@onPreviewKeyEvent swallowed.remove(k)
         if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -1011,14 +1013,16 @@ fun HomeScreen(
             swallowed.add(k); Billboard.trailerStopped = true; Billboard.keyTick++
             return@onPreviewKeyEvent true
         }
-        if (!Billboard.calm) { Billboard.keyTick++; return@onPreviewKeyEvent false }
+        // A held key acts once
+        if (k in swallowed && ev.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent true
+        if (!Billboard.calm) { swallowed.remove(k); Billboard.keyTick++; return@onPreviewKeyEvent false }
         swallowed.add(k)
         when (k) {
             Key.DirectionLeft -> Billboard.calmSel = BillboardLogic.calmMove(Billboard.calmSel, -1)
             Key.DirectionRight -> Billboard.calmSel = BillboardLogic.calmMove(Billboard.calmSel, 1)
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter ->
                 if (Billboard.calmSel == BillboardLogic.CALM_PLAY) bbItemState.value?.let { snapPlay(it) }
-                else { Billboard.trailerStopped = true; Billboard.keyTick++ }
+                else { trailerKeys.closed(); Billboard.trailerStopped = true; Billboard.keyTick++ }
             else -> Billboard.keyTick++
         }
         true
@@ -1310,35 +1314,17 @@ fun HomeScreen(
     }
 }
 
-/** T-107: "Watch now" and "Stop trailer" over the calm trailer. Drawn only while visible; the selected one is filled. */
+/** T-107, T-401: "Watch now" and "Stop trailer" over the calm trailer. Drawn only while visible; the selected one is filled. */
 @Composable
 private fun CalmButtons(fade: () -> Float, modifier: Modifier) {
     val shown by remember { derivedStateOf { fade() > 0.01f } }
     if (!shown) return
     Row(modifier.graphicsLayer { alpha = fade() }, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
-        CalmButton("Jetzt ansehen", AIcon.Play, Billboard.calmSel == BillboardLogic.CALM_PLAY)
-        CalmButton("Trailer stoppen", AIcon.Close, Billboard.calmSel == BillboardLogic.CALM_STOP)
+        TrailerViewKey("Jetzt ansehen", AIcon.Play, Billboard.calmSel == BillboardLogic.CALM_PLAY, main = true)
+        TrailerViewKey("Trailer stoppen", AIcon.Stop, Billboard.calmSel == BillboardLogic.CALM_STOP, main = false)
     }
 }
 
-@Composable
-private fun CalmButton(text: String, icon: AIcon, selected: Boolean) {
-    val h = 52
-    val focus = focusColors()
-    val shape = RoundedCornerShape(DS.RadiusKey)
-    FocusInkScope(selected) {
-        Row(
-            Modifier.height(dpx(h)).clip(shape)
-                .background(focusFill(selected, Surf2)).focusOutline(selected, shape)
-                .border(DS.Line, if (selected) focus.line else DS.GlassLine, shape)
-                .padding(horizontal = dpx(h * 0.6f)),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
-        ) {
-            AppIcon(icon, if (selected) focus.text else Color.White, size = dpx(h * 0.4f))
-            Text(text, color = if (selected) focus.text else Color.White, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
-    }
-}
 
 /** Shown when the playlist has no movies/series; most likely its content mode hides them. Args: kind of content, mode name. */
 private const val CONTENT_MODE_HINT = "Es gibt keine %s. Falls es welche geben sollte, prüfe Einstellungen > Playlists: Der Inhaltsmodus dieser Playlist steht vielleicht auf „%s“."

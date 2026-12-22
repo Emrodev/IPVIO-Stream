@@ -535,7 +535,7 @@ fun SearchScreen(
                     val watched = Library.isWatch(preview.id)
                     KeyButton("Details", AIcon.Info, KeyRole.MAIN, Modifier.focusRequester(heroFirst), HERO_KEY, on = false, label = "Details", showText = true) { onOpen(preview) }
                     val listText = if (watched) "Auf der Merkliste" else "Merkliste"
-                    KeyButton(listText, if (watched) AIcon.Check else AIcon.Plus, KeyRole.SWITCH, Modifier, HERO_KEY, on = watched, label = listText, showText = false) { Library.toggleWatch(ctx, preview.id) }
+                    KeyButton(listText, if (watched) AIcon.Check else AIcon.Plus, KeyRole.TITLE, Modifier, HERO_KEY, on = watched, label = listText, showText = false) { Library.toggleWatch(ctx, preview.id) }
                 } else Spacer(Modifier.height(dpx(HERO_KEY + HERO_LABEL)))
                 // Category tiles: the selected one filters the rows below; tiles with 0 hits are dimmed but still focusable
                 Row(

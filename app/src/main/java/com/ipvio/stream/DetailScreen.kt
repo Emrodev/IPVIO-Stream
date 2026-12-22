@@ -523,7 +523,6 @@ private fun DetailScreenFull(
         if (DetailOptionsLogic.holdTrailer(AppSettings.playOptsOpen, hasChoices, trailerByUser)) trailerPaused = true
     }
     var trailerMenu by remember { mutableStateOf(false) }
-    var trailerInApp by remember { mutableStateOf(false) }
     // T-400: also on the info page of the cinema view, while it is open ([showActions])
     val trailerOk = showActions && item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
     // T-224g (D6): no automatic trailer on phone and tablet; it would cover the button rows. The "Trailer" button plays it.
@@ -532,17 +531,35 @@ private fun DetailScreenFull(
     // T-349: the trailer plays only while the cursor is still (no key for CalmLogic.QUIET_MS); a key press stops it within about 250 ms
     var cursorStill by remember { mutableStateOf(Calm.isCalm(CalmLogic.QUIET_MS)) }
     LaunchedEffect(Unit) { while (true) { delay(250); cursorStill = Calm.isCalm(CalmLogic.QUIET_MS) } }
-    // T-400: cinema view, "Play in app": the same player as the automatic trailer (under the page, so the picture shows on
-    // TV), at once and until "Stop trailer" or Back; moving the cursor does not end it
+    // T-400, T-401: "Play in app" and "Resume trailer" use the same player as the automatic trailer (under the page, so the
+    // picture shows on TV), at once and until "Stop trailer", Back or its end
     var trailerAsked by remember(item.id) { mutableStateOf(false) }
     var trailerRun by remember(item.id) { mutableIntStateOf(0) }
     if (!showActions && trailerAsked) trailerAsked = false
-    val previewActive = trailerAsked || (trailerAuto && !trailerPaused && cursorStill && (if (touchInput) headerTop else heroFocused))
-    // T-080: the trailer is really on the screen (the WebView has reported playback)
-    val trailerVisible = TrailerHole.rect != null
+    // T-080: the trailer is really on the screen (the WebView has reported playback). From then on only "Play" and
+    // "Stop trailer" are shown ([TrailerControls]) and the cursor no longer stops it
+    val trailerVisible = TrailerHole.rect != null && (trailerAsked || (trailerAuto && !trailerPaused))
+    val previewActive = TrailerViewLogic.runs(trailerAsked, trailerAuto, trailerPaused, trailerVisible, cursorStill, if (touchInput) headerTop else heroFocused)
+    var playFocused by remember { mutableStateOf(false) }
+    var trailerSelection by remember { mutableIntStateOf(TrailerViewLogic.STOP) }
+    var closedByUser by remember { mutableStateOf(false) }
+    var viewWasOpen by remember { mutableStateOf(false) }
+    val trailerFocus = remember { FocusRequester() }
+    val trailerKeys = remember { TrailerGuard() }
+    fun stopTrailer() { closedByUser = true; trailerKeys.closed(); trailerAsked = false; trailerByUser = true; trailerPaused = true }
+    fun askTrailer() { closedByUser = false; trailerRun++; trailerByUser = true; trailerPaused = true; trailerAsked = true }
     // T-345: Back while the trailer plays does what "Trailer stoppen" does; the page stays. Declared after the page's own Back
     // handler, so it is called first while it is enabled.
-    BackHandler(enabled = trailerAsked || (trailerVisible && !trailerPaused)) { trailerAsked = false; trailerByUser = true; trailerPaused = true }
+    BackHandler(enabled = trailerAsked || trailerVisible) { stopTrailer() }
+    // Back on the page: a sensible button gets the cursor, never Play after "Stop trailer" or Back
+    LaunchedEffect(trailerVisible) {
+        if (trailerVisible) { viewWasOpen = true; return@LaunchedEffect }
+        if (!viewWasOpen) return@LaunchedEffect
+        viewWasOpen = false
+        val target = if (TrailerViewLogic.returnsToPlay(trailerSelection, closedByUser)) playFocus else trailerFocus
+        closedByUser = false
+        focusSoon(600) { runCatching { target.requestFocus() }.getOrDefault(false) }
+    }
     // T-380: the target design has taller pills in its first row (about 46 design pixels)
     val bh = if (twoCol) 46 else 44
     // Icon-only buttons need clearly different icons
@@ -562,59 +579,50 @@ private fun DetailScreenFull(
             onPlay(local ?: pick(ep).url, item.title + " S" + ep.season + "E" + ep.num, 0L)
         }
     }
-    // The button that was pressed leaves the row when the picture appears: the cursor moves to "Stop trailer"
-    val stopReq = remember { FocusRequester() }
-    LaunchedEffect(trailerAsked, trailerVisible) {
-        if (trailerAsked && trailerVisible) focusSoon(600) { runCatching { stopReq.requestFocus() }.getOrDefault(false) }
+    // Play and Resume: the same label and action on the page and over a running trailer
+    val resumeLabel = resume?.let { r ->
+        val oneSeason = seasons.size <= 1
+        when {
+            item.kind != Kind.SERIES -> "Fortsetzen · " + (r.pos / 60000) + " Min"
+            resumeSE == null -> "Fortsetzen"
+            r.next -> "Weiter mit " + (if (oneSeason) "Folge ${resumeSE.second}" else "S${resumeSE.first} · Folge ${resumeSE.second}")
+            else -> "Fortsetzen · " + (if (oneSeason) "Folge ${resumeSE.second}" else "S${resumeSE.first} · Folge ${resumeSE.second}")
+        }
     }
-    val stopTrailerBtn: @Composable () -> Unit = {
-                                if (trailerVisible) HeroButton(if (trailerPaused && !trailerAsked) "Trailer weiter" else "Trailer stoppen", if (trailerPaused && !trailerAsked) AIcon.Play else AIcon.Stop, false, Modifier.focusRequester(stopReq), bh) {
-                                    trailerByUser = true
-                                    if (trailerAsked) { trailerAsked = false; trailerPaused = true } else trailerPaused = !trailerPaused
-                                }
+    // Watched movie: "Play again" instead of "Play"
+    val seenMovie = item.kind == Kind.MOVIE && progress[ResumeLogic.key(0, 0)]?.done == true
+    val playLabel = resumeLabel ?: if (seenMovie) "Erneut abspielen" else "Abspielen"
+    fun playFromStart() { playUrl?.let { onPlay(it, item.title + (if (item.kind == Kind.SERIES) " S" + season + "E" + (eps.firstOrNull()?.num ?: 1) else ""), 0L) } }
+    fun playMain() {
+        if (resume == null) return playFromStart()
+        // current address from the playlist (the stored one can be outdated after a refresh)
+        val t = WatchStore.target(ctx, item, resume)
+        onPlay(t.second, t.first, resume.pos)
     }
     val playBtns: @Composable () -> Unit = {
-                                if (resume != null) {
-                                    val oneSeason = seasons.size <= 1
-                                    val label = when {
-                                        item.kind != Kind.SERIES -> "Fortsetzen · " + (resume.pos / 60000) + " Min"
-                                        resumeSE == null -> "Fortsetzen"
-                                        resume.next -> "Weiter mit " + (if (oneSeason) "Folge ${resumeSE.second}" else "S${resumeSE.first} · Folge ${resumeSE.second}")
-                                        else -> "Fortsetzen · " + (if (oneSeason) "Folge ${resumeSE.second}" else "S${resumeSE.first} · Folge ${resumeSE.second}")
-                                    }
-                                    HeroButton(label, AIcon.Play, true, Modifier.focusRequester(playFocus), bh) {
-                                        // current address from the playlist (the stored one can be outdated after a refresh)
-                                        val t = WatchStore.target(ctx, item, resume)
-                                        onPlay(t.second, t.first, resume.pos)
-                                    }
-                                    HeroButton("Von vorn", AIcon.Restart, false, Modifier, bh) { playUrl?.let { onPlay(it, item.title + (if (item.kind == Kind.SERIES) " S" + season + "E" + (eps.firstOrNull()?.num ?: 1) else ""), 0L) } }
-                                } else {
-                                    // Watched movie: "Play again" instead of "Play"
-                                    val seenMovie = item.kind == Kind.MOVIE && progress[ResumeLogic.key(0, 0)]?.done == true
-                                    HeroButton(if (seenMovie) "Erneut abspielen" else "Abspielen", if (seenMovie) AIcon.Rewind else AIcon.Play, true, Modifier.focusRequester(playFocus), bh) {
-                                        playUrl?.let { onPlay(it, item.title + (if (item.kind == Kind.SERIES) " S" + season + "E" + (eps.firstOrNull()?.num ?: 1) else ""), 0L) }
-                                    }
-                                }
+                                val play = Modifier.focusRequester(playFocus).onFocusChanged { playFocused = it.isFocused }
+                                HeroButton(playLabel, if (resume == null && seenMovie) AIcon.Rewind else AIcon.Play, true, play, bh) { playMain() }
+                                if (resume != null) HeroButton("Von vorn", AIcon.Restart, false, Modifier, bh) { playFromStart() }
     }
     val listFavBtns: @Composable () -> Unit = {
                                 val inList = Library.isWatch(item.id)
-                                HeroButton(if (inList) "In Meiner Liste" else "Meine Liste", if (inList) AIcon.Check else AIcon.Plus, false, Modifier, bh, toggle = true, on = inList) { Library.toggleWatch(ctx, item.id) }
+                                HeroButton(if (inList) "In Meiner Liste" else "Meine Liste", if (inList) AIcon.Check else AIcon.Plus, false, Modifier, bh, title = true, on = inList) { Library.toggleWatch(ctx, item.id) }
                                 // Round 14: movies and series as favorites (appear under "Favorites")
                                 val fav = Library.isFav(item.id)
-                                HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh, toggle = true, on = fav, label = HomeQuickLogic.favLabel(fav)) { Library.toggleFav(ctx, item.id) }
+                                HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh, title = true, on = fav, label = HomeQuickLogic.favLabel(fav)) { Library.toggleFav(ctx, item.id) }
     }
     val trailerBtns: @Composable () -> Unit = {
-                                if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Stop, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
-                                HeroButton("Trailer", AIcon.Film, false, Modifier, bh) {
+                                if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Stop, false, Modifier, bh, title = true) {
+                                    if (trailerPaused) askTrailer() else stopTrailer()
+                                }
+                                HeroButton("Trailer", AIcon.Film, false, Modifier.focusRequester(trailerFocus), bh, title = true) {
                                     // T-244 (#339): the button always asks; the automatic trailer setting only controls the header preview
                                     if (DetailTouchLogic.trailerButtonAsks()) trailerMenu = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
-                                if (trailerMenu) OptionPopup(listOf("In der App abspielen", "Mit YouTube öffnen"), -1, { trailerMenu = false }) { i ->
+                                if (trailerMenu) OptionPopup(listOf("In der App abspielen", "Mit YouTube öffnen"), -1, { trailerMenu = false }, rest = Surf2) { i ->
                                     trailerMenu = false
-                                    if (i == 0 && embedded && TrailerLogic.validKey(meta?.trailerKey)) { trailerRun++; trailerByUser = true; trailerPaused = false; trailerAsked = true }
-                                    else if (i == 0) trailerInApp = true else openTrailer(ctx, meta?.trailerKey, item.title)
+                                    if (i == 0 && TrailerLogic.validKey(meta?.trailerKey)) askTrailer() else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
-                                if (trailerInApp) TrailerDialog(meta?.trailerKey, onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
     }
     val externBtn: @Composable () -> Unit = {
                                 HeroButton("Extern", AIcon.External, false, Modifier, bh) { playUrl?.let { openExternal(ctx, it, item.title) } }
@@ -653,7 +661,7 @@ private fun DetailScreenFull(
                                     if (seasons.isNotEmpty()) {
                                         // One button for both cases: it opens a small choice (this season or the whole series)
                                         var watchedOpen by remember { mutableStateOf(false) }
-                                        HeroButton("Gesehen", AIcon.Eye, false, Modifier, bh, toggle = true, on = allSeen || seasonSeen) { watchedOpen = true }
+                                        HeroButton("Gesehen", AIcon.Eye, false, Modifier, bh, title = true, on = allSeen || seasonSeen) { watchedOpen = true }
                                         if (watchedOpen) WatchedChoiceDialog(
                                             seasonLabel = if (seasonSeen) "Staffel zurücksetzen" else "Staffel gesehen",
                                             allLabel = if (allSeen) "Serie zurücksetzen" else "Serie gesehen",
@@ -662,12 +670,12 @@ private fun DetailScreenFull(
                                             onClose = { watchedOpen = false }
                                         )
                                     } else {
-                                        HeroButton(if (seasonSeen) "Staffel zurücksetzen" else "Staffel gesehen", AIcon.Eye, false, Modifier, bh, toggle = true, on = seasonSeen) { toggleSeason() }
+                                        HeroButton(if (seasonSeen) "Staffel zurücksetzen" else "Staffel gesehen", AIcon.Eye, false, Modifier, bh, title = true, on = seasonSeen) { toggleSeason() }
                                     }
                                 } else if (item.kind == Kind.MOVIE) {
                                     val k = ResumeLogic.key(0, 0)
                                     val seen = progress[k]?.done == true
-                                    HeroButton(if (seen) "Als ungesehen markieren" else "Als gesehen markieren", AIcon.Eye, false, Modifier, bh, toggle = true, on = seen) {
+                                    HeroButton(if (seen) "Als ungesehen markieren" else "Als gesehen markieren", AIcon.Eye, false, Modifier, bh, title = true, on = seen) {
                                         EpProgress.mark(ctx, item.id, listOf(k), !seen)
                                         if (!seen) dropResume(listOf(k))
                                         progVer++
@@ -859,7 +867,7 @@ private fun DetailScreenFull(
     val similarBlock: @Composable (Boolean) -> Unit = { compact ->
         if (similar.isNotEmpty()) SimilarRow("Ähnliche Titel in deiner Playlist", similar, simState, if (memKey?.startsWith("s:") == true) memKey.drop(2) else null, restoreReq, compact) { i -> DetailFocus.last[item.id] = "s:" + i.id; onOpenItem(i) }
     }
-    Box(Modifier.fillMaxSize().holeBackground(Bg)) {
+    Box(Modifier.fillMaxSize().holeBackground(Bg).trailerGuard(trailerKeys)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
         // While the trailer plays under the page the picture steps aside (TrailerHole)
@@ -872,8 +880,9 @@ private fun DetailScreenFull(
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
             TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f), trailerLang = meta?.trailerLang,
                 delayMs = if (trailerAsked) 0L else TrailerLogic.PREVIEW_DELAY_MS,
+                asked = trailerAsked,
                 onEnded = { failed ->
-                    // Asked for by the button and nothing played: open it outside the app, as the trailer window does
+                    // Asked for by the button and nothing played: open it outside the app
                     if (trailerAsked && failed) openTrailer(ctx, meta?.trailerKey, item.title)
                     trailerAsked = false
                 })
@@ -885,10 +894,11 @@ private fun DetailScreenFull(
         Box(Modifier.fillMaxSize().background(sideGradient(0f to Bg, 0.3f to Bg.copy(alpha = .92f), 0.55f to Bg.copy(alpha = .5f), 0.8f to Color.Transparent)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg)))
         }
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = 36.dp)) {
+        // Under a running trailer the page stays composed (scroll and state) but is not seen
+        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = if (trailerVisible) 0f else 1f }, state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = 36.dp)) {
             item {
                 Box(
-                    Modifier.fillMaxWidth().heightIn(min = if (twoCol) paneH else dpx(if (embedded) 400 else 560)).then(if (trailerVisible) Modifier.fillParentMaxHeight() else Modifier)
+                    Modifier.fillMaxWidth().heightIn(min = if (twoCol) paneH else dpx(if (embedded) 400 else 560))
                         .onPreviewKeyEvent { ev ->
                             if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp) {
                                 if (onTopUp != null) {
@@ -908,7 +918,7 @@ private fun DetailScreenFull(
                 ) {
                     // T-380: the picture of the series in a frame at the top right; the season chips and the episode panel lie over its
                     // lower part (design: about 640 x 360 design pixels, 12 from the top of the screen, 145 from the right edge)
-                    if (twoCol && !trailerVisible) meta?.backdrop?.let { bd ->
+                    if (twoCol) meta?.backdrop?.let { bd ->
                         val frame = RoundedCornerShape(DS.RadiusCard)
                         // The lower part fades into the page, so the season chips and the first row stay readable on it
                         val fade = Brush.verticalGradient(0.35f to Color.Transparent, 0.95f to Bg)
@@ -926,35 +936,33 @@ private fun DetailScreenFull(
                         verticalArrangement = Arrangement.spacedBy(dpx(12))
                     ) {
                         // Round 17b: overline with glow bar, huge title (design "Cinematic Remake", picture 2)
-                        if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
                             Kicker(kindLabel(item.kind), raw = false)
                             // T-380: on the two-column page quality and language are chips in the meta row (as in the design)
                             if (!twoCol) qualityOf(item)?.let { PreviewQualityBadge(it) }
                             if (!twoCol) foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
                         }
-                        if (!trailerVisible) Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(if (twoCol) 64 else 84), lineHeight = spx(if (twoCol) 70 else 84), fontWeight = FontWeight.ExtraBold,
+                        Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(if (twoCol) 64 else 84), lineHeight = spx(if (twoCol) 70 else 84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         // T-240 (issue #338): MDBList ratings join the IMDb and Rotten Tomatoes row (T-211 phase A, B-207)
-                        val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE && !trailerVisible))
+                        val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE))
                         // T-380: the two-column page reads the tracks once: quality, codec, HDR and channels go into the last chip, audio and
                         // subtitles into the line under the chips
                         val probe = rememberProbe(if (twoCol && item.kind != Kind.LIVE && !DemoMode.active) playUrl else null)
-                        if (!trailerVisible) {
                             if (twoCol) MetaChips(
                                 item, meta, mdbChips,
                                 listOfNotNull(MediaProbeLogic.qualityChip(qualities.ifEmpty { listOfNotNull(qualityOf(item)) }, probe), foreignLang),
                                 Modifier.padding(top = dpx(6))
                             ) else HeroMetaLine(item, meta, dots = false, mdb = mdbChips)
-                        }
                         // Tracks of the file read from its header (T-033, issue #24); series: first episode of the shown season
-                        if (twoCol && !trailerVisible) probe?.let { pr ->
+                        if (twoCol) probe?.let { pr ->
                             MediaProbeLogic.tracksLine(pr, { langLabel(it) }, Lang.tr("Ton"), Lang.tr("Untertitel")).takeIf { it.isNotEmpty() }?.let {
                                 Text(raw = true, text = it, color = Muted, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        if (!twoCol && showActions && item.kind != Kind.LIVE && !DemoMode.active && !trailerVisible) playUrl?.let { ProbeLine(it) }
+                        if (!twoCol && showActions && item.kind != Kind.LIVE && !DemoMode.active) playUrl?.let { ProbeLine(it) }
                         // Movie started: small progress bar with remaining time
-                        if (!trailerVisible && item.kind != Kind.SERIES && resume != null && resume.dur > 0 && !ResumeLogic.finished(resume.pos, resume.dur)) {
+                        if (item.kind != Kind.SERIES && resume != null && resume.dur > 0 && !ResumeLogic.finished(resume.pos, resume.dur)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
                                 Box(Modifier.width(dpx(180)).height(DS.ProgressHeight)) {
                                     Box(Modifier.fillMaxWidth((resume.pos.toFloat() / resume.dur).coerceIn(0f, 1f)).fillMaxHeight().background(Accent2))
@@ -962,7 +970,6 @@ private fun DetailScreenFull(
                                 Text("noch " + ((resume.dur - resume.pos) / 60000).coerceAtLeast(1) + " Min", color = Muted, fontSize = spx(15))
                             }
                         }
-                        if (!trailerVisible) {
                         if (meta?.overview == null && !metaDone) {
                             // Loading skeleton instead of briefly "No description found."
                             val sk = shimmerColor()
@@ -988,7 +995,6 @@ private fun DetailScreenFull(
                             if (twoCol) TextLinkButton(if (descExpanded) "Weniger" else "Mehr lesen", if (descExpanded) AIcon.Up else AIcon.Plus, Modifier.onFocusChanged { topMoreFocused = it.isFocused }) { descExpanded = !descExpanded }
                             else DetailPill(if (descExpanded) "Weniger" else "Mehr lesen", Modifier.onFocusChanged { topMoreFocused = it.isFocused }, trailing = if (descExpanded) AIcon.Up else AIcon.Down) { descExpanded = !descExpanded }
                         }
-                        }
                         if (showActions) {
                         Spacer(Modifier.height(4.dp))
                         // Buttons in the style of the big picture, smaller (round 15). Padding: the enlarged button would otherwise be cut off.
@@ -1001,17 +1007,14 @@ private fun DetailScreenFull(
                                 // No button is removed: External, Pick episodes, Download season and "Remove from Recently watched"
                                 // are in the second row, which wraps instead of being cut off.
                                 ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12), wrap = true) {
-                                    if (trailerVisible) stopTrailerBtn()
                                     playBtns()
                                     if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh))
-                                    if (!trailerVisible) {
-                                        listFavBtns()
-                                        watchedBtn()
-                                        trailerBtns()
-                                        HeroButton(if (moreOpen) "Weniger" else "Mehr anzeigen", if (moreOpen) AIcon.Up else AIcon.More, false, Modifier, bh) { moreOpen = !moreOpen }
-                                    }
+                                    listFavBtns()
+                                    watchedBtn()
+                                    trailerBtns()
+                                    HeroButton(if (moreOpen) "Weniger" else "Mehr anzeigen", if (moreOpen) AIcon.Up else AIcon.More, false, Modifier, bh) { moreOpen = !moreOpen }
                                 }
-                                if (!trailerVisible && moreOpen) ActionRow(Modifier, dpx(12), wrap = true) {
+                                if (moreOpen) ActionRow(Modifier, dpx(12), wrap = true) {
                                     externBtn()
                                     pickDlBtns()
                                     vodHistBtns()
@@ -1019,24 +1022,21 @@ private fun DetailScreenFull(
                             } else {
                                 // All buttons in one row that wraps, the same buttons in the same order (TV: icons only; phone and tablet: with text)
                                 ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12), wrap = true) {
-                                    if (trailerVisible) stopTrailerBtn()
                                     playBtns()
                                     if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh))
-                                    if (!trailerVisible) {
-                                        listFavBtns()
-                                        trailerBtns()
-                                        externBtn()
-                                        pickDlBtns()
-                                        watchedBtn()
-                                        vodHistBtns()
-                                    }
+                                    listFavBtns()
+                                    trailerBtns()
+                                    externBtn()
+                                    pickDlBtns()
+                                    watchedBtn()
+                                    vodHistBtns()
                                 }
                             }
                         }
                         // Serien-Detail (B-135): the playback options are one button, opened on demand
-                        if (!trailerVisible && (item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
+                        if ((item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
                             DetailPill(if (showOptions) "Optionen ausblenden" else "Wiedergabe-Optionen") { showOptions = !showOptions }
-                        if (showOptions && !trailerVisible && item.kind == Kind.MOVIE && movieAlts.size > 1) ActionRow(Modifier, 10.dp, centered = true, wrap = twoCol) {
+                        if (showOptions && item.kind == Kind.MOVIE && movieAlts.size > 1) ActionRow(Modifier, 10.dp, centered = true, wrap = twoCol) {
                             // Choose the source explicitly (takes precedence over quality) or automatically to suit the device
                             // T-370: audio language versions first, then those in a subtitle language (order only)
                             val so = listOf("Automatisch") + SubtitleVersionLogic.order(movieVars, { it.lang ?: "" }, prefLangs, subLangs).map { it.label }
@@ -1058,7 +1058,7 @@ private fun DetailScreenFull(
                             DS.Warning, 14.sp, iconSize = 16.dp, maxLines = 3
                         )
                         // T-216: only with at least one dropdown, so "applies to all episodes" never stands alone
-                        if (showOptions && !trailerVisible && DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)) ActionRow(Modifier, 10.dp, centered = true, wrap = twoCol) {
+                        if (showOptions && DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)) ActionRow(Modifier, 10.dp, centered = true, wrap = twoCol) {
                             if (qualities.size > 1) {
                                 val qo = listOf("Automatisch (passend zum Gerät)") + qualities
                                 DropdownPill("Qualität", prefQ ?: "Automatisch", qo, qo.indexOf(prefQ).coerceAtLeast(0), active = prefQ != null) {
@@ -1082,14 +1082,14 @@ private fun DetailScreenFull(
                             }
                             Text("gilt für alle Folgen", color = Muted, fontSize = 15.sp)
                         }
-                        if (showOptions && !trailerVisible && seriesLangs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (showOptions && seriesLangs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             val versions = listOf(item) + seriesLangs
                             val names = versions.map { LangTagLogic.name(it.lang) }
                             // T-356: a version picked here is kept (never switched to the preferred language)
                             DropdownPill("Sprache", names[0], names, 0) { if (it > 0) { LangVersions.choose(versions[it]); onOpenItem(versions[it]) } }
                         }
                         credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
-                            if (!trailerVisible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Regie", color = Muted, fontSize = 15.sp)
                                 val dirBack = FocusReturnLogic.restoreId(memKey, FocusReturnLogic.DetailTarget.DIRECTOR)
                                 ds.take(3).forEach { d ->
@@ -1103,16 +1103,16 @@ private fun DetailScreenFull(
                         }
                         // T-380: a hairline under the buttons (and the playback options and directors, when shown), then cast and similar
                         // titles, as in the design (compact rows). The similar titles run past the bottom edge of the screen.
-                        if (twoCol && !trailerVisible) {
+                        if (twoCol) {
                             Box(Modifier.padding(top = dpx(12)).fillMaxWidth().height(DS.Line).background(DS.Hairline))
                             castBlock(true)
                             similarBlock(true)
                         }
                         }
                     }
-                    // T-380: seasons and episodes on the right, next to the info (not while the trailer plays under the page)
+                    // T-380: seasons and episodes on the right, next to the info (hidden with the page while a trailer plays)
                     // The area starts at about a quarter of the screen height and runs to the bottom edge, over the page margin (36 dp)
-                    if (twoCol && !trailerVisible) epPane(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.46f).padding(top = dpx(120)).bleedBottom(36.dp).height(paneH + 36.dp - dpx(120)))
+                    if (twoCol) epPane(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.46f).padding(top = dpx(120)).bleedBottom(36.dp).height(paneH + 36.dp - dpx(120)))
                 }
             }
             if (item.kind == Kind.SERIES && !twoCol) item(key = "eppane") {
@@ -1128,6 +1128,12 @@ private fun DetailScreenFull(
                     color = Muted, fontSize = 15.sp, modifier = Modifier.padding(top = 32.dp))
             }
         }
+        // T-401: over a running trailer only "Play" and "Stop trailer"; the cursor stays on Play if it was there
+        if (trailerVisible) TrailerControls(
+            start = remember { TrailerViewLogic.startSelection(playFocused) }, playText = playLabel,
+            padStart = dpx(56), padBottom = dpx(if (embedded) 24 else 64),
+            onSelect = { trailerSelection = it }, onPlay = { stopTrailer(); playMain() }, onStop = { stopTrailer() }
+        )
     }
 }
 

@@ -286,3 +286,10 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Ohne Rückfrage entschieden: Standard der Kartengröße ist jetzt „Normal" (sieht auf der Startseite aus wie vorher); ein selbst gewähltes „Groß" ist jetzt wirklich größer (6 Poster). Filter wirken sofort, ohne „Anwenden". Bewertung ohne halbe Stufen. „Ansicht" und „Titel pro Zeile" stehen in den Schnelleinstellungen statt in der Filterzeile. Kinoansicht nutzt die vorhandene Einstellung „Trailer automatisch abspielen".
 - Offen: Trailerwiedergabe in der Kinoansicht ungeprüft (nur am Gerät möglich).
 
+
+## F5 Filmdetail und Trailer (T-401, 22.12.2026)
+
+- Gebaut, im Bild geprüft, nicht am Gerät. Details: `docs/tasks/T-401-detail-buttons-and-trailer-view.md`, Register B-400, B-472.
+- Für die nächsten Aufgaben: Knopffarben nur über `KeyRole` (`HeroButton(primary = true)`, `title = true`, sonst blau); Regel in `DESIGN.md` Abschnitt 3 (F6, F9, F12, F13). Trailer nur über `TrailerPreview` (unter der Seite) mit `TrailerControls`; Seiten ohne automatischen Trailer nehmen `PageTrailer` (wie Discover). `TrailerDialog` gibt es nicht mehr.
+- Ohne Rückfrage entschieden: Startseite: Hoch und Runter holen wie bisher die Seite zurück (der Trailer läuft dahinter weiter), damit man beim Stöbern nicht festhängt; der Cursor startet dort auf „Trailer stoppen". Nach dem Beenden steht der Cursor auf „Trailer". In der Traileransicht entfallen „Von vorn" und alle anderen Knöpfe. „Trailer weiter" startet sofort.
+- Offen: Bild und Ton der Trailer nur am Gerät prüfbar. Ursache des schwarzen Fensters nur vermutet (WebView innerhalb von Compose bzw. eines Fensters, wie T-032). Startseite und Discover in der Traileransicht nicht gezeichnet.
