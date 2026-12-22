@@ -1,3 +1,10 @@
+## UPDATE 2026-12-22 - T-479 full performance test (branch claude/fervent-fermat-1ziy9e, from dev)
+
+- Done: `tools/device-test/t479-full-perf.ps1` with two starters, guide `docs/quality/full-perf-howto.md`. No app code changed.
+- Run only against a simulated device (PowerShell 7.5.5). Not run: Windows, real stick, real emulator.
+- Open: CI of `dev` commit bf14d3a4 failed (Gradle could not download the Kotlin Compose plugin); merging `redesign` into `dev` has conflicts in 14 files.
+- Next: merge the redesign, run both parts, then decide the fixes listed in the task file.
+
 ## UPDATE 2026-12-22 - T-276f Anime hub (branch claude/t276f-anime-hub, on top of T-276d)
 
 - Done in code: menu entry 14 "Anime" after Series, shown only while the hub is on; page like Movies with All / Movies / Series; own categories; settings switch that asks again (consent key `consentAnime`, at most 2,800 requests). `HUBS_READY` is gone; Kids lists are still not requested.
