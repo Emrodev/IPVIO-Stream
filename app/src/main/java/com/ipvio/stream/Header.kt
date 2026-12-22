@@ -122,7 +122,8 @@ fun HeaderBar(
             Modifier.weight(1f).clipToBounds().then(if (touch) Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (showSearch) SearchPill(if (level >= 1) HeaderCompactLogic.SEARCH_ICON else if (inline.isEmpty()) 467 else 330, onSearch, onLeftEdge, iconOnly = level >= 1)
+            val magnifier = level >= 1 || Look.style.compactSearch   // T-430: some styles keep the search as a magnifier
+            if (showSearch) SearchPill(if (magnifier) HeaderCompactLogic.SEARCH_ICON else if (inline.isEmpty()) 467 else 330, onSearch, onLeftEdge, iconOnly = magnifier)
             if (inline.isNotEmpty()) {
                 Spacer(Modifier.width(dpx(22)))
                 tabRow()

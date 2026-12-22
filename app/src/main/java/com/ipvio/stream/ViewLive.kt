@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -45,7 +46,10 @@ object ViewLive {
         this.page = page; this.row = row; returnTab = from; spot = StudioLogic.start(page); demoId = null; missing = false; active = true
     }
 
-    fun close() { active = false; demoId = null; missing = false; Look.trial = null }
+    /** T-430: size of one app dp the studio is drawn with (0 = not yet known); the preview frame keeps to it during a size trial. */
+    var dp by mutableFloatStateOf(0f)
+
+    fun close() { StudioTrial.end(); active = false; demoId = null; missing = false; Look.trial = null; dp = 0f }
 
     /** T-389: the app behind is the simple mode screen, although the mode is off. */
     val simple: Boolean get() = active && page == StudioLogic.BOOMER
@@ -57,7 +61,7 @@ object ViewLive {
 /** Draws the whole app smaller next to the rail while the studio is open. The layout stays the one of the full screen, so the preview is exact. */
 fun Modifier.studioFrame(): Modifier = if (!ViewLive.active) this else onGloballyPositioned { ViewLive.area = Rect(it.positionOnScreen(), it.size.toSize()) }.layout { m, c ->
     val p = m.measure(c)
-    val f = StudioLogic.frame(p.width.toFloat(), p.height.toFloat(), 1.dp.toPx(), layoutDirection == LayoutDirection.Rtl)
+    val f = StudioLogic.frame(p.width.toFloat(), p.height.toFloat(), ViewLive.dp.takeIf { it > 0f } ?: 1.dp.toPx(), layoutDirection == LayoutDirection.Rtl)
     layout(p.width, p.height) {
         p.placeWithLayer(f.x.toInt(), f.y.toInt()) { scaleX = f.scale; scaleY = f.scale; transformOrigin = TransformOrigin(0f, 0f) }
     }

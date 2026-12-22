@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,32 +65,44 @@ private fun RowScope.RailTexts(title: String, value: String?, hot: Boolean, acti
     }
 }
 
-/** A value from a list. Left and Right change it at once, OK or a tap opens the list. [options] are German keys unless [raw]. [undo] = false: no stored setting. [active] = false: has no effect now. */
+/**
+ * A value from a list. Left and Right change it at once, OK or a tap opens the list. [options] are German keys unless [raw].
+ * [undo] = false: no stored setting. [active] = false: has no effect now. [trial] (T-430): the marked value of the open list is
+ * shown in the preview without being stored.
+ */
 @Composable
 internal fun StudioChoice(
-    title: String, options: List<String>, selected: Int, spot: StudioLogic.Spot, lines: List<String>, active: Boolean = true, raw: Boolean = false, undo: Boolean = true, onPick: (Int) -> Unit
+    title: String, options: List<String>, selected: Int, spot: StudioLogic.Spot, lines: List<String>, active: Boolean = true, raw: Boolean = false, undo: Boolean = true,
+    trial: ((StudioValues, Int) -> StudioValues)? = null, onPick: (Int) -> Unit
 ) {
     val st = LocalStudio.current
     val info = StudioInfo(title, spot, STUDIO_KEYS_VALUE) { lines }
     val shown = if (raw) options else options.map { Lang.tr(it) }
     var open by remember { mutableStateOf(false) }
+    // While the list is open a trial changes [selected]; the list keeps the value it was opened with
+    var opened by remember { mutableIntStateOf(0) }
+    var marked by remember { mutableIntStateOf(0) }
+    val current = if (open) opened else selected
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    fun pick(i: Int) { st.show(info); if (i != selected) { if (undo) st.change(title) { onPick(i) } else onPick(i) } }
+    // The value is taken here: the cursor can pass the first row for a moment while the list opens
+    val mark = marked
+    if (trial != null) LaunchedEffect(open, mark) { if (open && mark != opened) StudioTrial.hold { trial(it, mark) } }
+    fun pick(i: Int) { StudioTrial.end(); st.show(info); if (i != current) { if (undo) st.change(title) { onPick(i) } else onPick(i) } }
     Box {
         QuickRow(
             Modifier.studioRow(title, info).onPreviewKeyEvent { e ->
                 val d = when (e.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> return@onPreviewKeyEvent false }
-                if (e.type == KeyEventType.KeyDown) pick(StudioLogic.step(selected, options.size, if (rtl) -d else d))
+                if (e.type == KeyEventType.KeyDown) pick(StudioLogic.step(current, options.size, if (rtl) -d else d))
                 true
-            }, minHeight = 54.dp, onClick = { st.show(info); open = true }
+            }, minHeight = 54.dp, onClick = { st.show(info); opened = selected; marked = selected; open = true }
         ) { hot ->
-            RailTexts(title, shown.getOrElse(selected) { "" }, hot, active)
+            RailTexts(title, shown.getOrElse(current) { "" }, hot, active)
             if (hot && !st.touch) {
-                AppIcon(AIcon.Left, if (selected > 0) Color.White else Color.White.copy(alpha = 0.35f), size = 16.dp)
-                AppIcon(AIcon.Right, if (selected < options.lastIndex) Color.White else Color.White.copy(alpha = 0.35f), size = 16.dp)
+                AppIcon(AIcon.Left, if (current > 0) Color.White else Color.White.copy(alpha = 0.35f), size = 16.dp)
+                AppIcon(AIcon.Right, if (current < options.lastIndex) Color.White else Color.White.copy(alpha = 0.35f), size = 16.dp)
             } else AppIcon(AIcon.Caret, if (hot) Color.White else Tok.TextMid, size = 14.dp)
         }
-        if (open) OptionPopup(shown, selected, { open = false }) { pick(it); open = false }
+        if (open) OptionPopup(shown, opened, { open = false }, onMark = { marked = it }) { pick(it); open = false }
     }
 }
 
@@ -144,11 +157,13 @@ private fun Dots(dots: List<Color>) {
  * stored; not on a weak device, there only OK changes the colours). OK stores it and the list stays open.
  */
 @Composable
-internal fun StudioPick(name: String, chosen: Boolean, dots: List<Color>, trial: LookPalette, lines: List<String> = emptyList(), onPick: () -> Unit) {
+internal fun StudioPick(name: String, chosen: Boolean, dots: List<Color>, trial: LookPalette?, lines: List<String> = emptyList(), style: ((StudioValues) -> StudioValues)? = null, onPick: () -> Unit) {
     val st = LocalStudio.current
     var f by remember { mutableStateOf(false) }
-    val info = StudioInfo(name, StudioLogic.TOP) { lines + (if (Look.trial != null) listOf("Nur Vorschau – OK übernimmt das Design.") else emptyList()) }
-    TrialWhile(f && !chosen, name, trial)
+    val info = StudioInfo(name, StudioLogic.TOP) { lines + (if (Look.trial != null || StudioTrial.active) listOf("Nur Vorschau – OK übernimmt das Design.") else emptyList()) }
+    if (trial != null) TrialWhile(f && !chosen, name, trial)
+    // T-430: a style changes more than colours, so it goes through the value trial
+    if (style != null) LaunchedEffect(f && !chosen, name) { if (f && !chosen) StudioTrial.hold(style) }
     QuickRow(
         Modifier.studioRow(name, info).onFocusChanged { f = it.isFocused }.semantics { toggleableState = ToggleableState(chosen) },
         role = Role.RadioButton, onClick = { st.show(info); if (!chosen) st.change("pick:$name", onPick) }

@@ -4278,3 +4278,28 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `horizontalArrangement = Arrangement.spacedBy(if (touchUi) PT.BtnGapTouch else PT.BtnGroupGap, Alignment.CenterHorizontally),` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**, Fire TV, phone): 1. A movie: Down opens the bar on Play / Pause in the accent colour; Left / Right over every key, name below, none cut off. 2. A series: previous / next episode, "Episodes"; on the first episode "previous" is dimmed and skipped. 3. An archived programme: "Back to Live" and "Archive" are in the row. 4. Up to the timeline, Down back to Play / Pause, Down closes. 5. Phone in landscape: all keys fit and can be tapped. 6. A slow stream: only the turning circle.
 - Status: not device tested. Checked as pictures.
+
+### B-530 Seven styles of the Appearance studio (T-430)
+
+- Expected: Appearance > Design and color > Style lists IPVIO, Minimal, Modern dark, Cinema, Compact, Soft and "Weak device". Each sets background, menu, home screen, card size and picture, corners and the header search; the colour theme stays. "Weak device" is square and flat without motion, large cards, no trailer, OLED black; the automatic plain look on weak devices is independent of it. A stored style from before stays valid.
+- Marker: `const val WEAK = 6` in `app/src/main/java/com/ipvio/stream/StyleLogic.kt`
+- Marker: `val RadiusCard: Dp get() = Look.style.shape.card.dp` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `val compactSearch: Boolean = false` in `app/src/main/java/com/ipvio/stream/StyleLogic.kt`
+- Test steps (**not device tested**, Fire TV): 1. Choose each style and look at the start page, a movie list, a detail page and Settings. 2. Set "Weak device": no zoom, no shadows. 3. Back to IPVIO: everything as before.
+- Status: not device tested. JVM `StyleLogicTest`; pictures of all seven with Roborazzi.
+
+### B-531 Marked values are shown before they are stored (T-430)
+
+- Expected: marking a style, or a value in an open list of the studio, shows it in the preview without storing it. OK stores it, Back or leaving the row restores the previous value. Left and Right on a closed row change and store at once, as before. The rail keeps the size it opened with. On a weak device the preview follows after a longer rest; colour lists still change there only with OK.
+- Marker: `internal object StudioTrial` in `app/src/main/java/com/ipvio/stream/StudioTrial.kt`
+- Marker: `onMark = { marked = it }` in `app/src/main/java/com/ipvio/stream/StudioRows.kt`
+- Marker: `val density = remember { live }` in `app/src/main/java/com/ipvio/stream/AppearanceStudio.kt`
+- Test steps (**not device tested**, Fire TV): 1. Display size > OK, move to 130 %: the preview grows, the list stays. Back: 85 %. 2. The same with OK: stored. 3. Font, font size. 4. Style list: move over the styles, Back: nothing changed. 5. Press Home while a value is marked and open the app again: the stored value shows.
+- Status: not device tested. Key runs and pictures with Robolectric.
+
+### B-532 No "While loading" settings (T-430)
+
+- Expected: Appearance > View ends with the category view. The grey placeholders of a loading list have the columns of the grid and three rows. Stored `grid_cols` / `grid_rows`, also from an old backup, cause no error.
+- Marker: `val rows = 3` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**): 1. View page. 2. Restore an old backup, open "All movies".
+- Status: not device tested.

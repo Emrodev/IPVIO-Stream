@@ -127,13 +127,13 @@ object DS {
     val RadiusL = 20.dp
     val RadiusXl = 24.dp
     /** T-113 radius scale (docs/DESIGN.md 2.3): posters, live tiles, popups, notices. */
-    val RadiusCard = 6.dp
+    val RadiusCard: Dp get() = Look.style.shape.card.dp   // T-430: the style shapes cards, keys, fields, windows and badges
     /** Key look (redesign): buttons, chips and rows. */
-    val RadiusKey = 9.dp
+    val RadiusKey: Dp get() = Look.style.shape.key.dp
     /** T-113: input fields, sidebar items. */
-    val RadiusField = 12.dp
+    val RadiusField: Dp get() = Look.style.shape.field.dp
     /** T-113: badges (LIVE, 4K, rating, list). */
-    val RadiusBadge = 6.dp
+    val RadiusBadge: Dp get() = Look.style.shape.badge.dp
     /** T-140: height of a list button. */
     val ButtonHeight = 52.dp
     /** T-113: buttons, tabs, filter pills (percent of the height, i.e. fully round ends). */
@@ -144,7 +144,7 @@ object DS {
     val KeyShade = Color(0x4D000000)
     val KeyLift = 10.dp
     /** Key look: larger corner (windows, panels), progress bar with a track. */
-    val RadiusCapsule = 14.dp
+    val RadiusCapsule: Dp get() = Look.style.shape.capsule.dp
     val KeyProgress = 5.dp
     /** T-401: the black key of everything that concerns the title (My list, Favorite, Trailer, Watched), its fine edge and ink. */
     val KeyBlack = Color(0xFF07080A)

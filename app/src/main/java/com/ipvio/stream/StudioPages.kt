@@ -66,6 +66,7 @@ private fun HomeRail(st: StudioState) {
     StudioChoice(
         "Startseite", listOf("Große Vorschau", "Klassisch"), if (General.homeClassic) 1 else 0, StudioLogic.BIG,
         listOf("Große Vorschau: oben das große Bild des markierten Titels oder Senders, auch bei Live TV mit stummer Sender-Vorschau und Standbildern auf den Live-Karten. Klassisch: die Startseite wie bisher, mit größeren Titeln und ohne Live-Vorschau.")
+        , trial = { v, i -> v.copy(homeClassic = i == 1) }
     ) { General.setHomeClassic(ctx, it == 1) }
     val secs = listOf(0, 6, 9, 15)
     val banner = HomeLayout.shown("hero")
@@ -77,9 +78,10 @@ private fun HomeRail(st: StudioState) {
     StudioHeading("Karten")
     StudioChoice(
         "Kartengröße", listOf("Klein", "Normal", "Groß"), General.cardSize, StudioLogic.CARDS,
-        listOfNotNull("Gilt für alle Reihen und Listen.", if (!General.homeClassic) "Bei „Große Vorschau“ sind die Cover der Startseite in „Normal“ und „Groß“ gleich breit; der Unterschied zeigt sich in den Listen." else null)
+        listOfNotNull("Gilt für alle Reihen und Listen.", if (!General.homeClassic) "Bei „Große Vorschau“ sind die Cover der Startseite in „Normal“ und „Groß“ gleich breit; der Unterschied zeigt sich in den Listen." else null),
+        trial = { v, i -> v.copy(cardSize = i) }
     ) { General.setCardView(ctx, it, General.cardArt) }
-    StudioChoice("Bilder bei Filmen und Serien", listOf("Cover", "Szenenbild"), General.cardArt, StudioLogic.CARDS, listOf("Gilt für alle Reihen und Listen.", "„Top 10 heute“ zeigt immer Cover.")) {
+    StudioChoice("Bilder bei Filmen und Serien", listOf("Cover", "Szenenbild"), General.cardArt, StudioLogic.CARDS, listOf("Gilt für alle Reihen und Listen.", "„Top 10 heute“ zeigt immer Cover."), trial = { v, i -> v.copy(cardArt = i) }) {
         General.setCardView(ctx, General.cardSize, it)
     }
 
@@ -121,14 +123,16 @@ private fun ViewRail(st: StudioState) {
     StudioHeading("Listen")
     StudioChoice(
         "Standard-Ansicht", listOf("Raster", "Kino"), if (cinema) 1 else 0, StudioLogic.BROWSE,
-        listOf("Raster zeigt viele Titel auf einmal. Kino zeigt oben die Details zum markierten Titel und unten eine Reihe zum Durchblättern.")
+        listOf("Raster zeigt viele Titel auf einmal. Kino zeigt oben die Details zum markierten Titel und unten eine Reihe zum Durchblättern."),
+        trial = { v, i -> v.copy(cinema = i == 1) }
     ) { BrowsePrefs.set(ctx, it == 1) }
     // Grid and cinema each keep their own value; the row shows the one that acts now
     val per = if (cinema) listOf(0, 5, 6, 7, 8, 10, 12) else listOf(0, 4, 5, 6, 8, 10, 12)
     StudioChoice(
         if (cinema) "Titel pro Zeile (Kino)" else "Titel pro Zeile", per.map { if (it == 0) "Auto" else "$it" },
         QuickPanelLogic.index(per, if (cinema) General.kinoPerRow else General.perRow), StudioLogic.BROWSE,
-        listOf("Raster und Kino merken sich je einen eigenen Wert.")
+        listOf("Raster und Kino merken sich je einen eigenen Wert."),
+        trial = { v, i -> if (cinema) v.copy(kinoPerRow = per[i]) else v.copy(perRow = per[i]) }
     ) { if (cinema) General.setKinoPerRow(ctx, per[it]) else General.setPerRow(ctx, per[it]) }
     val sorts = listOf("Wie bisher (je Tab)") + SORTS
     StudioChoice(
@@ -139,20 +143,16 @@ private fun ViewRail(st: StudioState) {
     // Home rows and cinema never open a card (their info is at the top), so the setting is here with the lists
     StudioChoice(
         "Vorschau beim Markieren", listOf("Infos auf dem Poster", "Breites Szenenbild"), General.previewStyle, StudioLogic.cardFocus(cinema),
-        listOf("Das zeigt eine Karte, wenn sie kurz markiert bleibt.", "Gilt für das Raster und die Kategorien. Startseite und Kino zeigen die Infos oben.") + (if (DevicePerf.reduceVisuals) listOf(WEAK_OFF) else emptyList()), active = !DevicePerf.reduceVisuals
+        listOf("Das zeigt eine Karte, wenn sie kurz markiert bleibt.", "Gilt für das Raster und die Kategorien. Startseite und Kino zeigen die Infos oben.") + (if (DevicePerf.reduceVisuals) listOf(WEAK_OFF) else emptyList()), active = !DevicePerf.reduceVisuals,
+        trial = { v, i -> v.copy(previewStyle = i) }
     ) { General.setPreviewStyle(ctx, it) }
 
     StudioHeading("Kategorien")
     StudioChoice(
         "Ansicht der Kategorien", listOf("Liste mit Vorschau", "Kacheln"), if (CatPrefs.listView) 0 else 1, StudioLogic.CATEGORIES,
-        listOf("Die Sortierung der Titel in den Kategorien stellst du in den Schnelleinstellungen der Kategorien ein.")
+        listOf("Die Sortierung der Titel in den Kategorien stellst du in den Schnelleinstellungen der Kategorien ein."),
+        trial = { v, i -> v.copy(catList = i == 0) }
     ) { CatPrefs.set(ctx, it == 0) }
-
-    // These two only draw the grey placeholders since the grid follows "Titles per row"; kept and named for what they do
-    StudioHeading("Beim Laden")
-    val note = listOf("Nur für die grauen Platzhalter, die kurz zu sehen sind, während eine Liste lädt.")
-    StudioChoice("Spalten der Platzhalter", (3..10).map { "$it" }, AppSettings.gridCols - 3, StudioLogic.BROWSE, note, raw = true) { AppSettings.setGrid(ctx, it + 3, AppSettings.gridRows) }
-    StudioChoice("Zeilen der Platzhalter", (2..8).map { "$it" }, AppSettings.gridRows - 2, StudioLogic.BROWSE, note, raw = true) { AppSettings.setGrid(ctx, AppSettings.gridCols, it + 2) }
 }
 
 // ───────── Menu ─────────
@@ -160,7 +160,7 @@ private fun ViewRail(st: StudioState) {
 @Composable
 private fun MenuRail(st: StudioState) {
     val ctx = st.ctx
-    StudioChoice("Position", SidebarPrefs.POS_NAMES, SidebarPrefs.pos, StudioLogic.menu(), listOf("Zurück bringt dich jederzeit in die Seitenleiste – auch wenn sie rechts oder oben steht.")) { SidebarPrefs.set(ctx, pos = it) }
+    StudioChoice("Position", SidebarPrefs.POS_NAMES, SidebarPrefs.pos, StudioLogic.menu(), listOf("Zurück bringt dich jederzeit in die Seitenleiste – auch wenn sie rechts oder oben steht."), trial = { v, i -> v.copy(menuPos = i) }) { SidebarPrefs.set(ctx, pos = it) }
     // The preview shows the closed menu here, so the difference is visible
     StudioSwitch(
         "Immer mit Text", SidebarPrefs.labels, StudioLogic.TOP,
@@ -196,7 +196,7 @@ private fun DesignRail(st: StudioState) {
     val now = Look.palette()
     StudioLink(
         StudioSub.STYLE, Lang.tr(STYLE_NAMES[StyleLogic.sanitize(Look.styleIdx)]), emptyList(), top,
-        "Ein Stil stellt Anordnung, Menü, Startseite und Hintergrund ein. Dein Farbthema bleibt. Danach kannst du alles einzeln ändern.", STYLE_NAMES[StyleLogic.sanitize(Look.styleIdx)]
+        "Ein Stil bestimmt Ecken, Kartengröße, Kopfzeile, Menü, Startseite und Hintergrund. Dein Farbthema bleibt. Danach kannst du alles einzeln ändern.", STYLE_NAMES[StyleLogic.sanitize(Look.styleIdx)]
     )
     StudioHeading("Farben")
     StudioLink(StudioSub.DESIGNS, designName().ifEmpty { null }?.let { Lang.tr(it) }, emptyList(), top, "Stellt Farbthema und Hintergrund passend zueinander ein.", designName().ifEmpty { Look.DESIGNS[0].name })
@@ -210,16 +210,18 @@ private fun DesignRail(st: StudioState) {
 
     StudioChoice(
         "Fokus", FOCUS_NAMES, Look.focusStyle, top,
-        listOf("So sieht das ausgewählte Element aus: weiß mit dunkler Schrift, in der Akzentfarbe mit heller Schrift oder nur mit weißem Rahmen.")
+        listOf("So sieht das ausgewählte Element aus: weiß mit dunkler Schrift, in der Akzentfarbe mit heller Schrift oder nur mit weißem Rahmen."),
+        trial = { v, i -> v.copy(focus = i) }
     ) { AppSettings.setFocusStyle(ctx, it) }
 
     StudioHeading("Schrift und Größe")
     StudioChoice(
         "Anzeigegröße", Look.SCALES, Look.uiScale, top,
-        listOf("Standard ist 85 %: mehr Inhalt, Elemente bleiben gut lesbar. „Automatisch“ vergrößert die App auf sehr breiten Bildschirmen.")
+        listOf("Standard ist 85 %: mehr Inhalt, Elemente bleiben gut lesbar. „Automatisch“ vergrößert die App auf sehr breiten Bildschirmen."),
+        trial = { v, i -> v.copy(scale = i) }
     ) { save(scale = it) }
-    StudioChoice("Schriftgröße", General.TEXT_SCALES, General.textScaleIdx, top, listOf("Wirkt zusätzlich zur Anzeigegröße.")) { General.setTextScale(ctx, it) }
-    StudioChoice("Schriftart", General.FONTS, General.fontIdx, top, listOf("Outfit (Standard) und Inter sind in die App eingebaut, die übrigen Schriften stammen von deinem Gerät.")) { General.setFont(ctx, it) }
+    StudioChoice("Schriftgröße", General.TEXT_SCALES, General.textScaleIdx, top, listOf("Wirkt zusätzlich zur Anzeigegröße."), trial = { v, i -> v.copy(textScale = i) }) { General.setTextScale(ctx, it) }
+    StudioChoice("Schriftart", General.FONTS, General.fontIdx, top, listOf("Outfit (Standard) und Inter sind in die App eingebaut, die übrigen Schriften stammen von deinem Gerät."), trial = { v, i -> v.copy(font = i) }) { General.setFont(ctx, it) }
 
     StudioHeading("Bildschirm")
     StudioChoice(
@@ -242,11 +244,15 @@ private fun DesignRail(st: StudioState) {
 private val FOCUS_NAMES = listOf("Weiß", "Akzentfarbe", "Nur Umrandung")
 
 /** T-212b: German keys of the style names and descriptions, by style id (see [StyleLogic.STYLES]). */
-private val STYLE_NAMES = listOf("IPVIO", "Minimal", "Modern dunkel")
+private val STYLE_NAMES = listOf("IPVIO", "Minimal", "Modern dunkel", "Kino", "Kompakt", "Weich", "Schwaches Gerät")
 private val STYLE_DESCRIPTIONS = listOf(
     "Der Standard: große Vorschau, Menü links, Tiefblau.",
-    "Ruhig: klassische Startseite, stehendes Banner, ohne Trailer, Graphit.",
-    "Menü oben, Szenenbilder, breite Vorschau, OLED-Schwarz."
+    "Ruhig: fast eckig, klassische Startseite ohne Bewegung und Trailer, Suche als Lupe, Graphit.",
+    "Runde Ecken, Menü oben, Szenenbilder, breite Vorschau, OLED-Schwarz.",
+    "Wie im Kino: große Szenenbilder, runde Knöpfe, Suche als Lupe, warmes Braun.",
+    "Viel auf einmal: kleine Karten, Menü oben, klassische Startseite, Schieferblau.",
+    "Sehr runde Ecken, Menü mit Text, Violettgrau.",
+    "Für schwache Geräte: eckig und flach, große Karten, keine Bewegung, keine Trailer, OLED-Schwarz."
 )
 
 /** T-212b: German key of the label for one setting in the change list of a style. */
@@ -259,21 +265,36 @@ private fun styleSettingLabel(s: StyleLogic.Setting): String = when (s) {
     StyleLogic.Setting.TRAILER -> "Trailer auf der Startseite"
     StyleLogic.Setting.CARD_PICTURE -> "Kartenbild"
     StyleLogic.Setting.PREVIEW -> "Beim Markieren"
+    StyleLogic.Setting.CARD_SIZE -> "Kartengröße"
 }
 
-/** T-212b (issue #300): a style sets background, menu, home screen and cards through the existing settings; the colour theme stays. */
+/**
+ * T-212b (issue #300), T-430: a style sets background, menu, home screen and cards through the existing settings and shapes the
+ * app; the colour theme stays. While a style is only marked, the preview shows it.
+ */
 @Composable
 private fun StylePicks(st: StudioState) {
-    val current = AppSettings.styleValues()
+    val stored = StudioTrial.stored()
+    val current = StyleLogic.Values(
+        bg = stored.bg, menuPos = stored.menuPos, menuLabels = stored.menuLabels, homeClassic = stored.homeClassic,
+        heroSec = stored.heroSec, trailerHome = stored.trailerHome, cardArt = stored.cardArt, previewStyle = stored.previewStyle, cardSize = stored.cardSize
+    )
     StyleLogic.STYLES.forEach { s ->
         val changes = StyleLogic.changes(current, s.id)
+        val v = s.values
         StudioPick(
-            STYLE_NAMES[s.id], Look.styleIdx == s.id && changes.isEmpty(), listOf(rgb(Look.BGS[s.values.bg].bg)), Look.palette(bgI = s.values.bg),
+            STYLE_NAMES[s.id], stored.style == s.id && changes.isEmpty(), listOf(rgb(Look.BGS[v.bg].bg), rgb(Look.BGS[v.bg].surf2)), null,
             listOfNotNull(
                 STYLE_DESCRIPTIONS[s.id],
                 if (changes.isEmpty()) "Dieser Stil ist eingestellt." else Lang.tr("Ändert: {0}").replace("{0}", changes.joinToString(" · ") { Lang.tr(styleSettingLabel(it)) }),
                 if (Profiles.list.size > 1 && changes.any { it.deviceWide }) "Die Einstellungen der Startseite gelten für alle Profile." else null
-            )
+            ),
+            style = {
+                it.copy(
+                    style = s.id, bg = v.bg, menuPos = v.menuPos, menuLabels = v.menuLabels, homeClassic = v.homeClassic, heroSec = v.heroSec,
+                    trailerHome = v.trailerHome, cardArt = v.cardArt, previewStyle = v.previewStyle, cardSize = v.cardSize
+                )
+            }
         ) { AppSettings.applyStyle(st.ctx, s.id) }
     }
 }

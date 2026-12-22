@@ -998,8 +998,11 @@ private fun AppContent() {
         val homeFocus = remember { BooleanArray(1) }
         // Scale of the design from the available width (see Design)
         val touch = isTouch()
-        val dk = TouchLayoutLogic.scale(maxWidth.value, maxHeight.value, touch)
-        val slim = TouchLayoutLogic.narrow(maxWidth.value, touch)
+        // T-430: from the pixels and the current density. After a change of the display size, maxWidth is still the one of the old density
+        // while this is composed again, so the design scale lagged one step behind
+        val screen = with(LocalDensity.current) { androidx.compose.ui.unit.DpSize(constraints.maxWidth.toDp(), constraints.maxHeight.toDp()) }
+        val dk = TouchLayoutLogic.scale(screen.width.value, screen.height.value, touch)
+        val slim = TouchLayoutLogic.narrow(screen.width.value, touch)
         val minSp = TouchLayoutLogic.minText(touch, LocalUiFactor.current)
         SideEffect { if (Design.k != dk) Design.k = dk; Design.narrow = slim; Design.minSp = minSp }
         val p = playing

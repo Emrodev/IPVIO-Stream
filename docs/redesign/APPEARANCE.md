@@ -47,7 +47,7 @@ Jede der vier Kacheln öffnet sofort dasselbe Studio: rechts eine schmale Leiste
 | Titel pro Zeile, Raster und Kino (`per_row`, `kino_per_row`) | nur Live-Leiste und Filterzeile | Ansicht | wirksame Einstellung statt der wirkungslosen |
 | Standardsortierung (`browse_sort`) | Ansicht > Raster | Ansicht | bleibt |
 | Ansicht der Kategorien (`list`) | Ansicht > Kategorien | Ansicht | bleibt |
-| Spalten und Zeilen (`grid_cols`, `grid_rows`) | Ansicht > Raster | Ansicht, letzte Gruppe „Beim Laden" | ehrlich benannt; Empfehlung: später entfernen |
+| Spalten und Zeilen (`grid_cols`, `grid_rows`) | Ansicht > Raster | entfernt mit T-430 | Platzhalter folgen dem Raster; Schlüssel bleiben gespeichert |
 | Position des Menüs (`pos`) | Ansicht > Seitenleiste | Menü | alles zum Menü an einem Ort |
 | Immer mit Text (`labels`) | Ansicht > Seitenleiste | Menü | wie Position |
 | Reihenfolge und Einträge (`menu_order`, `menu_hidden`) | Menü | Menü | bleibt |

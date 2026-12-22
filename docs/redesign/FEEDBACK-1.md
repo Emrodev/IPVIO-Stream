@@ -98,9 +98,11 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [ ] Alle Unterseiten (Allgemein und die übrigen, Beispiel API-Schlüssel) dichter, damit mehr Einstellungen auf einmal zu sehen sind.
 
 ### F11 Appearance (der Nutzer lobt das Studio ausdrücklich: Muster behalten)
-- [ ] Ansicht: Gruppe „Beim Laden" ganz entfernen.
-- [ ] Stile richtig ausarbeiten: Drei sind zu wenig, und man sieht fast keinen Unterschied. Mehr und deutlich verschiedene Stile, dazu einer für schwache Geräte.
-- [ ] Anzeigegröße, Schriftgröße, Schriftart usw.: schon das Markieren eines Werts zeigt ihn in der Vorschau, OK übernimmt, Zurück verwirft.
+- [x] Ansicht: Gruppe „Beim Laden" ganz entfernen.
+- [x] Stile richtig ausarbeiten: Drei sind zu wenig, und man sieht fast keinen Unterschied. Mehr und deutlich verschiedene Stile, dazu einer für schwache Geräte.
+- [x] Anzeigegröße, Schriftgröße, Schriftart usw.: schon das Markieren eines Werts zeigt ihn in der Vorschau, OK übernimmt, Zurück verwirft.
+
+(F11: gebaut und im Bild geprüft, nicht am Gerät. T-430.)
 
 ### F12 Player für Filme und Serien
 - [x] Die Knöpfe gefallen nicht, die ursprünglichen waren schöner: rund wie im DEV-Stand, in Schwarz wie auf der Detailseite, **zentriert**.
