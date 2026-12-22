@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Feedback after the second device test
+
+- **Rating filter** (T-474, B-590): a selection list under the "Rating" key again, without a window of its own. The year window stays.
+- **Cinema view and grid** (T-474, B-591): the quick settings button stands at the end of the filter row. Up from the titles goes to the filters (the last used one, else the first); Down returns to the title you came from. With no hit, "No results" is shown instead of the last title. Not tested on a device.
+- **Movie and series page** (T-474, B-592): "Play", then the black buttons together, then the blue ones; "From start" moved behind the black ones.
+- **Episode list** (T-474, B-593): the marked episode is big at once, without animation, zoom or wait, and the cursor keeps its place while you walk the list. Not tested on a device.
+
 ### Feedback after the first device test
 
 - **Input fields visible on "OLED black"** (T-460, B-560): search, API keys, XMLTV and every other input field, and the search keys that open one, now have a fine line at rest. Before, they were black on black, also in the style "Weak device".

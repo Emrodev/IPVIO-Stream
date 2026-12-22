@@ -333,3 +333,11 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Prüfungen: `testDebugUnitTest` 3362 Tests ohne Fehler (2 übersprungen), `assembleDebug`, `behaviour-check` 0 fehlende Marker (1553), `ui-check`, `focus-check`, `untranslated-check`, `protected-check` gegen d7834887 ohne Änderung. Nicht am Gerät.
 - Bildwerkzeug: Tasten gehen nicht in Auswahllisten (`Popup`); ein eigener Test schickt sie an das oberste Fenster (`WindowManagerGlobal`).
 - Vor der Gesamtprüfung F14 muss `dev` gemergt werden (`dev` hat seit dem Abzweig neue Einstellungen).
+
+## G5 Filter, Kinoansicht, Detailseiten (T-474, 22.12.2026)
+
+- Erledigt, im Bild und mit Tasten im Bildwerkzeug geprüft, nicht am Gerät. Register B-590 bis B-593.
+- Ohne Rückfrage entschieden: Der Knopf der Schnelleinstellungen folgt dem letzten Filter; bei vielen Filtern bleibt er rechts stehen. Mit aktivem Filter führt Runter erst zu den Chips, dann zum Titel. Die Folgenzeilen bleiben beim Halten von Hoch oder Runter klein. In der zweispaltigen Ansicht steht die markierte Folge an zweiter Stelle der Liste.
+- Gefunden und behoben: Bei 0 Treffern verdeckte die Kinoansicht den Leer-Hinweis.
+- Beobachtet, nicht behoben (auch ohne diese Änderung): Im Bildwerkzeug steht der Cursor beim Öffnen der Rasteransicht in der Seitenleiste statt auf dem ersten Titel. Am Gerät prüfen.
+- Neu im Bildwerkzeug: `BrowseShotTest.kt.txt` (Titelliste, Kinoansicht und Raster).
